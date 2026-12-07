@@ -1351,7 +1351,17 @@ const messages: Record<string, string> = {
   "listenRepeatValue": "كل آية {n} مرات",
   "listenSpeedValue": "السرعة {rate}",
   "listenSleepLeft": "يتوقف بعد {n} دقيقة",
-  "listenWaiting": "جارٍ تجهيز التلاوة"
+  "listenWaiting": "جارٍ تجهيز التلاوة",
+  "settingsFilter": "عرض",
+  "settingsFilterAll": "الكل",
+  "settingsFilterLook": "المظهر",
+  "settingsFilterReminders": "التذكيرات والصلاة",
+  "settingsFilterFamily": "أنت وعائلتك",
+  "settingsFilterAbout": "المساعدة وحول",
+  "settingsListening": "الاستماع",
+  "settingsLookNow": "فاتح أو داكن",
+  "settingsLookHint": "يتغير فورًا. الألوان والزجاج والقوالب في التخصيص.",
+  "settingsReciterHint": "الصوت الذي تسمعه في القارئ"
 };
 
 export default messages;

@@ -5,6 +5,7 @@ import { waitFor } from '../../src/test-utils/waitFor';
 import { api } from '../../src/api/client';
 import { queryClient } from '../../src/api/queryClient';
 import { supabase } from '../../src/api/supabase';
+import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { copy } from '../../src/copy';
 import Constants from 'expo-constants';
 import { contrast } from '../../src/theme/contrast';
@@ -107,9 +108,10 @@ describe('Settings tab', () => {
     const all = texts();
     const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
     const expected = [
+      copy.settingsReading, // the filter pill
+      copy.settingsAppearance, ...ROWS.slice(5, 7),
       copy.settingsProfileGroup, ...ROWS.slice(12),
       copy.settingsReading, ...ROWS.slice(0, 5),
-      copy.settingsAppearance, ...ROWS.slice(5, 7),
       copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
       copy.settingsCommunity, ...ROWS.slice(7, 8),
       copy.settingsAboutGroup, ...ROWS.slice(8, 12),
@@ -195,6 +197,34 @@ describe('Settings tab', () => {
       expect(screen).toHavePathname(pathname);
     });
   }
+
+  it('the filter narrows Settings to one part, and All brings everything back', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByTestId('settings-filter-listening')));
+    expect(screen.getAllByText(copy.settingsListening).length).toBe(2);
+    expect(screen.getByText(copy.reciter)).toBeTruthy();
+    expect(screen.queryByText(copy.settingsReader)).toBeNull();
+    expect(screen.queryByText(copy.settingsShare)).toBeNull();
+    await fireEvent.press(screen.getByTestId('settings-filter-all'));
+    expect(screen.getByText(copy.settingsReader)).toBeTruthy();
+    expect(screen.getByText(copy.settingsShare)).toBeTruthy();
+  });
+
+  it('Listening opens the reciter list and switches dimming', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const before = useReaderSettings.getState().dimWhilePlaying;
+    await fireEvent(await until(() => screen.getByTestId('settings-dim')), 'valueChange', !before);
+    expect(useReaderSettings.getState().dimWhilePlaying).toBe(!before);
+    useReaderSettings.getState().setDimWhilePlaying(before);
+  });
+
+  it('light or dark on the Look card applies at once', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByTestId('settings-look-light')));
+    expect(useThemeSettings.getState().appearance).toBe('light');
+    await fireEvent.press(screen.getByTestId('settings-look-system'));
+    expect(useThemeSettings.getState().appearance).toBe('system');
+  });
 
   it('Customise → Dark → Apply pushes the scheme to UIKit', async () => {
     const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});

@@ -12,7 +12,11 @@ import Constants from 'expo-constants';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
-jest.mock('../../src/api/queries', () => ({ useActiveLearnerId: jest.fn(), useMe: jest.fn() }));
+jest.mock('../../src/api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useMe: jest.fn(),
+  useReciters: () => ({ data: [{ id: 7, kind: 'ayah', source: 'qf', name: 'Mishari Rashid al-Afasy' }] }),
+}));
 jest.mock('../../src/api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -67,6 +71,22 @@ describe('Settings in SwiftUI', () => {
     ]) {
       expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it('has a Listening group that names the reciter and opens the reciter list', async () => {
+    await render(ui);
+    expect(screen.getAllByText(copy.settingsListening).length).toBeGreaterThanOrEqual(2);
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.reciter}, Mishari Rashid al-Afasy` }));
+    expect(router.push).toHaveBeenLastCalledWith('/reader/reciter');
+  });
+
+  it('the filter narrows the screen to one part', async () => {
+    await render(ui);
+    const chips = screen.getByTestId(`chips-${copy.settingsFilter}`);
+    expect(chips).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.settingsListening }));
+    expect(screen.queryByRole('button', { name: copy.settingsShare })).toBeNull();
+    expect(screen.getAllByText(copy.settingsListening).length).toBeGreaterThanOrEqual(2);
   });
 
   it('the Share row opens the share sheet, and a dismissed sheet is not an error', async () => {

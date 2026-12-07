@@ -13,6 +13,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: () => null,
   useMe: () => ({ data: undefined }),
+  useReciters: () => ({ data: [] }),
 }));
 jest.mock('../../../api/reading', () => ({
   useReadingStats: () => ({ data: undefined }),

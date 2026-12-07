@@ -1351,7 +1351,17 @@ const messages: Record<string, string> = {
   "listenRepeatValue": "Each ayah {n} times",
   "listenSpeedValue": "Speed {rate}",
   "listenSleepLeft": "Pauses in {n} min",
-  "listenWaiting": "Getting the recitation ready"
+  "listenWaiting": "Getting the recitation ready",
+  "settingsFilter": "Show",
+  "settingsFilterAll": "All",
+  "settingsFilterLook": "Look",
+  "settingsFilterReminders": "Reminders and prayer",
+  "settingsFilterFamily": "You and your family",
+  "settingsFilterAbout": "Help and about",
+  "settingsListening": "Listening",
+  "settingsLookNow": "Light or dark",
+  "settingsLookHint": "Changes straight away. Colours, glass and presets are in Customise.",
+  "settingsReciterHint": "The voice you hear in the reader"
 };
 
 export default messages;

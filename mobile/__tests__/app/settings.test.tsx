@@ -178,7 +178,8 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   await confirmSignOut();
   // The guest Today stays mounted and refetches public content; nothing of the old user may remain.
   // 'quran-lessons' is the course outline, the same for everyone; a learner's progress in it is keyed apart.
-  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots', 'quran-lessons'];
+  // 'reciters' is the public reciter list, which Settings now names under Listening.
+  const PUBLIC = ['chapters', 'verses', 'reflection', 'roots', 'quran-lessons', 'reciters'];
   await until(() => {
     const kept = queryClient
       .getQueryCache()

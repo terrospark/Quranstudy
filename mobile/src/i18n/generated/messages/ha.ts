@@ -1351,7 +1351,17 @@ const messages: Record<string, string> = {
   "listenRepeatValue": "Kowace aya sau {n}",
   "listenSpeedValue": "Sauri {rate}",
   "listenSleepLeft": "Zai tsaya bayan minti {n}",
-  "listenWaiting": "Ana shirya karatun"
+  "listenWaiting": "Ana shirya karatun",
+  "settingsFilter": "Nuna",
+  "settingsFilterAll": "Duka",
+  "settingsFilterLook": "Kamanni",
+  "settingsFilterReminders": "Tunatarwa da salla",
+  "settingsFilterFamily": "Kai da iyalinka",
+  "settingsFilterAbout": "Taimako da bayani",
+  "settingsListening": "Saurare",
+  "settingsLookNow": "Haske ko duhu",
+  "settingsLookHint": "Yana canzawa nan take. Launuka, gilashi da tsare-tsare suna cikin Keɓancewa.",
+  "settingsReciterHint": "Muryar da kake ji a cikin mai karatu"
 };
 
 export default messages;

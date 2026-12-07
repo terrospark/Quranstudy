@@ -31,6 +31,11 @@ import { formatCompact, formatPercent } from '../../format';
 import { useJariya } from '../../theme/theme';
 import { SF } from '../../ui/native/Symbol';
 import { SwiftCard, SwiftScreen, SwiftSectionLabel, swiftFont, tappable } from '../../ui/swift';
+import { SwiftChips } from '../../ui/swift/SwiftChips';
+import { APPEARANCES } from '../../features/settings/options';
+import { settingsSections, useReciterName, useSettingsFilter } from '../../features/settings/sections';
+import { useReaderSettings } from '../../features/reader/readerSettings';
+import { useThemeSettings } from '../../theme/settings';
 import type { IconName } from '../../ui/icons';
 import { useTips } from '../../state/tips';
 import { useIsGuest } from '../../state/auth';
@@ -291,6 +296,11 @@ export function SettingsSwift() {
   const share = () => void shareJariya();
   const appVersion = Constants.expoConfig?.version ?? '—';
   const languageName = useLanguageName();
+  const j = useJariya();
+  const { filter, choose, shows } = useSettingsFilter();
+  const reciterName = useReciterName();
+  const dim = useReaderSettings((st) => st.dimWhilePlaying);
+  const appearance = useThemeSettings((st) => st.appearance);
 
   return (
     <SwiftScreen
@@ -307,7 +317,30 @@ export function SettingsSwift() {
         />
       }
     >
-      {guest ? (
+      <SwiftChips label={copy.settingsFilter} options={settingsSections()} value={filter} onChange={choose} />
+
+      {shows('look') ? (
+        <Group title={copy.settingsAppearance}>
+          <Choice label={copy.settingsLookNow}>
+            <Picker
+              selection={appearance}
+              onSelectionChange={(value) => useThemeSettings.getState().setAppearance(value as typeof appearance)}
+              modifiers={[pickerStyle('segmented'), accessibilityLabel(copy.settingsLookNow)]}
+            >
+              {APPEARANCES.map((o) => (
+                <Text key={o.value} modifiers={[tag(o.value)]}>
+                  {o.label}
+                </Text>
+              ))}
+            </Picker>
+            <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.settingsLookHint}</Text>
+          </Choice>
+          <SwiftRow icon="palette" label={copy.customizeTitle} subtitle={copy.customizeHint} onPress={() => router.push('/customize')} />
+          <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
+        </Group>
+      ) : null}
+
+      {!shows('family') ? null : guest ? (
         <RNHostView matchContents={{ vertical: true }}>
           <GuestAccountCard />
         </RNHostView>
@@ -318,57 +351,76 @@ export function SettingsSwift() {
         </Group>
       )}
 
-      <Group title={copy.settingsReading}>
-        <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
-        {guest ? null : (
+      {shows('reading') ? (
+        <Group title={copy.settingsReading}>
+          <SwiftRow icon="book" label={copy.settingsReader} subtitle={copy.settingsReaderHint} onPress={() => router.push('/reader/settings')} />
+          {guest ? null : (
+            <SwiftRow
+              icon="target"
+              label={copy.settingsDailyGoal}
+              onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
+            />
+          )}
           <SwiftRow
-            icon="target"
-            label={copy.settingsDailyGoal}
-            onPress={activeId ? () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }) : undefined}
+            icon="star"
+            label={copy.settingsCounter}
+            subtitle={stats.data ? `${formatCompact(stats.data.ayatRead)}${copy.ayatSuffix}` : undefined}
+            onPress={() => router.navigate('/read')}
           />
-        )}
-        <SwiftRow
-          icon="star"
-          label={copy.settingsCounter}
-          subtitle={stats.data ? `${formatCompact(stats.data.ayatRead)}${copy.ayatSuffix}` : undefined}
-          onPress={() => router.navigate('/read')}
-        />
-        <SwiftRow
-          icon="check"
-          label={copy.settingsCompletion}
-          subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
-          onPress={() => router.navigate('/read')}
-          last
-        />
-      </Group>
+          <SwiftRow
+            icon="check"
+            label={copy.settingsCompletion}
+            subtitle={stats.data ? `${formatPercent(stats.data.ayatRead, TOTAL_AYAT)} · ${copy.ofAyat(stats.data.ayatRead, TOTAL_AYAT)}` : undefined}
+            onPress={() => router.navigate('/read')}
+            last
+          />
+        </Group>
+      ) : null}
 
-      <Group title={copy.settingsAppearance}>
-        <SwiftRow icon="palette" label={copy.customizeTitle} subtitle={copy.customizeHint} onPress={() => router.push('/customize')} />
-        <SwiftRow icon="gear" label={copy.settingsResetTips} subtitle={copy.settingsResetTipsHint} onPress={() => useTips.getState().reset()} last />
-      </Group>
+      {shows('listening') ? (
+        <Group title={copy.settingsListening}>
+          <SwiftRow icon="sound" label={copy.reciter} subtitle={reciterName ?? copy.settingsReciterHint} onPress={() => router.push('/reader/reciter')} />
+          <SwiftRow
+            icon="mode"
+            label={copy.dimWhilePlaying}
+            trailing={
+              <Toggle
+                isOn={dim}
+                onIsOnChange={(on) => useReaderSettings.getState().setDimWhilePlaying(on)}
+                modifiers={[tint(j.accent), accessibilityLabel(copy.dimWhilePlaying)]}
+              />
+            }
+            last
+          />
+        </Group>
+      ) : null}
 
-      <ReminderSettingsSwift />
+      {shows('reminders') ? <ReminderSettingsSwift /> : null}
 
-      <PrayerSettingsSwift />
+      {shows('reminders') ? <PrayerSettingsSwift /> : null}
 
-      <Group title={copy.settingsCommunity}>
-        <SwiftRow icon="share" label={copy.settingsShare} onPress={share} />
-        <SwiftRow
-          icon="heart"
-          label={copy.settingsDonate}
-          subtitle={copy.settingsDonateHint}
-          onPress={() => void Linking.openURL('https://alameenfoundation.org/#waqf')}
-          last
-        />
-      </Group>
+      {shows('about') ? (
+        <>
+          <Group title={copy.settingsCommunity}>
+            <SwiftRow icon="share" label={copy.settingsShare} onPress={share} />
+            <SwiftRow
+              icon="heart"
+              label={copy.settingsDonate}
+              subtitle={copy.settingsDonateHint}
+              onPress={() => void Linking.openURL('https://alameenfoundation.org/#waqf')}
+              last
+            />
+          </Group>
 
-      <Group title={copy.settingsAboutGroup}>
-        <SwiftRow icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
-        <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={languageName} onPress={() => router.push('/language?from=settings')} />
-        <SwiftRow icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
-        <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
-        <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
-      </Group>
+          <Group title={copy.settingsAboutGroup}>
+            <SwiftRow icon="info" label={copy.settingsAppVersion} subtitle={copy.settingsAppVersionValue(appVersion)} />
+            <SwiftRow icon="language" label={copy.settingsLanguage} subtitle={languageName} onPress={() => router.push('/language?from=settings')} />
+            <SwiftRow icon="sparkle" label={copy.settingsWhatsNew} onPress={() => router.push('/account/whats-new')} />
+            <SwiftRow icon="lock" label={copy.settingsPrivacy} onPress={() => router.push('/account/privacy')} />
+            <SwiftRow icon="info" label={copy.settingsAcknowledgements} onPress={() => router.push('/account/about')} last />
+          </Group>
+        </>
+      ) : null}
     </SwiftScreen>
   );
 }
