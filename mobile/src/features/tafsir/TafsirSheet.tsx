@@ -25,6 +25,7 @@ import { blocksText, chunkTafsirBlocks, readingTime, tafsirBlocks } from './tafs
 import { Tip } from '../../ui/Tip';
 import { AyahPicker } from './AyahPicker';
 import { TafsirBookPicker } from './TafsirBookPicker';
+import { bookFor } from './tafsirBooks';
 import { markTipSeen } from '../../state/tips';
 
 const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
@@ -122,6 +123,9 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const html = data?.html;
   const covers = useMemo(() => data?.covers ?? [key], [data, key]);
   const range = coversLabel(covers);
+  const book = bookFor(reading.language, level);
+  const bookId = `${reading.language}_${level}` as const;
+  const depthName = level === 'simple' ? copy.tafsirSimple : level === 'moderate' ? copy.tafsirModerate : copy.tafsirDetailed;
   const blocks = useMemo(() => (html ? tafsirBlocks(html) : []), [html]);
   const chunks = useMemo(
     () => (level === 'simple' ? (blocks.length ? [blocks] : []) : chunkTafsirBlocks(blocks)),
@@ -517,6 +521,23 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
 
         {showInfo && (
           <View style={[styles.infoCard, { backgroundColor: cardBg, borderColor: borderInk }]}>
+            <Text accessibilityRole="header" style={[styles.bookTitle, { color: headingInk }]}>
+              {copy.tafsirAboutBook(book.name)}
+            </Text>
+            <Text testID="tafsir-book-about" style={[styles.info, { color: ink }]}>{copy.tafsirBookAbout[bookId]}</Text>
+            {[
+              [copy.tafsirAuthor, copy.tafsirBookAuthor[bookId]],
+              [copy.tafsirLanguage, copy.tafsirBookLanguage[bookId]],
+              [copy.tafsirLevel, depthName],
+              [copy.tafsirEntry, !data ? '' : !data.html ? copy.tafsirEntryNone : range.plural ? copy.tafsirEntryMany : copy.tafsirEntryOne],
+            ].map(([label, value]) =>
+              value ? (
+                <View key={label} style={[styles.bookRow, { borderTopColor: borderInk }]}>
+                  <Text style={[styles.bookLabel, { color: mutedInk }]}>{label}</Text>
+                  <Text style={[styles.bookValue, { color: ink }]}>{value}</Text>
+                </View>
+              ) : null,
+            )}
             <Text style={[styles.info, { color: softInk }]}>{copy.tafsirInfo}</Text>
           </View>
         )}
@@ -703,7 +724,11 @@ const styles = StyleSheet.create({
   swatchCaption: { fontSize: 11 },
   switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontFamily: font.uiMedium, fontSize: 15 },
-  infoCard: { borderRadius: 14, borderWidth: 1, padding: 12 },
+  infoCard: { borderRadius: 14, borderWidth: 1, padding: 12, gap: 8 },
+  bookTitle: { fontFamily: font.uiSemiBold, fontSize: 16 },
+  bookRow: { flexDirection: 'row', gap: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  bookLabel: { fontFamily: font.ui, fontSize: 13, width: 92 },
+  bookValue: { fontFamily: font.uiSemiBold, fontSize: 13, flex: 1 },
   info: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
   metaCard: {
     borderRadius: 18,

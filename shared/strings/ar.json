@@ -772,6 +772,37 @@
   "tafsirTabs": "الترجمة أو التفسير",
   "translationTab": "الترجمة",
   "tafsirInfo": "بالإنجليزية: تذكير القرآن، ومعارف القرآن، وابن كثير (مختصر). بالعربية: التفسير الميسر، والسعدي، وابن كثير. المصادر من مؤسسة القرآن. التفسير بالهوسا غير متاح.",
+  "tafsirAboutBook": "عن {book}",
+  "tafsirAuthor": "المؤلف",
+  "tafsirLanguage": "اللغة",
+  "tafsirEntry": "هذا الموضع",
+  "tafsirEntryOne": "يشرح هذه الآية وحدها",
+  "tafsirEntryMany": "يشرح هذه الآيات معًا كما في الكتاب",
+  "tafsirEntryNone": "لا يوجد شرح لهذه الآية",
+  "tafsirBookAuthor": {
+    "en_simple": "Maulana Wahiduddin Khan",
+    "en_moderate": "Mufti Muhammad Shafi",
+    "en_detailed": "Hafiz Ibn Kathir",
+    "ar_simple": "نخبة من العلماء",
+    "ar_moderate": "عبد الرحمن بن ناصر السعدي",
+    "ar_detailed": "الحافظ ابن كثير"
+  },
+  "tafsirBookLanguage": {
+    "en_simple": "الإنجليزية",
+    "en_moderate": "الإنجليزية، مترجم من الأردية",
+    "en_detailed": "الإنجليزية، مختصر من العربية",
+    "ar_simple": "العربية",
+    "ar_moderate": "العربية",
+    "ar_detailed": "العربية"
+  },
+  "tafsirBookAbout": {
+    "en_simple": "تفسير حديث موجز، يستخرج درسًا واحدًا من كل مجموعة آيات بعبارة سهلة.",
+    "en_moderate": "تفسير مفصل، يشرح الآية ثم الأحكام والدروس التي يستنبطها العلماء منها.",
+    "en_detailed": "تفسير قديم، يفسر القرآن بالقرآن وبالحديث وبآثار السلف.",
+    "ar_simple": "تفسير موجز بعربية معاصرة سهلة، فقرة قصيرة لكل آية.",
+    "ar_moderate": "تفسير واضح متوسط الطول، يقتصر على المعنى والفوائد.",
+    "ar_detailed": "التفسير الكامل، بأسانيده وأقوال السلف."
+  },
   "readerMore": "المزيد",
   "readerMeanings": "المعاني",
   "readerHideMeanings": "إخفاء المعاني",

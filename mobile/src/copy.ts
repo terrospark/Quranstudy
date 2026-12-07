@@ -319,6 +319,7 @@ const shaped = {
   tafsirPickAyah: (surah: string) => t("tafsirPickAyah", { surah }),
   tafsirAyah: (key: string) => t("tafsirAyah", { key }),
   tafsirAyahs: (range: string) => t("tafsirAyahs", { range }),
+  tafsirAboutBook: (book: string) => t("tafsirAboutBook", { book }),
   tafsirTextSize: (percent: number) => t("tafsirTextSize", { percent }),
   tafsirMinutesRead: (minutes: number) => t("tafsirMinutesRead", { minutes }),
   tafsirExplainedWith: (key: string) => t("tafsirExplainedWith", { key }),
@@ -337,6 +338,36 @@ const shaped = {
       sky: t("readerGlowColours.sky"),
       rose: t("readerGlowColours.rose"),
       violet: t("readerGlowColours.violet"),
+    };
+  },
+  get tafsirBookAuthor() {
+    return {
+      en_simple: t("tafsirBookAuthor.en_simple"),
+      en_moderate: t("tafsirBookAuthor.en_moderate"),
+      en_detailed: t("tafsirBookAuthor.en_detailed"),
+      ar_simple: t("tafsirBookAuthor.ar_simple"),
+      ar_moderate: t("tafsirBookAuthor.ar_moderate"),
+      ar_detailed: t("tafsirBookAuthor.ar_detailed"),
+    };
+  },
+  get tafsirBookLanguage() {
+    return {
+      en_simple: t("tafsirBookLanguage.en_simple"),
+      en_moderate: t("tafsirBookLanguage.en_moderate"),
+      en_detailed: t("tafsirBookLanguage.en_detailed"),
+      ar_simple: t("tafsirBookLanguage.ar_simple"),
+      ar_moderate: t("tafsirBookLanguage.ar_moderate"),
+      ar_detailed: t("tafsirBookLanguage.ar_detailed"),
+    };
+  },
+  get tafsirBookAbout() {
+    return {
+      en_simple: t("tafsirBookAbout.en_simple"),
+      en_moderate: t("tafsirBookAbout.en_moderate"),
+      en_detailed: t("tafsirBookAbout.en_detailed"),
+      ar_simple: t("tafsirBookAbout.ar_simple"),
+      ar_moderate: t("tafsirBookAbout.ar_moderate"),
+      ar_detailed: t("tafsirBookAbout.ar_detailed"),
     };
   },
   get markerNames() {

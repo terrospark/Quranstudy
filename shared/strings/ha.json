@@ -772,6 +772,37 @@
   "tafsirTabs": "Fassara ko tafsiri",
   "translationTab": "Fassara",
   "tafsirInfo": "Turanci: Tazkirul Quran, Ma'arif al-Qur'an, da Ibn Kathir (taƙaitacce). Larabci: Tafsir Muyassar, al-Sa'di, da Ibn Kathir. Tushe daga Quran Foundation. Babu tafsirin Hausa tukuna.",
+  "tafsirAboutBook": "Game da {book}",
+  "tafsirAuthor": "Marubuci",
+  "tafsirLanguage": "Harshe",
+  "tafsirEntry": "Wannan wurin",
+  "tafsirEntryOne": "Yana bayanin wannan aya ita kaɗai",
+  "tafsirEntryMany": "Yana bayanin waɗannan ayoyi tare, kamar yadda littafin ya yi",
+  "tafsirEntryNone": "Babu abin da aka rubuta game da wannan aya",
+  "tafsirBookAuthor": {
+    "en_simple": "Maulana Wahiduddin Khan",
+    "en_moderate": "Mufti Muhammad Shafi",
+    "en_detailed": "Hafiz Ibn Kathir",
+    "ar_simple": "نخبة من العلماء",
+    "ar_moderate": "عبد الرحمن بن ناصر السعدي",
+    "ar_detailed": "الحافظ ابن كثير"
+  },
+  "tafsirBookLanguage": {
+    "en_simple": "Turanci",
+    "en_moderate": "Turanci, an fassara daga Urdu",
+    "en_detailed": "Turanci, an taƙaita daga Larabci",
+    "ar_simple": "Larabci",
+    "ar_moderate": "Larabci",
+    "ar_detailed": "Larabci"
+  },
+  "tafsirBookAbout": {
+    "en_simple": "Gajeren tafsiri na zamani. Yana fitar da darasi ɗaya daga kowace ƙungiyar ayoyi, da kalmomi masu sauƙi.",
+    "en_moderate": "Tafsiri mai zurfi. Yana bayanin aya, sannan hukunce-hukunce da darussan da malamai suka ciro daga gare ta.",
+    "en_detailed": "Tafsiri na da. Yana fassara Alƙur'ani da Alƙur'ani, da hadisi da kuma ruwayoyin magabata.",
+    "ar_simple": "Gajeren tafsiri da Larabci mai sauƙi na zamani, gajeren bayani ga kowace aya.",
+    "ar_moderate": "Tafsiri bayyananne matsakaici, wanda ya tsaya kan ma'ana da darussa.",
+    "ar_detailed": "Cikakken tafsiri na da, tare da isnadinsa da maganganun magabata."
+  },
   "readerMore": "Ƙari",
   "readerMeanings": "Ma'anoni",
   "readerHideMeanings": "Ɓoye ma'anoni",

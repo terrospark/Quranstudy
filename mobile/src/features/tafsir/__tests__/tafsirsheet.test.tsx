@@ -4,6 +4,7 @@ import { useTafsir } from '../../../api/tafsir';
 import * as Speech from 'expo-speech';
 import { usePlayer } from '../../../audio/player';
 import { nextAyah, prevAyah } from '../step';
+import { copy } from '../../../copy';
 import { TafsirSheet } from '../TafsirSheet';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
@@ -62,6 +63,18 @@ describe('step', () => {
 });
 
 describe('TafsirSheet', () => {
+  it('the info button tells about the chosen book: what it is, its author and its language', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    expect(screen.queryByTestId('tafsir-book-about')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.tafsirLevel }));
+    expect(screen.getByText(copy.tafsirAboutBook('Tazkirul Quran'))).toBeTruthy();
+    expect(screen.getByTestId('tafsir-book-about').props.children).toBe(copy.tafsirBookAbout.en_simple);
+    expect(screen.getByText(copy.tafsirBookAuthor.en_simple)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tafsir-book-ar-detailed'));
+    expect(screen.getByTestId('tafsir-book-about').props.children).toBe(copy.tafsirBookAbout.ar_detailed);
+    expect(screen.getByText(copy.tafsirBookAuthor.ar_detailed)).toBeTruthy();
+  });
+
   it('reads an Arabic tafsir when its book is chosen', async () => {
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     await fireEvent.press(screen.getByTestId('tafsir-book-ar-moderate'));
