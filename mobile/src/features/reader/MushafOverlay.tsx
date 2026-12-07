@@ -15,18 +15,11 @@ import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { type as font } from '../../theme/type';
-import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour, MUSHAF_HIGHLIGHT_INK } from './mushafHighlights';
 import { useBookmarks } from '../../state/bookmarks';
 import { inMvp } from '../mvp';
 
-/** The palette inks, readable on both light and dark Mushaf papers. */
-const INK: Record<MushafHighlightColour, string> = {
-  gold: '#D4A017',
-  emerald: '#10A36B',
-  rose: '#E0457B',
-  sky: '#1E9BE0',
-  violet: '#8B5CF6',
-};
+const INK = MUSHAF_HIGHLIGHT_INK;
 
 const NO_VISIBLE_VERSE = () => null;
 

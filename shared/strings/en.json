@@ -385,6 +385,14 @@
   "highlightAyah": "Highlight ayah",
   "highlightWord": "Highlight word",
   "removeHighlight": "Remove highlight",
+  "markerColour": "Marker colour",
+  "markerNames": {
+    "gold": "Gold",
+    "emerald": "Green",
+    "rose": "Pink",
+    "sky": "Blue",
+    "violet": "Purple"
+  },
   "saveAyah": "Save this ayah",
   "unsaveAyah": "Remove from saved",
   "rootOfTheDay": "Root of the day",

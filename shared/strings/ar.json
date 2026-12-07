@@ -385,6 +385,14 @@
   "highlightAyah": "تظليل الآية",
   "highlightWord": "تظليل الكلمة",
   "removeHighlight": "إزالة التظليل",
+  "markerColour": "لون التظليل",
+  "markerNames": {
+    "gold": "ذهبي",
+    "emerald": "أخضر",
+    "rose": "وردي",
+    "sky": "أزرق",
+    "violet": "بنفسجي"
+  },
   "saveAyah": "احفظ هذه الآية",
   "unsaveAyah": "إزالة من المحفوظات",
   "rootOfTheDay": "جذر اليوم",

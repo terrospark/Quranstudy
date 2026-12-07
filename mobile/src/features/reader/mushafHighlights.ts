@@ -6,6 +6,15 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export const MUSHAF_HIGHLIGHT_COLOURS = ['gold', 'emerald', 'rose', 'sky', 'violet'] as const;
 export type MushafHighlightColour = (typeof MUSHAF_HIGHLIGHT_COLOURS)[number];
 
+/** The marker inks, readable on both light and dark papers. */
+export const MUSHAF_HIGHLIGHT_INK: Record<MushafHighlightColour, string> = {
+  gold: '#D4A017',
+  emerald: '#10A36B',
+  rose: '#E0457B',
+  sky: '#1E9BE0',
+  violet: '#8B5CF6',
+};
+
 export type HighlightMap = Record<string, MushafHighlightColour>;
 
 interface MushafHighlights {
@@ -19,6 +28,8 @@ interface MushafHighlights {
   paint: (locations: readonly string[], colour?: MushafHighlightColour) => void;
   erase: (locations: readonly string[]) => void;
   toggleAyah: (verseKey: string) => void;
+  /** Marks one ayah in a chosen colour, or clears its mark with `null`. */
+  setAyahColour: (verseKey: string, colour: MushafHighlightColour | null) => void;
   recolourChapter: (chapter: number, colour: MushafHighlightColour) => void;
   clear: () => void;
 }
@@ -62,6 +73,14 @@ export const useMushafHighlights = create<MushafHighlights>()(
           const next = { ...state.ayahs };
           if (next[verseKey] === state.colour) delete next[verseKey];
           else next[verseKey] = state.colour;
+          return { ayahs: next };
+        }),
+      setAyahColour: (verseKey, colour) =>
+        set((state) => {
+          if ((state.ayahs[verseKey] ?? null) === colour) return state;
+          const next = { ...state.ayahs };
+          if (colour) next[verseKey] = colour;
+          else delete next[verseKey];
           return { ayahs: next };
         }),
       recolourChapter: (chapter, colour) =>

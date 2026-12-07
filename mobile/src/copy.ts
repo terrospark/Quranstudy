@@ -339,6 +339,15 @@ const shaped = {
       violet: t("readerGlowColours.violet"),
     };
   },
+  get markerNames() {
+    return {
+      gold: t("markerNames.gold"),
+      emerald: t("markerNames.emerald"),
+      rose: t("markerNames.rose"),
+      sky: t("markerNames.sky"),
+      violet: t("markerNames.violet"),
+    };
+  },
   get tajweedRuleNames() {
     return {
       ham_wasl: t("tajweedRuleNames.ham_wasl"),

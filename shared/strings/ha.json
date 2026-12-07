@@ -385,6 +385,14 @@
   "highlightAyah": "Haskaka aya",
   "highlightWord": "Haskaka kalma",
   "removeHighlight": "Cire haske",
+  "markerColour": "Launin alama",
+  "markerNames": {
+    "gold": "Zinariya",
+    "emerald": "Kore",
+    "rose": "Ruwan hoda",
+    "sky": "Shuɗi",
+    "violet": "Shunayya"
+  },
   "saveAyah": "Adana wannan aya",
   "unsaveAyah": "Cire daga waɗanda aka adana",
   "rootOfTheDay": "Tushen yau",

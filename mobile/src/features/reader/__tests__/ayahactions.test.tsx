@@ -137,6 +137,20 @@ describe('AyahActions', () => {
     expect(card.shareAyahCard).toHaveBeenCalledTimes(1);
   });
 
+  it('a marker colour marks this ayah in that colour and keeps the menu open; the same colour again clears it', async () => {
+    const { useMushafHighlights } = require('../mushafHighlights');
+    useMushafHighlights.getState().clear();
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByTestId('ayah-marker-rose'));
+    expect(useMushafHighlights.getState().ayahs['1:1']).toBe('rose');
+    expect(screen.getByTestId('ayah-marker-rose').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('ayah-marker-sky'));
+    expect(useMushafHighlights.getState().ayahs['1:1']).toBe('sky');
+    await fireEvent.press(screen.getByTestId('ayah-marker-sky'));
+    expect(useMushafHighlights.getState().ayahs['1:1']).toBeUndefined();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it('shows and speaks nothing that is not in copy', async () => {
     await render(<AyahActions verseKey="1:1" />);
     const allowed = new Set<string>([
@@ -157,6 +171,8 @@ describe('AyahActions', () => {
       copy.hifzReviews(0, copy.hifzNotScheduled),
       ...['hard', 'good', 'easy'].flatMap((r) => [copy.hifzRating(r), copy.hifzRateSpoken(r)]),
       copy.saveAyah,
+      copy.markerColour,
+      ...Object.values(copy.markerNames),
       copy.highlightAyah,
       copy.playFromHere,
       copy.wordsAndRoots,

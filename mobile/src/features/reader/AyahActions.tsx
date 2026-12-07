@@ -21,7 +21,7 @@ import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
 import { chapterOf, useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
-import { useMushafHighlights } from './mushafHighlights';
+import { MUSHAF_HIGHLIGHT_COLOURS, MUSHAF_HIGHLIGHT_INK, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { translationForDisplay } from './VerseTile';
 import { inMvp } from '../mvp';
 
@@ -127,6 +127,14 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const toggleSaved = () => {
     const nowSaved = toggleBookmark(chapter, verseNumber, verse?.pageNumber);
     if (nowSaved) useGuestNudges.getState().noteBookmark();
+    void haptics.tick();
+  };
+  const markColour = useMushafHighlights((s) => s.ayahs[verseKey]);
+  // A swatch marks this ayah in that colour; the one already on takes the mark off. The sheet stays open.
+  const pickMarker = (colour: MushafHighlightColour) => {
+    const off = markColour === colour;
+    useMushafHighlights.getState().setAyahColour(verseKey, off ? null : colour);
+    if (off === userAyahHighlighted) toggleAyah(verseKey);
     void haptics.tick();
   };
   const toggleHighlight = () => {
@@ -447,6 +455,34 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       <Glass style={styles.card}>
         <Item icon={saved ? 'check' : 'bookmark'} label={saved ? copy.unsaveAyah : copy.saveAyah} onPress={toggleSaved} />
         <Item icon="palette" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
+        <View
+          testID="ayah-marker-colours"
+          accessibilityRole="radiogroup"
+          accessibilityLabel={copy.markerColour}
+          style={[styles.markers, { borderBottomColor: j.outline }]}
+        >
+          <Text style={[styles.markersLabel, { color: j.muted }]}>{copy.markerColour}</Text>
+          <View style={styles.markerDots}>
+            {MUSHAF_HIGHLIGHT_COLOURS.map((colour) => {
+              const on = markColour === colour;
+              return (
+                <Pressable
+                  key={colour}
+                  testID={`ayah-marker-${colour}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={copy.markerNames[colour]}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => pickMarker(colour)}
+                  style={[styles.markerRing, on && { borderColor: j.ink }]}
+                >
+                  <View style={[styles.markerDot, { backgroundColor: MUSHAF_HIGHLIGHT_INK[colour] }]}>
+                    {on ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
         {inMvp('playground') ? (
@@ -513,6 +549,26 @@ function Item({
 }
 
 const styles = StyleSheet.create({
+  markers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+    paddingLeft: 38,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  markersLabel: { fontFamily: 'Inter-Regular', fontSize: 14 },
+  markerDots: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  markerRing: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markerDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: 20,
     paddingHorizontal: 14,
