@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ComponentRef, type RefObject } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -21,6 +21,8 @@ export interface AyahShareCardProps {
   pageNumber?: number;
   styleId: MushafStyleId;
   onChangeStyleId?: (id: MushafStyleId) => void;
+  /** Set on the card itself (not the style chips) so it can be captured as a picture. */
+  cardRef?: RefObject<ComponentRef<typeof View> | null>;
 }
 
 function arabicIndic(n: number): string {
@@ -217,6 +219,7 @@ export const AyahShareCard = memo(function AyahShareCard({
   pageNumber,
   styleId,
   onChangeStyleId,
+  cardRef,
 }: AyahShareCardProps) {
   const s = getMushafStyle(styleId);
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
@@ -242,6 +245,8 @@ export const AyahShareCard = memo(function AyahShareCard({
     <View testID="ayah-share-template" style={styles.wrapper}>
       {/* Illuminated Manuscript Frame */}
       <View
+        ref={cardRef}
+        collapsable={false}
         testID={`ayah-share-card-${styleId}`}
         style={[
           styles.outerCard,
@@ -643,3 +648,24 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
   },
 });
+
+/**
+ * Shares the card on screen as a PNG picture. Returns false when the picture could not be made
+ * or shared (old build without the capture module, web, sharing unavailable), so the caller can
+ * fall back to sharing text.
+ */
+export async function shareAyahPicture(card: RefObject<ComponentRef<typeof View> | null>, title: string): Promise<boolean> {
+  if (!card.current) return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+    if (!(await Sharing.isAvailableAsync())) return false;
+    const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+    await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
+    return true;
+  } catch {
+    return false;
+  }
+}

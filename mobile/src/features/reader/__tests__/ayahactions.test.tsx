@@ -21,7 +21,12 @@ jest.mock('../useVerse', () => ({
   ...jest.requireActual('../useVerse'),
   useVerse: () => ({ verse: { verseKey: '1:1', verseNumber: 1, textUthmani: 'بِسْمِ ٱللَّهِ', translations: [] }, settled: true }),
 }));
-jest.mock('../AyahShareCard', () => ({ AyahShareCard: () => null, shareAyahCard: jest.fn() }));
+jest.mock('../AyahShareCard', () => ({
+  AyahShareCard: () => null,
+  shareAyahCard: jest.fn(),
+  shareAyahPicture: jest.fn(async () => true),
+}));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('../../../audio/player', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { create } = require('zustand');
@@ -86,6 +91,7 @@ describe('AyahActions', () => {
       copy.wordsAndRoots,
       copy.tafsir,
       copy.memoStart,
+      copy.copyAyah,
       copy.copyShareText,
       copy.shareAyah,
       copy.markDone,
@@ -109,6 +115,26 @@ describe('AyahActions', () => {
     expect(useBookmarks.getState().isBookmarked('1:1')).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: copy.unsaveAyah }));
     expect(useBookmarks.getState().isBookmarked('1:1')).toBe(false);
+  });
+
+  it('Copy text puts the ayah on the clipboard and says Copied on the row', async () => {
+    const Clipboard = require('expo-clipboard');
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: copy.copyAyah }));
+    expect(Clipboard.setStringAsync).toHaveBeenCalledTimes(1);
+    expect(Clipboard.setStringAsync.mock.calls[0][0]).toContain('(1:1)');
+    expect(screen.getByRole('button', { name: copy.copiedAyah })).toBeTruthy();
+  });
+
+  it('Share as picture sends the picture, and falls back to the older share only when it cannot', async () => {
+    const card = require('../AyahShareCard');
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: copy.shareAyah }));
+    expect(card.shareAyahPicture).toHaveBeenCalledTimes(1);
+    expect(card.shareAyahCard).not.toHaveBeenCalled();
+    card.shareAyahPicture.mockResolvedValueOnce(false);
+    await fireEvent.press(screen.getByRole('button', { name: copy.shareAyah }));
+    expect(card.shareAyahCard).toHaveBeenCalledTimes(1);
   });
 
   it('shows and speaks nothing that is not in copy', async () => {
@@ -136,6 +162,7 @@ describe('AyahActions', () => {
       copy.wordsAndRoots,
       copy.tafsir,
       copy.memoStart,
+      copy.copyAyah,
       copy.copyShareText,
       copy.shareAyah,
       copy.markDone,

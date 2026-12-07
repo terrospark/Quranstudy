@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { openAyahWords, playFromAyah } from './ayahActions';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useDailyPortion } from '../../api/queries';
@@ -14,7 +14,7 @@ import { type as font } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
-import { AyahShareCard, shareAyahCard } from './AyahShareCard';
+import { AyahShareCard, shareAyahCard, shareAyahPicture } from './AyahShareCard';
 import type { MushafStyleId } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
@@ -135,14 +135,31 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     void haptics.tick();
     router.back();
   };
-  const shareAyahText = async () => {
-    void haptics.tick();
-    const msg = englishText
+  const shareCard = useRef<ComponentRef<typeof View>>(null);
+  const [copied, setCopied] = useState(false);
+  const ayahText = () =>
+    englishText
       ? `${arabicText}\n\n“${englishText}”\n— ${surahNameSimple} (${verseKey})`
       : `${arabicText}\n— ${surahNameSimple} (${verseKey})`;
-    await Share.share({ message: msg });
+  const shareAyahText = async () => {
+    void haptics.tick();
+    await Share.share({ message: ayahText() });
+  };
+  // Copy puts the words on the clipboard and says so on the row itself; the sheet stays open.
+  const copyAyahText = async () => {
+    void haptics.tick();
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Clipboard = require('expo-clipboard') as { setStringAsync: (text: string) => Promise<boolean> };
+      await Clipboard.setStringAsync(ayahText());
+      setCopied(true);
+    } catch {
+      await Share.share({ message: ayahText() });
+    }
   };
   const shareAyah = async () => {
+    // A real picture first; the older file-and-text share only if the picture cannot be made.
+    if (await shareAyahPicture(shareCard, `${surahNameSimple} ${verseKey}`)) return;
     await shareAyahCard({
       verseKey,
       verseNumber: verse?.verseNumber ?? verseNumber,
@@ -195,6 +212,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         pageNumber={verse?.pageNumber}
         styleId={shareStyleId}
         onChangeStyleId={setShareStyleId}
+            cardRef={shareCard}
       />
 
       {/* Detailed Hifz & Spaced-Repetition Tracker Card */}
@@ -441,8 +459,9 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         ) : null}
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
         <Item icon="target" label={memoLabel(memoStatus)} onPress={handleCycleMemo} />
-        <Item icon="file" label={copy.copyShareText} onPress={() => void shareAyahText()} />
-        <Item icon="share" label={copy.shareAyah} last={!canMark} onPress={() => void shareAyah()} />
+        <Item icon={copied ? 'check' : 'file'} label={copied ? copy.copiedAyah : copy.copyAyah} onPress={() => void copyAyahText()} />
+        <Item icon="share" label={copy.copyShareText} onPress={() => void shareAyahText()} />
+        <Item icon="layout" label={copy.shareAyah} last={!canMark} onPress={() => void shareAyah()} />
         {canMark && <Item icon="check" label={copy.markDone} last onPress={mark} />}
       </Glass>
       {error && !ayahs && <ErrorCard error={error} message={copy.errorAyah} onRetry={() => void refetch()} />}

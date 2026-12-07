@@ -140,7 +140,8 @@ describe('user highlight controls', () => {
     expect(useBookmarks.getState().getMemoDetail('1:1').reviewsCount).toBe(1);
     expect(useBookmarks.getState().getMemoDetail('1:1').nextReviewAt).toBeGreaterThan(Date.now());
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Share ayah' }));
+    // No picture can be made under jest, so the older share takes over.
+    await fireEvent.press(screen.getByRole('button', { name: copy.shareAyah }));
     expect(shareSpy).toHaveBeenCalled();
     shareSpy.mockRestore();
   });
