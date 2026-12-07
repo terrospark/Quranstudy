@@ -209,4 +209,16 @@ describe('one reciter per reading mode', () => {
     expect(mergeReaderSettings({}, useReaderSettings.getState()).followRecitation).toBe(true);
     expect(mergeReaderSettings({ followRecitation: false }, useReaderSettings.getState()).followRecitation).toBe(false);
   });
+
+  it('saves the word-line choices so they survive a restart', () => {
+    const { useReaderSettings } = require('../readerSettings');
+    const kept = useReaderSettings.persist.getOptions().partialize!({
+      ...useReaderSettings.getState(),
+      showTransliteration: true,
+      showKnownWords: false,
+      recallMode: true,
+      pronounceOnTap: true,
+    }) as Record<string, unknown>;
+    expect(kept).toMatchObject({ showTransliteration: true, showKnownWords: false, recallMode: true, pronounceOnTap: true });
+  });
 });

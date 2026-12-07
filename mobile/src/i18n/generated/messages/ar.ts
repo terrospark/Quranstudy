@@ -380,6 +380,8 @@ const messages: Record<string, string> = {
   "highlightAyah": "تظليل الآية",
   "highlightWord": "تظليل الكلمة",
   "removeHighlight": "إزالة التظليل",
+  "saveAyah": "احفظ هذه الآية",
+  "unsaveAyah": "إزالة من المحفوظات",
   "rootOfTheDay": "جذر اليوم",
   "done": "تم",
   "keepReading": "واصل القراءة",

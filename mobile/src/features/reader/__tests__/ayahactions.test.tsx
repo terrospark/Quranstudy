@@ -80,6 +80,7 @@ describe('AyahActions', () => {
   it('lists the actions in order, each 48 pt high', async () => {
     await render(<AyahActions verseKey="1:1" />);
     const order = [
+      copy.saveAyah,
       copy.highlightAyah,
       copy.playFromHere,
       copy.wordsAndRoots,
@@ -98,6 +99,16 @@ describe('AyahActions', () => {
       const style = Object.assign({}, ...[row.props.style].flat(3).filter(Boolean));
       expect(style.minHeight).toBe(48);
     }
+  });
+
+  it('Save this ayah puts this very ayah in Bookmarks, and a second press takes it out', async () => {
+    const { useBookmarks } = require('../../../state/bookmarks');
+    useBookmarks.getState().clear();
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: copy.saveAyah }));
+    expect(useBookmarks.getState().isBookmarked('1:1')).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: copy.unsaveAyah }));
+    expect(useBookmarks.getState().isBookmarked('1:1')).toBe(false);
   });
 
   it('shows and speaks nothing that is not in copy', async () => {
@@ -119,6 +130,7 @@ describe('AyahActions', () => {
       copy.hifzLoopSpoken(5),
       copy.hifzReviews(0, copy.hifzNotScheduled),
       ...['hard', 'good', 'easy'].flatMap((r) => [copy.hifzRating(r), copy.hifzRateSpoken(r)]),
+      copy.saveAyah,
       copy.highlightAyah,
       copy.playFromHere,
       copy.wordsAndRoots,

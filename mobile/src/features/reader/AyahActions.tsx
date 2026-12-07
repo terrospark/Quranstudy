@@ -6,6 +6,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { useGuestNudges } from '../guest/guestNudges';
 import { useBookmarks, type AyahMemoConfidence, type AyahMemoStatus } from '../../state/bookmarks';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -66,6 +67,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const memoStatus = useBookmarks((s) => s.memos[verseKey] ?? 'new');
   const memoDetailsMap = useBookmarks((s) => s.memoDetails);
   const memosMap = useBookmarks((s) => s.memos);
+  const saved = useBookmarks((s) => s.items.some((item) => item.verseKey === verseKey));
+  const toggleBookmark = useBookmarks((s) => s.toggleBookmark);
   const cycleMemo = useBookmarks((s) => s.cycleMemo);
   const setMemoStatus = useBookmarks((s) => s.setMemoStatus);
   const incrementMemoRep = useBookmarks((s) => s.incrementMemoRep);
@@ -119,6 +122,12 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     markDone.mutate(verseKey);
     void haptics.tick();
     router.back();
+  };
+  /** Saves this very ayah to Bookmarks (or takes it back out); the sheet stays open so the row can confirm it. */
+  const toggleSaved = () => {
+    const nowSaved = toggleBookmark(chapter, verseNumber, verse?.pageNumber);
+    if (nowSaved) useGuestNudges.getState().noteBookmark();
+    void haptics.tick();
   };
   const toggleHighlight = () => {
     toggleAyah(verseKey);
@@ -418,7 +427,8 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       </Glass>
 
       <Glass style={styles.card}>
-        <Item icon="bookmark" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
+        <Item icon={saved ? 'check' : 'bookmark'} label={saved ? copy.unsaveAyah : copy.saveAyah} onPress={toggleSaved} />
+        <Item icon="palette" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
         {inMvp('playground') ? (

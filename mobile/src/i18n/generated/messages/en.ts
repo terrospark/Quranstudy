@@ -380,6 +380,8 @@ const messages: Record<string, string> = {
   "highlightAyah": "Highlight ayah",
   "highlightWord": "Highlight word",
   "removeHighlight": "Remove highlight",
+  "saveAyah": "Save this ayah",
+  "unsaveAyah": "Remove from saved",
   "rootOfTheDay": "Root of the day",
   "done": "Done",
   "keepReading": "Keep reading",

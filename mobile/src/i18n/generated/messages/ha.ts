@@ -380,6 +380,8 @@ const messages: Record<string, string> = {
   "highlightAyah": "Haskaka aya",
   "highlightWord": "Haskaka kalma",
   "removeHighlight": "Cire haske",
+  "saveAyah": "Adana wannan aya",
+  "unsaveAyah": "Cire daga waɗanda aka adana",
   "rootOfTheDay": "Tushen yau",
   "done": "An gama",
   "keepReading": "Ci gaba da karatu",
