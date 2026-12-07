@@ -12,7 +12,7 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
 function confirmSignOut() {
-  Alert.alert('Sign out?', 'You’ll need your email and password to sign in again.', [
+  Alert.alert('Sign out?', 'You’ll need to sign in again to see your progress.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Sign out', style: 'destructive', onPress: () => void supabase.auth.signOut() },
   ]);

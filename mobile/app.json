@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "org.alameenfoundation.jariya",
+      "usesAppleSignIn": true,
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
@@ -52,6 +53,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-apple-authentication",
       [
         "expo-speech-recognition",
         {

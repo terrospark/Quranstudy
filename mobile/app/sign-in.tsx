@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
+import { appleSignInAvailable, signInWithApple } from '../src/features/auth/appleSignIn';
 import {
   authErrorMessage,
   isEmailNotConfirmed,
@@ -50,7 +52,30 @@ export default function SignIn() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [appleOffered, setAppleOffered] = useState(false);
   const signedIn = useSignedIn();
+
+  useEffect(() => {
+    let live = true;
+    void appleSignInAvailable().then((yes) => {
+      if (live) setAppleOffered(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const withApple = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await withTimeout(signInWithApple());
+    if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
+    else if (result.status === 'failed') setError(result.message);
+    // Signed in: the auth listener closes this screen. Cancelled: say nothing.
+    setBusy(false);
+  };
 
   // Signing in or finishing sign-up closes this screen and returns to wherever the person was.
   useEffect(() => {
@@ -316,6 +341,25 @@ export default function SignIn() {
           </Text>
         </Pressable>
       )}
+      {appleOffered && !isVerify && (
+        <View testID="sign-in-apple" pointerEvents={busy ? 'none' : 'auto'} style={{ opacity: busy ? 0.6 : 1 }}>
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={
+              isSignUp
+                ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
+                : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
+            }
+            buttonStyle={
+              j.dark
+                ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+            }
+            cornerRadius={24}
+            onPress={withApple}
+            style={styles.apple}
+          />
+        </View>
+      )}
       {inMvp('family') && (
         <Pressable
           accessibilityRole="button"
@@ -343,6 +387,7 @@ const styles = StyleSheet.create({
   error: { fontFamily: 'Inter-Regular', fontSize: 14 },
   button: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  apple: { height: 48, width: '100%' },
   verifyLinks: { gap: 2, alignItems: 'center' },
   link: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },

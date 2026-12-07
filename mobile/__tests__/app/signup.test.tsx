@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../src/api/supabase';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import SignIn from '../../app/sign-in';
@@ -25,11 +26,36 @@ jest.mock('../../src/api/supabase', () => ({
       signInWithPassword: jest.fn(),
       verifyOtp: jest.fn(),
       resend: jest.fn(),
+      signInWithIdToken: jest.fn(),
+      updateUser: jest.fn(),
     },
   },
 }));
+jest.mock('expo-apple-authentication', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pressable } = require('react-native');
+  return {
+    isAvailableAsync: jest.fn(),
+    signInAsync: jest.fn(),
+    AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+    AppleAuthenticationButtonType: { SIGN_IN: 0, SIGN_UP: 2 },
+    AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
+    AppleAuthenticationButton: ({ onPress }: { onPress: () => void }) => (
+      <Pressable accessibilityRole="button" accessibilityLabel="Sign in with Apple" onPress={onPress} />
+    ),
+  };
+});
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'raw-nonce',
+  digestStringAsync: jest.fn(async (_alg: string, value: string) => `sha256(${value})`),
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+}));
 
-const auth = supabase.auth as unknown as Record<'signUp' | 'signInWithPassword' | 'verifyOtp' | 'resend', jest.Mock>;
+const auth = supabase.auth as unknown as Record<
+  'signUp' | 'signInWithPassword' | 'verifyOtp' | 'resend' | 'signInWithIdToken' | 'updateUser',
+  jest.Mock
+>;
+const apple = AppleAuthentication as unknown as Record<'isAvailableAsync' | 'signInAsync', jest.Mock>;
 const flush = () => act(async () => { await Promise.resolve(); });
 
 async function type(placeholder: string, value: string) {
@@ -55,6 +81,66 @@ beforeEach(() => {
   auth.signUp.mockResolvedValue({ data: { user: { identities: [{ id: 'x' }] }, session: null }, error: null });
   auth.verifyOtp.mockResolvedValue({ data: {}, error: null });
   auth.resend.mockResolvedValue({ data: {}, error: null });
+  auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null });
+  auth.updateUser.mockResolvedValue({ data: {}, error: null });
+  apple.isAvailableAsync.mockResolvedValue(false);
+});
+
+describe('Sign in with Apple', () => {
+  const open = async () => {
+    apple.isAvailableAsync.mockResolvedValue(true);
+    await render(<Screen />);
+    await flush();
+  };
+
+  it('is not offered where the system does not have it', async () => {
+    await render(<Screen />);
+    await flush();
+    expect(screen.queryByTestId('sign-in-apple')).toBeNull();
+  });
+
+  it('gives Apple the hashed one-time value and Supabase the token with the raw one, and keeps the name', async () => {
+    apple.signInAsync.mockResolvedValue({ identityToken: 'apple-token', fullName: { givenName: 'Amina', familyName: 'Bello' } });
+    await open();
+    await press('Sign in with Apple');
+    expect(apple.signInAsync).toHaveBeenCalledWith({ requestedScopes: [0, 1], nonce: 'sha256(raw-nonce)' });
+    expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', token: 'apple-token', nonce: 'raw-nonce' });
+    expect(auth.updateUser).toHaveBeenCalledWith({ data: { full_name: 'Amina Bello' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('does not touch the name on a later sign-in, when Apple no longer sends it', async () => {
+    apple.signInAsync.mockResolvedValue({ identityToken: 'apple-token', fullName: null });
+    await open();
+    await press('Sign in with Apple');
+    expect(auth.signInWithIdToken).toHaveBeenCalled();
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when the person closes Apple\u2019s sheet', async () => {
+    apple.signInAsync.mockRejectedValue(Object.assign(new Error('cancelled'), { code: 'ERR_REQUEST_CANCELED' }));
+    await open();
+    await press('Sign in with Apple');
+    expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the reason when Supabase refuses the token', async () => {
+    apple.signInAsync.mockResolvedValue({ identityToken: 'apple-token', fullName: null });
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: { message: 'Unacceptable audience in id_token' } });
+    await open();
+    await press('Sign in with Apple');
+    expect(screen.getByRole('alert')).toHaveTextContent('Unacceptable audience in id_token');
+  });
+
+  it('is hidden while the 6-digit code is being entered', async () => {
+    apple.isAvailableAsync.mockResolvedValue(true);
+    await openSignUp();
+    await flush();
+    expect(screen.getByTestId('sign-in-apple')).toBeTruthy();
+    await submitSignUp();
+    expect(screen.queryByTestId('sign-in-apple')).toBeNull();
+  });
 });
 
 it('offers no child-join link, since family setup is left out of the MVP', async () => {
