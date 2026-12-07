@@ -160,6 +160,8 @@ export function usePlaybackSheet() {
     setTo,
     canSetRate,
     prefs,
+    /** Repeat and speed are stored per learner; false for a guest. */
+    canSetPrefs: learnerId !== null,
     choosePrefs,
     sleepTimer,
     sleepRemaining,

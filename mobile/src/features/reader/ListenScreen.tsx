@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRecitation, useVerses } from '../../api/queries';
@@ -18,16 +18,18 @@ import { useReaderSettings } from './readerSettings';
 import { useSaidWord } from './recitation';
 import { arabicFace, wordText } from './script';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
-import { RANGES, REPEAT_AYAH, SLEEP_TIMER_OPTIONS, usePlaybackSheet } from './usePlaybackSheet';
+import { RANGES, RATES, REPEAT_AYAH, SLEEP_TIMER_OPTIONS, usePlaybackSheet } from './usePlaybackSheet';
 
-const SPEEDS = [1, 1.25, 1.5, 0.75];
-const BEAD = 30;
+const SPEEDS = RATES.map((r) => r.value);
+// A bead is a full 44pt touch target, however small its dot.
+const BEAD = 44;
 const next = <T,>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length];
 
 /**
  * Jump, previous and next for the open surah. The player has no "go to ayah", so a jump starts
  * the chapter again at that ayah: inside the range being played it keeps that range, outside it
- * plays from there onward. The listener's stored Play choice is left as it is.
+ * plays from there onward, and the Play choice becomes "from this ayah" so the button, the
+ * Play row and a later repeat or speed change all agree with what is being heard.
  */
 function useJump(chapter: number, verses: readonly Verse[] | undefined) {
   const reciterId = useReaderSettings((s) => s.reciterId);
@@ -46,8 +48,11 @@ function useJump(chapter: number, verses: readonly Verse[] | undefined) {
       return;
     }
     const chosen = usePlayRange.getState().rangeFor(chapter);
-    const range = mine || !chosen || chosen === 'surah' ? 'from' : chosen;
-    const bounds: RangeExtra = { custom: usePlayRange.getState().custom ?? undefined };
+    const custom = usePlayRange.getState().custom;
+    const outsideCustom = chosen === 'custom' && (!custom || index < custom.first || index > custom.last);
+    const range = mine || !chosen || chosen === 'surah' || outsideCustom ? 'from' : chosen;
+    if (range === 'from' && chosen !== null && chosen !== 'from') usePlayRange.getState().choose('from');
+    const bounds: RangeExtra = { custom: custom ?? undefined };
     if (range === 'page' && verses) bounds.pageRange = pageRangeOf(verses, index) ?? undefined;
     if ((range === 'juz' || range === 'hizb') && verses) bounds.stopAt = stopAtOf(verses, index, range);
     void player.playChapter(chapter, ayahs, key, { range, bounds, meta });
@@ -108,6 +113,17 @@ export function ListenScreen() {
   const active = usePlayer((s) => (s.chapter === chapter ? s.range : null));
   const beads = useRef<FlatList<Verse>>(null);
 
+  // When the recitation runs on into the next surah, follow it: otherwise the stage, the beads
+  // and the button would stay on the surah that has finished.
+  useEffect(
+    () =>
+      usePlayer.subscribe((now, before) => {
+        const open = usePlayRange.getState().chapter;
+        if (now.chapter !== null && now.chapter !== before.chapter && before.chapter === open) usePlayRange.getState().enterChapter(now.chapter);
+      }),
+    [],
+  );
+
   const playingAt = verses && playingKey ? verses.findIndex((v) => v.verseKey === playingKey) : -1;
   const seenAt = verses ? verses.findIndex((v) => v.verseNumber === (visibleVerseNow() ?? 1)) : -1;
   const at = playingAt >= 0 ? playingAt : Math.max(seenAt, 0);
@@ -120,23 +136,27 @@ export function ListenScreen() {
   }, [at, count]);
 
   const repeat = sheet.prefs.repeatAyah;
-  const rate = SPEEDS.includes(sheet.prefs.rate) ? sheet.prefs.rate : 1;
+  const rate = sheet.prefs.rate;
   const rangeLabel = RANGES.find((r) => r.value === sheet.range)?.label ?? '';
   const sleepLabel =
     sheet.sleepRemaining !== null
       ? copy.listenSleepLeft(sheet.sleepRemaining)
       : (SLEEP_TIMER_OPTIONS.find((o) => o.value === sheet.sleepTimer)?.label ?? '');
 
+  // Repeat and speed are saved per learner, so a guest cannot change them here.
+  const off = !sheet.canSetPrefs;
   const small = (label: string, text: string, onPress: () => void, testID: string) => (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: off }}
+      disabled={off}
       onPress={() => {
         void haptics.select();
         onPress();
       }}
-      style={[styles.small, { borderColor: j.outline }]}
+      style={[styles.small, { borderColor: j.outline, opacity: off ? 0.35 : 1 }]}
     >
       <Text maxFontSizeMultiplier={1.2} style={[styles.smallText, { color: j.ink }]}>{text}</Text>
     </Pressable>
@@ -154,7 +174,7 @@ export function ListenScreen() {
         style={[styles.step, { opacity: disabled ? 0.35 : 1 }]}
       >
         {flip ? <View style={[styles.stepBar, { backgroundColor: j.ink }]} /> : null}
-        <View style={flip ? styles.flip : null}>
+        <View style={flip !== I18nManager.isRTL ? styles.flip : null}>
           <Icon name="play" color={j.ink} size={20} />
         </View>
         {flip ? null : <View style={[styles.stepBar, { backgroundColor: j.ink }]} />}
@@ -206,7 +226,8 @@ export function ListenScreen() {
           ref={beads}
           testID="listen-beads"
           horizontal
-          inverted
+          // Ayah 1 sits on the right, as on the page. A right-to-left layout already starts there.
+          inverted={!I18nManager.isRTL}
           data={verses ?? []}
           keyExtractor={(v) => v.verseKey}
           showsHorizontalScrollIndicator={false}

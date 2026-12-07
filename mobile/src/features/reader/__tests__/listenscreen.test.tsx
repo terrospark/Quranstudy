@@ -164,15 +164,67 @@ describe('Listen screen', () => {
   it('the rows open the reciter list and the full options, and the play button plays', async () => {
     await render(wrap(<ListenScreen />));
     expect(screen.getByLabelText(`${copy.reciter}: Mishari Alafasy`)).toBeTruthy();
-    fireEvent.press(screen.getByTestId('listen-reciter'));
+    await fireEvent.press(screen.getByTestId('listen-reciter'));
     expect(router.push).toHaveBeenLastCalledWith('/reader/reciter');
-    fireEvent.press(screen.getByTestId('listen-range'));
+    await fireEvent.press(screen.getByTestId('listen-range'));
     expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
     await act(async () => {
       fireEvent.press(screen.getByTestId('listen-play'));
     });
     expect(usePlayer.getState().chapter).toBe(7);
-    fireEvent.press(screen.getByTestId('listen-close'));
+    await fireEvent.press(screen.getByTestId('listen-close'));
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('a jump out of a custom range plays on from there, and the button still pauses', async () => {
+    usePlayRange.getState().setCustom({ first: 1, last: 2 });
+    usePlayRange.getState().choose('custom');
+    await render(wrap(<ListenScreen />));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('listen-bead-2'));
+    });
+    expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('listen-bead-5'));
+    });
+    expect(usePlayer.getState().verseKey).toBe('7:5');
+    expect(usePlayer.getState().range).toEqual({ first: 4, last: 5 });
+    expect(usePlayRange.getState().range).toBe('from');
+    expect(screen.getByLabelText(`${copy.playRange}: ${copy.playFromAyah}`)).toBeTruthy();
+    expect(screen.getByTestId('listen-play').props.accessibilityLabel).toBe(copy.pause);
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('listen-play'));
+    });
+    expect(usePlayer.getState().verseKey).toBe('7:5');
+    expect(usePlayer.getState().playing).toBe(false);
+  });
+
+  it('shows a speed set in the full options and steps on from it', async () => {
+    usePlayback.getState().setPrefs('L1', { rate: 2 });
+    await render(wrap(<ListenScreen />));
+    expect(screen.getByText('2×')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('listen-speed'));
+    });
+    expect(usePlayback.getState().prefsFor('L1').rate).toBe(0.5);
+  });
+
+  it('repeat and speed are off for a guest', async () => {
+    (useActiveLearnerId as jest.Mock).mockReturnValue(null);
+    await render(wrap(<ListenScreen />));
+    expect(screen.getByTestId('listen-repeat').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('listen-speed').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('follows the recitation into the next surah', async () => {
+    await render(wrap(<ListenScreen />));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('listen-bead-2'));
+    });
+    await act(async () => {
+      usePlayer.setState({ chapter: 8, verseKey: '8:1', range: { first: 0, last: 74 } });
+    });
+    expect(usePlayRange.getState().chapter).toBe(8);
+    expect(useVerses).toHaveBeenLastCalledWith(8, 20);
   });
 });
