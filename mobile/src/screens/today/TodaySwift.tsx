@@ -1,21 +1,43 @@
-import { RNHostView } from '@expo/ui/swift-ui';
+import { router } from 'expo-router';
+import { Button, RNHostView } from '@expo/ui/swift-ui';
+import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
+import { useNextUp } from '../../features/today/useNextUp';
 import { useTodayCards } from '../../features/today/useTodayCards';
+import { useJariya } from '../../theme/theme';
+import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { ProfileToolbarButton, SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
+import { SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { ReflectionSwift, RootOfTheDaySwift } from './cards';
-import { NextLessonSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
+import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
 import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
+
+/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings. */
+function SettingsToolbarButton() {
+  const j = useJariya();
+  return (
+    <Button
+      systemImage="slider.horizontal.3"
+      onPress={() => router.navigate('/settings')}
+      modifiers={[
+        buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
+        buttonBorderShape('circle'),
+        tint(j.ink),
+        accessibilityLabel('Profile and settings'),
+      ]}
+    />
+  );
+}
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
@@ -32,6 +54,7 @@ export function TodaySwift() {
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const cards = useTodayCards(activeId, activeDailyPortion?.data);
+  const nextUp = useNextUp(activeDailyPortion?.data);
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
@@ -56,7 +79,7 @@ export function TodaySwift() {
   };
 
   return (
-    <SwiftScreen title="Today" trailing={<ProfileToolbarButton />} onRefresh={refresh} testID="today-swift">
+    <SwiftScreen title="Today" trailing={<SettingsToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
       <PrayerCardSwift />
       {guest ? <GuestPortionHeroSwift /> : null}
@@ -74,6 +97,7 @@ export function TodaySwift() {
         </RNHostView>
       ) : null}
       {cards.stats ? <StatTilesSwift stats={cards.stats} /> : null}
+      {nextUp ? <NextUpSwift next={nextUp} /> : null}
       {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
       <ReviewSwift due={cards.reviewDue} />
       {guest ? null : meFailed && me.error ? (

@@ -9,6 +9,8 @@ import { RiverView } from '../../src/features/river/RiverView';
 import { GuestPortionHero, PortionHero } from '../../src/features/today/PortionHero';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { NextLessonCard } from '../../src/features/today/NextLessonCard';
+import { NextUpCard } from '../../src/features/today/NextUpCard';
+import { useNextUp } from '../../src/features/today/useNextUp';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
 import { ReviewCard } from '../../src/features/today/ReviewCard';
 import { StatTiles } from '../../src/features/today/StatTiles';
@@ -57,6 +59,7 @@ export function TodayNative() {
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const cards = useTodayCards(activeId, activeDailyPortion?.data);
+  const nextUp = useNextUp(activeDailyPortion?.data);
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
@@ -96,7 +99,7 @@ export function TodayNative() {
     <LargeTitle
       title={copy.tabToday}
       header={<TodayHeader date={now} name={activeName} />}
-      right={<ProfileButton />}
+      right={<ProfileButton look="settings" />}
       bottomInset={contentInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
@@ -115,6 +118,7 @@ export function TodayNative() {
         )}
         {guest ? <GuestNudgeCard /> : null}
         {cards.stats ? <StatTiles stats={cards.stats} /> : null}
+        {nextUp ? <NextUpCard next={nextUp} /> : null}
         {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
         <ReviewCard due={cards.reviewDue} />
         {guest ? null : meFailed && me.error ? (

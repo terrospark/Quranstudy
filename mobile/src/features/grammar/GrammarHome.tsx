@@ -17,27 +17,36 @@ import { masteryOf, termColour, termFor } from './harakat';
 import type { TopicRow } from './topics';
 import { inMvp } from '../mvp';
 import { useStudyPrefs } from '../settings/studyPrefs';
-import { quranLtr } from '../../ui/quranDirection';
+
+/** Round 44 pt back button, as on the boards. */
+export function RoundBack({ onPress, label = copy.readerBack }: { onPress: () => void; label?: string }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      testID="grammar-back"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
+    >
+      <Icon name="back" color={j.ink} size={20} />
+    </Pressable>
+  );
+}
 
 /**
- * One topic: the English title and mastery line on the reading side, the Arabic term on the other.
+ * One topic row inside its level card: a numbered badge, the English title, the Arabic term under it
+ * and the mastery line; a gold "Next" pill on the topic to learn next, then a chevron.
  * The term gains its harakat as the topic is learned: bare letters before it is started, vowelled in
- * the accent while under way, gold once mastered. The next topic has a gold rim.
+ * the accent while under way, gold once mastered.
  */
-function TopicRowView({ row, number }: { row: TopicRow; number: number }) {
+function TopicRowView({ row, number, first }: { row: TopicRow; number: number; first: boolean }) {
   const j = useJariya();
   const arabicTerms = useStudyPrefs((s) => s.arabicTerms);
   const { topic, total, mastered, isNext, complete } = row;
   const mastery = masteryOf(row);
-  const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : null;
-  const label = [
-    String(number),
-    topic.title,
-    topic.transliteration,
-    masteredLine,
-    isNext ? copy.grammarNext : null,
-    complete ? copy.grammarCompleteBadge : null,
-  ]
+  const masteredLine = total > 0 ? copy.grammarMastered(mastered, total) : topic.transliteration;
+  const label = [String(number), topic.title, masteredLine, isNext ? copy.grammarNext : null, complete ? copy.grammarCompleteBadge : null]
     .filter(Boolean)
     .join(', ');
   return (
@@ -46,22 +55,21 @@ function TopicRowView({ row, number }: { row: TopicRow; number: number }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => router.push(`/practice/grammar-topic?id=${encodeURIComponent(topic.id)}`)}
-      style={({ pressed }) => [pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, !first && { borderTopColor: j.cardBorder, borderTopWidth: StyleSheet.hairlineWidth }, pressed && styles.pressed]}
     >
-      <Card style={[styles.row, isNext ? { borderColor: j.gold, borderWidth: 1.5 } : null]}>
-        <View style={styles.rowText}>
-          <View style={styles.titleRow}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.goldText }]}>
-              {number}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-              {topic.title}
-            </Text>
-          </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mastered, { color: isNext ? j.goldText : j.soft }]}>
-            {isNext ? (masteredLine ? `${copy.grammarNext} · ${masteredLine}` : copy.grammarNext) : masteredLine ?? topic.transliteration}
+      <View style={[styles.badge, { backgroundColor: j.tintFill }]}>
+        {complete ? (
+          <EightPointStar size={18} color={j.gold} filled />
+        ) : (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.tintInk }]}>
+            {number}
           </Text>
-        </View>
+        )}
+      </View>
+      <View style={styles.rowText}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+          {topic.title}
+        </Text>
         {arabicTerms ? (
           <Text
             testID={`grammar-term-${topic.id}`}
@@ -72,29 +80,40 @@ function TopicRowView({ row, number }: { row: TopicRow; number: number }) {
             {termFor(topic.arabicTerm, mastery)}
           </Text>
         ) : null}
-        {complete ? <EightPointStar size={16} color={j.gold} filled /> : null}
-      </Card>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mastered, { color: j.soft }]}>
+          {masteredLine}
+        </Text>
+      </View>
+      {isNext ? (
+        <View style={[styles.nextPill, { backgroundColor: j.goldFaint }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.nextText, { color: j.goldText }]}>
+            {copy.grammarNext}
+          </Text>
+        </View>
+      ) : null}
+      <Icon name="chevron" color={j.soft} size={20} />
     </Pressable>
   );
 }
 
-function Section({ title, rows, offset }: { title: string; rows: TopicRow[]; offset: number }) {
+/** One card per level: the level name, then its topics as rows. */
+function LevelCard({ testID, title, rows, offset }: { testID: string; title: string; rows: TopicRow[]; offset: number }) {
   const j = useJariya();
   if (rows.length === 0) return null;
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sectionTitle, { color: j.soft }]}>
+    <Card testID={testID} style={styles.levelCard}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, styles.levelTitle, { color: j.ink }]}>
         {title}
       </Text>
       {rows.map((row, i) => (
-        <TopicRowView key={row.topic.id} row={row} number={offset + i + 1} />
+        <TopicRowView key={row.topic.id} row={row} number={offset + i + 1} first={i === 0} />
       ))}
-    </View>
+    </Card>
   );
 }
 
-/** A low-key way into a practice mode: icon, title, one line, chevron. */
-function QuietRow({ testID, icon, title, body, onPress }: { testID: string; icon: 'sparkle' | 'search'; title: string; body: string; onPress: () => void }) {
+/** A way into a practice mode inside a card: title, one line, chevron. */
+function CardLink({ testID, title, body, onPress, first }: { testID: string; title: string; body: string; onPress: () => void; first: boolean }) {
   const j = useJariya();
   return (
     <Pressable
@@ -102,18 +121,17 @@ function QuietRow({ testID, icon, title, body, onPress }: { testID: string; icon
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${body}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.quietRow, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.linkRow, !first && { borderTopColor: j.cardBorder, borderTopWidth: StyleSheet.hairlineWidth }, pressed && styles.pressed]}
     >
-      <Icon name={icon} color={j.accent} size={20} />
-      <View style={styles.mixedText}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedTitle, { color: j.ink }]}>
+      <View style={styles.rowText}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
           {title}
         </Text>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mixedBody, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.soft }]}>
           {body}
         </Text>
       </View>
-      <Icon name="chevron" color={j.muted} size={18} />
+      <Icon name="chevron" color={j.soft} size={20} />
     </Pressable>
   );
 }
@@ -125,8 +143,10 @@ export function leaveGrammar() {
 }
 
 /**
- * Grammar home (`/practice/grammar`): the title with the number of topics, mixed practice once a
- * topic has been started, then the Beginner and Intermediate topics numbered in teaching order.
+ * Grammar home (`/practice/grammar`): the title with the number of topics, the Mixed practice card,
+ * then one card per level (Beginner, Intermediate) with its topics numbered in teaching order.
+ * Mixed practice is always shown, as on the board; before any topic is started the drill itself
+ * says to try a topic first.
  */
 export function GrammarHome() {
   const j = useJariya();
@@ -136,11 +156,7 @@ export function GrammarHome() {
     <View testID="grammar-home" style={styles.screen}>
       <LargeTitle
         title={copy.grammarHomeTitle}
-        top={
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leaveGrammar} style={styles.back}>
-            <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-          </Pressable>
-        }
+        top={<RoundBack onPress={leaveGrammar} />}
       >
         <Column wide style={styles.content}>
           {count > 0 ? <Text style={[styles.sub, { color: j.soft }]}>{copy.grammarHomeSub(count)}</Text> : null}
@@ -175,61 +191,59 @@ function GrammarTopics({ view }: { view: ReturnType<typeof useGrammarHome> }) {
   }
 
   const { rows } = view;
-  const anyStarted = [...rows.beginner, ...rows.intermediate].some((r) => r.started);
+  const playground = inMvp('playground');
   return (
     <View style={styles.wrap}>
-      {anyStarted || inMvp('playground') ? (
-        <Card style={styles.quiet}>
-          {anyStarted ? (
-            <QuietRow
-              testID="grammar-mixed"
-              icon="sparkle"
-              title={copy.grammarMixedTitle}
-              body={copy.grammarMixedBody}
-              onPress={() => router.push('/practice/grammar-drill?mixed=1')}
-            />
-          ) : null}
-          {anyStarted && inMvp('playground') ? <View style={[styles.divider, { backgroundColor: j.glassEdge }]} /> : null}
-          {inMvp('playground') ? (
-            <QuietRow
-              testID="grammar-playground"
-              icon="search"
-              title={copy.grammarPlaygroundTitle}
-              body={copy.grammarPlaygroundBody}
-              onPress={() => router.push('/practice/playground')}
-            />
-          ) : null}
-        </Card>
-      ) : null}
-      <Section title={copy.grammarBeginner} rows={rows.beginner} offset={0} />
-      <Section title={copy.grammarIntermediate} rows={rows.intermediate} offset={rows.beginner.length} />
+      <Card testID="grammar-mixed-card" style={styles.levelCard}>
+        <CardLink
+          testID="grammar-mixed"
+          title={copy.grammarMixedTitle}
+          body={copy.grammarMixedBody}
+          onPress={() => router.push('/practice/grammar-drill?mixed=1')}
+          first
+        />
+        {playground ? (
+          <CardLink
+            testID="grammar-playground"
+            title={copy.grammarPlaygroundTitle}
+            body={copy.grammarPlaygroundBody}
+            onPress={() => router.push('/practice/playground')}
+            first={false}
+          />
+        ) : null}
+      </Card>
+      <LevelCard testID="grammar-level-beginner" title={copy.grammarBeginner} rows={rows.beginner} offset={0} />
+      <LevelCard
+        testID="grammar-level-intermediate"
+        title={copy.grammarIntermediate}
+        rows={rows.intermediate}
+        offset={rows.beginner.length}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
-  content: { gap: 20, paddingTop: 4, paddingBottom: 32 },
-  sub: { fontFamily: font.uiMedium, fontSize: 15, lineHeight: 22, marginHorizontal: 4 },
-  number: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 22, minWidth: 20 },
-  wrap: { gap: 20 },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { gap: 16, paddingTop: 4, paddingBottom: 32 },
+  sub: { fontFamily: font.ui, fontSize: 15, lineHeight: 22, marginHorizontal: 4 },
+  wrap: { gap: 16 },
   pressed: { opacity: 0.85 },
-  section: { gap: 10 },
-  sectionTitle: { fontFamily: font.uiSemiBold, fontSize: 15, marginHorizontal: 4 },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
-  rowText: { flex: 1, gap: 2 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontFamily: font.uiMedium, fontSize: 16, lineHeight: 22, flex: 1 },
-  mastered: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, marginStart: 30 },
-  quiet: { paddingVertical: 4 },
-  quietRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12, minHeight: 56 },
-  divider: { height: StyleSheet.hairlineWidth, marginStart: 52 },
-  mixedText: { flex: 1, gap: 2 },
-  mixedTitle: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
-  mixedBody: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
+  levelCard: { paddingHorizontal: 16, paddingVertical: 16, borderRadius: 24 },
+  cardTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 22 },
+  levelTitle: { paddingBottom: 12 },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  badge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  number: { fontFamily: font.uiSemiBold, fontSize: 16 },
+  rowText: { flex: 1, minWidth: 0 },
+  title: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 18, lineHeight: 40, writingDirection: 'rtl', alignSelf: 'flex-start' },
+  mastered: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  nextPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  nextText: { fontFamily: font.uiSemiBold, fontSize: 12 },
+  linkRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  linkBody: { fontFamily: font.ui, fontSize: 14, lineHeight: 20, marginTop: 4 },
   message: { gap: 16, paddingVertical: 16 },
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26, textAlign: 'center' },
 });

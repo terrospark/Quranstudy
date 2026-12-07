@@ -8,18 +8,18 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
-import { quranLtr } from '../../ui/quranDirection';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { useRecitation } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
-import { EightPointStar } from '../grammar/EightPointStar';
 import { MixedText } from '../grammar/MixedText';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useNowPlayingMeta } from '../reader/useNowPlayingMeta';
-import { LessonAyahWords, LessonProgress, lessonStep } from './LessonParts';
+import { LessonAyahWords, LessonDoneBadge, LessonProgress, LessonSegments, lessonStep } from './LessonParts';
+import { learnText } from './learnText';
 import { useLessonSession } from './useLessonSession';
 
 function PlayLessonAyahButton({ chapter, verseKey, label }: { chapter: number; verseKey: string; label: string }) {
@@ -57,7 +57,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
   const insets = useSafeAreaInsets();
   const v = useLessonSession({ lessonId, onDone: onClose });
 
-  const header = (label?: string, step?: { now: number; total: number }) => (
+  const header = (label?: string, step?: { now: number; total: number; part: 0 | 1 | 2 }) => (
     <>
     <View style={styles.header}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onClose} style={styles.closeBtn}>
@@ -72,7 +72,11 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
       )}
       <View style={styles.closeBtn} />
     </View>
-    {step ? <LessonProgress now={step.now} total={step.total} /> : null}
+    {step ? (
+      <View style={styles.partsWrap}>
+        <LessonProgress now={step.now} total={step.total} part={step.part} />
+      </View>
+    ) : null}
     </>
   );
 
@@ -108,17 +112,23 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
     return (
       <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
         {header(copy.lessonTeachStep(v.index + 1, v.total), lessonStep(v))}
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 104 }]}>
           <Card style={styles.heroCard}>
-            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabicHero, { color: j.ink }]}>
+            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabicTeach, { color: j.accent }]}>
               {item.arabic}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.accent }]}>
-              {item.transliteration}
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.ink }]}>
               {item.meaning}
             </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.soft }]}>
+              {item.transliteration}
+            </Text>
+            <View style={styles.segmentWrap}>
+              <LessonSegments segments={item.segments} />
+            </View>
+            <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, styles.teachNote, { color: j.ink }]}>
+              {item.grammarNote}
+            </MixedText>
             <PlayLessonAyahButton
               chapter={v.lesson.apply.chapter}
               verseKey={v.lesson.apply.verseKey}
@@ -126,29 +136,8 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
             />
           </Card>
 
-          <Card style={styles.sectionCard}>
-            <View style={styles.segmentRow}>
-              {item.segments.map((seg, i) => (
-                <View key={i} style={[styles.segmentChip, { borderColor: j.outline, backgroundColor: j.bg }]}>
-                  <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentArabic, { color: j.ink }]}>
-                    {seg.arabic}
-                  </Text>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentRole, { color: j.accent }]}>
-                    {seg.role}
-                  </Text>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentGloss, { color: j.soft }]}>
-                    {seg.gloss}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
-              {item.grammarNote}
-            </MixedText>
-          </Card>
-
           {item.root ? (
-            <Card style={styles.sectionCard}>
+            <Card testID="lesson-root" style={[styles.sectionCard, { backgroundColor: j.goldFaint, borderColor: j.gold }]}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.smallLabel, { color: j.goldText }]}>
                 {copy.lessonRoot}
               </Text>
@@ -194,17 +183,22 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
             </Card>
           ) : null}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
-          <View style={styles.footerRow}>
+        <View pointerEvents="box-none" style={[styles.dockWrap, { bottom: insets.bottom + 16 }]}>
+          <Glass kind="chrome" radius={36} testID="lesson-dock" style={styles.dock}>
             {v.canPrev ? (
-              <View style={styles.slot}>
-                <ActionButton label={copy.readerBack} variant="tinted" onPress={v.prev} />
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={learnText.lessonBackOneStep}
+                onPress={v.prev}
+                style={[styles.dockBack, { backgroundColor: j.tintFill }]}
+              >
+                <Icon name="back" color={j.tintInk} size={22} />
+              </Pressable>
             ) : null}
             <View style={styles.slot}>
               <ActionButton label={v.index + 1 < v.total ? copy.lessonNextWord : copy.lessonStartPractice} variant="filled" onPress={v.next} />
             </View>
-          </View>
+          </Glass>
         </View>
       </View>
     );
@@ -353,7 +347,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
       {header(copy.lessonCompleteTitle)}
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.doneTop}>
-          <EightPointStar size={64} color={j.gold} />
+          <LessonDoneBadge />
           <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabicHero, { color: j.ink }]}>
             {v.lesson.arabicTitle}
           </Text>
@@ -417,14 +411,18 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: 28, gap: 16 },
   heroCard: { padding: 20, alignItems: 'center', gap: 6 },
   sectionCard: { padding: 18, gap: 12 },
+  partsWrap: { paddingHorizontal: 20, paddingBottom: 8 },
+  arabicTeach: { fontFamily: 'AmiriQuran', fontSize: 44, lineHeight: arabicLineHeight(44), writingDirection: 'rtl', textAlign: 'center' },
+  teachNote: { alignSelf: 'stretch' },
+  segmentWrap: { alignSelf: 'stretch', marginTop: 8 },
+  dockWrap: { position: 'absolute', left: 16, right: 16 },
+  dock: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 },
+  dockBack: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   arabicHero: { fontFamily: 'AmiriQuran', fontSize: 38, lineHeight: arabicLineHeight(38), writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 21 },
+  meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 24, textAlign: 'center' },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  segmentRow: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  segmentChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', gap: 2, minWidth: 88 },
   segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), writingDirection: 'rtl' },
-  segmentRole: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
   segmentGloss: { fontFamily: 'Inter-Regular', fontSize: 13 },
   note: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
   prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 29 },

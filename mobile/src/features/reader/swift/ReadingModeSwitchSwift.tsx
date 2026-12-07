@@ -8,14 +8,14 @@ import { GlassHost } from '../freeroam/GlassHost';
 import { MODE_SWITCH_HEIGHT, changeReadingMode, readingModes, useModeSwitchTone } from '../ReadingModeSwitch';
 import { useReaderSettings, type ReaderLayout } from '../readerSettings';
 
-/** Height of Free roam's floating glass capsule that carries the switch. */
+/** Height of the scrolling Mushaf's floating glass capsule that carries the switch. */
 export const MODE_CAPSULE_HEIGHT = 44;
 
 interface Props {
   /** Shows or hides the switch with the same native spring as the bar above it; omit when it is always shown. */
   revealed?: boolean;
   /**
-   * Free roam: the switch floats as its own glass capsule, stained like the bar above it, at this
+   * The scrolling Mushaf: the switch floats as its own glass capsule, stained like the bar above it, at this
    * place. Leave it out for the switch that sits inside the Study and Mushaf header.
    */
   floating?: { width: number; placement: StyleProp<ViewStyle> };
@@ -34,7 +34,7 @@ function ModePicker({ modifiers }: { modifiers: ReturnType<typeof pickerStyle>[]
   );
 }
 
-/** Study, Mushaf or Free roam as a native segmented control, in the colours of the bar it sits on. */
+/** Mushaf or Study as a native segmented control, in the colours of the bar it sits on. */
 export function ReadingModeSwitchSwift({ revealed, floating }: Props) {
   const tone = useModeSwitchTone();
   const { width } = useWindowDimensions();

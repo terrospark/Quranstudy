@@ -1,4 +1,4 @@
-import { hasCustomReaderVisualSettings, mergeReaderSettings, useReaderSettings } from '../readerSettings';
+import { hasCustomReaderVisualSettings, layoutNeedsWordTimings, mergeReaderSettings, readerSurface, useReaderSettings } from '../readerSettings';
 import { READER_TRANSLATIONS } from '../translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -62,12 +62,61 @@ describe('reader settings persistence defaults', () => {
     expect(merged.layout).toBe('mushaf');
     expect(merged).not.toHaveProperty('edition');
   });
+});
 
-  it('honours a saved Freeroam layout choice', () => {
-    const merged = mergeReaderSettings({ layout: 'freeroam' }, useReaderSettings.getState());
-    expect(merged.layout).toBe('freeroam');
+describe('how the Mushaf moves', () => {
+  const current = () => useReaderSettings.getState();
+
+  it('a fresh install reads in Study, turns pages, and has not been asked yet', () => {
+    expect(current()).toMatchObject({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
   });
 
+  it('a saved Free roam becomes the Mushaf scrolling, without asking again', () => {
+    const merged = mergeReaderSettings({ layout: 'freeroam' }, current());
+    expect(merged).toMatchObject({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true });
+    expect(readerSurface(merged)).toBe('scroll');
+  });
+
+  it('a Mushaf saved before the motion existed keeps turning pages, without asking again', () => {
+    const merged = mergeReaderSettings({ layout: 'mushaf' }, current());
+    expect(merged).toMatchObject({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: true });
+    expect(readerSurface(merged)).toBe('pages');
+  });
+
+  it('a saved Study stays Study and is asked on first opening the Mushaf', () => {
+    const merged = mergeReaderSettings({ layout: 'wordByWord' }, current());
+    expect(merged).toMatchObject({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
+    expect(readerSurface(merged)).toBe('study');
+  });
+
+  it('a state saved after the change comes back as it was saved', () => {
+    expect(mergeReaderSettings({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true }, current()))
+      .toMatchObject({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true });
+    expect(mergeReaderSettings({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true }, current()))
+      .toMatchObject({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true });
+    // Welcome picked the Mushaf but the chooser was never answered: still to be asked.
+    expect(mergeReaderSettings({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: false }, current()))
+      .toMatchObject({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('an unknown saved motion falls back to pages', () => {
+    expect(mergeReaderSettings({ layout: 'wordByWord', mushafMotion: 'sideways' }, current()))
+      .toMatchObject({ mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('picking a motion records the choice and leaves the layout alone', () => {
+    useReaderSettings.setState({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
+    current().setMushafMotion('scroll');
+    expect(current()).toMatchObject({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true });
+    useReaderSettings.setState({ mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('a migrated Free roam keeps its whole-surah reciter, which only Study cannot play', () => {
+    const merged = mergeReaderSettings({ layout: 'freeroam', reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' }, current());
+    expect(merged).toMatchObject({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' });
+    expect(layoutNeedsWordTimings('mushaf')).toBe(false);
+    expect(layoutNeedsWordTimings('wordByWord')).toBe(true);
+  });
 });
 
 describe('glow colour', () => {
@@ -182,7 +231,8 @@ describe('one reciter per reading mode', () => {
     useReaderSettings.getState().setReciter(155, 'chapter', 'qf');
     useReaderSettings.getState().setLayout('wordByWord');
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 7, reciterSource: 'qf' });
-    useReaderSettings.getState().setLayout('freeroam');
+    useReaderSettings.getState().setLayout('mushaf');
+    useReaderSettings.getState().setMushafMotion('scroll');
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' });
   });
 

@@ -17,7 +17,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { AyahShareCard, shareAyahCard, shareAyahPicture } from './AyahShareCard';
-import type { MushafStyleId } from './mushafStyles';
+import { MATCH_APP_PAPER, type MushafStyleId } from './mushafStyles';
 import { AYAH_NOTE_MAX, useAyahNotes } from './ayahNotes';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
@@ -27,6 +27,8 @@ import { useUserHighlights } from './userHighlights';
 import { MUSHAF_HIGHLIGHT_COLOURS, MUSHAF_HIGHLIGHT_INK, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { translationForDisplay } from './VerseTile';
 import { inMvp } from '../mvp';
+import Svg, { Path } from 'react-native-svg';
+import { ayahMenuText } from './text/ayahMenu';
 
 const memoLabel = (status: AyahMemoStatus): string =>
   status === 'memorized' ? copy.memoMemorized : status === 'learning' ? copy.memoLearningTap : copy.memoStart;
@@ -52,7 +54,10 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
   const reciterKind = useReaderSettings((s) => s.reciterKind);
   const reciterSource = useReaderSettings((s) => s.reciterSource);
   const defaultMushafStyle = useReaderSettings((s) => s.mushafStyle);
-  const [shareStyleId, setShareStyleId] = useState<MushafStyleId>(defaultMushafStyle ?? 'green');
+  const [shareStyleId, setShareStyleId] = useState<MushafStyleId>(
+    // The share card is a printed page: "Match app" shares on the green paper.
+    !defaultMushafStyle || defaultMushafStyle === MATCH_APP_PAPER ? 'green' : defaultMushafStyle,
+  );
   const { data: ayahs, error, refetch } = useRecitation(reciterId, chapter, reciterKind, reciterSource);
   const { verse } = useVerse(verseKey);
   const chaptersResult = useChapters();
@@ -479,41 +484,31 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       </Glass>
 
       <Glass style={styles.card}>
-        <Item icon={saved ? 'check' : 'bookmark'} label={saved ? copy.unsaveAyah : copy.saveAyah} onPress={toggleSaved} />
-        <Item icon="palette" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
-        <View
-          testID="ayah-marker-colours"
-          accessibilityRole="radiogroup"
-          accessibilityLabel={copy.markerColour}
-          style={[styles.markers, { borderBottomColor: j.outline }]}
-        >
-          <Text style={[styles.markersLabel, { color: j.muted }]}>{copy.markerColour}</Text>
-          <View style={styles.markerDots}>
-            {MUSHAF_HIGHLIGHT_COLOURS.map((colour) => {
-              const on = markColour === colour;
-              return (
-                <Pressable
-                  key={colour}
-                  testID={`ayah-marker-${colour}`}
-                  accessibilityRole="radio"
-                  accessibilityLabel={copy.markerNames[colour]}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => pickMarker(colour)}
-                  style={[styles.markerRing, on && { borderColor: j.ink }]}
-                >
-                  <View style={[styles.markerDot, { backgroundColor: MUSHAF_HIGHLIGHT_INK[colour] }]}>
-                    {on ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+        <View testID="ayah-quick-row" style={[styles.quickRow, { borderBottomColor: j.glassEdge }]}>
+          <QuickButton
+            glyph={QUICK_GLYPH.save}
+            filled={saved}
+            on={saved}
+            text={saved ? ayahMenuText.saved : ayahMenuText.save}
+            label={saved ? copy.unsaveAyah : copy.saveAyah}
+            onPress={toggleSaved}
+          />
+          <QuickButton
+            glyph={QUICK_GLYPH.copy}
+            done={copied}
+            text={copied ? copy.copiedAyah : ayahMenuText.copy}
+            label={copied ? copy.copiedAyah : copy.copyAyah}
+            onPress={() => void copyAyahText()}
+          />
+          <QuickButton glyph={QUICK_GLYPH.share} text={ayahMenuText.share} label={copy.shareAyah} onPress={() => void shareAyah()} />
+          <QuickButton
+            glyph={QUICK_GLYPH.note}
+            on={!!note}
+            text={note ? copy.noteEdit : ayahMenuText.note}
+            label={note ? copy.noteEdit : copy.noteAdd}
+            onPress={() => setNoteDraft(noteDraft === null ? note : null)}
+          />
         </View>
-        <Item
-          icon="file"
-          label={note ? copy.noteEdit : copy.noteAdd}
-          onPress={() => setNoteDraft(noteDraft === null ? note : null)}
-        />
         {noteDraft === null && note ? (
           <Text testID="ayah-note-text" numberOfLines={3} style={[styles.noteText, { color: j.muted, borderBottomColor: j.outline }]}>
             {note}
@@ -556,6 +551,35 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
             </View>
           </View>
         ) : null}
+        <Item icon="palette" label={ayahHighlighted ? copy.removeHighlight : copy.highlightAyah} onPress={toggleHighlight} />
+        <View
+          testID="ayah-marker-colours"
+          accessibilityRole="radiogroup"
+          accessibilityLabel={copy.markerColour}
+          style={[styles.markers, { borderBottomColor: j.outline }]}
+        >
+          <Text style={[styles.markersLabel, { color: j.muted }]}>{copy.markerColour}</Text>
+          <View style={styles.markerDots}>
+            {MUSHAF_HIGHLIGHT_COLOURS.map((colour) => {
+              const on = markColour === colour;
+              return (
+                <Pressable
+                  key={colour}
+                  testID={`ayah-marker-${colour}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={copy.markerNames[colour]}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => pickMarker(colour)}
+                  style={[styles.markerRing, on && { borderColor: j.ink }]}
+                >
+                  <View style={[styles.markerDot, { backgroundColor: MUSHAF_HIGHLIGHT_INK[colour] }]}>
+                    {on ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
         {inMvp('playground') ? (
@@ -568,13 +592,73 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         ) : null}
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
         <Item icon="target" label={memoLabel(memoStatus)} onPress={handleCycleMemo} />
-        <Item icon={copied ? 'check' : 'file'} label={copied ? copy.copiedAyah : copy.copyAyah} onPress={() => void copyAyahText()} />
-        <Item icon="share" label={copy.copyShareText} onPress={() => void shareAyahText()} />
-        <Item icon="layout" label={copy.shareAyah} last={!canMark} onPress={() => void shareAyah()} />
+        <Item icon="share" label={copy.copyShareText} last={!canMark} onPress={() => void shareAyahText()} />
         {canMark && <Item icon="check" label={copy.markDone} last onPress={mark} />}
       </Glass>
       {error && !ayahs && <ErrorCard error={error} message={copy.errorAyah} onRetry={() => void refetch()} />}
     </ScrollView>
+  );
+}
+
+/** The prototype's quick-row glyphs (24-unit line paths), drawn in the theme ink. */
+const QUICK_GLYPH = {
+  save: 'M6 4h12v17l-6-4.5L6 21z',
+  copy: 'M9 9h11v11H9zM5 15V4h11',
+  share: 'M12 15V3M7 8l5-5 5 5M5 13v7h14v-7',
+  note: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+} as const;
+
+/** One of the four quick buttons: a glyph over a short word, at least 60 pt tall; `on` tints it in the accent. */
+function QuickButton({
+  glyph,
+  text,
+  label,
+  onPress,
+  on = false,
+  filled = false,
+  done = false,
+}: {
+  glyph: string;
+  text: string;
+  label: string;
+  onPress: () => void;
+  on?: boolean;
+  filled?: boolean;
+  done?: boolean;
+}) {
+  const j = useJariya();
+  const ink = on ? j.tintInk : j.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.quickButton,
+        on
+          ? { backgroundColor: j.tintFill, borderColor: j.accent, borderWidth: 1.5 }
+          : { borderColor: j.outline },
+        { opacity: pressed ? 0.85 : 1 },
+      ]}
+    >
+      {done ? (
+        <Icon name="check" color={ink} size={20} />
+      ) : (
+        <Svg width={20} height={20} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Path
+            d={glyph}
+            stroke={ink}
+            strokeWidth={1.9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill={filled ? ink : 'none'}
+          />
+        </Svg>
+      )}
+      <Text numberOfLines={1} style={[styles.quickText, { color: ink }]}>
+        {text}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -622,6 +706,18 @@ function Item({
 }
 
 const styles = StyleSheet.create({
+  quickRow: { flexDirection: 'row', gap: 8, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  quickButton: {
+    flex: 1,
+    minHeight: 60,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 4,
+  },
+  quickText: { fontFamily: font.uiSemiBold, fontSize: 12 },
   noteText: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, paddingBottom: 12, paddingLeft: 38, borderBottomWidth: StyleSheet.hairlineWidth },
   noteBox: { gap: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   noteInput: { minHeight: 96, maxHeight: 220, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12, fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },

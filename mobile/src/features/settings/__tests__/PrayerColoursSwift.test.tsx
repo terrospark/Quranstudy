@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SettingsSwift } from '../../../screens/settings/SettingsSwift';
+import { PrayerColoursSwift } from '../swift/PrayerColoursSwift';
 import { usePrayerSettings } from '../../prayer/settings';
 import { hexToHsb } from '../../prayer/colours';
 import { palette } from '../../../theme/palettes';
@@ -29,11 +29,11 @@ const renderSettings = () =>
       frame: { x: 0, y: 0, width: 390, height: 844 },
       insets: { top: 0, bottom: 34, left: 0, right: 0 },
     }}>
-      <SettingsSwift />
+      <PrayerColoursSwift />
     </SafeAreaProvider>,
   );
 
-describe('SettingsSwift prayer colours', () => {
+describe('PrayerColoursSwift', () => {
   beforeEach(() => {
     useThemeSettings.setState({ family: 'paper', appearance: 'light' });
     usePrayerSettings.setState({

@@ -53,8 +53,11 @@ jest.mock('../../src/api/family', () => ({
 }));
 jest.mock('../../src/api/roots', () => ({
   useRootOfTheDay: jest.fn(),
+  useRoot: jest.fn(() => ({ data: undefined })),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
+// First-run reminders are another feature with their own tests; Today only hosts them.
+jest.mock('../../src/features/reminders/FirstRunReminders', () => ({ FirstRunReminders: () => null }));
 jest.mock('../../src/api/hifz', () => ({ useHifzDue: jest.fn() }));
 jest.mock('../../src/features/today/useTodayCards', () => ({ useTodayCards: jest.fn(), FIRST_LESSON_ID: 'stage1-lesson-1' }));
 const cards = (over: object = {}) => ({
@@ -258,17 +261,14 @@ describe('Today in SwiftUI', () => {
     expect(haptics.select).toHaveBeenCalled();
   });
 
-  it('"Change" on the portion card opens the Daily Portion sheet', async () => {
+  // The board gives the portion card one button; the portion is changed from Settings ("Daily portion").
+  it('has no "Change" on the portion card, open or done', async () => {
     setDailyPortions({ l1: dailyPortion(4), l2: dailyPortion(3) });
     await render(ui);
-    await fireEvent.press(within(screen.getByTestId('your-stream')).getByRole('button', { name: 'Change' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
-  });
-
-  it('keeps "Change" on the card after the portion is done', async () => {
+    expect(within(screen.getByTestId('your-stream')).queryByRole('button', { name: 'Change' })).toBeNull();
     setDailyPortions({ l1: dailyPortion(10, true), l2: dailyPortion(3) });
     await render(ui);
-    expect(within(screen.getByTestId('your-stream')).getByRole('button', { name: 'Change' })).toBeTruthy();
+    expect(within(screen.getByTestId('your-stream')).queryByRole('button', { name: 'Change' })).toBeNull();
   });
 
   it('without a Daily Portion offers "Set a Daily Portion", which opens the setup sheet', async () => {
@@ -515,5 +515,22 @@ describe('Today: one clear next step', () => {
     await render(ui);
     expect(screen.queryByRole('progressbar', { name: /Today's goal/ })).toBeNull();
     expect(screen.getByRole('progressbar', { name: '4 of 10 ayat read' })).toBeTruthy();
+  });
+});
+
+describe('Today in SwiftUI: next up', () => {
+  it('once the portion is read, says where reading carries on and opens the reader there', async () => {
+    useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=11' });
+    setDailyPortions({ l1: dailyPortion(10, true), l2: dailyPortion(3) });
+    await render(ui);
+    expect(screen.getByText('Next up, Al-Mulk')).toBeTruthy();
+    expect(screen.getByText(/^Continue from ayah \d+$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('next-up-card'));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/reader\/67/));
+  });
+
+  it('is absent while the portion is still open', async () => {
+    await render(ui);
+    expect(screen.queryByTestId('next-up-card')).toBeNull();
   });
 });

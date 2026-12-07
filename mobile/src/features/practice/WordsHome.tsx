@@ -12,7 +12,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
 import { PracticeRows, VocabHeader } from './PracticeSections';
-import { useHeroWord } from './useHeroWord';
+import { Icon } from '../../ui/icons';
 
 /** Where each Words row leads; the SwiftUI twin pushes the same routes. */
 export const WORDS_ROUTES = {
@@ -35,21 +35,25 @@ export function leaveWords() {
   else router.replace('/learn' as never);
 }
 
-/** Words home: one word to work on now, then every other way to practise the words of the Quran. */
+/** Words home (Words board): a Quick practice card, then one Practice card with every way to practise. */
 export function WordsHome() {
   const j = useJariya();
   const learnerId = useActiveLearnerId();
   const vocab = useVocabSummary(learnerId);
   const summary = vocab.data;
-  const hero = useHeroWord(learnerId);
 
   return (
     <View testID="words-home" style={[styles.screen, { backgroundColor: j.bg }]}>
       <LargeTitle
         title={copy.wordsHomeTitle}
         top={
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leaveWords} style={styles.back}>
-            <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.readerBack}
+            onPress={leaveWords}
+            style={[styles.back, { backgroundColor: j.card, borderColor: j.cardBorder }]}
+          >
+            <Icon name="back" color={j.ink} size={20} />
           </Pressable>
         }
       >
@@ -60,10 +64,8 @@ export function WordsHome() {
               <VocabHeader
                 summary={summary}
                 error={vocab.error ?? null}
-                hero={hero}
                 onRetry={() => void vocab.refetch()}
                 onQuick={() => openWords(WORDS_ROUTES.quick)}
-                onReview={() => openWords(WORDS_ROUTES.review)}
               />
               <PracticeRows
                 summary={summary}
@@ -88,8 +90,7 @@ export function WordsHome() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   content: { gap: 16, paddingTop: 4, paddingBottom: 32 },
   sub: { fontFamily: font.uiMedium, fontSize: 15, lineHeight: 22 },
   note: { padding: 18 },

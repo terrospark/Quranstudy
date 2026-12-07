@@ -285,7 +285,7 @@ it('does not send two deletes on a double tap', async () => {
 
 it('opens Family from the Family row', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family, Learners, Daily Portion, Quran Lock' })));
   await until(() => expect(screen).toHavePathname('/family'));
 });
 

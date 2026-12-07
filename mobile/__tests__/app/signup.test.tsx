@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../src/api/supabase';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +12,9 @@ const Screen = () => (
   </SafeAreaProvider>
 );
 
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
+}));
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
@@ -38,7 +42,7 @@ jest.mock('expo-apple-authentication', () => {
     isAvailableAsync: jest.fn(),
     signInAsync: jest.fn(),
     AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
-    AppleAuthenticationButtonType: { SIGN_IN: 0, SIGN_UP: 2 },
+    AppleAuthenticationButtonType: { SIGN_IN: 0, CONTINUE: 1, SIGN_UP: 2 },
     AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
     AppleAuthenticationButton: ({ onPress }: { onPress: () => void }) => (
       <Pressable accessibilityRole="button" accessibilityLabel="Sign in with Apple" onPress={onPress} />
@@ -58,16 +62,22 @@ const auth = supabase.auth as unknown as Record<
 const apple = AppleAuthentication as unknown as Record<'isAvailableAsync' | 'signInAsync', jest.Mock>;
 const flush = () => act(async () => { await Promise.resolve(); });
 
-async function type(placeholder: string, value: string) {
-  await fireEvent.changeText(screen.getByPlaceholderText(placeholder), value);
+/** Fields carry a visible label and an example as placeholder; the code field keeps its placeholder. */
+async function type(label: string, value: string) {
+  await fireEvent.changeText(screen.getByLabelText(label), value);
+}
+/** The screen opens on the ways to sign in; the email form is behind "Continue with email". */
+async function openEmail() {
+  await render(<Screen />);
+  await press('Continue with email');
 }
 async function press(name: string) {
   await fireEvent.press(screen.getByRole('button', { name }));
   await flush();
 }
 async function openSignUp() {
-  await render(<Screen />);
-  await fireEvent.press(screen.getByText('Create account'));
+  await openEmail();
+  await press('Create account');
 }
 async function submitSignUp(email = 'New.User@Example.com', password = 'secret1', confirm = 'secret1') {
   await type('Email', email);
@@ -135,9 +145,12 @@ describe('Sign in with Apple', () => {
 
   it('is hidden while the 6-digit code is being entered', async () => {
     apple.isAvailableAsync.mockResolvedValue(true);
-    await openSignUp();
+    await render(<Screen />);
     await flush();
     expect(screen.getByTestId('sign-in-apple')).toBeTruthy();
+    await press('Continue with email');
+    expect(screen.queryByTestId('sign-in-apple')).toBeNull();
+    await press('Create account');
     await submitSignUp();
     expect(screen.queryByTestId('sign-in-apple')).toBeNull();
   });
@@ -147,6 +160,66 @@ it('offers no child-join link, since family setup is left out of the MVP', async
   await render(<Screen />);
   expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'My parent set this up for me' })).toBeNull();
+});
+
+describe('the first view, as on the design board', () => {
+  it('shows the headline and the ways to sign in, with the email form out of sight', async () => {
+    await render(<Screen />);
+    expect(screen.getByRole('header')).toHaveTextContent(/Keep your reading\s+with you/);
+    expect(screen.getByText('Sign in to save your place, notes and progress on every device.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue with email' })).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('offers no Google button while Google sign-in is not set up', async () => {
+    await render(<Screen />);
+    expect(screen.queryByText(/Google/)).toBeNull();
+  });
+
+  it('opens the email form from "Continue with email" and returns with "Other ways"', async () => {
+    await openEmail();
+    expect(screen.getByLabelText('Email')).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continue with email' })).toBeNull();
+    await press('Other ways');
+    expect(screen.getByRole('button', { name: 'Continue with email' })).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+
+  it('clears an error left by the form when going back to the other ways', async () => {
+    await openEmail();
+    await press('Sign in');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    await press('Other ways');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('links the terms line to the privacy page the app already has, and only on the first view', async () => {
+    await render(<Screen />);
+    const terms = screen.getByRole('link', { name: 'By continuing you agree to the Terms and Privacy Policy.' });
+    await fireEvent.press(terms);
+    expect(router.push).toHaveBeenCalledWith('/account/privacy');
+    await press('Continue with email');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('goes back when "Not now" is pressed', async () => {
+    (router.canGoBack as jest.Mock).mockReturnValue(true);
+    await render(<Screen />);
+    await press('Not now');
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('switches between sign-in and account creation inside the email form', async () => {
+    await openSignUp();
+    expect(screen.getByLabelText('Confirm password')).toBeTruthy();
+    await press('Back to Sign in');
+    expect(screen.queryByLabelText('Confirm password')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  });
 });
 
 describe('creating an account with any email', () => {
@@ -229,7 +302,7 @@ describe('entering the 6-digit code', () => {
   it('lets the user correct a mistyped email instead of being stuck', async () => {
     await reachVerify();
     await press('Use a different email');
-    expect(screen.getByPlaceholderText('Email')).toBeTruthy();
+    expect(screen.getByLabelText('Email')).toBeTruthy();
     expect(screen.queryByPlaceholderText('6-digit code')).toBeNull();
   });
 });
@@ -237,7 +310,7 @@ describe('entering the 6-digit code', () => {
 describe('signing in to an account that never finished verification', () => {
   it('sends a fresh code and goes to the code screen', async () => {
     auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: 'Email not confirmed', code: 'email_not_confirmed' } });
-    await render(<Screen />);
+    await openEmail();
     await type('Email', 'Late@Example.com');
     await type('Password', 'secret1');
     await press('Sign in');

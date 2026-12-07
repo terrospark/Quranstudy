@@ -24,6 +24,15 @@ describe('reader position persistence', () => {
     });
   });
 
+  it('drops a path saved for Free roam, which is no longer a layout, and keeps the last place', () => {
+    const merged = mergeReaderPosition({
+      lastReaderPath: '/reader/18?verse=60',
+      lastReaderPaths: { freeroam: '/reader/18?verse=60', mushaf: '/reader/2?page=42' },
+    }, useReaderPosition.getState());
+    expect(merged.lastReaderPath).toBe('/reader/18?verse=60');
+    expect(merged.lastReaderPaths).toEqual({ mushaf: '/reader/2?page=42' });
+  });
+
   it('supports existing persisted data containing only the legacy path', () => {
     const merged = mergeReaderPosition({ lastReaderPath: '/reader/2?verse=9' }, useReaderPosition.getState());
     expect(merged.lastReaderPath).toBe('/reader/2?verse=9');

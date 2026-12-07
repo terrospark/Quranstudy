@@ -9,7 +9,9 @@ import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { useA11y } from '../../ui/a11y';
 import { haptics } from '../../haptics';
-import { FreeroamBar } from './freeroam/FreeroamBar';
+import { useAyahSelection } from './ayahSelection';
+import type { AutoScrollSpeed } from './dock/types';
+import { usePacedAutoScroll } from './ReaderShell';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
 import { useAdaptiveChrome } from './freeroam/chromeMotion';
@@ -65,6 +67,12 @@ export interface FreeroamReaderProps {
   onSwitchLayout: () => void;
   /** Reports the page, juz and surah at the top of the screen as the reader scrolls. */
   onPositionChange?: (position: Pick<FreeroamPosition, 'page' | 'juz' | 'chapter'>) => void;
+  /** The ayah in view, for the reader's Play and for saving the place. */
+  onVerseInView?: (chapter: number, verse: number) => void;
+  /** The "Aa Page" panel's auto-scroll speed. */
+  autoScrollSpeed?: AutoScrollSpeed;
+  /** The scroll stopped by itself (a drag, playback): the panel goes back to Off. */
+  onAutoScrollStopped?: () => void;
 }
 
 /**
@@ -96,6 +104,9 @@ export function FreeroamReader({
   onSearch,
   onSwitchLayout,
   onPositionChange,
+  onVerseInView,
+  autoScrollSpeed = 'off',
+  onAutoScrollStopped,
 }: FreeroamReaderProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -166,6 +177,8 @@ export function FreeroamReader({
     (verseKey: string, pageY?: number, band?: AyahBand) => {
       void haptics.select();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
+      // The meaning ribbon reads the same tap from the shared selection.
+      if (useAyahSelection.getState().tapSelects) useAyahSelection.getState().toggle(verseKey);
       setCardAnchor(pageY === undefined ? null : { y: pageY, band, scroll: offsetRef.current });
     },
     [position.page],
@@ -224,7 +237,9 @@ export function FreeroamReader({
     onOffset(offsetRef.current);
     probe();
     checkRecitedRef.current();
-    const next = event.nativeEvent.contentSize.height;
+    // Some scroll events (a programmatic jump, the web) arrive without sizes.
+    const next = event.nativeEvent.contentSize?.height;
+    if (!next) return;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
   }, [onOffset, probe, scrollY]);
@@ -283,8 +298,6 @@ export function FreeroamReader({
     noteRecitedDrag();
     releaseOpened();
   }, [autoScroll, noteRecitedDrag, releaseOpened]);
-  // Starting recitation from a selected ayah hands the light to the Recited ayah.
-  const onPlay = useCallback(() => setTapped(null), []);
   // Stopping Auto Scroll brings the chrome back, ready for the next thing the reader wants to do.
   const autoRunning = autoScroll.running;
   const wasRunning = useRef(false);
@@ -314,25 +327,13 @@ export function FreeroamReader({
       if (y < headerHeight - CARD_LEAVE_SLACK || y > barTop + CARD_LEAVE_SLACK) setCardOpen(false);
     };
   }, [cardOpen, liveAnchor, headerHeight, barTop]);
-  const translation = useMemo(
-    () => ({
-      open: cardOpen,
-      toggle: () => {
-        void haptics.select();
-        setCardOpen((open) => !open);
-      },
-    }),
-    [cardOpen],
-  );
-  // Play, Bookmarks and Share act on the Selected ayah (in its own surah), else on the Ayah in view.
-  const [selectedChapter, selectedVerse] = tappedVerseKey ? tappedVerseKey.split(':').map(Number) : [0, null];
-  const actingChapter = selectedChapter || inViewChapter || chapter;
-  const visibleVerse = useCallback(() => selectedVerse ?? inViewVerse, [selectedVerse, inViewVerse]);
   // The mode switch asks which ayah is in view through this, so Study or Mushaf opens on it.
   useEffect(() => {
     setReadingPlaceSource(() => (inViewChapter > 0 && inViewVerse ? { chapter: inViewChapter, verse: inViewVerse } : null));
+    if (inViewChapter > 0 && inViewVerse) onVerseInView?.(inViewChapter, inViewVerse);
     return () => setReadingPlaceSource(null);
-  }, [inViewChapter, inViewVerse]);
+  }, [inViewChapter, inViewVerse, onVerseInView]);
+  usePacedAutoScroll(autoScroll, autoScrollSpeed, () => onAutoScrollStopped?.());
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
@@ -415,19 +416,6 @@ export function FreeroamReader({
           compact={compact}
           onReveal={reveal}
           modeSwitch
-        />
-      </View>
-      <View style={styles.bar} pointerEvents="box-none">
-        <FreeroamBar
-          chapter={actingChapter}
-          visibleVerse={visibleVerse}
-          page={position.page}
-          tappedVerseKey={tappedVerseKey}
-          juzRemaining={juzRemaining}
-          autoScroll={autoScroll}
-          compact={compact}
-          onPlay={onPlay}
-          translation={translation}
         />
       </View>
       {cardOpen && (

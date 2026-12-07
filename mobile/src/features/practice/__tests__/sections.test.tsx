@@ -64,15 +64,15 @@ describe('PracticeRows', () => {
     const onWordPath = jest.fn();
     await render(<PracticeRows summary={{ mastered: 3, learning: 2, remaining: 5, total: 10, due: 0, coverage: { mastered: 0.3, learning: 0.1 } }} dueCount={0} onWords={onWords} onAudio={onAudio} onReview={onReview} onWordsBySurah={onWordsBySurah} onWordPath={onWordPath} />);
     expect(screen.getByText("5 of 10 known · 40% of the Qur’an’s words")).toBeTruthy();
-    expect(screen.getByLabelText('Words, 5 of 10 known · 40% of the Qur’an’s words')).toBeTruthy();
+    expect(screen.getByLabelText('All words, 5 of 10 known · 40% of the Qur’an’s words')).toBeTruthy();
     expect(screen.getByLabelText('Qur’an word coverage: 30% mastered, 10% learning, 60% new')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Words, 5 of 10 known · 40% of the Qur’an’s words'));
+    await fireEvent.press(screen.getByLabelText('All words, 5 of 10 known · 40% of the Qur’an’s words'));
     expect(onWords).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Audio questions' }));
     expect(onAudio).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Review and strengthen' }));
     expect(onReview).toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Words by surah' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Words by surah,/ }));
     expect(onWordsBySurah).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: /Word path,/ }));
     expect(onWordPath).toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('PracticeRows', () => {
 
   it('shows no word count while it is unknown', async () => {
     await render(<PracticeRows summary={undefined} dueCount={0} onWords={jest.fn()} onAudio={jest.fn()} onReview={jest.fn()} onWordsBySurah={jest.fn()} onWordPath={jest.fn()} />);
-    expect(screen.getByLabelText('Words')).toBeTruthy();
+    expect(screen.getByLabelText('All words')).toBeTruthy();
     expect(screen.queryByText(/\d+ of \d+ known/)).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  tile: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 8, gap: 2, alignItems: 'center' },
-  value: { fontFamily: typeTokens.display, fontSize: 18, lineHeight: 22 },
+  tile: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 8, gap: 2, alignItems: 'center' },
+  value: { fontFamily: typeTokens.display, fontSize: 20, lineHeight: 24 },
   label: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15, textAlign: 'center' },
 });

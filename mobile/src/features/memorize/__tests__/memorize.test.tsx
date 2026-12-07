@@ -201,7 +201,7 @@ describe('TargetCard', () => {
     await render(wrap(<TargetCard learnerId="l1" />));
     await waitFor(() => expect(screen.getByText(copy.setTargetBody)).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: new RegExp(copy.setTarget) }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/target', params: { id: 'l1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/memorize/target', params: { id: 'l1' } });
   });
 
   it('shows its own error with a retry', async () => {

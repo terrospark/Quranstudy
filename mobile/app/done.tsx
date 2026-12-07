@@ -1,16 +1,18 @@
-import { router, useNavigation } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { localDate } from '../src/api/dates';
 import { useDailyPortionHistory } from '../src/api/family';
 import { useActiveLearnerId, useChapters, useMe, useDailyPortions } from '../src/api/queries';
+import { useRoot, useRootOfTheDay } from '../src/api/roots';
 import { copy } from '../src/copy';
-import { MAX_RINGS, Ripples } from '../src/features/river/Ripples';
-import { ReadingTotals } from '../src/features/read/ReadingTotals';
-import { WeekDrops } from '../src/features/river/WeekDrops';
+import { chapterOfPath } from '../src/features/roots/useRootOfTheDayCard';
+import { AyahMarks } from '../src/features/session/AyahMarks';
+import { doneText } from '../src/features/session/doneText';
+import { DoneWeek } from '../src/features/session/DoneWeek';
 import { GoFurtherList } from '../src/features/session/GoFurtherList';
-import { useGoFurther } from '../src/features/session/useGoFurther';
 import { useTodayCards } from '../src/features/today/useTodayCards';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
@@ -31,8 +33,11 @@ export default function Done() {
   const history = useDailyPortionHistory(activeId, WEEK);
   const chapters = useChapters();
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
-  const navigation = useNavigation();
-  const further = useGoFurther(activeId);
+  // The same root Today offers, and how often it appears (known once the root itself has loaded).
+  const rootOfDay = useRootOfTheDay(chapterOfPath(lastReaderPath), localDate());
+  const rootLetters = rootOfDay.data?.letters ?? '';
+  const rootDetail = useRoot(rootLetters);
+  const root = rootLetters ? { letters: rootLetters, count: rootDetail.data?.occurrences ?? null } : null;
   useEffect(() => {
     void haptics.success();
   }, []);
@@ -44,23 +49,6 @@ export default function Done() {
   const retry = () => {
     if (!me.data) void me.refetch();
     dailyPortions.forEach((w) => void w.refetch());
-  };
-  const keepReading = () => {
-    const routes = navigation.getState()?.routes ?? [];
-    const under = routes[routes.length - 2];
-    const chapter = lastReaderPath?.match(/^\/reader\/(\d+)/)?.[1];
-    if (
-      chapter &&
-      under?.name === 'reader/[chapter]' &&
-      String((under.params as { chapter?: string } | undefined)?.chapter) === chapter
-    ) {
-      // The reader is already underneath: close this screen instead of stacking a second one.
-      router.back();
-      return;
-    }
-    router.dismiss();
-    if (lastReaderPath) router.push(lastReaderPath as never);
-    else router.navigate('/read');
   };
   const unit = state?.settings?.unit ?? 'ayahs';
   const portion = state?.portion ?? null;
@@ -74,13 +62,15 @@ export default function Done() {
         ? copy.allStreamsFlowed(learners.length)
         : copy.waitingFor(pending.map((l) => l.displayName));
 
-  // "Al-Mulk 1 to 10" when the portion sits inside one surah.
+  // "Al-Mulk, ayat 1 to 10" when the portion sits inside one surah; one numbered mark per ayah read.
   let read: string | null = null;
+  let marks: number[] = [];
   if (unit === 'ayahs' && portion) {
     const [fromC, fromV] = portion.from.split(':').map(Number);
     const [toC, toV] = portion.to.split(':').map(Number);
     const name = chapters.data?.find((c) => c.id === fromC)?.nameSimple;
-    if (name && fromC === toC && fromV && toV) read = copy.readRange(name, fromV, toV);
+    if (name && fromC === toC && fromV && toV) read = doneText.range(name, fromV, toV);
+    marks = portion.done.map((key) => Number(key.split(':')[1])).filter((n) => n > 0);
   }
 
   return (
@@ -88,70 +78,64 @@ export default function Done() {
       style={{ backgroundColor: j.bg }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24 },
+        { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 32 },
       ]}
     >
-      {!state ? (
-        failure ? (
-          <ErrorCard error={failure} onRetry={retry} />
+      <View style={styles.column}>
+        {!state ? (
+          failure ? (
+            <ErrorCard error={failure} onRetry={retry} />
+          ) : (
+            <View accessible accessibilityLabel="Loading" style={styles.loading}>
+              <Shimmer width="100%" height={250} radius={20} />
+            </View>
+          )
         ) : (
-          <View accessible accessibilityLabel="Loading" style={styles.loading}>
-            <Shimmer width="100%" height={250} radius={20} />
-          </View>
-        )
-      ) : (
-        <>
-          <Ripples count={Math.min(readToday, MAX_RINGS)} />
-          <View style={styles.head}>
-            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              {copy.portionReadToday(readToday, unit)}
-            </Text>
-            {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
-          </View>
-          <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
-            <Text style={[styles.longest, { color: j.soft }]}>{copy.statThisWeek}</Text>
-            <View style={styles.cardRow}>
-              <Text style={[styles.streak, { color: j.ink }]}>
-                {state.streak.current === 1 ? copy.firstDay : copy.streakDays(state.streak.current)}
+          <>
+            <View style={styles.head}>
+              {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
+              <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+                {copy.portionReadToday(readToday, unit)}
               </Text>
-              <Text style={[styles.longest, { color: j.soft }]}>{copy.longest(state.streak.longest)}</Text>
             </View>
-            {history.data && <WeekDrops days={history.data} />}
-          </View>
-          <ReadingTotals learnerId={activeId} />
-          <GoFurtherList
-            steps={further?.steps ?? []}
-            lesson={lesson}
-            onStep={(kind) => further?.open(kind)}
-            onLesson={() => {
-              if (!lesson) return;
-              router.dismiss();
-              router.push(`/practice/lesson?id=${lesson.id}`);
-            }}
-          />
-          {family && (
-            <View style={[styles.family, { borderColor: j.outline }]}>
-              <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>
-            </View>
-          )}
-        </>
-      )}
-      <View style={styles.buttons}>
+            <AyahMarks numbers={marks} />
+            <DoneWeek
+              days={history.data}
+              today={state.today.date}
+              todayDone={state.today.completed}
+              note={state.streak.current === 1 ? copy.firstDay : copy.streakDays(state.streak.current)}
+            />
+            <GoFurtherList
+              lesson={lesson}
+              root={root}
+              onLesson={() => {
+                if (!lesson) return;
+                router.dismiss();
+                router.push(`/practice/lesson?id=${lesson.id}`);
+              }}
+              onRecite={() => {
+                router.dismiss();
+                router.navigate('/(tabs)/memorize');
+              }}
+              onRoot={() => {
+                router.dismiss();
+                router.push(`/root/${encodeURIComponent(rootLetters)}`);
+              }}
+            />
+            {family && (
+              <View style={[styles.family, { borderColor: j.outline }]}>
+                <Text style={[styles.familyText, { color: j.ink }]}>{family}</Text>
+              </View>
+            )}
+          </>
+        )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={copy.done}
+          accessibilityLabel={doneText.doneToday}
           onPress={() => router.back()}
-          style={[styles.primary, { backgroundColor: j.buttonFill }]}
+          style={({ pressed }) => [styles.primary, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
         >
-          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{copy.done}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.keepReading}
-          onPress={keepReading}
-          style={[styles.secondary, { borderColor: j.outline }]}
-        >
-          <Text style={[styles.secondaryText, { color: j.ink }]}>{copy.keepReading}</Text>
+          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{doneText.doneToday}</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -159,42 +143,24 @@ export default function Done() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    gap: 22,
-  },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20 },
+  // One column, capped so the marks and rows do not stretch across an iPad.
+  column: { flexGrow: 1, width: '100%', maxWidth: 560, gap: 22 },
   loading: { alignSelf: 'stretch' },
-  head: { alignItems: 'center', gap: 8 },
+  head: { alignItems: 'center', gap: 6 },
   title: {
     fontFamily: 'Fraunces-SemiBold',
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 32,
+    lineHeight: 37,
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
   sub: {
     fontFamily: 'Inter-Regular',
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
   },
-  card: {
-    alignSelf: 'stretch',
-    padding: 16,
-    borderRadius: 22,
-    borderWidth: 1,
-    gap: 12,
-  },
-  cardRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  streak: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 22 },
-  longest: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   family: {
     alignSelf: 'stretch',
     padding: 16,
@@ -202,20 +168,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   familyText: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 21 },
-  buttons: { alignSelf: 'stretch', gap: 10, marginTop: 'auto' },
   primary: {
-    minHeight: 52,
-    borderRadius: 26,
+    alignSelf: 'stretch',
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 'auto',
   },
+  pressed: { opacity: 0.85 },
   primaryText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  secondary: {
-    minHeight: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { fontFamily: 'Inter-Medium', fontSize: 15 },
 });

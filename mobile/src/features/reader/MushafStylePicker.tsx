@@ -4,7 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
-import { getMushafStyle, MUSHAF_STYLE_IDS, type MushafStyleId } from './mushafStyles';
+import { MUSHAF_PAPER_IDS, useMushafStyle, type MushafPaperId, type MushafStyle, type MushafStyleId } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { quranLtr } from '../../ui/quranDirection';
 
@@ -15,8 +15,7 @@ const SAMPLE_LINES = [
 ];
 
 /** A miniature of the printed page: banner, basmala, three lines and an ayah medallion. */
-function Thumbnail({ id }: { id: MushafStyleId }) {
-  const s = getMushafStyle(id);
+function Thumbnail({ s }: { s: MushafStyle }) {
   return (
     <View
       style={[
@@ -61,60 +60,62 @@ function Thumbnail({ id }: { id: MushafStyleId }) {
   );
 }
 
+/** One paper: its name, palette and a miniature. "Match app" is drawn from the live app theme. */
+function PaperCard({ id }: { id: MushafPaperId }) {
+  const j = useJariya();
+  const s = useMushafStyle(id);
+  const selected = useReaderSettings((state) => state.mushafStyle === id);
+  const setStyle = useReaderSettings((state) => state.setMushafStyle);
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={s.name}
+      accessibilityState={{ selected }}
+      onPress={() => {
+        void haptics.select();
+        // The store types the four printed papers; "Match app" is saved under its own id.
+        setStyle(id as MushafStyleId);
+        router.back();
+      }}
+      style={[
+        styles.card,
+        {
+          backgroundColor: j.card,
+          borderColor: selected ? j.accent : j.outline,
+          borderWidth: selected ? 2 : 1,
+        },
+      ]}
+    >
+      <View style={styles.cardBody}>
+        {selected && (
+          <View style={[styles.badgePill, { backgroundColor: `${j.accent}1A` }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.badge, { color: j.accent }]}>ACTIVE</Text>
+          </View>
+        )}
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>{s.name}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.description, { color: j.muted }]}>{s.description}</Text>
+        <View style={styles.paletteStrip} accessibilityElementsHidden>
+          <View style={[styles.paletteDot, { backgroundColor: s.page, borderColor: s.rule }]} />
+          <View style={[styles.paletteDot, { backgroundColor: s.bannerFrame, borderColor: s.bannerFrame }]} />
+          <View style={[styles.paletteDot, { backgroundColor: s.medallion, borderColor: s.medallion }]} />
+          <View style={[styles.paletteDot, { backgroundColor: s.highlight, borderColor: s.rule }]} />
+        </View>
+      </View>
+      <Thumbnail s={s} />
+    </Pressable>
+  );
+}
+
 /** The "Choose Mushaf" picker: pick the printed page's paper and ornament scheme. */
 export function MushafStylePicker() {
   const j = useJariya();
-  const current = useReaderSettings((s) => s.mushafStyle);
-  const setStyle = useReaderSettings((s) => s.setMushafStyle);
-
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: j.bg }]}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>Choose Mushaf</Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.muted }]}>
         Pick a paper and ornament style for the printed Mushaf.
       </Text>
-      {MUSHAF_STYLE_IDS.map((id) => {
-        const s = getMushafStyle(id);
-        const selected = current === id;
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="radio"
-            accessibilityLabel={s.name}
-            accessibilityState={{ selected }}
-            onPress={() => {
-              void haptics.select();
-              setStyle(id);
-              router.back();
-            }}
-            style={[
-              styles.card,
-              {
-                backgroundColor: j.card,
-                borderColor: selected ? j.accent : j.outline,
-                borderWidth: selected ? 2 : 1,
-              },
-            ]}
-          >
-            <View style={styles.cardBody}>
-              {selected && (
-                <View style={[styles.badgePill, { backgroundColor: `${j.accent}1A` }]}>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.badge, { color: j.accent }]}>ACTIVE</Text>
-                </View>
-              )}
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>{s.name}</Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.description, { color: j.muted }]}>{s.description}</Text>
-              <View style={styles.paletteStrip} accessibilityElementsHidden>
-                <View style={[styles.paletteDot, { backgroundColor: s.page, borderColor: s.rule }]} />
-                <View style={[styles.paletteDot, { backgroundColor: s.bannerFrame, borderColor: s.bannerFrame }]} />
-                <View style={[styles.paletteDot, { backgroundColor: s.medallion, borderColor: s.medallion }]} />
-                <View style={[styles.paletteDot, { backgroundColor: s.highlight, borderColor: s.rule }]} />
-              </View>
-            </View>
-            <Thumbnail id={id} />
-          </Pressable>
-        );
-      })}
+      {MUSHAF_PAPER_IDS.map((id) => <PaperCard key={id} id={id} />)}
     </ScrollView>
   );
 }

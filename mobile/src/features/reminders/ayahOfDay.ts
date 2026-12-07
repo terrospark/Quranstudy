@@ -26,8 +26,21 @@ const TIME = /^([01]\d|2[0-3]):(00|15|30|45)$/;
 export const AYAH_OF_DAY_LOOKAHEAD = 4;
 /** Days planned ahead. With reminders (<= 9) and prayer (<= 35) this stays under iOS's 64 pending notifications. */
 export const AYAH_OF_DAY_DAYS = 7;
-/** A meaning longer than this does not fit a notification; such ayat are passed over. */
+/** A meaning longer than this does not fit a notification; such ayat are passed over while "short ayahs only" is on. */
 export const AYAH_OF_DAY_MAX_CHARS = 180;
+/** What the notification carries: the meaning, the Arabic as fetched, or the Arabic above the meaning. */
+export type AyahOfDayShow = 'both' | 'meaning' | 'arabic';
+export const AYAH_OF_DAY_SHOWS: readonly AyahOfDayShow[] = ['both', 'meaning', 'arabic'];
+/** 'soft' is the phone's own notification sound; 'silent' arrives without one. */
+export type AyahOfDaySound = 'soft' | 'silent';
+export const AYAH_OF_DAY_SOUNDS: readonly AyahOfDaySound[] = ['soft', 'silent'];
+/** Where a tap lands: the ayah in the reader, its word-by-word sheet, or its tafsir. */
+export type AyahOfDayOpens = 'reader' | 'words' | 'tafsir';
+export const AYAH_OF_DAY_OPENS: readonly AyahOfDayOpens[] = ['reader', 'words', 'tafsir'];
+/** With "no repeats" on, an ayah sent within this many days is passed over while another can be sent. */
+export const AYAH_OF_DAY_NO_REPEAT_DAYS = 30;
+/** A test notification arrives after this many seconds, so the person has time to leave the app: iOS shows nothing over an open app. */
+export const AYAH_OF_DAY_TEST_SECONDS = 5;
 
 /** What the person chose for the ayah of the day. `days[0]` is Sunday. */
 export interface AyahOfDayOptions {
@@ -42,7 +55,20 @@ export interface AyahOfDayOptions {
   hideOnLock: boolean;
   /** The surah and ayah number are added under the meaning. */
   showRef: boolean;
+  /** Only ayat whose meaning fits the notification whole. Off, a long meaning is cut short by the phone. */
+  shortOnly: boolean;
+  /** An ayah sent in the last 30 days is passed over while the source has another to send. */
+  noRepeat: boolean;
+  show: AyahOfDayShow;
+  sound: AyahOfDaySound;
+  opens: AyahOfDayOpens;
 }
+
+/** The choices added after the first version. The planner fills in any that its caller leaves out from the saved ones. */
+export type AyahOfDayExtras = Pick<AyahOfDayOptions, 'shortOnly' | 'noRepeat' | 'show' | 'sound' | 'opens'>;
+const EXTRA_KEYS = ['shortOnly', 'noRepeat', 'show', 'sound', 'opens'] as const satisfies readonly (keyof AyahOfDayExtras)[];
+/** Options as the planner accepts them: the newer choices may be left out. */
+export type AyahOfDayPlanOptions = Omit<AyahOfDayOptions, keyof AyahOfDayExtras> & Partial<AyahOfDayExtras>;
 
 export const AYAH_OF_DAY_DEFAULTS: AyahOfDayOptions = {
   when: 'prayer',
@@ -53,10 +79,18 @@ export const AYAH_OF_DAY_DEFAULTS: AyahOfDayOptions = {
   days: [true, true, true, true, true, true, true],
   hideOnLock: false,
   showRef: true,
+  // What everyone had before these could be chosen: short ayat, the meaning alone, the phone's sound, the reader.
+  shortOnly: true,
+  noRepeat: true,
+  show: 'meaning',
+  sound: 'soft',
+  opens: 'reader',
 };
 
 interface AyahOfDayState extends AyahOfDayOptions {
   enabled: boolean;
+  /** The ayah planned for each recent date ('YYYY-MM-DD' to ayah key), kept so "no repeats" can look back 30 days. */
+  sent: Record<string, string>;
   setEnabled: (enabled: boolean) => void;
   setOptions: (options: Partial<AyahOfDayOptions>) => void;
   toggleDay: (day: number) => void;
@@ -75,7 +109,24 @@ export function savedOptions(saved: unknown): AyahOfDayOptions {
     days: Array.isArray(p.days) && p.days.length === 7 ? p.days.map((v) => v === true) : [...d.days],
     hideOnLock: p.hideOnLock === true,
     showRef: p.showRef !== false,
+    shortOnly: p.shortOnly !== false,
+    noRepeat: p.noRepeat !== false,
+    show: AYAH_OF_DAY_SHOWS.includes(p.show as AyahOfDayShow) ? (p.show as AyahOfDayShow) : d.show,
+    sound: AYAH_OF_DAY_SOUNDS.includes(p.sound as AyahOfDaySound) ? (p.sound as AyahOfDaySound) : d.sound,
+    opens: AYAH_OF_DAY_OPENS.includes(p.opens as AyahOfDayOpens) ? (p.opens as AyahOfDayOpens) : d.opens,
   };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The saved record of what was sent; anything that is not a date pointing at an ayah key is dropped. */
+export function savedSent(saved: unknown): Record<string, string> {
+  const sent: Record<string, string> = {};
+  if (typeof saved !== 'object' || saved === null) return sent;
+  for (const [date, key] of Object.entries(saved)) {
+    if (DATE.test(date) && typeof key === 'string' && VERSE_KEY.test(key)) sent[date] = key;
+  }
+  return sent;
 }
 
 /** The ayah-of-the-day notification: off until the person turns it on, with their choices. Kept on this device. */
@@ -83,6 +134,7 @@ export const useAyahOfDay = create<AyahOfDayState>()(
   persist(
     (set) => ({
       enabled: false,
+      sent: {},
       ...AYAH_OF_DAY_DEFAULTS,
       days: [...AYAH_OF_DAY_DEFAULTS.days],
       setEnabled: (enabled) => set({ enabled }),
@@ -92,11 +144,16 @@ export const useAyahOfDay = create<AyahOfDayState>()(
     {
       name: 'jariya.ayah-of-day',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ enabled: s.enabled, when: s.when, prayer: s.prayer, after: s.after, time: s.time, source: s.source, days: s.days, hideOnLock: s.hideOnLock, showRef: s.showRef }),
+      partialize: (s) => ({
+        enabled: s.enabled, when: s.when, prayer: s.prayer, after: s.after, time: s.time, source: s.source, days: s.days,
+        hideOnLock: s.hideOnLock, showRef: s.showRef, shortOnly: s.shortOnly, noRepeat: s.noRepeat, show: s.show, sound: s.sound,
+        opens: s.opens, sent: s.sent,
+      }),
       merge: (persisted, current) => ({
         ...current,
         ...savedOptions(persisted),
         enabled: (persisted as { enabled?: unknown } | null)?.enabled === true,
+        sent: savedSent((persisted as { sent?: unknown } | null)?.sent),
       }),
     },
   ),
@@ -108,22 +165,73 @@ export function chapterFromPath(path: string | null | undefined): number {
   return Number.isInteger(n) && n >= 1 && n <= 114 ? n : 1;
 }
 
+export type AyahOfDayRoute =
+  | `/reader/${number}?verse=${number}`
+  | `/reader/ayah-words?key=${number}:${number}`
+  | `/reader/tafsir?key=${number}:${number}`;
+
 export interface AyahOfDayData {
   jariyaAyahOfDay: true;
-  route: `/reader/${number}?verse=${number}`;
+  route: AyahOfDayRoute;
 }
+
+const ROUTE = /^\/reader\/(\d+\?verse=\d+|(ayah-words|tafsir)\?key=\d+:\d+)$/;
 
 export const isAyahOfDayData = (v: unknown): v is AyahOfDayData => {
   const d = v as Partial<AyahOfDayData> | null | undefined;
-  return d?.jariyaAyahOfDay === true && typeof d.route === 'string' && /^\/reader\/\d+\?verse=\d+$/.test(d.route);
+  return d?.jariyaAyahOfDay === true && typeof d.route === 'string' && ROUTE.test(d.route);
 };
 
-export interface PlannedAyah {
-  fireAt: Date;
-  verseKey: string;
+/** What one notification says and does, before it is given a time. */
+export interface AyahNotification {
   title: string;
   body: string;
+  /** False arrives without a sound. */
+  sound: boolean;
   data: AyahOfDayData;
+}
+
+export interface PlannedAyah extends AyahNotification {
+  fireAt: Date;
+  verseKey: string;
+  /** The calendar day it was planned for, 'YYYY-MM-DD'. */
+  date: string;
+}
+
+/** Where a tap on the notification for this ayah lands. */
+export function ayahOfDayRoute(opens: AyahOfDayOpens, chapter: number, number: number): AyahOfDayRoute {
+  if (opens === 'words') return `/reader/ayah-words?key=${chapter}:${number}`;
+  if (opens === 'tafsir') return `/reader/tafsir?key=${chapter}:${number}`;
+  return `/reader/${chapter}?verse=${number}`;
+}
+
+/**
+ * The notification for one ayah under the person's choices. The Arabic is the verse's own fetched text,
+ * passed on unchanged; an ayah that came without it falls back to its meaning. Nothing here writes Quran text.
+ */
+export function ayahNotification({ verse, meaning, surahName, options }: {
+  verse: Pick<Verse, 'verseKey' | 'textUthmani'>;
+  meaning: string;
+  surahName: string;
+  options: Pick<AyahOfDayOptions, 'hideOnLock' | 'showRef' | 'show' | 'sound' | 'opens'>;
+}): AyahNotification {
+  const [chapter, number] = verse.verseKey.split(':').map(Number);
+  const arabic = (verse.textUthmani ?? '').trim();
+  const words = options.show === 'meaning' || !arabic ? meaning : options.show === 'arabic' ? arabic : `${arabic}\n${meaning}`;
+  return {
+    title: copy.ayahOfDayTitle,
+    // Hidden: the words wait in the app, so nothing of the ayah shows on a locked phone.
+    body: options.hideOnLock ? copy.ayahOfDayReady : options.showRef && surahName ? `${words}\n${copy.ayahRef(surahName, number)}` : words,
+    sound: options.sound !== 'silent',
+    data: { jariyaAyahOfDay: true, route: ayahOfDayRoute(options.opens, chapter, number) },
+  };
+}
+
+/** The ayah's meaning when it can be sent: never empty, and short enough while `shortOnly` is on. */
+export function fittingMeaning(verse: Verse | undefined, meaningOf: (verse: Verse) => string, shortOnly: boolean): string | null {
+  if (!verse) return null;
+  const meaning = meaningOf(verse).trim();
+  return meaning.length > 0 && (!shortOnly || meaning.length <= AYAH_OF_DAY_MAX_CHARS) ? meaning : null;
 }
 
 const dayNumber = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
@@ -220,61 +328,106 @@ function slots(now: Date, prayerDays: readonly PrayerDay[], options: AyahOfDayOp
   }));
 }
 
-/**
- * One short ayah per coming day. The ayah for a date depends only on the date, so re-planning does not
- * change it. From the surah being read, consecutive days walk through its short ayat in order. With
- * `sourced` (saved ayat, or any ayah) a day takes the first offered ayah that is loaded and short enough,
- * and falls back to the surah being read when none is, so a failed lookup never leaves a day empty.
- * The meaning is whatever `meaningOf` reads from the fetched verse; nothing here writes Quran text.
- */
-export function planAyahOfDay({ now, prayerDays, verses, surahName, meaningOf, options = AYAH_OF_DAY_DEFAULTS, sourced }: {
+interface PlanInput {
   now: Date;
   prayerDays: readonly PrayerDay[];
   verses: readonly Verse[];
   /** The name of the surah being read, or a lookup by surah number when ayat can come from other surahs. */
   surahName: string | ((chapter: number) => string);
   meaningOf: (verse: Verse) => string;
-  options?: AyahOfDayOptions;
+  options?: AyahOfDayPlanOptions;
   sourced?: { keysFor: (date: string) => readonly string[]; verseOf: (key: string) => Verse | undefined };
-}): PlannedAyah[] {
-  const short = (verse: Verse | undefined) => {
-    if (!verse) return null;
-    const meaning = meaningOf(verse).trim();
-    return meaning.length > 0 && meaning.length <= AYAH_OF_DAY_MAX_CHARS ? { verse, meaning } : null;
+  /** What was sent on earlier dates, for "no repeats"; left out, the saved record is used. */
+  sent?: Readonly<Record<string, string>>;
+}
+
+const extrasOf = (o: AyahOfDayExtras): AyahOfDayExtras => ({ shortOnly: o.shortOnly, noRepeat: o.noRepeat, show: o.show, sound: o.sound, opens: o.opens });
+
+/** What the planner was last given, kept so a change to one of the newer choices can be planned again at once. */
+let lastInput: PlanInput | null = null;
+
+/**
+ * One ayah per coming day. The ayah for a date depends only on the date and on what was sent before it,
+ * so re-planning does not change it. From the surah being read, consecutive days walk through its ayat in
+ * order. With `sourced` (saved ayat, or any ayah) a day takes the first offered ayah that is loaded and
+ * fits, and falls back to the surah being read when none is, so a failed lookup never leaves a day empty.
+ * With "no repeats" an ayah sent in the 30 days before a date is passed over while another can be sent;
+ * a source with too few ayat repeats rather than sending nothing.
+ * The meaning is whatever `meaningOf` reads from the fetched verse; nothing here writes Quran text.
+ */
+export function planAyahOfDay(input: PlanInput): PlannedAyah[] {
+  lastInput = input;
+  return plan(input);
+}
+
+function plan({ now, prayerDays, verses, surahName, meaningOf, options: given = AYAH_OF_DAY_DEFAULTS, sourced, sent }: PlanInput): PlannedAyah[] {
+  const options: AyahOfDayOptions = { ...extrasOf(useAyahOfDay.getState()), ...given };
+  const fitting = (verse: Verse | undefined) => {
+    const meaning = fittingMeaning(verse, meaningOf, options.shortOnly);
+    return verse && meaning !== null ? { verse, meaning } : null;
   };
-  const pool = verses.map(short).filter((p) => p !== null);
+  const pool = verses.map(fitting).filter((p) => p !== null);
+  const seen = new Map(Object.entries(sent ?? useAyahOfDay.getState().sent));
+  /** The ayat sent in the 30 days before a date. */
+  const recentBefore = (date: string) => {
+    const keys = new Set<string>();
+    if (!options.noRepeat) return keys;
+    const day = dayNumber(date);
+    for (const [when, key] of seen) {
+      const n = dayNumber(when);
+      if (n < day && n >= day - AYAH_OF_DAY_NO_REPEAT_DAYS) keys.add(key);
+    }
+    return keys;
+  };
   const planned: PlannedAyah[] = [];
   for (const slot of slots(now, prayerDays, options)) {
-    if (!options.days[slot.day]) continue;
-    if (Number.isNaN(slot.fireAt.getTime()) || slot.fireAt.getTime() <= now.getTime()) continue;
-    let pick: { verse: Verse; meaning: string } | null = null;
-    for (const key of sourced?.keysFor(slot.date) ?? []) {
-      const verse = sourced?.verseOf(key);
-      // Only the ayah that was asked for: a verse under another key is never shown in its place.
-      pick = verse?.verseKey === key ? short(verse) : null;
-      if (pick) break;
+    if (!options.days[slot.day]) {
+      // Nothing goes out on a day that is switched off, whatever an earlier plan held for it.
+      seen.delete(slot.date);
+      continue;
     }
-    if (!pick && pool.length > 0) pick = pool[mod(dayNumber(slot.date), pool.length)];
+    if (Number.isNaN(slot.fireAt.getTime()) || slot.fireAt.getTime() <= now.getTime()) continue;
+    const recent = recentBefore(slot.date);
+    // Only the ayah that was asked for: a verse under another key is never shown in its place.
+    const offered = (sourced?.keysFor(slot.date) ?? [])
+      .map((key) => {
+        const verse = sourced?.verseOf(key);
+        return verse?.verseKey === key ? fitting(verse) : null;
+      })
+      .filter((p) => p !== null);
+    const first = pool.length > 0 ? mod(dayNumber(slot.date), pool.length) : 0;
+    // The surah's ayat from this date's place onward, wrapping round: the first not sent lately.
+    const fresh = pool.map((_, i) => pool[(first + i) % pool.length]).find((p) => !recent.has(p.verse.verseKey));
+    // A source with ayat to offer keeps to them, repeating one if it must; otherwise the surah being read.
+    const pick = offered.find((p) => !recent.has(p.verse.verseKey)) ?? offered[0] ?? fresh ?? pool[first];
     if (!pick) continue;
     const { verse, meaning } = pick;
-    const [chapter, number] = verse.verseKey.split(':').map(Number);
+    const [chapter] = verse.verseKey.split(':').map(Number);
     const name = typeof surahName === 'function' ? surahName(chapter) : surahName;
-    planned.push({
-      fireAt: slot.fireAt,
-      verseKey: verse.verseKey,
-      title: copy.ayahOfDayTitle,
-      // Hidden: the words wait in the app, so nothing of the ayah shows on a locked phone.
-      body: options.hideOnLock ? copy.ayahOfDayReady : options.showRef && name ? `${meaning}\n${copy.ayahRef(name, number)}` : meaning,
-      data: { jariyaAyahOfDay: true, route: `/reader/${chapter}?verse=${number}` },
-    });
+    seen.set(slot.date, verse.verseKey);
+    planned.push({ fireAt: slot.fireAt, verseKey: verse.verseKey, date: slot.date, ...ayahNotification({ verse, meaning, surahName: name, options }) });
   }
   return planned;
+}
+
+/** The record of what was sent after a plan is in place: the last 30 days up to today, and the days just planned. */
+export function sentAfter(sent: Readonly<Record<string, string>>, planned: readonly Pick<PlannedAyah, 'date' | 'verseKey'>[], today: string): Record<string, string> {
+  const last = dayNumber(today);
+  const next: Record<string, string> = {};
+  for (const [date, key] of Object.entries(sent)) {
+    const n = dayNumber(date);
+    if (n <= last && n >= last - AYAH_OF_DAY_NO_REPEAT_DAYS - 1) next[date] = key;
+  }
+  for (const p of planned) next[p.date] = p.verseKey;
+  return next;
 }
 
 let queue: Promise<void> = Promise.resolve();
 
 /** Replaces the planned ayah-of-the-day notifications; `null` or an empty plan removes them. Never prompts. */
 export function rescheduleAyahOfDay(plan: readonly PlannedAyah[] | null): Promise<void> {
+  // Switched off (or a child's device): nothing is left to plan again.
+  if (plan === null) lastInput = null;
   const run = queue.then(() => apply(plan));
   queue = run.catch(() => undefined);
   return run;
@@ -283,12 +436,34 @@ export function rescheduleAyahOfDay(plan: readonly PlannedAyah[] | null): Promis
 async function apply(plan: readonly PlannedAyah[] | null): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(scheduled
-    .filter((n) => n.content.data?.jariyaAyahOfDay === true)
+    // A test that is still on its way is left alone.
+    .filter((n) => n.content.data?.jariyaAyahOfDay === true && n.content.data?.jariyaAyahOfDayTest !== true)
     .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   if (!plan || plan.length === 0) return;
   if (!(await ensureNotificationPermission({ ask: false }))) return;
   await Promise.allSettled(plan.map((p) => Notifications.scheduleNotificationAsync({
-    content: { title: p.title, body: p.body, sound: 'default', data: { ...p.data } },
+    content: { title: p.title, body: p.body, sound: p.sound ? 'default' : false, data: { ...p.data } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.fireAt },
   })));
+  useAyahOfDay.setState((s) => ({ sent: sentAfter(s.sent, plan, localDate(new Date())) }));
+}
+
+// A change to one of the newer choices is planned again here, from what the planner was last given.
+useAyahOfDay.subscribe((s, prev) => {
+  if (!lastInput || !s.enabled || EXTRA_KEYS.every((k) => s[k] === prev[k])) return;
+  rescheduleAyahOfDay(plan({ ...lastInput, now: new Date(), options: { ...lastInput.options ?? AYAH_OF_DAY_DEFAULTS, ...extrasOf(s) }, sent: s.sent }))
+    .catch(() => undefined);
+});
+
+/**
+ * Sends one notification now-ish, as it will really look and sound. This is the one place besides the
+ * switch that may ask iOS for permission. False when notifications are refused.
+ */
+export async function sendAyahOfDayTest(n: AyahNotification): Promise<boolean> {
+  if (!(await ensureNotificationPermission({ ask: true }))) return false;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: n.title, body: n.body, sound: n.sound ? 'default' : false, data: { ...n.data, jariyaAyahOfDayTest: true } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: AYAH_OF_DAY_TEST_SECONDS },
+  });
+  return true;
 }

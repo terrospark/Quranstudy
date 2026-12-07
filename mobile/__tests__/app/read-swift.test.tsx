@@ -194,4 +194,14 @@ describe('Read home in SwiftUI', () => {
       useThemeSettings.setState({ showStats: true });
     }
   });
+
+  it('narrows the surah list from the inline Find a surah field', async () => {
+    await render(ui);
+    await fireEvent.changeText(screen.getByTestId('read-find-surah-swift'), '3');
+    expect(screen.getByRole('button', { name: /^3\. Ali Imran/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^1\. Al-Fatihah/ })).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('read-find-surah-swift'), 'zzz');
+    expect(screen.getByText('No surah matches.')).toBeTruthy();
+  });
 });
+

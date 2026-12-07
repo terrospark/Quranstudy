@@ -8,6 +8,14 @@ import { copy } from '../src/copy';
 import { haptics } from '../src/haptics';
 import { inMvp } from '../src/features/mvp';
 import { firstStep } from '../src/features/welcome/firstStep';
+import { LookStep, sizePercent } from '../src/features/onboarding/LookStep';
+import { PortionStep, portionLabel } from '../src/features/onboarding/PortionStep';
+import { onboardingText as text } from '../src/features/onboarding/onboardingText';
+import { PORTION_DEFAULT, usePortionChoice, type PortionChoice } from '../src/features/onboarding/portionChoice';
+import { APPEARANCES, FAMILIES } from '../src/features/settings/options';
+import { useActiveLearnerId } from '../src/api/queries';
+import { useSetDailyPortion } from '../src/api/family';
+import { useThemeSettings } from '../src/theme/settings';
 import { useReaderSettings } from '../src/features/reader/readerSettings';
 import { useSignedIn } from '../src/state/auth';
 import { useWelcome, type ArabicLevel, type Audience } from '../src/state/welcome';
@@ -27,7 +35,7 @@ const levels = (): { id: ArabicLevel; sample: string; label: string; hint: strin
   { id: 'fluent', sample: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ', label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
 ];
 
-type Step = 'who' | 'level' | 'start';
+type Step = 'who' | 'level' | 'look' | 'portion' | 'start';
 
 /**
  * The first thing a new install sees: who is this for, how well do they read Arabic, and one
@@ -42,13 +50,19 @@ export default function Welcome() {
   const [step, setStep] = useState<Step>(askWho ? 'who' : 'level');
   const [audience, setAudience] = useState<Audience | null>(null);
   const [level, setLevel] = useState<ArabicLevel | null>(null);
+  const [portion, setPortion] = useState<PortionChoice>(PORTION_DEFAULT);
+  // Only a portion the person confirmed is kept; skipping past the step sets nothing.
+  const [portionChosen, setPortionChosen] = useState(false);
+  const learnerId = useActiveLearnerId();
+  const savePortion = useSetDailyPortion(learnerId);
+  const family = useThemeSettings((s) => s.family);
+  const appearance = useThemeSettings((s) => s.appearance);
+  const fontScale = useReaderSettings((s) => s.fontScale);
 
   const finish = (href: string, layout?: 'mushaf' | 'wordByWord') => {
     if (audience) useWelcome.getState().complete(audience, level);
     else useWelcome.getState().skip();
     if (layout) useReaderSettings.getState().setLayout(layout);
-    // Someone still learning the letters needs to see how each word sounds from the first page.
-    if (level === 'beginner') useReaderSettings.getState().setShowTransliteration(true);
     router.replace('/today');
     if (href !== '/today') router.push(href as never);
   };
@@ -64,8 +78,34 @@ export default function Welcome() {
     void haptics.tick();
     if (!askWho) setAudience('me');
     setLevel(l);
+    // Someone still learning the letters needs to see how each word sounds from the first page.
+    // Set here, not at the end, so what they switch on or off in the next steps is what stays.
+    if (l === 'beginner') useReaderSettings.getState().setShowTransliteration(true);
+    setStep('look');
+  };
+  const confirmPortion = () => {
+    void haptics.tick();
+    setPortionChosen(true);
+    if (learnerId) {
+      // A Daily Portion lives on the account. A failed save leaves the choice waiting on this phone.
+      savePortion.mutate(
+        { unit: portion.unit, amount: portion.amount, reminderTime: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC' },
+        { onError: () => usePortionChoice.getState().setPending(portion) },
+      );
+    } else {
+      usePortionChoice.getState().setPending(portion);
+    }
     setStep('start');
   };
+  const recap: [string, string][] = [
+    [text.recapLook, text.recapLookValue(
+      FAMILIES.find((f) => f.value === family)?.label ?? '',
+      APPEARANCES.find((a) => a.value === appearance)?.label ?? '',
+    )],
+    [text.lookArabicSize, text.lookSizeValue(sizePercent(fontScale))],
+    ...(portionChosen ? [[text.rowPortion, portionLabel(portion)] as [string, string]] : []),
+  ];
+  const docked = step === 'look' || step === 'portion';
 
   const plan = audience ? firstStep(audience, level) : null;
   const goPrimary = () => {
@@ -118,12 +158,40 @@ export default function Welcome() {
             )}
           </>
         )}
+        {step === 'look' && (
+          <>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+              {text.lookTitle}
+            </Text>
+            <Text style={[styles.subtitle, { color: j.soft }]}>{text.lookBody}</Text>
+            <LookStep />
+          </>
+        )}
+        {step === 'portion' && (
+          <>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+              {text.portionTitle}
+            </Text>
+            <Text style={[styles.subtitle, { color: j.soft }]}>{text.portionBody}</Text>
+            <PortionStep value={portion} onChange={setPortion} guest={!learnerId} />
+          </>
+        )}
         {step === 'start' && plan && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
               {plan.title}
             </Text>
             <Text style={[styles.subtitle, { color: j.soft }]}>{plan.body}</Text>
+            {audience !== 'child' && (
+              <View testID="welcome-recap" style={[styles.recap, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+                {recap.map(([k, v]) => (
+                  <View key={k} accessible accessibilityLabel={`${k}, ${v}`} style={styles.recapRow}>
+                    <Text style={[styles.recapKey, { color: j.muted }]}>{k}</Text>
+                    <Text style={[styles.recapValue, { color: j.ink }]}>{v}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
             <Pressable accessibilityRole="button" accessibilityLabel={plan.cta} onPress={goPrimary} style={[styles.primary, { backgroundColor: j.buttonFill }]}>
               <Text style={[styles.primaryText, { color: j.buttonInk }]}>{plan.cta}</Text>
             </Pressable>
@@ -132,12 +200,34 @@ export default function Welcome() {
                 <Text style={[styles.linkText, { color: j.accent }]}>{plan.secondary.label}</Text>
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" onPress={() => setStep(audience === 'child' ? 'who' : 'level')} style={styles.link}>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={() => setStep(audience === 'child' ? 'who' : 'portion')} style={styles.link}>
               <Text style={[styles.linkText, { color: j.soft }]}>{copy.readerBack}</Text>
             </Pressable>
           </>
         )}
       </ScrollView>
+      {docked && (
+        <View style={styles.dock}>
+          <Pressable
+            testID="welcome-continue"
+            accessibilityRole="button"
+            accessibilityLabel={text.next}
+            onPress={step === 'look' ? () => { void haptics.tick(); setStep('portion'); } : confirmPortion}
+            style={[styles.primary, styles.dockPrimary, { backgroundColor: j.buttonFill }]}
+          >
+            <Text style={[styles.primaryText, { color: j.buttonInk }]}>{text.next}</Text>
+          </Pressable>
+          <Pressable
+            testID="welcome-back"
+            accessibilityRole="button"
+            accessibilityLabel={copy.readerBack}
+            onPress={() => setStep(step === 'look' ? 'level' : 'look')}
+            style={styles.link}
+          >
+            <Text style={[styles.linkText, { color: j.accent }]}>{copy.readerBack}</Text>
+          </Pressable>
+        </View>
+      )}
       {step !== 'start' && (
         <Pressable accessibilityRole="button" accessibilityLabel={copy.welcomeSkip} onPress={skip} style={styles.link}>
           <Text style={[styles.linkText, { color: j.soft }]}>{copy.welcomeSkip}</Text>
@@ -180,6 +270,12 @@ const styles = StyleSheet.create({
   choiceHint: { fontFamily: 'Inter-Regular', fontSize: 14 },
   primary: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
+  dock: { paddingTop: 8 },
+  dockPrimary: { marginTop: 0 },
+  recap: { borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 4 },
+  recapRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  recapKey: { fontFamily: 'Inter-Regular', fontSize: 15 },
+  recapValue: { fontFamily: 'Inter-SemiBold', fontSize: 15, flexShrink: 1, textAlign: 'right' },
   link: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: 'Inter-Regular', fontSize: 15 },
 });

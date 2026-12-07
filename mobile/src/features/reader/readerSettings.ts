@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ReciterId, ReciterKind, ReciterSource } from '../../api/types';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
-import { MUSHAF_STYLES, type MushafStyleId } from './mushafStyles';
+import { MUSHAF_PAPER_IDS, type MushafPaperId } from './mushafStyles';
 import { READER_TRANSLATIONS } from './translations';
 
 export const FONT_SCALE_MIN = 0.85;
@@ -16,7 +16,18 @@ export const TRANSLATION_SCALE_STEP = 0.1;
 
 /** How the Arabic is written and typeset in the reader. */
 export type Script = 'uthmani' | 'naskh' | 'imlaei' | 'indopak';
-export type ReaderLayout = 'wordByWord' | 'mushaf' | 'freeroam';
+/** Study (word by word) or the Mushaf. How the Mushaf moves is `MushafMotion`, not a layout. */
+export type ReaderLayout = 'wordByWord' | 'mushaf';
+/** How the Mushaf moves: one page at a time, or one long scroll (what used to be the Free roam layout). */
+export type MushafMotion = 'pages' | 'scroll';
+/** What the reader puts on screen: Study, the paged Mushaf, or the scrolling Mushaf. */
+export type ReaderSurface = 'study' | 'pages' | 'scroll';
+
+/** The one place that turns the saved layout and motion into the surface to mount. */
+export function readerSurface(s: { layout: ReaderLayout; mushafMotion: MushafMotion }): ReaderSurface {
+  if (s.layout !== 'mushaf') return 'study';
+  return s.mushafMotion === 'scroll' ? 'scroll' : 'pages';
+}
 export type HighlightStyle = 'box' | 'glow';
 /** Colours the glow highlight can take. 'accent' follows the page style. */
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
@@ -51,6 +62,10 @@ export interface ReaderSettings {
   readerStyle: TafsirReadingStyle;
   keepScreenOn: boolean;
   layout: ReaderLayout;
+  /** How the Mushaf moves. Kept while Study is open, so the Mushaf comes back the way it was left. */
+  mushafMotion: MushafMotion;
+  /** The reader has picked how the Mushaf moves, so the Pages or Scroll chooser is not shown again. */
+  motionChosen: boolean;
   highlightStyle: HighlightStyle;
   glowColour: GlowColour;
   reciterId: ReciterId;
@@ -58,16 +73,16 @@ export interface ReaderSettings {
   reciterSource: ReciterSource;
   /**
    * Each reading mode keeps its own reciter: Word by word offers only word-timed reciters, so a
-   * whole-surah voice chosen for Mushaf or Free-roam comes back when the reader returns there.
+   * whole-surah voice chosen for the Mushaf comes back when the reader returns there.
    * The `reciter*` fields above are always the active mode's pick.
    */
   wordReciter: ReciterRef;
   readingReciter: ReciterRef;
-  /** Mushaf and Free-roam: highlight each ayah as it is recited (off = non-stop listening, no highlight). */
+  /** Mushaf, paged or scrolling: highlight each ayah as it is recited (off = non-stop listening, no highlight). */
   followRecitation: boolean;
   translationId: number;
   /** Which printed-mushaf colour scheme the Mushaf layout uses. */
-  mushafStyle: MushafStyleId;
+  mushafStyle: MushafPaperId;
   setTranslationScale: (scale: number) => void;
   setFontScale: (scale: number) => void;
   setScript: (script: Script) => void;
@@ -85,12 +100,14 @@ export interface ReaderSettings {
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
   setLayout: (layout: ReaderLayout) => void;
+  /** Picks how the Mushaf moves and records that the choice was made. */
+  setMushafMotion: (motion: MushafMotion) => void;
   setHighlightStyle: (style: HighlightStyle) => void;
   setGlowColour: (colour: GlowColour) => void;
   setReciter: (id: ReciterId, kind?: ReciterKind, source?: ReciterSource) => void;
   setFollowRecitation: (follow: boolean) => void;
   setTranslation: (id: number) => void;
-  setMushafStyle: (id: MushafStyleId) => void;
+  setMushafStyle: (id: MushafPaperId) => void;
   resetVisualSettings: () => void;
 }
 
@@ -111,7 +128,7 @@ export const READER_VISUAL_DEFAULTS = {
   readerStyle: 'classic' as TafsirReadingStyle,
   highlightStyle: 'box' as HighlightStyle,
   glowColour: 'accent' as GlowColour,
-  mushafStyle: 'green' as MushafStyleId,
+  mushafStyle: 'green' as MushafPaperId,
   keepScreenOn: false,
 } as const;
 
@@ -193,11 +210,25 @@ function savedReciters(
   return { ...activeFields(active), wordReciter, readingReciter };
 }
 
+/**
+ * The saved layout and Mushaf motion. Free roam used to be a third layout: it is now the Mushaf
+ * scrolling. A Mushaf saved before the motion existed turned pages, so it still does, and neither
+ * reader is asked again. Someone who has only used Study is asked on first opening the Mushaf.
+ */
+function savedSurface(saved: Record<string, unknown>): Pick<ReaderSettings, 'layout' | 'mushafMotion' | 'motionChosen'> {
+  if (saved.layout === 'freeroam') return { layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true };
+  const layout: ReaderLayout = saved.layout === 'mushaf' ? 'mushaf' : 'wordByWord';
+  if (saved.mushafMotion === 'pages' || saved.mushafMotion === 'scroll') {
+    return { layout, mushafMotion: saved.mushafMotion, motionChosen: saved.motionChosen === true };
+  }
+  return { layout, mushafMotion: 'pages', motionChosen: layout === 'mushaf' };
+}
+
 export function mergeReaderSettings(persisted: unknown, current: ReaderSettings): ReaderSettings {
   const saved = { ...((persisted ?? {}) as Partial<ReaderSettings> & Record<string, unknown>) };
   delete saved.edition;
-  // The Mushaf layout is a page-at-a-time book; a saved choice of it is honoured again.
-  const layout: ReaderLayout = ['wordByWord', 'mushaf', 'freeroam'].includes(saved.layout ?? '') ? saved.layout! : 'wordByWord';
+  const surface = savedSurface(saved);
+  const { layout } = surface;
   return {
     ...current,
     ...saved,
@@ -217,12 +248,12 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
-    layout,
+    ...surface,
     highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
     ...savedReciters(saved, layout),
     followRecitation: typeof saved.followRecitation === 'boolean' ? saved.followRecitation : true,
-    mushafStyle: Object.prototype.hasOwnProperty.call(MUSHAF_STYLES, saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
+    mushafStyle: (MUSHAF_PAPER_IDS as readonly string[]).includes(saved.mushafStyle ?? '') ? saved.mushafStyle! : 'green',
   };
 }
 
@@ -245,6 +276,8 @@ export const useReaderSettings = create<ReaderSettings>()(
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
+      mushafMotion: 'pages',
+      motionChosen: false,
       highlightStyle: 'box',
       glowColour: 'accent',
       reciterId: 7,
@@ -274,12 +307,13 @@ export const useReaderSettings = create<ReaderSettings>()(
         const { wordReciter, readingReciter } = get();
         set({ layout, ...activeFields(layoutNeedsWordTimings(layout) ? wordReciter : readingReciter) });
       },
+      setMushafMotion: (mushafMotion) => set({ mushafMotion, motionChosen: true }),
       setHighlightStyle: (highlightStyle) => set({ highlightStyle }),
       setGlowColour: (glowColour) => set({ glowColour }),
       setReciter: (reciterId, reciterKind = 'ayah', reciterSource = 'qf') => {
         const ref: ReciterRef = { id: reciterId, kind: reciterKind, source: reciterSource };
         const word = layoutNeedsWordTimings(get().layout);
-        // A word-timed pick made in Mushaf or Free-roam also suits Word by word; an untimed one never lands there.
+        // A word-timed pick made in the Mushaf also suits Word by word; an untimed one never lands there.
         set({
           reciterId,
           reciterKind,
@@ -295,7 +329,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, recallHide, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, recallHide, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, mushafMotion, motionChosen, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
         fontScale,
         script,
         showTranslation,
@@ -311,6 +345,8 @@ export const useReaderSettings = create<ReaderSettings>()(
         readerStyle,
         keepScreenOn,
         layout,
+        mushafMotion,
+        motionChosen,
         highlightStyle,
         glowColour,
         reciterId,

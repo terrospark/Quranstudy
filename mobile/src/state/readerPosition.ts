@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ReaderLayout } from '../features/reader/readerSettings';
 
-const READER_LAYOUTS: readonly ReaderLayout[] = ['wordByWord', 'mushaf', 'freeroam'];
+const READER_LAYOUTS: readonly ReaderLayout[] = ['wordByWord', 'mushaf'];
 
 interface ReaderPositionState {
   lastReaderPath: string | null;

@@ -1,9 +1,12 @@
 import { copy } from '../../../copy';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
+import { AYAH_OF_DAY_DEFAULTS, useAyahOfDay } from '../../reminders/ayahOfDay';
 
 jest.mock('../../reminders/useReminderSettings');
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -156,9 +159,8 @@ describe('ReminderSettingsPanel', () => {
     await render(<ReminderSettingsPanel />);
     expect(screen.getByText('Sign in to get Daily Portion reminders')).toBeTruthy();
     expect(screen.queryByLabelText('Daily Portion reminder')).toBeNull();
-    // The ayah of the day is kept on the device, so a guest can still switch it on.
-    expect(screen.getAllByRole('switch')).toHaveLength(1);
-    expect(screen.getByTestId('ayah-of-day-switch')).toBeTruthy();
+    // The ayah of the day is kept on the device, so a guest can still reach it.
+    expect(screen.getByText(copy.ayahOfDayTitle)).toBeTruthy();
   });
 
   it('shows a loading state, with no controls, while loading', async () => {
@@ -178,79 +180,16 @@ describe('ReminderSettingsPanel', () => {
     expect(useWelcome.getState().remindersAsked).toBe(false);
   });
 
-  it('Ayah of the day is off until switched on, and stays off when notifications are refused', async () => {
-    const { useAyahOfDay } = require('../../reminders/ayahOfDay');
-    const permission = require('../../../notifications/permission');
-    useAyahOfDay.setState({ enabled: false });
-    const ask = jest.spyOn(permission, 'ensureNotificationPermission').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await render(<ReminderSettingsPanel />);
-    const toggle = () => screen.getByTestId('ayah-of-day-switch');
-    expect(toggle().props.value).toBe(false);
-    await fireEvent(toggle(), 'valueChange', true);
-    await waitFor(() => expect(ask).toHaveBeenCalledWith({ ask: true }));
-    expect(useAyahOfDay.getState().enabled).toBe(false);
-    await fireEvent(toggle(), 'valueChange', true);
-    await waitFor(() => expect(useAyahOfDay.getState().enabled).toBe(true));
-    ask.mockRestore();
-  });
-
-  it('switched on, Ayah of the day offers the prayer, the delay, the days and lock-screen privacy', async () => {
-    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
+  it('Ayah of the day is a row that opens its own screen, saying when it comes', async () => {
     useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+    mocked.mockReturnValue(model());
     await render(<ReminderSettingsPanel />);
-    expect(screen.queryByTestId('ayah-of-day-options')).toBeNull();
-    await act(async () => useAyahOfDay.setState({ enabled: true }));
-    expect(screen.getByTestId('ayah-of-day-options')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('ayah-of-day-prayer-Maghrib'));
-    await fireEvent.press(screen.getByTestId('ayah-of-day-after-30'));
-    await fireEvent.press(screen.getByTestId('ayah-of-day-day-5'));
-    expect(useAyahOfDay.getState()).toMatchObject({ prayer: 'Maghrib', after: 30 });
-    expect(useAyahOfDay.getState().days[5]).toBe(false);
-    expect(screen.getByTestId('ayah-of-day-ref')).toBeTruthy();
-    await fireEvent(screen.getByTestId('ayah-of-day-hide'), 'valueChange', true);
-    expect(useAyahOfDay.getState().hideOnLock).toBe(true);
-    expect(screen.queryByTestId('ayah-of-day-ref')).toBeNull();
-    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
-  });
-
-  it('Ayah of the day can come at a set time, moved a quarter hour at a time', async () => {
-    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
-    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: true });
-    await render(<ReminderSettingsPanel />);
-    // After a prayer is the default; the clock stepper only shows for a set time.
-    expect(screen.getByTestId('ayah-of-day-when-prayer').props.accessibilityState.selected).toBe(true);
-    expect(screen.queryByTestId('ayah-of-day-time')).toBeNull();
-    await fireEvent.press(screen.getByTestId('ayah-of-day-when-time'));
-    expect(useAyahOfDay.getState().when).toBe('time');
-    expect(screen.queryByTestId('ayah-of-day-prayer-Fajr')).toBeNull();
-    expect(screen.getByTestId('ayah-of-day-time').props.children).toBe('07:00');
-    await fireEvent.press(screen.getByTestId('ayah-of-day-time-later'));
-    expect(useAyahOfDay.getState().time).toBe('07:15');
-    await fireEvent.press(screen.getByTestId('ayah-of-day-time-earlier'));
-    await fireEvent.press(screen.getByTestId('ayah-of-day-time-earlier'));
-    expect(useAyahOfDay.getState().time).toBe('06:45');
-    // The prayer choice is kept for when the person switches back.
-    await fireEvent.press(screen.getByTestId('ayah-of-day-when-prayer'));
-    expect(screen.getByTestId('ayah-of-day-prayer-Fajr')).toBeTruthy();
-    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
-  });
-
-  it('Ayah of the day offers three sources, and says so when nothing is saved yet', async () => {
-    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
-    const { useUserHighlights } = require('../../reader/userHighlights');
-    useUserHighlights.setState({ ayahs: [] });
-    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: true });
-    await render(<ReminderSettingsPanel />);
-    expect(screen.getByTestId('ayah-of-day-source-reading').props.accessibilityState.selected).toBe(true);
-    await fireEvent.press(screen.getByTestId('ayah-of-day-source-any'));
-    expect(useAyahOfDay.getState().source).toBe('any');
-    expect(screen.queryByTestId('ayah-of-day-source-empty')).toBeNull();
-    await fireEvent.press(screen.getByTestId('ayah-of-day-source-saved'));
-    expect(useAyahOfDay.getState().source).toBe('saved');
-    expect(screen.getByText(copy.ayahOfDaySourceSavedEmpty)).toBeTruthy();
-    await act(async () => useUserHighlights.setState({ ayahs: ['2:255'] }));
-    expect(screen.queryByTestId('ayah-of-day-source-empty')).toBeNull();
-    useUserHighlights.setState({ ayahs: [] });
+    expect(screen.queryByTestId('ayah-of-day-switch')).toBeNull();
+    expect(screen.getByText(copy.ayahOfDayHint)).toBeTruthy();
+    await act(async () => useAyahOfDay.setState({ enabled: true, when: 'time', time: '06:30' }));
+    expect(screen.getByText(/06:30/)).toBeTruthy();
+    await fireEvent.press(screen.getByText(copy.ayahOfDayTitle));
+    expect(router.push).toHaveBeenCalledWith('/daily-ayah');
     useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
   });
 });

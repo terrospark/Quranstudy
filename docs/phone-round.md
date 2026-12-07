@@ -48,3 +48,18 @@ look, hold it to switch the cycler off).
 - Mushaf page swipe direction in the Arabic interface.
 - White icon on the gold disc in the recite controls with the dark Mushaf style.
 - Whether the Arabic and Hausa wording (see the review table) reads naturally to a native speaker.
+
+## Redesign (prototype match, 2026-12-07)
+
+- [ ] Reader: the Mushaf | Study switch at the top; Mushaf offers Pages or Scroll on first open.
+- [ ] Reader dock: one glass bar at the bottom (iPad landscape: a rail on the side). "Aa" opens the page panel; Reading options opens from it.
+- [ ] Mushaf page: framed page with juz/hizb footer; tap an ayah and the meaning ribbon appears above the dock.
+- [ ] Reader settings: four tabs Page / Meaning / Sound / Reading aids; "Match app" paper survives a restart.
+- [ ] Reciters list (favourites, 30 s sample), tafsir sheet, surah chooser (Find field), Listen screen.
+- [ ] Ayah menu: Save, Copy, Share, Note row at the top.
+- [ ] Sign-in, welcome flow (Arabic level → Make it yours → daily portion), first-open reminders with city search.
+- [ ] Today: root of the day row, prayer card with Qibla pill, settings button top right.
+- [ ] Settings page + Prayer settings page; Settings › Ayah of the day page (test notification shows after leaving the app).
+- [ ] Memorising plan: target card, ayah grid, then the old sky sections; one "Change" button.
+- [ ] Learn path, a lesson (finish one while signed in: it must save), Words, Grammar, Review, Qibla, Portion done, Root page.
+- [ ] Repeat a few in Arabic and in dark mode.

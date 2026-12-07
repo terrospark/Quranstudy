@@ -12,12 +12,12 @@ import { useSaidWord } from '../recitation';
 import { haloStyle, litAyahs, recitedMark, recitedPaint, useWordPalette, type Highlight, type RecitedPaint } from '../wordPaint';
 import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
-import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
+import { MushafPageError, MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
 import { mushafEdition } from '../mushafEditions';
 import { useMushafHighlights } from '../mushafHighlights';
 import { mushafPageColumn } from '../mushafLayout';
 import { groupMushafPages, lineStartsSurah, type MushafPage } from '../mushafPages';
-import { getMushafStyle } from '../mushafStyles';
+import { useMushafStyle, type MushafStyle } from '../mushafStyles';
 import { useQcfPageFont } from '../qcfFont';
 import { useReaderSettings, type HighlightStyle, type Script } from '../readerSettings';
 import { mushafFace } from '../script';
@@ -72,7 +72,7 @@ export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPagePro
   const deferredZoom = useDeferredValue(incoming.zoom);
   const props = incoming.urgent === false ? { ...incoming, zoom: deferredZoom } : incoming;
   const { pageNumber, zoom, width, script, tajweed, fontScale = 1, selectedVerseKey = null } = props;
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
   const ayahs = useMushafHighlights((state) => state.ayahs);
@@ -95,6 +95,8 @@ export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPagePro
   const qcfFamily = useQcfPageFont(pageNumber, fixed && script === 'uthmani' && !tajweed);
 
   const loading = Boolean(query.isLoading && page.lines.length === 0);
+  // Nothing came back and nothing is saved: say so in the page's own space, so the scroll keeps its place.
+  const failed = Boolean(query.isError && page.lines.length === 0);
   const { reduceMotion } = useA11y();
   // A page that had to wait for its words fades in; one already cached appears at once.
   const entering = reduceMotion || !query.isFetchedAfterMount ? undefined : FadeIn.duration(220);
@@ -108,7 +110,11 @@ export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPagePro
       disabled={!props.onBlankPress}
       style={{ width, backgroundColor: style.page }}
     >
-      {loading ? (
+      {failed ? (
+        <View style={{ height: printedPageHeight(zoom, width * FIXED_PAGE_ASPECT) }}>
+          <MushafPageError pageNumber={pageNumber} style={style} compact={isOverview(zoom)} onRetry={query.refetch} />
+        </View>
+      ) : loading ? (
         <PageSkeleton height={printedPageHeight(zoom, width * FIXED_PAGE_ASPECT)} lines={mushafEdition(script).gridLines} colour={style.rule} />
       ) : fixed ? (
         <Animated.View key="fixed" entering={entering}>
@@ -154,7 +160,7 @@ type FixedProps = FreeroamPageProps & {
   fontScale: number;
   page: MushafPage;
   byChapter: Map<number, Chapter>;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   hl: Highlight;
   markStyles: MushafMarkStyles;
   qcfFamily: string | null;
@@ -296,7 +302,7 @@ function ReflowedPage({
 }: FreeroamPageProps & {
   page: MushafPage;
   byChapter: Map<number, Chapter>;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   hl: Highlight;
   selectionTint: string;
 }) {
@@ -412,7 +418,7 @@ const ReflowWord = memo(function ReflowWord({
   fontSize: number;
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   playing: boolean;
   selected: boolean;
   selectionTint: string;

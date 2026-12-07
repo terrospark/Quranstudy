@@ -1,31 +1,38 @@
-import { HStack, RNHostView, Spacer, Text } from '@expo/ui/swift-ui';
+import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
+import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
 
+/** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
 export function RootOfTheDaySwift() {
   const j = useJariya();
   const card = useRootOfTheDayCard();
+  const ready = card.status === 'ready';
+  const line = useRootOfTheDayLine(ready ? card.letters : '', ready ? card.meaning : '');
   if (card.status === 'hidden') return null;
   if (card.status === 'loading') return <SwiftLoading label="Loading" />;
   return (
-    <SwiftCard onPress={card.open} label={card.a11yLabel} testID="root-of-the-day">
-      <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{copy.rootOfTheDay}</Text>
+    <SwiftCard
+      onPress={card.open}
+      label={line && line !== card.meaning ? `${card.a11yLabel}, ${line}` : card.a11yLabel}
+      testID="root-of-the-day"
+    >
+      <HStack spacing={14} alignment="center">
+        <RNHostView matchContents>
+          <RootLettersBox letters={card.letters} />
+        </RNHostView>
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.rootOfTheDay}</Text>
+          {line !== '' ? <Text modifiers={[swiftFont('display', 17, line), foregroundStyle(j.ink)]}>{line}</Text> : null}
+        </VStack>
         <Spacer />
-        <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.accent)]}>{copy.explore}</Text>
+        <Image systemName="chevron.forward" size={15} color={j.muted} />
       </HStack>
-      <RNHostView matchContents>
-        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 30, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>
-          {card.letters}
-        </RNText>
-      </RNHostView>
-      {card.meaning !== '' ? <Text modifiers={[swiftFont('display', 20), foregroundStyle(j.ink)]}>{card.meaning}</Text> : null}
-      {card.words !== '' ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{card.words}</Text> : null}
     </SwiftCard>
   );
 }

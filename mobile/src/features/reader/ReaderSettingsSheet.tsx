@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -11,33 +12,40 @@ import {
   readingStyleSwatchText,
   TAFSIR_READING_STYLES,
 } from '../../theme/readingStyles';
-import { glowColourFor, readableOn, GLOW_HEX, verseHighlight } from './highlight';
-import { glowInkBox, glowInkPad } from './glowText';
-import { useMushafHighlights } from './mushafHighlights';
-import { getMushafStyle } from './mushafStyles';
-import { tajweedColour, type TajweedRule } from './tajweed';
-import { READING_STYLE_COPY } from '../tafsir/TafsirText';
+import { useActiveLearnerId, useReciters } from '../../api/queries';
+import { usePlayback } from '../../state/playback';
 import { useTafsirReading } from '../../state/tafsirReading';
-import { arabicFace, mushafFace, SCRIPTS } from './script';
-import { uthmanicHafsText } from './MushafLines';
+import { SegmentedControl } from '../../ui/native/SegmentedControl';
+import { READING_STYLE_COPY } from '../tafsir/TafsirText';
+import { glowColourFor, readableOn, GLOW_HEX } from './highlight';
+import { useMushafHighlights } from './mushafHighlights';
+import {
+  getMushafStyle,
+  MATCH_APP_PAPER,
+  matchAppStyle,
+  MUSHAF_PAPER_IDS,
+  useMushafStyle,
+} from './mushafStyles';
+import { useOfflineMushaf } from './qcfFont';
+import { arabicFace, SCRIPTS } from './script';
 import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
   FONT_SCALE_STEP,
+  GLOW_COLOURS,
+  hasCustomReaderVisualSettings,
   TRANSLATION_SCALE_MAX,
   TRANSLATION_SCALE_MIN,
   TRANSLATION_SCALE_STEP,
-  GLOW_COLOURS,
-  hasCustomReaderVisualSettings,
   useReaderSettings,
   wordLineOf,
 } from './readerSettings';
+import { changeMushafMotion, changeReadingMode } from './ReadingModeSwitch';
 import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
-import { SegmentedControl } from '../../ui/native/SegmentedControl';
-import { hitSlopFor } from '../../ui/a11y';
-import { Icon } from '../../ui/icons';
-import { quranLtr } from '../../ui/quranDirection';
+import { Divider, Group, NavRow, parts, RowLabel, ScaleStepper, SettingsTabs, ToggleRow } from './settings/parts';
+import { SettingsPreview } from './settings/Preview';
+import { settingsText, type SettingsTab } from './text/settings';
 
 const HIGHLIGHTS = [
   { value: 'box', get label() { return copy.readerHighlightBox; } },
@@ -45,43 +53,32 @@ const HIGHLIGHTS = [
 ] as const;
 
 const LAYOUTS = [
-  { value: 'wordByWord', get label() { return copy.readerLayoutWordByWord; } },
+  { value: 'wordByWord', get label() { return copy.readerModeStudy; } },
   { value: 'mushaf', get label() { return copy.readerLayoutMushaf; } },
-  { value: 'freeroam', get label() { return copy.readerLayoutFreeroam; } },
 ] as const;
 
-const PREVIEW_WORDS: readonly {
-  arabic: string;
-  imlaei: string;
-  indopak: string;
-  gloss: string;
-  tajweedSegments: readonly { text: string; rule?: TajweedRule }[];
-}[] = [
+const MOTIONS = [
   {
-    arabic: 'نُورٌ',
-    imlaei: 'نُورٌ',
-    indopak: 'نُوۡرٌ',
-    gloss: 'Light',
-    tajweedSegments: [{ text: 'نُو' }, { text: 'رٌ', rule: 'ghunnah' }],
+    value: 'pages',
+    get label() {
+      return settingsText.turnPages;
+    },
   },
   {
-    arabic: 'عَلَىٰ',
-    imlaei: 'عَلَى',
-    indopak: 'عَلٰى',
-    gloss: 'upon',
-    tajweedSegments: [{ text: 'عَلَ' }, { text: 'ىٰ', rule: 'madda_normal' }],
+    value: 'scroll',
+    get label() {
+      return settingsText.scrollFreely;
+    },
   },
-  {
-    arabic: 'نُورٍ',
-    imlaei: 'نُورٍ',
-    indopak: 'نُوۡرٍ',
-    gloss: 'light',
-    tajweedSegments: [{ text: 'نُ' }, { text: 'و', rule: 'madda_permissible' }, { text: 'رٍ' }],
-  },
-];
+] as const;
 
+/**
+ * Reader settings: a live preview, then four groups (Page, Meaning, Sound, Reading aids). The preview and the
+ * tabs stay put while the chosen group scrolls under them.
+ */
 export function ReaderSettingsSheet() {
   const j = useJariya();
+  const [tab, setTab] = useState<SettingsTab>('page');
   const settings = useReaderSettings();
   const {
     fontScale,
@@ -91,399 +88,324 @@ export function ReaderSettingsSheet() {
     showWordMeanings,
     showTransliteration,
     dimWhilePlaying,
-    setDimWhilePlaying,
     tajweed,
     readerStyle,
     translationId,
     keepScreenOn,
     followRecitation,
     layout,
+    mushafMotion,
     highlightStyle,
     glowColour,
     mushafStyle,
+    recallHide,
+    reciterId,
+    reciterKind,
+    reciterSource,
     setGlowColour,
     setFontScale,
     setTranslationScale,
     setScript,
     setShowTranslation,
     setWordLine,
-    recallHide,
     setRecallHide,
+    setDimWhilePlaying,
     setTajweed,
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
     setFollowRecitation,
-    setLayout,
     setHighlightStyle,
+    setMushafStyle,
     resetVisualSettings,
   } = settings;
 
+  const learnerId = useActiveLearnerId();
+  const carryOn = usePlayback((s) => s.prefsFor(learnerId).autoAdvance === true);
+  const reciterName =
+    useReciters().data?.find((r) => r.id === reciterId && r.kind === reciterKind && r.source === reciterSource)
+      ?.name ?? '';
+  const offline = useOfflineMushaf().stats;
+
   const isCustomized = hasCustomReaderVisualSettings(settings);
-  const activeMushafStyle = getMushafStyle(mushafStyle);
-  const pageColors = readingStyleColors(readerStyle, j);
-  // Freeroam is the same printed page, scrolled: it shares the Mushaf style, face and offline pack.
-  const isMushafLayout = layout === 'mushaf' || layout === 'freeroam';
-  const previewHl = verseHighlight(j, isMushafLayout ? 'classic' : readerStyle, highlightStyle, glowColour);
-  const previewFace = isMushafLayout ? mushafFace(script) : arabicFace(script);
-  const activeScriptLabel = SCRIPTS.find((s) => s.value === script)?.label ?? 'Uthmani';
+  const isMushaf = layout === 'mushaf';
+  const paper = useMushafStyle(mushafStyle);
+  const tajweedBlocked = script === 'imlaei' || script === 'indopak';
 
-  const stepper = (
-    title: string,
-    value: number,
-    min: number,
-    max: number,
-    step: number,
-    setter: (scale: number) => void,
-    smallerLabel: string,
-    largerLabel: string,
-  ) => {
-    const stepButton = (label: string, glyph: string, next: number, disabled: boolean) => (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={() => {
-          void haptics.select();
-          setter(next);
-        }}
-        style={[
-          styles.stepButton,
-          {
-            borderColor: j.outline,
-            backgroundColor: j.bg,
-            opacity: disabled ? 0.38 : 1,
-          },
-        ]}
-      >
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>
-          {glyph}
-        </Text>
-      </Pressable>
-    );
-    const percent = Math.round(value * 100);
-    const isDefault = percent === 100;
-    return (
-      <View style={styles.stepperBlock}>
-        <View style={styles.stepperHeader}>
-          <Text style={[styles.subLabel, { color: j.muted }]}>{title}</Text>
-          {!isDefault && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Reset ${title.toLowerCase()} to 100%`}
-              onPress={() => {
-                void haptics.select();
-                setter(1);
-              }}
-              hitSlop={8}
-            >
-              <Text style={[styles.resetInline, { color: j.goldText }]}>100%</Text>
-            </Pressable>
-          )}
-        </View>
-        <View style={styles.stepperRow}>
-          {stepButton(smallerLabel, 'A−', Math.max(min, Math.round((value - step) * 100) / 100), value <= min)}
-          <View style={[styles.percentPill, { backgroundColor: j.bg, borderColor: j.outline }]}>
-            <Text style={[sheet.rowText, styles.percentText, { color: j.ink }]}>{`${percent}%`}</Text>
+  const pageTab = (
+    <>
+      <Group>
+        {isMushaf && (
+          <View style={parts.block}>
+            <RowLabel
+              label={settingsText.paper}
+              note={(mushafStyle as string) === MATCH_APP_PAPER ? settingsText.paperNoteMatch : settingsText.paperNoteMushaf}
+            />
+            <View accessibilityRole="radiogroup" accessibilityLabel={settingsText.paper} style={styles.swatches}>
+              {MUSHAF_PAPER_IDS.map((id) => {
+                // "Match app" follows the live theme, so it is drawn from `j`, not the saved theme.
+                const choice = id === MATCH_APP_PAPER ? matchAppStyle(j) : getMushafStyle(id);
+                const selected = id === mushafStyle;
+                return (
+                  <Pressable
+                    key={id}
+                    testID={`paper-${id}`}
+                    accessibilityRole="radio"
+                    accessibilityLabel={choice.name}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      void haptics.select();
+                      setMushafStyle(id);
+                    }}
+                    style={[styles.swatchCell, { borderColor: selected ? j.ink : 'transparent' }]}
+                  >
+                    <View style={[styles.swatch, { backgroundColor: choice.page, borderColor: choice.bannerFrame }]}>
+                      <View style={[styles.swatchDot, { backgroundColor: choice.medallion }]} />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[parts.rowNote, { color: j.soft, fontFamily: font.uiMedium }]}>{paper.name}</Text>
           </View>
-          {stepButton(largerLabel, 'A+', Math.min(max, Math.round((value + step) * 100) / 100), value >= max)}
-        </View>
-      </View>
-    );
-  };
-
-  const switchRow = (
-    label: string,
-    value: boolean,
-    onValueChange: (next: boolean) => void,
-    last = false,
-  ) => (
-    <View style={[sheet.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge }]}>
-      <Text style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
-      <Switch
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={(next) => {
-          void haptics.select();
-          onValueChange(next);
-        }}
-        trackColor={{ true: j.accent, false: j.ringTrack }}
-      />
-    </View>
-  );
-
-  return (
-    <ScrollView contentContainerStyle={sheet.body}>
-      {/* Sheet Title & Quick Reset */}
-      <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
-          {copy.readerSettings}
-        </Text>
-        {isCustomized && (
-          <Pressable
-            testID="reader-settings-reset"
-            accessibilityRole="button"
-            accessibilityLabel="Reset reader settings"
-            onPress={() => {
-              void haptics.select();
-              resetVisualSettings?.();
-            }}
-            hitSlop={8}
-            style={[styles.resetPill, { borderColor: j.outline, backgroundColor: j.surface }]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.resetPillText, { color: j.soft }]}>
-              Reset
-            </Text>
-          </Pressable>
         )}
-      </View>
-
-      {/* Live Interactive Preview Banner */}
-      <View
-        testID="reader-settings-preview"
-        style={[
-          styles.previewCard,
-          isMushafLayout
-            ? { backgroundColor: activeMushafStyle.page, borderColor: activeMushafStyle.bannerFrame }
-            : { backgroundColor: readerStyle === 'classic' ? j.surface : pageColors.background, borderColor: j.outline },
-        ]}
-      >
-        <View style={styles.previewBadgeRow}>
-          <View
-            style={[
-              styles.previewModePill,
-              {
-                backgroundColor: isMushafLayout ? activeMushafStyle.bannerBand : j.goldFaint,
-                borderColor: isMushafLayout ? activeMushafStyle.bannerFrame : 'transparent',
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.previewModeText,
-                { color: isMushafLayout ? activeMushafStyle.bannerNameInk : j.goldText },
-              ]}
-            >
-              {isMushafLayout
-                ? `${layout === 'freeroam' ? copy.readerLayoutFreeroam : copy.readerLayoutMushaf} · ${activeMushafStyle.name} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`
-                : `${copy.readerLayoutWordByWord} · ${READING_STYLE_COPY[readerStyle]} · ${activeScriptLabel} · ${Math.round(fontScale * 100)}%`}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.previewWordsRow}>
-          {PREVIEW_WORDS.map((w, idx) => {
-            const isHighlighted = idx === 0;
-            const inkColor = isMushafLayout
-              ? activeMushafStyle.ink
-              : readerStyle === 'classic'
-                ? j.ink
-                : pageColors.text;
-            const wordBg = isHighlighted && highlightStyle === 'box' ? previewHl.word : 'transparent';
-            const wordColor = isHighlighted && highlightStyle === 'glow' ? previewHl.glow.color : inkColor;
-            const fontSize = Math.round(24 * previewFace.sizeFactor * Math.min(1.45, Math.max(0.75, fontScale)));
-            const previewWord = script === 'indopak'
-              ? w.indopak
-              : script === 'imlaei'
-                ? w.imlaei
-                : previewFace.family === 'UthmanicHafs'
-                  ? uthmanicHafsText(w.arabic)
-                  : w.arabic;
-            const showPreviewTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
-            const previewBg = isMushafLayout
-              ? activeMushafStyle.page
-              : readerStyle === 'classic'
-                ? j.surface
-                : pageColors.background;
-            return (
-              <View
-                key={idx}
-                style={[
-                  styles.previewWordCell,
-                  { backgroundColor: wordBg },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.previewArabic,
-                    {
-                      fontFamily: previewFace.family,
-                      fontSize,
-                      lineHeight: Math.round(fontSize * Math.min(2.2, Math.max(1.55, previewFace.lineRatio))),
-                      color: wordColor,
-                    },
-                    // Room for the halo on every glow word, so the lit one shows a soft edge, not a cut.
-                    highlightStyle === 'glow' ? glowInkBox(glowInkPad(previewHl.glow)) : undefined,
-                    isHighlighted && highlightStyle === 'glow' ? previewHl.glow : undefined,
-                  ]}
+        {isMushaf && <Divider />}
+        {isMushaf && (
+          <NavRow
+            label={copy.readerMushafStyle}
+            value={settingsText.morePaper}
+            onPress={() => router.push('/mushaf-style')}
+          />
+        )}
+        {!isMushaf && (
+        <View style={parts.block}>
+          <RowLabel label={copy.readerPageStyle} note={settingsText.paperNoteStudy} />
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerPageStyle} style={styles.pageStyles}>
+            {TAFSIR_READING_STYLES.map((style) => {
+              const selected = readerStyle === style;
+              return (
+                <Pressable
+                  key={style}
+                  accessibilityRole="radio"
+                  accessibilityLabel={READING_STYLE_COPY[style]}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    void haptics.select();
+                    setReaderStyle(style);
+                  }}
+                  style={styles.pageStyleCol}
                 >
-                  {showPreviewTajweed
-                    ? w.tajweedSegments.map((seg, segIdx) => {
-                        const segText = previewFace.family === 'UthmanicHafs'
-                          ? uthmanicHafsText(seg.text)
-                          : seg.text;
-                        const segColor = seg.rule
-                          ? tajweedColour(
-                              seg.rule,
-                              isMushafLayout ? 'classic' : readerStyle,
-                              previewBg,
-                              previewHl.glow.color,
-                              isHighlighted ? 0.36 : 0.22,
-                            )
-                          : undefined;
-                        return (
-                          <Text key={segIdx} style={segColor ? { color: segColor } : undefined}>
-                            {segText}
-                          </Text>
-                        );
-                      })
-                    : previewWord}
-                </Text>
-                {layout !== 'mushaf' && showWordMeanings && (
+                  <View
+                    style={{
+                      minWidth: 48,
+                      width: '100%',
+                      minHeight: 44,
+                      borderRadius: 12,
+                      borderWidth: selected ? 2 : 1,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: readingStyleSwatchBackground(style),
+                      borderColor: selected ? j.goldText : j.outline,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: readingStyleSwatchText(style),
+                        fontFamily:
+                          style === 'easy' || style === 'highContrast' || style === 'night'
+                            ? font.uiMedium
+                            : font.reading,
+                      }}
+                    >
+                      Aa
+                    </Text>
+                  </View>
                   <Text
+                    accessibilityElementsHidden
+                    numberOfLines={1}
                     style={[
-                      styles.previewGloss,
-                      {
-                        color: readerStyle === 'classic' ? j.soft : pageColors.text,
-                        fontSize: Math.round(11.5 * Math.min(1.35, Math.max(0.85, translationScale))),
-                      },
+                      styles.pageStyleCaption,
+                      { color: selected ? j.ink : j.muted, fontFamily: selected ? font.uiSemiBold : font.ui },
                     ]}
                   >
-                    {w.gloss}
+                    {style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
                   </Text>
-                )}
-              </View>
-            );
-          })}
-          <View
-            style={[
-              styles.previewMedallion,
-              {
-                borderColor: isMushafLayout ? activeMushafStyle.medallion : previewHl.accent,
-              },
-            ]}
-          >
-            <Text
-              style={{
-                fontFamily: 'NotoKufiArabic-Regular',
-                fontSize: 11,
-                color: isMushafLayout ? activeMushafStyle.medallionInk : previewHl.accent,
-              }}
-            >
-              ٣٥
-            </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
-
-        {showTranslation && (
-          <Text
-            style={[
-              styles.previewTranslation,
-              {
-                color: isMushafLayout
-                  ? activeMushafStyle.muted
-                  : readerStyle === 'classic'
-                    ? j.soft
-                    : pageColors.text,
-                fontSize: Math.round(13.5 * Math.min(1.45, Math.max(0.85, translationScale))),
-                lineHeight: Math.round(19 * Math.min(1.45, Math.max(0.85, translationScale))),
-              },
-            ]}
-          >
-            Light upon light. Allah guides to His light whom He wills.
-          </Text>
         )}
-      </View>
+      </Group>
 
-      {/* Section 1: Reading Layout & Mushaf Options */}
-      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsReading}</Text>
-      <View style={[styles.sectionCard, { backgroundColor: j.surface, borderColor: j.outline }]}>
-        <SegmentedControl
-          label={copy.readerLayout}
-          options={LAYOUTS}
-          value={layout}
-          onChange={(next) => {
-            void haptics.select();
-            setLayout(next);
-          }}
-        />
-        {isMushafLayout && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.readerMushafStyle}
-            onPress={() => {
+      <Group>
+        <View style={parts.block}>
+          <SegmentedControl
+            label={copy.readerLayout}
+            options={LAYOUTS}
+            value={layout}
+            onChange={(next) => {
               void haptics.select();
-              router.push('/mushaf-style');
+              changeReadingMode(next);
             }}
-            style={[
-              sheet.row,
-              styles.navRow,
-              { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: j.glassEdge },
-            ]}
-          >
-            <View
-              accessibilityElementsHidden
+          />
+        </View>
+        <Divider />
+        <View style={parts.block}>
+          <SegmentedControl
+            label={settingsText.movesBy}
+            options={MOTIONS}
+            value={mushafMotion}
+            onChange={(next) => {
+              void haptics.select();
+              changeMushafMotion(next);
+            }}
+          />
+        </View>
+        <Divider />
+        <ScaleStepper
+          title={copy.readerTextSize}
+          value={fontScale}
+          min={FONT_SCALE_MIN}
+          max={FONT_SCALE_MAX}
+          step={FONT_SCALE_STEP}
+          onChange={setFontScale}
+          smallerLabel={copy.readerSmallerText}
+          largerLabel={copy.readerLargerText}
+        />
+      </Group>
+
+      <View style={styles.scriptHead}>
+        <RowLabel label={settingsText.wordScript} note={isMushaf ? copy.readerMushafScriptNote : undefined} />
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={settingsText.wordScript} style={styles.scripts}>
+        {SCRIPTS.map((choice) => {
+          const selected = script === choice.value;
+          const face = arabicFace(choice.value);
+          return (
+            <Pressable
+              key={choice.value}
+              testID={`script-option-${choice.value}`}
+              accessibilityRole="radio"
+              accessibilityLabel={`${choice.label}. ${choice.description}`}
+              accessibilityState={{ selected }}
+              onPress={() => {
+                void haptics.select();
+                setScript(choice.value);
+              }}
               style={[
-                styles.mushafSwatch,
-                { backgroundColor: activeMushafStyle.page, borderColor: activeMushafStyle.bannerFrame },
+                sheet.translationRow,
+                {
+                  minHeight: 72,
+                  borderRadius: 14,
+                  borderWidth: selected ? 1.5 : 1,
+                  borderColor: selected ? j.goldText : j.outline,
+                  backgroundColor: selected ? j.goldFaint : j.surface,
+                  paddingHorizontal: 14,
+                },
               ]}
             >
-              <View style={[styles.mushafSwatchDot, { backgroundColor: activeMushafStyle.medallion }]} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>
-                {copy.readerMushafStyle}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[sheet.rowText, { color: j.ink, fontFamily: selected ? font.uiSemiBold : font.ui }]}>
+                  {choice.label}
+                </Text>
+                <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>{choice.description}</Text>
+              </View>
+              <Text
+                accessibilityElementsHidden
+                style={{
+                  color: j.ink,
+                  fontFamily: face.family,
+                  fontSize: 21 * face.sizeFactor,
+                  lineHeight: (32 * face.lineRatio) / 2.1,
+                }}
+              >
+                {choice.preview}
               </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
-                {activeMushafStyle.name} · {copy.readerMushafStyleHint}
+              <Text accessibilityElementsHidden style={[sheet.translationCheck, { color: j.goldText }]}>
+                {selected ? '✓' : ''}
               </Text>
-            </View>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontSize: 22 }}>
-              ›
-            </Text>
-          </Pressable>
-        )}
-        {isMushafLayout && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Offline Mushaf Pack"
-            onPress={() => {
-              void haptics.select();
-              router.push('/offline-mushaf');
-            }}
-            style={[
-              sheet.row,
-              styles.navRow,
-              { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: j.glassEdge },
-            ]}
-          >
-            <View
-              accessibilityElementsHidden
-              style={[styles.iconBadge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}
-            >
-              <Icon name="book" color={j.goldText} size={17} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.buttonText, { color: j.ink }]}>
-                Offline Mushaf Pack
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>
-                Download full Quran or by Juz for offline reading
-              </Text>
-            </View>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontSize: 22 }}>
-              ›
-            </Text>
-          </Pressable>
-        )}
+            </Pressable>
+          );
+        })}
       </View>
+    </>
+  );
 
-      {/* Section 2: Appearance (Highlight & Page Style) */}
-      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsAppearance}</Text>
-      <View style={[styles.sectionCard, { backgroundColor: j.surface, borderColor: j.outline }]}>
-        <View>
+  const meaningTab = (
+    <>
+      <Group>
+        <ToggleRow label={copy.showTranslation} value={showTranslation} onChange={setShowTranslation} />
+        <Divider />
+        <ScaleStepper
+          title={copy.readerTranslationSize}
+          value={translationScale}
+          min={TRANSLATION_SCALE_MIN}
+          max={TRANSLATION_SCALE_MAX}
+          step={TRANSLATION_SCALE_STEP}
+          onChange={(next) => {
+            setTranslationScale(next);
+            useTafsirReading.getState().setSize(next);
+          }}
+          smallerLabel={copy.readerSmallerTranslation}
+          largerLabel={copy.readerLargerTranslation}
+        />
+        <Divider />
+        <View style={parts.block}>
+          <SegmentedControl
+            label={copy.wordLine}
+            options={[
+              { value: 'meaning', label: copy.wordLineMeaning },
+              { value: 'translit', label: copy.wordLineTranslit },
+              { value: 'arabic', label: copy.wordLineArabic },
+            ]}
+            value={wordLineOf({ showWordMeanings, showTransliteration })}
+            onChange={setWordLine}
+          />
+        </View>
+      </Group>
+
+      <Group>
+        <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerTranslation} style={styles.translations}>
+          <Text accessibilityRole="header" style={[parts.rowTitle, { color: j.ink }]}>
+            {copy.readerTranslation}
+          </Text>
+          {(['en', 'ha'] as const).map((language) => (
+            <View key={language}>
+              <Text style={[sheet.translationGroup, { color: j.muted }]}>
+                {language === 'en' ? copy.readerEnglishTranslations : copy.readerHausaTranslations}
+              </Text>
+              {READER_TRANSLATIONS.filter((translation) => translation.language === language).map((translation) => (
+                <TranslationRow
+                  key={translation.id}
+                  id={translation.id}
+                  name={translation.name}
+                  selected={translationId === translation.id}
+                  onSelect={(id) => {
+                    void haptics.select();
+                    setTranslation(id);
+                  }}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+      </Group>
+    </>
+  );
+
+  const soundTab = (
+    <>
+      <Group>
+        <NavRow
+          label={copy.reciter}
+          value={reciterName || settingsText.reciterNone}
+          onPress={() => router.push('/reader/reciter')}
+        />
+      </Group>
+
+      <Group>
+        <View style={parts.block}>
           <SegmentedControl
             label={copy.readerWordHighlight}
             options={HIGHLIGHTS}
@@ -493,24 +415,21 @@ export function ReaderSettingsSheet() {
               setHighlightStyle(next);
             }}
           />
-          <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: 6 }}>
-            {copy.readerGlowHint}
+          <Text style={[parts.rowNote, { color: j.muted }]}>
+            {`${settingsText.highlightNote}. ${copy.readerGlowHint}`}
           </Text>
         </View>
-        <View style={{ paddingTop: 4 }}>
-          <Text style={[styles.subLabel, { color: j.muted }]}>{copy.readerGlowColour}</Text>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={copy.readerGlowColour}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}
-          >
+        <Divider />
+        <View style={parts.block}>
+          <Text style={[parts.rowTitle, { color: j.ink }]}>{copy.readerGlowColour}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerGlowColour} style={styles.swatches}>
             {GLOW_COLOURS.map((choice) => {
               const selected = glowColour === choice;
-              const swatchBg = isMushafLayout
-                ? activeMushafStyle.page
+              const swatchBg = isMushaf
+                ? paper.page
                 : readingStyleColors(readerStyle, j).background;
-              const colour = isMushafLayout
-                ? (choice === 'accent' ? activeMushafStyle.medallion : readableOn(GLOW_HEX[choice], swatchBg))
+              const colour = isMushaf
+                ? (choice === 'accent' ? paper.medallion : readableOn(GLOW_HEX[choice], swatchBg))
                 : glowColourFor(j, readerStyle, choice);
               return (
                 <Pressable
@@ -567,111 +486,68 @@ export function ReaderSettingsSheet() {
             })}
           </View>
         </View>
-        <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: j.glassEdge, paddingTop: 12, gap: 10 }}>
-          <Text style={[styles.subLabel, { color: j.muted }]}>{copy.readerPageStyle}</Text>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={copy.readerPageStyle}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
-          >
-            {TAFSIR_READING_STYLES.map((style) => {
-              const selected = readerStyle === style;
-              return (
-                <Pressable
-                  key={style}
-                  accessibilityRole="radio"
-                  accessibilityLabel={READING_STYLE_COPY[style]}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    void haptics.select();
-                    setReaderStyle(style);
-                  }}
-                  style={styles.pageStyleCol}
-                >
-                  <View
-                    style={{
-                      minWidth: 48,
-                      width: '100%',
-                      minHeight: 44,
-                      borderRadius: 12,
-                      borderWidth: selected ? 2 : 1,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: readingStyleSwatchBackground(style),
-                      borderColor: selected ? j.goldText : j.outline,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: readingStyleSwatchText(style),
-                        fontFamily:
-                          style === 'easy' || style === 'highContrast' || style === 'night'
-                            ? font.uiMedium
-                            : font.reading,
-                      }}
-                    >
-                      Aa
-                    </Text>
-                  </View>
-                  <Text
-                    accessibilityElementsHidden
-                    numberOfLines={1}
-                    style={[
-                      styles.pageStyleCaption,
-                      { color: selected ? j.ink : j.muted, fontFamily: selected ? font.uiSemiBold : font.ui },
-                    ]}
-                  >
-                    {style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </View>
+      </Group>
 
-      {/* Section 3: Text & Script */}
-      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsText}</Text>
-      <View style={[styles.sectionCard, { backgroundColor: j.surface, borderColor: j.outline }]}>
-        {stepper(
-          copy.readerTextSize,
-          fontScale,
-          FONT_SCALE_MIN,
-          FONT_SCALE_MAX,
-          FONT_SCALE_STEP,
-          setFontScale,
-          copy.readerSmallerText,
-          copy.readerLargerText,
-        )}
-        <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
-        {stepper(
-          copy.readerTranslationSize,
-          translationScale,
-          TRANSLATION_SCALE_MIN,
-          TRANSLATION_SCALE_MAX,
-          TRANSLATION_SCALE_STEP,
-          (next) => {
-            setTranslationScale(next);
-            useTafsirReading.getState().setSize(next);
-          },
-          copy.readerSmallerTranslation,
-          copy.readerLargerTranslation,
-        )}
-        <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
-        {switchRow(copy.showTranslation, showTranslation, setShowTranslation)}
-        <View style={[sheet.row, styles.wordLineRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge }]}>
-          <SegmentedControl
-            label={copy.wordLine}
-            options={[
-              { value: 'meaning', label: copy.wordLineMeaning },
-              { value: 'translit', label: copy.wordLineTranslit },
-              { value: 'arabic', label: copy.wordLineArabic },
-            ]}
-            value={wordLineOf({ showWordMeanings, showTransliteration })}
-            onChange={setWordLine}
+      <Group>
+        {isMushaf && (
+          <ToggleRow
+            label={copy.followRecitation}
+            note={copy.followRecitationHint}
+            value={followRecitation}
+            onChange={setFollowRecitation}
           />
-        </View>
-        <View style={[sheet.row, styles.wordLineRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge }]}>
+        )}
+        {isMushaf && <Divider />}
+        <ToggleRow label={copy.dimWhilePlaying} value={dimWhilePlaying} onChange={setDimWhilePlaying} />
+        {learnerId !== null && <Divider />}
+        {learnerId !== null && (
+          <ToggleRow
+            label={settingsText.carryOn}
+            note={settingsText.carryOnNote}
+            value={carryOn}
+            onChange={(next) => usePlayback.getState().setPrefs(learnerId, { autoAdvance: next })}
+          />
+        )}
+      </Group>
+    </>
+  );
+
+  const aidsTab = (
+    <>
+      <Group>
+        <ToggleRow
+          testID="tajweed-switch"
+          label={copy.readerTajweed}
+          note={tajweedBlocked ? copy.readerTajweedScriptNote : settingsText.tajweedNote}
+          value={tajweed}
+          onChange={setTajweed}
+          disabled={tajweedBlocked}
+        />
+        <Divider />
+        <NavRow
+          role="link"
+          label={settingsText.tajweedGuide}
+          onPress={() => router.push('/reader/tajweed' as never)}
+        />
+      </Group>
+
+      <Group>
+        <NavRow
+          label={settingsText.offlineMushaf}
+          value={settingsText.offlinePages(offline.downloadedCount, offline.totalPages)}
+          onPress={() => router.push('/offline-mushaf')}
+        />
+        <Divider />
+        <ToggleRow
+          label={copy.readerKeepScreenOn}
+          note={settingsText.keepScreenOnNote}
+          value={keepScreenOn}
+          onChange={setKeepScreenOn}
+        />
+      </Group>
+
+      <Group>
+        <View style={parts.block}>
           <SegmentedControl
             label={copy.recallHides}
             options={[
@@ -682,156 +558,44 @@ export function ReaderSettingsSheet() {
             onChange={setRecallHide}
           />
         </View>
-        {switchRow(copy.dimWhilePlaying, dimWhilePlaying, setDimWhilePlaying, true)}
-      </View>
+      </Group>
+    </>
+  );
 
-      {/* Script Selection */}
-      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerScript}</Text>
-      {isMushafLayout && (
-        <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13, marginTop: -8, marginBottom: 4 }}>
-          {copy.readerMushafScriptNote}
-        </Text>
-      )}
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={copy.readerScript}
-        style={{ gap: 8 }}
-      >
-        {SCRIPTS.map((choice) => {
-          const selected = script === choice.value;
-          const face = arabicFace(choice.value);
-          return (
-            <Pressable
-              key={choice.value}
-              testID={`script-option-${choice.value}`}
-              accessibilityRole="radio"
-              accessibilityLabel={`${choice.label}. ${choice.description}`}
-              accessibilityState={{ selected }}
-              onPress={() => {
-                void haptics.select();
-                setScript(choice.value);
-              }}
-              style={[
-                sheet.translationRow,
-                {
-                  minHeight: 72,
-                  borderRadius: 14,
-                  borderWidth: selected ? 1.5 : 1,
-                  borderColor: selected ? j.goldText : j.outline,
-                  backgroundColor: selected ? j.goldFaint : j.surface,
-                  paddingHorizontal: 14,
-                },
-              ]}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[sheet.rowText, { color: j.ink, fontFamily: selected ? font.uiSemiBold : font.ui }]}>
-                  {choice.label}
-                </Text>
-                <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>{choice.description}</Text>
-              </View>
-              <Text
-                accessibilityElementsHidden
-                style={{
-                  color: j.ink,
-                  fontFamily: face.family,
-                  fontSize: 21 * face.sizeFactor,
-                  lineHeight: (32 * face.lineRatio) / 2.1,
-                }}
-              >
-                {choice.preview}
-              </Text>
-              <Text accessibilityElementsHidden style={[sheet.translationCheck, { color: j.goldText }]}>
-                {selected ? '✓' : ''}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* Section 4: Recitation, Tajweed & Translation */}
-      <Text style={[sheet.label, { color: j.muted }]}>{copy.readerSettingsRecitation}</Text>
-      <View style={[styles.sectionCard, { backgroundColor: j.surface, borderColor: j.outline }]}>
-        <View style={sheet.row}>
-          <Text style={[sheet.rowText, { color: j.ink }]}>{copy.readerTajweed}</Text>
-          <Switch
-            testID="tajweed-switch"
-            accessibilityRole="switch"
-            accessibilityLabel={copy.readerTajweed}
-            accessibilityState={{ disabled: script === 'imlaei' || script === 'indopak' }}
-            disabled={script === 'imlaei' || script === 'indopak'}
-            value={tajweed}
-            onValueChange={(next) => {
+  return (
+    <View style={styles.fill}>
+      <View style={styles.top}>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+            {copy.readerSettings}
+          </Text>
+          <Pressable
+            testID="reader-settings-reset"
+            accessibilityRole="button"
+            accessibilityLabel={settingsText.resetLabel}
+            accessibilityState={{ disabled: !isCustomized }}
+            disabled={!isCustomized}
+            onPress={() => {
               void haptics.select();
-              setTajweed(next);
+              resetVisualSettings();
             }}
-            trackColor={{ true: j.accent, false: j.ringTrack }}
-          />
+            style={[
+              styles.resetPill,
+              { borderColor: j.outline, backgroundColor: j.surface, opacity: isCustomized ? 1 : 0.45 },
+            ]}
+          >
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.resetPillText, { color: j.soft }]}>
+              {settingsText.reset}
+            </Text>
+          </Pressable>
         </View>
-        {(script === 'imlaei' || script === 'indopak') && (
-          <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 13 }}>{copy.readerTajweedScriptNote}</Text>
-        )}
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => {
-            void haptics.select();
-            router.push('/reader/tajweed' as never);
-          }}
-          hitSlop={hitSlopFor({ width: 44, height: 18 })}
-          style={styles.legendLink}
-        >
-          <Text style={{ color: j.goldText, fontFamily: font.uiMedium, fontSize: 14 }}>
-            {copy.readerTajweedLegendLink}
-          </Text>
-          <Text accessibilityElementsHidden style={{ color: j.goldText, fontSize: 16 }}>
-            ›
-          </Text>
-        </Pressable>
-        <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />
-        {isMushafLayout && (
-          <>
-            {switchRow(copy.followRecitation, followRecitation, setFollowRecitation)}
-            <Text style={[styles.switchHint, { color: j.soft }]}>{copy.followRecitationHint}</Text>
-          </>
-        )}
-        {switchRow(copy.readerKeepScreenOn, keepScreenOn, setKeepScreenOn, true)}
+        <SettingsPreview />
+        <SettingsTabs tab={tab} onChange={setTab} />
       </View>
-
-      {/* Translation Language Choice */}
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={copy.readerTranslation}
-        style={[styles.sectionCard, { backgroundColor: j.surface, borderColor: j.outline }]}
-      >
-        <Text style={[sheet.label, { color: j.muted }]}>{copy.readerTranslation}</Text>
-        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerEnglishTranslations}</Text>
-        {READER_TRANSLATIONS.filter((translation) => translation.language === 'en').map((translation) => (
-          <TranslationRow
-            key={translation.id}
-            id={translation.id}
-            name={translation.name}
-            selected={translationId === translation.id}
-            onSelect={(id) => {
-              void haptics.select();
-              setTranslation(id);
-            }}
-          />
-        ))}
-        <View style={[styles.divider, { backgroundColor: j.glassEdge, marginVertical: 4 }]} />
-        <Text style={[sheet.translationGroup, { color: j.muted }]}>{copy.readerHausaTranslations}</Text>
-        {READER_TRANSLATIONS.filter((translation) => translation.language === 'ha').map((translation) => (
-          <TranslationRow
-            key={translation.id}
-            id={translation.id}
-            name={translation.name}
-            selected={translationId === translation.id}
-            onSelect={(id) => {
-              void haptics.select();
-              setTranslation(id);
-            }}
-          />
-        ))}
-      </View>
-    </ScrollView>
+      <ScrollView key={tab} testID={`settings-panel-${tab}`} contentContainerStyle={styles.body}>
+        {tab === 'page' ? pageTab : tab === 'meaning' ? meaningTab : tab === 'sound' ? soundTab : aidsTab}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -870,178 +634,44 @@ function TranslationRow({
 }
 
 const styles = StyleSheet.create({
-  wordLineRow: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 10 },
-  switchHint: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 8 },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  fill: { flex: 1 },
+  top: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 12 },
+  body: { paddingHorizontal: 20, paddingBottom: 32, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { fontFamily: font.display, fontSize: 22, flex: 1 },
   resetPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  resetPillText: {
-    fontFamily: font.uiMedium,
-    fontSize: 13,
-  },
-  previewCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
-  },
-  previewBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  previewModePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  previewModeText: {
-    fontFamily: font.uiMedium,
-    fontSize: 11.5,
-  },
-  previewWordsRow: {
-    ...quranLtr,
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
-    paddingVertical: 4,
-  },
-  previewWordCell: {
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  previewArabic: {
-    writingDirection: 'rtl',
-    textAlign: 'center',
-  },
-  previewGloss: {
-    fontFamily: font.ui,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  previewMedallion: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewTranslation: {
-    fontFamily: font.ui,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  sectionCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
-    gap: 10,
-  },
-  subLabel: {
-    fontFamily: font.uiMedium,
-    fontSize: 12,
-    letterSpacing: 0.4,
-  },
-  stepperBlock: {
-    gap: 6,
-  },
-  stepperHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  resetInline: {
-    fontFamily: font.uiMedium,
-    fontSize: 12,
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  stepButton: {
-    minWidth: 48,
-    minHeight: 48,
-    paddingHorizontal: 4,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  percentPill: {
-    flex: 1,
     minHeight: 44,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    minWidth: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  percentText: {
-    textAlign: 'center',
-    flex: 0,
-    fontFamily: font.uiSemiBold,
+  resetPillText: { fontFamily: font.uiMedium, fontSize: 14 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatchCell: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  navRow: {
-    justifyContent: 'space-between',
-    minHeight: 54,
-    paddingTop: 10,
-  },
-  mushafSwatch: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  swatch: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mushafSwatchDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  iconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pageStyleCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-  },
-  pageStyleCaption: {
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-  },
-  legendLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 2,
-  },
-  translationItem: {
-    paddingHorizontal: 10,
-    borderRadius: 10,
-  },
+  swatchDot: { width: 12, height: 12, borderRadius: 6 },
+  pageStyles: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  pageStyleCol: { flex: 1, alignItems: 'center', gap: 4 },
+  pageStyleCaption: { fontSize: 11, textAlign: 'center' },
+  scripts: { gap: 8 },
+  scriptHead: { paddingHorizontal: 4, paddingTop: 4 },
+  translations: { paddingVertical: 10 },
+  translationItem: { paddingHorizontal: 10, borderRadius: 10 },
 });

@@ -11,6 +11,7 @@ import { tafsirBlocks, type Block, type Run } from './tafsirBlocks';
 import { splitGlossaryTerms, type GlossaryEntry } from './glossary';
 import type { TafsirLanguage } from '../../api/tafsir';
 import { quranLtr } from '../../ui/quranDirection';
+import { tafsirText } from './tafsirText';
 
 const QURAN = 'AmiriQuran';
 
@@ -25,6 +26,20 @@ interface Props {
   blocks?: Block[];
   onBlockLayout?: (index: number, y: number) => void;
   onAreaLayout?: (y: number) => void;
+  /** Line height as a multiple of the text size; the reading style's own when absent. */
+  lineRatio?: number;
+  /** Space between blocks; the reading style's own when absent. */
+  blockGap?: number;
+  /** Body face; the reading style's own when absent. */
+  typeface?: 'sans' | 'serif';
+  /** The passage chosen for copying or sharing. */
+  selectedBlock?: number | null;
+  /** When given, every passage is a button that reports its index. */
+  onBlockPress?: (index: number) => void;
+  /** When given, a tapped glossary term is reported here in place of the inline definition. */
+  onTerm?: (entry: GlossaryEntry) => void;
+  /** The glossary term whose meaning is showing. */
+  activeTerm?: string | null;
 }
 
 interface ReadingPalette {
@@ -87,6 +102,13 @@ export const TafsirText = memo(function TafsirText({
   blocks: providedBlocks,
   onBlockLayout,
   onAreaLayout,
+  lineRatio,
+  blockGap,
+  typeface,
+  selectedBlock = null,
+  onBlockPress,
+  onTerm,
+  activeTerm = null,
 }: Props) {
   const j = useJariya();
   const [expandedArabic, setExpandedArabic] = useState<Set<string>>(() => new Set());
@@ -95,7 +117,14 @@ export const TafsirText = memo(function TafsirText({
   const blocks = providedBlocks ?? parsedBlocks;
   const hasReadingStyle = style !== undefined;
   const scaledSize = size * (style === 'easy' ? 1.08 : 1);
-  const palette = stylePalette(style, j, scaledSize);
+  const stylePal = stylePalette(style, j, scaledSize);
+  const palette: ReadingPalette = {
+    ...stylePal,
+    ...(typeface === 'serif' ? { bodyFont: font.reading, boldFont: font.readingBold } : {}),
+    ...(typeface === 'sans' ? { bodyFont: font.ui, boldFont: font.uiSemiBold } : {}),
+    ...(lineRatio ? { lineHeight: Math.round(scaledSize * lineRatio) } : {}),
+  };
+  const accent = readingStyleColors(style, j).accent;
   const lineHeight = palette.lineHeight;
   // The surface the words sit on: Paper and High contrast are always light and Night always dark; the rest follow the app.
   const darkSurface = style === 'night' || (style !== 'paper' && style !== 'highContrast' && j.dark);
@@ -188,16 +217,25 @@ export const TafsirText = memo(function TafsirText({
             key={key}
             accessibilityLanguage={/[\u0600-\u06ff]/.test(part.text) ? 'ar' : undefined}
             accessibilityRole="button"
-            accessibilityLabel={`${entry.term}: ${entry.definition}`}
+            accessibilityLabel={onTerm ? tafsirText.termLabel(entry.term) : `${entry.term}: ${entry.definition}`}
             onPress={(event) => {
               event.stopPropagation();
+              if (onTerm) {
+                onTerm(entry);
+                return;
+              }
               setSelectedGlossary((current) =>
                 current !== null && current.entry === entry && current.blockIndex === blockIndex
                   ? null
                   : { entry, blockIndex },
               );
             }}
-            style={[runStyle(run), styles.glossaryTerm]}
+            style={[
+              runStyle(run),
+              styles.glossaryTerm,
+              onTerm && { textDecorationColor: accent },
+              onTerm && activeTerm === entry.term && { backgroundColor: withAlpha(accent, 0.16), color: accent },
+            ]}
           >
             {part.text}
           </Text>
@@ -259,20 +297,35 @@ export const TafsirText = memo(function TafsirText({
     }
     // High contrast keeps the translucent wash it always had (on its white page).
     const isDarkSurface = darkSurface || style === 'highContrast';
+    const wrapStyle = [
+      styles.block,
+      block.kind === 'p' && blockGap === undefined && { marginBottom: palette.paragraphGap - 12 },
+      onBlockPress && styles.pressableBlock,
+      highlightedBlock === blockIndex && [
+        styles.highlighted,
+        isDarkSurface && { backgroundColor: 'rgba(212, 160, 23, 0.22)' },
+        onBlockPress && styles.highlightedInset,
+      ],
+      selectedBlock === blockIndex && { backgroundColor: withAlpha(accent, 0.15), borderColor: accent },
+    ];
+    const onWrapLayout = (event: LayoutChangeEvent) => onBlockLayout?.(blockIndex, event.nativeEvent.layout.y);
+    if (onBlockPress) {
+      return (
+        <Pressable
+          key={blockIndex}
+          testID={`tafsir-block-wrap-${blockIndex}`}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selectedBlock === blockIndex }}
+          onPress={() => onBlockPress(blockIndex)}
+          onLayout={onWrapLayout}
+          style={wrapStyle}
+        >
+          {content}
+        </Pressable>
+      );
+    }
     return (
-      <View
-        key={blockIndex}
-        testID={`tafsir-block-wrap-${blockIndex}`}
-        onLayout={(event: LayoutChangeEvent) => onBlockLayout?.(blockIndex, event.nativeEvent.layout.y)}
-        style={[
-          styles.block,
-          block.kind === 'p' && { marginBottom: palette.paragraphGap - 12 },
-          highlightedBlock === blockIndex && [
-            styles.highlighted,
-            isDarkSurface && { backgroundColor: 'rgba(212, 160, 23, 0.22)' },
-          ],
-        ]}
-      >
+      <View key={blockIndex} testID={`tafsir-block-wrap-${blockIndex}`} onLayout={onWrapLayout} style={wrapStyle}>
         {content}
         {selectedGlossary?.blockIndex === blockIndex && (
           <View style={[styles.glossaryPopover, { backgroundColor: palette.background, borderColor: j.gold }]}>
@@ -305,6 +358,7 @@ export const TafsirText = memo(function TafsirText({
       style={[
         styles.body,
         hasReadingStyle && { backgroundColor: palette.background },
+        blockGap !== undefined && { gap: blockGap },
         palette.maxWidth ? { maxWidth: palette.maxWidth, alignSelf: 'center', width: '100%' } : null,
       ]}
     >
@@ -327,6 +381,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 12,
   },
+  pressableBlock: { paddingVertical: 6, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
+  highlightedInset: { paddingHorizontal: 8, paddingVertical: 6, marginHorizontal: 0 },
   highlighted: { backgroundColor: '#F4E4B8', paddingHorizontal: 8, paddingVertical: 4, marginHorizontal: -8 },
   arabic: { fontFamily: QURAN, textAlign: 'right', writingDirection: 'rtl', ...quranLtr },
   arabicChip: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 22, backgroundColor: '#F2E8CE' },

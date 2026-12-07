@@ -30,6 +30,7 @@ import type {
   Me,
 } from "../../src/api/types";
 import { copy } from "../../src/copy";
+import { memPlanText as plan } from "../../src/features/memorize/memPlanText";
 import { inMvp } from "../../src/features/mvp";
 import {
   useRecitePassage,
@@ -288,12 +289,33 @@ describe("Your memorizing", () => {
     (useHifzProfile as jest.Mock).mockReturnValue(query({ data: profile() }));
   });
 
+  it("shows the target, the Memorized and Learning tiles, the ayah grid and the sky", async () => {
+    await open();
+    expect(screen.getByRole("header", { name: plan.memPlanTitle })).toBeTruthy();
+    expect(
+      screen.getByLabelText(copy.tileAyat(copy.journeyMemorized, 612)),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText(copy.tileAyat(copy.journeyLearning, 4)),
+    ).toBeTruthy();
+    expect(screen.getByTestId("ayah-grid")).toBeTruthy();
+    expect(screen.getByText(plan.skyCaption)).toBeTruthy();
+  });
+
   it("shows the learner, their juz and their surahs", async () => {
     await open();
     expect(allText()).toContain("Aisha");
     expect(allText()).toContain("1 of 30 juz");
     expect(screen.getAllByTestId(/^day-/).length).toBeGreaterThan(27);
     expect(allText()).toContain("Memorized · 39");
+  });
+
+  it("opens the grid on the target's first surah", async () => {
+    // Juz 30 starts at An-Naba (78), 40 ayat.
+    await open();
+    expect(screen.getAllByTestId(/^ayah-cell-/)).toHaveLength(40);
+    // The grid's heading (the restored surah list may name it too).
+    expect(screen.getAllByText(copy.surahNumber(78)).length).toBeGreaterThan(0);
   });
 
   it.each([
@@ -316,8 +338,13 @@ describe("Your memorizing", () => {
     (useHifzProfile as jest.Mock).mockReturnValue(
       query({ data: profile({ since: null, daysTotal: 0, chapters: [] }) }),
     );
+    (useTarget as jest.Mock).mockReturnValue(
+      query({ data: { target: null, progress: null } }),
+    );
     await open();
     expect(allText()).not.toMatch(/NaN|Infinity/);
+    // No target: the grid opens on Al-Fatihah (no chapter list entry, so 7 cells from the index).
+    expect(screen.getAllByTestId(/^ayah-cell-/)).toHaveLength(7);
     expect(screen.getByTestId("surahs-empty")).toBeTruthy();
     expect(screen.getByTestId("strength-empty")).toBeTruthy();
   });
@@ -341,11 +368,25 @@ describe("Your memorizing", () => {
     expect(router.push).toHaveBeenCalledWith("/account/profile");
   });
 
+  it("opens the target form from the target card", async () => {
+    await open();
+    // Only the target card changes the target; the old target path is hidden.
+    const change = screen.getAllByRole("button", {
+      name: new RegExp(`^${copy.profileTargetChange}`),
+    });
+    expect(change).toHaveLength(1);
+    await fireEvent.press(change[0]!);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/memorize/target",
+      params: { id: "l1" },
+    });
+  });
+
   it("goes back, and falls to the Memorize tab when nothing is behind it", async () => {
     (router.canGoBack as jest.Mock).mockReturnValue(false);
     await open();
     await fireEvent.press(
-      screen.getByRole("button", { name: copy.readerClose }),
+      screen.getByRole("button", { name: plan.backToMemorize }),
     );
     expect(router.replace).toHaveBeenCalledWith("/memorize");
   });

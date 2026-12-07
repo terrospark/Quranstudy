@@ -6,6 +6,9 @@ import { chapterReads, recentReads, useReadingStats } from '../../src/api/readin
 import { useVerseByKey } from '../../src/api/hifz';
 import type { Chapter, ChapterRead, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
+import { filterSurahs } from '../../src/features/reader/surahChooser';
+import { readText } from '../../src/screens/read/readText';
 import { copy } from '../../src/copy';
 import { inMvp } from '../../src/features/mvp';
 import { SurahMedallion } from '../../src/features/read/SurahMedallion';
@@ -86,6 +89,9 @@ export function ReadNative() {
   const stats = useReadingStats(activeId);
   const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const [query, setQuery] = useState('');
+  const finding = tab === 'surah' && query.trim().length > 0;
+  const found = finding ? filterSurahs(chapters.data, query, 'all') : chapters.data;
   const show = useCallback((next: Tab) => {
     if (next === tab) return;
     void haptics.select();
@@ -114,7 +120,13 @@ export function ReadNative() {
   const list = !ready ? (
     <View style={styles.pending} />
   ) : tab === 'surah' ? (
-    <SurahGroups chapters={chapters.data} juzs={juzs.data} reads={reads} />
+    finding && found.length === 0 ? (
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.noMatch, { color: j.soft }]}>
+        {readText.readNoSurahMatches}
+      </Text>
+    ) : (
+      <SurahGroups chapters={found} juzs={juzs.data} reads={reads} open={finding} />
+    )
   ) : (
     <JuzStarts juzs={juzs.data} chapters={chapters.data} />
   );
@@ -167,7 +179,8 @@ export function ReadNative() {
           }}
         />
         {showStats && stats.data ? <KhatmahCard stats={stats.data} /> : null}
-        {tab === 'surah' && beloved.length > 0 && (
+        {tab === 'surah' ? <FindSurah value={query} onChange={setQuery} /> : null}
+        {tab === 'surah' && !finding && beloved.length > 0 && (
           <View style={styles.belovedWrap}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedLabel, { color: j.soft }]}>
               {copy.readOftenRecited}
@@ -203,7 +216,37 @@ export function ReadNative() {
   );
 }
 
-function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead> }) {
+/** The inline "Find a surah" field from the Surahs board: it narrows the surah list below as you type. */
+export function FindSurah({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const j = useJariya();
+  return (
+    <View style={[styles.find, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+      <Icon name="search" color={j.soft} size={20} />
+      <TextInput
+        testID="read-find-surah"
+        accessibilityLabel={readText.readFindSurah}
+        placeholder={readText.readFindSurah}
+        placeholderTextColor={j.soft}
+        value={value}
+        onChangeText={onChange}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        clearButtonMode="never"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.findInput, { color: j.ink }]}
+      />
+      {value ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={readText.readClearFind} hitSlop={8} onPress={() => onChange('')} style={styles.findClear}>
+          <Icon name="close" color={j.soft} size={18} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** `open` shows every group while a search narrows the list, so a match is never hidden in a closed juz. */
+function SurahGroups({ chapters, juzs, reads, open = false }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead>; open?: boolean }) {
   const j = useJariya();
   const arabicNames = useStudyPrefs((s) => s.arabicNames);
   const groups = surahsByStartingJuz(chapters, juzs);
@@ -212,7 +255,7 @@ function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz
   return (
     <View style={styles.groups}>
       {groups.map((group) => {
-        const isCollapsed = collapsed.has(group.juz);
+        const isCollapsed = !open && collapsed.has(group.juz);
         const finished = group.chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
         return (
           <View key={group.juz} style={styles.group}>
@@ -391,4 +434,8 @@ const styles = StyleSheet.create({
   },
   belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 13.5 },
   belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 14 },
+  find: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
+  findInput: { flex: 1, minWidth: 0, minHeight: 44, fontFamily: 'Inter-Regular', fontSize: 15 },
+  findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -12 },
+  noMatch: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center', paddingVertical: 24 },
 });

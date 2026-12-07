@@ -1,4 +1,5 @@
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import * as Location from 'expo-location';
 import { QiblaScreen } from '../QiblaScreen';
 
@@ -42,5 +43,22 @@ describe('the Qibla compass', () => {
     expect(remove).not.toHaveBeenCalled();
     await screen.unmount();
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when the phone faces the Qibla, and goes back from a round Back button instead of Done', async () => {
+    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
+    let onHeading: (h: { trueHeading: number; magHeading: number; accuracy: number }) => void = () => {};
+    jest.mocked(Location.watchHeadingAsync).mockImplementation(async (cb) => {
+      onHeading = cb as never;
+      return { remove: jest.fn() } as never;
+    });
+    const screen = await render(<QiblaScreen />);
+    await act(async () => {});
+    const bearing = Number(/bearing (\d+)°/.exec(screen.getByText(/Qibla bearing/).props.children as string)![1]);
+    await act(async () => onHeading({ trueHeading: bearing, magHeading: bearing, accuracy: 3 }));
+    expect(screen.getByText('You are facing the Qibla')).toBeTruthy();
+    expect(screen.queryByText('Done')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.back).toHaveBeenCalled();
   });
 });

@@ -13,8 +13,8 @@ export function NextLessonCard({ lesson }: { lesson: TodayLesson }) {
   return (
     <TodayRow
       testID="lesson-card"
-      icon="book"
-      tone="blue"
+      icon="journey"
+      tone="gold"
       subtitle={line}
       title={lesson.title}
       label={`${line}, ${lesson.title}`}

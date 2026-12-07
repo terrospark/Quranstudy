@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PrayerSettingsPanel } from '../PrayerSettings';
 import { usePrayerSettings } from '../../prayer/settings';
+import { settingsText } from '../settingsText';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -38,5 +39,30 @@ describe('PrayerSettingsPanel colours', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reset all' }));
 
     expect(usePrayerSettings.getState().colours).toEqual({ accent: null, highlight: null, text: null });
+  });
+});
+
+describe('PrayerSettingsPanel', () => {
+  it('searches cities in place and picks one', async () => {
+    usePrayerSettings.getState().setCity('london');
+    await render(<PrayerSettingsPanel />);
+    expect(screen.queryByTestId('prayer-city-search')).toBeNull();
+    await fireEvent.press(screen.getByTestId('settings-row-prayer-city'));
+    await fireEvent.changeText(screen.getByTestId('prayer-city-query'), 'zzzz');
+    expect(screen.getByText(settingsText.citySearchEmpty)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('prayer-city-query'), 'mecca');
+    await fireEvent.press(screen.getByTestId('prayer-city-mecca'));
+    expect(usePrayerSettings.getState().cityId).toBe('mecca');
+    expect(screen.queryByTestId('prayer-city-search')).toBeNull();
+  });
+
+  it('sets method, Asr and Hijri with pill chips', async () => {
+    await render(<PrayerSettingsPanel />);
+    await fireEvent.press(screen.getByTestId('prayer-asr-hanafi'));
+    expect(usePrayerSettings.getState().asrSchool).toBe('hanafi');
+    await fireEvent.press(screen.getByTestId('prayer-method-karachi'));
+    expect(usePrayerSettings.getState().method).toBe('karachi');
+    await fireEvent.press(screen.getByTestId('prayer-hijri-1'));
+    expect(usePrayerSettings.getState().hijriAdjustment).toBe(1);
   });
 });

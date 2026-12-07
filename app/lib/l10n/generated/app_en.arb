@@ -3015,5 +3015,825 @@
   "grammarVerbParadigm": "Verb paradigm",
   "grammarPerson": "Person",
   "prayerChooseCity": "Choose a city",
-  "wordSheetNotFound": "This word couldn’t be found"
+  "wordSheetNotFound": "This word couldn’t be found",
+  "signInScreen_headline": "Keep your reading\nwith you",
+  "signInScreen_subtitle": "Sign in to save your place, notes and progress on every device.",
+  "signInScreen_continueWithEmail": "Continue with email",
+  "signInScreen_otherWays": "Other ways",
+  "signInScreen_emailPlaceholder": "you@example.com",
+  "signInScreen_passwordPlaceholder": "Your password",
+  "signInScreen_termsLead": "By continuing you agree to the Terms and ",
+  "signInScreen_termsPrivacy": "Privacy Policy",
+  "signInScreen_termsEnd": ".",
+  "signInScreen_termsChild": " Child accounts join with a parent’s code.",
+  "learnScreen_stageLine": "{stage}, {coverage}",
+  "@learnScreen_stageLine": {
+    "placeholders": {
+      "coverage": {},
+      "stage": {}
+    }
+  },
+  "learnScreen_nextLessonLine": "{lead}, {minutes}",
+  "@learnScreen_nextLessonLine": {
+    "placeholders": {
+      "lead": {},
+      "minutes": {}
+    }
+  },
+  "learnScreen_phasePractice": "Try",
+  "learnScreen_backOneStep": "Go back one step",
+  "memPlan_title": "Your memorizing",
+  "memPlan_backToMemorize": "Back to Memorize",
+  "memPlan_skyCaption": "One star for each surah. A star lights while you learn it and shines brightest when every ayah is memorized. Tap a star to show its ayat.",
+  "memPlan_previousJuz": "Previous juz",
+  "memPlan_nextJuz": "Next juz",
+  "memPlan_earlierFirstSurah": "Earlier first surah",
+  "memPlan_laterFirstSurah": "Later first surah",
+  "memPlan_earlierLastSurah": "Earlier last surah",
+  "memPlan_laterLastSurah": "Later last surah",
+  "memPlan_ayatCount": "{n, plural, one {# ayah} other {# ayat}}",
+  "@memPlan_ayatCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "onboardingFlow_cityTitle": "Choose your city",
+  "onboardingFlow_cityNote": "Pick the nearest one for your prayer times",
+  "onboardingFlow_cityNoteDenied": "Location is off, so pick the nearest city",
+  "onboardingFlow_citySearch": "Search city or country",
+  "onboardingFlow_citySuggested": "Suggested from your phone's time zone",
+  "onboardingFlow_cityList": "Cities",
+  "onboardingFlow_cityNone": "No city matches that. Pick the nearest large city: prayer times will be close, and you can use your location later for exact times.",
+  "onboardingFlow_cityPick": "Pick a city",
+  "onboardingFlow_cityUse": "Use {city}",
+  "@onboardingFlow_cityUse": {
+    "placeholders": {
+      "city": {}
+    }
+  },
+  "onboardingFlow_cityName": "{name}, {country}",
+  "@onboardingFlow_cityName": {
+    "placeholders": {
+      "country": {},
+      "name": {}
+    }
+  },
+  "onboardingFlow_donePlaceReady": "Prayer times are ready",
+  "onboardingFlow_doneNoPlaceNote": "Prayer times need a place first. You can set this up any time.",
+  "onboardingFlow_doneBlockedNote": "Your phone is not letting Jariya send notifications. Allow them in the phone's Settings and the reminders below will start.",
+  "onboardingFlow_rowPlace": "Place",
+  "onboardingFlow_placeExact": "Your location, exact times",
+  "onboardingFlow_placeNotSet": "Not set",
+  "onboardingFlow_reminderBlocked": "Blocked on this phone",
+  "onboardingFlow_portionAfterFajr": "15 min after Fajr",
+  "onboardingFlow_lookTitle": "Make it yours",
+  "onboardingFlow_lookBody": "Pick a look and a comfortable size. The ayah below changes as you choose.",
+  "onboardingFlow_lookSample": "Sample ayah",
+  "onboardingFlow_lookArabicSize": "Arabic size",
+  "onboardingFlow_lookSmaller": "Smaller Arabic",
+  "onboardingFlow_lookLarger": "Larger Arabic",
+  "onboardingFlow_portionTitle": "Your daily portion",
+  "onboardingFlow_portionBody": "Small and steady is the point. Choose what fits your day.",
+  "onboardingFlow_portionCountBy": "Count by",
+  "onboardingFlow_portionGuestNote": "A daily portion is kept with a free account. Your choice stays on this phone and is set for you when you make one.",
+  "onboardingFlow_whileYouRead": "While you read",
+  "onboardingFlow_recapLookValue": "{theme}, {mode}",
+  "@onboardingFlow_recapLookValue": {
+    "placeholders": {
+      "mode": {},
+      "theme": {}
+    }
+  },
+  "qibla_needsLocation": "Allow location to use the compass. The Qibla is still shown from the top of the dial.",
+  "qibla_findingNorth": "Finding north… hold your phone flat and away from metal.",
+  "qibla_facing": "You are facing the Qibla",
+  "qibla_calibrate": "Compass needs calibrating — wave your phone in a figure of eight.",
+  "qibla_turnRight": "Turn right {degrees}°",
+  "@qibla_turnRight": {
+    "placeholders": {
+      "degrees": {}
+    }
+  },
+  "qibla_turnLeft": "Turn left {degrees}°",
+  "@qibla_turnLeft": {
+    "placeholders": {
+      "degrees": {}
+    }
+  },
+  "qibla_distance": "{place}, {km} km to the Kaaba",
+  "@qibla_distance": {
+    "placeholders": {
+      "km": {},
+      "place": {}
+    }
+  },
+  "qibla_bearing": "Qibla bearing {degrees}° from true north",
+  "@qibla_bearing": {
+    "placeholders": {
+      "degrees": {}
+    }
+  },
+  "listenScreen_back": "Back to the page",
+  "listenScreen_ready": "Ready",
+  "listenScreen_readyAyahByAyah": "Ready. This reciter is followed ayah by ayah",
+  "listenScreen_barsHint": "One bar per ayah. Tap to jump",
+  "listenScreen_goToAyah": "Go to ayah {key}",
+  "@listenScreen_goToAyah": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "listenScreen_where": "Ayah {key} · Page {page}",
+  "@listenScreen_where": {
+    "placeholders": {
+      "key": {},
+      "page": {}
+    }
+  },
+  "listenScreen_span": "{label}, {first} to {last}",
+  "@listenScreen_span": {
+    "placeholders": {
+      "first": {},
+      "label": {},
+      "last": {}
+    }
+  },
+  "listenScreen_speak": "Speak a command",
+  "listenScreen_voiceHeard": "Heard you",
+  "listenScreen_voicePrompt": "Say what you want to do. Here are some things you can say.",
+  "listenScreen_voiceDoing": "Doing that now.",
+  "listenScreen_voiceMissed": "Sorry, I did not catch that",
+  "listenScreen_voiceMissedBody": "Nothing was changed. Try a short phrase such as “Play” or “Next ayah”.",
+  "listenScreen_voiceDenied": "The microphone is turned off",
+  "listenScreen_voiceDeniedBody": "Jariya needs the microphone to hear commands. Turn it on in your phone's Settings, under Jariya. Your voice is only used for the command and is not kept.",
+  "listenScreen_voiceGroupPlaying": "Playing",
+  "listenScreen_voiceGroupMemorising": "Memorising",
+  "listenScreen_saidPlaying": "Playing ayah {key}",
+  "@listenScreen_saidPlaying": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "listenScreen_saidPaused": "Paused",
+  "listenScreen_saidRepeat": "Each ayah will repeat {n, plural, one {# time} other {# times}}",
+  "@listenScreen_saidRepeat": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "listenScreen_saidSpeed": "Speed is now {rate}x",
+  "@listenScreen_saidSpeed": {
+    "placeholders": {
+      "rate": {}
+    }
+  },
+  "listenScreen_saidNormalSpeed": "Speed is back to normal",
+  "reciterList_title": "Reciters",
+  "reciterList_tapToSwitch": "Tap a name to switch",
+  "reciterList_readingForYou": "Reading for you now",
+  "reciterList_playingSample": "Playing a sample",
+  "reciterList_ready": "Ready to play at once",
+  "reciterList_stopSample": "Stop the sample",
+  "reciterList_hearSample": "Hear a sample of {name}",
+  "@reciterList_hearSample": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reciterList_stopSampleOf": "Stop the sample of {name}",
+  "@reciterList_stopSampleOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reciterList_styleGroup": "Recitation style",
+  "reciterList_searchPlaceholder": "Search by name",
+  "reciterList_filter": "Filter",
+  "reciterList_filterFavourites": "Favourites",
+  "reciterList_filterMujawwad": "Mujawwad",
+  "reciterList_filterLearning": "For learning",
+  "reciterList_readingNow": "Reading now",
+  "reciterList_addFavourite": "Add {name} to favourites",
+  "@reciterList_addFavourite": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reciterList_removeFavourite": "Remove {name} from favourites",
+  "@reciterList_removeFavourite": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reciterList_noFavourites": "No favourites yet. Tap the heart beside a reciter to keep them here.",
+  "reciterList_noMatch": "No reciter matches. Try a shorter name or another filter.",
+  "reciterList_followsWords": "glow follows each word",
+  "reciterList_followsAyahs": "box round each ayah",
+  "reciterList_styleMurattal": "Murattal",
+  "reciterList_styleMujawwad": "Mujawwad, slow and melodic",
+  "reciterList_styleMuallim": "Muallim, slow for learning",
+  "reciterList_styleDuri": "Riwayah of ad-Duri",
+  "surahChooser_countAll": "{total} surahs, in Mushaf order",
+  "@surahChooser_countAll": {
+    "placeholders": {
+      "total": {}
+    }
+  },
+  "surahChooser_countSome": "{shown} of {total} surahs",
+  "@surahChooser_countSome": {
+    "placeholders": {
+      "shown": {},
+      "total": {}
+    }
+  },
+  "surahChooser_close": "Back to the reader",
+  "surahChooser_searchLabel": "Search surahs by name, meaning or number",
+  "surahChooser_searchPlaceholder": "Name, meaning or number",
+  "surahChooser_placeGroup": "Where it was revealed",
+  "surahChooser_placeMakkan": "Makkan",
+  "surahChooser_placeMadinan": "Madinan",
+  "surahChooser_juz": "JUZ",
+  "surahChooser_juzGroup": "Jump to a juz",
+  "surahChooser_juzJump": "Jump to juz {n}",
+  "@surahChooser_juzJump": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "surahChooser_nowReading": "NOW READING",
+  "surahChooser_nowSub": "Ayah {ayah} of {total} · {meaning}",
+  "@surahChooser_nowSub": {
+    "placeholders": {
+      "ayah": {},
+      "meaning": {},
+      "total": {}
+    }
+  },
+  "surahChooser_progress": "Progress in this surah",
+  "surahChooser_play": "Play surah",
+  "surahChooser_about": "About this surah",
+  "surahChooser_rowSub": "{meaning} · {ayahs} ayahs",
+  "@surahChooser_rowSub": {
+    "placeholders": {
+      "ayahs": {},
+      "meaning": {}
+    }
+  },
+  "surahChooser_rowLabel": "{id}. {name}, {meaning}, {ayahs} ayahs, page {page}",
+  "@surahChooser_rowLabel": {
+    "placeholders": {
+      "ayahs": {},
+      "id": {},
+      "meaning": {},
+      "name": {},
+      "page": {}
+    }
+  },
+  "surahChooser_rowLabelCurrent": "{id}. {name}, {meaning}, {ayahs} ayahs, page {page}, reading now",
+  "@surahChooser_rowLabelCurrent": {
+    "placeholders": {
+      "ayahs": {},
+      "id": {},
+      "meaning": {},
+      "name": {},
+      "page": {}
+    }
+  },
+  "surahChooser_emptyTitle": "No surah matches",
+  "surahChooser_emptyBody": "Try part of a name, like \"kahf\", or a number, like 18.",
+  "surahChooser_clear": "Clear search",
+  "surahChooser_open": "Open",
+  "surahChooser_opensAt": "Opens at page {page} · juz {juz}",
+  "@surahChooser_opensAt": {
+    "placeholders": {
+      "juz": {},
+      "page": {}
+    }
+  },
+  "dailyAyah_everyDay": "Every day",
+  "dailyAyah_noDays": "No days picked",
+  "dailyAyah_weekdays": "Monday to Friday",
+  "dailyAyah_fridays": "Fridays only",
+  "dailyAyah_daysAWeek": "{n, plural, one {# day a week} other {# days a week}}",
+  "@dailyAyah_daysAWeek": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "dailyAyah_weekday_0": "Sunday",
+  "dailyAyah_weekday_1": "Monday",
+  "dailyAyah_weekday_2": "Tuesday",
+  "dailyAyah_weekday_3": "Wednesday",
+  "dailyAyah_weekday_4": "Thursday",
+  "dailyAyah_weekday_5": "Friday",
+  "dailyAyah_weekday_6": "Saturday",
+  "dailyAyah_previewHeading": "How it will look · sample",
+  "dailyAyah_previewNow": "now",
+  "dailyAyah_previewLoading": "Fetching an ayah to show you",
+  "dailyAyah_sendTest": "Send a test now",
+  "dailyAyah_testSent": "Sent. Leave the app to see it arrive in a few seconds.",
+  "dailyAyah_noteHidden": "The ayah stays hidden on the lock screen.",
+  "dailyAyah_noteText": "Text only, in your phone’s own type.",
+  "dailyAyah_noteArabic": "The Arabic is sent as text, in your phone’s own Arabic type.",
+  "dailyAyah_tabs": "Ayah of the day options",
+  "dailyAyah_tabAyah": "Ayah",
+  "dailyAyah_sound": "Sound",
+  "dailyAyah_sendIt": "Send it",
+  "dailyAyah_atTime": "At a time",
+  "dailyAyah_time": "Time",
+  "dailyAyah_timeHint": "Moves in steps of 15 minutes",
+  "dailyAyah_sourceReadingHint": "An ayah from the surah you are reading",
+  "dailyAyah_sourceSavedHint": "Brings back ayahs you bookmarked or highlighted",
+  "dailyAyah_sourceAnyHint": "A different place each day",
+  "dailyAyah_shortOnly": "Short ayahs only",
+  "dailyAyah_shortOnlyHint": "So the whole ayah fits on the lock screen",
+  "dailyAyah_noRepeat": "No repeats for 30 days",
+  "dailyAyah_showBoth": "Arabic and meaning",
+  "dailyAyah_showBothHint": "The ayah in Arabic, with its translation",
+  "dailyAyah_showMeaning": "Meaning only",
+  "dailyAyah_showMeaningHint": "Plain text. Works on a watch too",
+  "dailyAyah_showArabicHint": "The ayah in Arabic",
+  "dailyAyah_sameAsReader": "Same as the reader",
+  "dailyAyah_soundSoft": "Soft tone",
+  "dailyAyah_soundSilent": "Silent",
+  "dailyAyah_opens": "Tapping it opens",
+  "dailyAyah_opensReader": "The ayah in the reader",
+  "dailyAyah_opensWords": "The meaning and word by word",
+  "dailyAyah_opensTafsir": "Tafsir for the ayah",
+  "reviewSession_finished": "Session finished",
+  "rootPage_touchAWord": "Touch a word to find its surah on the map.",
+  "rootPage_mapLine": "Surah {chapter}, {name}: {words, plural, one {# word} other {# words}}",
+  "@rootPage_mapLine": {
+    "placeholders": {
+      "chapter": {},
+      "name": {},
+      "words": {}
+    }
+  },
+  "rootPage_mapHint": "Swipe up or down to move between the surahs with this root. Touch the map to go to a surah’s ayat.",
+  "rootPage_openInReader": "Opens this ayah in the reader",
+  "portionDone_rangeOne": "{surah}, ayah {from}",
+  "@portionDone_rangeOne": {
+    "placeholders": {
+      "from": {},
+      "surah": {}
+    }
+  },
+  "portionDone_range": "{surah}, ayat {from} to {to}",
+  "@portionDone_range": {
+    "placeholders": {
+      "from": {},
+      "surah": {},
+      "to": {}
+    }
+  },
+  "portionDone_firstLesson": "Take your first lesson",
+  "portionDone_nextLesson": "Take your next lesson",
+  "portionDone_lessonLine": "{title}, {minutes, plural, one {# minute} other {# minutes}}",
+  "@portionDone_lessonLine": {
+    "placeholders": {
+      "minutes": {},
+      "title": {}
+    }
+  },
+  "portionDone_recite": "Recite it from memory",
+  "portionDone_reciteLine": "The app listens and follows you",
+  "portionDone_root": "Follow a root",
+  "portionDone_rootLine": "{letters} appears {times, plural, one {# time} other {# times}} in the Quran",
+  "@portionDone_rootLine": {
+    "placeholders": {
+      "letters": {},
+      "times": {}
+    }
+  },
+  "settingsScreen_backToSettings": "Back to Settings",
+  "settingsScreen_lookPreview": "A sample Mushaf page in this look",
+  "settingsScreen_lookFollowsTheme": "The Mushaf page follows your theme.",
+  "settingsScreen_lookOwnPaper": "The Mushaf keeps its own paper. Bars stay in your theme.",
+  "settingsScreen_lookGlassOff": "Glass is off: solid bars.",
+  "settingsScreen_glassSolid": "Solid",
+  "settingsScreen_mushafPage": "Mushaf page",
+  "settingsScreen_paperMatch": "Match",
+  "settingsScreen_paperMadinah": "Madinah",
+  "settingsScreen_paperCyan": "Cyan",
+  "settingsScreen_paperParchment": "Parchment",
+  "settingsScreen_accentAndPresets": "Accent colour and presets",
+  "settingsScreen_dockText": "Aa",
+  "settingsScreen_yourAccount": "Your account",
+  "settingsScreen_showTipsAgain": "Show tips again",
+  "settingsScreen_showTipsAgainHint": "Bring back the helpful hints",
+  "settingsScreen_donateHint": "Sadaqah Jariyah",
+  "settingsScreen_accountHint": "Sign-in, your data, delete account",
+  "settingsScreen_familyHint": "Learners, Daily Portion, Quran Lock",
+  "settingsScreen_readerHint": "Page, meaning, sound, reading aids",
+  "settingsScreen_dailyPortionHint": "How much to read each day",
+  "settingsScreen_languageHint": "English, Hausa or Arabic",
+  "settingsScreen_offlineMushaf": "Offline Mushaf",
+  "settingsScreen_offlineMushafHint": "Keep every page on this phone",
+  "settingsScreen_reciterHint": "Used everywhere you press Play",
+  "settingsScreen_on": "On",
+  "settingsScreen_prayerRemindersOn": "At the time of each prayer",
+  "settingsScreen_ayahOfDayHint": "One ayah a day, at the time you choose",
+  "settingsScreen_prayerTimesHint": "City, calculation method, Hijri date",
+  "settingsScreen_reminderTimes": "Reminder times",
+  "settingsScreen_reminderTimesHint": "When each reminder arrives, and notification permission",
+  "settingsScreen_footerBy": "Jariya, by Alameen Foundation",
+  "settingsScreen_prayerSubtitle": "How times are worked out, and reminders",
+  "settingsScreen_prayerColours": "Prayer card colours",
+  "settingsScreen_city": "City",
+  "settingsScreen_citySearchEmpty": "No city by that name",
+  "tafsirScreen_close": "Close tafsir",
+  "tafsirScreen_chooseAnother": "{place}, choose another ayah",
+  "@tafsirScreen_chooseAnother": {
+    "placeholders": {
+      "place": {}
+    }
+  },
+  "tafsirScreen_staysHere": "{place} · the ayah stays here while you read",
+  "@tafsirScreen_staysHere": {
+    "placeholders": {
+      "place": {}
+    }
+  },
+  "tafsirScreen_readingStyle": "Reading style",
+  "tafsirScreen_fullScreen": "Full screen",
+  "tafsirScreen_leaveFullScreen": "Leave full screen",
+  "tafsirScreen_hideAyah": "Hide the ayah",
+  "tafsirScreen_showAyah": "Show the ayah",
+  "tafsirScreen_depthModerate": "Fuller",
+  "tafsirScreen_depthDetailed": "In depth",
+  "tafsirScreen_levelSimple": "Simple: short and plain",
+  "tafsirScreen_levelModerate": "Fuller: meaning, rulings and lessons",
+  "tafsirScreen_levelDetailed": "In depth: classical, with its reports",
+  "tafsirScreen_language": "Tafsir language",
+  "tafsirScreen_englishTafsir": "English tafsir",
+  "tafsirScreen_arabicTafsir": "Arabic tafsir",
+  "tafsirScreen_partOf": "Part {part} of {total}",
+  "@tafsirScreen_partOf": {
+    "placeholders": {
+      "part": {},
+      "total": {}
+    }
+  },
+  "tafsirScreen_part": "Part {part}",
+  "@tafsirScreen_part": {
+    "placeholders": {
+      "part": {}
+    }
+  },
+  "tafsirScreen_explainsTogether": "Explains {span} together",
+  "@tafsirScreen_explainsTogether": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "tafsirScreen_spanTo": "{first} to {last}",
+  "@tafsirScreen_spanTo": {
+    "placeholders": {
+      "first": {},
+      "last": {}
+    }
+  },
+  "tafsirScreen_spanAnd": "{first} and {last}",
+  "@tafsirScreen_spanAnd": {
+    "placeholders": {
+      "first": {},
+      "last": {}
+    }
+  },
+  "tafsirScreen_stoppedAt": "You stopped at part {part} of {total}: {heading}",
+  "@tafsirScreen_stoppedAt": {
+    "placeholders": {
+      "heading": {},
+      "part": {},
+      "total": {}
+    }
+  },
+  "tafsirScreen_dismiss": "Dismiss",
+  "tafsirScreen_previousPart": "Previous part",
+  "tafsirScreen_nextPart": "Next part",
+  "tafsirScreen_nextHeading": "Next: {heading}",
+  "@tafsirScreen_nextHeading": {
+    "placeholders": {
+      "heading": {}
+    }
+  },
+  "tafsirScreen_backToPage": "Back to the page at {ref}",
+  "@tafsirScreen_backToPage": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "tafsirScreen_loading": "Loading tafsir",
+  "tafsirScreen_errorTitle": "This tafsir did not load",
+  "tafsirScreen_errorBody": "The connection dropped while fetching {book}. Your place is kept.",
+  "@tafsirScreen_errorBody": {
+    "placeholders": {
+      "book": {}
+    }
+  },
+  "tafsirScreen_emptyTitle": "No tafsir here in this book",
+  "tafsirScreen_emptyBody": "{book} has no entry for {ref}. Another level may explain it.",
+  "@tafsirScreen_emptyBody": {
+    "placeholders": {
+      "book": {},
+      "ref": {}
+    }
+  },
+  "tafsirScreen_tryLevel": "Try {level}",
+  "@tafsirScreen_tryLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "tafsirScreen_resume": "Resume",
+  "tafsirScreen_nothingToRead": "Nothing to read aloud yet",
+  "tafsirScreen_passageActions": "Passage actions",
+  "tafsirScreen_copy": "Copy",
+  "tafsirScreen_copied": "Copied with its source: {book}, {ref}",
+  "@tafsirScreen_copied": {
+    "placeholders": {
+      "book": {},
+      "ref": {}
+    }
+  },
+  "tafsirScreen_wordMeaning": "Word meaning",
+  "tafsirScreen_meaningOf": "Meaning of {term}",
+  "@tafsirScreen_meaningOf": {
+    "placeholders": {
+      "term": {}
+    }
+  },
+  "tafsirScreen_termLabel": "{term}, word meaning",
+  "@tafsirScreen_termLabel": {
+    "placeholders": {
+      "term": {}
+    }
+  },
+  "tafsirScreen_notARuling": "A short, plain summary to help you read on. It is not a ruling.",
+  "tafsirScreen_closeWordMeaning": "Close word meaning",
+  "tafsirScreen_sizes_0": "Small",
+  "tafsirScreen_sizes_1": "Standard",
+  "tafsirScreen_sizes_2": "Large",
+  "tafsirScreen_sizes_3": "Largest",
+  "tafsirScreen_lineSpacing": "Line spacing",
+  "tafsirScreen_compact": "Compact",
+  "tafsirScreen_roomy": "Roomy",
+  "tafsirScreen_typeface": "Typeface",
+  "tafsirScreen_sans": "Sans",
+  "tafsirScreen_serif": "Serif",
+  "tafsirScreen_arabicFace": "Arabic tafsir always uses its own book face.",
+  "tafsirScreen_level": "Level",
+  "tafsirScreen_entryTogether": "Explains {span} together, as the book does",
+  "@tafsirScreen_entryTogether": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "tafsirScreen_entryOne": "Explains {ref}",
+  "@tafsirScreen_entryOne": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "tafsirScreen_entryNone": "Nothing written for {ref}",
+  "@tafsirScreen_entryNone": {
+    "placeholders": {
+      "ref": {}
+    }
+  },
+  "tafsirScreen_length": "Length",
+  "tafsirScreen_lengthParts": "{minutes} min read, in {parts} parts",
+  "@tafsirScreen_lengthParts": {
+    "placeholders": {
+      "minutes": {},
+      "parts": {}
+    }
+  },
+  "tafsirScreen_none": "None",
+  "tafsirScreen_searchAyahs": "Search ayahs on this page by number or words",
+  "tafsirScreen_searchPlaceholder": "Ayah number or a word on this page",
+  "tafsirScreen_noMatch": "No ayah on this page matches. Try a number from {first} to {last}, or another word.",
+  "@tafsirScreen_noMatch": {
+    "placeholders": {
+      "first": {},
+      "last": {}
+    }
+  },
+  "todayScreen_prayerNextLine": "{city}, next is {prayer} at {time}",
+  "@todayScreen_prayerNextLine": {
+    "placeholders": {
+      "city": {},
+      "prayer": {},
+      "time": {}
+    }
+  },
+  "todayScreen_nextPrayerTileLabel": "{prayer}, next prayer, {time}, in {countdown}",
+  "@todayScreen_nextPrayerTileLabel": {
+    "placeholders": {
+      "countdown": {},
+      "prayer": {},
+      "time": {}
+    }
+  },
+  "todayScreen_prayerSettingsLabel": "Prayer times for {city}, change prayer settings",
+  "@todayScreen_prayerSettingsLabel": {
+    "placeholders": {
+      "city": {}
+    }
+  },
+  "todayScreen_prayerLastThird": "Last third",
+  "todayScreen_nextUpSurah": "Next up, {surah}",
+  "@todayScreen_nextUpSurah": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "readerDock_toolbar": "Reader controls",
+  "readerDock_scroll": "Scroll",
+  "readerDock_pagesHint": "Turning pages. Switch to scroll",
+  "readerDock_scrollHint": "Scrolling. Switch to pages",
+  "readerDock_play": "Play recitation",
+  "readerDock_loading": "Loading recitation",
+  "readerDock_page": "Page",
+  "readerDock_pagePanel": "Page and text options",
+  "readerDock_autoScroll": "Auto-scroll",
+  "readerDock_speedSlow": "Slow",
+  "readerDock_speedFast": "Fast",
+  "readerDock_autoScrollOn": "Scroll: {speed}",
+  "@readerDock_autoScrollOn": {
+    "placeholders": {
+      "speed": {}
+    }
+  },
+  "readerDock_noteRecall": "Recall: the words are covered. Tap an ayah to check yourself.",
+  "readerDock_noteAutoScroll": "Scrolling by itself. Tap again to change speed.",
+  "readerDock_noteTajweed": "Tajweed colours come from the Mushaf tajweed font.",
+  "readerDock_noteDefault": "Tajweed colours, test your memory, or hands-free scrolling.",
+  "readerDock_more": "More: reciter, translation, tafsir, offline",
+  "readerDock_allSettings": "All reader settings",
+  "readerDock_optionsTitle": "Reading options",
+  "readerDock_wordScript": "Word script",
+  "readerDock_stopAt": "Stop playing at",
+  "readerDock_stopAtPage": "End of this page",
+  "readerDock_stopAtSurah": "End of the surah",
+  "readerDock_whilePlaying": "While playing",
+  "readerDock_dimOn": "Dim other ayahs",
+  "readerDock_dimOff": "Leave the page as is",
+  "readerDock_downloadTitle": "Keep the Mushaf on your phone",
+  "readerDock_downloadDoneTitle": "The Mushaf is on your phone",
+  "readerDock_downloadBody": "All 604 page fonts. Pages then open at once, even offline.",
+  "readerDock_downloadBodySize": "All 604 page fonts, {sizeMb} MB. Pages then open at once, even offline.",
+  "@readerDock_downloadBodySize": {
+    "placeholders": {
+      "sizeMb": {}
+    }
+  },
+  "readerDock_downloadingBody": "Downloading, {percent}%. You can keep reading.",
+  "@readerDock_downloadingBody": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "readerDock_downloadDoneBody": "All 604 pages open at once, with no connection.",
+  "readerDock_download": "Download",
+  "readerDock_downloadLabel": "Download the Mushaf pages",
+  "readerDock_chooserTitle": "How would you like to read?",
+  "readerDock_chooserBody": "It is the same Mushaf either way. Pick how it moves. One tap in the bar below switches at any time.",
+  "readerDock_turnPages": "Turn pages",
+  "readerDock_turnPagesBody": "Like the printed Mushaf. Swipe sideways, one full page at a time.",
+  "readerDock_scrollFreely": "Scroll freely",
+  "readerDock_scrollFreelyBody": "One long scroll. Pinch to enlarge and the words re-wrap to fit.",
+  "readerDock_chooserFoot": "Saved as your default. Change it in reader settings.",
+  "readerPage_juzHizb": "Juz {juz} · Hizb {hizb}",
+  "@readerPage_juzHizb": {
+    "placeholders": {
+      "hizb": {},
+      "juz": {}
+    }
+  },
+  "readerPage_swipeToTurn": "Swipe to turn",
+  "readerPage_pageLabel": "Page {page}",
+  "@readerPage_pageLabel": {
+    "placeholders": {
+      "page": {}
+    }
+  },
+  "readerPage_matchApp": "Match app",
+  "readerPage_matchAppDescription": "The page takes the colours of your app theme.",
+  "readerPage_errorTitle": "Page {page} is not on your phone yet",
+  "@readerPage_errorTitle": {
+    "placeholders": {
+      "page": {}
+    }
+  },
+  "readerPage_errorBody": "It could not be fetched. Check your connection and try again, or keep the whole Mushaf on your phone so this never happens.",
+  "readerPage_downloadMushaf": "Download the Mushaf",
+  "readerPage_ribbon": "Meaning of the selected ayah",
+  "readerPage_showTranslit": "Translit.",
+  "readerPage_showArabic": "Arabic",
+  "readerPage_showingMeaning": "Showing the meaning",
+  "readerPage_showingTranslit": "Showing the transliteration",
+  "readerPage_showingArabic": "Showing the Arabic",
+  "readerPage_changeShown": "{state}. Change what is shown",
+  "@readerPage_changeShown": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "readerPage_close": "Close meaning",
+  "readerPage_changeTranslation": "Change translation",
+  "readerPage_noTranslation": "No translation for this ayah yet.",
+  "readerPage_fromHere": "From here",
+  "readerPage_fromHereLabel": "Play from this ayah",
+  "readerPage_more": "More for this ayah",
+  "readerPage_wordLabel": "{meaning}, {translit}",
+  "@readerPage_wordLabel": {
+    "placeholders": {
+      "meaning": {},
+      "translit": {}
+    }
+  },
+  "readerSettingsSheet_close": "Close settings",
+  "readerSettingsSheet_reset": "Reset",
+  "readerSettingsSheet_resetLabel": "Reset to defaults",
+  "readerSettingsSheet_resetScale": "Reset {title} to 100%",
+  "@readerSettingsSheet_resetScale": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "readerSettingsSheet_preview": "Live preview",
+  "readerSettingsSheet_previewTranslation": "Light upon light. Allah guides to His light whom He wills.",
+  "readerSettingsSheet_previewGlosses_0": "Light",
+  "readerSettingsSheet_previewGlosses_1": "upon",
+  "readerSettingsSheet_previewGlosses_2": "light",
+  "readerSettingsSheet_tabsLabel": "Settings groups",
+  "readerSettingsSheet_tabAids": "Reading aids",
+  "readerSettingsSheet_paperNoteMatch": "Follows your app theme",
+  "readerSettingsSheet_paperNoteMushaf": "The Mushaf page takes this colour",
+  "readerSettingsSheet_paperNoteStudy": "Study pages take this colour",
+  "readerSettingsSheet_morePaper": "See each paper on a full page",
+  "readerSettingsSheet_movesBy": "Mushaf moves by",
+  "readerSettingsSheet_reciterNone": "Choose a reciter",
+  "readerSettingsSheet_carryOn": "Carry on to the next surah",
+  "readerSettingsSheet_carryOnNote": "When a surah finishes, the next one starts",
+  "readerSettingsSheet_highlightNote": "Lights the word being recited",
+  "readerSettingsSheet_tajweedNote": "Colours the rules of recitation",
+  "readerSettingsSheet_tajweedGuide": "Tajweed colour guide",
+  "readerSettingsSheet_offlinePages": "{saved} of {total} pages",
+  "@readerSettingsSheet_offlinePages": {
+    "placeholders": {
+      "saved": {},
+      "total": {}
+    }
+  },
+  "readerSettingsSheet_keepScreenOnNote": "While the reader is open",
+  "readerShell_pageLine": "Page {page} · Juz {juz}",
+  "@readerShell_pageLine": {
+    "placeholders": {
+      "juz": {},
+      "page": {}
+    }
+  },
+  "readerShell_pageLineAyah": "Page {page} · Juz {juz} · Ayah {from}",
+  "@readerShell_pageLineAyah": {
+    "placeholders": {
+      "from": {},
+      "juz": {},
+      "page": {}
+    }
+  },
+  "readerShell_pageLineAyahs": "Page {page} · Juz {juz} · Ayah {from} to {to}",
+  "@readerShell_pageLineAyahs": {
+    "placeholders": {
+      "from": {},
+      "juz": {},
+      "page": {},
+      "to": {}
+    }
+  },
+  "readerShell_tipStep": "Tip {n} of {total}",
+  "@readerShell_tipStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "readerShell_skipTips": "Skip tips",
+  "readerShell_gotIt": "Got it",
+  "readerShell_tips_0_title": "Tap any ayah",
+  "readerShell_tips_0_body": "Its meaning opens at the bottom of the page. Press and hold an ayah to save it, highlight it or share it.",
+  "readerShell_tips_1_title": "Listen",
+  "readerShell_tips_1_body": "Play starts from the ayah you picked, or from the top of the page.",
+  "readerShell_tips_2_title": "Mushaf or Study",
+  "readerShell_tips_2_body": "Mushaf is the printed page. Study shows one ayah at a time with its meaning.",
+  "readerShell_tips_3_title": "Go to another surah",
+  "readerShell_tips_3_body": "Tap the surah name to open the surah list, your last-read places and your saved ayahs.",
+  "readerShell_tips_4_title": "Make the page yours",
+  "readerShell_tips_4_body": "Text size, page colour, tajweed colours and word by word are all here.",
+  "readerShell_tips_5_title": "Or just say it",
+  "readerShell_tips_5_body": "Tap the microphone and speak: “Play”, “Next ayah” or “Go to Al-Kahf”.",
+  "readTab_noSurahMatches": "No surah matches.",
+  "readTab_clearFind": "Clear the search"
 }

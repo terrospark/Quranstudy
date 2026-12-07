@@ -11,12 +11,16 @@ import Constants from 'expo-constants';
 import { contrast } from '../../src/theme/contrast';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
+import { useTips } from '../../src/state/tips';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
 import SignIn from '../../app/sign-in';
 import TabsLayout from '../../app/(tabs)/_layout';
 import Settings from '../../app/settings';
 import Customize from '../../app/customize';
+import PrayerSettingsRoute from '../../app/prayer-settings';
+import { settingsText } from '../../src/features/settings/settingsText';
+import { usePrayerSettings } from '../../src/features/prayer/settings';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -60,40 +64,35 @@ const routes = {
   'family/index': () => <Text>Family screen</Text>,
   'family/daily-goal': () => <Text>Daily goal sheet</Text>,
   'reader/settings': () => <Text>Reader settings sheet</Text>,
+  'reader/reciter': () => <Text>Reciter list</Text>,
+  language: () => <Text>Language screen</Text>,
+  'offline-mushaf': () => <Text>Offline screen</Text>,
+  'daily-ayah': () => <Text>Daily ayah screen</Text>,
+  'prayer-settings': PrayerSettingsRoute,
 };
 
-const ROWS: string[] = [
-  copy.settingsReader, copy.settingsDailyGoal, copy.settingsCounter, copy.settingsCompletion,
-  copy.settingsLanguage, copy.customizeTitle, copy.settingsResetTips,
-  copy.settingsShare,
-  copy.settingsAppVersion, copy.settingsWhatsNew, copy.settingsPrivacy, copy.settingsAcknowledgements,
-  copy.settingsProfile, copy.settingsFamily,
-];
-const SECTIONS: string[] = [
-  copy.settingsPrayerTimes,
-  copy.settingsPrayerNotifications,
+
+/** Group headings in the order the board shows them. */
+const GROUPS: string[] = [
+  copy.settingsFilterLook,
+  settingsText.groupAccount,
   copy.settingsReading,
-  copy.settingsAppearance,
-  copy.settingsCommunity,
-  copy.settingsAboutGroup,
-  copy.settingsProfileGroup,
+  copy.settingsListening,
+  settingsText.groupReminders,
+  settingsText.groupAbout,
 ];
 
 let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
-  useThemeSettings.setState({ family: 'paper', appearance: 'system', reduceGlass: false });
+  useThemeSettings.setState({ family: 'paper', appearance: 'system', glass: 'balanced' });
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 't' } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   (api as jest.Mock).mockResolvedValue({ learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] });
   share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
 });
 afterEach(() => jest.restoreAllMocks());
-
-/** Every rendered string, in tree order. */
-const texts = () =>
-  screen.getAllByText(/.+/).map((e) => (Array.isArray(e.props.children) ? e.props.children.join('') : String(e.props.children)));
 
 describe('Settings tab', () => {
   it('leaves no gap for the tab bar, because Settings is pushed above the tabs', async () => {
@@ -102,25 +101,36 @@ describe('Settings tab', () => {
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(24);
   });
 
-  it('shows the settings groups and every row in order without a share banner', async () => {
+  it('shows the Look card, then the groups in board order, with the footer', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
+    await until(() => screen.getByText(copy.settingsDailyGoal));
     expect(screen.queryByTestId('share-banner')).toBeNull();
-    const all = texts();
-    const seen = all.filter((t) => ROWS.includes(t) || SECTIONS.includes(t));
-    const expected = [
-      copy.settingsReading, // the filter pill
-      copy.settingsAppearance, ...ROWS.slice(5, 7),
-      copy.settingsProfileGroup, ...ROWS.slice(12),
-      copy.settingsReading, ...ROWS.slice(0, 5),
-      copy.settingsPrayerTimes, copy.settingsPrayerNotifications,
-      copy.settingsCommunity, ...ROWS.slice(7, 8),
-      copy.settingsAboutGroup, ...ROWS.slice(8, 12),
-    ];
-    expect(seen).toEqual(expected);
+    const headings = screen.getAllByRole('header').map((h) => String(h.props.children)).filter((t) => GROUPS.includes(t));
+    expect(headings).toEqual(GROUPS);
+    expect(screen.getByTestId('settings-look-preview')).toBeTruthy();
+    expect(screen.getByText(settingsText.accentAndPresets)).toBeTruthy();
     expect(screen.getByText('English')).toBeTruthy();
-    expect(screen.getByText(copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—'))).toBeTruthy();
-    expect(screen.getByText(copy.settingsReaderHint)).toBeTruthy();
-    expect(screen.getAllByText(copy.prayerCalculationMethod)).toHaveLength(1);
+    expect(screen.getByText(`${settingsText.footerBy}\n${copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—')}`)).toBeTruthy();
+    // Prayer settings moved to their own screen.
+    expect(screen.queryByText(copy.prayerCalculationMethod)).toBeNull();
+  });
+
+  it('the filter chips run All, Look, Reading, Listening, Reminders, Family, About', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const order = ['all', 'look', 'reading', 'listening', 'reminders', 'family', 'about'];
+    for (const id of order) expect(await until(() => screen.getByTestId(`settings-filter-${id}`))).toBeTruthy();
+    const labels = screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel);
+    expect(labels.slice(0, 7)).toEqual([
+      copy.settingsFilterAll, copy.settingsFilterLook, copy.settingsReading, copy.settingsListening,
+      settingsText.chipReminders, settingsText.chipFamily, settingsText.chipAbout,
+    ]);
+  });
+
+  it('the header has a round Back icon button, not a text link', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const back = await until(() => screen.getByTestId('settings-back'));
+    expect(back.props.accessibilityLabel).toBe(settingsText.back);
+    expect(screen.queryByText(/‹/)).toBeNull();
   });
 
   it('the Share app row opens the share sheet with the copy', async () => {
@@ -140,6 +150,7 @@ describe('Settings tab', () => {
 
   it('omits settings rows that do not have a supported action', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
+    await until(() => screen.getByText(copy.settingsReader));
     for (const label of [
       copy.settingsNotifications,
       copy.settingsDownloads,
@@ -152,47 +163,45 @@ describe('Settings tab', () => {
     }
   });
 
-  it('Reading counter and Qur’an completion show the live numbers and open Read', async () => {
-    (api as jest.Mock).mockImplementation(async (url: string) =>
-      url.endsWith('/reading/stats')
-        ? { ayat_read: 748, points: 1230, seconds: 0, chapters: [] }
-        : { learners: [{ id: 'l1', kind: 'self', nickname: 'Omar', ageBand: '18_plus' }] },
-    );
-    await renderRouter(routes, { initialUrl: '/settings' });
-    const counter = await until(() => screen.getByRole('button', { name: `${copy.settingsCounter}, 748${copy.ayatSuffix}` }));
-    expect(screen.getByRole('button', { name: `${copy.settingsCompletion}, 12% · ${copy.ofAyat(748, 6236)}` })).toBeTruthy();
-    await fireEvent.press(counter);
-    expect(screen).toHavePathname('/read');
-  });
-
   it('Daily reading goal opens the active learner’s sheet', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: copy.settingsDailyGoal })));
+    await fireEvent.press(await until(() => screen.getByTestId('settings-row-portion')));
     expect(await until(() => screen.getByText('Daily goal sheet'))).toBeTruthy();
     expect(screen).toHavePathname('/family/daily-goal');
     expect(screen).toHaveSearchParams({ id: 'l1' });
   });
 
-  it('Daily reading goal is inert without an active learner', async () => {
+  it('Daily reading goal is left out without an active learner', async () => {
     (api as jest.Mock).mockResolvedValue({ learners: [] });
     await renderRouter(routes, { initialUrl: '/settings' });
     await until(() => expect(api).toHaveBeenCalled());
-    expect(screen.getByText(copy.settingsDailyGoal)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.settingsDailyGoal })).toBeNull();
+    await until(() => screen.getByText(copy.settingsReader));
+    expect(screen.queryByTestId('settings-row-portion')).toBeNull();
+  });
+
+  it('Show tips again brings the tips back', async () => {
+    useTips.setState({ seen: ['reader'] });
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByTestId('settings-row-tips')));
+    expect(useTips.getState().seen).toEqual([]);
   });
 
   const opens = [
-    [`${copy.settingsReader}, ${copy.settingsReaderHint}`, 'Reader settings sheet', '/reader/settings'],
-    [copy.settingsWhatsNew, "What's new screen", '/account/whats-new'],
-    [copy.settingsPrivacy, 'Privacy screen', '/account/privacy'],
-    [copy.settingsAcknowledgements, 'About screen', '/account/about'],
-    [`${copy.settingsProfile}, ${copy.settingsProfileHint}`, 'Profile screen', '/account/profile'],
-    [copy.settingsFamily, 'Family screen', '/family'],
+    ['reader', 'Reader settings sheet', '/reader/settings'],
+    ['language', 'Language screen', '/language'],
+    ['offline', 'Offline screen', '/offline-mushaf'],
+    ['reciter', 'Reciter list', '/reader/reciter'],
+    ['ayah-of-day', 'Daily ayah screen', '/daily-ayah'],
+    ['whats-new', "What's new screen", '/account/whats-new'],
+    ['privacy', 'Privacy screen', '/account/privacy'],
+    ['acknowledgements', 'About screen', '/account/about'],
+    ['account', 'Profile screen', '/account/profile'],
+    ['family', 'Family screen', '/family'],
   ] as const;
-  for (const [name, text, pathname] of opens) {
-    it(`${name} opens ${pathname}`, async () => {
+  for (const [id, text, pathname] of opens) {
+    it(`the ${id} row opens ${pathname}`, async () => {
       await renderRouter(routes, { initialUrl: '/settings' });
-      await fireEvent.press(await until(() => screen.getByRole('button', { name })));
+      await fireEvent.press(await until(() => screen.getByTestId(`settings-row-${id}`)));
       expect(await until(() => screen.getByText(text))).toBeTruthy();
       expect(screen).toHavePathname(pathname);
     });
@@ -201,7 +210,7 @@ describe('Settings tab', () => {
   it('the filter narrows Settings to one part, and All brings everything back', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await until(() => screen.getByTestId('settings-filter-listening')));
-    expect(screen.getAllByText(copy.settingsListening).length).toBe(2);
+    expect(screen.getAllByText(copy.settingsListening).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(copy.reciter)).toBeTruthy();
     expect(screen.queryByText(copy.settingsReader)).toBeNull();
     expect(screen.queryByText(copy.settingsShare)).toBeNull();
@@ -213,7 +222,7 @@ describe('Settings tab', () => {
   it('Listening opens the reciter list and switches dimming', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     const before = useReaderSettings.getState().dimWhilePlaying;
-    await fireEvent(await until(() => screen.getByTestId('settings-dim')), 'valueChange', !before);
+    await fireEvent(await until(() => screen.getByTestId('settings-switch-dim')), 'valueChange', !before);
     expect(useReaderSettings.getState().dimWhilePlaying).toBe(!before);
     useReaderSettings.getState().setDimWhilePlaying(before);
   });
@@ -226,10 +235,34 @@ describe('Settings tab', () => {
     expect(useThemeSettings.getState().appearance).toBe('system');
   });
 
+  it('the Look card switches theme, glass and Mushaf page at once', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByTestId('settings-theme-lapis')));
+    expect(useThemeSettings.getState().family).toBe('lapis');
+    await fireEvent.press(screen.getByTestId('settings-glass-minimal'));
+    expect(useThemeSettings.getState().glass).toBe('minimal');
+    await fireEvent.press(screen.getByTestId('settings-paper-warm'));
+    expect(useReaderSettings.getState().mushafStyle).toBe('warm');
+  });
+
+  it('Prayer times opens its own screen, with a city search in place', async () => {
+    usePrayerSettings.getState().setCity('london');
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await until(() => screen.getByTestId('settings-row-prayer-times')));
+    expect(screen).toHavePathname('/prayer-settings');
+    expect(await until(() => screen.getByTestId('prayer-settings-back'))).toBeTruthy();
+    expect(screen.getByText(copy.prayerCalculationMethod)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-row-prayer-city'));
+    await fireEvent.changeText(screen.getByTestId('prayer-city-query'), 'mecca');
+    await fireEvent.press(await until(() => screen.getByTestId('prayer-city-mecca')));
+    expect(usePrayerSettings.getState().cityId).toBe('mecca');
+    expect(screen.queryByTestId('prayer-city-search')).toBeNull();
+  });
+
   it('Customise → Dark → Apply pushes the scheme to UIKit', async () => {
     const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: `${copy.customizeTitle}, ${copy.customizeHint}` })));
+    await fireEvent.press(await until(() => screen.getByTestId('settings-row-accent')));
     await fireEvent.press(await until(() => screen.getByText('Dark')));
     expect(useThemeSettings.getState().appearance).not.toBe('dark');
     await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));

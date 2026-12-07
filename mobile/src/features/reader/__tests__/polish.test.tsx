@@ -374,7 +374,7 @@ describe('playback quick choices', () => {
     usePlayRange.getState().choose('ayah');
     await render(wrap(<ReaderScreen chapter={1} initialVerse={3} />));
     // No viewable items reported yet.
-    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Play recitation' }));
     await waitFor(() => expect(engine.loads).toEqual(['u3']));
     expect(usePlayer.getState().range).toEqual({ first: 2, last: 2 });
     await screen.unmount();

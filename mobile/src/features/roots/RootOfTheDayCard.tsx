@@ -1,54 +1,72 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useRoot } from '../../api/roots';
 import { copy } from '../../copy';
-import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { type as typeTokens } from '../../theme/type';
+import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
+import { rootSummary } from './rootSummary';
 import { chapterOfPath, useRootOfTheDayCard } from './useRootOfTheDayCard';
 
 export { chapterOfPath };
 
 /**
- * One root a day, picked by the server from the surah being read. The card is a teaser, so any
+ * The heading of the row: "11 words in 10 ayat", counted from the root's own record. Until that
+ * has loaded (or if it cannot be had) the row carries the root's meaning instead, never a guess.
+ */
+export function useRootOfTheDayLine(letters: string, meaning: string): string {
+  const detail = useRoot(letters.replace(/\s/g, '')).data;
+  if (!detail) return meaning;
+  const { words, ayat } = rootSummary(detail);
+  return words > 0 && ayat > 0 ? copy.rootWordsInAyat(words, ayat) : meaning;
+}
+
+/** The root's letters in the board's tint box; both renderers draw this one. */
+export function RootLettersBox({ letters }: { letters: string }) {
+  const j = useJariya();
+  return (
+    <View style={[styles.box, { backgroundColor: j.tintFill }]}>
+      <Text accessibilityLanguage="ar" numberOfLines={1} style={[styles.letters, { color: j.tintInk }]}>{letters}</Text>
+    </View>
+  );
+}
+
+/**
+ * One root a day, picked by the server from the surah being read, as the board's compact row: the
+ * letters in a tint box, the label, how often the root appears, a chevron. It is a teaser, so any
  * failure (or roots not being imported yet) simply hides it: Today already has its own retry card.
  */
 export function RootOfTheDayCard() {
   const j = useJariya();
   const card = useRootOfTheDayCard();
+  const ready = card.status === 'ready';
+  const line = useRootOfTheDayLine(ready ? card.letters : '', ready ? card.meaning : '');
 
   if (card.status === 'hidden') return null;
   if (card.status === 'loading') {
     return (
       <View style={styles.pad}>
-        <Shimmer testID="root-of-the-day-loading" width="100%" height={132} radius={24} />
+        <Shimmer testID="root-of-the-day-loading" width="100%" height={92} radius={24} />
       </View>
     );
   }
-  const { letters, meaning, words } = card;
   return (
     <Pressable
       testID="root-of-the-day"
       accessibilityRole="button"
-      accessibilityLabel={card.a11yLabel}
+      accessibilityLabel={line && line !== card.meaning ? `${card.a11yLabel}, ${line}` : card.a11yLabel}
       onPress={card.open}
       style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
     >
       <Card style={styles.card}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.label, { color: j.ink }]}>{copy.rootOfTheDay}</Text>
-          <Text style={[styles.explore, { color: j.accent }]}>{copy.explore}</Text>
+        <RootLettersBox letters={card.letters} />
+        <View style={styles.texts}>
+          <Text style={[styles.label, { color: j.muted }]}>{copy.rootOfTheDay}</Text>
+          {line !== '' ? <Text style={[styles.title, { color: j.ink }]}>{line}</Text> : null}
         </View>
-        <View
-          style={[
-            styles.medallion,
-            { backgroundColor: withAlpha(j.accent, 0.08), borderColor: withAlpha(j.accent, 0.22) },
-          ]}
-        >
-          <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters}</Text>
-        </View>
-        {meaning !== '' && <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text>}
-        {words !== '' && <Text accessibilityLanguage="ar" style={[styles.words, { color: j.muted }]}>{words}</Text>}
+        <Icon name="chevron" color={j.muted} size={20} />
       </Card>
     </Pressable>
   );
@@ -56,34 +74,12 @@ export function RootOfTheDayCard() {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
-  card: { padding: 20, gap: 10 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: {
-    fontFamily: 'Fraunces-SemiBold',
-    fontSize: 18,
-  },
-  explore: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
-  medallion: {
-    alignSelf: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 4,
-    borderRadius: 18,
-    borderWidth: 1,
-    marginVertical: 2,
-  },
-  letters: {
-    fontFamily: 'AmiriQuran',
-    fontSize: 40,
-    lineHeight: 76,
-    textAlign: 'center',
-    writingDirection: 'rtl',
-  },
-  meaning: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, textAlign: 'center' },
-  words: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
+  pressed: { opacity: 0.78 },
+  card: { padding: 16, gap: 14, flexDirection: 'row', alignItems: 'center' },
+  box: { minWidth: 84, height: 60, paddingHorizontal: 10, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  // Amiri Quran carries tall marks: the line height is generous and the box clips nothing.
+  letters: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, textAlign: 'center', writingDirection: 'rtl' },
+  texts: { flex: 1, gap: 2 },
+  label: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 21 },
 });

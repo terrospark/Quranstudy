@@ -1,9 +1,12 @@
 import { copy } from '../../copy';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
+import { useA11y } from '../../ui/a11y';
 import { AccessibleText } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { listenText } from './listenText';
 import { loadSpeechRecognitionRuntime } from './speechRecognitionRuntime';
 import { VOICE_COMMAND_LANG, voiceCommandsOnDevice } from './voiceOnDevice';
 
@@ -12,16 +15,48 @@ const useSpeechRecognitionEvent: NonNullable<ReturnType<typeof loadSpeechRecogni
   speechRecognition?.useSpeechRecognitionEvent ?? (() => undefined);
 const speechRecognitionModule = speechRecognition?.ExpoSpeechRecognitionModule;
 
-interface Props {
-  onClose: () => void;
-  onCommand: (transcript: string) => string | null;
+/** True when this build has speech recognition and the phone can recognise English itself. */
+export function voiceCommandsReady(): boolean {
+  return !!speechRecognitionModule && voiceCommandsOnDevice(speechRecognitionModule, Platform);
 }
 
-export function VoiceCommandSheet({ onClose, onCommand }: Props) {
+export interface VoicePhraseGroup {
+  name: string;
+  items: readonly string[];
+}
+
+interface Props {
+  onClose: () => void;
+  /** Runs what was said. Returns null when it was done, or a line saying why nothing changed. */
+  onCommand: (transcript: string) => string | null;
+  /** Start listening as the sheet opens. */
+  autoStart?: boolean;
+  /** Phrases to offer, grouped. Without them the sheet lists the reader's examples. */
+  groups?: readonly VoicePhraseGroup[];
+}
+
+function SheetButton({ label, onPress, primary }: { label: string; onPress: () => void; primary: boolean }) {
   const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.button, primary ? { backgroundColor: j.buttonFill } : { borderWidth: 1, borderColor: j.outline }]}
+    >
+      <AccessibleText style={[styles.buttonText, { color: primary ? j.buttonInk : j.ink }]}>{label}</AccessibleText>
+    </Pressable>
+  );
+}
+
+export function VoiceCommandSheet({ onClose, onCommand, autoStart = false, groups }: Props) {
+  const j = useJariya();
+  const { reduceMotion } = useA11y();
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [message, setMessage] = useState('');
+  const [missed, setMissed] = useState(false);
+  const [denied, setDenied] = useState(false);
   const mountedRef = useRef(true);
   // Checked once, up front, so the sheet never offers a microphone the phone cannot keep on-device.
   const [onDevice] = useState(() => voiceCommandsOnDevice(speechRecognitionModule, Platform));
@@ -34,8 +69,10 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     if (event.isFinal) {
       setListening(false);
       const feedback = onCommand(result);
-      if (feedback) setMessage(feedback);
-      else onClose();
+      if (feedback) {
+        setMessage(feedback);
+        setMissed(true);
+      } else onClose();
     }
   });
   useSpeechRecognitionEvent('end', () => {
@@ -45,21 +82,13 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     if (!mountedRef.current || event.error === 'aborted') return;
     setListening(false);
     if (event.error === 'not-allowed') {
-      setMessage(copy.voiceAllow);
+      setDenied(true);
     } else if (event.error === 'language-not-supported') {
       setMessage(copy.voiceNoEnglish);
     } else {
       setMessage(copy.voiceFailed);
     }
   });
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      speechRecognitionModule?.abort();
-    };
-  }, []);
 
   const toggleListening = async () => {
     if (!speechRecognitionModule) {
@@ -72,6 +101,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     }
     setTranscript('');
     setMessage('');
+    setMissed(false);
     // The library quietly uses Apple's or Google's servers when the phone cannot recognise speech
     // itself, so voice commands stay off unless it can.
     if (!onDevice) {
@@ -83,7 +113,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     const permission = await speechRecognitionModule.requestPermissionsAsync();
     if (!mountedRef.current) return;
     if (!permission.granted) {
-      setMessage(copy.voiceAllow);
+      setDenied(true);
       return;
     }
     try {
@@ -100,77 +130,135 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     }
   };
 
-  return (
-    <Modal
-      visible
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <View style={[styles.root, { backgroundColor: j.bg }]}>
-        <View style={styles.header}>
-          <AccessibleText style={[styles.title, { color: j.ink }]}>{copy.voiceTitle}</AccessibleText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.voiceClose}
-            onPress={onClose}
-            hitSlop={12}
-            style={styles.close}
-          >
-            <Icon name="close" size={20} color={j.soft} />
-          </Pressable>
+  const startRef = useRef(toggleListening);
+  useEffect(() => {
+    startRef.current = toggleListening;
+  });
+  useEffect(() => {
+    mountedRef.current = true;
+    if (autoStart && speechRecognitionModule && onDevice) void startRef.current();
+    return () => {
+      mountedRef.current = false;
+      speechRecognitionModule?.abort();
+    };
+  }, [autoStart, onDevice]);
+
+  const available = !!speechRecognitionModule && onDevice;
+  const quietOrb = [styles.orb, { backgroundColor: j.card, borderWidth: 1, borderColor: j.outline }];
+  let body;
+  if (denied) {
+    body = (
+      <>
+        <View style={quietOrb}>
+          <Icon name="mic" size={26} color={j.muted} />
         </View>
-        <AccessibleText style={[styles.help, { color: j.soft }]}>
-          {!speechRecognitionModule
-            ? copy.voiceNeedsBuild
-            : !onDevice
-              ? copy.voiceNotOnDevice
-              : copy.voiceHelp}
-        </AccessibleText>
-        <View style={[styles.transcript, { backgroundColor: j.surface, borderColor: j.outline }]}>
-          <AccessibleText accessibilityLiveRegion="polite" style={[styles.transcriptText, { color: j.ink }]}>
-            {transcript || (listening ? copy.voiceListening : copy.voiceTranscriptEmpty)}
-          </AccessibleText>
+        <AccessibleText accessibilityLiveRegion="polite" style={[styles.big, { color: j.ink }]}>{listenText.voiceDenied}</AccessibleText>
+        <AccessibleText style={[styles.para, { color: j.muted }]}>{listenText.voiceDeniedBody}</AccessibleText>
+        <SheetButton label={listenText.voiceOpenSettings} onPress={() => void Linking.openSettings()} primary={true} />
+        <SheetButton label={listenText.voiceNotNow} onPress={onClose} primary={false} />
+      </>
+    );
+  } else if (missed) {
+    body = (
+      <>
+        <View style={quietOrb}>
+          <Icon name="mic" size={26} color={j.muted} />
         </View>
-        {!!message && (
-          <AccessibleText accessibilityLiveRegion="polite" style={[styles.message, { color: j.soft }]}>
-            {message}
-          </AccessibleText>
-        )}
-        {speechRecognitionModule && onDevice ? (
+        <AccessibleText accessibilityLiveRegion="polite" style={[styles.big, { color: j.ink }]}>{listenText.voiceMissed}</AccessibleText>
+        <AccessibleText style={[styles.para, { color: j.muted }]}>{message}</AccessibleText>
+        <SheetButton label={listenText.voiceTryAgain} onPress={() => void toggleListening()} primary={true} />
+        <SheetButton label={listenText.voiceCloseButton} onPress={onClose} primary={false} />
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {available ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={listening ? copy.voiceStop : copy.voiceStart}
             accessibilityState={{ selected: listening }}
             onPress={() => void toggleListening()}
-            style={[styles.micButton, { backgroundColor: listening ? j.accent : j.buttonFill }]}
+            style={[styles.orb, { backgroundColor: j.buttonFill }]}
           >
-            <Icon name={listening ? 'stop' : 'mic'} size={26} color={j.buttonInk} />
-            <AccessibleText style={[styles.micLabel, { color: j.buttonInk }]}>
-              {listening ? copy.voiceStop : copy.voiceTapToSpeak}
-            </AccessibleText>
+            <Icon name={listening ? 'stop' : 'mic'} size={30} color={j.buttonInk} />
           </Pressable>
         ) : null}
-        <AccessibleText style={[styles.examplesTitle, { color: j.ink }]}>{copy.voiceTrySaying}</AccessibleText>
-        <AccessibleText style={[styles.examples, { color: j.soft }]}>
-          “Next ayah” · “Go to Surah Al-Baqarah” · “Go to verse 255” · “Go to juz 3” · “Go to page 20” · “Find mercy” · “Next word” · “Pause”
+        {transcript ? (
+          <AccessibleText accessibilityLiveRegion="polite" style={[styles.big, { color: j.ink }]}>{`“${transcript}”`}</AccessibleText>
+        ) : null}
+        <AccessibleText accessibilityLiveRegion="polite" style={[styles.para, { color: j.muted }]}>
+          {!speechRecognitionModule ? copy.voiceNeedsBuild : !onDevice ? copy.voiceNotOnDevice : listenText.voicePrompt}
         </AccessibleText>
+        {!!message && (
+          <AccessibleText accessibilityLiveRegion="polite" style={[styles.para, { color: j.ink }]}>
+            {message}
+          </AccessibleText>
+        )}
+        {groups ? (
+          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+            {groups.map((g) => (
+              <View key={g.name} style={styles.group}>
+                <AccessibleText accessibilityRole="header" style={[styles.groupName, { color: j.muted }]}>{g.name.toUpperCase()}</AccessibleText>
+                <View style={styles.chips}>
+                  {g.items.map((t) => (
+                    <View key={t} style={[styles.chip, { borderColor: j.outline }]}>
+                      <AccessibleText style={[styles.chipText, { color: j.ink }]}>{`“${t}”`}</AccessibleText>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <>
+            <AccessibleText style={[styles.groupName, { color: j.muted }]}>{copy.voiceTrySaying}</AccessibleText>
+            <AccessibleText style={[styles.para, { color: j.muted }]}>
+              “Next ayah” · “Go to Surah Al-Baqarah” · “Go to verse 255” · “Go to juz 3” · “Go to page 20” · “Find mercy” · “Next word” · “Pause”
+            </AccessibleText>
+          </>
+        )}
+        {available ? <AccessibleText style={[styles.small, { color: j.muted }]}>{copy.voiceHelp}</AccessibleText> : null}
+      </>
+    );
+  }
+
+  return (
+    <Modal visible transparent statusBarTranslucent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onClose}>
+      <View style={[styles.backdrop, { backgroundColor: withAlpha('#000000', 0.34) }]}>
+        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+          <View style={styles.header}>
+            <AccessibleText accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+              {listening ? listenText.voiceListening : copy.voiceTitle}
+            </AccessibleText>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.voiceClose} onPress={onClose} style={styles.close}>
+              <Icon name="close" size={18} color={j.ink} />
+            </Pressable>
+          </View>
+          {body}
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 },
+  backdrop: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 60, paddingBottom: 34 },
+  sheet: { borderRadius: 32, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18, gap: 12, maxHeight: 640 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 22, fontWeight: '700' },
-  close: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  help: { fontSize: 15, lineHeight: 22, marginTop: 12 },
-  transcript: { minHeight: 74, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 16, justifyContent: 'center', marginTop: 24 },
-  transcriptText: { fontSize: 17, lineHeight: 24 },
-  message: { fontSize: 14, lineHeight: 20, marginTop: 10 },
-  micButton: { minHeight: 56, borderRadius: 18, marginTop: 22, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  micLabel: { fontSize: 16, fontWeight: '600' },
-  examplesTitle: { fontSize: 16, fontWeight: '600', marginTop: 28 },
-  examples: { fontSize: 14, lineHeight: 22, marginTop: 8 },
+  title: { fontSize: 17, fontWeight: '700' },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  orb: { alignSelf: 'center', width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginVertical: 4 },
+  big: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
+  para: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  small: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  list: { flexGrow: 0 },
+  listContent: { gap: 10 },
+  group: { gap: 8 },
+  groupName: { fontSize: 11, fontWeight: '700', letterSpacing: 0.66 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, justifyContent: 'center' },
+  chipText: { fontSize: 14, fontWeight: '600' },
+  button: { height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 15, fontWeight: '600' },
 });

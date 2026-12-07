@@ -1,0 +1,196 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { ReaderDock, ReaderDockSwift, ReaderRail, type ReaderDockProps } from '..';
+import { quranLtr } from '../../../../ui/quranDirection';
+import { SCHEMES, draw } from '../__fixtures__/harness';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
+
+function handlers() {
+  return {
+    onToggleMotion: jest.fn(),
+    onToggleWords: jest.fn(),
+    onToggleMeaning: jest.fn(),
+    onPlayPause: jest.fn(),
+    onTogglePanel: jest.fn(),
+    onListen: jest.fn(),
+    onMic: jest.fn(),
+  };
+}
+
+const base = (h: ReturnType<typeof handlers>): ReaderDockProps => ({
+  motion: 'pages',
+  meaningOn: false,
+  playState: 'idle',
+  panelOpen: false,
+  micAvailable: true,
+  ...h,
+});
+
+const press = async (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+describe.each(SCHEMES)('ReaderDock (%s)', (scheme) => {
+  it('fires every handler', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} />, scheme);
+    await press('Turning pages. Switch to scroll');
+    await press('Meaning');
+    await press('Play recitation');
+    await press('Page and text options');
+    await press('Listen');
+    await press('Speak a command');
+    expect(h.onToggleMotion).toHaveBeenCalledTimes(1);
+    expect(h.onToggleMeaning).toHaveBeenCalledTimes(1);
+    expect(h.onPlayPause).toHaveBeenCalledTimes(1);
+    expect(h.onTogglePanel).toHaveBeenCalledTimes(1);
+    expect(h.onListen).toHaveBeenCalledTimes(1);
+    expect(h.onMic).toHaveBeenCalledTimes(1);
+    expect(h.onToggleWords).not.toHaveBeenCalled();
+    expect(screen.getByText('Pages')).toBeTruthy();
+    expect(screen.getByText('Aa')).toBeTruthy();
+    expect(screen.getByLabelText('Reader controls')).toBeTruthy();
+  });
+
+  it('reports selected, expanded and play states', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} motion="scroll" meaningOn panelOpen playState="playing" />, scheme);
+    expect(screen.getByRole('button', { name: 'Scrolling. Switch to pages' })).toBeTruthy();
+    expect(screen.getByText('Scroll')).toBeTruthy();
+    expect(screen.getByTestId('dock-meaning').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByTestId('dock-panel').props.accessibilityState).toEqual({ expanded: true });
+    expect(screen.getByRole('button', { name: 'Pause recitation' })).toBeTruthy();
+  });
+
+  it('shows a spinner while loading and blocks a disabled play', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} playState="loading" playDisabled />, scheme);
+    const play = screen.getByTestId('dock-play');
+    expect(play.props.accessibilityLabel).toBe('Loading recitation');
+    expect(play.props.accessibilityState).toEqual({ disabled: true, busy: true });
+    expect(screen.getByTestId('dock-play-loading')).toBeTruthy();
+    await fireEvent.press(play);
+    expect(h.onPlayPause).not.toHaveBeenCalled();
+  });
+
+  it('leaves out what is unavailable', async () => {
+    const h = handlers();
+    await draw(
+      <ReaderDock {...base(h)} motionAvailable={false} meaningAvailable={false} listenAvailable={false} micAvailable={false} />,
+      scheme,
+    );
+    expect(screen.queryByTestId('dock-motion')).toBeNull();
+    expect(screen.queryByTestId('dock-words')).toBeNull();
+    expect(screen.queryByTestId('dock-meaning')).toBeNull();
+    expect(screen.queryByTestId('dock-listen')).toBeNull();
+    expect(screen.queryByTestId('dock-mic')).toBeNull();
+    expect(screen.getByTestId('dock-play')).toBeTruthy();
+    expect(screen.getByTestId('dock-panel')).toBeTruthy();
+  });
+
+  it('draws Words in Study, and the panel in place of the mic', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} wordsAvailable wordsOn panel={<Text>panel body</Text>} />, scheme);
+    expect(screen.queryByTestId('dock-motion')).toBeNull();
+    expect(screen.getByTestId('dock-words').props.accessibilityState).toEqual({ selected: true });
+    await press('Words');
+    expect(h.onToggleWords).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('panel body')).toBeTruthy();
+    expect(screen.queryByTestId('dock-mic')).toBeNull();
+  });
+
+  it('hides from touch and the screen reader when not revealed, and fits 320pt', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} revealed={false} />, scheme, 320);
+    expect(screen.getByTestId('dock-play', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('dock-play')).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('ReaderDockSwift (%s)', (scheme) => {
+  it('fires every handler', async () => {
+    const h = handlers();
+    await draw(<ReaderDockSwift {...base(h)} />, scheme);
+    await press('Turning pages. Switch to scroll');
+    await press('Meaning');
+    await press('Play recitation');
+    await press('Page and text options');
+    await press('Listen');
+    await press('Speak a command');
+    for (const fn of [h.onToggleMotion, h.onToggleMeaning, h.onPlayPause, h.onTogglePanel, h.onListen, h.onMic]) {
+      expect(fn).toHaveBeenCalledTimes(1);
+    }
+    expect(screen.getAllByTestId('swiftui-host').length).toBe(2);
+    expect(screen.getAllByTestId('swiftui-host')[0].props.colorScheme).toBe(scheme);
+  });
+
+  it('carries the selected trait, the play states and the disabled state', async () => {
+    const h = handlers();
+    const view = await draw(<ReaderDockSwift {...base(h)} meaningOn playState="playing" />, scheme);
+    const traits = (name: string) =>
+      (screen.getByRole('button', { name }).props.modifiers as { $type: string }[]).some(
+        (m) => m.$type === 'accessibilityAddTraits',
+      );
+    expect(traits('Meaning')).toBe(true);
+    expect(traits('Page and text options')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Pause recitation' })).toBeTruthy();
+
+    await view.rerender(<ReaderDockSwift {...base(h)} playState="loading" playDisabled />);
+    const play = screen.getByLabelText('Loading recitation');
+    expect(play.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(play);
+    expect(h.onPlayPause).not.toHaveBeenCalled();
+  });
+
+  it('leaves out what is unavailable', async () => {
+    const h = handlers();
+    await draw(
+      <ReaderDockSwift {...base(h)} motionAvailable={false} meaningAvailable={false} listenAvailable={false} micAvailable={false} />,
+      scheme,
+    );
+    for (const name of ['Turning pages. Switch to scroll', 'Meaning', 'Listen', 'Speak a command', 'Words']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.getAllByTestId('swiftui-host').length).toBe(1);
+    expect(screen.getByRole('button', { name: 'Play recitation' })).toBeTruthy();
+  });
+});
+
+describe.each(SCHEMES)('ReaderRail (%s)', (scheme) => {
+  it('fires every handler and stays on the left', async () => {
+    const h = handlers();
+    await draw(<ReaderRail {...base(h)} />, scheme, 1180);
+    await press('Turning pages. Switch to scroll');
+    await press('Meaning');
+    await press('Play recitation');
+    await press('Page and text options');
+    await press('Listen');
+    await press('Speak a command');
+    for (const fn of [h.onToggleMotion, h.onToggleMeaning, h.onPlayPause, h.onTogglePanel, h.onListen, h.onMic]) {
+      expect(fn).toHaveBeenCalledTimes(1);
+    }
+    let node = screen.getByTestId('dock-play').parent;
+    let pinned = false;
+    while (node) {
+      const flat = [node.props.style].flat(Infinity).filter(Boolean) as { direction?: string; paddingLeft?: number }[];
+      if (flat.some((s) => s.direction === quranLtr.direction) && flat.some((s) => s.paddingLeft === 16)) pinned = true;
+      node = node.parent;
+    }
+    expect(pinned).toBe(true);
+  });
+
+  it('turns the Aa slot into the tajweed switch when asked', async () => {
+    const h = handlers();
+    const onToggleTajweed = jest.fn();
+    await draw(<ReaderRail {...base(h)} tajweedOn onToggleTajweed={onToggleTajweed} micAvailable={false} motionAvailable={false} />, scheme);
+    expect(screen.queryByTestId('dock-panel')).toBeNull();
+    expect(screen.queryByTestId('dock-mic')).toBeNull();
+    expect(screen.queryByTestId('dock-motion')).toBeNull();
+    expect(screen.getByTestId('dock-tajweed').props.accessibilityState).toEqual({ selected: true });
+    await press('Tajweed');
+    expect(onToggleTajweed).toHaveBeenCalledTimes(1);
+  });
+});

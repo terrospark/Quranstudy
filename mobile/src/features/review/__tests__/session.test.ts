@@ -1,4 +1,4 @@
-import { goodCount, initialReviewState, reviewReducer, type ReviewAction, type ReviewState } from '../session';
+import { goodCount, initialReviewState, resultsInOrder, reviewReducer, type ReviewAction, type ReviewState } from '../session';
 
 const run = (state: ReviewState, ...actions: ReviewAction[]) => actions.reduce(reviewReducer, state);
 
@@ -104,5 +104,18 @@ describe('reviewReducer', () => {
   it('ignores everything once done', () => {
     const closed = run(start, { type: 'close' });
     expect(run(closed, { type: 'reveal' })).toBe(closed);
+  });
+
+  it('restart runs the same ayat again from the first, but only once the session is done', () => {
+    expect(run(start, { type: 'restart' })).toBe(start);
+    const ended = run(
+      start,
+      { type: 'reveal' },
+      { type: 'answer', key: '67:1', result: 'good' },
+      { type: 'answerOk', key: '67:1' },
+      { type: 'close' },
+    );
+    expect(resultsInOrder(ended)).toEqual(['good', null, null]);
+    expect(run(ended, { type: 'restart' })).toEqual(start);
   });
 });

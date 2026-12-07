@@ -99,6 +99,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!isChild}>
           <Stack.Screen name="settings" />
+          <Stack.Screen name="prayer-settings" />
           <Stack.Screen name="customize" />
         </Stack.Protected>
         <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
@@ -158,6 +159,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
           <Stack.Screen name="memorize/plan" />
+          <Stack.Screen name="memorize/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="memorize/reciter" options={sheet} />
           {/* The X leaves; a swipe-down would drop a session in progress. */}
           <Stack.Screen name="memorize/method" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

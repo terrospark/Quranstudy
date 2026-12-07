@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, TextField, VStack, ZStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityHidden, accessibilityLabel, autocorrectionDisabled, background, clipShape, cornerRadius, font, foregroundStyle, frame, lineLimit,
+  padding, pickerStyle, strokeBorder, submitLabel, tag, textFieldStyle,
+} from '@expo/ui/swift-ui/modifiers';
 import { useVerseByKey } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs } from '../../api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
@@ -11,6 +14,8 @@ import { relativeDay } from '../../features/read/relativeDay';
 import { OFTEN_RECITED, juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
+import { filterSurahs } from '../../features/reader/surahChooser';
+import { readText } from './readText';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
@@ -118,10 +123,13 @@ function SurahGroupsSwift({
   chapters,
   juzs,
   reads,
+  open = false,
 }: {
   chapters: Chapter[];
   juzs: Juz[];
   reads: ReturnType<typeof chapterReads>;
+  /** Every group shows while a search narrows the list, so a match is never hidden in a closed juz. */
+  open?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   const groups = useMemo(() => surahsByStartingJuz(chapters, juzs), [chapters, juzs]);
@@ -137,7 +145,7 @@ function SurahGroupsSwift({
           juz={group.juz}
           chapters={group.chapters}
           reads={reads}
-          collapsed={collapsed.has(group.juz)}
+          collapsed={!open && collapsed.has(group.juz)}
           onToggle={() =>
             setCollapsed((previous) => {
               const next = new Set(previous);
@@ -217,6 +225,9 @@ export function ReadSwift() {
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const [query, setQuery] = useState('');
+  const finding = tab === 'surah' && query.trim().length > 0;
+  const found = finding ? filterSurahs(chapters.data, query, 'all') : chapters.data;
 
   const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const recent = recentReads(stats.data)
@@ -240,7 +251,11 @@ export function ReadSwift() {
   const list = !ready ? (
     <SwiftLoading label={copy.readLoading} />
   ) : tab === 'surah' ? (
-    <SurahGroupsSwift chapters={chapters.data} juzs={juzs.data} reads={reads} />
+    finding && found.length === 0 ? (
+      <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), padding({ vertical: 24 })]}>{readText.readNoSurahMatches}</Text>
+    ) : (
+      <SurahGroupsSwift chapters={found} juzs={juzs.data} reads={reads} open={finding} />
+    )
   ) : (
     <JuzStartsSwift juzs={juzs.data} chapters={chapters.data} />
   );
@@ -260,8 +275,30 @@ export function ReadSwift() {
       </Picker>
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
       {showStats && stats.data ? <KhatmahCardSwift stats={stats.data} /> : null}
-      {tab === 'surah' && beloved.length > 0 ? <SwiftSectionLabel>{copy.readOftenRecited}</SwiftSectionLabel> : null}
-      {tab === 'surah' && beloved.length > 0 ? (
+      {tab === 'surah' ? (
+        /* The inline "Find a surah" field from the Surahs board: it narrows the surah list below. */
+        <HStack
+          spacing={10}
+          alignment="center"
+          modifiers={[
+            padding({ horizontal: 16 }),
+            frame({ minHeight: 48 }),
+            background(j.card),
+            cornerRadius(24),
+            strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 24 }),
+          ]}
+        >
+          <Image systemName="magnifyingglass" size={17} color={j.soft} modifiers={[accessibilityHidden(true)]} />
+          <TextField
+            testID="read-find-surah-swift"
+            placeholder={readText.readFindSurah}
+            onTextChange={setQuery}
+            modifiers={[textFieldStyle('plain'), autocorrectionDisabled(), submitLabel('search'), accessibilityLabel(readText.readFindSurah)]}
+          />
+        </HStack>
+      ) : null}
+      {tab === 'surah' && !finding && beloved.length > 0 ? <SwiftSectionLabel>{copy.readOftenRecited}</SwiftSectionLabel> : null}
+      {tab === 'surah' && !finding && beloved.length > 0 ? (
         <HStack spacing={8}>
           {beloved.map((c) => (
             <SwiftCard

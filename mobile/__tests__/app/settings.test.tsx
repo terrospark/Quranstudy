@@ -92,17 +92,17 @@ beforeEach(() => {
   });
 });
 
-it('opens Settings from the profile button showing the learner initial', async () => {
+it("opens Settings from Today's settings button", async () => {
   await renderRouter(routes, { initialUrl: '/today' });
-  expect(await until(() => screen.getByText('O'))).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
-  expect(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }))).toBeTruthy();
+  const button = await until(() => screen.getByRole('button', { name: 'Profile and settings' }));
+  await fireEvent.press(button);
+  expect(await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' }))).toBeTruthy();
   expect(screen.queryByText('Sign out')).toBeNull();
 });
 
 it('Sign out and the account tools live on the Profile screen', async () => {
   await renderRouter(routes, { initialUrl: '/settings' });
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' })));
   expect(screen).toHavePathname('/account/profile');
   expect(await until(() => screen.getByText('Sign out'))).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Download my data' })).toBeTruthy();
@@ -112,7 +112,7 @@ it('Sign out and the account tools live on the Profile screen', async () => {
 /** Opens Profile from Settings, presses Sign out and confirms in the alert. */
 async function confirmSignOut() {
   const alert = jest.spyOn(Alert, 'alert');
-  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' })));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' })));
   await fireEvent.press(await until(() => screen.getByText('Sign out')));
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   await act(async () => buttons.find((b) => b.text === 'Sign out')?.onPress?.());
@@ -166,7 +166,8 @@ it('clears the cache, player and per-user state on sign-out', async () => {
   const stop = jest.fn(usePlayer.getState().stop);
   usePlayer.setState({ stop });
   await renderRouter(routes, { initialUrl: '/today' });
-  await until(() => screen.getByText('O'));
+  // The learner has loaded once Today greets them by name.
+  await until(() => screen.getByRole('header', { name: 'Assalamu alaykum, Omar' }));
   expect(queryClient.getQueryCache().getAll().length).toBeGreaterThan(0);
   await act(async () => {
     useLearner.getState().setLearner('l1');

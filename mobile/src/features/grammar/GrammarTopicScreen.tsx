@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGrammarTopic } from './useGrammarScreens';
 import { copy } from '../../copy';
@@ -9,6 +9,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Shimmer } from '../../ui/Shimmer';
 import { RuleCard } from './RuleCard';
+import { RoundBack } from './GrammarHome';
 
 interface Props {
   topicId: string;
@@ -16,7 +17,10 @@ interface Props {
   onPractise: (topicId: string) => void;
 }
 
-/** A topic's page: its name in Arabic and English, the Rule Card, and "Practise this topic". */
+/**
+ * A topic's page, as on the Grammar board: a round back button beside the English title and its
+ * transliteration, the Arabic term large and centred, the Rule Card, then "Practise this topic".
+ */
 export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -29,14 +33,8 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
     body = (
       <>
         <View style={styles.hero}>
-          <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
+          <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.accent }]}>
             {view.topic.arabicTerm}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.accent }]}>
-            {view.topic.transliteration}
-          </Text>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-            {view.topic.title}
           </Text>
           {row && row.total > 0 ? (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mastered, { color: j.soft }]}>
@@ -78,11 +76,17 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={onBack} style={styles.back}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.backText, { color: j.accent }]}>
-            ‹ {copy.readerBack}
-          </Text>
-        </Pressable>
+        <RoundBack onPress={onBack} />
+        {topic ? (
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+              {topic.title}
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.soft }]}>
+              {topic.transliteration}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, !topic && { paddingBottom: insets.bottom + 24 }]}>
         {body}
@@ -98,15 +102,14 @@ export function GrammarTopicScreen({ topicId, onBack, onPractise }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, minHeight: 52, justifyContent: 'center', alignItems: 'flex-start' },
-  back: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  header: { paddingHorizontal: 20, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { flex: 1, minWidth: 0 },
   scroll: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 20 },
   hero: { alignItems: 'center', gap: 4 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 64, writingDirection: 'rtl', textAlign: 'center' },
-  translit: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20, fontStyle: 'italic', textAlign: 'center' },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, writingDirection: 'rtl', textAlign: 'center' },
+  translit: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 27 },
   mastered: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   message: { gap: 16, paddingTop: 32 },

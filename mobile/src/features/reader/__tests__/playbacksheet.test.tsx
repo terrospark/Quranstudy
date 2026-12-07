@@ -10,6 +10,7 @@ import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { PlaybackSheet } from '../PlaybackSheet';
 import { ReciterSheet } from '../ReciterSheet';
+import { reciterText } from '../reciterText';
 import { copy } from '../../../copy';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { useReaderSettings } from '../readerSettings';
@@ -131,10 +132,10 @@ describe('Listen and Reciter sheets in the new layout (PlaybackSheet)', () => {
     inOrder([copy.listen, 'Reciter, Mishari Alafasy', copy.playRange, copy.playbackSpeed, copy.repeatEachAyah, copy.repeatTheRange, copy.translationAudio, copy.autoAdvanceSurah, copy.sleepTimer]);
   });
 
-  it('the reciter sheet has the title Reciter and its subtitle from copy', async () => {
+  it('the reciter sheet has the title Reciters and says to tap a name', async () => {
     await render(wrap(<ReciterSheet />));
-    expect(screen.getByText(copy.reciter)).toBeTruthy();
-    expect(screen.getByText(copy.reciterSubtitle)).toBeTruthy();
+    expect(screen.getByText(reciterText.title)).toBeTruthy();
+    expect(screen.getByText(reciterText.tapToSwitch)).toBeTruthy();
   });
 });
 
@@ -146,7 +147,7 @@ describe('playback sheet', () => {
     expect(screen.getByRole('radio', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: /^Abdullah Basfar/ })).toBeNull();
     await fireEvent.changeText(screen.getByTestId('reciter-search'), 'zzz');
-    expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
+    expect(screen.getByText(reciterText.noMatch)).toBeTruthy();
   });
 
   it('saves an mp3quran.net reciter as whole-surah audio from that source', async () => {
@@ -155,11 +156,11 @@ describe('playback sheet', () => {
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 5, reciterKind: 'chapter', reciterSource: 'mp3quran' });
   });
 
-  it('keeps the saved reciter in view above the long list until a search starts', async () => {
+  it('keeps the saved reciter in view above the long list, also during a search', async () => {
     await render(wrap(<ReciterSheet />));
-    expect(screen.getByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeTruthy();
+    expect(within(screen.getByTestId('reciter-current')).getByText('Mishari Alafasy')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('reciter-search'), 'basfar');
-    expect(screen.queryByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeNull();
+    expect(within(screen.getByTestId('reciter-current')).getByText(reciterText.readingForYou)).toBeTruthy();
   });
 
   it('names where the recitation is, with its page', async () => {
@@ -305,6 +306,7 @@ describe('reader settings sheet after the split', () => {
   it('keeps text size and the translation switch, and no playback controls', async () => {
     await render(wrap(<ReaderSettingsSheet />));
     expect(screen.getByRole('button', { name: 'Larger text' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-tab-meaning'));
     expect(screen.getByRole('switch', { name: 'Show translation' })).toBeTruthy();
     for (const name of ['Play', 'Speed', 'Repeat each ayah']) expect(hasGroup(name)).toBe(false);
     expect(screen.queryByText('AbdulBaset AbdulSamad')).toBeNull();

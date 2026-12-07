@@ -5,6 +5,7 @@ import {
   FlatList,
   PixelRatio,
   Platform,
+  Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -47,7 +48,8 @@ import {
   type MushafPageFit,
 } from './mushafLayout';
 import { useMushafHighlights } from './mushafHighlights';
-import { getMushafStyle } from './mushafStyles';
+import { useMushafStyle, type MushafStyle } from './mushafStyles';
+import { pageText } from './text/page';
 import { prefetchQcfFonts, useHoldForQcfFont, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
 import {
@@ -108,6 +110,16 @@ const PAGES_BY_EDITION = new Map<MushafEditionId, { pages: number[]; spreads: nu
 export const PAGE_NUMBERS = PAGES_BY_EDITION.get('madani')!.pages;
 /** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
 export const TWO_UP_MIN_WIDTH = 700;
+
+/**
+ * What the page frame costs. `side` is each side's two lines and the gap between them; `vertical`
+ * is top plus bottom, lines and padding together. The frame is paid for out of the old header
+ * strip's room (`MUSHAF_CHROME` header + headerGap), so the height left for the lines is unchanged.
+ */
+export const MUSHAF_FRAME = {
+  normal: { side: 5, vertical: 16 },
+  compact: { side: 4, vertical: 8 },
+} as const;
 export const TWO_UP_MIN_HEIGHT = 520;
 /** How long a page that had to wait for its font takes to ink in. */
 const PAGE_INK_IN_MS = 220;
@@ -413,7 +425,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   );
 });
 
-interface PageSlotProps extends Omit<PageViewProps, 'page' | 'isLoading'> {
+interface PageSlotProps extends Omit<PageViewProps, 'page' | 'isLoading' | 'failed' | 'onRetry'> {
   pageNumber: number;
   translationId: number;
   onRegisterVerses?: (pageNumber: number, verses: readonly Verse[]) => void;
@@ -434,12 +446,24 @@ export const MushafPageSlot = memo(function MushafPageSlot({ pageNumber, transla
     const grouped = groupMushafPages(query.data ?? [], script);
     return grouped.find((entry) => entry.pageNumber === pageNumber) ?? emptyPage(pageNumber);
   }, [query.data, pageNumber, script]);
-  return <MushafPageView page={page} isLoading={Boolean(query.isLoading && page.lines.length === 0)} script={script} {...rest} />;
+  return (
+    <MushafPageView
+      page={page}
+      isLoading={Boolean(query.isLoading && page.lines.length === 0)}
+      failed={Boolean(query.isError && page.lines.length === 0)}
+      onRetry={query.refetch}
+      script={script}
+      {...rest}
+    />
+  );
 });
 
 interface PageViewProps {
   page: MushafPage;
   isLoading?: boolean;
+  /** The page could not be fetched and nothing is saved for it: the frame shows why and what to do. */
+  failed?: boolean;
+  onRetry?: () => void;
   width: number;
   horizontalInset?: number;
   chapter: number;
@@ -466,6 +490,8 @@ interface PageViewProps {
 export const MushafPageView = memo(function MushafPageView({
   page,
   isLoading = false,
+  failed = false,
+  onRetry,
   width,
   horizontalInset = 0,
   chapter,
@@ -485,7 +511,7 @@ export const MushafPageView = memo(function MushafPageView({
   compact = false,
   twoUp = false,
 }: PageViewProps) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const words = useMushafHighlights((state) => state.words);
   const ayahs = useMushafHighlights((state) => state.ayahs);
   const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
@@ -537,6 +563,12 @@ export const MushafPageView = memo(function MushafPageView({
     gridLines: mushafEdition(script).gridLines,
   });
   const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
+  // The frame's two lines stand inside the page's existing side margin: what they take comes off
+  // the margin, never off the text column, so the fifteen lines keep the width they were fitted to.
+  const frame = compact ? MUSHAF_FRAME.compact : MUSHAF_FRAME.normal;
+  const framePad = Math.min(Math.max(0, horizontalPad - frame.side), twoUp ? 6 : 12);
+  const frameMargin = horizontalPad - frame.side - framePad;
+  const surahName = byChapter.get(page.chapterIds[0] ?? chapter)?.nameSimple;
   const isOddPage = page.pageNumber % 2 === 1;
   // Saved pages carry Madani page numbers, so another print matches by ayah only.
   const isMadaniPrint = mushafEdition(script).id === 'madani';
@@ -583,27 +615,26 @@ export const MushafPageView = memo(function MushafPageView({
           { backgroundColor: style.spine },
         ]}
       />
-      <View style={[styles.chrome, compact && styles.chromeCompact, { borderBottomColor: `${style.rule}44` }]}>
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
-          style={[styles.chromeText, { color: style.muted }]}
-        >
-          {page.juzNumber > 0
-            ? `Juz' ${page.juzNumber}${page.hizbNumber && page.hizbNumber > 0 ? ` · Hizb ${page.hizbNumber}` : ''}`
-            : ''}
-        </Text>
+      {/* The running head: the surahs on this page. Juz and Hizb moved to the footer. */}
+      <View style={[styles.runningHead, compact && styles.runningHeadCompact]}>
         <Text
           testID="mushaf-page-surah"
           accessibilityLanguage="ar"
           numberOfLines={1}
           maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
-          style={[styles.chromeSurah, compact && styles.chromeSurahCompact, { color: style.ink }]}
+          style={[styles.chromeSurah, compact && styles.chromeSurahCompact, { color: style.muted }]}
         >
           {surahNames}
         </Text>
       </View>
-      {waiting ? (
+      <View
+        testID={`mushaf-page-frame-${page.pageNumber}`}
+        style={[styles.frame, compact && styles.frameCompact, { borderColor: style.rule, marginHorizontal: frameMargin }]}
+      >
+      <View style={[styles.frameInner, compact && styles.frameInnerCompact, { borderColor: style.bannerGold ?? style.rule }]}>
+      {failed ? (
+        <MushafPageError pageNumber={page.pageNumber} style={style} compact={compact} onRetry={onRetry} />
+      ) : waiting ? (
         <MushafPageSkeleton tint={style.muted} />
       ) : (
         <Animated.View testID="mushaf-page-ink" style={[styles.inkIn, { opacity: ink }]}>
@@ -627,7 +658,7 @@ export const MushafPageView = memo(function MushafPageView({
             markStyles={markStyles}
             showBismillah={showBismillah}
             fontScale={fontScale}
-            horizontalPad={horizontalPad}
+            horizontalPad={framePad}
             script={script}
             tajweed={tajweed}
             readerStyle={readerStyle}
@@ -641,15 +672,72 @@ export const MushafPageView = memo(function MushafPageView({
         </MushafPageLayoutProvider>
         </Animated.View>
       )}
+      </View>
+      </View>
       {/* Reserved strip in normal flow — never floats over the text, so the page number can
           never sit on top of the last line, however many surah panels the page carries. */}
-      <View style={[styles.bottomBar, compact && styles.bottomBarCompact]}>
-        <MushafPageFooter pageNumber={page.pageNumber} compact={compact} />
+      <View style={[styles.bottomBar, compact && styles.bottomBarCompact, { paddingHorizontal: Math.max(0, frameMargin) + 6 }]}>
+        <MushafPageFooter
+          pageNumber={page.pageNumber}
+          juz={page.juzNumber}
+          hizb={page.hizbNumber}
+          trailing={twoUp ? surahName ?? '' : undefined}
+          compact={compact}
+        />
       </View>
     </View>
   );
 
   return pageBody;
+});
+
+/**
+ * Shown inside the frame when a page could not be fetched and no copy of it is on the phone.
+ * Both ways out are here: try again, or keep the whole Mushaf offline.
+ */
+export const MushafPageError = memo(function MushafPageError({
+  pageNumber,
+  style,
+  compact,
+  onRetry,
+}: {
+  pageNumber: number;
+  style: MushafStyle;
+  compact: boolean;
+  onRetry?: () => void;
+}) {
+  return (
+    <View testID={`mushaf-page-error-${pageNumber}`} accessibilityRole="alert" style={styles.errorWrap}>
+      <Text accessibilityLanguage="en" style={[styles.errorTitle, { color: style.ink }]}>
+        {pageText.errorTitle(pageNumber)}
+      </Text>
+      {!compact && (
+        <Text accessibilityLanguage="en" style={[styles.errorBody, { color: style.muted }]}>
+          {pageText.errorBody}
+        </Text>
+      )}
+      <Pressable
+        testID={`mushaf-page-retry-${pageNumber}`}
+        accessibilityRole="button"
+        onPress={() => onRetry?.()}
+        style={[styles.errorAction, { backgroundColor: style.play }]}
+      >
+        <Text accessibilityLanguage="en" style={[styles.errorActionText, { color: style.playInk }]}>
+          {pageText.tryAgain}
+        </Text>
+      </Pressable>
+      <Pressable
+        testID={`mushaf-page-download-${pageNumber}`}
+        accessibilityRole="button"
+        onPress={() => router.push('/offline-mushaf')}
+        style={[styles.errorAction, { borderWidth: StyleSheet.hairlineWidth, borderColor: style.muted }]}
+      >
+        <Text accessibilityLanguage="en" style={[styles.errorActionText, { color: style.ink }]}>
+          {pageText.downloadMushaf}
+        </Text>
+      </Pressable>
+    </View>
+  );
 });
 
 const MushafPageSkeleton = memo(function MushafPageSkeleton({ tint }: { tint: string }) {
@@ -710,7 +798,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   page: MushafPage;
   chapter: number;
   byChapter: Map<number, Chapter>;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   hl: Highlight;
   markStyles: MushafMarkStyles;
   showBismillah: boolean;
@@ -826,7 +914,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
   fit: MushafPageFit | null;
   family: string;
   script?: Script;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
 }) {
   const lineBox = fit?.lineBox ?? 34;
   const headerBox = fit?.headerBox ?? Math.round(lineBox * 2.65);
@@ -917,30 +1005,12 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     opacity: 0.9,
   },
-  chrome: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingBottom: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: MUSHAF_CHROME.normal.headerGap,
-    height: MUSHAF_CHROME.normal.header,
-    overflow: 'hidden',
-  },
-  chromeCompact: {
-    paddingBottom: 2,
-    marginBottom: MUSHAF_CHROME.compact.headerGap,
-    height: MUSHAF_CHROME.compact.header,
-  },
   chromeSurahCompact: { lineHeight: 17 },
-  chromeText: { fontSize: 11.5, fontFamily: 'Inter-Medium', letterSpacing: 0.2 },
   chromeSurah: {
     flex: 1,
     minWidth: 0,
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
-    paddingLeft: 12,
     fontSize: 13.5,
     lineHeight: 20,
     fontFamily: 'NotoKufiArabic-SemiBold',
@@ -949,6 +1019,26 @@ const styles = StyleSheet.create({
   bottomBar: { height: MUSHAF_CHROME.normal.footer, justifyContent: 'center', overflow: 'hidden' },
   bottomBarCompact: { height: MUSHAF_CHROME.compact.footer },
   inkIn: { flex: 1 },
+  runningHead: {
+    height: MUSHAF_CHROME.normal.header + MUSHAF_CHROME.normal.headerGap - MUSHAF_FRAME.normal.vertical,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  runningHeadCompact: {
+    height: MUSHAF_CHROME.compact.header + MUSHAF_CHROME.compact.headerGap - MUSHAF_FRAME.compact.vertical,
+  },
+  // Board: a 2px accent line, then a 1px gold line inside it.
+  frame: { ...quranLtr, flex: 1, borderWidth: 2, borderRadius: 10, padding: 2 },
+  frameCompact: { padding: 1 },
+  frameInner: { flex: 1, borderWidth: 1, borderRadius: 7, paddingTop: 4, paddingBottom: 2, overflow: 'hidden' },
+  frameInnerCompact: { paddingTop: 0, paddingBottom: 0 },
+  errorWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20 },
+  errorTitle: { fontFamily: 'Inter-SemiBold', fontWeight: '700', fontSize: 17, lineHeight: 22, textAlign: 'center' },
+  errorBody: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  errorAction: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  errorActionText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   skeletonWrap: { flex: 1, paddingHorizontal: 22, justifyContent: 'space-evenly', alignItems: 'center' },
   skeletonBar: { height: 14, borderRadius: 7, opacity: 0.14 },
 });

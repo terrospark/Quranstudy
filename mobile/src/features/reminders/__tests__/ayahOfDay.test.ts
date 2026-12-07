@@ -2,8 +2,8 @@ import type { Verse } from '../../../api/types';
 import type { PrayerDay } from '../../prayer/schedule';
 import { copy } from '../../../copy';
 import {
-  AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_LOOKAHEAD, AYAH_OF_DAY_MAX_CHARS, ayahKeysForDate, ayahKeysToLoad, chapterFromPath, isAyahOfDayData,
-  planAyahOfDay, savedAyahKeys, savedOptions, useAyahOfDay,
+  AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_LOOKAHEAD, AYAH_OF_DAY_MAX_CHARS, ayahKeysForDate, ayahKeysToLoad, ayahNotification, chapterFromPath,
+  isAyahOfDayData, planAyahOfDay, savedAyahKeys, savedOptions, savedSent, sentAfter, useAyahOfDay,
 } from '../ayahOfDay';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -104,6 +104,8 @@ describe('ayah of the day', () => {
     expect(savedOptions(old)).toEqual({
       when: 'prayer', prayer: 'Isha', after: 30, time: '07:00', source: 'reading',
       days: [true, false, true, true, true, true, true], hideOnLock: true, showRef: false,
+      // The choices added later take what everyone had before they existed.
+      shortOnly: true, noRepeat: true, show: 'meaning', sound: 'soft', opens: 'reader',
     });
     expect(savedOptions(null)).toEqual(AYAH_OF_DAY_DEFAULTS);
     // New fields are kept when valid and dropped when not.
@@ -198,5 +200,62 @@ describe('ayah of the day', () => {
 
   it('plans nothing when no ayah is short enough', () => {
     expect(planAyahOfDay({ now: new Date('2026-12-07T00:00:00Z'), prayerDays: days, verses: [verses[1]], surahName: 'x', meaningOf })).toEqual([]);
+  });
+
+  describe('the newer choices', () => {
+    afterEach(() => useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, sent: {} }));
+
+    it('keeps valid saved values and drops the rest', () => {
+      expect(savedOptions({ shortOnly: false, noRepeat: false, show: 'both', sound: 'silent', opens: 'tafsir' })).toMatchObject({
+        shortOnly: false, noRepeat: false, show: 'both', sound: 'silent', opens: 'tafsir',
+      });
+      expect(savedOptions({ show: 'picture', sound: 'loud', opens: 'web' })).toMatchObject({ show: 'meaning', sound: 'soft', opens: 'reader' });
+      expect(savedSent({ '2026-12-01': '2:3', bad: '2:3', '2026-12-02': 'nope' })).toEqual({ '2026-12-01': '2:3' });
+    });
+
+    it('shows the Arabic, the meaning or both, with the sound and the tap target chosen', () => {
+      const v = { verseKey: '2:3', textUthmani: 'ARABIC' };
+      const base = { hideOnLock: false, showRef: false, sound: 'soft' as const, opens: 'reader' as const };
+      expect(ayahNotification({ verse: v, meaning: 'm', surahName: 's', options: { ...base, show: 'meaning' } }).body).toBe('m');
+      expect(ayahNotification({ verse: v, meaning: 'm', surahName: 's', options: { ...base, show: 'arabic' } }).body).toBe('ARABIC');
+      expect(ayahNotification({ verse: v, meaning: 'm', surahName: 's', options: { ...base, show: 'both' } }).body).toBe('ARABIC\nm');
+      // An ayah fetched without its Arabic falls back to the meaning.
+      expect(ayahNotification({ verse: { verseKey: '2:3', textUthmani: '' }, meaning: 'm', surahName: 's', options: { ...base, show: 'arabic' } }).body).toBe('m');
+      const silent = ayahNotification({ verse: v, meaning: 'm', surahName: 's', options: { ...base, show: 'meaning', sound: 'silent', opens: 'words' } });
+      expect(silent.sound).toBe(false);
+      expect(silent.data.route).toBe('/reader/ayah-words?key=2:3');
+      expect(isAyahOfDayData(silent.data)).toBe(true);
+      const tafsir = ayahNotification({ verse: v, meaning: 'm', surahName: 's', options: { ...base, show: 'meaning', opens: 'tafsir' } });
+      expect(tafsir.data.route).toBe('/reader/tafsir?key=2:3');
+      expect(isAyahOfDayData(tafsir.data)).toBe(true);
+    });
+
+    it('with "short ayahs only" off, a long ayah can be sent', () => {
+      const plan = planAyahOfDay({
+        now: new Date('2026-12-07T00:00:00Z'), prayerDays: days, verses: [verses[1]], surahName: 'x', meaningOf,
+        options: { ...AYAH_OF_DAY_DEFAULTS, shortOnly: false },
+      });
+      expect(plan.map((p) => p.verseKey)).toEqual(['2:2', '2:2', '2:2']);
+    });
+
+    it('with "no repeats" on, an ayah sent in the last 30 days is passed over while another can be sent', () => {
+      const short = [verse(1, 'one'), verse(3, 'three'), verse(5, 'five'), verse(6, 'six'), verse(7, 'seven'), verse(8, 'eight')];
+      const input = { now: new Date('2026-12-07T00:00:00Z'), prayerDays: days, verses: short, surahName: 'x', meaningOf };
+      const free = planAyahOfDay({ ...input, sent: {} });
+      const sent = { '2026-11-20': free[0].verseKey, '2026-12-01': free[1].verseKey };
+      const kept = planAyahOfDay({ ...input, sent });
+      expect(kept.map((p) => p.verseKey)).not.toContain(free[0].verseKey);
+      expect(kept.map((p) => p.verseKey)).not.toContain(free[1].verseKey);
+      const off = planAyahOfDay({ ...input, sent, options: { ...AYAH_OF_DAY_DEFAULTS, noRepeat: false } });
+      expect(off.map((p) => p.verseKey)).toEqual(free.map((p) => p.verseKey));
+      // Sent more than 30 days ago counts as not sent.
+      const old = planAyahOfDay({ ...input, sent: { '2026-10-01': free[0].verseKey } });
+      expect(old[0].verseKey).toBe(free[0].verseKey);
+    });
+
+    it('keeps the record of what was sent to the last 30 days and the days just planned', () => {
+      const next = sentAfter({ '2026-10-01': '2:1', '2026-11-20': '2:3', '2026-12-20': '2:9' }, [{ date: '2026-12-08', verseKey: '2:5' }], '2026-12-07');
+      expect(next).toEqual({ '2026-11-20': '2:3', '2026-12-08': '2:5' });
+    });
   });
 });

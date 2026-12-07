@@ -11,8 +11,8 @@ import { sheet } from '../../src/features/reader/sheetStyles';
 import { startKey, whereLabel } from '../../src/features/river/portionCard';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { useJariya } from '../../src/theme/theme';
-import { ActionButton } from '../../src/ui/primitives/ActionButton';
 import { ErrorCard } from '../../src/ui/ErrorCard';
+import { Icon } from '../../src/ui/icons';
 import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 
 const units = () =>
@@ -49,6 +49,8 @@ function DailyForm({
   const chapters = useChapters().data ?? [];
   const reading = startKey(useReaderPosition((s) => s.lastReaderPath));
   const [choosing, setChoosing] = useState(false);
+  // Which start pill is lit. Nothing until the Learner picks: the saved start is the line above the pills.
+  const [startMode, setStartMode] = useState<'here' | 'surah' | null>(null);
   const setDailyPortion = useSetDailyPortion(learnerId);
   // null until a goal exists: then any choice (or the default) is a change worth saving.
   const goal = useAutoSave<Daily | null>(
@@ -86,23 +88,17 @@ function DailyForm({
       </View>
       <View style={styles.stepper}>
         <Round label={copy.decreaseAmount} sign="−" disabled={amount <= 1} onPress={() => step(-1)} />
-        {/* One element for a screen reader: "5 ayat a day". The number is capped and shrinks to fit, so 300 never clips. */}
-        <View
-          accessible
-          accessibilityLabel={copy.amountPerDay(`${amount} ${copy.unitLabel(amount, unit)}`)}
-          style={styles.amountBox}
-        >
+        {/* One line, as on the Portion board: "5 ayat a day". Capped and shrinks to fit, so "300 ayat a day" never clips. */}
+        <View accessible accessibilityLabel={copy.amountPerDay(`${amount} ${copy.unitLabel(amount, unit)}`)} style={styles.amountBox}>
           <Text
             testID="portion-amount"
+            accessibilityLiveRegion="polite"
             numberOfLines={1}
             adjustsFontSizeToFit
             maxFontSizeMultiplier={MAX_SCALE}
             style={[styles.amount, { color: j.ink }]}
           >
-            {String(amount)}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_SCALE} style={[styles.amountUnit, { color: j.soft }]}>
-            {copy.amountPerDay(copy.unitLabel(amount, unit))}
+            {copy.amountPerDay(`${amount} ${copy.unitLabel(amount, unit)}`)}
           </Text>
         </View>
         <Round label={copy.increaseAmount} sign="+" disabled={amount >= MAX[unit]} onPress={() => step(1)} />
@@ -111,13 +107,32 @@ function DailyForm({
         <View style={styles.start}>
           <Text style={[styles.groupLabel, { color: j.soft }]}>{copy.startFrom}</Text>
           {startsAt ? <Text style={[styles.startsAt, { color: j.ink }]}>{startsAt}</Text> : null}
-          <View style={styles.startActions}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.startFrom} style={styles.startActions}>
             {reading ? (
-              <ActionButton variant="tinted" label={copy.startWhereReading} onPress={() => startAt(reading)} />
+              <Pill
+                label={copy.startWhereReading}
+                on={startMode === 'here'}
+                onPress={() => {
+                  setStartMode('here');
+                  startAt(reading);
+                }}
+              />
             ) : null}
-            <ActionButton variant="plain" label={copy.chooseSurah} onPress={() => setChoosing((c) => !c)} />
+            <Pill label={copy.chooseSurah} on={startMode === 'surah'} onPress={() => setStartMode('surah')} />
           </View>
-          {choosing
+          {startMode === 'surah' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.chooseSurah}
+              accessibilityState={{ expanded: choosing }}
+              onPress={() => setChoosing((c) => !c)}
+              style={styles.linkRow}
+            >
+              <Text style={[styles.linkText, { color: j.ink }]}>{copy.chooseSurah}</Text>
+              <Icon name="chevron" color={j.muted} size={20} />
+            </Pressable>
+          ) : null}
+          {choosing && startMode === 'surah'
             ? chapters.map((c) => (
                 <Pressable
                   key={c.id}
@@ -145,6 +160,22 @@ function DailyForm({
         </Pressable>
       )}
     </>
+  );
+}
+
+/** A start choice, as on the Portion board: lit in the accent when chosen, tinted otherwise. */
+function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const j = useJariya();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={[styles.pill, { backgroundColor: on ? j.buttonFill : j.tintFill }]}
+    >
+      <Text style={[styles.pillText, { color: on ? j.buttonInk : j.tintInk }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -189,7 +220,11 @@ const styles = StyleSheet.create({
   groupLabel: { fontFamily: 'Inter-Medium', fontSize: 13 },
   start: { gap: 8 },
   startsAt: { fontFamily: 'Inter-Regular', fontSize: 16 },
-  startActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  startActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center' },
+  pillText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  linkText: { flex: 1, fontFamily: 'Inter-Medium', fontSize: 15 },
   round: {
     minWidth: 48,
     minHeight: 48,
@@ -199,7 +234,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sign: { fontFamily: 'Inter-SemiBold', fontSize: 22 },
-  amountBox: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-  amount: { flexShrink: 1, minWidth: 0, textAlign: 'center', fontFamily: 'Fraunces-SemiBold', fontSize: 34, lineHeight: 40 },
-  amountUnit: { textAlign: 'center', fontFamily: 'Inter-Medium', fontSize: 14 },
+  amountBox: { flex: 1, minWidth: 0, alignItems: 'center' },
+  amount: { flexShrink: 1, minWidth: 0, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 16, lineHeight: 22 },
 });

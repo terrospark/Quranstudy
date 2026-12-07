@@ -121,7 +121,7 @@ describe('four-tab navigation', () => {
 
     // The profile button pushes Settings above the tabs, without a second tabs navigator.
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
-    await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
+    await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' }));
     expect(screen).toHavePathname('/settings');
     expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
@@ -134,7 +134,7 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['(tabs)', 'settings', 'family/index']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
+    await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' }));
     expect(screen).toHavePathname('/settings');
     expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
 
@@ -166,7 +166,7 @@ describe('four-tab navigation', () => {
 
   it('Settings has a Family row that opens /family', async () => {
     const r = await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family' })));
+    await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Family, Learners, Daily Portion, Quran Lock' })));
     await until(() => expect(screen).toHavePathname('/family'));
     expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
@@ -250,7 +250,7 @@ describe('four-tab navigation', () => {
       { initialUrl: '/read' },
     );
     await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Profile and settings' })));
-    await until(() => screen.getByRole('button', { name: 'Profile, Your account and data' }));
+    await until(() => screen.getByRole('button', { name: 'Your account, Sign-in, your data, delete account' }));
     expect(screen).toHavePathname('/settings');
     expect(rootStack(r)).toEqual(['(tabs)', 'settings']);
     expect(stackNames(r).filter((n) => n === '(tabs)')).toHaveLength(1);

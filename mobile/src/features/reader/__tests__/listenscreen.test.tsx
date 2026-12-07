@@ -11,6 +11,10 @@ import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { ListenScreen } from '../ListenScreen';
 import { copy } from '../../../copy';
+import { listenText } from '../listenText';
+import { parseListenCommand } from '../listenVoice';
+import { voiceCommandsOnDevice } from '../voiceOnDevice';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useReaderSettings } from '../readerSettings';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
@@ -28,6 +32,7 @@ jest.mock('../../../ui/a11y', () => ({
   useGlassOn: () => true,
   useIsActive: () => true,
 }));
+jest.mock('../voiceOnDevice', () => ({ VOICE_COMMAND_LANG: 'en-US', voiceCommandsOnDevice: jest.fn(() => false) }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -89,6 +94,7 @@ beforeEach(() => {
     showTranslation: true,
   });
   (router.push as jest.Mock).mockClear();
+  (voiceCommandsOnDevice as jest.Mock).mockReturnValue(false);
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   (useChapters as jest.Mock).mockReturnValue({ data: [chapter], isLoading: false, error: null, refetch: jest.fn() });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
@@ -97,16 +103,16 @@ beforeEach(() => {
 });
 
 describe('Listen screen', () => {
-  it('shows the surah, the ayah in view with its meaning, and a bead for each ayah', async () => {
+  it('shows the surah, the ayah in view with its meaning, and a bar for each ayah', async () => {
     await render(wrap(<ListenScreen />));
     expect(screen.getByText("Al-A'raf")).toBeTruthy();
     expect(screen.getByText('w1')).toBeTruthy();
     expect(screen.getByText('meaning 1')).toBeTruthy();
-    for (let n = 1; n <= 6; n++) expect(screen.getByTestId(`listen-bead-${n}`)).toBeTruthy();
-    expect(screen.getByTestId('listen-bead-1').props.accessibilityState.selected).toBe(true);
+    for (let n = 1; n <= 6; n++) expect(screen.getByTestId(`listen-bar-${n}`)).toBeTruthy();
+    expect(screen.getByTestId('listen-bar-1').props.accessibilityState.selected).toBe(true);
   });
 
-  describe.each([[false, [6, 5, 4, 3, 2, 1], 2], [true, [1, 2, 3, 4, 5, 6], 3]])('bead strip, right-to-left interface: %s', (rtl, order, slotOfAyah4) => {
+  describe.each([[false, [6, 5, 4, 3, 2, 1], 2], [true, [1, 2, 3, 4, 5, 6], 3]])('bar strip, right-to-left interface: %s', (rtl, order, slotOfAyah4) => {
     let jumps: jest.SpyInstance;
     beforeEach(() => {
       jest.replaceProperty(I18nManager, 'isRTL', rtl);
@@ -116,43 +122,43 @@ describe('Listen screen', () => {
 
     it('lists the ayahs so ayah 1 is on the right, without an inverted list', async () => {
       await render(wrap(<ListenScreen />));
-      const strip = screen.getByTestId('listen-beads');
+      const strip = screen.getByTestId('listen-bars');
       expect(strip.props.inverted).toBeFalsy();
       expect(strip.props.data.map((v: Verse) => v.verseNumber)).toEqual(order);
     });
 
-    it('a bead still plays its own ayah and the strip follows it', async () => {
+    it('a bar still plays its own ayah and the strip follows it', async () => {
       await render(wrap(<ListenScreen />));
       expect(jumps).toHaveBeenLastCalledWith({ index: rtl ? 0 : 5, viewPosition: 0.5, animated: false });
       await act(async () => {
-        fireEvent.press(screen.getByTestId('listen-bead-4'));
+        fireEvent.press(screen.getByTestId('listen-bar-4'));
       });
       expect(usePlayer.getState().verseKey).toBe('7:4');
-      expect(screen.getByTestId('listen-bead-4').props.accessibilityState.selected).toBe(true);
+      expect(screen.getByTestId('listen-bar-4').props.accessibilityState.selected).toBe(true);
       expect(jumps).toHaveBeenLastCalledWith({ index: slotOfAyah4, viewPosition: 0.5, animated: true });
     });
 
     it('the words of the ayah stay right to left', async () => {
       await render(wrap(<ListenScreen />));
-      expect(StyleSheet.flatten(screen.getByText('w1').parent!.parent!.props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
+      expect(StyleSheet.flatten(screen.getByTestId('listen-ayah').props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
     });
   });
 
-  it('a bead starts the recitation at its ayah and the stage follows', async () => {
+  it('a bar starts the recitation at its ayah and the stage follows', async () => {
     await render(wrap(<ListenScreen />));
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-4'));
+      fireEvent.press(screen.getByTestId('listen-bar-4'));
     });
     expect(usePlayer.getState().verseKey).toBe('7:4');
     expect(usePlayer.getState().range).toEqual({ first: 3, last: 5 });
     expect(screen.getByText('w4')).toBeTruthy();
-    expect(screen.getByTestId('listen-bead-4').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('listen-bar-4').props.accessibilityState.selected).toBe(true);
   });
 
   it('next and previous move one ayah and keep the range being played', async () => {
     await render(wrap(<ListenScreen />));
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-2'));
+      fireEvent.press(screen.getByTestId('listen-bar-2'));
     });
     await act(async () => {
       fireEvent.press(screen.getByTestId('listen-next'));
@@ -171,7 +177,7 @@ describe('Listen screen', () => {
     await render(wrap(<ListenScreen />));
     expect(screen.getByTestId('listen-previous').props.accessibilityState.disabled).toBe(true);
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-6'));
+      fireEvent.press(screen.getByTestId('listen-bar-6'));
     });
     expect(screen.getByTestId('listen-next').props.accessibilityState.disabled).toBe(true);
   });
@@ -196,7 +202,7 @@ describe('Listen screen', () => {
 
   it('the rows open the reciter list and the full options, and the play button plays', async () => {
     await render(wrap(<ListenScreen />));
-    expect(screen.getByLabelText(`${copy.reciter}: Mishari Alafasy`)).toBeTruthy();
+    expect(screen.getByLabelText(`${listenText.change}, ${copy.reciter}: Mishari Alafasy`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('listen-reciter'));
     expect(router.push).toHaveBeenLastCalledWith('/reader/reciter');
     await fireEvent.press(screen.getByTestId('listen-range'));
@@ -214,11 +220,11 @@ describe('Listen screen', () => {
     usePlayRange.getState().choose('custom');
     await render(wrap(<ListenScreen />));
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-2'));
+      fireEvent.press(screen.getByTestId('listen-bar-2'));
     });
     expect(usePlayer.getState().range).toEqual({ first: 1, last: 2 });
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-5'));
+      fireEvent.press(screen.getByTestId('listen-bar-5'));
     });
     expect(usePlayer.getState().verseKey).toBe('7:5');
     expect(usePlayer.getState().range).toEqual({ first: 4, last: 5 });
@@ -252,12 +258,138 @@ describe('Listen screen', () => {
   it('follows the recitation into the next surah', async () => {
     await render(wrap(<ListenScreen />));
     await act(async () => {
-      fireEvent.press(screen.getByTestId('listen-bead-2'));
+      fireEvent.press(screen.getByTestId('listen-bar-2'));
     });
     await act(async () => {
       usePlayer.setState({ chapter: 8, verseKey: '8:1', range: { first: 0, last: 74 } });
     });
     expect(usePlayRange.getState().chapter).toBe(8);
     expect(useVerses).toHaveBeenLastCalledWith(8, 20);
+  });
+
+  it('says where the recitation is and names the reciter beside the ayah, as the board does', async () => {
+    await render(wrap(<ListenScreen />));
+    expect(screen.getByTestId('listen-where').props.children).toBe('Ayah 7:1 · Page 151');
+    expect(screen.getByTestId('listen-reciter-name').props.children).toBe('Mishari Alafasy');
+    expect(screen.getByTestId('listen-ready').props.children).toBe(listenText.readyAyahByAyah);
+    expect(screen.getByLabelText('Go to ayah 7:3')).toBeTruthy();
+    expect(screen.getByLabelText(listenText.back)).toBeTruthy();
+  });
+
+  it('says only "Ready" for a reciter timed word by word, and lights the said word', async () => {
+    const timed = recitation.map((a) => ({ ...a, segments: [{ position: 1, startMs: 0, endMs: 900 }] }));
+    (useRecitation as jest.Mock).mockReturnValue({ data: timed, error: null, refetch: jest.fn() });
+    await render(wrap(<ListenScreen />));
+    expect(screen.getByTestId('listen-ready').props.children).toBe(listenText.ready);
+  });
+
+  it('opens a long surah on the ayah being heard, not on its far end', async () => {
+    const long = Array.from({ length: 286 }, (_, i) => ({ ...verses[0], verseKey: `7:${i + 1}`, verseNumber: i + 1 }) as Verse);
+    (useVerses as jest.Mock).mockReturnValue({ data: long, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ListenScreen />));
+    const strip = screen.getByTestId('listen-bars');
+    // The test window is 750pt: 722pt of strip, 28pt a bar, so 25 fit; ayah 1 is the last of 286 slots.
+    expect(strip.props.initialScrollIndex).toBe(261);
+    expect(strip.props.getItemLayout(null, 10)).toEqual({ length: 28, offset: 280, index: 10 });
+    expect(screen.getByTestId('listen-bar-1')).toBeTruthy();
+    expect(screen.queryByTestId('listen-bar-200')).toBeNull();
+  });
+
+  it('a short surah shares the width out, so every bar is on screen', async () => {
+    await render(wrap(<ListenScreen />));
+    const strip = screen.getByTestId('listen-bars');
+    expect(strip.props.initialScrollIndex).toBe(0);
+    expect(strip.props.getItemLayout(null, 1).length).toBeCloseTo(722 / 6);
+  });
+
+  it('a screen reader moves ayah by ayah on the strip', async () => {
+    await render(wrap(<ListenScreen />));
+    const strip = screen.getByTestId('listen-bars-adjust');
+    expect(strip.props.accessibilityRole).toBe('adjustable');
+    expect(strip.props.accessibilityValue).toMatchObject({ min: 1, max: 6, now: 1 });
+    await act(async () => {
+      fireEvent(strip, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    });
+    expect(usePlayer.getState().verseKey).toBe('7:2');
+    expect(screen.getByTestId('listen-bars-adjust').props.accessibilityValue.now).toBe(2);
+    await act(async () => {
+      fireEvent(screen.getByTestId('listen-bars-adjust'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    });
+    expect(usePlayer.getState().verseKey).toBe('7:1');
+  });
+
+  it('offers no microphone where the phone cannot recognise speech itself', async () => {
+    await render(wrap(<ListenScreen />));
+    expect(screen.queryByTestId('listen-voice')).toBeNull();
+  });
+
+  describe('voice commands', () => {
+    const say = async (transcript: string) => {
+      const calls = (useSpeechRecognitionEvent as jest.Mock).mock.calls.filter(([name]) => name === 'result');
+      await act(async () => {
+        calls[calls.length - 1][1]({ results: [{ transcript }], isFinal: true });
+      });
+    };
+    beforeEach(() => {
+      (voiceCommandsOnDevice as jest.Mock).mockReturnValue(true);
+      (useSpeechRecognitionEvent as jest.Mock).mockClear();
+      (ExpoSpeechRecognitionModule.start as jest.Mock).mockClear();
+    });
+
+    it('the microphone opens the sheet listening, with the phrases it understands', async () => {
+      await render(wrap(<ListenScreen />));
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText(listenText.speak));
+      });
+      expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledWith(expect.objectContaining({ lang: 'en-US', requiresOnDeviceRecognition: true }));
+      expect(screen.getByText(listenText.voiceListening)).toBeTruthy();
+      expect(screen.getByText('“Go back one ayah”')).toBeTruthy();
+      expect(screen.getByText('“Repeat each ayah three times”')).toBeTruthy();
+      expect(screen.getByText(copy.voiceHelp)).toBeTruthy();
+    });
+
+    it('"Next ayah" moves on, closes the sheet and says what happened', async () => {
+      await render(wrap(<ListenScreen />));
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('listen-voice'));
+      });
+      await say('Next ayah.');
+      expect(usePlayer.getState().verseKey).toBe('7:2');
+      expect(screen.queryByText(listenText.voicePrompt)).toBeNull();
+      expect(screen.getByText('Ayah 7:2')).toBeTruthy();
+    });
+
+    it('"Repeat each ayah three times" sets the repeat', async () => {
+      await render(wrap(<ListenScreen />));
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('listen-voice'));
+      });
+      await say('repeat each ayah three times');
+      expect(usePlayback.getState().prefsFor('L1').repeatAyah).toBe(3);
+      expect(screen.getByText('Each ayah will repeat 3 times')).toBeTruthy();
+    });
+
+    it('a phrase it does not know changes nothing and offers another try', async () => {
+      await render(wrap(<ListenScreen />));
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('listen-voice'));
+      });
+      await say('make me a sandwich');
+      expect(usePlayer.getState().verseKey).toBeNull();
+      expect(screen.getByText(listenText.voiceMissed)).toBeTruthy();
+      expect(screen.getByText(listenText.voiceMissedBody)).toBeTruthy();
+      expect(screen.getByRole('button', { name: listenText.voiceTryAgain })).toBeTruthy();
+    });
+
+    it('understands the phrases the sheet lists', () => {
+      expect(parseListenCommand('Play')).toEqual({ type: 'play' });
+      expect(parseListenCommand('Pause')).toEqual({ type: 'pause' });
+      expect(parseListenCommand('Next ayah')).toEqual({ type: 'next' });
+      expect(parseListenCommand('Go back one ayah')).toEqual({ type: 'previous' });
+      expect(parseListenCommand('Repeat each ayah three times')).toEqual({ type: 'repeat', times: 3 });
+      expect(parseListenCommand('Slower')).toEqual({ type: 'slower' });
+      expect(parseListenCommand('Normal speed')).toEqual({ type: 'normalSpeed' });
+      expect(parseListenCommand('Repeat each ayah nine times')).toBeNull();
+    });
   });
 });

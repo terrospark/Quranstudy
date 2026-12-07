@@ -13,12 +13,12 @@ import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Icon } from '../../ui/icons';
-import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
 import { ReviewCard } from './ReviewCard';
 import { ReviewSummary } from './ReviewSummary';
 import { EmptyState } from '../../ui/EmptyState';
-import { goodCount, initialReviewState, reviewReducer, type ReviewResult } from './session';
+import { goodCount, initialReviewState, resultsInOrder, reviewReducer, type ReviewResult } from './session';
+import { reviewText } from './reviewText';
 
 interface ReviewSessionProps {
   learnerId: string | null;
@@ -172,9 +172,16 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
   if (state.done) {
     // Closed early: the screen is on its way out, so show nothing new.
     if (state.index < total) return <Frame onClose={onLeave} position={null} />;
+    const results = resultsInOrder(state);
     return (
-      <Frame onClose={onLeave} position={null} banner={banner}>
-        <ReviewSummary good={goodCount(state)} total={total} onDone={onFinish} />
+      <Frame onClose={onLeave} position={{ index: total, total, results }} banner={banner}>
+        <ReviewSummary
+          good={goodCount(state)}
+          total={total}
+          results={results}
+          onAgain={() => dispatch({ type: 'restart' })}
+          onDone={onFinish}
+        />
       </Frame>
     );
   }
@@ -190,11 +197,21 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
             .damping(springs.smooth.damping);
 
   return (
-    <Frame onClose={requestClose} position={{ index: state.index, total }} banner={banner}>
+    <Frame onClose={requestClose} position={{ index: state.index, total, results: resultsInOrder(state) }} banner={banner}>
       {/* A new key per ayah: the next card slides in; the revealed one is simply replaced. */}
       <Animated.View key={current} entering={entering} style={styles.margin}>
-        <ReviewCard verseKey={current} revealed={state.revealed} onReveal={onReveal} />
+        <ReviewCard verseKey={current} revealed={state.revealed} />
       </Animated.View>
+      {!state.revealed && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.reveal}
+          onPress={onReveal}
+          style={[styles.answer, styles.wide, styles.margin, { backgroundColor: j.buttonFill }]}
+        >
+          <Text style={[styles.answerText, { color: j.buttonInk }]}>{copy.reveal}</Text>
+        </Pressable>
+      )}
       {state.revealed && (
         <View style={[styles.answers, styles.margin]}>
           <Pressable
@@ -202,7 +219,7 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
             accessibilityState={{ disabled: busy || !!state.failed, busy }}
             disabled={busy || !!state.failed}
             onPress={() => onAnswer('hard')}
-            style={[styles.answer, { borderColor: j.outline, borderWidth: 1.5 }]}
+            style={[styles.answer, { backgroundColor: j.card, borderColor: j.cardBorder, borderWidth: 1 }]}
           >
             <Text style={[styles.answerText, { color: j.ink }]}>{copy.reviewStruggled}</Text>
           </Pressable>
@@ -228,16 +245,18 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
 
 interface FrameProps {
   onClose: () => void;
-  /** Where the session is (zero-based), or null outside a running session. */
-  position: { index: number; total: number } | null;
+  /** Where the session stands, with each ayah's saved result; null before it starts. */
+  position: { index: number; total: number; results: (ReviewResult | null)[] } | null;
   banner?: ReactNode;
   children?: ReactNode;
 }
 
+/** The review header: round close button, title and position, then one pip per ayah. */
 function Frame({ onClose, position, banner, children }: FrameProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const where = position ? copy.reviewPosition(position.index + 1, position.total) : null;
+  const finished = position ? position.index >= position.total : false;
+  const where = position ? (finished ? reviewText.reviewSessionFinished : copy.reviewPosition(position.index + 1, position.total)) : null;
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -245,29 +264,38 @@ function Frame({ onClose, position, banner, children }: FrameProps) {
           accessibilityRole="button"
           accessibilityLabel={copy.reviewClose}
           onPress={onClose}
-          style={styles.close}
+          style={[styles.close, { backgroundColor: j.card, borderColor: j.cardBorder }]}
         >
-          <Icon name="close" color={j.ink} size={22} />
+          <Icon name="close" color={j.ink} size={20} />
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-          {copy.reviewTitle}
-        </Text>
-        <View style={styles.close} />
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+            {copy.reviewTitle}
+          </Text>
+          {where ? <Text style={[styles.progress, { color: j.soft }]}>{where}</Text> : null}
+        </View>
       </View>
       {position && where ? (
-        <View style={styles.position}>
-          <Text style={[styles.progress, { color: j.soft }]}>{where}</Text>
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={copy.reviewTitle}
-            accessibilityValue={{ min: 0, max: position.total, now: position.index, text: where }}
-            style={[styles.track, { backgroundColor: j.outline }]}
-          >
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={copy.reviewTitle}
+          accessibilityValue={{ min: 0, max: position.total, now: position.index, text: where }}
+          style={styles.pips}
+        >
+          {position.results.map((result, i) => (
             <View
-              style={[styles.fill, { backgroundColor: j.gold, width: `${(position.index / position.total) * 100}%` }]}
+              key={i}
+              testID={`review-pip-${result ?? (i === position.index ? 'current' : 'todo')}`}
+              style={[
+                styles.pip,
+                {
+                  backgroundColor:
+                    result === 'good' ? j.accent : result === 'hard' ? j.gold : i === position.index ? j.muted : j.outline,
+                },
+              ]}
             />
-          </View>
+          ))}
         </View>
       ) : null}
       {banner}
@@ -280,19 +308,13 @@ function Frame({ onClose, position, banner, children }: FrameProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    minHeight: 52,
-  },
-  close: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24, textAlign: 'center' },
-  position: { paddingHorizontal: 20, paddingBottom: 8, gap: 8 },
-  progress: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 22 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, minHeight: 52 },
+  close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  heading: { flex: 1, minWidth: 0 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 28 },
+  progress: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
+  pips: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  pip: { flex: 1, height: 6, borderRadius: 3 },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   margin: { marginHorizontal: 20 },
@@ -300,13 +322,13 @@ const styles = StyleSheet.create({
   answer: {
     flexGrow: 1,
     flexBasis: 140,
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: 56,
+    borderRadius: 28,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  done: { minHeight: 48, borderRadius: 24, paddingHorizontal: 28, justifyContent: 'center' },
+  wide: { flexGrow: 0 },
   answerText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   retry: { minHeight: 48, justifyContent: 'center' },
   retryText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

@@ -8,6 +8,7 @@ import { useBookmark } from '../readerChrome';
 import { useReaderSettings } from '../readerSettings';
 import { usePlayAction } from '../usePlayAction';
 import { translationForDisplay } from '../VerseTile';
+import { MATCH_APP_PAPER, type MushafPaperId, type MushafStyleId } from '../mushafStyles';
 
 interface Options {
   chapter: number;
@@ -36,7 +37,7 @@ export function useShareAyah(chapter: number) {
       surahNameArabic: meta?.nameArabic,
       juzNumber: verse.juzNumber,
       pageNumber: verse.pageNumber,
-      styleId: useReaderSettings.getState().mushafStyle,
+      styleId: sharePaper(useReaderSettings.getState().mushafStyle),
     });
   };
 }
@@ -68,3 +69,8 @@ export function useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerse
 }
 
 export type FreeroamBarActions = ReturnType<typeof useFreeroamBarActions>;
+
+/** The share card is a printed page: "Match app" shares on the green paper. */
+function sharePaper(id: MushafPaperId): MushafStyleId {
+  return id === MATCH_APP_PAPER ? 'green' : id;
+}

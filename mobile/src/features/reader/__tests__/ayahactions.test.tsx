@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { inMvp } from '../../mvp';
 import { AyahActions } from '../AyahActions';
+import { ayahMenuText } from '../text/ayahMenu';
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { statusInk } from '../../../theme/status';
 import { useJariya } from '../../../theme/theme';
@@ -86,30 +87,46 @@ describe('AyahActions', () => {
     expect(router.push).toHaveBeenCalledWith('/practice/playground?chapter=1&verse=1&start=quiz');
   });
 
-  it('lists the actions in order, each 48 pt high', async () => {
+  it('opens with the four-button quick row (Save, Copy, Share, Note), each at least 60 pt, then the other actions in order, each 48 pt high', async () => {
     await render(<AyahActions verseKey="1:1" />);
-    const order = [
-      copy.saveAyah,
+    const quick = [copy.saveAyah, copy.copyAyah, copy.shareAyah, copy.noteAdd];
+    const rows = [
       copy.highlightAyah,
-      copy.noteAdd,
       copy.playFromHere,
       copy.wordsAndRoots,
       copy.tafsir,
       copy.memoStart,
-      copy.copyAyah,
       copy.copyShareText,
-      copy.shareAyah,
       copy.markDone,
     ];
     const seen = words(screen.toJSON() as Node);
-    const at = order.map((label) => seen.indexOf(label));
+    const at = [...quick, ...rows].map((label) => seen.indexOf(label));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const label of order) {
-      const row = screen.getByRole('button', { name: label });
-      const style = Object.assign({}, ...[row.props.style].flat(3).filter(Boolean));
+    const row = within(screen.getByTestId('ayah-quick-row'));
+    expect(row.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(quick);
+    const short = [ayahMenuText.save, ayahMenuText.copy, ayahMenuText.share, ayahMenuText.note];
+    for (const word of short) expect(row.getByText(word)).toBeTruthy();
+    for (const label of quick) {
+      const style = StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(60);
+    }
+    for (const label of rows) {
+      const style = StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style);
       expect(style.minHeight).toBe(48);
     }
+  });
+
+  it('the Save button shows its saved state: Saved in the accent tint, and back to Save when pressed again', async () => {
+    const j = (await renderHook(() => useJariya())).result.current;
+    await render(<AyahActions verseKey="1:1" />);
+    const row = within(screen.getByTestId('ayah-quick-row'));
+    await fireEvent.press(screen.getByRole('button', { name: copy.saveAyah }));
+    expect(row.getByText(ayahMenuText.saved)).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: copy.unsaveAyah }).props.style).backgroundColor).toBe(j.tintFill);
+    await fireEvent.press(screen.getByRole('button', { name: copy.unsaveAyah }));
+    expect(row.getByText(ayahMenuText.save)).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: copy.saveAyah }).props.style).backgroundColor).toBeUndefined();
   });
 
   it('Save this ayah puts this very ayah in Bookmarks, and a second press takes it out', async () => {
@@ -192,6 +209,7 @@ describe('AyahActions', () => {
       copy.hifzReviews(0, copy.hifzNotScheduled),
       ...['hard', 'good', 'easy'].flatMap((r) => [copy.hifzRating(r), copy.hifzRateSpoken(r)]),
       copy.saveAyah,
+      ...Object.values(ayahMenuText).filter((w) => w !== ayahMenuText.saved),
       copy.markerColour,
       ...Object.values(copy.markerNames),
       copy.noteAdd,

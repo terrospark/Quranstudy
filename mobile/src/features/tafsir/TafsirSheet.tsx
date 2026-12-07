@@ -1,120 +1,63 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import * as Speech from 'expo-speech';
-import { useChapters } from '../../api/queries';
+import { useChapters, useVerses } from '../../api/queries';
 import { coversLabel, useTafsir, type TafsirLanguage, type TafsirLevel } from '../../api/tafsir';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { useTafsirReading, TAFSIR_READING_STYLES } from '../../state/tafsirReading';
+import { useTafsirReading } from '../../state/tafsirReading';
+import { markTipSeen } from '../../state/tips';
 import { withAlpha } from '../../theme/contrast';
-import { readingStyleColors, readingStyleSwatchBackground, readingStyleSwatchText } from '../../theme/readingStyles';
+import { readingStyleColors } from '../../theme/readingStyles';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
-import { ErrorCard } from '../../ui/ErrorCard';
-import { Icon, type IconName } from '../../ui/icons';
-import { SegmentedControl } from '../../ui/native/SegmentedControl';
-import { Shimmer } from '../../ui/Shimmer';
-import { sheet } from '../reader/sheetStyles';
-import { nextAyah, prevAyah } from './step';
-import { READING_STYLE_COPY, TafsirText } from './TafsirText';
-import { blocksText, chunkTafsirBlocks, readingTime, tafsirBlocks } from './tafsirBlocks';
+import { Icon } from '../../ui/icons';
 import { Tip } from '../../ui/Tip';
+import { useReaderSettings } from '../reader/readerSettings';
 import { AyahPicker } from './AyahPicker';
+import type { GlossaryEntry } from './glossary';
+import { nextAyah, prevAyah } from './step';
 import { TafsirBookPicker } from './TafsirBookPicker';
+import { ActionButton, Chip, GLYPHS, Glyph, IconButton, Surface, type TafsirColours } from './TafsirChrome';
+import { AyahList, BookPanel, PinnedAyah, StylePanel } from './TafsirPanels';
+import { TafsirText } from './TafsirText';
+import { blocksText, readingTime, tafsirBlocks } from './tafsirBlocks';
 import { bookFor } from './tafsirBooks';
-import { markTipSeen } from '../../state/tips';
+import { partHeading, tafsirParts } from './tafsirParts';
+import { TAFSIR_SIZES, sizeStep, useTafsirPrefs } from './tafsirPrefs';
+import { tafsirText } from './tafsirText';
 
-const LANGUAGES: readonly { value: TafsirLanguage; label: string }[] = [
-  { value: 'en', get label() { return copy.tafsirLanguageEnglish; } },
-  { value: 'ar', get label() { return copy.tafsirLanguageArabic; } },
-];
-
-function StepButton({
-  icon,
-  label,
-  onPress,
-  color,
-  borderColor,
-  backgroundColor,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: (() => void) | null;
-  color?: string;
-  borderColor?: string;
-  backgroundColor?: string;
-}) {
-  const j = useJariya();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !onPress }}
-      disabled={!onPress}
-      onPress={onPress ?? undefined}
-      hitSlop={4}
-      style={[
-        styles.step,
-        borderColor ? { borderColor, backgroundColor } : null,
-        !onPress && styles.disabled,
-      ]}
-    >
-      <Icon name={icon} size={20} color={color ?? j.soft} />
-    </Pressable>
-  );
-}
-
-function FullScreenGlyph({ active, color }: { active: boolean; color: string }) {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {active ? (
-        <Path
-          d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"
-          stroke={color}
-          strokeWidth={2}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <Path
-          d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
-          stroke={color}
-          strokeWidth={2}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-    </Svg>
-  );
-}
-
-/** The tafsir of one ayah (or the group of ayahs it is explained with), at three depths. */
 /** The page width, in points, from which Tafsir lays out in two columns. */
 export const WIDE_FROM = 860;
 
+const SKELETON = ['42%', '100%', '96%', '88%', '100%', '64%', '100%', '92%', '70%'] as const;
+const TOAST_MS = 2200;
+
+/** The tafsir of one ayah (or the group of ayahs it is explained with), at three depths. */
 export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: string; level: TafsirLevel }) {
   const j = useJariya();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 44, bottom: 24, left: 0, right: 0 };
   const [key, setKey] = useState(verseKey);
   const [level, setLevel] = useState<TafsirLevel>(initialLevel);
-  const [showInfo, setShowInfo] = useState(false);
-  // On a wide page (an iPad) the controls sit beside the commentary instead of above it.
+  // On a wide page (an iPad) the ayah and the ayah list sit beside the commentary.
   const [wide, setWide] = useState(false);
+  const [panel, setPanel] = useState<'style' | 'book' | null>(null);
   const [picking, setPicking] = useState(false);
-  const [showControls, setShowControls] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
-  const [chunkCount, setChunkCount] = useState(1);
-  const [progress, setProgress] = useState(0);
+  const [part, setPart] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [term, setTerm] = useState<GlossaryEntry | null>(null);
+  const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
   const [speechStatus, setSpeechStatus] = useState<'idle' | 'speaking' | 'paused'>('idle');
   const [highlightedBlock, setHighlightedBlock] = useState<number | null>(null);
   const reading = useTafsirReading();
+  const prefs = useTafsirPrefs();
   const recitationPlaying = usePlayer((state) => state.playing);
+  const translationId = useReaderSettings((s) => s.translationId);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const blockPositions = useRef(new Map<number, number>());
   const readingAreaTop = useRef(0);
@@ -123,6 +66,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const speechIndex = useRef(0);
   const { data, isLoading, error, refetch } = useTafsir(level, key, true, reading.language);
   const chapters = useChapters().data;
+  const chapterId = Number(key.split(':')[0]);
+  const verses = useVerses(chapterId, translationId).data;
   const versesIn = useCallback((c: number) => chapters?.find((ch) => ch.id === c)?.versesCount, [chapters]);
 
   const html = data?.html;
@@ -130,22 +75,34 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const range = coversLabel(covers);
   const book = bookFor(reading.language, level);
   const bookId = `${reading.language}_${level}` as const;
-  const depthName = level === 'simple' ? copy.tafsirSimple : level === 'moderate' ? copy.tafsirModerate : copy.tafsirDetailed;
+  const placeId = `${bookId}|${key}`;
+  const savedPlace = prefs.places[placeId] ?? 0;
   const blocks = useMemo(() => (html ? tafsirBlocks(html) : []), [html]);
-  const chunks = useMemo(
-    () => (level === 'simple' ? (blocks.length ? [blocks] : []) : chunkTafsirBlocks(blocks)),
-    [blocks, level],
-  );
-  const visibleBlocks = chunks.slice(0, chunkCount).flat();
+  const parts = useMemo(() => tafsirParts(blocks), [blocks]);
   const readingMinutes = useMemo(() => readingTime(blocksText(blocks)), [blocks]);
+  const partIndex = Math.min(part, Math.max(0, parts.length - 1));
+  const partBlocks = parts[partIndex] ?? [];
+  const hasText = !error && !isLoading && blocks.length > 0;
+  const isEmpty = !error && !isLoading && blocks.length === 0;
+  const prev = prevAyah(covers, versesIn);
+  const next = nextAyah(covers, versesIn);
+  const verse = verses?.find((v) => v.verseKey === key);
+  const chapterName = chapters?.find((ch) => ch.id === chapterId)?.nameSimple;
+  const place = chapterName ? `${chapterName} ${range.text}` : range.text;
+  const span = covers.length > 2
+    ? tafsirText.spanTo(covers[0]!, covers[covers.length - 1]!)
+    : covers.length === 2 ? tafsirText.spanAnd(covers[0]!, covers[1]!) : null;
 
-  const resetToken = `${key}|${level}|${html ?? ''}`;
-  const [prevResetToken, setPrevResetToken] = useState(resetToken);
-  if (prevResetToken !== resetToken) {
-    setPrevResetToken(resetToken);
-    setChunkCount(1);
-    setProgress(0);
+  // A new ayah, book or language starts at its first part with nothing chosen.
+  const token = `${key}|${level}|${reading.language}`;
+  const [shownToken, setShownToken] = useState(token);
+  if (shownToken !== token) {
+    setShownToken(token);
+    setPart(0);
+    setSelected(null);
+    setTerm(null);
   }
+
   if (recitationPlaying && speechStatus !== 'idle') {
     setSpeechStatus('idle');
     setHighlightedBlock(null);
@@ -171,15 +128,6 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       const session = speechSession.current;
       const paragraph = speechQueue.current[speechIndex.current]!;
       setHighlightedBlock(paragraph.blockIndex);
-      // Open any "Continue reading" sections the speech has reached, so the highlight is on screen.
-      let shown = 0;
-      let needed = 0;
-      for (const chunk of chunks) {
-        needed += 1;
-        shown += chunk.length;
-        if (paragraph.blockIndex < shown) break;
-      }
-      setChunkCount((count) => Math.max(count, needed));
       const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
       scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
       Speech.speak(paragraph.text, {
@@ -205,17 +153,42 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     }
   }, [recitationPlaying]);
 
+  // Speech belongs to the part on screen: leaving it (or the screen) stops it.
   useEffect(() => {
     return () => stopSpeech();
-  }, [key, level, reading.language, stopSpeech]);
+  }, [key, level, reading.language, partIndex, stopSpeech]);
 
-  const go = (to: string | null) =>
-    to
-      ? () => {
-          void haptics.select();
-          setKey(to);
-        }
-      : null;
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const say = (text: string) => setToast((current) => ({ text, id: (current?.id ?? 0) + 1 }));
+  const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
+
+  const goAyah = (to: string) => {
+    void haptics.select();
+    setKey(to);
+    toTop();
+  };
+
+  const goPart = (to: number) => {
+    void haptics.select();
+    setPart(to);
+    setSelected(null);
+    setTerm(null);
+    prefs.setPlace(placeId, to);
+    blockPositions.current.clear();
+    toTop();
+  };
+
+  const chooseBook = (language: TafsirLanguage, nextLevel: TafsirLevel) => {
+    stopSpeech();
+    if (language !== reading.language) reading.setLanguage(language);
+    setLevel(nextLevel);
+    toTop();
+  };
 
   const listen = () => {
     if (speechStatus === 'speaking') {
@@ -228,8 +201,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       setSpeechStatus('speaking');
       return;
     }
-    if (recitationPlaying) usePlayer.getState().pause();
-    const queue = blocks
+    const queue = partBlocks
       .map((block, blockIndex) => ({
         text: reading.language === 'en'
           ? block.kind === 'p' && !block.rtl ? block.runs.filter((run) => !run.arabic).map((run) => run.text).join('').trim() : ''
@@ -237,7 +209,12 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
         blockIndex,
       }))
       .filter((item) => item.text.length > 0);
-    if (!queue.length) return;
+    if (!queue.length) {
+      say(tafsirText.nothingToRead);
+      return;
+    }
+    if (recitationPlaying) usePlayer.getState().pause();
+    setTerm(null);
     speechSession.current += 1;
     speechQueue.current = queue;
     speechIndex.current = 0;
@@ -245,565 +222,515 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     speakNext.current();
   };
 
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const max = contentSize.height - layoutMeasurement.height;
-    setProgress(max > 0 ? Math.min(1, Math.max(0, contentOffset.y / max)) : 0);
+  const selectBlock = (index: number) => {
+    if (speechStatus !== 'idle') stopSpeech();
+    setTerm(null);
+    setSelected((current) => (current === index ? null : index));
+  };
+
+  const passage = () => {
+    const block = selected === null ? undefined : partBlocks[selected];
+    const text = block ? block.runs.map((run) => run.text).join('').trim() : '';
+    return `${text}\n\n${book.name}, ${range.text}`;
+  };
+
+  const copyPassage = async () => {
+    try {
+      // Loaded on use, as the ayah actions do, so the screen opens without the native module.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Clipboard = require('expo-clipboard') as { setStringAsync: (text: string) => Promise<boolean> };
+      await Clipboard.setStringAsync(passage());
+      say(tafsirText.copied(book.name, range.text));
+    } catch {
+      await Share.share({ message: passage() });
+    }
+  };
+
+  const sharePassage = () => {
+    void Share.share({ message: passage() }).catch(() => undefined);
+  };
+
+  const close = () => {
+    stopSpeech();
+    router.back();
+  };
+
+  const openStyle = () => {
+    markTipSeen('tafsir');
+    setTerm(null);
+    setPanel('style');
   };
 
   const pageColors = readingStyleColors(reading.style, j);
   const isStyled = reading.style !== 'classic';
-  const ink = isStyled ? pageColors.text : j.ink;
-  const headingInk = isStyled ? pageColors.heading : j.ink;
-  const mutedInk = isStyled ? withAlpha(pageColors.text, 0.68) : j.muted;
-  const softInk = isStyled ? withAlpha(pageColors.text, 0.82) : j.soft;
-  const borderInk = isStyled ? withAlpha(pageColors.text, 0.16) : j.outline;
-  const cardBg = isStyled ? withAlpha(pageColors.text, 0.045) : j.surface;
-  const accentInk = isStyled ? pageColors.accent : j.goldText;
-  const accentFaint = isStyled ? withAlpha(pageColors.accent, 0.14) : j.goldFaint;
-  const chapterName = useMemo(() => {
-    const chapterId = Number((covers[0] ?? key).split(':')[0]);
-    return chapters?.find((ch) => ch.id === chapterId)?.nameSimple;
-  }, [chapters, covers, key]);
+  const solid = reading.style === 'paper' || reading.style === 'night' || reading.style === 'highContrast';
+  const accent = isStyled ? pageColors.accent : j.accent;
+  const c: TafsirColours = {
+    page: pageColors.background,
+    ink: isStyled ? pageColors.text : j.ink,
+    heading: isStyled ? pageColors.heading : j.ink,
+    muted: isStyled ? withAlpha(pageColors.text, 0.68) : j.muted,
+    edge: isStyled ? withAlpha(pageColors.text, 0.16) : j.outline,
+    card: isStyled ? withAlpha(pageColors.text, 0.045) : j.card,
+    accent: solid ? accent : j.tintInk,
+    fill: solid ? accent : j.buttonFill,
+    onFill: solid ? pageColors.background : j.buttonInk,
+    wash: solid ? withAlpha(accent, 0.15) : j.tintFill,
+    gold: j.gold,
+    solid,
+  };
 
-  const content = (
+  const size = TAFSIR_SIZES[sizeStep(reading.size)]!;
+  const roomy = prefs.spacing === 'roomy';
+  const playing = speechStatus === 'speaking';
+  const showHead = !fullScreen;
+  const showBar = (wide || !fullScreen) && selected === null;
+  const showActs = selected !== null && hasText;
+  const showResume = hasText && parts.length > 1 && partIndex === 0 && savedPlace > 0 && savedPlace < parts.length;
+  const nextHeading = partHeading(parts[partIndex + 1]);
+  const barBottom = Math.max(20, insets.bottom + 8);
+  const otherLevel: TafsirLevel = level === 'simple' ? 'moderate' : 'simple';
+
+  const bookRows: (readonly [string, string])[] = [
+    [copy.tafsirAuthor, copy.tafsirBookAuthor[bookId]],
+    [copy.tafsirLanguage, copy.tafsirBookLanguage[bookId]],
+    [tafsirText.level, tafsirText.levelLine[level]],
+    [
+      tafsirText.thisEntry,
+      !hasText ? tafsirText.entryNone(range.text) : span ? tafsirText.entryTogether(span) : tafsirText.entryOne(range.text),
+    ],
+    [
+      tafsirText.length,
+      !hasText ? tafsirText.none : parts.length > 1 ? tafsirText.lengthParts(readingMinutes, parts.length) : tafsirText.lengthOne(readingMinutes),
+    ],
+  ];
+
+  const picker = <TafsirBookPicker language={reading.language} level={level} onChoose={chooseBook} c={c} wide={wide} />;
+
+  const titleButton = (
+    <Pressable
+      testID="tafsir-choose-ayah"
+      accessibilityRole="button"
+      accessibilityLabel={tafsirText.chooseAnother(place)}
+      accessibilityHint={copy.tafsirChooseAyah}
+      onPress={() => setPicking(true)}
+      style={styles.title}
+    >
+      <Text style={[wide ? styles.titleTextWide : styles.titleText, { color: c.ink }]}>{tafsirText.title}</Text>
+      <View style={styles.titleSub}>
+        <Text numberOfLines={wide ? 2 : 1} style={[wide ? styles.titleRefWide : styles.titleRef, { color: c.muted }]}>
+          {wide ? tafsirText.staysHere(place) : place}
+        </Text>
+        {!wide && <Glyph d={GLYPHS.down} color={c.muted} size={14} />}
+      </View>
+    </Pressable>
+  );
+
+  const aaButton = (
+    <IconButton label={tafsirText.readingStyle} onPress={openStyle} expanded={panel === 'style'}>
+      <Text style={[styles.aa, { color: c.ink }]}>Aa</Text>
+    </IconButton>
+  );
+  const fullButton = (
+    <IconButton testID="tafsir-fullscreen-button" label={tafsirText.fullScreen} onPress={() => setFullScreen(true)}>
+      <Glyph d={GLYPHS.full} color={c.ink} />
+    </IconButton>
+  );
+
+  const header = (
+    <Surface c={c} radius={28} style={styles.header} testID="tafsir-header">
+      <View style={styles.headerRow}>
+        <IconButton label={tafsirText.close} onPress={close}>
+          <Glyph d={GLYPHS.down} color={c.ink} />
+        </IconButton>
+        {titleButton}
+        {aaButton}
+        {fullButton}
+        <IconButton label={prefs.pinned ? tafsirText.hideAyah : tafsirText.showAyah} pressed={prefs.pinned} onPress={() => prefs.setPinned(!prefs.pinned)}>
+          <Glyph d={prefs.pinned ? GLYPHS.up : GLYPHS.down} color={c.ink} />
+        </IconButton>
+      </View>
+      {prefs.pinned && verse ? (
+        <ScrollView style={styles.pinnedScroll} nestedScrollEnabled>
+          <PinnedAyah verse={verse} c={c} />
+        </ScrollView>
+      ) : null}
+      {picker}
+    </Surface>
+  );
+
+  const side = (
+    <View testID="tafsir-side" style={[styles.side, { borderRightColor: c.edge }]}>
+      <View style={styles.sideHead}>
+        <IconButton label={tafsirText.close} onPress={close}>
+          <Icon name="back" color={c.ink} size={20} />
+        </IconButton>
+        {titleButton}
+      </View>
+      {verse ? (
+        <View style={[styles.sideCard, { backgroundColor: c.card, borderColor: c.edge }]}>
+          <ScrollView nestedScrollEnabled>
+            <PinnedAyah verse={verse} c={c} large />
+          </ScrollView>
+        </View>
+      ) : null}
+      <AyahList verses={verses ?? []} current={key} c={c} onChoose={goAyah} />
+    </View>
+  );
+
+  const body = (
     <ScrollView
       ref={scrollRef}
-      onScroll={onScroll}
-      scrollEventThrottle={32}
       testID="tafsir-scroll"
-      onLayout={(event) => setWide(event.nativeEvent.layout.width >= WIDE_FROM)}
-      style={{ flex: 1, backgroundColor: pageColors.background }}
+      style={styles.flex}
       contentContainerStyle={[
-        sheet.body,
-        styles.sheetBody,
-        { backgroundColor: pageColors.background },
-        fullScreen && {
-          paddingTop: Math.max(20, insets.top + 10),
-          paddingBottom: Math.max(36, insets.bottom + 24),
-        },
+        wide ? styles.bodyWide : styles.body,
+        { paddingBottom: barBottom + 100 },
+        fullScreen && { paddingTop: Math.max(56, insets.top + 50) },
       ]}
     >
-      <View style={[styles.column, fullScreen && styles.columnFullScreen, wide && styles.columnWide]}>
-        {/* Top Reading Progress Bar */}
-        <View style={[styles.progressTrack, { backgroundColor: borderInk }]}>
-          <View testID="tafsir-progress" style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: j.gold }]} />
-        </View>
-
-        <View testID="tafsir-layout" style={wide ? styles.split : styles.stack}>
-        <View testID="tafsir-side" style={wide ? styles.side : styles.stack}>
-        {/* Header Navigation Row */}
-        <View style={styles.titleRow}>
-          <StepButton
-            icon="back"
-            label={copy.tafsirPrev}
-            color={ink}
-            borderColor={borderInk}
-            backgroundColor={cardBg}
-            onPress={go(prevAyah(covers, versesIn))}
-          />
+      <View style={wide ? styles.column : styles.stack}>
+        <Tip id="tafsir" hidden={panel !== null || fullScreen} />
+        <View style={styles.chips}>
           <Pressable
-            testID="tafsir-choose-ayah"
             accessibilityRole="button"
-            accessibilityLabel={copy.tafsirChooseAyah}
-            accessibilityHint={chapterName ? `${chapterName}, ${range.text}` : undefined}
-            onPress={() => {
-              void haptics.select();
-              setPicking(true);
-            }}
-            style={({ pressed }) => [styles.titleCenter, pressed && { opacity: 0.6 }]}
+            accessibilityLabel={copy.tafsirAboutBook(book.name)}
+            onPress={() => { setTerm(null); setPanel('book'); }}
+            hitSlop={6}
+            style={[styles.bookChip, { backgroundColor: c.wash }]}
           >
-            <Text accessibilityRole="header" style={[sheet.heading, styles.title, { color: headingInk }]}>
-              {copy.tafsir}
-            </Text>
-            {chapterName ? (
-              <View style={styles.surahPickRow}>
-                <Text accessibilityElementsHidden numberOfLines={1} style={[styles.surahSub, { color: accentInk }]}>
-                  {`${chapterName} · ${range.text}`}
-                </Text>
-                <View style={styles.surahPickChevron}>
-                  <Icon name="chevron" mirror={false} size={12} color={accentInk} />
-                </View>
-              </View>
-            ) : null}
+            <Text style={[styles.bookChipText, { color: c.accent }]}>{book.name}</Text>
+            <Glyph d={GLYPHS.info} color={c.accent} size={16} />
           </Pressable>
-          <StepButton
-            icon="info"
-            label={copy.tafsirLevel}
-            color={showInfo ? accentInk : softInk}
-            borderColor={showInfo ? accentInk : borderInk}
-            backgroundColor={showInfo ? accentFaint : cardBg}
-            onPress={() => setShowInfo((shown) => !shown)}
-          />
-          <StepButton
-            icon="chevron"
-            label={copy.tafsirNext}
-            color={ink}
-            borderColor={borderInk}
-            backgroundColor={cardBg}
-            onPress={go(nextAyah(covers, versesIn))}
-          />
+          {hasText && <Chip text={copy.tafsirMinutesRead(readingMinutes)} c={c} />}
+          {hasText && parts.length > 1 && <Chip text={tafsirText.partOf(partIndex + 1, parts.length)} c={c} />}
+          {hasText && span && <Chip text={tafsirText.explainsTogether(span)} c={c} />}
         </View>
 
-        {/* Depth Selector & Quick Actions Toolbar */}
-        <View style={[styles.toolbarCard, { backgroundColor: cardBg, borderColor: borderInk }]}>
-          <TafsirBookPicker
-            language={reading.language}
-            level={level}
-            onChoose={(language, next) => {
-              if (language !== reading.language) reading.setLanguage(language);
-              setLevel(next);
-            }}
-            ink={ink}
-            mutedInk={mutedInk}
-            borderInk={borderInk}
-            accentInk={accentInk}
-            accentFaint={accentFaint}
-          />
-          <View style={styles.actionRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.tafsirReadingControls}
-              hitSlop={{ top: 2, bottom: 2 }}
-              accessibilityState={{ expanded: showControls }}
-              onPress={() => {
-                markTipSeen('tafsir');
-                setShowControls((shown) => !shown);
-              }}
-              style={[
-                styles.actionButton,
-                {
-                  borderColor: showControls ? accentInk : borderInk,
-                  backgroundColor: showControls ? accentFaint : 'transparent',
-                },
-              ]}
-            >
-              <Text style={[styles.actionText, { color: showControls ? accentInk : ink }]}>Aa</Text>
-            </Pressable>
-            <Pressable
-              testID="tafsir-fullscreen-button"
-              hitSlop={{ top: 2, bottom: 2 }}
-              accessibilityRole="button"
-              accessibilityLabel={fullScreen ? 'Exit full screen' : 'Full screen'}
-              accessibilityState={{ expanded: fullScreen }}
-              onPress={() => {
-                void haptics.select();
-                setFullScreen((prev) => !prev);
-              }}
-              style={[
-                styles.fullScreenButton,
-                {
-                  borderColor: fullScreen ? accentInk : borderInk,
-                  backgroundColor: fullScreen ? accentFaint : 'transparent',
-                },
-              ]}
-            >
-              <FullScreenGlyph active={fullScreen} color={fullScreen ? accentInk : ink} />
-              <Text style={[styles.actionText, { color: fullScreen ? accentInk : ink }]}>
-                {fullScreen ? 'Exit full screen' : 'Full screen'}
+        {showResume && (
+          <View testID="tafsir-resume" style={[styles.resume, { backgroundColor: c.card, borderColor: c.edge }]}>
+            <View style={styles.resumeText}>
+              <Text style={[styles.resumeTitle, { color: c.ink }]}>{tafsirText.continueReading}</Text>
+              <Text style={[styles.resumeSub, { color: c.muted }]}>
+                {tafsirText.stoppedAt(savedPlace + 1, parts.length, partHeading(parts[savedPlace]) ?? tafsirText.part(savedPlace + 1))}
               </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={speechStatus === 'speaking' ? copy.tafsirPauseListening : speechStatus === 'paused' ? copy.tafsirResumeListening : copy.tafsirListen}
-              hitSlop={{ top: 2, bottom: 2 }}
-              onPress={listen}
-              style={[styles.listenButton, { backgroundColor: accentFaint, borderColor: withAlpha(accentInk, 0.28) }]}
-            >
-              <Icon name={speechStatus === 'speaking' ? 'pause' : 'play'} size={17} color={accentInk} />
-              <Text style={[styles.actionText, { color: accentInk }]}>
-                {speechStatus === 'speaking' ? copy.pause : speechStatus === 'paused' ? copy.play : copy.tafsirListen}
-              </Text>
-            </Pressable>
-            {speechStatus !== 'idle' && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy.tafsirStopListening}
-                hitSlop={{ top: 2, bottom: 2 }}
-                onPress={stopSpeech}
-                style={[styles.actionButton, { borderColor: borderInk }]}
-              >
-                <Text style={[styles.actionText, { color: ink }]}>■</Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
-
-        <Tip id="tafsir" hidden={recitationPlaying || speechStatus === 'speaking'} />
-
-        {/* Expandable Typography, Theme & Language Drawer */}
-        {showControls && (
-          <View style={[styles.controls, { borderColor: borderInk, backgroundColor: cardBg }]}>
-            <View style={[styles.sizeRow, { backgroundColor: pageColors.background, borderColor: borderInk }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy.tafsirDecreaseTextSize}
-                accessibilityState={{ disabled: reading.size <= 0.85 }}
-                disabled={reading.size <= 0.85}
-                onPress={() => reading.setSize(Math.max(0.85, Math.round((reading.size - 0.1) * 100) / 100))}
-                style={[styles.sizeButton, reading.size <= 0.85 && styles.disabled]}
-              >
-                <Text style={[styles.sizeButtonText, { color: ink }]}>A−</Text>
-              </Pressable>
-              <View style={[styles.sizeDivider, { backgroundColor: borderInk }]} />
-              <Text accessibilityRole="text" style={[styles.sizeValue, { color: ink }]}>
-                {copy.tafsirTextSize(Math.round(reading.size * 100))}
-              </Text>
-              <View style={[styles.sizeDivider, { backgroundColor: borderInk }]} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy.tafsirIncreaseTextSize}
-                accessibilityState={{ disabled: reading.size >= 1.6 }}
-                disabled={reading.size >= 1.6}
-                onPress={() => reading.setSize(Math.min(1.6, Math.round((reading.size + 0.1) * 100) / 100))}
-                style={[styles.sizeButton, reading.size >= 1.6 && styles.disabled]}
-              >
-                <Text style={[styles.sizeButtonText, { color: ink }]}>A+</Text>
-              </Pressable>
             </View>
-            <View accessibilityRole="radiogroup" accessibilityLabel={copy.tafsirReadingControls} style={styles.swatches}>
-              {TAFSIR_READING_STYLES.map((style) => {
-                const selected = reading.style === style;
-                return (
-                  <Pressable
-                    key={style}
-                    accessibilityRole="radio"
-                    accessibilityLabel={READING_STYLE_COPY[style]}
-                    accessibilityState={{ selected }}
-                    onPress={() => reading.setStyle(style)}
-                    style={styles.swatchCol}
-                  >
-                    <View
-                      style={[
-                        styles.swatch,
-                        {
-                          backgroundColor: readingStyleSwatchBackground(style),
-                          borderColor: selected ? accentInk : borderInk,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.swatchAa,
-                          {
-                            color: readingStyleSwatchText(style),
-                            fontFamily:
-                              style === 'easy' || style === 'highContrast' || style === 'night'
-                                ? font.uiMedium
-                                : font.reading,
-                          },
-                        ]}
-                      >
-                        Aa
-                      </Text>
-                    </View>
-                    <Text
-                      accessibilityElementsHidden
-                      numberOfLines={1}
-                      style={[
-                        styles.swatchCaption,
-                        { color: selected ? ink : mutedInk, fontFamily: selected ? font.uiSemiBold : font.ui },
-                      ]}
-                    >
-                      {style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <SegmentedControl
-              label={copy.tafsirLanguage}
-              options={LANGUAGES}
-              value={reading.language}
-              onChange={reading.setLanguage}
-            />
-            {reading.language === 'en' && (
-              <View style={styles.switchRow}>
-                <Text style={[styles.switchLabel, { color: ink }]}>{copy.tafsirArabicQuotes}</Text>
-                <Switch
-                  accessibilityRole="switch"
-                  accessibilityLabel={copy.tafsirArabicQuotes}
-                  value={reading.showArabic}
-                  onValueChange={reading.setShowArabic}
-                  trackColor={{ true: j.accent, false: j.ringTrack }}
-                />
-              </View>
-            )}
+            <ActionButton label={tafsirText.continue} onPress={() => goPart(savedPlace)} c={c} filled />
+            <IconButton label={tafsirText.dismiss} onPress={() => prefs.setPlace(placeId, 0)}>
+              <Glyph d={GLYPHS.close} color={c.ink} />
+            </IconButton>
           </View>
         )}
 
-        {showInfo && (
-          <View style={[styles.infoCard, { backgroundColor: cardBg, borderColor: borderInk }]}>
-            <Text accessibilityRole="header" style={[styles.bookTitle, { color: headingInk }]}>
-              {copy.tafsirAboutBook(book.name)}
-            </Text>
-            <Text testID="tafsir-book-about" style={[styles.info, { color: ink }]}>{copy.tafsirBookAbout[bookId]}</Text>
-            {[
-              [copy.tafsirAuthor, copy.tafsirBookAuthor[bookId]],
-              [copy.tafsirLanguage, copy.tafsirBookLanguage[bookId]],
-              [copy.tafsirLevel, depthName],
-              [copy.tafsirEntry, !data ? '' : !data.html ? copy.tafsirEntryNone : range.plural ? copy.tafsirEntryMany : copy.tafsirEntryOne],
-            ].map(([label, value]) =>
-              value ? (
-                <View key={label} style={[styles.bookRow, { borderTopColor: borderInk }]}>
-                  <Text style={[styles.bookLabel, { color: mutedInk }]}>{label}</Text>
-                  <Text style={[styles.bookValue, { color: ink }]}>{value}</Text>
-                </View>
-              ) : null,
-            )}
-            <Text style={[styles.info, { color: softInk }]}>{copy.tafsirInfo}</Text>
-          </View>
-        )}
-
-        {/* Scholarly Source & Ayah Coverage Header Card */}
-        <View style={[styles.metaCard, { backgroundColor: cardBg, borderColor: borderInk }]}>
-          <View style={styles.metaTopRow}>
-            <View style={[styles.sourceIconWrap, { backgroundColor: accentFaint }]}>
-              <Icon name="tafsir" size={16} color={accentInk} />
-            </View>
-            <View style={styles.metaTitleStack}>
-              <Text style={[styles.source, { color: headingInk }]}>{data?.source ?? ' '}</Text>
-              {data?.html ? (
-                <Text style={[styles.readingTime, { color: mutedInk }]}>
-                  {copy.tafsirMinutesRead(readingMinutes)}
-                </Text>
-              ) : null}
-            </View>
-            <View style={[styles.refPill, { backgroundColor: accentFaint, borderColor: withAlpha(accentInk, 0.25) }]}>
-              <Text style={[styles.ref, { color: accentInk }]}>
-                {range.plural ? copy.tafsirAyahs(range.text) : copy.tafsirAyah(range.text)}
-              </Text>
+        {error ? (
+          <View style={[styles.state, { backgroundColor: c.card, borderColor: c.edge }]}>
+            <Text accessibilityRole="header" style={[styles.stateTitle, { color: c.ink }]}>{tafsirText.errorTitle}</Text>
+            <Text style={[styles.stateBody, { color: c.muted }]}>{tafsirText.errorBody(book.name)}</Text>
+            <View style={styles.stateAction}>
+              <ActionButton label={tafsirText.tryAgain} onPress={() => void refetch()} c={c} filled />
             </View>
           </View>
-        </View>
-
-        </View>
-        <View style={wide ? styles.main : styles.stack}>
-        {/* Main Commentary Body */}
-        {error && !data ? (
-          <ErrorCard error={error} message={copy.errorTafsir} onRetry={() => void refetch()} />
-        ) : isLoading || !data ? (
-          <View style={[styles.loadingCard, { backgroundColor: cardBg, borderColor: borderInk }]} testID="tafsir-loading">
-            <Shimmer width="100%" height={18} />
-            <Shimmer width="100%" height={18} />
-            <Shimmer width={220} height={18} />
+        ) : isLoading ? (
+          <View testID="tafsir-loading" accessible accessibilityRole="progressbar" accessibilityLabel={tafsirText.loading} style={styles.skeleton}>
+            {SKELETON.map((width, index) => (
+              <View key={index} style={[styles.bar, { width, backgroundColor: c.wash }]} />
+            ))}
           </View>
-        ) : data.html ? (
-          <View style={[styles.passageCard, { backgroundColor: pageColors.background, borderColor: borderInk }]}>
-            <View style={[styles.passageAccentBar, { backgroundColor: j.gold }]} />
-            <TafsirText
-              html={data.html}
-              blocks={visibleBlocks}
-              size={18 * reading.size}
-              style={reading.style}
-              language={reading.language}
-              showArabic={reading.language === 'en' ? reading.showArabic : true}
-              highlightedBlock={highlightedBlock}
-              onAreaLayout={(y) => {
-                readingAreaTop.current = y;
-              }}
-              onBlockLayout={(index, y) => blockPositions.current.set(index, y)}
-            />
-            {chunkCount < chunks.length && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy.tafsirContinueReading}
-                onPress={() => setChunkCount((count) => Math.min(chunks.length, count + 1))}
-                style={[styles.continue, { borderColor: withAlpha(accentInk, 0.35), backgroundColor: accentFaint }]}
-              >
-                <Text style={[styles.continueText, { color: accentInk }]}>{copy.tafsirContinueReading}</Text>
-              </Pressable>
-            )}
+        ) : isEmpty ? (
+          <View style={[styles.state, { backgroundColor: c.card, borderColor: c.edge }]}>
+            <Text accessibilityRole="header" style={[styles.stateTitle, { color: c.ink }]}>{tafsirText.emptyTitle}</Text>
+            <Text style={[styles.stateBody, { color: c.muted }]}>{tafsirText.emptyBody(book.name, range.text)}</Text>
+            <View style={styles.stateAction}>
+              <ActionButton label={tafsirText.tryLevel(tafsirText.depths[otherLevel])} onPress={() => chooseBook(reading.language, otherLevel)} c={c} filled />
+            </View>
           </View>
         ) : (
-          <Text style={[styles.info, { color: softInk }]}>{copy.tafsirEmpty}</Text>
+          <>
+            <TafsirText
+              key={`${token}|${partIndex}`}
+              html={html ?? ''}
+              blocks={partBlocks}
+              size={size}
+              style={reading.style}
+              showArabic={reading.showArabic}
+              language={reading.language}
+              lineRatio={roomy ? 1.62 : 1.42}
+              blockGap={roomy ? 10 : 4}
+              typeface={prefs.typeface}
+              highlightedBlock={highlightedBlock}
+              selectedBlock={selected}
+              onBlockPress={selectBlock}
+              onTerm={(entry) => { setSelected(null); setTerm((current) => (current?.term === entry.term ? null : entry)); }}
+              activeTerm={term?.term ?? null}
+              onAreaLayout={(y) => { readingAreaTop.current = y; }}
+              onBlockLayout={(index, y) => { blockPositions.current.set(index, y); }}
+            />
+            <View style={styles.partRow}>
+              {partIndex > 0 && <ActionButton label={tafsirText.previousPart} onPress={() => goPart(partIndex - 1)} c={c} />}
+              {partIndex < parts.length - 1 ? (
+                <ActionButton
+                  label={nextHeading ? tafsirText.nextHeading(nextHeading) : tafsirText.nextPart}
+                  onPress={() => goPart(partIndex + 1)}
+                  c={c}
+                  filled
+                  grow
+                />
+              ) : (
+                <ActionButton label={tafsirText.backToPage(range.text)} onPress={close} c={c} grow />
+              )}
+            </View>
+          </>
         )}
-        </View>
-        </View>
       </View>
+    </ScrollView>
+  );
+
+  const bar = (
+    <Surface c={c} radius={30} testID="tafsir-bar" style={[styles.bar30, wide ? styles.floatWide : styles.floatPhone, { bottom: barBottom }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.tafsirPrev}
+        accessibilityValue={prev ? { text: prev } : undefined}
+        accessibilityState={{ disabled: !prev }}
+        disabled={!prev}
+        onPress={() => prev && goAyah(prev)}
+        style={[styles.step, !prev && styles.disabled]}
+      >
+        <Icon name="back" color={c.ink} size={18} />
+        <Text style={[styles.stepText, { color: c.ink }]}>{prev ?? ''}</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={playing ? copy.tafsirPauseListening : speechStatus === 'paused' ? copy.tafsirResumeListening : copy.tafsirListen}
+        accessibilityState={{ selected: playing }}
+        onPress={listen}
+        style={[styles.listen, { backgroundColor: c.fill }]}
+      >
+        <Glyph d={playing ? GLYPHS.pause : GLYPHS.play} color={c.onFill} size={18} filled={!playing} />
+        <Text style={[styles.listenText, { color: c.onFill }]}>
+          {playing ? tafsirText.pause : speechStatus === 'paused' ? tafsirText.resume : copy.tafsirListen}
+        </Text>
+      </Pressable>
+      {speechStatus !== 'idle' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.tafsirStopListening}
+          onPress={stopSpeech}
+          style={[styles.stop, { borderColor: c.edge }]}
+        >
+          <Glyph d={GLYPHS.stop} color={c.ink} size={18} filled />
+        </Pressable>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.tafsirNext}
+        accessibilityValue={next ? { text: next } : undefined}
+        accessibilityState={{ disabled: !next }}
+        disabled={!next}
+        onPress={() => next && goAyah(next)}
+        style={[styles.step, !next && styles.disabled]}
+      >
+        <Text style={[styles.stepText, { color: c.ink }]}>{next ?? ''}</Text>
+        <Icon name="chevron" color={c.ink} size={18} />
+      </Pressable>
+    </Surface>
+  );
+
+  const acts = (
+    <Surface c={c} radius={26} testID="tafsir-passage-actions" style={[styles.acts, wide ? styles.floatWide : styles.floatPhone, { bottom: barBottom }]}>
+      <View accessibilityRole="toolbar" accessibilityLabel={tafsirText.passageActions} style={styles.actsRow}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tafsirText.copy} onPress={() => void copyPassage()} style={styles.act}>
+          <Glyph d={GLYPHS.copy} color={c.ink} />
+          <Text style={[styles.actText, { color: c.ink }]}>{tafsirText.copy}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tafsirText.share} onPress={sharePassage} style={styles.act}>
+          <Glyph d={GLYPHS.share} color={c.ink} />
+          <Text style={[styles.actText, { color: c.ink }]}>{tafsirText.share}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tafsirText.done} onPress={() => setSelected(null)} style={styles.actDone}>
+          <Glyph d={GLYPHS.check} color={c.ink} />
+        </Pressable>
+      </View>
+    </Surface>
+  );
+
+  const wordCard = term && panel === null && (
+    <Surface
+      c={c}
+      radius={24}
+      testID="tafsir-word-meaning"
+      style={[styles.word, wide ? styles.wordWide : styles.wordPhone, { bottom: barBottom + 72, borderColor: c.gold, borderWidth: 1.5 }]}
+    >
+      <View accessibilityLabel={tafsirText.meaningOf(term.term)} style={styles.wordText}>
+        <Text style={[styles.wordKicker, { color: c.accent }]}>{tafsirText.wordMeaning.toUpperCase()}</Text>
+        <Text style={[styles.wordTerm, { color: c.ink }]}>{term.term}</Text>
+        <Text style={[styles.wordDefinition, { color: c.ink }]}>{term.definition}</Text>
+        <Text style={[styles.wordNote, { color: c.muted }]}>{tafsirText.notARuling}</Text>
+      </View>
+      <IconButton label={tafsirText.closeWordMeaning} onPress={() => setTerm(null)}>
+        <Glyph d={GLYPHS.close} color={c.ink} />
+      </IconButton>
+    </Surface>
+  );
+
+  const main = (
+    <View style={styles.flex}>
+      {showHead && !wide && header}
+      {showHead && wide && (
+        <View style={styles.controlsWide}>
+          {picker}
+          <View style={styles.flex} />
+          {aaButton}
+          {fullButton}
+        </View>
+      )}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.progressTrack, { backgroundColor: c.edge }, showHead && !wide && styles.progressUnderHeader]}
+      >
+        <View
+          testID="tafsir-progress"
+          style={[styles.progressFill, { width: `${hasText ? Math.round(((partIndex + 1) / parts.length) * 100) : 0}%`, backgroundColor: c.accent }]}
+        />
+      </View>
+      {body}
+      {fullScreen && (
+        <Surface c={c} radius={22} style={[styles.leave, { top: wide ? Math.max(16, insets.top + 6) : Math.max(50, insets.top + 6), right: wide ? 20 : 12 }]}>
+          <IconButton label={tafsirText.leaveFullScreen} onPress={() => setFullScreen(false)}>
+            <Glyph d={GLYPHS.leaveFull} color={c.ink} />
+          </IconButton>
+        </Surface>
+      )}
+      {toast && (
+        <View pointerEvents="none" style={[styles.toastWrap, { bottom: barBottom + 72 }]}>
+          <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.toast, { backgroundColor: c.ink }]}>
+            <Text style={[styles.toastText, { color: c.page }]}>{toast.text}</Text>
+          </View>
+        </View>
+      )}
+      {wordCard}
+      {showActs ? acts : showBar ? bar : null}
+    </View>
+  );
+
+  const content = (
+    <View
+      testID="tafsir-layout"
+      onLayout={(event) => setWide(event.nativeEvent.layout.width >= WIDE_FROM)}
+      style={[styles.root, wide && styles.rootWide, { backgroundColor: c.page }]}
+    >
+      {wide && showHead && side}
+      {main}
+      {panel === 'style' && (
+        <StylePanel
+          c={c}
+          wide={wide}
+          fullScreen={fullScreen}
+          onFullScreen={(on) => { setFullScreen(on); if (on) setPanel(null); }}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === 'book' && (
+        <BookPanel title={book.name} about={copy.tafsirBookAbout[bookId]} rows={bookRows} c={c} wide={wide} onClose={() => setPanel(null)} />
+      )}
       <AyahPicker
         visible={picking}
         chapters={chapters}
         current={key}
-        colours={{ background: pageColors.background, ink, mutedInk, borderInk, cardBg, accentInk, accentFaint }}
-        onChoose={(next) => {
+        colours={{ background: c.page, ink: c.ink, mutedInk: c.muted, borderInk: c.edge, cardBg: c.card, accentInk: c.accent, accentFaint: c.wash }}
+        onChoose={(to) => {
           setPicking(false);
-          setKey(next);
+          setKey(to);
+          toTop();
         }}
         onClose={() => setPicking(false)}
       />
-    </ScrollView>
+    </View>
   );
 
   if (fullScreen) {
     return (
-      <Modal
-        visible
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setFullScreen(false)}
-      >
-        <View testID="tafsir-fullscreen-modal" style={{ flex: 1, backgroundColor: pageColors.background }}>
+      <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setFullScreen(false)}>
+        <View testID="tafsir-fullscreen-modal" style={styles.flex}>
           {content}
         </View>
       </Modal>
     );
   }
-
   return content;
 }
 
 const styles = StyleSheet.create({
-  sheetBody: { paddingBottom: 36 },
-  column: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 14 },
-  columnFullScreen: { maxWidth: 820 },
-  columnWide: { maxWidth: 1180 },
+  flex: { flex: 1, minHeight: 0 },
+  root: { flex: 1 },
+  rootWide: { flexDirection: 'row' },
+  disabled: { opacity: 0.4 },
+
+  header: { borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 10, paddingHorizontal: 10, paddingBottom: 10, gap: 8, zIndex: 2 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  title: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 1 },
+  titleText: { fontFamily: font.uiSemiBold, fontSize: 17 },
+  titleTextWide: { fontFamily: font.uiSemiBold, fontSize: 20 },
+  titleSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  titleRef: { fontFamily: font.ui, fontSize: 12, flexShrink: 1 },
+  titleRefWide: { fontFamily: font.ui, fontSize: 13, flexShrink: 1 },
+  aa: { fontFamily: font.uiSemiBold, fontSize: 15 },
+  pinnedScroll: { maxHeight: 190, flexGrow: 0 },
+
+  side: { width: 430, paddingHorizontal: 16, paddingBottom: 16, gap: 12, borderRightWidth: 1 },
+  sideHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 22 },
+  sideCard: { maxHeight: 330, borderRadius: 20, borderWidth: 1, paddingVertical: 16, paddingHorizontal: 14 },
+  controlsWide: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 20, paddingHorizontal: 20, paddingBottom: 12 },
+
+  progressTrack: { height: 3 },
+  progressUnderHeader: { marginTop: -3, marginHorizontal: 28 },
+  progressFill: { height: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+
+  body: { paddingTop: 16, paddingHorizontal: 12 },
+  bodyWide: { paddingTop: 20, paddingHorizontal: 24 },
   stack: { gap: 14 },
-  split: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
-  side: { width: 340, gap: 14 },
-  main: { flex: 1, gap: 14 },
-  progressTrack: { height: 3, overflow: 'hidden', borderRadius: 2 },
-  progressFill: { height: 3, borderRadius: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  titleCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { textAlign: 'center' },
-  surahSub: { fontFamily: font.uiMedium, fontSize: 12, marginTop: 1 },
-  surahPickRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 1 },
-  surahPickChevron: { transform: [{ rotate: '90deg' }] },
-  step: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.3 },
-  toolbarCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 10,
-    gap: 10,
-  },
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  actionButton: {
-    minWidth: 44,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-  },
-  fullScreenButton: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  listenButton: {
-    flex: 1,
-    minHeight: 40,
-    minWidth: 92,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  actionText: { fontFamily: font.uiSemiBold, fontSize: 14 },
-  controls: { gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
-  sizeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  sizeButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  sizeDivider: { width: StyleSheet.hairlineWidth, height: 24 },
-  sizeButtonText: { fontFamily: font.uiSemiBold, fontSize: 17 },
-  sizeValue: { minWidth: 84, textAlign: 'center', fontFamily: font.uiSemiBold, fontSize: 14 },
-  swatches: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  swatchCol: { flex: 1, alignItems: 'center', gap: 4 },
-  swatch: {
-    width: '100%',
-    minWidth: 48,
-    minHeight: 44,
-    borderWidth: 2,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatchAa: { fontSize: 17 },
-  swatchCaption: { fontSize: 11 },
-  switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  switchLabel: { fontFamily: font.uiMedium, fontSize: 15 },
-  infoCard: { borderRadius: 14, borderWidth: 1, padding: 12, gap: 8 },
-  bookTitle: { fontFamily: font.uiSemiBold, fontSize: 16 },
-  bookRow: { flexDirection: 'row', gap: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  bookLabel: { fontFamily: font.ui, fontSize: 13, width: 92 },
-  bookValue: { fontFamily: font.uiSemiBold, fontSize: 13, flex: 1 },
-  info: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
-  metaCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  metaTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  sourceIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  metaTitleStack: { flex: 1, gap: 2 },
-  source: { fontFamily: font.uiSemiBold, fontSize: 15 },
-  refPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  ref: { fontFamily: font.uiSemiBold, fontSize: 13 },
-  readingTime: { fontFamily: font.ui, fontSize: 12.5 },
-  loadingCard: { gap: 12, borderRadius: 18, borderWidth: 1, padding: 18 },
-  passageCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 18,
-    overflow: 'hidden',
-  },
-  passageAccentBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-    opacity: 0.75,
-  },
-  continue: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 24,
-    marginTop: 14,
-  },
-  continueText: { fontFamily: font.uiSemiBold, fontSize: 15 },
+  column: { gap: 14, width: '100%', maxWidth: 660, alignSelf: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
+  bookChip: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 12 },
+  bookChipText: { fontFamily: font.uiSemiBold, fontSize: 12 },
+  resume: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingRight: 10, paddingLeft: 16, marginHorizontal: 4, borderRadius: 20, borderWidth: 1 },
+  resumeText: { flex: 1, minWidth: 0, gap: 1 },
+  resumeTitle: { fontFamily: font.uiSemiBold, fontSize: 14 },
+  resumeSub: { fontFamily: font.ui, fontSize: 12 },
+  state: { borderRadius: 20, borderWidth: 1, padding: 18, gap: 8 },
+  stateTitle: { fontFamily: font.uiSemiBold, fontSize: 16 },
+  stateBody: { fontFamily: font.ui, fontSize: 14, lineHeight: 21 },
+  stateAction: { alignSelf: 'flex-start', marginTop: 4 },
+  skeleton: { gap: 12, paddingHorizontal: 8, paddingVertical: 6 },
+  bar: { height: 14, borderRadius: 7 },
+  partRow: { flexDirection: 'row', gap: 8, paddingTop: 4, paddingHorizontal: 8 },
+
+  floatPhone: { position: 'absolute', left: 12, right: 12 },
+  floatWide: { position: 'absolute', width: 460, alignSelf: 'center' },
+  bar30: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  step: { flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  stepText: { fontFamily: font.uiSemiBold, fontSize: 13 },
+  listen: { flex: 1.5, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  listenText: { fontFamily: font.uiSemiBold, fontSize: 14 },
+  stop: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  acts: { padding: 6 },
+  actsRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  act: { flex: 1, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  actText: { fontFamily: font.uiSemiBold, fontSize: 11 },
+  actDone: { width: 48, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+
+  word: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 14, paddingLeft: 16, paddingRight: 6, zIndex: 3 },
+  wordPhone: { left: 12, right: 12 },
+  wordWide: { right: 24, width: 380 },
+  wordText: { flex: 1, gap: 4 },
+  wordKicker: { fontFamily: font.uiSemiBold, fontSize: 11, letterSpacing: 0.6 },
+  wordTerm: { fontFamily: font.uiSemiBold, fontSize: 18 },
+  wordDefinition: { fontFamily: font.ui, fontSize: 14, lineHeight: 21 },
+  wordNote: { fontFamily: font.ui, fontSize: 12, lineHeight: 17 },
+
+  leave: { position: 'absolute', zIndex: 4 },
+  toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 5 },
+  toast: { borderRadius: 20, paddingVertical: 10, paddingHorizontal: 16, maxWidth: '90%' },
+  toastText: { fontFamily: font.uiSemiBold, fontSize: 13, textAlign: 'center' },
 });

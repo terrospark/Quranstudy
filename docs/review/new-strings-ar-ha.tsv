@@ -136,3 +136,407 @@ grammarPrefix	Prefix	سابقة	Ɗafa-goshi
 grammarSuffix	Suffix	لاحقة	Ɗafa-ƙeya
 grammarVerbParadigm	Verb paradigm	تصريف الفعل	Tsarin aikatau
 grammarPerson	Person	الشخص	Mutum
+signInScreen.headline	Keep your reading\nwith you	اصطحب قراءتك\nمعك	Ɗauki karatunka\ntare da kai
+signInScreen.subtitle	Sign in to save your place, notes and progress on every device.	سجّل الدخول لحفظ موضعك وملاحظاتك وتقدّمك على كل جهاز.	Shiga don adana wurinka, bayananka da ci gabanka a kowace na’ura.
+signInScreen.continueWithEmail	Continue with email	المتابعة بالبريد الإلكتروني	Ci gaba da imel
+signInScreen.otherWays	Other ways	طرق أخرى	Wasu hanyoyi
+signInScreen.emailPlaceholder	you@example.com	you@example.com	kai@misali.com
+signInScreen.passwordPlaceholder	Your password	كلمة المرور	Kalmar sirrinka
+signInScreen.termsLead	By continuing you agree to the Terms and 	بالمتابعة فإنك توافق على الشروط و	Ta ci gaba, ka yarda da Sharuɗɗa da 
+signInScreen.termsPrivacy	Privacy Policy	سياسة الخصوصية	Manufar Sirri
+signInScreen.termsEnd	.	.	.
+signInScreen.termsChild	 Child accounts join with a parent’s code.	 تنضم حسابات الأطفال برمز أحد الوالدين.	 Asusun yara suna shiga da lambar mahaifi.
+learnScreen.stageLine	{stage}, {coverage}	{stage}، {coverage}	{stage}, {coverage}
+learnScreen.nextLessonLine	{lead}, {minutes}	{lead}، {minutes}	{lead}, {minutes}
+learnScreen.phasePractice	Try	جرّب	Gwada
+learnScreen.backOneStep	Go back one step	ارجع خطوة واحدة	Koma mataki ɗaya baya
+memPlan.title	Your memorizing	حفظك	Haddarka
+memPlan.backToMemorize	Back to Memorize	العودة إلى الحفظ	Koma zuwa Haddacewa
+memPlan.skyCaption	One star for each surah. A star lights while you learn it and shines brightest when every ayah is memorized. Tap a star to show its ayat.	نجمة لكل سورة. تضيء النجمة أثناء تعلّمها، ويشتد لمعانها حين تُحفظ كل آية فيها. اضغط على نجمة لعرض آياتها.	Tauraro ɗaya ga kowace sura. Tauraro yana haskakawa yayin da kake koyon ta, kuma yana ƙara haske idan an haddace kowace aya. Taɓa tauraro don nuna ayoyinta.
+memPlan.previousJuz	Previous juz	الجزء السابق	Juz na baya
+memPlan.nextJuz	Next juz	الجزء التالي	Juz na gaba
+memPlan.earlierFirstSurah	Earlier first surah	سورة البداية: أبكر	Surar farko: ta baya
+memPlan.laterFirstSurah	Later first surah	سورة البداية: أبعد	Surar farko: ta gaba
+memPlan.earlierLastSurah	Earlier last surah	سورة النهاية: أبكر	Surar ƙarshe: ta baya
+memPlan.laterLastSurah	Later last surah	سورة النهاية: أبعد	Surar ƙarshe: ta gaba
+memPlan.ayatCount	{n, plural, one {# ayah} other {# ayat}}	{n, plural, one {آية واحدة} two {آيتان} few {# آيات} many {# آية} other {# آية}}	{n, plural, one {aya #} other {ayoyi #}}
+onboardingFlow.cityTitle	Choose your city	اختر مدينتك	Zaɓi garinka
+onboardingFlow.cityNote	Pick the nearest one for your prayer times	اختر أقربها لمواقيت صلاتك	Zaɓi mafi kusa don lokutan sallarka
+onboardingFlow.cityNoteDenied	Location is off, so pick the nearest city	الموقع متوقف، فاختر أقرب مدينة	An kashe wuri, don haka zaɓi gari mafi kusa
+onboardingFlow.citySearch	Search city or country	ابحث عن مدينة أو دولة	Nemo gari ko ƙasa
+onboardingFlow.citySuggested	Suggested from your phone's time zone	مقترحة من المنطقة الزمنية لهاتفك	An ba da shawara daga yankin lokacin wayarka
+onboardingFlow.cityList	Cities	المدن	Garuruwa
+onboardingFlow.cityNone	No city matches that. Pick the nearest large city: prayer times will be close, and you can use your location later for exact times.	لا توجد مدينة مطابقة. اختر أقرب مدينة كبيرة: ستكون المواقيت قريبة، ويمكنك لاحقًا استخدام موقعك لمواقيت دقيقة.	Babu gari da ya dace da wannan. Zaɓi babban gari mafi kusa: lokutan sallah za su yi kusa, kuma daga baya za ka iya amfani da wurinka don ainihin lokuta.
+onboardingFlow.cityPick	Pick a city	اختر مدينة	Zaɓi gari
+onboardingFlow.cityUse	Use {city}	استخدم {city}	Yi amfani da {city}
+onboardingFlow.cityName	{name}, {country}	{name}، {country}	{name}, {country}
+onboardingFlow.donePlaceReady	Prayer times are ready	مواقيت الصلاة جاهزة	Lokutan sallah sun shirya
+onboardingFlow.doneNoPlaceNote	Prayer times need a place first. You can set this up any time.	تحتاج مواقيت الصلاة إلى مكان أولًا. يمكنك ضبط ذلك في أي وقت.	Lokutan sallah suna buƙatar wuri tukuna. Za ka iya saita wannan a kowane lokaci.
+onboardingFlow.doneBlockedNote	Your phone is not letting Jariya send notifications. Allow them in the phone's Settings and the reminders below will start.	هاتفك لا يسمح لجارية بإرسال الإشعارات. اسمح بها من إعدادات الهاتف وستبدأ التذكيرات أدناه.	Wayarka ba ta bar Jariya ta aika sanarwa ba. Ba da izini a Saitunan waya, kuma tunatarwar da ke ƙasa za ta fara.
+onboardingFlow.rowPlace	Place	المكان	Wuri
+onboardingFlow.placeExact	Your location, exact times	موقعك، مواقيت دقيقة	Wurinka, ainihin lokuta
+onboardingFlow.placeNotSet	Not set	غير محدد	Ba a saita ba
+onboardingFlow.reminderBlocked	Blocked on this phone	محظورة على هذا الهاتف	An toshe a wannan wayar
+onboardingFlow.portionAfterFajr	15 min after Fajr	بعد الفجر بـ15 دقيقة	Minti 15 bayan Asuba
+onboardingFlow.lookTitle	Make it yours	اجعله على ذوقك	Mai da shi naka
+onboardingFlow.lookBody	Pick a look and a comfortable size. The ayah below changes as you choose.	اختر مظهرًا وحجمًا مريحًا. تتغيّر الآية أدناه مع اختيارك.	Zaɓi kamanni da girma mai daɗi. Ayar da ke ƙasa tana canzawa yayin da kake zaɓa.
+onboardingFlow.lookSample	Sample ayah	آية للعرض	Ayar misali
+onboardingFlow.lookArabicSize	Arabic size	حجم العربية	Girman Larabci
+onboardingFlow.lookSmaller	Smaller Arabic	عربية أصغر	Ƙaramin Larabci
+onboardingFlow.lookLarger	Larger Arabic	عربية أكبر	Babban Larabci
+onboardingFlow.portionTitle	Your daily portion	وردك اليومي	Karatunka na yau da kullum
+onboardingFlow.portionBody	Small and steady is the point. Choose what fits your day.	القليل الدائم هو المقصود. اختر ما يناسب يومك.	Kaɗan amma a kai a kai shi ne manufa. Zaɓi abin da ya dace da ranarka.
+onboardingFlow.portionCountBy	Count by	العدّ بـ	Ƙirga ta
+onboardingFlow.portionGuestNote	A daily portion is kept with a free account. Your choice stays on this phone and is set for you when you make one.	يُحفظ الورد اليومي مع حساب مجاني. يبقى اختيارك على هذا الهاتف ويُضبط لك عند إنشاء حساب.	Ana adana karatun yau da kullum da asusu kyauta. Zaɓinka zai zauna a wannan wayar kuma za a saita maka shi idan ka buɗe asusu.
+onboardingFlow.whileYouRead	While you read	أثناء القراءة	Yayin da kake karatu
+onboardingFlow.recapLookValue	{theme}, {mode}	{theme}، {mode}	{theme}, {mode}
+qibla.needsLocation	Allow location to use the compass. The Qibla is still shown from the top of the dial.	اسمح بالموقع لاستخدام البوصلة. ما زالت القبلة معروضة من أعلى القرص.	Ba da izinin wuri don amfani da kamfas. Ana nuna Alƙibla daga saman fuskar kamfas.
+qibla.findingNorth	Finding north… hold your phone flat and away from metal.	جارٍ تحديد الشمال… أمسك هاتفك مستويًا وبعيدًا عن المعادن.	Ana neman arewa… riƙe wayarka a kwance kuma nesa da ƙarfe.
+qibla.facing	You are facing the Qibla	أنت متّجه إلى القبلة	Kana fuskantar Alƙibla
+qibla.calibrate	Compass needs calibrating — wave your phone in a figure of eight.	البوصلة تحتاج إلى معايرة — حرّك هاتفك على شكل الرقم ثمانية.	Kamfas yana buƙatar daidaitawa — kaɗa wayarka kamar siffar takwas.
+qibla.turnRight	Turn right {degrees}°	استدر يمينًا {degrees}°	Juya dama {degrees}°
+qibla.turnLeft	Turn left {degrees}°	استدر يسارًا {degrees}°	Juya hagu {degrees}°
+qibla.distance	{place}, {km} km to the Kaaba	{place}، {km} كم إلى الكعبة	{place}, kilomita {km} zuwa Ka’aba
+qibla.bearing	Qibla bearing {degrees}° from true north	اتجاه القبلة {degrees}° من الشمال الحقيقي	Alƙibla tana {degrees}° daga ainihin arewa
+listenScreen.back	Back to the page	العودة إلى الصفحة	Koma zuwa shafin
+listenScreen.ready	Ready	جاهز	A shirye
+listenScreen.readyAyahByAyah	Ready. This reciter is followed ayah by ayah	جاهز. يُتابَع هذا القارئ آيةً آية	A shirye. Ana bin wannan mai karatu aya bayan aya
+listenScreen.barsHint	One bar per ayah. Tap to jump	شريط لكل آية. اضغط للانتقال	Sanda ɗaya ga kowace aya. Taɓa don tsallakawa
+listenScreen.goToAyah	Go to ayah {key}	انتقل إلى الآية {key}	Je zuwa aya {key}
+listenScreen.where	Ayah {key} · Page {page}	الآية {key} · صفحة {page}	Aya {key} · Shafi {page}
+listenScreen.span	{label}, {first} to {last}	{label}، من {first} إلى {last}	{label}, daga {first} zuwa {last}
+listenScreen.speak	Speak a command	انطق أمرًا	Faɗi umarni
+listenScreen.voiceHeard	Heard you	سمعتك	Na ji ka
+listenScreen.voicePrompt	Say what you want to do. Here are some things you can say.	قل ما تريد فعله. إليك بعض ما يمكنك قوله.	Faɗi abin da kake so a yi. Ga wasu abubuwan da za ka iya faɗa.
+listenScreen.voiceDoing	Doing that now.	جارٍ التنفيذ الآن.	Ana yin hakan yanzu.
+listenScreen.voiceMissed	Sorry, I did not catch that	عذرًا، لم أفهم ذلك	Yi haƙuri, ban ji hakan ba
+listenScreen.voiceMissedBody	Nothing was changed. Try a short phrase such as “Play” or “Next ayah”.	لم يتغيّر شيء. جرّب عبارة قصيرة بالإنجليزية مثل “Play” أو “Next ayah” (الآية التالية).	Ba a canza komai ba. Gwada gajeriyar magana da Turanci kamar “Play” ko “Next ayah” (aya ta gaba).
+listenScreen.voiceDenied	The microphone is turned off	الميكروفون متوقف	An kashe makirufo
+listenScreen.voiceDeniedBody	Jariya needs the microphone to hear commands. Turn it on in your phone's Settings, under Jariya. Your voice is only used for the command and is not kept.	تحتاج جارية إلى الميكروفون لسماع الأوامر. شغّله من إعدادات هاتفك، ضمن جارية. يُستخدم صوتك للأمر فقط ولا يُحفظ.	Jariya tana buƙatar makirufo don jin umarni. Kunna shi a Saitunan wayarka, ƙarƙashin Jariya. Ana amfani da muryarka don umarnin kawai kuma ba a ajiye ta.
+listenScreen.voiceGroupPlaying	Playing	التشغيل	Kunnawa
+listenScreen.voiceGroupMemorising	Memorising	الحفظ	Haddacewa
+listenScreen.saidPlaying	Playing ayah {key}	تشغيل الآية {key}	Ana kunna aya {key}
+listenScreen.saidPaused	Paused	متوقف مؤقتًا	An dakata
+listenScreen.saidRepeat	Each ayah will repeat {n, plural, one {# time} other {# times}}	ستتكرر كل آية {n, plural, one {مرة واحدة} two {مرتين} few {# مرات} many {# مرة} other {# مرة}}	Kowace aya za ta maimaita sau {n}
+listenScreen.saidSpeed	Speed is now {rate}x	السرعة الآن {rate}x	Gudun yanzu {rate}x
+listenScreen.saidNormalSpeed	Speed is back to normal	عادت السرعة إلى الطبيعي	Gudun ya koma na al’ada
+reciterList.title	Reciters	القرّاء	Masu karatu
+reciterList.tapToSwitch	Tap a name to switch	اضغط على اسم للتبديل	Taɓa suna don canzawa
+reciterList.readingForYou	Reading for you now	يقرأ لك الآن	Yana karanta maka yanzu
+reciterList.playingSample	Playing a sample	تشغيل عيّنة	Ana kunna samfuri
+reciterList.ready	Ready to play at once	جاهز للتشغيل فورًا	A shirye don kunnawa nan take
+reciterList.stopSample	Stop the sample	أوقف العيّنة	Tsayar da samfurin
+reciterList.hearSample	Hear a sample of {name}	استمع إلى عيّنة من {name}	Ji samfurin {name}
+reciterList.stopSampleOf	Stop the sample of {name}	أوقف عيّنة {name}	Tsayar da samfurin {name}
+reciterList.styleGroup	Recitation style	أسلوب التلاوة	Salon karatu
+reciterList.searchPlaceholder	Search by name	ابحث بالاسم	Nemo da suna
+reciterList.filter	Filter	تصفية	Tace
+reciterList.filterFavourites	Favourites	المفضّلة	Waɗanda aka fi so
+reciterList.filterMujawwad	Mujawwad	مجوّد	Mujawwad
+reciterList.filterLearning	For learning	للتعلّم	Don koyo
+reciterList.readingNow	Reading now	يقرأ الآن	Yana karatu yanzu
+reciterList.addFavourite	Add {name} to favourites	أضف {name} إلى المفضّلة	Ƙara {name} cikin waɗanda aka fi so
+reciterList.removeFavourite	Remove {name} from favourites	أزل {name} من المفضّلة	Cire {name} daga waɗanda aka fi so
+reciterList.noFavourites	No favourites yet. Tap the heart beside a reciter to keep them here.	لا توجد مفضّلة بعد. اضغط على القلب بجانب القارئ لإبقائه هنا.	Babu waɗanda aka fi so tukuna. Taɓa zuciya kusa da mai karatu don ajiye shi a nan.
+reciterList.noMatch	No reciter matches. Try a shorter name or another filter.	لا يوجد قارئ مطابق. جرّب اسمًا أقصر أو تصفية أخرى.	Babu mai karatu da ya dace. Gwada gajeren suna ko wata tacewa.
+reciterList.followsWords	glow follows each word	التوهّج يتبع كل كلمة	haske yana bin kowace kalma
+reciterList.followsAyahs	box round each ayah	إطار حول كل آية	akwati kewaye da kowace aya
+reciterList.styleMurattal	Murattal	مرتّل	Murattal
+reciterList.styleMujawwad	Mujawwad, slow and melodic	مجوّد، بطيء ومنغّم	Mujawwad, a hankali da sauti mai daɗi
+reciterList.styleMuallim	Muallim, slow for learning	معلّم، بطيء للتعلّم	Muallim, a hankali don koyo
+reciterList.styleDuri	Riwayah of ad-Duri	رواية الدوري	Riwayar ad-Duri
+surahChooser.countAll	{total} surahs, in Mushaf order	{total} سورة، بترتيب المصحف	Surori {total}, bisa tsarin Mushaf
+surahChooser.countSome	{shown} of {total} surahs	{shown} من {total} سورة	{shown} cikin surori {total}
+surahChooser.close	Back to the reader	العودة إلى القارئ	Koma zuwa mai karatu
+surahChooser.searchLabel	Search surahs by name, meaning or number	ابحث في السور بالاسم أو المعنى أو الرقم	Nemo surori da suna, ma’ana ko lamba
+surahChooser.searchPlaceholder	Name, meaning or number	الاسم أو المعنى أو الرقم	Suna, ma’ana ko lamba
+surahChooser.placeGroup	Where it was revealed	مكان النزول	Inda aka saukar da ita
+surahChooser.placeMakkan	Makkan	مكية	Makkiyya
+surahChooser.placeMadinan	Madinan	مدنية	Madaniyya
+surahChooser.juz	JUZ	الجزء	JUZ
+surahChooser.juzGroup	Jump to a juz	انتقل إلى جزء	Tsallaka zuwa juz
+surahChooser.juzJump	Jump to juz {n}	انتقل إلى الجزء {n}	Tsallaka zuwa juz {n}
+surahChooser.nowReading	NOW READING	تقرأ الآن	ANA KARANTAWA YANZU
+surahChooser.nowSub	Ayah {ayah} of {total} · {meaning}	الآية {ayah} من {total} · {meaning}	Aya {ayah} cikin {total} · {meaning}
+surahChooser.progress	Progress in this surah	التقدّم في هذه السورة	Ci gaba a wannan sura
+surahChooser.play	Play surah	شغّل السورة	Kunna sura
+surahChooser.about	About this surah	عن هذه السورة	Game da wannan sura
+surahChooser.rowSub	{meaning} · {ayahs} ayahs	{meaning} · {ayahs} آية	{meaning} · ayoyi {ayahs}
+surahChooser.rowLabel	{id}. {name}, {meaning}, {ayahs} ayahs, page {page}	{id}. {name}، {meaning}، {ayahs} آية، صفحة {page}	{id}. {name}, {meaning}, ayoyi {ayahs}, shafi {page}
+surahChooser.rowLabelCurrent	{id}. {name}, {meaning}, {ayahs} ayahs, page {page}, reading now	{id}. {name}، {meaning}، {ayahs} آية، صفحة {page}، تقرأ الآن	{id}. {name}, {meaning}, ayoyi {ayahs}, shafi {page}, ana karantawa yanzu
+surahChooser.emptyTitle	No surah matches	لا توجد سورة مطابقة	Babu sura da ta dace
+surahChooser.emptyBody	Try part of a name, like "kahf", or a number, like 18.	جرّب جزءًا من الاسم مثل "الكهف" أو رقمًا مثل 18.	Gwada wani ɓangare na suna, kamar "kahf", ko lamba, kamar 18.
+surahChooser.clear	Clear search	امسح البحث	Share bincike
+surahChooser.open	Open	افتح	Buɗe
+surahChooser.opensAt	Opens at page {page} · juz {juz}	تُفتح على صفحة {page} · الجزء {juz}	Tana buɗewa a shafi {page} · juz {juz}
+dailyAyah.everyDay	Every day	كل يوم	Kowace rana
+dailyAyah.noDays	No days picked	لم تُختر أيام	Ba a zaɓi kwanaki ba
+dailyAyah.weekdays	Monday to Friday	من الاثنين إلى الجمعة	Litinin zuwa Jumma’a
+dailyAyah.fridays	Fridays only	الجمعة فقط	Jumma’a kawai
+dailyAyah.daysAWeek	{n, plural, one {# day a week} other {# days a week}}	{n, plural, one {يوم واحد في الأسبوع} two {يومان في الأسبوع} few {# أيام في الأسبوع} many {# يومًا في الأسبوع} other {# يوم في الأسبوع}}	Kwana {n} a mako
+dailyAyah.weekday.0	Sunday	الأحد	Lahadi
+dailyAyah.weekday.1	Monday	الاثنين	Litinin
+dailyAyah.weekday.2	Tuesday	الثلاثاء	Talata
+dailyAyah.weekday.3	Wednesday	الأربعاء	Laraba
+dailyAyah.weekday.4	Thursday	الخميس	Alhamis
+dailyAyah.weekday.5	Friday	الجمعة	Jumma’a
+dailyAyah.weekday.6	Saturday	السبت	Asabar
+dailyAyah.previewHeading	How it will look · sample	كيف سيبدو · عيّنة	Yadda zai bayyana · misali
+dailyAyah.previewNow	now	الآن	yanzu
+dailyAyah.previewLoading	Fetching an ayah to show you	جارٍ جلب آية لعرضها عليك	Ana ɗauko aya don nuna maka
+dailyAyah.sendTest	Send a test now	أرسل تجربة الآن	Aika gwaji yanzu
+dailyAyah.testSent	Sent. Leave the app to see it arrive in a few seconds.	أُرسلت. اخرج من التطبيق لتراها تصل خلال ثوانٍ.	An aika. Fita daga manhajar don ganin ta iso cikin ’yan daƙiƙoƙi.
+dailyAyah.noteHidden	The ayah stays hidden on the lock screen.	تبقى الآية مخفية على شاشة القفل.	Ayar tana ɓoye a allon kulle.
+dailyAyah.noteText	Text only, in your phone’s own type.	نص فقط، بخط هاتفك نفسه.	Rubutu kawai, da irin rubutun wayarka.
+dailyAyah.noteArabic	The Arabic is sent as text, in your phone’s own Arabic type.	تُرسل العربية نصًا، بخط هاتفك العربي نفسه.	Ana aika Larabcin a matsayin rubutu, da irin rubutun Larabci na wayarka.
+dailyAyah.tabs	Ayah of the day options	خيارات آية اليوم	Zaɓuɓɓukan ayar yau
+dailyAyah.tabAyah	Ayah	الآية	Aya
+dailyAyah.sound	Sound	الصوت	Sauti
+dailyAyah.sendIt	Send it	أرسلها	Aika ta
+dailyAyah.atTime	At a time	في وقت محدد	A wani lokaci
+dailyAyah.time	Time	الوقت	Lokaci
+dailyAyah.timeHint	Moves in steps of 15 minutes	يتحرك بخطوات من 15 دقيقة	Yana tafiya da matakan minti 15
+dailyAyah.sourceReadingHint	An ayah from the surah you are reading	آية من السورة التي تقرؤها	Aya daga surar da kake karantawa
+dailyAyah.sourceSavedHint	Brings back ayahs you bookmarked or highlighted	يعيد الآيات التي حفظتها أو ظلّلتها	Yana dawo da ayoyin da ka yi wa alama ko ka haskaka
+dailyAyah.sourceAnyHint	A different place each day	موضع مختلف كل يوم	Wuri daban kowace rana
+dailyAyah.shortOnly	Short ayahs only	الآيات القصيرة فقط	Gajerun ayoyi kawai
+dailyAyah.shortOnlyHint	So the whole ayah fits on the lock screen	لتتسع الآية كاملة على شاشة القفل	Don dukan ayar ta dace a allon kulle
+dailyAyah.noRepeat	No repeats for 30 days	بلا تكرار لمدة 30 يومًا	Babu maimaitawa na kwana 30
+dailyAyah.showBoth	Arabic and meaning	العربية والمعنى	Larabci da ma’ana
+dailyAyah.showBothHint	The ayah in Arabic, with its translation	الآية بالعربية مع ترجمتها	Ayar da Larabci, tare da fassararta
+dailyAyah.showMeaning	Meaning only	المعنى فقط	Ma’ana kawai
+dailyAyah.showMeaningHint	Plain text. Works on a watch too	نص عادي. يعمل على الساعة أيضًا	Rubutu kawai. Yana aiki a agogo ma
+dailyAyah.showArabicHint	The ayah in Arabic	الآية بالعربية	Ayar da Larabci
+dailyAyah.sameAsReader	Same as the reader	مثل القارئ	Kamar na mai karatu
+dailyAyah.soundSoft	Soft tone	نغمة هادئة	Sauti mai laushi
+dailyAyah.soundSilent	Silent	صامت	Shiru
+dailyAyah.opens	Tapping it opens	الضغط عليها يفتح	Taɓa ta yana buɗe
+dailyAyah.opensReader	The ayah in the reader	الآية في القارئ	Ayar a cikin mai karatu
+dailyAyah.opensWords	The meaning and word by word	المعنى وكلمة بكلمة	Ma’ana da kalma bayan kalma
+dailyAyah.opensTafsir	Tafsir for the ayah	تفسير الآية	Tafsirin ayar
+reviewSession.finished	Session finished	انتهت الجلسة	Zaman ya ƙare
+rootPage.touchAWord	Touch a word to find its surah on the map.	المس كلمة لتجد سورتها على الخريطة.	Taɓa kalma don samun surarta a taswira.
+rootPage.mapLine	Surah {chapter}, {name}: {words, plural, one {# word} other {# words}}	سورة {chapter}، {name}: {words, plural, one {كلمة واحدة} two {كلمتان} few {# كلمات} many {# كلمة} other {# كلمة}}	Sura ta {chapter}, {name}: kalmomi {words}
+rootPage.mapHint	Swipe up or down to move between the surahs with this root. Touch the map to go to a surah’s ayat.	اسحب لأعلى أو لأسفل للتنقل بين السور التي فيها هذا الجذر. المس الخريطة للذهاب إلى آيات السورة.	Ja sama ko ƙasa don motsawa tsakanin surorin da ke da wannan tushe. Taɓa taswirar don zuwa ayoyin sura.
+rootPage.openInReader	Opens this ayah in the reader	يفتح هذه الآية في القارئ	Yana buɗe wannan aya a mai karatu
+portionDone.rangeOne	{surah}, ayah {from}	{surah}، الآية {from}	{surah}, aya {from}
+portionDone.range	{surah}, ayat {from} to {to}	{surah}، الآيات {from} إلى {to}	{surah}, ayoyi {from} zuwa {to}
+portionDone.firstLesson	Take your first lesson	خذ درسك الأول	Ɗauki darasinka na farko
+portionDone.nextLesson	Take your next lesson	خذ درسك التالي	Ɗauki darasinka na gaba
+portionDone.lessonLine	{title}, {minutes, plural, one {# minute} other {# minutes}}	{title}، {minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {# دقائق} many {# دقيقة} other {# دقيقة}}	{title}, minti {minutes}
+portionDone.recite	Recite it from memory	اقرأها من حفظك	Karanta ta daga haddarka
+portionDone.reciteLine	The app listens and follows you	يستمع التطبيق ويتابعك	Manhajar tana sauraro tana binka
+portionDone.root	Follow a root	تتبّع جذرًا	Bi tushe
+portionDone.rootLine	{letters} appears {times, plural, one {# time} other {# times}} in the Quran	يرد {letters} في القرآن {times, plural, one {مرة واحدة} two {مرتين} few {# مرات} many {# مرة} other {# مرة}}	{letters} ya bayyana sau {times} a cikin Alƙur’ani
+settingsScreen.backToSettings	Back to Settings	العودة إلى الإعدادات	Koma zuwa Saituna
+settingsScreen.lookPreview	A sample Mushaf page in this look	صفحة مصحف للعرض بهذا المظهر	Shafin Mushaf na misali a wannan kamanni
+settingsScreen.lookFollowsTheme	The Mushaf page follows your theme.	تتبع صفحة المصحف سمتك.	Shafin Mushaf yana bin jigonka.
+settingsScreen.lookOwnPaper	The Mushaf keeps its own paper. Bars stay in your theme.	يحتفظ المصحف بورقه الخاص. تبقى الأشرطة بسمتك.	Mushaf yana riƙe da takardarsa. Sanduna suna zama a jigonka.
+settingsScreen.lookGlassOff	Glass is off: solid bars.	الزجاج متوقف: أشرطة مصمتة.	An kashe gilashi: sanduna masu kauri.
+settingsScreen.glassSolid	Solid	مصمت	Mai kauri
+settingsScreen.mushafPage	Mushaf page	صفحة المصحف	Shafin Mushaf
+settingsScreen.paperMatch	Match	مطابق	Daidaita
+settingsScreen.paperMadinah	Madinah	المدينة	Madina
+settingsScreen.paperCyan	Cyan	سماوي	Shuɗi mai haske
+settingsScreen.paperParchment	Parchment	رَقّ	Fatar rubutu
+settingsScreen.accentAndPresets	Accent colour and presets	لون التمييز والإعدادات الجاهزة	Launin ado da shirye-shirye
+settingsScreen.dockText	Aa	أ	Aa
+settingsScreen.yourAccount	Your account	حسابك	Asusunka
+settingsScreen.showTipsAgain	Show tips again	أظهر النصائح مجددًا	Sake nuna shawarwari
+settingsScreen.showTipsAgainHint	Bring back the helpful hints	أعد التلميحات المفيدة	Dawo da shawarwari masu amfani
+settingsScreen.donateHint	Sadaqah Jariyah	صدقة جارية	Sadaqah Jariyah
+settingsScreen.accountHint	Sign-in, your data, delete account	تسجيل الدخول، بياناتك، حذف الحساب	Shiga, bayananka, goge asusu
+settingsScreen.familyHint	Learners, Daily Portion, Quran Lock	المتعلّمون، الورد اليومي، قفل القرآن	Masu koyo, Karatun yau, Makullin Alƙur’ani
+settingsScreen.readerHint	Page, meaning, sound, reading aids	الصفحة، المعنى، الصوت، أدوات القراءة	Shafi, ma’ana, sauti, kayan taimakon karatu
+settingsScreen.dailyPortionHint	How much to read each day	كم تقرأ كل يوم	Nawa za a karanta kowace rana
+settingsScreen.languageHint	English, Hausa or Arabic	الإنجليزية أو الهوسا أو العربية	Turanci, Hausa ko Larabci
+settingsScreen.offlineMushaf	Offline Mushaf	المصحف دون اتصال	Mushaf ba tare da intanet ba
+settingsScreen.offlineMushafHint	Keep every page on this phone	احتفظ بكل الصفحات على هذا الهاتف	Ajiye kowane shafi a wannan wayar
+settingsScreen.reciterHint	Used everywhere you press Play	يُستخدم في كل مكان تضغط فيه تشغيل	Ana amfani da shi duk inda ka danna Kunna
+settingsScreen.on	On	مُفعّل	A kunne
+settingsScreen.prayerRemindersOn	At the time of each prayer	عند وقت كل صلاة	A lokacin kowace sallah
+settingsScreen.ayahOfDayHint	One ayah a day, at the time you choose	آية واحدة يوميًا، في الوقت الذي تختاره	Aya ɗaya a rana, a lokacin da ka zaɓa
+settingsScreen.prayerTimesHint	City, calculation method, Hijri date	المدينة، طريقة الحساب، التاريخ الهجري	Gari, hanyar lissafi, kwanan watan Hijira
+settingsScreen.reminderTimes	Reminder times	أوقات التذكير	Lokutan tunatarwa
+settingsScreen.reminderTimesHint	When each reminder arrives, and notification permission	متى يصل كل تذكير، وإذن الإشعارات	Lokacin da kowace tunatarwa ke zuwa, da izinin sanarwa
+settingsScreen.footerBy	Jariya, by Alameen Foundation	جارية، من مؤسسة الأمين	Jariya, daga Gidauniyar Alameen
+settingsScreen.prayerSubtitle	How times are worked out, and reminders	كيف تُحسب المواقيت، والتذكيرات	Yadda ake lissafa lokuta, da tunatarwa
+settingsScreen.prayerColours	Prayer card colours	ألوان بطاقة الصلاة	Launukan katin sallah
+settingsScreen.city	City	المدينة	Gari
+settingsScreen.citySearchEmpty	No city by that name	لا توجد مدينة بهذا الاسم	Babu gari mai wannan suna
+tafsirScreen.close	Close tafsir	أغلق التفسير	Rufe tafsiri
+tafsirScreen.chooseAnother	{place}, choose another ayah	{place}، اختر آية أخرى	{place}, zaɓi wata aya
+tafsirScreen.staysHere	{place} · the ayah stays here while you read	{place} · تبقى الآية هنا أثناء القراءة	{place} · ayar tana nan yayin da kake karatu
+tafsirScreen.readingStyle	Reading style	نمط القراءة	Salon karatu
+tafsirScreen.fullScreen	Full screen	ملء الشاشة	Cikakken allo
+tafsirScreen.leaveFullScreen	Leave full screen	الخروج من ملء الشاشة	Fita daga cikakken allo
+tafsirScreen.hideAyah	Hide the ayah	أخفِ الآية	Ɓoye ayar
+tafsirScreen.showAyah	Show the ayah	أظهر الآية	Nuna ayar
+tafsirScreen.depthModerate	Fuller	أوسع	Mai faɗi
+tafsirScreen.depthDetailed	In depth	مفصّل	Dalla-dalla
+tafsirScreen.levelSimple	Simple: short and plain	مبسّط: قصير وواضح	Mai sauƙi: gajere kuma bayyananne
+tafsirScreen.levelModerate	Fuller: meaning, rulings and lessons	أوسع: المعنى والأحكام والفوائد	Mai faɗi: ma’ana, hukunce-hukunce da darussa
+tafsirScreen.levelDetailed	In depth: classical, with its reports	مفصّل: كلاسيكي، مع رواياته	Dalla-dalla: na gargajiya, tare da ruwayoyinsa
+tafsirScreen.language	Tafsir language	لغة التفسير	Harshen tafsiri
+tafsirScreen.englishTafsir	English tafsir	تفسير بالإنجليزية	Tafsiri da Turanci
+tafsirScreen.arabicTafsir	Arabic tafsir	تفسير بالعربية	Tafsiri da Larabci
+tafsirScreen.partOf	Part {part} of {total}	الجزء {part} من {total}	Kashi {part} cikin {total}
+tafsirScreen.part	Part {part}	الجزء {part}	Kashi {part}
+tafsirScreen.explainsTogether	Explains {span} together	يفسّر {span} معًا	Yana bayyana {span} tare
+tafsirScreen.spanTo	{first} to {last}	{first} إلى {last}	{first} zuwa {last}
+tafsirScreen.spanAnd	{first} and {last}	{first} و{last}	{first} da {last}
+tafsirScreen.stoppedAt	You stopped at part {part} of {total}: {heading}	توقفت عند الجزء {part} من {total}: {heading}	Ka tsaya a kashi {part} cikin {total}: {heading}
+tafsirScreen.dismiss	Dismiss	تجاهل	Watsar
+tafsirScreen.previousPart	Previous part	الجزء السابق	Kashin baya
+tafsirScreen.nextPart	Next part	الجزء التالي	Kashi na gaba
+tafsirScreen.nextHeading	Next: {heading}	التالي: {heading}	Na gaba: {heading}
+tafsirScreen.backToPage	Back to the page at {ref}	العودة إلى الصفحة عند {ref}	Koma zuwa shafin a {ref}
+tafsirScreen.loading	Loading tafsir	جارٍ تحميل التفسير	Ana loda tafsiri
+tafsirScreen.errorTitle	This tafsir did not load	لم يُحمَّل هذا التفسير	Wannan tafsiri bai loda ba
+tafsirScreen.errorBody	The connection dropped while fetching {book}. Your place is kept.	انقطع الاتصال أثناء جلب {book}. موضعك محفوظ.	Haɗin ya katse yayin ɗauko {book}. An ajiye wurinka.
+tafsirScreen.emptyTitle	No tafsir here in this book	لا تفسير هنا في هذا الكتاب	Babu tafsiri a nan cikin wannan littafi
+tafsirScreen.emptyBody	{book} has no entry for {ref}. Another level may explain it.	ليس في {book} موضع لـ{ref}. قد يفسّره مستوى آخر.	{book} ba shi da bayani kan {ref}. Wani mataki zai iya bayyana shi.
+tafsirScreen.tryLevel	Try {level}	جرّب {level}	Gwada {level}
+tafsirScreen.resume	Resume	استئناف	Ci gaba
+tafsirScreen.nothingToRead	Nothing to read aloud yet	لا شيء للقراءة بصوت عالٍ بعد	Babu abin karantawa da murya tukuna
+tafsirScreen.passageActions	Passage actions	إجراءات المقطع	Ayyukan sashe
+tafsirScreen.copy	Copy	نسخ	Kwafa
+tafsirScreen.copied	Copied with its source: {book}, {ref}	نُسخ مع مصدره: {book}، {ref}	An kwafa tare da tushensa: {book}, {ref}
+tafsirScreen.wordMeaning	Word meaning	معنى الكلمة	Ma’anar kalma
+tafsirScreen.meaningOf	Meaning of {term}	معنى {term}	Ma’anar {term}
+tafsirScreen.termLabel	{term}, word meaning	{term}، معنى الكلمة	{term}, ma’anar kalma
+tafsirScreen.notARuling	A short, plain summary to help you read on. It is not a ruling.	ملخص قصير وواضح يعينك على متابعة القراءة. وليس فتوى.	Taƙaitaccen bayani mai sauƙi don taimaka maka ka ci gaba da karatu. Ba fatawa ba ce.
+tafsirScreen.closeWordMeaning	Close word meaning	أغلق معنى الكلمة	Rufe ma’anar kalma
+tafsirScreen.sizes.0	Small	صغير	Ƙarami
+tafsirScreen.sizes.1	Standard	عادي	Matsakaici
+tafsirScreen.sizes.2	Large	كبير	Babba
+tafsirScreen.sizes.3	Largest	الأكبر	Mafi girma
+tafsirScreen.lineSpacing	Line spacing	تباعد الأسطر	Tazarar layi
+tafsirScreen.compact	Compact	متقارب	A matse
+tafsirScreen.roomy	Roomy	متباعد	A buɗe
+tafsirScreen.typeface	Typeface	نوع الخط	Irin rubutu
+tafsirScreen.sans	Sans	بلا زوائد	Sans
+tafsirScreen.serif	Serif	بزوائد	Serif
+tafsirScreen.arabicFace	Arabic tafsir always uses its own book face.	يستخدم التفسير العربي دائمًا خط كتابه.	Tafsirin Larabci koyaushe yana amfani da rubutun littafinsa.
+tafsirScreen.level	Level	المستوى	Mataki
+tafsirScreen.entryTogether	Explains {span} together, as the book does	يفسّر {span} معًا كما في الكتاب	Yana bayyana {span} tare, kamar yadda littafin ya yi
+tafsirScreen.entryOne	Explains {ref}	يفسّر {ref}	Yana bayyana {ref}
+tafsirScreen.entryNone	Nothing written for {ref}	لا شيء مكتوب لـ{ref}	Babu abin da aka rubuta kan {ref}
+tafsirScreen.length	Length	الطول	Tsawo
+tafsirScreen.lengthParts	{minutes} min read, in {parts} parts	قراءة {minutes} دقيقة، في {parts} أجزاء	Karatun minti {minutes}, cikin kashi {parts}
+tafsirScreen.none	None	لا شيء	Babu
+tafsirScreen.searchAyahs	Search ayahs on this page by number or words	ابحث في آيات هذه الصفحة بالرقم أو الكلمات	Nemo ayoyi a wannan shafi da lamba ko kalmomi
+tafsirScreen.searchPlaceholder	Ayah number or a word on this page	رقم الآية أو كلمة في هذه الصفحة	Lambar aya ko kalma a wannan shafi
+tafsirScreen.noMatch	No ayah on this page matches. Try a number from {first} to {last}, or another word.	لا توجد آية مطابقة في هذه الصفحة. جرّب رقمًا من {first} إلى {last}، أو كلمة أخرى.	Babu aya a wannan shafi da ta dace. Gwada lamba daga {first} zuwa {last}, ko wata kalma.
+todayScreen.prayerNextLine	{city}, next is {prayer} at {time}	{city}، التالية {prayer} عند {time}	{city}, na gaba {prayer} da {time}
+todayScreen.nextPrayerTileLabel	{prayer}, next prayer, {time}, in {countdown}	{prayer}، الصلاة التالية، {time}، بعد {countdown}	{prayer}, sallah ta gaba, {time}, nan da {countdown}
+todayScreen.prayerSettingsLabel	Prayer times for {city}, change prayer settings	مواقيت الصلاة في {city}، غيّر إعدادات الصلاة	Lokutan sallah na {city}, canza saitunan sallah
+todayScreen.prayerLastThird	Last third	الثلث الأخير	Sulusin ƙarshe
+todayScreen.nextUpSurah	Next up, {surah}	التالي، {surah}	Na gaba, {surah}
+readerDock.toolbar	Reader controls	أدوات القارئ	Sarrafa mai karatu
+readerDock.scroll	Scroll	تمرير	Gungurawa
+readerDock.pagesHint	Turning pages. Switch to scroll	تقليب الصفحات. بدّل إلى التمرير	Ana juya shafuka. Canza zuwa gungurawa
+readerDock.scrollHint	Scrolling. Switch to pages	تمرير. بدّل إلى الصفحات	Ana gungurawa. Canza zuwa shafuka
+readerDock.play	Play recitation	شغّل التلاوة	Kunna karatu
+readerDock.loading	Loading recitation	جارٍ تحميل التلاوة	Ana loda karatu
+readerDock.page	Page	الصفحة	Shafi
+readerDock.pagePanel	Page and text options	خيارات الصفحة والنص	Zaɓuɓɓukan shafi da rubutu
+readerDock.autoScroll	Auto-scroll	تمرير تلقائي	Gungurawa ta kai
+readerDock.speedSlow	Slow	بطيء	A hankali
+readerDock.speedFast	Fast	سريع	Da sauri
+readerDock.autoScrollOn	Scroll: {speed}	التمرير: {speed}	Gungurawa: {speed}
+readerDock.noteRecall	Recall: the words are covered. Tap an ayah to check yourself.	الاستذكار: الكلمات مغطّاة. اضغط على آية لتختبر نفسك.	Tunawa: an rufe kalmomin. Taɓa aya don duba kanka.
+readerDock.noteAutoScroll	Scrolling by itself. Tap again to change speed.	يمرّر تلقائيًا. اضغط مجددًا لتغيير السرعة.	Yana gungurawa da kansa. Sake taɓawa don canza gudu.
+readerDock.noteTajweed	Tajweed colours come from the Mushaf tajweed font.	ألوان التجويد مأخوذة من خط مصحف التجويد.	Launukan tajwid suna fitowa daga rubutun tajwid na Mushaf.
+readerDock.noteDefault	Tajweed colours, test your memory, or hands-free scrolling.	ألوان التجويد، أو اختبار حفظك، أو التمرير دون استخدام اليدين.	Launukan tajwid, gwada haddarka, ko gungurawa ba tare da hannu ba.
+readerDock.more	More: reciter, translation, tafsir, offline	المزيد: القارئ، الترجمة، التفسير، دون اتصال	Ƙari: mai karatu, fassara, tafsiri, ba tare da intanet ba
+readerDock.allSettings	All reader settings	كل إعدادات القارئ	Duk saitunan mai karatu
+readerDock.optionsTitle	Reading options	خيارات القراءة	Zaɓuɓɓukan karatu
+readerDock.wordScript	Word script	خط الكلمات	Rubutun kalmomi
+readerDock.stopAt	Stop playing at	أوقف التشغيل عند	Tsaya kunnawa a
+readerDock.stopAtPage	End of this page	نهاية هذه الصفحة	Ƙarshen wannan shafi
+readerDock.stopAtSurah	End of the surah	نهاية السورة	Ƙarshen surar
+readerDock.whilePlaying	While playing	أثناء التشغيل	Yayin kunnawa
+readerDock.dimOn	Dim other ayahs	خفّف إضاءة الآيات الأخرى	Rage hasken sauran ayoyi
+readerDock.dimOff	Leave the page as is	اترك الصفحة كما هي	Bar shafin yadda yake
+readerDock.downloadTitle	Keep the Mushaf on your phone	احتفظ بالمصحف على هاتفك	Ajiye Mushaf a wayarka
+readerDock.downloadDoneTitle	The Mushaf is on your phone	المصحف على هاتفك	Mushaf yana kan wayarka
+readerDock.downloadBody	All 604 page fonts. Pages then open at once, even offline.	خطوط الصفحات الـ604 كلها. تُفتح الصفحات بعدها فورًا، حتى دون اتصال.	Duk rubutun shafuka 604. Shafuka za su buɗe nan take, ko ba tare da intanet ba.
+readerDock.downloadBodySize	All 604 page fonts, {sizeMb} MB. Pages then open at once, even offline.	خطوط الصفحات الـ604 كلها، {sizeMb} ميغابايت. تُفتح الصفحات بعدها فورًا، حتى دون اتصال.	Duk rubutun shafuka 604, MB {sizeMb}. Shafuka za su buɗe nan take, ko ba tare da intanet ba.
+readerDock.downloadingBody	Downloading, {percent}%. You can keep reading.	جارٍ التنزيل، {percent}%. يمكنك متابعة القراءة.	Ana saukewa, {percent}%. Za ka iya ci gaba da karatu.
+readerDock.downloadDoneBody	All 604 pages open at once, with no connection.	تُفتح الصفحات الـ604 كلها فورًا، دون اتصال.	Duk shafuka 604 suna buɗewa nan take, ba tare da intanet ba.
+readerDock.download	Download	تنزيل	Sauke
+readerDock.downloadLabel	Download the Mushaf pages	نزّل صفحات المصحف	Sauke shafukan Mushaf
+readerDock.chooserTitle	How would you like to read?	كيف تحب أن تقرأ؟	Yaya kake so ka karanta?
+readerDock.chooserBody	It is the same Mushaf either way. Pick how it moves. One tap in the bar below switches at any time.	إنه المصحف نفسه في الحالتين. اختر طريقة تحرّكه. لمسة واحدة في الشريط أدناه تبدّل في أي وقت.	Mushaf ɗaya ne ko ta wace hanya. Zaɓi yadda yake motsi. Taɓawa ɗaya a sandar ƙasa tana canzawa a kowane lokaci.
+readerDock.turnPages	Turn pages	قلّب الصفحات	Juya shafuka
+readerDock.turnPagesBody	Like the printed Mushaf. Swipe sideways, one full page at a time.	كالمصحف المطبوع. اسحب جانبيًا، صفحة كاملة في كل مرة.	Kamar Mushaf na bugu. Ja gefe, cikakken shafi ɗaya a lokaci guda.
+readerDock.scrollFreely	Scroll freely	مرّر بحرية	Gungura yadda kake so
+readerDock.scrollFreelyBody	One long scroll. Pinch to enlarge and the words re-wrap to fit.	تمرير واحد طويل. قرّب بإصبعين للتكبير فتعيد الكلمات ترتيب نفسها لتناسب.	Gungurawa guda mai tsawo. Matse don ƙara girma kuma kalmomi za su sake jera don dacewa.
+readerDock.chooserFoot	Saved as your default. Change it in reader settings.	حُفظ كاختيارك الافتراضي. غيّره من إعدادات القارئ.	An ajiye a matsayin tsohon zaɓinka. Canza shi a saitunan mai karatu.
+readerPage.juzHizb	Juz {juz} · Hizb {hizb}	الجزء {juz} · الحزب {hizb}	Juz {juz} · Hizbi {hizb}
+readerPage.swipeToTurn	Swipe to turn	اسحب للتقليب	Ja don juyawa
+readerPage.pageLabel	Page {page}	صفحة {page}	Shafi {page}
+readerPage.matchApp	Match app	مطابقة التطبيق	Daidai da manhaja
+readerPage.matchAppDescription	The page takes the colours of your app theme.	تأخذ الصفحة ألوان سمة تطبيقك.	Shafin yana ɗaukar launukan jigon manhajarka.
+readerPage.errorTitle	Page {page} is not on your phone yet	الصفحة {page} ليست على هاتفك بعد	Shafi {page} bai kasance a wayarka ba tukuna
+readerPage.errorBody	It could not be fetched. Check your connection and try again, or keep the whole Mushaf on your phone so this never happens.	تعذّر جلبها. تحقق من اتصالك وحاول مجددًا، أو احتفظ بالمصحف كاملًا على هاتفك كي لا يحدث هذا أبدًا.	Ba a iya ɗauko shi ba. Duba haɗinka ka sake gwadawa, ko ajiye dukan Mushaf a wayarka don kada wannan ya sake faruwa.
+readerPage.downloadMushaf	Download the Mushaf	نزّل المصحف	Sauke Mushaf
+readerPage.ribbon	Meaning of the selected ayah	معنى الآية المحددة	Ma’anar ayar da aka zaɓa
+readerPage.showTranslit	Translit.	نقحرة	Juyin haruffa
+readerPage.showArabic	Arabic	العربية	Larabci
+readerPage.showingMeaning	Showing the meaning	يُعرض المعنى	Ana nuna ma’ana
+readerPage.showingTranslit	Showing the transliteration	تُعرض النقحرة	Ana nuna juyin haruffa
+readerPage.showingArabic	Showing the Arabic	تُعرض العربية	Ana nuna Larabci
+readerPage.changeShown	{state}. Change what is shown	{state}. غيّر ما يُعرض	{state}. Canza abin da ake nunawa
+readerPage.close	Close meaning	أغلق المعنى	Rufe ma’ana
+readerPage.changeTranslation	Change translation	غيّر الترجمة	Canza fassara
+readerPage.noTranslation	No translation for this ayah yet.	لا توجد ترجمة لهذه الآية بعد.	Babu fassara ga wannan aya tukuna.
+readerPage.fromHere	From here	من هنا	Daga nan
+readerPage.fromHereLabel	Play from this ayah	شغّل من هذه الآية	Kunna daga wannan aya
+readerPage.more	More for this ayah	المزيد لهذه الآية	Ƙari ga wannan aya
+readerPage.wordLabel	{meaning}, {translit}	{meaning}، {translit}	{meaning}, {translit}
+readerSettingsSheet.close	Close settings	أغلق الإعدادات	Rufe saituna
+readerSettingsSheet.reset	Reset	إعادة ضبط	Sake saitawa
+readerSettingsSheet.resetLabel	Reset to defaults	أعد الإعدادات الافتراضية	Mayar da na asali
+readerSettingsSheet.resetScale	Reset {title} to 100%	أعد {title} إلى 100%	Mayar da {title} zuwa 100%
+readerSettingsSheet.preview	Live preview	معاينة مباشرة	Duba kai tsaye
+readerSettingsSheet.previewTranslation	Light upon light. Allah guides to His light whom He wills.	نورٌ على نور، يهدي الله لنوره من يشاء.	Haske a kan haske. Allah Yana shiryar da wanda Ya so zuwa ga haskensa.
+readerSettingsSheet.previewGlosses.0	Light	نور	Haske
+readerSettingsSheet.previewGlosses.1	upon	على	a kan
+readerSettingsSheet.previewGlosses.2	light	نور	haske
+readerSettingsSheet.tabsLabel	Settings groups	مجموعات الإعدادات	Rukunin saituna
+readerSettingsSheet.tabAids	Reading aids	أدوات القراءة	Kayan taimakon karatu
+readerSettingsSheet.paperNoteMatch	Follows your app theme	يتبع سمة تطبيقك	Yana bin jigon manhajarka
+readerSettingsSheet.paperNoteMushaf	The Mushaf page takes this colour	تأخذ صفحة المصحف هذا اللون	Shafin Mushaf yana ɗaukar wannan launi
+readerSettingsSheet.paperNoteStudy	Study pages take this colour	تأخذ صفحات الدراسة هذا اللون	Shafukan nazari suna ɗaukar wannan launi
+readerSettingsSheet.morePaper	See each paper on a full page	شاهد كل ورق على صفحة كاملة	Duba kowace takarda a cikakken shafi
+readerSettingsSheet.movesBy	Mushaf moves by	يتحرك المصحف بـ	Mushaf yana motsi ta
+readerSettingsSheet.reciterNone	Choose a reciter	اختر قارئًا	Zaɓi mai karatu
+readerSettingsSheet.carryOn	Carry on to the next surah	تابع إلى السورة التالية	Ci gaba zuwa sura ta gaba
+readerSettingsSheet.carryOnNote	When a surah finishes, the next one starts	حين تنتهي سورة تبدأ التي تليها	Idan sura ta ƙare, ta gaba za ta fara
+readerSettingsSheet.highlightNote	Lights the word being recited	يضيء الكلمة التي تُتلى	Yana haskaka kalmar da ake karantawa
+readerSettingsSheet.tajweedNote	Colours the rules of recitation	يلوّن أحكام التلاوة	Yana launanta ƙa’idojin karatu
+readerSettingsSheet.tajweedGuide	Tajweed colour guide	دليل ألوان التجويد	Jagorar launukan tajwid
+readerSettingsSheet.offlinePages	{saved} of {total} pages	{saved} من {total} صفحة	Shafi {saved} cikin {total}
+readerSettingsSheet.keepScreenOnNote	While the reader is open	ما دام القارئ مفتوحًا	Muddin mai karatu yana buɗe
+readerShell.pageLine	Page {page} · Juz {juz}	صفحة {page} · الجزء {juz}	Shafi {page} · Juz {juz}
+readerShell.pageLineAyah	Page {page} · Juz {juz} · Ayah {from}	صفحة {page} · الجزء {juz} · الآية {from}	Shafi {page} · Juz {juz} · Aya {from}
+readerShell.pageLineAyahs	Page {page} · Juz {juz} · Ayah {from} to {to}	صفحة {page} · الجزء {juz} · الآية {from} إلى {to}	Shafi {page} · Juz {juz} · Aya {from} zuwa {to}
+readerShell.tipStep	Tip {n} of {total}	نصيحة {n} من {total}	Shawara {n} cikin {total}
+readerShell.skipTips	Skip tips	تخطَّ النصائح	Tsallake shawarwari
+readerShell.gotIt	Got it	فهمت	Na gane
+readerShell.tips.0.title	Tap any ayah	اضغط على أي آية	Taɓa kowace aya
+readerShell.tips.0.body	Its meaning opens at the bottom of the page. Press and hold an ayah to save it, highlight it or share it.	يظهر معناها أسفل الصفحة. اضغط مطولًا على آية لحفظها أو تظليلها أو مشاركتها.	Ma’anarta tana buɗewa a ƙasan shafin. Danna ka riƙe aya don ajiye ta, haskaka ta ko raba ta.
+readerShell.tips.1.title	Listen	استمع	Saurara
+readerShell.tips.1.body	Play starts from the ayah you picked, or from the top of the page.	يبدأ التشغيل من الآية التي اخترتها، أو من أعلى الصفحة.	Kunnawa tana farawa daga ayar da ka zaɓa, ko daga saman shafin.
+readerShell.tips.2.title	Mushaf or Study	المصحف أو الدراسة	Mushaf ko Nazari
+readerShell.tips.2.body	Mushaf is the printed page. Study shows one ayah at a time with its meaning.	المصحف هو الصفحة المطبوعة. والدراسة تعرض آية واحدة في كل مرة مع معناها.	Mushaf shi ne shafin bugu. Nazari yana nuna aya ɗaya a lokaci guda tare da ma’anarta.
+readerShell.tips.3.title	Go to another surah	انتقل إلى سورة أخرى	Je zuwa wata sura
+readerShell.tips.3.body	Tap the surah name to open the surah list, your last-read places and your saved ayahs.	اضغط على اسم السورة لفتح قائمة السور ومواضع قراءتك الأخيرة وآياتك المحفوظة.	Taɓa sunan sura don buɗe jerin surori, wuraren da ka karanta na ƙarshe da ayoyin da ka ajiye.
+readerShell.tips.4.title	Make the page yours	اجعل الصفحة على ذوقك	Mai da shafin naka
+readerShell.tips.4.body	Text size, page colour, tajweed colours and word by word are all here.	حجم النص ولون الصفحة وألوان التجويد وكلمة بكلمة، كلها هنا.	Girman rubutu, launin shafi, launukan tajwid da kalma bayan kalma duk suna nan.
+readerShell.tips.5.title	Or just say it	أو قلها فقط	Ko kawai ka faɗa
+readerShell.tips.5.body	Tap the microphone and speak: “Play”, “Next ayah” or “Go to Al-Kahf”.	اضغط على الميكروفون وتكلّم بالإنجليزية: “Play” أو “Next ayah” (الآية التالية) أو “Go to Al-Kahf”.	Taɓa makirufo ka yi magana da Turanci: “Play”, “Next ayah” (aya ta gaba) ko “Go to Al-Kahf”.
+readTab.noSurahMatches	No surah matches.	لا توجد سورة مطابقة.	Babu sura da ta dace.
+readTab.clearFind	Clear the search	امسح البحث	Share binciken

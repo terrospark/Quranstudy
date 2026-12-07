@@ -8,7 +8,8 @@ import { type as typeTokens } from '../../theme/type';
 type Props = {
   testID: string;
   icon: IconName;
-  tone: 'gold' | 'blue';
+  /** Gold for the course and reviews; tint for reading. */
+  tone: 'gold' | 'tint';
   subtitle: string;
   title: string;
   label: string;
@@ -18,7 +19,7 @@ type Props = {
 /** A Today row as the prototype draws it: a tinted icon square, a small line above a heading, a chevron. */
 export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }: Props) {
   const j = useJariya();
-  const square = tone === 'gold' ? j.goldFaint : j.sky.night;
+  const gold = tone === 'gold';
   return (
     <Pressable
       testID={testID}
@@ -28,8 +29,8 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
       style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
     >
       <Card style={styles.card}>
-        <View style={[styles.square, { backgroundColor: square }]}>
-          <Icon name={icon} color={j.tealInk} size={20} />
+        <View style={[styles.square, { backgroundColor: gold ? j.goldFaint : j.tintFill }]}>
+          <Icon name={icon} color={gold ? j.tealInk : j.tintInk} size={24} />
         </View>
         <View style={styles.texts}>
           <Text style={[styles.subtitle, { color: j.muted }]}>{subtitle}</Text>
@@ -44,9 +45,9 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pressed: { opacity: 0.78 },
-  card: { padding: 14, gap: 12, flexDirection: 'row', alignItems: 'center' },
-  square: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  card: { padding: 16, gap: 14, flexDirection: 'row', alignItems: 'center' },
+  square: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   texts: { flex: 1, gap: 2 },
   subtitle: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  title: { fontFamily: typeTokens.display, fontSize: 16, lineHeight: 21 },
+  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 21 },
 });

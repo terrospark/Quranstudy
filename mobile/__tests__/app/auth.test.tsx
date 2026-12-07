@@ -66,6 +66,11 @@ const routes = {
   setup: () => <Text>Setup screen</Text>,
 };
 
+/** The sign-in screen opens on the ways to sign in; the email form is behind "Continue with email". */
+async function openEmailForm() {
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Continue with email' })));
+}
+
 beforeEach(() => {
   useWelcome.setState({ done: true });
   jest.clearAllMocks();
@@ -80,7 +85,8 @@ beforeEach(() => {
 
 it('shows Sign in when there is no session', async () => {
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  expect(await until(() => screen.getByRole('button', { name: 'Sign in' }))).toBeTruthy();
+  await openEmailForm();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
 });
 
 it('signs in with the typed credentials and lands on Today', async () => {
@@ -89,8 +95,9 @@ it('signs in with the typed credentials and lands on Today', async () => {
     return { data: {}, error: null };
   });
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
-  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
+  await openEmailForm();
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'pw12345');
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await until(() => screen.getByText('Today screen'))).toBeTruthy();
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'a@b.co', password: 'pw12345' });
@@ -100,16 +107,18 @@ it('signs in with the typed credentials and lands on Today', async () => {
 it('renders a sign-in error inline', async () => {
   auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: 'Invalid login credentials' } });
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
-  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'nope');
+  await openEmailForm();
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'nope');
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await until(() => screen.getByText('Invalid login credentials'))).toBeTruthy();
 });
 
 it('offers in-app account creation from the sign-in screen', async () => {
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  await fireEvent.press(await until(() => screen.getByText('Create account')));
-  expect(screen.getByPlaceholderText('Confirm password')).toBeTruthy();
+  await openEmailForm();
+  await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+  expect(screen.getByLabelText('Confirm password')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
 });
 
@@ -141,8 +150,9 @@ it('keeps signed-in screens out of reach for a guest', async () => {
 it('re-enables Sign in and says offline when sign-in hangs for 15 s', async () => {
   auth.signInWithPassword.mockReturnValue(new Promise(() => undefined));
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  await fireEvent.changeText(await until(() => screen.getByPlaceholderText('Email')), 'a@b.co');
-  await fireEvent.changeText(screen.getByPlaceholderText('Password'), 'pw12345');
+  await openEmailForm();
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'pw12345');
   // The press's act scope stays open until the handler settles, so drive the clock from outside it.
   let settled = false;
   const pressing = fireEvent.press(screen.getByRole('button', { name: 'Sign in' })).then(() => {

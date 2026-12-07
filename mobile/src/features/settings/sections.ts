@@ -3,6 +3,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useReciters } from '../../api/queries';
 import { useReaderSettings } from '../reader/readerSettings';
+import { settingsText } from './settingsText';
 
 /** The parts of Settings the filter at the top can narrow the screen to. */
 export type SettingsSection = 'all' | 'look' | 'family' | 'reading' | 'listening' | 'reminders' | 'about';
@@ -12,11 +13,11 @@ export function settingsSections(): readonly { value: SettingsSection; label: st
   return [
     { value: 'all', label: copy.settingsFilterAll },
     { value: 'look', label: copy.settingsFilterLook },
-    { value: 'family', label: copy.settingsFilterFamily },
     { value: 'reading', label: copy.settingsReading },
     { value: 'listening', label: copy.settingsListening },
-    { value: 'reminders', label: copy.settingsFilterReminders },
-    { value: 'about', label: copy.settingsFilterAbout },
+    { value: 'reminders', label: settingsText.chipReminders },
+    { value: 'family', label: settingsText.chipFamily },
+    { value: 'about', label: settingsText.chipAbout },
   ];
 }
 

@@ -111,10 +111,10 @@ describe('QuizSession', () => {
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 2, now: 1 });
   });
 
-  it('the Arabic prompt keeps a line 2.25 times its size and every option is at least 48 pt tall', async () => {
+  it('the Arabic prompt is 48 pt (Words board) with a line 2.25 times its size and every option is at least 48 pt tall', async () => {
     await render(wrap(<QuizSession mode="meaning" count={2} onClose={jest.fn()} />));
     const arabic = StyleSheet.flatten(screen.getByText('كِتَاب').props.style);
-    expect(arabic.fontSize).toBe(36);
+    expect(arabic.fontSize).toBe(48);
     expect(arabic.lineHeight / arabic.fontSize).toBeGreaterThanOrEqual(2.25);
     for (const o of ['book', 'light', 'mercy', 'guidance']) {
       expect(StyleSheet.flatten(screen.getByRole('button', { name: o }).props.style).minHeight).toBeGreaterThanOrEqual(48);

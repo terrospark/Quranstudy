@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import DailyGoalSheet from '../../app/family/daily-goal';
 import { useSetDailyPortion } from '../../src/api/family';
@@ -39,9 +39,10 @@ it('stepper buttons are at least 44 pt and labelled', async () => {
   }
   expect(screen.getByLabelText('5 ayat a day')).toBeTruthy();
   // AccessibleText resolves the display family to what the platform draws, so the token is read before that.
+  // One "5 ayat a day" line, as on the Portion board.
   const [asked] = screen.getByTestId('portion-amount').props.style as [object];
-  expect(StyleSheet.flatten(asked)).toMatchObject({ fontFamily: 'Fraunces-SemiBold', fontSize: 34 });
-  expect(screen.getByTestId('portion-amount').props.children).toBe('5');
+  expect(StyleSheet.flatten(asked)).toMatchObject({ fontFamily: 'Inter-SemiBold', fontSize: 16 });
+  expect(screen.getByTestId('portion-amount').props.children).toBe('5 ayat a day');
 });
 
 it('still stops at 300 ayat, 40 pages, 120 minutes', async () => {
@@ -49,7 +50,7 @@ it('still stops at 300 ayat, 40 pages, 120 minutes', async () => {
     having(settings(unit, max));
     const view = await render(<DailyGoalSheet />);
     expect(screen.getByRole('button', { name: 'Increase amount' }).props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByTestId('portion-amount').props.children).toBe(String(max));
+    expect(screen.getByTestId('portion-amount').props.children).toMatch(new RegExp(`^${max} `));
     await view.unmount();
     having(settings(unit, max - 1));
     const below = await render(<DailyGoalSheet />);
@@ -78,7 +79,20 @@ it('amount does not clip at font scale 2', async () => {
 it('offers Set a Daily Portion, and saves the default, when none is set', async () => {
   having(null);
   await render(<DailyGoalSheet />);
-  expect(screen.getByTestId('portion-amount').props.children).toBe('5');
+  expect(screen.getByTestId('portion-amount').props.children).toBe('5 ayat a day');
   await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
   expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ unit: 'ayahs', amount: 5 }));
+});
+
+it('offers the start as two pills, and a Choose a surah row once that pill is picked', async () => {
+  await render(<DailyGoalSheet />);
+  const pill = screen.getByRole('radio', { name: 'Choose a surah' });
+  expect(StyleSheet.flatten(pill.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  expect(screen.queryByRole('button', { name: 'Choose a surah' })).toBeNull();
+  await fireEvent.press(pill);
+  expect(screen.getByRole('radio', { name: 'Choose a surah' }).props.accessibilityState.checked).toBe(true);
+  expect(screen.queryByRole('radio', { name: /Al-Fatihah/ })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Choose a surah' }));
+  await fireEvent.press(screen.getByRole('radio', { name: /Al-Fatihah/ }));
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ startPosition: '1:1' })));
 });

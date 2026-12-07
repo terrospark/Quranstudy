@@ -1,16 +1,18 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { copy } from '../../../copy';
 import { MODE_SWITCH_HEIGHT,
   ReadingModeSwitch,
+  changeMushafMotion,
   changeReadingMode,
   clearCarriedPlace,
   setReadingPlaceSource,
   startingPlace,
+  useModeSwitchTone,
   useReadingMode,
 } from '../ReadingModeSwitch';
 import { ReadingModeSwitchSwift } from '../swift/ReadingModeSwitchSwift';
-import { useReaderSettings } from '../readerSettings';
+import { useReaderSettings, type ReaderSettings } from '../readerSettings';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -18,28 +20,34 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-beforeEach(() => useReaderSettings.setState({ layout: 'wordByWord' }));
+beforeEach(() => useReaderSettings.setState({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false }));
 
 describe.each([
   ['React Native', ReadingModeSwitch],
   ['SwiftUI', ReadingModeSwitchSwift],
 ])('reading mode switch (%s)', (_name, Switch) => {
-  it('shows Study, Mushaf and Free roam with the current one selected', async () => {
-    useReaderSettings.setState({ layout: 'freeroam' });
+  it('shows Mushaf then Study, with the current one selected', async () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
     await render(<Switch />);
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(3);
-    expect(screen.getByRole('radio', { name: copy.readerModeStudy }).props.accessibilityState.selected).toBe(false);
-    expect(screen.getByRole('radio', { name: copy.readerLayoutMushaf }).props.accessibilityState.selected).toBe(false);
-    expect(screen.getByRole('radio', { name: copy.readerModeFreeroam }).props.accessibilityState.selected).toBe(true);
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toBe(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
+    expect(radios[1]).toBe(screen.getByRole('radio', { name: copy.readerModeStudy }));
+    expect(radios[0].props.accessibilityState.selected).toBe(true);
+    expect(radios[1].props.accessibilityState.selected).toBe(false);
+    expect(screen.queryByRole('radio', { name: copy.readerModeFreeroam })).toBeNull();
+  });
+
+  it('the scrolling Mushaf still shows Mushaf selected', async () => {
+    useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
+    await render(<Switch />);
+    expect(screen.getByRole('radio', { name: copy.readerLayoutMushaf }).props.accessibilityState.selected).toBe(true);
   });
 
   it('choosing Mushaf sets the layout to mushaf', async () => {
     await render(<Switch />);
     await fireEvent.press(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
     expect(useReaderSettings.getState().layout).toBe('mushaf');
-    await fireEvent.press(screen.getByRole('radio', { name: copy.readerModeFreeroam }));
-    expect(useReaderSettings.getState().layout).toBe('freeroam');
     await fireEvent.press(screen.getByRole('radio', { name: copy.readerModeStudy }));
     expect(useReaderSettings.getState().layout).toBe('wordByWord');
   });
@@ -53,7 +61,7 @@ describe.each([
 describe('reading mode switch layout', () => {
   it('labels carry no line limit and each cell is at least 44 pt high', async () => {
     await render(<ReadingModeSwitch />);
-    for (const label of [copy.readerModeStudy, copy.readerLayoutMushaf, copy.readerModeFreeroam]) {
+    for (const label of [copy.readerModeStudy, copy.readerLayoutMushaf]) {
       expect(screen.getByText(label).props.numberOfLines).toBeUndefined();
       expect(StyleSheet.flatten(screen.getByRole('radio', { name: label }).props.style).minHeight).toBeGreaterThanOrEqual(44);
     }
@@ -97,6 +105,23 @@ describe('a mode switch keeps the ayah in view', () => {
     expect(useReaderSettings.getState().layout).toBe('mushaf');
   });
 
+  it('changing how the Mushaf moves carries the ayah on screen and records the choice', () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    setReadingPlaceSource(() => ({ chapter: 18, verse: 60 }));
+    changeMushafMotion('scroll');
+    expect(useReaderSettings.getState()).toMatchObject({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true });
+    expect(useReadingMode.getState().carried).toEqual({ chapter: 18, verse: 60 });
+  });
+
+  it('confirming the movement already in use records the choice and keeps an earlier carried place', () => {
+    useReaderSettings.setState({ layout: 'mushaf' });
+    useReadingMode.setState({ carried: { chapter: 2, verse: 150 } });
+    setReadingPlaceSource(() => ({ chapter: 2, verse: 1 }));
+    changeMushafMotion('pages');
+    expect(useReaderSettings.getState()).toMatchObject({ mushafMotion: 'pages', motionChosen: true });
+    expect(useReadingMode.getState().carried).toEqual({ chapter: 2, verse: 150 });
+  });
+
   it('the new mode opens on the carried ayah, ahead of the route ayah and page', () => {
     expect(startingPlace({ chapter: 2, verse: 150 }, 2, 1, 3)).toEqual({ verse: 150, page: undefined });
   });
@@ -104,5 +129,21 @@ describe('a mode switch keeps the ayah in view', () => {
   it('a place from another surah is ignored and the route values stand', () => {
     expect(startingPlace({ chapter: 3, verse: 9 }, 2, 7, 3)).toEqual({ verse: 7, page: 3 });
     expect(startingPlace(null, 2, undefined, undefined)).toEqual({ verse: undefined, page: undefined });
+  });
+});
+
+describe('the switch takes the colours of the surface it sits on', () => {
+  it('differs between Study, the paged Mushaf and the scrolling Mushaf', async () => {
+    const toneOf = async (state: Partial<ReaderSettings>) => {
+      useReaderSettings.setState(state);
+      const { result } = await renderHook(() => useModeSwitchTone());
+      return result.current;
+    };
+    const study = await toneOf({ layout: 'wordByWord', mushafMotion: 'scroll' });
+    const pages = await toneOf({ layout: 'mushaf', mushafMotion: 'pages' });
+    const scroll = await toneOf({ layout: 'mushaf', mushafMotion: 'scroll' });
+    expect(pages.track).not.toBe(study.track);
+    expect(scroll.track).not.toBe(pages.track);
+    expect(scroll.track).not.toBe(study.track);
   });
 });

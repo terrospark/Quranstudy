@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import type { QuranLessonCurriculum } from '../../../api/quranLessons';
 import { learnPath } from '../learnPath';
 import { LearnPathList } from '../LearnPathList';
 import { LearnPathListSwift } from '../swift/LearnPathListSwift';
+import { nextLessonLine, stageLine } from '../learnText';
 import type { LearnPathView } from '../useLearnPath';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -65,10 +66,8 @@ describe.each([
     expect(screen.getByTestId('stage-1')).toBeTruthy();
     expect(screen.getByTestId('stage-2')).toBeTruthy();
     expect(screen.getAllByTestId('stage-number', { includeHiddenElements: true })).toHaveLength(2);
-    // Only the stage holding the next lesson starts open; the next one (b) also leads the tab as the next-lesson card.
+    // Every stage lists its lessons; the next one (b) is its stage's hero card instead of a row.
     expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(2);
-    await openStage(2);
-    expect(screen.getAllByTestId('lesson-number', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.getByTestId('next-lesson')).toBeTruthy();
   });
 
@@ -80,9 +79,8 @@ describe.each([
 
   it('shows each stage with its number, title, coverage when present and progress', async () => {
     await render(<List view={ready(['a'])} topicCount={13} />);
-    expect(screen.getByText(copy.stageNumber(1))).toBeTruthy();
+    expect(screen.getByText(stageLine(1, 'About half of all words'))).toBeTruthy();
     expect(screen.getByText('Foundations')).toBeTruthy();
-    expect(screen.getByText('About half of all words')).toBeTruthy();
     expect(screen.getByText(copy.stageProgress(1, 2))).toBeTruthy();
     expect(screen.getByText(copy.stageNumber(2))).toBeTruthy();
     expect(screen.getByText('Building')).toBeTruthy();
@@ -91,9 +89,8 @@ describe.each([
 
   it('makes the next lesson a card with its Arabic title, minutes and a start button', async () => {
     await render(<List view={ready()} topicCount={13} />);
-    expect(screen.getByText(copy.startHere)).toBeTruthy();
+    expect(screen.getByText(nextLessonLine(copy.startHere, 4))).toBeTruthy();
     expect(screen.getByText('عنوان a')).toBeTruthy();
-    expect(screen.getByText(copy.lessonMinutes(4))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
   });
@@ -101,7 +98,7 @@ describe.each([
   it('calls it Next once a lesson is done, and leaves out minutes and Arabic the lesson lacks', async () => {
     await render(<List view={ready(['a', 'b'])} topicCount={13} />);
     expect(screen.getByText(copy.lessonNext)).toBeTruthy();
-    expect(screen.queryByText(copy.startHere)).toBeNull();
+    expect(screen.queryByText(new RegExp(copy.startHere))).toBeNull();
     expect(screen.queryByText(/minute/)).toBeNull();
     expect(screen.getByText(copy.stageDone)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
@@ -112,27 +109,27 @@ describe.each([
     await render(<List view={ready(['a'])} topicCount={13} />);
     await fireEvent.press(screen.getByRole('button', { name: `Lesson a, ${copy.lessonDone}` }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
-    await openStage(2);
     await fireEvent.press(screen.getByRole('button', { name: 'Lesson c' }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=c');
   });
 
-  it('opens only the current stage, folds the others, and draws a progress bar per stage', async () => {
+  it('shows every stage open, with a plain count and no fold or bar, and leads the current stage with the next lesson', async () => {
     await render(<List view={ready(['a'])} topicCount={13} />);
-    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(1)},.*${copy.stageHideLessons}$`) })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Lesson c' })).toBeNull();
-    expect(screen.getByLabelText(copy.stageProgressBar(1, 2))).toBeTruthy();
-    expect(screen.getByLabelText(copy.stageProgressBar(0, 1))).toBeTruthy();
-    await openStage(2);
+    expect(screen.queryByRole('button', { name: new RegExp(copy.stageShowLessons) })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(copy.stageHideLessons) })).toBeNull();
+    expect(screen.queryByTestId('stage-bar-1')).toBeNull();
     expect(screen.getByRole('button', { name: 'Lesson c' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(2)},.*${copy.stageHideLessons}$`) }));
-    expect(screen.queryByRole('button', { name: 'Lesson c' })).toBeNull();
+    expect(screen.getByLabelText(copy.stageProgressBar(1, 2))).toBeTruthy();
+    expect(within(screen.getByTestId('stage-1')).getByTestId('next-lesson')).toBeTruthy();
+    expect(within(screen.getByTestId('stage-2')).queryByTestId('next-lesson')).toBeNull();
+    // The next lesson is the card, not also a row.
+    expect(screen.queryByRole('button', { name: `Lesson b, ${copy.lessonNext}` })).toBeNull();
   });
 
-  it('opens the first stage when every lesson is done', async () => {
-    await render(<List view={ready(['a', 'b', 'c'])} topicCount={13} />);
-    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(1)},.*${copy.stageHideLessons}$`) })).toBeTruthy();
-    expect(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(2)},.*${copy.stageShowLessons}$`) })).toBeTruthy();
+  it('puts the course line above the Words and Grammar tiles', async () => {
+    await render(<List view={ready()} topicCount={13} />);
+    const json = JSON.stringify(screen.toJSON());
+    expect(json.indexOf(copy.learnIntro(2, 3))).toBeLessThan(json.indexOf(copy.learnWordsTile));
   });
 
   it('has no next card when every lesson is complete', async () => {
@@ -170,8 +167,3 @@ describe.each([
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=review');
   });
 });
-
-/** Opens a collapsed stage by its header, as a learner would. */
-async function openStage(n: number) {
-  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.stageNumber(n)},.*${copy.stageShowLessons}$`) }));
-}

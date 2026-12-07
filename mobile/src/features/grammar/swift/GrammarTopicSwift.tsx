@@ -1,7 +1,6 @@
-import { Button, HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
+import { Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
-  accessibilityLabel,
   foregroundStyle,
   frame,
   multilineTextAlignment,
@@ -10,7 +9,7 @@ import {
 import { useGrammarTopic } from '../useGrammarScreens';
 import { copy } from '../../../copy';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftIconButton, SwiftLoading, SwiftPage, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import { RuleCard } from '../RuleCard';
 import { HostedArabic, SwiftMessage } from './shared';
 
@@ -21,21 +20,12 @@ interface Props {
 }
 
 const centred = [multilineTextAlignment('center' as const), frame({ maxWidth: Infinity })];
+const leadingText = [multilineTextAlignment('leading' as const), frame({ maxWidth: Infinity, alignment: 'leading' as const })];
 
-/** "‹ Back" in the accent colour, a 44 pt target. */
-function BackButton({ onPress }: { onPress: () => void }) {
-  const j = useJariya();
-  return (
-    <Button onPress={onPress} modifiers={[accessibilityLabel(copy.readerBack)]}>
-      <HStack spacing={4} alignment="center" modifiers={[frame({ minHeight: 44 }), padding({ horizontal: 8 })]}>
-        <Image systemName="chevron.backward" size={17} color={j.accent} />
-        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.accent)]}>{copy.readerBack}</Text>
-      </HStack>
-    </Button>
-  );
-}
-
-/** A topic's page in SwiftUI: its name in Arabic and English, the Rule Card, and "Practise this topic". */
+/**
+ * A topic's page in SwiftUI, as on the Grammar board: the round back button, the English title and
+ * transliteration, the Arabic term large and centred, the Rule Card, then "Practise this topic".
+ */
 export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
   const j = useJariya();
   const view = useGrammarTopic(topicId);
@@ -47,11 +37,11 @@ export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
     body = (
       <>
         <VStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
-          <HostedArabic text={view.topic.arabicTerm} size={32} />
-          <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), ...centred]}>{view.topic.transliteration}</Text>
-          <Text modifiers={[swiftFont('display', 26), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...centred]}>
+          <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader']), ...leadingText]}>
             {view.topic.title}
           </Text>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft), ...leadingText]}>{view.topic.transliteration}</Text>
+          <HostedArabic text={view.topic.arabicTerm} size={30} color={j.accent} />
           {row && row.total > 0 ? (
             <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft), ...centred]}>
               {copy.grammarMastered(row.mastered, row.total)}
@@ -77,7 +67,7 @@ export function GrammarTopicSwift({ topicId, onBack, onPractise }: Props) {
 
   return (
     <SwiftPage
-      leading={<BackButton onPress={onBack} />}
+      leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={onBack} />}
       footer={topic ? <SwiftButton label={copy.grammarPractise} onPress={() => onPractise(topic.id)} /> : undefined}
       testID="grammar-topic-swift"
     >
