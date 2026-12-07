@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useJariya } from '../../theme/theme';
@@ -10,10 +11,6 @@ const speechRecognition = loadSpeechRecognitionRuntime();
 const useSpeechRecognitionEvent: NonNullable<ReturnType<typeof loadSpeechRecognitionRuntime>>['useSpeechRecognitionEvent'] =
   speechRecognition?.useSpeechRecognitionEvent ?? (() => undefined);
 const speechRecognitionModule = speechRecognition?.ExpoSpeechRecognitionModule;
-const unavailableMessage =
-  'Voice commands require a development build. Reciter playback can still be tested in Expo Go.';
-
-const notOnDeviceMessage = "Voice commands need on-device speech recognition, which this device doesn't offer.";
 
 interface Props {
   onClose: () => void;
@@ -48,11 +45,11 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     if (!mountedRef.current || event.error === 'aborted') return;
     setListening(false);
     if (event.error === 'not-allowed') {
-      setMessage('Allow microphone and speech recognition access in device settings to use voice commands.');
+      setMessage(copy.voiceAllow);
     } else if (event.error === 'language-not-supported') {
-      setMessage("This phone's offline English speech isn't installed. You can add it in the phone's speech settings.");
+      setMessage(copy.voiceNoEnglish);
     } else {
-      setMessage('Speech recognition could not complete. Please try again.');
+      setMessage(copy.voiceFailed);
     }
   });
 
@@ -66,7 +63,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
 
   const toggleListening = async () => {
     if (!speechRecognitionModule) {
-      setMessage(unavailableMessage);
+      setMessage(copy.voiceNeedsBuild);
       return;
     }
     if (listening) {
@@ -78,7 +75,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     // The library quietly uses Apple's or Google's servers when the phone cannot recognise speech
     // itself, so voice commands stay off unless it can.
     if (!onDevice) {
-      setMessage(notOnDeviceMessage);
+      setMessage(copy.voiceNotOnDevice);
       return;
     }
     // The speech-recogniser permission is kept (not microphone-only): the library says on-device
@@ -86,7 +83,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     const permission = await speechRecognitionModule.requestPermissionsAsync();
     if (!mountedRef.current) return;
     if (!permission.granted) {
-      setMessage('Allow microphone and speech recognition access in device settings to use voice commands.');
+      setMessage(copy.voiceAllow);
       return;
     }
     try {
@@ -99,7 +96,7 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
       });
       setListening(true);
     } catch {
-      setMessage('Speech recognition could not start. Please try again.');
+      setMessage(copy.voiceStartFailed);
     }
   };
 
@@ -112,10 +109,10 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
     >
       <View style={[styles.root, { backgroundColor: j.bg }]}>
         <View style={styles.header}>
-          <AccessibleText style={[styles.title, { color: j.ink }]}>Voice commands</AccessibleText>
+          <AccessibleText style={[styles.title, { color: j.ink }]}>{copy.voiceTitle}</AccessibleText>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close voice commands"
+            accessibilityLabel={copy.voiceClose}
             onPress={onClose}
             hitSlop={12}
             style={styles.close}
@@ -125,14 +122,14 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
         </View>
         <AccessibleText style={[styles.help, { color: j.soft }]}>
           {!speechRecognitionModule
-            ? unavailableMessage
+            ? copy.voiceNeedsBuild
             : !onDevice
-              ? notOnDeviceMessage
-              : 'Tap the microphone, speak in English, then pause. Your audio is not saved.'}
+              ? copy.voiceNotOnDevice
+              : copy.voiceHelp}
         </AccessibleText>
         <View style={[styles.transcript, { backgroundColor: j.surface, borderColor: j.outline }]}>
           <AccessibleText accessibilityLiveRegion="polite" style={[styles.transcriptText, { color: j.ink }]}>
-            {transcript || (listening ? 'Listening…' : 'Your command will appear here.')}
+            {transcript || (listening ? copy.voiceListening : copy.voiceTranscriptEmpty)}
           </AccessibleText>
         </View>
         {!!message && (
@@ -143,18 +140,18 @@ export function VoiceCommandSheet({ onClose, onCommand }: Props) {
         {speechRecognitionModule && onDevice ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={listening ? 'Stop listening' : 'Start voice command'}
+            accessibilityLabel={listening ? copy.voiceStop : copy.voiceStart}
             accessibilityState={{ selected: listening }}
             onPress={() => void toggleListening()}
             style={[styles.micButton, { backgroundColor: listening ? j.accent : j.buttonFill }]}
           >
             <Icon name={listening ? 'stop' : 'mic'} size={26} color={j.buttonInk} />
             <AccessibleText style={[styles.micLabel, { color: j.buttonInk }]}>
-              {listening ? 'Stop listening' : 'Tap to speak'}
+              {listening ? copy.voiceStop : copy.voiceTapToSpeak}
             </AccessibleText>
           </Pressable>
         ) : null}
-        <AccessibleText style={[styles.examplesTitle, { color: j.ink }]}>Try saying</AccessibleText>
+        <AccessibleText style={[styles.examplesTitle, { color: j.ink }]}>{copy.voiceTrySaying}</AccessibleText>
         <AccessibleText style={[styles.examples, { color: j.soft }]}>
           “Next ayah” · “Go to Surah Al-Baqarah” · “Go to verse 255” · “Go to juz 3” · “Go to page 20” · “Find mercy” · “Next word” · “Pause”
         </AccessibleText>

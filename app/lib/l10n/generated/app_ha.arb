@@ -1327,5 +1327,21 @@
   "profileSurahRow": "{n}. {name}",
   "profileReviseNow": "Yi bitar su yanzu",
   "profileShowAll": "Nuna duka {n}",
-  "skyEyebrowProfile": "Haddace"
+  "skyEyebrowProfile": "Haddace",
+  "voiceTitle": "Umarnin murya",
+  "voiceMenuHint": "Kewaya Alƙur'ani da murya",
+  "voiceClose": "Rufe umarnin murya",
+  "voiceNeedsBuild": "Umarnin murya yana buƙatar ginin gwaji na manhajar. Ana iya gwada karatun mai karatu a Expo Go.",
+  "voiceNotOnDevice": "Umarnin murya yana buƙatar gane magana a cikin waya, wannan na'urar ba ta da shi.",
+  "voiceHelp": "Taɓa makirufo, yi magana da Turanci, sannan ka dakata. Ba a adana muryarka.",
+  "voiceListening": "Ana sauraro…",
+  "voiceTranscriptEmpty": "Umarninka zai bayyana a nan.",
+  "voiceStop": "Daina sauraro",
+  "voiceStart": "Fara umarnin murya",
+  "voiceTapToSpeak": "Taɓa ka yi magana",
+  "voiceTrySaying": "Gwada cewa",
+  "voiceAllow": "Ba da izinin makirufo da gane magana a saitunan waya domin amfani da umarnin murya.",
+  "voiceNoEnglish": "Ba a saka maganar Turanci ta offline a wannan wayar ba. Za ka iya ƙara ta a saitunan magana na wayar.",
+  "voiceFailed": "Gane magana bai kammala ba. Sake gwadawa.",
+  "voiceStartFailed": "Gane magana bai fara ba. Sake gwadawa."
 }

@@ -18,7 +18,7 @@ export function readerMenuItems(opts: {
   portion?: { label: string; done: boolean; start: () => void } | null;
 }): MenuItem[] {
   return [
-    ...(opts.onVoice ? [{ title: 'Voice commands', run: opts.onVoice }] : []),
+    ...(opts.onVoice ? [{ title: copy.voiceTitle, run: opts.onVoice }] : []),
     { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
     { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
     ...(opts.translation

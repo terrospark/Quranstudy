@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -122,7 +123,7 @@ export const MushafOverlay = memo(function MushafOverlay({
         <View testID="mushaf-more" accessibilityLabel="More" style={[styles.panel, card, shadow]}>
           <MoreRow icon="tafsir" label="Tafsir" hint="Read the explanation of this ayah" ink={style.ink} muted={style.muted} onPress={choose(openTafsir)} />
           {onVoice && (
-            <MoreRow icon="mic" label="Voice commands" hint="Navigate the Quran by speaking" ink={style.ink} muted={style.muted} onPress={choose(onVoice)} />
+            <MoreRow icon="mic" label={copy.voiceTitle} hint={copy.voiceMenuHint} ink={style.ink} muted={style.muted} onPress={choose(onVoice)} />
           )}
           <MoreRow
             icon="layout"
