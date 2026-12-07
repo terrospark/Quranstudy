@@ -114,6 +114,8 @@ const messages: Record<string, string> = {
   "relatedWords": "كلمات ذات صلة",
   "wordGrammarTitle": "النحو",
   "wordActionsTitle": "إجراءات الكلمة",
+  "wordKnow": "أعرف هذه الكلمة",
+  "wordKnowOn": "أعرف هذه الكلمة ✓",
   "wordPrev": "الكلمة السابقة",
   "wordNext": "الكلمة التالية",
   "appearsTimes": "وردت {n} {n, plural, one {مرة} two {مرة} few {مرات} many {مرة} other {مرة}} في {forms} {forms, plural, one {صيغة} two {صيغة} few {صيغ} many {صيغة} other {صيغة}}",

@@ -6,6 +6,7 @@ import { useWordGrammar } from '../../api/roots';
 import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
@@ -22,6 +23,7 @@ import { useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
 import { inMvp } from '../mvp';
+import { useKnownByHand } from './knownByHand';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
 function AddToPractice({ loc }: { loc: string }) {
@@ -82,7 +84,11 @@ export function WordSheet({ loc }: { loc: string }) {
   const stepTo = (to: string | null) => {
     if (to) router.setParams({ loc: to });
   };
-  const isKnown = !!grammar.data?.lemma && !!knownWords.data?.lemmas.includes(grammar.data.lemma);
+  const lemma = grammar.data?.lemma ?? '';
+  // Known from practice (the server's verdict) or because the reader said so here.
+  const knownFromPractice = !!lemma && !!knownWords.data?.lemmas.includes(lemma);
+  const knownByHand = useKnownByHand((s) => !!lemma && s.lemmas.includes(lemma));
+  const isKnown = knownFromPractice || knownByHand;
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
@@ -140,6 +146,28 @@ export function WordSheet({ loc }: { loc: string }) {
             >
               {copy.knownWord}
             </Text>
+          ) : null}
+          {lemma && !knownFromPractice ? (
+            <Pressable
+              testID="word-know"
+              accessibilityRole="switch"
+              accessibilityLabel={copy.wordKnow}
+              accessibilityState={{ checked: knownByHand }}
+              onPress={() => {
+                void haptics.tick();
+                useKnownByHand.getState().toggle(lemma);
+              }}
+              style={({ pressed }) => [
+                sheet.button,
+                styles.compactBtn,
+                { alignSelf: 'flex-start', opacity: pressed ? 0.85 : 1 },
+                knownByHand ? { backgroundColor: j.accent } : { borderWidth: 1.5, borderColor: j.outline },
+              ]}
+            >
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: knownByHand ? j.buttonInk : j.ink }]}>
+                {knownByHand ? copy.wordKnowOn : copy.wordKnow}
+              </Text>
+            </Pressable>
           ) : null}
         </Glass>
         {(prevLoc || nextLoc) && (

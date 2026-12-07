@@ -114,6 +114,8 @@ const messages: Record<string, string> = {
   "relatedWords": "Kalmomi masu alaƙa",
   "wordGrammarTitle": "Nahawu",
   "wordActionsTitle": "Ayyukan kalma",
+  "wordKnow": "Na san wannan kalma",
+  "wordKnowOn": "Na san wannan kalma ✓",
   "wordPrev": "Kalmar da ta gabata",
   "wordNext": "Kalma ta gaba",
   "appearsTimes": "Ta bayyana {n, plural, one {sau {n}} other {sau {n}}} a {forms, plural, one {siffa {forms}} other {siffofi {forms}}}",

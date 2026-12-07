@@ -115,6 +115,8 @@
   "relatedWords": "Related words",
   "wordGrammarTitle": "Grammar",
   "wordActionsTitle": "Word actions",
+  "wordKnow": "I know this word",
+  "wordKnowOn": "I know this word ✓",
   "wordPrev": "Previous word",
   "wordNext": "Next word",
   "appearsTimes": "Appears {n} {n, plural, one {time} other {times}} in {forms} {forms, plural, one {form} other {forms}}",

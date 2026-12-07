@@ -64,6 +64,27 @@ beforeEach(() => {
   (useStartWord as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false, isSuccess: false });
 });
 
+describe('word sheet: I know this word', () => {
+  it('marks the word as known on this phone, and a second press takes the mark off', async () => {
+    const { useKnownByHand } = require('../knownByHand');
+    useKnownByHand.setState({ lemmas: [] });
+    (useWordGrammar as jest.Mock).mockReturnValue({
+      data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun' },
+      error: null,
+      isPending: false,
+      refetch: jest.fn(),
+    });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.queryByText(copy.knownWord)).toBeNull();
+    await fireEvent.press(screen.getByTestId('word-know'));
+    expect(useKnownByHand.getState().lemmas).toEqual(['حَمْد']);
+    expect(screen.getByTestId('word-know').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText(copy.knownWord)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-know'));
+    expect(useKnownByHand.getState().lemmas).toEqual([]);
+  });
+});
+
 const prev = () => screen.getByRole('button', { name: copy.wordPrev });
 const next = () => screen.getByRole('button', { name: copy.wordNext });
 

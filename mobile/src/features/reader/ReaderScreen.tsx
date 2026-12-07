@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
+import { useKnownByHand } from './knownByHand';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -202,7 +203,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
-  const knownLemmasKey = useMemo(() => (knownWords.data?.lemmas ?? []).join(','), [knownWords.data]);
+  const knownByHand = useKnownByHand((s) => s.lemmas);
+  // Known from practice plus the words the reader marked by hand in the word sheet.
+  const knownLemmasKey = useMemo(
+    () => [...new Set([...(knownWords.data?.lemmas ?? []), ...knownByHand])].join(','),
+    [knownWords.data, knownByHand],
+  );
   const knownLemmas = useMemo(
     () => (showKnownWords && knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
     [showKnownWords, knownLemmasKey],
