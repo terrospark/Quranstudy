@@ -330,6 +330,8 @@ const shaped = {
     t("translationCardLabel", { verseKey }),
   freeroamPace: (minutes: number) => t("freeroamPace", { minutes }),
   tipStep: (step: number, total: number) => t("tipStep", { step, total }),
+  tajweedInSurah: (count: number) => t("tajweedInSurah", { count }),
+  tajweedMore: (count: number) => t("tajweedMore", { count }),
   freeroamRemaining: (fraction: string, time: string) =>
     t("freeroamRemaining", { fraction, time }),
   get readerGlowColours() {

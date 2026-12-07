@@ -629,7 +629,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             accessibilityLabel={copy.tajweedLegendTitle}
             onPress={() => {
               void haptics.select();
-              router.push('/reader/tajweed' as never);
+              router.push(`/reader/tajweed?chapter=${chapter}` as never);
             }}
             style={[styles.studyChip, { backgroundColor: chipBg, borderColor: border }]}
           >

@@ -1882,6 +1882,20 @@
   "readerGlowColours_violet": "Violet",
   "tajweedLegendTitle": "Tajweed colour key",
   "wordTajweed": "Tajweed in this word",
+  "tajweedTapHint": "Tap a colour to see where it appears in this surah.",
+  "tajweedInSurah": "{count} in this surah",
+  "@tajweedInSurah": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "tajweedNoneHere": "None in this surah",
+  "tajweedMore": "and {count} more",
+  "@tajweedMore": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "tajweedRuleNames_ham_wasl": "Hamzat al-wasl",
   "tajweedRuleNames_slnt": "Silent letter",
   "tajweedRuleNames_laam_shamsiyah": "Sun letter",

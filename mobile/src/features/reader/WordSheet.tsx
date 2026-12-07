@@ -215,7 +215,7 @@ export function WordSheet({ loc }: { loc: string }) {
               accessibilityLabel={copy.tajweedLegendTitle}
               onPress={() => {
                 void haptics.tick();
-                router.push('/reader/tajweed' as never);
+                router.push(`/reader/tajweed?chapter=${loc.split(':')[0]}` as never);
               }}
               hitSlop={8}
             >

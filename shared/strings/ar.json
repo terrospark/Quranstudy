@@ -909,6 +909,10 @@
   },
   "tajweedLegendTitle": "دليل ألوان التجويد",
   "wordTajweed": "التجويد في هذه الكلمة",
+  "tajweedTapHint": "اضغط على لون لترى مواضعه في هذه السورة.",
+  "tajweedInSurah": "{count} في هذه السورة",
+  "tajweedNoneHere": "لا يوجد في هذه السورة",
+  "tajweedMore": "و{count} أخرى",
   "tajweedRuleNames": {
     "ham_wasl": "همزة الوصل",
     "slnt": "حرف لا يُنطق",

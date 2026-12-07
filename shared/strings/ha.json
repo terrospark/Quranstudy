@@ -909,6 +909,10 @@
   },
   "tajweedLegendTitle": "Ma'anar launukan tajwidi",
   "wordTajweed": "Tajwidi a wannan kalma",
+  "tajweedTapHint": "Taɓa launi don ganin inda yake a wannan sura.",
+  "tajweedInSurah": "{count} a wannan sura",
+  "tajweedNoneHere": "Babu a wannan sura",
+  "tajweedMore": "da wasu {count}",
   "tajweedRuleNames": {
     "ham_wasl": "Hamzatul wasl",
     "slnt": "Harafi maras furuci",
