@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
@@ -7,6 +8,18 @@ import type { GrammarCatalog } from '../grammar/routes.js';
 import type { QuranLesson, QuranLessonCurriculum, UnlockedAyah } from './curriculum.js';
 
 const PREFIX = 'quran:';
+
+/**
+ * The review log keys each request by a uuid (progress_review_events.request_id),
+ * so a lesson's enrolment needs one too. It is derived from the lesson and item,
+ * so finishing the same lesson twice replays the first result instead of
+ * reviewing the item again.
+ */
+export function lessonReviewRequestId(lessonId: string, itemId: string): string {
+  const h = createHash('sha256').update(`lesson:${lessonId}:${itemId}`).digest('hex');
+  const variant = ((parseInt(h.slice(16, 18), 16) & 0x3f) | 0x80).toString(16);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(18, 20)}-${h.slice(20, 32)}`;
+}
 
 export interface SurahComprehension {
   chapter: number;
@@ -287,7 +300,7 @@ export async function quranLessonsLearnerRoutes(
             topic: item.topic,
             rating: 'good',
             today,
-            requestId: `lesson:${lesson.id}:${itemId}`,
+            requestId: lessonReviewRequestId(lesson.id, itemId),
           });
           enrolledCount += 1;
         }
