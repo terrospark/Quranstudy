@@ -792,6 +792,13 @@ const MUSHAF_BISMILLAH_INDOPAK = 'بِسۡمِ اللّٰهِ الرَّحۡمٰ
 /** The print writes the surah heading with the word "سورة", matching the reference Mushaf. */
 const SURAH_BANNER_PREFIX = 'سُورَةُ ';
 
+/**
+ * The basmala as the Madinah Mushaf writes it: the four word glyphs of 1:1 in the page 1 font.
+ * Used once that font is on the phone; until then the typed text stands in.
+ */
+export const BASMALA_QCF_PAGE = 1;
+export const BASMALA_QCF_GLYPHS = '\uFC41\uFC42\uFC43\uFC44';
+
 function bismillahForScript(script: Script, family: string): string {
   if (script === 'indopak') return MUSHAF_BISMILLAH_INDOPAK;
   if (script === 'imlaei') return MUSHAF_BISMILLAH_IMLAEI;
@@ -829,6 +836,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
     : Math.max(26, Math.min(Math.round(lineBox * 1.24), Math.round(headerBox * 0.72)));
   const basmalaLineHeight = Math.max(18, Math.min(Math.round(lineBox * 0.96), headerBox - banner - 2));
   const basmalaFontSize = Math.min(fontSize * 1.02, 23, Math.round(basmalaLineHeight * 0.78));
+  const basmalaFace = useQcfPageFont(BASMALA_QCF_PAGE, showBismillah && script === 'uthmani');
   return (
     <View
       testID="mushaf-chapter-header"
@@ -853,11 +861,13 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
       />
       {showBismillah && (
         <Text
+          testID="mushaf-basmala"
           accessibilityLanguage="ar"
+          accessibilityLabel={MUSHAF_BISMILLAH}
           allowFontScaling={false}
           numberOfLines={1}
           style={{
-            fontFamily: family,
+            fontFamily: basmalaFace ?? family,
             fontSize: basmalaFontSize,
             lineHeight: basmalaLineHeight,
             textAlign: 'center',
@@ -866,7 +876,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
             includeFontPadding: false,
           }}
         >
-          {bismillahForScript(script, family)}
+          {basmalaFace ? BASMALA_QCF_GLYPHS : bismillahForScript(script, family)}
         </Text>
       )}
     </View>
