@@ -87,6 +87,7 @@ describe('AyahActions', () => {
     const order = [
       copy.saveAyah,
       copy.highlightAyah,
+      copy.noteAdd,
       copy.playFromHere,
       copy.wordsAndRoots,
       copy.tafsir,
@@ -151,6 +152,22 @@ describe('AyahActions', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
+  it('a note is written, kept for this ayah, shown under the row, and can be deleted', async () => {
+    const { useAyahNotes } = require('../ayahNotes');
+    useAyahNotes.setState({ notes: {} });
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: copy.noteAdd }));
+    await fireEvent.changeText(screen.getByTestId('ayah-note-input'), '  Praise before asking.  ');
+    await fireEvent.press(screen.getByRole('button', { name: copy.noteSave }));
+    expect(useAyahNotes.getState().notes['1:1'].text).toBe('Praise before asking.');
+    expect(screen.getByTestId('ayah-note-text')).toBeTruthy();
+    expect(screen.queryByTestId('ayah-note-editor')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.noteEdit }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.noteDelete }));
+    expect(useAyahNotes.getState().notes['1:1']).toBeUndefined();
+    expect(screen.getByRole('button', { name: copy.noteAdd })).toBeTruthy();
+  });
+
   it('shows and speaks nothing that is not in copy', async () => {
     await render(<AyahActions verseKey="1:1" />);
     const allowed = new Set<string>([
@@ -173,6 +190,7 @@ describe('AyahActions', () => {
       copy.saveAyah,
       copy.markerColour,
       ...Object.values(copy.markerNames),
+      copy.noteAdd,
       copy.highlightAyah,
       copy.playFromHere,
       copy.wordsAndRoots,

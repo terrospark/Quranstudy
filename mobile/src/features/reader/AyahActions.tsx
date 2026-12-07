@@ -3,6 +3,7 @@ import { openAyahWords, playFromAyah } from './ayahActions';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useDailyPortion } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -16,6 +17,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { AyahShareCard, shareAyahCard, shareAyahPicture } from './AyahShareCard';
 import type { MushafStyleId } from './mushafStyles';
+import { AYAH_NOTE_MAX, useAyahNotes } from './ayahNotes';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { sheet } from './sheetStyles';
@@ -135,6 +137,18 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
     const off = markColour === colour;
     useMushafHighlights.getState().setAyahColour(verseKey, off ? null : colour);
     if (off === userAyahHighlighted) toggleAyah(verseKey);
+    void haptics.tick();
+  };
+  const note = useAyahNotes((s) => s.notes[verseKey]?.text ?? '');
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const saveNote = () => {
+    useAyahNotes.getState().setNote(verseKey, noteDraft ?? '');
+    setNoteDraft(null);
+    void haptics.tick();
+  };
+  const deleteNote = () => {
+    useAyahNotes.getState().removeNote(verseKey);
+    setNoteDraft(null);
     void haptics.tick();
   };
   const toggleHighlight = () => {
@@ -483,6 +497,53 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
             })}
           </View>
         </View>
+        <Item
+          icon="file"
+          label={note ? copy.noteEdit : copy.noteAdd}
+          onPress={() => setNoteDraft(noteDraft === null ? note : null)}
+        />
+        {noteDraft === null && note ? (
+          <Text testID="ayah-note-text" numberOfLines={3} style={[styles.noteText, { color: j.muted, borderBottomColor: j.outline }]}>
+            {note}
+          </Text>
+        ) : null}
+        {noteDraft !== null ? (
+          <View testID="ayah-note-editor" style={[styles.noteBox, { borderBottomColor: j.outline }]}>
+            <TextInput
+              testID="ayah-note-input"
+              accessibilityLabel={copy.noteLabel}
+              value={noteDraft}
+              onChangeText={setNoteDraft}
+              placeholder={copy.notePlaceholder}
+              placeholderTextColor={j.muted}
+              multiline
+              autoFocus
+              maxLength={AYAH_NOTE_MAX}
+              style={[styles.noteInput, { color: j.ink, borderColor: j.outline, backgroundColor: withAlpha(j.ink, 0.04) }]}
+            />
+            <Text style={[styles.noteHint, { color: j.muted }]}>{copy.noteLocal}</Text>
+            <View style={styles.noteButtons}>
+              {note ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.noteDelete}
+                  onPress={deleteNote}
+                  style={({ pressed }) => [sheet.button, styles.noteButton, { backgroundColor: withAlpha(j.ink, 0.06), opacity: pressed ? 0.85 : 1 }]}
+                >
+                  <Text style={[sheet.buttonText, styles.noteButtonText, { color: j.ink }]}>{copy.noteDelete}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={copy.noteSave}
+                onPress={saveNote}
+                style={({ pressed }) => [sheet.button, styles.noteButton, { backgroundColor: j.accent, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Text style={[sheet.buttonText, styles.noteButtonText, { color: j.buttonInk }]}>{copy.noteSave}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
         {inMvp('playground') ? (
@@ -549,6 +610,13 @@ function Item({
 }
 
 const styles = StyleSheet.create({
+  noteText: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, paddingBottom: 12, paddingLeft: 38, borderBottomWidth: StyleSheet.hairlineWidth },
+  noteBox: { gap: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  noteInput: { minHeight: 96, maxHeight: 220, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12, fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },
+  noteHint: { fontFamily: 'Inter-Regular', fontSize: 12.5 },
+  noteButtons: { flexDirection: 'row', gap: 8 },
+  noteButton: { flex: 1, minHeight: 44 },
+  noteButtonText: { fontSize: 14.5 },
   markers: {
     flexDirection: 'row',
     alignItems: 'center',

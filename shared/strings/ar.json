@@ -385,6 +385,13 @@
   "highlightAyah": "تظليل الآية",
   "highlightWord": "تظليل الكلمة",
   "removeHighlight": "إزالة التظليل",
+  "noteAdd": "أضف ملاحظة",
+  "noteEdit": "تعديل الملاحظة",
+  "noteLabel": "ملاحظتك على هذه الآية",
+  "notePlaceholder": "اكتب ما تعنيه لك هذه الآية",
+  "noteSave": "حفظ الملاحظة",
+  "noteDelete": "حذف الملاحظة",
+  "noteLocal": "تُحفظ على هذا الهاتف فقط",
   "markerColour": "لون التظليل",
   "markerNames": {
     "gold": "ذهبي",
