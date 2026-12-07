@@ -1329,6 +1329,19 @@ describe('user-friendly reader controls', () => {
     }
   });
 
+  it('Recall can cover the Arabic instead of the meaning, and a tap shows the word', async () => {
+    useReaderSettings.setState({ recallMode: true, recallHide: 'meaning' });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByRole('switch', { name: `${copy.recallHides}: ${copy.recallHideArabic}` }));
+    expect(useReaderSettings.getState().recallHide).toBe('arabic');
+    expect(screen.getByTestId('recall-arabic-mask-1:1:1')).toBeTruthy();
+    expect(screen.queryByTestId('recall-mask-1:1:1')).toBeNull();
+    expect(screen.getByText('In (the) name')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-1:1:1'));
+    expect(screen.queryByTestId('recall-arabic-mask-1:1:1')).toBeNull();
+    useReaderSettings.setState({ recallMode: false, recallHide: 'meaning' });
+  });
+
   it('supports Recall tap-to-reveal mode, Tap-to-Hear in place, inline Study Quick-Bar & 1-tap 5x Loop', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     // Toggle Recall mode from the inline Study Quick-Bar

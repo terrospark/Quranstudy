@@ -106,6 +106,8 @@ export function ReaderSettingsSheet() {
     setScript,
     setShowTranslation,
     setWordLine,
+    recallHide,
+    setRecallHide,
     setTajweed,
     setReaderStyle,
     setTranslation,
@@ -666,6 +668,17 @@ export function ReaderSettingsSheet() {
             ]}
             value={wordLineOf({ showWordMeanings, showTransliteration })}
             onChange={setWordLine}
+          />
+        </View>
+        <View style={[sheet.row, styles.wordLineRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: j.glassEdge }]}>
+          <SegmentedControl
+            label={copy.recallHides}
+            options={[
+              { value: 'meaning', label: copy.wordLineMeaning },
+              { value: 'arabic', label: copy.recallHideArabic },
+            ]}
+            value={recallHide}
+            onChange={setRecallHide}
           />
         </View>
         {switchRow(copy.dimWhilePlaying, dimWhilePlaying, setDimWhilePlaying, true)}

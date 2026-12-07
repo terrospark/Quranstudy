@@ -22,6 +22,7 @@ export type HighlightStyle = 'box' | 'glow';
 export const GLOW_COLOURS = ['accent', 'gold', 'emerald', 'sky', 'rose', 'violet'] as const;
 export type GlowColour = (typeof GLOW_COLOURS)[number];
 
+export type RecallHide = 'meaning' | 'arabic';
 export type WordLine = 'meaning' | 'translit' | 'arabic';
 
 /** What sits under each word. Meaning wins if an older save has both lines on. */
@@ -38,6 +39,8 @@ export interface ReaderSettings {
   showTransliteration: boolean;
   showKnownWords: boolean;
   recallMode: boolean;
+  /** What Recall covers until a word is tapped: its meaning, or the Arabic itself. */
+  recallHide: RecallHide;
   pronounceOnTap: boolean;
   /** While a recitation plays, fade every ayah but the one being recited. */
   dimWhilePlaying: boolean;
@@ -75,6 +78,7 @@ export interface ReaderSettings {
   setWordLine: (line: WordLine) => void;
   setShowKnownWords: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
+  setRecallHide: (hide: RecallHide) => void;
   setPronounceOnTap: (enabled: boolean) => void;
   setDimWhilePlaying: (enabled: boolean) => void;
   setTajweed: (show: boolean) => void;
@@ -99,6 +103,7 @@ export const READER_VISUAL_DEFAULTS = {
   showTransliteration: false,
   showKnownWords: true,
   recallMode: false,
+  recallHide: 'meaning',
   pronounceOnTap: false,
   dimWhilePlaying: false,
   threadHintSeen: false,
@@ -204,6 +209,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     showTransliteration: typeof saved.showTransliteration === 'boolean' ? saved.showTransliteration : false,
     showKnownWords: typeof saved.showKnownWords === 'boolean' ? saved.showKnownWords : true,
     recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
+    recallHide: saved.recallHide === 'arabic' ? 'arabic' : 'meaning',
     pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
     dimWhilePlaying: saved.dimWhilePlaying === true,
     threadHintSeen: saved.threadHintSeen === true,
@@ -230,6 +236,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       showTransliteration: false,
       showKnownWords: true,
       recallMode: false,
+      recallHide: 'meaning',
       pronounceOnTap: false,
       dimWhilePlaying: false,
       threadHintSeen: false,
@@ -257,6 +264,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setWordLine: (line) => set({ showWordMeanings: line === 'meaning', showTransliteration: line === 'translit' }),
       setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
       setRecallMode: (recallMode) => set({ recallMode }),
+      setRecallHide: (recallHide) => set({ recallHide }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),
       setDimWhilePlaying: (dimWhilePlaying) => set({ dimWhilePlaying }),
       setTajweed: (tajweed) => set({ tajweed }),
@@ -287,7 +295,7 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, recallHide, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
         fontScale,
         script,
         showTranslation,
@@ -295,6 +303,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         showTransliteration,
         showKnownWords,
         recallMode,
+        recallHide,
         pronounceOnTap,
         dimWhilePlaying,
         tajweed,

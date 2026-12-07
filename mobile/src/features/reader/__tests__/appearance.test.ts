@@ -17,6 +17,7 @@ describe('reader appearance', () => {
       showWordMeanings: true,
       showTransliteration: false,
       recallMode: true,
+      recallHide: 'meaning',
       pronounceOnTap: false,
     });
   });

@@ -24,6 +24,7 @@ export type ReaderAppearance = Pick<
   | 'showWordMeanings'
   | 'showTransliteration'
   | 'recallMode'
+  | 'recallHide'
   | 'pronounceOnTap'
 >;
 
@@ -39,6 +40,7 @@ export function readerAppearance(s: ReaderSettings): ReaderAppearance {
     showWordMeanings: s.showWordMeanings,
     showTransliteration: s.showTransliteration,
     recallMode: s.recallMode,
+    recallHide: s.recallHide,
     pronounceOnTap: s.pronounceOnTap,
   };
 }

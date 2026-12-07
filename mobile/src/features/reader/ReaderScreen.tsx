@@ -158,6 +158,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const showTransliteration = useReaderSettings((s) => s.showTransliteration);
   const showKnownWords = useReaderSettings((s) => s.showKnownWords);
   const recallMode = useReaderSettings((s) => s.recallMode);
+  const recallHide = useReaderSettings((s) => s.recallHide);
   const pronounceOnTap = useReaderSettings((s) => s.pronounceOnTap);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationId = useReaderSettings((s) => s.translationId);
@@ -554,6 +555,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       { key: 'translit', label: copy.wordLineTranslit, active: showTransliteration && !showWordMeanings, onPress: () => settings.setWordLine(showTransliteration && !showWordMeanings ? 'arabic' : 'translit') },
       { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
       { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
+      ...(recallMode ? [{ key: 'recall-arabic', label: `${copy.recallHides}: ${copy.recallHideArabic}`, active: recallHide === 'arabic', onPress: () => settings.setRecallHide(recallHide === 'arabic' ? 'meaning' : 'arabic') }] : []),
       { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
     ];
     return (
@@ -604,7 +606,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         ) : null}
       </ScrollView>
     );
-  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, pronounceOnTap]);
+  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, recallHide, pronounceOnTap]);
 
   const surahHeader = useMemo(
     () => (

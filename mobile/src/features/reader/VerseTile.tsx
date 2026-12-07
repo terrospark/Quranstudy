@@ -81,7 +81,7 @@ interface WordCellProps {
  */
 const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeMs, hl, known, threaded, mark }: WordCellProps) {
   // Settings and inks come from the reader itself, so the props above are only what tells one word from another.
-  const { script, tajweed, readerStyle, highlightStyle, showWordMeanings: showGloss, showTransliteration, recallMode, pronounceOnTap } = useReaderAppearance();
+  const { script, tajweed, readerStyle, highlightStyle, showWordMeanings: showGloss, showTransliteration, recallMode, recallHide, pronounceOnTap } = useReaderAppearance();
   const { text: textColor, muted: mutedColor, accent: soundColor, background: readerBackground } = useReaderInks();
   const j = useJariya();
   // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
@@ -153,7 +153,10 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     }
     openAyah(verseKey);
   };
-  const maskGloss = recallMode && !revealed;
+  const masked = recallMode && !revealed;
+  const maskGloss = masked && recallHide !== 'arabic';
+  // Hiding the Arabic also hides its sound in Latin letters, which would give the word away.
+  const maskArabic = masked && recallHide === 'arabic';
   const cellBg = tileWordBackground(hl, {
     lit: highlighted || tappedPulse,
     threadTint: threaded ? threadTint(j, readerBackground, threadOrigin) : null,
@@ -166,7 +169,7 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     <Pressable
       ref={cell as never}
       accessibilityRole="button"
-      accessibilityLabel={`${word.transliteration.text}: ${maskGloss ? 'Tap to reveal meaning' : word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
+      accessibilityLabel={`${maskArabic ? copy.recallTapWord : word.transliteration.text}: ${maskGloss ? copy.recallTapMeaning : word.translation.text}${known ? `, ${copy.knownWord}` : ''}`}
       accessibilityHint={opened && !recallMode && !pronounceOnTap ? copy.wordTapAgain : threaded && !threadOrigin ? copy.rootThreadHint : undefined}
       unstable_pressDelay={60}
       onPress={(event) => { event.stopPropagation(); onPress(); }}
@@ -181,6 +184,16 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
         testID={`word-${word.location}`}
         style={[styles.word, { height: g.cellHeight, backgroundColor: cellBg, borderColor: cellBorder }]}
       >
+        {maskArabic ? (
+          <View
+            testID={`recall-arabic-mask-${word.location}`}
+            style={[styles.recallMask, styles.recallArabicMask, { backgroundColor: withAlpha(mutedColor, 0.1), height: g.arabicLine - 8 }]}
+          >
+            <Text maxFontSizeMultiplier={1} style={[styles.recallMaskText, { color: mutedColor }]}>
+              ••••
+            </Text>
+          </View>
+        ) : (
         <ArabicText
           accessibilityLanguage="ar"
           // Font size and cell height are computed together in wordGeometry.
@@ -213,7 +226,8 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
               })
             : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
         </ArabicText>
-        {showTransliteration && word.transliteration.text !== '' && (
+        )}
+        {showTransliteration && !maskArabic && word.transliteration.text !== '' && (
           <Text
             maxFontSizeMultiplier={1}
             numberOfLines={1}
@@ -775,6 +789,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  recallArabicMask: { minWidth: 56, marginVertical: 4 },
   recallMaskText: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 1.5, opacity: 0.7 },
   knownSummaryWrap: { width: '100%', alignItems: 'flex-start', marginBottom: 2 },
   knownSummaryPill: {
