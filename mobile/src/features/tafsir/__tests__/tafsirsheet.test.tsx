@@ -63,6 +63,18 @@ describe('step', () => {
 });
 
 describe('TafsirSheet', () => {
+  it('puts the controls beside the commentary on a wide page, and above it on a phone', async () => {
+    const { StyleSheet } = require('react-native');
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    const dir = () => StyleSheet.flatten(screen.getByTestId('tafsir-layout').props.style).flexDirection;
+    expect(dir()).toBeUndefined();
+    await fireEvent(screen.getByTestId('tafsir-scroll'), 'layout', { nativeEvent: { layout: { width: 1024, height: 700 } } });
+    expect(dir()).toBe('row');
+    expect(StyleSheet.flatten(screen.getByTestId('tafsir-side').props.style).width).toBe(340);
+    await fireEvent(screen.getByTestId('tafsir-scroll'), 'layout', { nativeEvent: { layout: { width: 390, height: 700 } } });
+    expect(dir()).toBeUndefined();
+  });
+
   it('the info button tells about the chosen book: what it is, its author and its language', async () => {
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     expect(screen.queryByTestId('tafsir-book-about')).toBeNull();

@@ -95,12 +95,17 @@ function FullScreenGlyph({ active, color }: { active: boolean; color: string }) 
 }
 
 /** The tafsir of one ayah (or the group of ayahs it is explained with), at three depths. */
+/** The page width, in points, from which Tafsir lays out in two columns. */
+export const WIDE_FROM = 860;
+
 export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: string; level: TafsirLevel }) {
   const j = useJariya();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 44, bottom: 24, left: 0, right: 0 };
   const [key, setKey] = useState(verseKey);
   const [level, setLevel] = useState<TafsirLevel>(initialLevel);
   const [showInfo, setShowInfo] = useState(false);
+  // On a wide page (an iPad) the controls sit beside the commentary instead of above it.
+  const [wide, setWide] = useState(false);
   const [picking, setPicking] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
@@ -266,6 +271,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       ref={scrollRef}
       onScroll={onScroll}
       scrollEventThrottle={32}
+      testID="tafsir-scroll"
+      onLayout={(event) => setWide(event.nativeEvent.layout.width >= WIDE_FROM)}
       style={{ flex: 1, backgroundColor: pageColors.background }}
       contentContainerStyle={[
         sheet.body,
@@ -277,12 +284,14 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
         },
       ]}
     >
-      <View style={[styles.column, fullScreen && styles.columnFullScreen]}>
+      <View style={[styles.column, fullScreen && styles.columnFullScreen, wide && styles.columnWide]}>
         {/* Top Reading Progress Bar */}
         <View style={[styles.progressTrack, { backgroundColor: borderInk }]}>
           <View testID="tafsir-progress" style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: j.gold }]} />
         </View>
 
+        <View testID="tafsir-layout" style={wide ? styles.split : styles.stack}>
+        <View testID="tafsir-side" style={wide ? styles.side : styles.stack}>
         {/* Header Navigation Row */}
         <View style={styles.titleRow}>
           <StepButton
@@ -564,6 +573,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
           </View>
         </View>
 
+        </View>
+        <View style={wide ? styles.main : styles.stack}>
         {/* Main Commentary Body */}
         {error && !data ? (
           <ErrorCard error={error} message={copy.errorTafsir} onRetry={() => void refetch()} />
@@ -603,6 +614,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
         ) : (
           <Text style={[styles.info, { color: softInk }]}>{copy.tafsirEmpty}</Text>
         )}
+        </View>
+        </View>
       </View>
       <AyahPicker
         visible={picking}
@@ -640,6 +653,11 @@ const styles = StyleSheet.create({
   sheetBody: { paddingBottom: 36 },
   column: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 14 },
   columnFullScreen: { maxWidth: 820 },
+  columnWide: { maxWidth: 1180 },
+  stack: { gap: 14 },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  side: { width: 340, gap: 14 },
+  main: { flex: 1, gap: 14 },
   progressTrack: { height: 3, overflow: 'hidden', borderRadius: 2 },
   progressFill: { height: 3, borderRadius: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
