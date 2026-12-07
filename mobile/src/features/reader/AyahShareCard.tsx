@@ -1,4 +1,5 @@
-import { memo, type ComponentRef, type RefObject } from 'react';
+import { memo, type ComponentRef, type RefObject, useState } from 'react';
+import { copy } from '../../copy';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -200,6 +201,16 @@ export async function shareAyahCard(props: {
   }
 }
 
+export type ShareShape = 'fit' | 'square' | 'story';
+const SHAPES: ShareShape[] = ['fit', 'square', 'story'];
+/** Height over width. A long ayah still grows the card past this; nothing is ever cut off. */
+const SHAPE_RATIO: Record<Exclude<ShareShape, 'fit'>, number> = { square: 1, story: 16 / 9 };
+const SHAPE_LABEL: Record<ShareShape, () => string> = {
+  fit: () => copy.shareShapeFit,
+  square: () => copy.shareShapeSquare,
+  story: () => copy.shareShapeStory,
+};
+
 /**
  * Illuminated Madinah Mushaf Share Card Template:
  * Renders a manuscript-framed card preview right inside `AyahActions`, with 4 live selectable
@@ -222,6 +233,10 @@ export const AyahShareCard = memo(function AyahShareCard({
   cardRef,
 }: AyahShareCardProps) {
   const s = getMushafStyle(styleId);
+  // The picture's shape: as tall as the ayah needs, or at least a square, or at least a 9:16 story.
+  const [shape, setShape] = useState<ShareShape>('fit');
+  const [cardWidth, setCardWidth] = useState(0);
+  const minHeight = shape === 'fit' || cardWidth === 0 ? undefined : Math.round(cardWidth * SHAPE_RATIO[shape]);
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
   const hafsArabic = uthmanicHafsText(arabicText, false);
   const hafsMarker = uthmanicHafsText(`۝${arabicIndic(verseNumber)}`, true);
@@ -248,11 +263,16 @@ export const AyahShareCard = memo(function AyahShareCard({
         ref={cardRef}
         collapsable={false}
         testID={`ayah-share-card-${styleId}`}
+        onLayout={(e) => {
+          const next = Math.round(e.nativeEvent.layout.width);
+          setCardWidth((previous) => (previous === next ? previous : next));
+        }}
         style={[
           styles.outerCard,
           {
             backgroundColor: s.page,
             borderColor: s.bannerFrame,
+            minHeight,
           },
           s.isDark ? styles.shadowDark : styles.shadowLight,
         ]}
@@ -372,6 +392,34 @@ export const AyahShareCard = memo(function AyahShareCard({
           </View>
         </View>
       </View>
+
+      {/* Shape of the shared picture */}
+      {onChangeStyleId && (
+        <View accessibilityRole="radiogroup" accessibilityLabel={copy.shareShape} style={styles.themeBar}>
+          {SHAPES.map((id) => {
+            const active = id === shape;
+            return (
+              <Pressable
+                key={id}
+                testID={`share-card-shape-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={SHAPE_LABEL[id]()}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  void haptics.select();
+                  setShape(id);
+                }}
+                style={[
+                  styles.themeChip,
+                  { borderColor: active ? s.bannerFrame : 'rgba(127,127,127,0.35)', backgroundColor: active ? s.bannerBand : 'transparent' },
+                ]}
+              >
+                <Text style={[styles.themeChipLabel, { color: active ? s.ink : '#8A8A8A' }]}>{SHAPE_LABEL[id]()}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {/* Theme Swatch Selector Bar */}
       {onChangeStyleId && (
@@ -524,6 +572,9 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
     position: 'relative',
+    // In a square or story shape the frame fills the card and the ayah sits in the middle.
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   cornerOrnament: {
     position: 'absolute',

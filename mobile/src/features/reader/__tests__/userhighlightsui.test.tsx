@@ -129,6 +129,18 @@ describe('user highlight controls', () => {
     await fireEvent.press(screen.getByTestId('share-card-theme-night'));
     expect(screen.getByTestId('ayah-share-card-night')).toBeTruthy();
 
+    // The picture's shape: it fits the ayah until the reader asks for a square or a story.
+    const card = () => screen.getByTestId('ayah-share-card-night');
+    const minHeight = () => StyleSheet.flatten(card().props.style).minHeight;
+    await fireEvent(card(), 'layout', { nativeEvent: { layout: { width: 300, height: 200, x: 0, y: 0 } } });
+    expect(minHeight()).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('share-card-shape-square'));
+    expect(minHeight()).toBe(300);
+    await fireEvent.press(screen.getByTestId('share-card-shape-story'));
+    expect(minHeight()).toBe(533);
+    await fireEvent.press(screen.getByTestId('share-card-shape-fit'));
+    expect(minHeight()).toBeUndefined();
+
     // Detailed Hifz tracker card: repetitions, target selector, and confidence review
     expect(screen.getByTestId('hifz-tracker-card')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hifz-rep-target-5'));
