@@ -156,19 +156,21 @@ export const useVerseRange = (chapter: number, from: number, to: number, transla
     },
   });
 
-export const useVerseByKey = (key: string, translationId = 20) =>
-  useQuery<Verse>({
-    queryKey: ['verse-by-key', key, translationId],
-    enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
-    staleTime: Infinity,
-    queryFn: async ({ signal }) => {
-      const response = await api<{ verse: unknown }>(
-        `/v1/content/verses/${key}?language=en&translations=${translationId}`,
-        { signal },
-      );
-      return parseVerse(response.verse);
-    },
-  });
+/** One ayah by its key, with its meaning. Shared by `useVerseByKey` and anything that asks for several at once. */
+export const verseByKeyQuery = (key: string, translationId = 20) => ({
+  queryKey: ['verse-by-key', key, translationId] as const,
+  enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
+  staleTime: Infinity,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Verse> => {
+    const response = await api<{ verse: unknown }>(
+      `/v1/content/verses/${key}?language=en&translations=${translationId}`,
+      { signal },
+    );
+    return parseVerse(response.verse);
+  },
+});
+
+export const useVerseByKey = (key: string, translationId = 20) => useQuery<Verse>(verseByKeyQuery(key, translationId));
 
 export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
   const normalized = query.trim();

@@ -9,7 +9,12 @@ import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
 import { useWelcome } from '../../state/welcome';
-import { AYAH_OF_DAY_AFTER, AYAH_OF_DAY_PRAYERS, useAyahOfDay } from '../reminders/ayahOfDay';
+import {
+  AYAH_OF_DAY_AFTER, AYAH_OF_DAY_PRAYERS, AYAH_OF_DAY_SOURCES, AYAH_OF_DAY_TIME_STEP, AYAH_OF_DAY_WHEN, savedAyahKeys, useAyahOfDay,
+} from '../reminders/ayahOfDay';
+import { shiftTime } from '../reminders/prefs';
+import { useBookmarks } from '../../state/bookmarks';
+import { useUserHighlights } from '../reader/userHighlights';
 import { ensureNotificationPermission } from '../../notifications/permission';
 
 /**
@@ -70,10 +75,11 @@ function WhenPicker({ label, options, value, onChange }: {
   );
 }
 
-function StepButton({ label, glyph, onPress }: { label: string; glyph: string; onPress: () => void }) {
+function StepButton({ label, glyph, onPress, testID }: { label: string; glyph: string; onPress: () => void; testID?: string }) {
   const j = useJariya();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -138,6 +144,12 @@ function AyahOfDayRow() {
   const setEnabled = useAyahOfDay((s) => s.setEnabled);
   const prayer = useAyahOfDay((s) => s.prayer);
   const after = useAyahOfDay((s) => s.after);
+  const when = useAyahOfDay((s) => s.when);
+  const time = useAyahOfDay((s) => s.time);
+  const source = useAyahOfDay((s) => s.source);
+  const bookmarks = useBookmarks((s) => s.items);
+  const highlighted = useUserHighlights((s) => s.ayahs);
+  const nothingSaved = savedAyahKeys(bookmarks.map((b) => b.verseKey), highlighted).length === 0;
   const days = useAyahOfDay((s) => s.days);
   const hideOnLock = useAyahOfDay((s) => s.hideOnLock);
   const showRef = useAyahOfDay((s) => s.showRef);
@@ -149,6 +161,13 @@ function AyahOfDayRow() {
     setEnabled(next);
   };
   const noDays = !days.some(Boolean);
+  const whenLabel = { prayer: copy.ayahOfDayWhenPrayer, time: copy.reminderAtTime };
+  const sourceLabel = { reading: copy.ayahOfDaySourceReading, saved: copy.ayahOfDaySourceSaved, any: copy.ayahOfDaySourceAny };
+  const summary = when === 'time' ? `${copy.reminderAtTime} · ${time}` : copy.reminderAfterPrayer(after, copy[`prayer${prayer}` as const]);
+  const step = (minutes: number) => {
+    void haptics.tick();
+    setOptions({ time: shiftTime(time, minutes) });
+  };
   const chip = (key: string, label: string, selected: boolean, onPress: () => void, role: 'radio' | 'checkbox') => (
     <Pressable
       key={key}
@@ -171,7 +190,7 @@ function AyahOfDayRow() {
         <View style={styles.switchText}>
           <Text style={[styles.rowLabel, { color: j.ink }]}>{copy.ayahOfDayTitle}</Text>
           <Text style={[styles.rowHint, { color: j.muted }]}>
-            {enabled ? (noDays ? copy.ayahOfDayNoDays : copy.reminderAfterPrayer(after, copy[`prayer${prayer}` as const])) : copy.ayahOfDayHint}
+            {enabled ? (noDays ? copy.ayahOfDayNoDays : summary) : copy.ayahOfDayHint}
           </Text>
         </View>
         <Switch
@@ -183,14 +202,35 @@ function AyahOfDayRow() {
       </View>
       {enabled ? (
         <View testID="ayah-of-day-options" style={styles.ayahOptions}>
-          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayPrayer}</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayPrayer} style={styles.chips}>
-            {AYAH_OF_DAY_PRAYERS.map((p) => chip(`prayer-${p}`, copy[`prayer${p}` as const], p === prayer, () => setOptions({ prayer: p }), 'radio'))}
+          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderWhen}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.reminderWhen} style={styles.chips}>
+            {AYAH_OF_DAY_WHEN.map((w) => chip(`when-${w}`, whenLabel[w], w === when, () => setOptions({ when: w }), 'radio'))}
           </View>
-          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayAfter}</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayAfter} style={styles.chips}>
-            {AYAH_OF_DAY_AFTER.map((m) => chip(`after-${m}`, m === 0 ? copy.ayahOfDayAtPrayer : copy.ayahOfDayMinutes(m), m === after, () => setOptions({ after: m }), 'radio'))}
+          {when === 'time' ? (
+            <View style={styles.timeRow}>
+              <StepButton testID="ayah-of-day-time-earlier" label={`${copy.ayahOfDayTitle}, ${copy.reminderEarlier}`} glyph="−" onPress={() => step(-AYAH_OF_DAY_TIME_STEP)} />
+              <Text testID="ayah-of-day-time" style={[styles.time, { color: j.ink }]}>{time}</Text>
+              <StepButton testID="ayah-of-day-time-later" label={`${copy.ayahOfDayTitle}, ${copy.reminderLater}`} glyph="+" onPress={() => step(AYAH_OF_DAY_TIME_STEP)} />
+            </View>
+          ) : (
+            <>
+              <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayPrayer}</Text>
+              <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayPrayer} style={styles.chips}>
+                {AYAH_OF_DAY_PRAYERS.map((p) => chip(`prayer-${p}`, copy[`prayer${p}` as const], p === prayer, () => setOptions({ prayer: p }), 'radio'))}
+              </View>
+              <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayAfter}</Text>
+              <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDayAfter} style={styles.chips}>
+                {AYAH_OF_DAY_AFTER.map((m) => chip(`after-${m}`, m === 0 ? copy.ayahOfDayAtPrayer : copy.ayahOfDayMinutes(m), m === after, () => setOptions({ after: m }), 'radio'))}
+              </View>
+            </>
+          )}
+          <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDaySource}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={copy.ayahOfDaySource} style={styles.chips}>
+            {AYAH_OF_DAY_SOURCES.map((src) => chip(`source-${src}`, sourceLabel[src], src === source, () => setOptions({ source: src }), 'radio'))}
           </View>
+          {source === 'saved' && nothingSaved ? (
+            <Text testID="ayah-of-day-source-empty" style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDaySourceSavedEmpty}</Text>
+          ) : null}
           <Text style={[styles.rowHint, { color: j.muted }]}>{copy.ayahOfDayDays}</Text>
           <View style={styles.chips}>
             {days.map((on, d) => chip(`day-${d}`, copy.weekdayShort(d), on, () => toggleDay(d), 'checkbox'))}

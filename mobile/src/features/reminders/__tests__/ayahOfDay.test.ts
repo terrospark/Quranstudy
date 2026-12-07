@@ -1,7 +1,10 @@
 import type { Verse } from '../../../api/types';
 import type { PrayerDay } from '../../prayer/schedule';
 import { copy } from '../../../copy';
-import { AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_MAX_CHARS, chapterFromPath, isAyahOfDayData, planAyahOfDay, useAyahOfDay } from '../ayahOfDay';
+import {
+  AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_LOOKAHEAD, AYAH_OF_DAY_MAX_CHARS, ayahKeysForDate, ayahKeysToLoad, chapterFromPath, isAyahOfDayData,
+  planAyahOfDay, savedAyahKeys, savedOptions, useAyahOfDay,
+} from '../ayahOfDay';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -75,6 +78,122 @@ describe('ayah of the day', () => {
     expect(chosen).toEqual([true, true, true, true, true, false, true]);
     expect([after, prayer]).toEqual([60, 'Fajr']);
     useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS });
+  });
+
+  it('at a set time, fires at that time on this device, only on the chosen days', () => {
+    // 7 December 2026 is a Monday; Tuesday is switched off. No prayer times are needed.
+    const options = { ...AYAH_OF_DAY_DEFAULTS, when: 'time' as const, time: '21:45', days: [true, true, false, true, true, true, true] };
+    const plan = planAyahOfDay({ now: new Date(2026, 11, 7, 8, 0), prayerDays: [], verses, surahName: 'Al-Baqarah', meaningOf, options });
+    // One a day for the coming week, less the Tuesday: never more than before.
+    expect(plan).toHaveLength(6);
+    expect(plan.map((p) => [p.fireAt.getDate(), p.fireAt.getHours(), p.fireAt.getMinutes()])).toEqual([
+      [7, 21, 45], [9, 21, 45], [10, 21, 45], [11, 21, 45], [12, 21, 45], [13, 21, 45],
+    ]);
+    expect(plan.some((p) => p.fireAt.getDay() === 2)).toBe(false);
+    // A time already past today starts tomorrow; the prayer and delay are not used.
+    const late = planAyahOfDay({ now: new Date(2026, 11, 7, 22, 0), prayerDays: days, verses, surahName: 'x', meaningOf, options: { ...options, days: Array(7).fill(true) } });
+    expect(late.map((p) => p.fireAt.getDate())).toEqual([8, 9, 10, 11, 12, 13]);
+    // The same date gets the same ayah whenever it is planned.
+    const nextDay = planAyahOfDay({ now: new Date(2026, 11, 8, 1, 0), prayerDays: [], verses, surahName: 'x', meaningOf, options: { ...options, days: Array(7).fill(true) } });
+    expect(nextDay[0].fireAt.getDate()).toBe(8);
+    expect(nextDay[0].verseKey).toBe(late[0].verseKey);
+  });
+
+  it('loads options saved before the set time and the source existed', () => {
+    const old = { enabled: true, prayer: 'Isha', after: 30, days: [true, false, true, true, true, true, true], hideOnLock: true, showRef: false };
+    expect(savedOptions(old)).toEqual({
+      when: 'prayer', prayer: 'Isha', after: 30, time: '07:00', source: 'reading',
+      days: [true, false, true, true, true, true, true], hideOnLock: true, showRef: false,
+    });
+    expect(savedOptions(null)).toEqual(AYAH_OF_DAY_DEFAULTS);
+    // New fields are kept when valid and dropped when not.
+    expect(savedOptions({ when: 'time', time: '18:30', source: 'any' })).toMatchObject({ when: 'time', time: '18:30', source: 'any' });
+    expect(savedOptions({ when: 'noon', time: '7:05', source: 'web' })).toMatchObject({ when: 'prayer', time: '07:00', source: 'reading' });
+  });
+
+  it('restores an older save through the store without losing it', async () => {
+    const AsyncStorage = require('@react-native-async-storage/async-storage');
+    await AsyncStorage.setItem('jariya.ayah-of-day', JSON.stringify({ state: { enabled: true, prayer: 'Asr', after: 60, days: Array(7).fill(true), hideOnLock: false, showRef: true }, version: 0 }));
+    await useAyahOfDay.persist.rehydrate();
+    expect(useAyahOfDay.getState()).toMatchObject({ enabled: true, when: 'prayer', prayer: 'Asr', after: 60, time: '07:00', source: 'reading' });
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+  });
+
+  describe('sources', () => {
+    const chapters = [{ id: 1, versesCount: 7 }, { id: 2, versesCount: 286 }, { id: 3, versesCount: 200 }];
+    const at = (key: string, meaning: string) => ({ verseKey: key, translations: [{ resourceId: 20, text: meaning }] }) as unknown as Verse;
+    const base = { now: new Date('2026-12-07T00:00:00Z'), prayerDays: days, verses, meaningOf, surahName: (n: number) => `Surah ${n}` };
+
+    it('what I am reading: plans from the surah, as before, and offers no lookups', () => {
+      expect(ayahKeysForDate({ source: 'reading', date: '2026-12-07', saved: ['2:255'], chapters })).toEqual([]);
+      const plan = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'reading' } });
+      expect(plan.map((p) => p.verseKey)).toEqual(planAyahOfDay({ ...base, surahName: 'Al-Baqarah' }).map((p) => p.verseKey));
+      expect(plan[0].body).toContain('Surah 2');
+    });
+
+    it('my saved ayahs: bookmarks and highlights as one list, a different one each day', () => {
+      const saved = savedAyahKeys(['36:58', '2:255', 'page:4'], ['2:255', '1:5', '115:1', '3:0']);
+      expect(saved).toEqual(['1:5', '2:255', '36:58']);
+      const found = new Map(saved.map((k) => [k, at(k, `meaning of ${k}`)]));
+      const sourced = { keysFor: (date: string) => ayahKeysForDate({ source: 'saved', date, saved, chapters }), verseOf: (k: string) => found.get(k) };
+      const plan = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'saved' }, sourced });
+      expect(new Set(plan.map((p) => p.verseKey)).size).toBe(3);
+      expect(plan.every((p) => saved.includes(p.verseKey))).toBe(true);
+      const first = plan[0];
+      expect(first.body).toBe(`meaning of ${first.verseKey}\n${copy.ayahRef(`Surah ${first.verseKey.split(':')[0]}`, Number(first.verseKey.split(':')[1]))}`);
+      expect(first.data.route).toBe(`/reader/${first.verseKey.split(':')[0]}?verse=${first.verseKey.split(':')[1]}`);
+      // Planned again later, a date keeps its ayah.
+      const again = planAyahOfDay({ ...base, now: new Date('2026-12-07T06:00:00Z'), options: { ...AYAH_OF_DAY_DEFAULTS, source: 'saved' }, sourced });
+      expect(again.map((p) => p.verseKey)).toEqual(plan.slice(1).map((p) => p.verseKey));
+    });
+
+    it('my saved ayahs: a long one is passed over for the next, and nothing saved falls back to the surah', () => {
+      const saved = ['1:5', '2:255', '36:58'];
+      const long = 'x'.repeat(AYAH_OF_DAY_MAX_CHARS + 1);
+      const keysFor = (date: string) => ayahKeysForDate({ source: 'saved', date, saved, chapters });
+      const [startsWith] = keysFor('2026-12-07');
+      const found = new Map(saved.map((k) => [k, at(k, k === startsWith ? long : 'short')]));
+      const [p] = planAyahOfDay({ ...base, prayerDays: days.slice(0, 1), options: { ...AYAH_OF_DAY_DEFAULTS, source: 'saved' }, sourced: { keysFor, verseOf: (k) => found.get(k) } });
+      expect(p.verseKey).toBe(keysFor('2026-12-07')[1]);
+
+      expect(ayahKeysForDate({ source: 'saved', date: '2026-12-07', saved: [], chapters })).toEqual([]);
+      const empty = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'saved' }, sourced: { keysFor: () => [], verseOf: () => undefined } });
+      expect(empty.map((e) => e.verseKey)).toEqual(planAyahOfDay({ ...base }).map((e) => e.verseKey));
+    });
+
+    it('any ayah: real ayah keys from the surah lengths, the same for a date every time', () => {
+      const keys = ayahKeysForDate({ source: 'any', date: '2026-12-07', saved: [], chapters });
+      expect(keys).toHaveLength(AYAH_OF_DAY_LOOKAHEAD);
+      expect(keys).toEqual(ayahKeysForDate({ source: 'any', date: '2026-12-07', saved: [], chapters }));
+      for (const key of keys) {
+        const [c, v] = key.split(':').map(Number);
+        const chapter = chapters.find((x) => x.id === c);
+        expect(chapter).toBeTruthy();
+        expect(v >= 1 && v <= (chapter?.versesCount ?? 0)).toBe(true);
+      }
+      // The next day starts where this day's second try is, so a week shares its lookups.
+      expect(ayahKeysForDate({ source: 'any', date: '2026-12-08', saved: [], chapters })[0]).toBe(keys[1]);
+      const load = ayahKeysToLoad({ source: 'any', from: new Date(2026, 11, 7, 9), saved: [], chapters });
+      expect(load.length).toBeLessThanOrEqual(9 + AYAH_OF_DAY_LOOKAHEAD - 1);
+      expect(keys.every((k) => load.includes(k))).toBe(true);
+      expect(ayahKeysForDate({ source: 'any', date: '2026-12-07', saved: [], chapters: [] })).toEqual([]);
+
+      const found = new Map(load.map((k) => [k, at(k, `meaning of ${k}`)]));
+      const sourced = { keysFor: (date: string) => ayahKeysForDate({ source: 'any', date, saved: [], chapters }), verseOf: (k: string) => found.get(k) };
+      const plan = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'any' }, sourced });
+      expect(plan.map((p) => p.verseKey)).toEqual(days.map((d) => ayahKeysForDate({ source: 'any', date: d.date, saved: [], chapters })[0]));
+      expect(plan[0].body).toContain(`meaning of ${plan[0].verseKey}`);
+    });
+
+    it('any ayah: when nothing could be fetched, each day falls back to the surah being read', () => {
+      const sourced = { keysFor: (date: string) => ayahKeysForDate({ source: 'any', date, saved: [], chapters }), verseOf: () => undefined };
+      const plan = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'any' }, sourced });
+      expect(plan).toHaveLength(3);
+      expect(plan.map((p) => p.verseKey)).toEqual(planAyahOfDay({ ...base }).map((p) => p.verseKey));
+      // A verse returned under the wrong key is never shown in place of the one asked for.
+      const wrong = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'any' }, sourced: { ...sourced, verseOf: () => at('9:9', 'other') } });
+      expect(wrong.some((p) => p.verseKey === '9:9')).toBe(false);
+    });
   });
 
   it('plans nothing when no ayah is short enough', () => {

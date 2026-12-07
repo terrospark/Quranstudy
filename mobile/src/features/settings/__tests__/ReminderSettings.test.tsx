@@ -212,4 +212,45 @@ describe('ReminderSettingsPanel', () => {
     expect(screen.queryByTestId('ayah-of-day-ref')).toBeNull();
     useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
   });
+
+  it('Ayah of the day can come at a set time, moved a quarter hour at a time', async () => {
+    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: true });
+    await render(<ReminderSettingsPanel />);
+    // After a prayer is the default; the clock stepper only shows for a set time.
+    expect(screen.getByTestId('ayah-of-day-when-prayer').props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByTestId('ayah-of-day-time')).toBeNull();
+    await fireEvent.press(screen.getByTestId('ayah-of-day-when-time'));
+    expect(useAyahOfDay.getState().when).toBe('time');
+    expect(screen.queryByTestId('ayah-of-day-prayer-Fajr')).toBeNull();
+    expect(screen.getByTestId('ayah-of-day-time').props.children).toBe('07:00');
+    await fireEvent.press(screen.getByTestId('ayah-of-day-time-later'));
+    expect(useAyahOfDay.getState().time).toBe('07:15');
+    await fireEvent.press(screen.getByTestId('ayah-of-day-time-earlier'));
+    await fireEvent.press(screen.getByTestId('ayah-of-day-time-earlier'));
+    expect(useAyahOfDay.getState().time).toBe('06:45');
+    // The prayer choice is kept for when the person switches back.
+    await fireEvent.press(screen.getByTestId('ayah-of-day-when-prayer'));
+    expect(screen.getByTestId('ayah-of-day-prayer-Fajr')).toBeTruthy();
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+  });
+
+  it('Ayah of the day offers three sources, and says so when nothing is saved yet', async () => {
+    const { useAyahOfDay, AYAH_OF_DAY_DEFAULTS } = require('../../reminders/ayahOfDay');
+    const { useUserHighlights } = require('../../reader/userHighlights');
+    useUserHighlights.setState({ ayahs: [] });
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: true });
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getByTestId('ayah-of-day-source-reading').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('ayah-of-day-source-any'));
+    expect(useAyahOfDay.getState().source).toBe('any');
+    expect(screen.queryByTestId('ayah-of-day-source-empty')).toBeNull();
+    await fireEvent.press(screen.getByTestId('ayah-of-day-source-saved'));
+    expect(useAyahOfDay.getState().source).toBe('saved');
+    expect(screen.getByText(copy.ayahOfDaySourceSavedEmpty)).toBeTruthy();
+    await act(async () => useUserHighlights.setState({ ayahs: ['2:255'] }));
+    expect(screen.queryByTestId('ayah-of-day-source-empty')).toBeNull();
+    useUserHighlights.setState({ ayahs: [] });
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+  });
 });
