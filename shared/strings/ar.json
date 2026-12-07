@@ -1386,5 +1386,22 @@
   "settingsListening": "الاستماع",
   "settingsLookNow": "فاتح أو داكن",
   "settingsLookHint": "يتغير فورًا. الألوان والزجاج والقوالب في التخصيص.",
-  "settingsReciterHint": "الصوت الذي تسمعه في القارئ"
+  "settingsReciterHint": "الصوت الذي تسمعه في القارئ",
+  "ayahOfDayWhenPrayer": "بعد صلاة",
+  "ayahOfDaySource": "مصدر الآية",
+  "ayahOfDaySourceReading": "ما أقرؤه",
+  "ayahOfDaySourceSaved": "آياتي المعلَّمة",
+  "ayahOfDaySourceAny": "أي آية",
+  "ayahOfDaySourceSavedEmpty": "ضع علامة مرجعية على آية أو ظلِّلها لاستخدام هذا الخيار. وحتى ذلك الحين تأتي الآية مما تقرؤه.",
+  "shareTpl": "القالب",
+  "shareTplClassic": "كلاسيكي",
+  "shareTplMihrab": "محراب",
+  "shareTplGirih": "بلاط نجمي",
+  "shareTplManuscript": "مخطوطة",
+  "shareTplSky": "سماء الليل",
+  "shareTplSunrise": "شروق",
+  "shareTplZellige": "زليج",
+  "shareTplEditorial": "تحريري",
+  "shareTplPlain": "بسيط",
+  "shareTplInk": "حبر"
 }

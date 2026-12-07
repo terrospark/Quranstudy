@@ -1361,5 +1361,22 @@
   "settingsListening": "Saurare",
   "settingsLookNow": "Haske ko duhu",
   "settingsLookHint": "Yana canzawa nan take. Launuka, gilashi da tsare-tsare suna cikin Keɓancewa.",
-  "settingsReciterHint": "Muryar da kake ji a cikin mai karatu"
+  "settingsReciterHint": "Muryar da kake ji a cikin mai karatu",
+  "ayahOfDayWhenPrayer": "Bayan salla",
+  "ayahOfDaySource": "Inda ayar za ta fito",
+  "ayahOfDaySourceReading": "Abin da nake karantawa",
+  "ayahOfDaySourceSaved": "Ayoyin da na adana",
+  "ayahOfDaySourceAny": "Kowace aya",
+  "ayahOfDaySourceSavedEmpty": "Sa alama ko haskaka wata aya don amfani da wannan. Kafin nan ayar za ta fito daga abin da kake karantawa.",
+  "shareTpl": "Samfuri",
+  "shareTplClassic": "Na asali",
+  "shareTplMihrab": "Mihrabi",
+  "shareTplGirih": "Tayal ɗin tauraro",
+  "shareTplManuscript": "Rubutun hannu",
+  "shareTplSky": "Sararin dare",
+  "shareTplSunrise": "Fitowar rana",
+  "shareTplZellige": "Zellige",
+  "shareTplEditorial": "Salon mujalla",
+  "shareTplPlain": "Sauƙi",
+  "shareTplInk": "Tawada"
 }

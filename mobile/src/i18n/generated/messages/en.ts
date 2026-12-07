@@ -1361,7 +1361,24 @@ const messages: Record<string, string> = {
   "settingsListening": "Listening",
   "settingsLookNow": "Light or dark",
   "settingsLookHint": "Changes straight away. Colours, glass and presets are in Customise.",
-  "settingsReciterHint": "The voice you hear in the reader"
+  "settingsReciterHint": "The voice you hear in the reader",
+  "ayahOfDayWhenPrayer": "After a prayer",
+  "ayahOfDaySource": "Where the ayah comes from",
+  "ayahOfDaySourceReading": "What I am reading",
+  "ayahOfDaySourceSaved": "My saved ayahs",
+  "ayahOfDaySourceAny": "Any ayah",
+  "ayahOfDaySourceSavedEmpty": "Bookmark or highlight an ayah to use this. Until then the ayah comes from what you are reading.",
+  "shareTpl": "Template",
+  "shareTplClassic": "Classic",
+  "shareTplMihrab": "Mihrab",
+  "shareTplGirih": "Star tile",
+  "shareTplManuscript": "Manuscript",
+  "shareTplSky": "Night sky",
+  "shareTplSunrise": "Sunrise",
+  "shareTplZellige": "Zellige",
+  "shareTplEditorial": "Editorial",
+  "shareTplPlain": "Plain",
+  "shareTplInk": "Ink"
 };
 
 export default messages;
