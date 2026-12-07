@@ -328,6 +328,7 @@ const shaped = {
   translationCardLabel: (verseKey: string) =>
     t("translationCardLabel", { verseKey }),
   freeroamPace: (minutes: number) => t("freeroamPace", { minutes }),
+  tipStep: (step: number, total: number) => t("tipStep", { step, total }),
   freeroamRemaining: (fraction: string, time: string) =>
     t("freeroamRemaining", { fraction, time }),
   get readerGlowColours() {
