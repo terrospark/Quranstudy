@@ -115,6 +115,8 @@
   "relatedWords": "كلمات ذات صلة",
   "wordGrammarTitle": "النحو",
   "wordActionsTitle": "إجراءات الكلمة",
+  "wordPrev": "الكلمة السابقة",
+  "wordNext": "الكلمة التالية",
   "appearsTimes": "وردت {n} {n, plural, one {مرة} two {مرة} few {مرات} many {مرة} other {مرة}} في {forms} {forms, plural, one {صيغة} two {صيغة} few {صيغ} many {صيغة} other {صيغة}}",
   "rootCounts": "{n} {n, plural, one {مرة} two {مرة} few {مرات} many {مرة} other {مرة}} · {forms} {forms, plural, one {صيغة} two {صيغة} few {صيغ} many {صيغة} other {صيغة}}",
   "countTimes": "{n} {n, plural, one {مرة} two {مرة} few {مرات} many {مرة} other {مرة}}",

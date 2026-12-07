@@ -74,6 +74,14 @@ export function WordSheet({ loc }: { loc: string }) {
   const knownWords = useKnownWords(learnerId, Number(c));
   const grammar = useWordGrammar(loc);
   const word = verse?.words.find((w) => w.location === loc);
+  // The ayah's real words, in order, so the sheet can step to a neighbour without closing.
+  const steps = (verse?.words ?? []).filter((w) => w.charType !== 'end');
+  const at = steps.findIndex((w) => w.location === loc);
+  const prevLoc = at > 0 ? steps[at - 1].location : null;
+  const nextLoc = at >= 0 && at < steps.length - 1 ? steps[at + 1].location : null;
+  const stepTo = (to: string | null) => {
+    if (to) router.setParams({ loc: to });
+  };
   const isKnown = !!grammar.data?.lemma && !!knownWords.data?.lemmas.includes(grammar.data.lemma);
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
@@ -134,6 +142,31 @@ export function WordSheet({ loc }: { loc: string }) {
             </Text>
           ) : null}
         </Glass>
+        {(prevLoc || nextLoc) && (
+          <View testID="word-steps" style={styles.steps}>
+            {[
+              [copy.wordPrev, prevLoc],
+              [copy.wordNext, nextLoc],
+            ].map(([label, to]) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={label ?? undefined}
+                accessibilityState={{ disabled: !to }}
+                disabled={!to}
+                onPress={() => stepTo(to)}
+                style={({ pressed }) => [
+                  sheet.button,
+                  styles.compactBtn,
+                  styles.step,
+                  { backgroundColor: j.goldFaint, opacity: !to ? 0.4 : pressed ? 0.85 : 1 },
+                ]}
+              >
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
         <Glass testID="word-actions-card" style={styles.actions}>
@@ -215,6 +248,8 @@ const styles = StyleSheet.create({
   location: { textAlign: 'center' },
   actions: { padding: 16, gap: 10, borderRadius: 20 },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  steps: { flexDirection: 'row', gap: 8 },
+  step: { flex: 1 },
   quickActionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   compactBtn: { paddingHorizontal: 14, minHeight: 44 },
   compactBtnText: { fontSize: 14.5 },

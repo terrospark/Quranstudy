@@ -114,6 +114,8 @@ const messages: Record<string, string> = {
   "relatedWords": "Related words",
   "wordGrammarTitle": "Grammar",
   "wordActionsTitle": "Word actions",
+  "wordPrev": "Previous word",
+  "wordNext": "Next word",
   "appearsTimes": "Appears {n} {n, plural, one {time} other {times}} in {forms} {forms, plural, one {form} other {forms}}",
   "rootCounts": "{n} {n, plural, one {time} other {times}} · {forms} {forms, plural, one {form} other {forms}}",
   "countTimes": "{n} {n, plural, one {time} other {times}}",
