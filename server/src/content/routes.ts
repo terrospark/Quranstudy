@@ -125,6 +125,7 @@ const MP3QURAN_WORD_TIMINGS: ReadonlyMap<number, string> = new Map([
   [5, 'ajmi'],
   [54, 'sudais'],
   [51, 'abdulbasit-abdulsamad-mujawwad'],
+  [245, 'mansour-salimi'],
 ]);
 
 type WordSegment = [number, number, number];

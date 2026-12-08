@@ -4,7 +4,7 @@ import { copy } from '../../copy';
 import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, scale } from '../../theme/type';
-import { usePrayerData } from '../prayer/usePrayerData';
+import { useHijri } from '../prayer/usePrayerData';
 import { dateLine } from './dateLine';
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
 export function TodayHeader({ date, name }: Props) {
   const j = useJariya();
   const locale = useLanguageCode();
-  const { hijri } = usePrayerData();
+  const hijri = useHijri();
   return (
     <View style={styles.root}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.date, { color: j.muted }]}>

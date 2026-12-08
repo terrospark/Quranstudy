@@ -121,6 +121,17 @@ const shaped = {
   reviewScore: (good: number, total: number) =>
     t("reviewScore", { good, total }),
   playAyah: (ref: string) => t("playAyah", { ref }),
+  playAyahRef: (ref: string) => t("playAyahRef", { ref }),
+  pauseAyahRef: (ref: string) => t("pauseAyahRef", { ref }),
+  decreaseItem: (name: string) => t("decreaseItem", { name }),
+  increaseItem: (name: string) => t("increaseItem", { name }),
+  lemmaOccurrences: (n: number) => t("lemmaOccurrences", { n }),
+  wordLocation: (word: number | string, ayah: string) => t("wordLocation", { word, ayah }),
+  signInResendIn: (seconds: number) => t("signInResendIn", { seconds }),
+  signInCodeSent: (email: string) => t("signInCodeSent", { email }),
+  signInCodeResentUnverified: (email: string) => t("signInCodeResentUnverified", { email }),
+  signInCodeResent: (email: string) => t("signInCodeResent", { email }),
+  prayerLocationFallback: (city: string) => t("prayerLocationFallback", { city }),
   ayahCell: (n: number, status: string) => t("ayahCell", { n, status }),
   ayahCellHint: (status: string) => t("ayahCellHint", { status }),
   targetSurahChoice: (label: string, value: string) =>
@@ -137,6 +148,21 @@ const shaped = {
   reciteProgress: (said: number, total: number) =>
     t("reciteProgress", { said, total }),
   reciteHelped: (n: number) => t("reciteHelped", { n }),
+  reciteSlips: (n: number) => t("reciteSlips", { n }),
+  reciteRetryWord: (n: number) => t("reciteRetryWord", { n }),
+  reciteCorrectWord: (n: number) => t("reciteCorrectWord", { n }),
+  recitePanelBody: (n: number) => t("recitePanelBody", { n }),
+  recitePanelPlace: (surah: string, from: number, to: number, page: number) =>
+    t("recitePanelPlace", { surah, from, to, page }),
+  reciteListeningAyah: (n: number) => t("reciteListeningAyah", { n }),
+  reciteJoining: (from: number, to: number) => t("reciteJoining", { from, to }),
+  reciteDoneCounts: (pauses: number, slips: number, peeks: number, said: number) =>
+    t("reciteDoneCounts", { pauses, slips, peeks, said }),
+  reciteMarkPause: (word: string) => t("reciteMarkPause", { word }),
+  reciteMarkSlip: (word: string) => t("reciteMarkSlip", { word }),
+  reciteMarkPeek: (word: string) => t("reciteMarkPeek", { word }),
+  reciteMarkSaidForYou: (word: string) => t("reciteMarkSaidForYou", { word }),
+  recitePageLabel: (page: number, text: string) => t("recitePageLabel", { page, text }),
   reciteAllDone: (n: number) => t("reciteAllDone", { n }),
   reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
   reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),
@@ -168,6 +194,7 @@ const shaped = {
   hifzTestLastRevised: (n: number) => t("hifzTestLastRevised", { n }),
   guestTryLesson: (title: string) => t("guestTryLesson", { title }),
   seeRootWords: (n: number) => t("seeRootWords", { n }),
+  rootInSurah: (n: number, lit: boolean) => t(lit ? "rootInSurahLit" : "rootInSurah", { n }),
   ayahLabel: (n: number) => t("ayahLabel", { n }),
   wordMoreLabel: (word: string) => t("wordMoreLabel", { word }),
   knownSummary: (n: number, total: number) => t("knownSummary", { n, total }),
@@ -177,6 +204,7 @@ const shaped = {
   wordStudySurahHeader: (n: number, name: string, count: number) =>
     t("wordStudySurahHeader", { n, name, count }),
   ayahRef: (surah: string, n: number) => t("ayahRef", { surah, n }),
+  ayahOfDayMinutes: (minutes: number) => t("ayahOfDayMinutes", { minutes }),
   surahNumber: (n: number) => t("surahNumber", { n }),
   hifzSurahProgress: (
     surah: string,
@@ -304,6 +332,7 @@ const shaped = {
   tafsirPickAyah: (surah: string) => t("tafsirPickAyah", { surah }),
   tafsirAyah: (key: string) => t("tafsirAyah", { key }),
   tafsirAyahs: (range: string) => t("tafsirAyahs", { range }),
+  tafsirAboutBook: (book: string) => t("tafsirAboutBook", { book }),
   tafsirTextSize: (percent: number) => t("tafsirTextSize", { percent }),
   tafsirMinutesRead: (minutes: number) => t("tafsirMinutesRead", { minutes }),
   tafsirExplainedWith: (key: string) => t("tafsirExplainedWith", { key }),
@@ -312,6 +341,9 @@ const shaped = {
   translationCardLabel: (verseKey: string) =>
     t("translationCardLabel", { verseKey }),
   freeroamPace: (minutes: number) => t("freeroamPace", { minutes }),
+  tipStep: (step: number, total: number) => t("tipStep", { step, total }),
+  tajweedInSurah: (count: number) => t("tajweedInSurah", { count }),
+  tajweedMore: (count: number) => t("tajweedMore", { count }),
   freeroamRemaining: (fraction: string, time: string) =>
     t("freeroamRemaining", { fraction, time }),
   get readerGlowColours() {
@@ -322,6 +354,45 @@ const shaped = {
       sky: t("readerGlowColours.sky"),
       rose: t("readerGlowColours.rose"),
       violet: t("readerGlowColours.violet"),
+    };
+  },
+  get tafsirBookAuthor() {
+    return {
+      en_simple: t("tafsirBookAuthor.en_simple"),
+      en_moderate: t("tafsirBookAuthor.en_moderate"),
+      en_detailed: t("tafsirBookAuthor.en_detailed"),
+      ar_simple: t("tafsirBookAuthor.ar_simple"),
+      ar_moderate: t("tafsirBookAuthor.ar_moderate"),
+      ar_detailed: t("tafsirBookAuthor.ar_detailed"),
+    };
+  },
+  get tafsirBookLanguage() {
+    return {
+      en_simple: t("tafsirBookLanguage.en_simple"),
+      en_moderate: t("tafsirBookLanguage.en_moderate"),
+      en_detailed: t("tafsirBookLanguage.en_detailed"),
+      ar_simple: t("tafsirBookLanguage.ar_simple"),
+      ar_moderate: t("tafsirBookLanguage.ar_moderate"),
+      ar_detailed: t("tafsirBookLanguage.ar_detailed"),
+    };
+  },
+  get tafsirBookAbout() {
+    return {
+      en_simple: t("tafsirBookAbout.en_simple"),
+      en_moderate: t("tafsirBookAbout.en_moderate"),
+      en_detailed: t("tafsirBookAbout.en_detailed"),
+      ar_simple: t("tafsirBookAbout.ar_simple"),
+      ar_moderate: t("tafsirBookAbout.ar_moderate"),
+      ar_detailed: t("tafsirBookAbout.ar_detailed"),
+    };
+  },
+  get markerNames() {
+    return {
+      gold: t("markerNames.gold"),
+      emerald: t("markerNames.emerald"),
+      rose: t("markerNames.rose"),
+      sky: t("markerNames.sky"),
+      violet: t("markerNames.violet"),
     };
   },
   get tajweedRuleNames() {
@@ -396,6 +467,9 @@ const shaped = {
         ? t("currentlyOnVersePage", { surah, verse, page })
         : t("currentlyOnVerse", { surah, verse }),
   times: (n: number) => t("times", { n }),
+  listenRepeatValue: (n: number) => t("listenRepeatValue", { n }),
+  listenSpeedValue: (rate: string) => t("listenSpeedValue", { rate }),
+  listenSleepLeft: (n: number) => t("listenSleepLeft", { n }),
   repeatOf: (rep: number, total: number) => t("repeatOf", { rep, total }),
   repeatRingLabel: (ayah: number, rep: number, total: number) =>
     t("repeatRingLabel", { ayah, rep, total }),

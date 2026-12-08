@@ -107,7 +107,7 @@ describe('ReaderHeaderSwift', () => {
   it('carries the reading mode switch under the bar, and drops it while the chrome is hidden', async () => {
     await render(wrap(header({ revealed: true })));
     expect(screen.getByTestId('reading-mode-switch')).toBeTruthy();
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
     await screen.unmount();
     await render(wrap(header({ revealed: false })));
     expect(screen.queryByTestId('reading-mode-switch')).toBeNull();
@@ -206,7 +206,7 @@ describe('ReaderToolbarSwift', () => {
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.listen }));
-    expect(router.push).toHaveBeenLastCalledWith('/reader/playback');
+    expect(router.push).toHaveBeenLastCalledWith('/reader/listen');
     await fireEvent.press(screen.getByRole('button', { name: 'Bookmark' }));
     expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/7?verse=3');
     expect(haptics.tick).toHaveBeenCalled();

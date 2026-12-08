@@ -1,0 +1,151 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { Linking } from 'react-native';
+import { useActiveLearnerId } from '../../api/queries';
+import { copy } from '../../copy';
+import { useLanguageName } from '../../i18n/store';
+import { useIsGuest } from '../../state/auth';
+import { useTips } from '../../state/tips';
+import { useThemeSettings } from '../../theme/settings';
+import { cityById } from '../prayer/cities';
+import { setPrayerNotificationsEnabled } from '../prayer/notifications';
+import { usePrayerSettings } from '../prayer/settings';
+import { useReaderSettings, readerSurface } from '../reader/readerSettings';
+import { useAyahOfDay } from '../reminders/ayahOfDay';
+import { useReminderSettings, type ReminderRowModel } from '../reminders/useReminderSettings';
+import type { SettingsSection } from './sections';
+import { useReciterName } from './sections';
+import type { SettingsItem } from './SettingsParts';
+import { settingsText } from './settingsText';
+import { shareJariya } from './share';
+
+export type SettingsGroupModel = { id: Exclude<SettingsSection, 'all' | 'look'>; title: string; items: SettingsItem[] };
+
+const DONATE_URL = 'https://alameenfoundation.org/#waqf';
+
+/** "15 min after Fajr" for a reminder that is on, "Off" for one that is not. */
+function reminderHint(row: ReminderRowModel): string {
+  if (!row.enabled) return settingsText.reminderOff;
+  if (row.whenValue === 'time' && row.time) return row.time;
+  return row.whenOptions.find((o) => o.value === row.whenValue)?.label ?? settingsText.reminderOn;
+}
+
+/** The city prayer times are worked out for, as the Prayer times row shows it. */
+export function usePrayerPlaceLabel(): string {
+  const useDevice = usePrayerSettings((s) => s.useDeviceLocation);
+  const cityId = usePrayerSettings((s) => s.cityId);
+  return useDevice ? copy.prayerCurrentLocationName : cityById(cityId).name;
+}
+
+/**
+ * Every Settings row below the Look card, grouped as the board shows them. Shared by the React
+ * Native and SwiftUI screens so the two cannot drift; each renders the items its own way.
+ */
+export function useSettingsGroups(times: { open: boolean; toggle: () => void }): { guest: boolean; groups: SettingsGroupModel[]; version: string } {
+  const guest = useIsGuest();
+  const activeId = useActiveLearnerId();
+  const languageName = useLanguageName();
+  const reciterName = useReciterName();
+  const surface = useReaderSettings((s) => readerSurface(s));
+  const dim = useReaderSettings((s) => s.dimWhilePlaying);
+  const haptics = useThemeSettings((s) => s.haptics);
+  const prayerOn = usePrayerSettings((s) => s.notificationsEnabled);
+  const place = usePrayerPlaceLabel();
+  const ayahOn = useAyahOfDay((s) => s.enabled);
+  const reminders = useReminderSettings();
+
+  const account: SettingsItem[] = guest
+    ? []
+    : [
+        { id: 'account', icon: 'person', label: settingsText.yourAccount, hint: settingsText.accountHint, onPress: () => router.push('/account/profile') },
+        { id: 'family', icon: 'profiles', label: copy.settingsFamily, hint: settingsText.familyHint, onPress: () => router.navigate('/family') },
+      ];
+
+  const reading: SettingsItem[] = [
+    {
+      id: 'reader',
+      icon: 'book',
+      label: copy.settingsReader,
+      hint: settingsText.readerHint,
+      value: surface === 'study' ? copy.readerModeStudy : copy.readerLayoutMushaf,
+      onPress: () => router.push('/reader/settings'),
+    },
+    ...(guest || !activeId
+      ? []
+      : [{
+          id: 'portion',
+          icon: 'target',
+          label: copy.settingsDailyGoal,
+          hint: settingsText.dailyPortionHint,
+          onPress: () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }),
+        } satisfies SettingsItem]),
+    { id: 'language', icon: 'language', label: copy.settingsLanguage, hint: settingsText.languageHint, value: languageName, onPress: () => router.push('/language?from=settings') },
+    { id: 'offline', icon: 'download', label: settingsText.offlineMushaf, hint: settingsText.offlineMushafHint, onPress: () => router.push('/offline-mushaf') },
+  ];
+
+  const listening: SettingsItem[] = [
+    { id: 'reciter', icon: 'sound', label: copy.reciter, hint: settingsText.reciterHint, value: reciterName, onPress: () => router.push('/reader/reciter') },
+    { id: 'dim', icon: 'mode', label: copy.dimWhilePlaying, toggle: { on: dim, set: (on) => useReaderSettings.getState().setDimWhilePlaying(on) } },
+  ];
+
+  const reminderRows: SettingsItem[] = reminders.available === 'ready'
+    ? reminders.rows.map((row) => ({
+        id: `reminder-${row.kind}`,
+        icon: 'bell',
+        label: row.label,
+        hint: reminderHint(row),
+        toggle: { on: row.enabled, set: (on: boolean) => void row.toggle(on) },
+      }))
+    : [];
+
+  const reminderGroup: SettingsItem[] = [
+    ...reminderRows,
+    // Times and permission for the two reminders above live in the panel this row opens under the card.
+    ...(reminderRows.length
+      ? [{
+          id: 'reminder-times',
+          icon: 'sliders',
+          label: settingsText.reminderTimes,
+          hint: settingsText.reminderTimesHint,
+          expanded: times.open,
+          onPress: times.toggle,
+        } satisfies SettingsItem]
+      : []),
+    {
+      id: 'prayer-reminders',
+      icon: 'bell',
+      label: copy.prayerReminder,
+      hint: prayerOn ? settingsText.prayerRemindersOn : settingsText.reminderOff,
+      toggle: { on: prayerOn, set: (on) => void setPrayerNotificationsEnabled(usePrayerSettings.getState(), on) },
+    },
+    {
+      id: 'ayah-of-day',
+      icon: 'sparkle',
+      label: settingsText.ayahOfDay,
+      hint: settingsText.ayahOfDayHint,
+      value: ayahOn ? settingsText.reminderOn : settingsText.reminderOff,
+      onPress: () => router.push('/daily-ayah'),
+    },
+    { id: 'prayer-times', icon: 'sun', label: copy.settingsPrayerTimes, hint: settingsText.prayerTimesHint, value: place, onPress: () => router.push('/prayer-settings') },
+  ];
+
+  const about: SettingsItem[] = [
+    { id: 'haptics', icon: 'check', label: copy.settingsHaptics, hint: copy.settingsHapticsHint, toggle: { on: haptics, set: (on) => useThemeSettings.getState().setHaptics(on) } },
+    { id: 'tips', icon: 'sparkle', label: settingsText.showTipsAgain, hint: settingsText.showTipsAgainHint, onPress: () => useTips.getState().reset() },
+    { id: 'share', icon: 'share', label: copy.settingsShare, onPress: () => void shareJariya() },
+    { id: 'donate', icon: 'heart', label: copy.settingsDonate, hint: settingsText.donateHint, onPress: () => void Linking.openURL(DONATE_URL) },
+    { id: 'whats-new', icon: 'star', label: copy.settingsWhatsNew, onPress: () => router.push('/account/whats-new') },
+    { id: 'privacy', icon: 'lock', label: copy.settingsPrivacy, onPress: () => router.push('/account/privacy') },
+    { id: 'acknowledgements', icon: 'info', label: copy.settingsAcknowledgements, onPress: () => router.push('/account/about') },
+  ];
+
+  // Group order follows the board's page; the filter chips have their own order (sections.ts).
+  const groups: SettingsGroupModel[] = [
+    { id: 'family', title: settingsText.groupAccount, items: account },
+    { id: 'reading', title: copy.settingsReading, items: reading },
+    { id: 'listening', title: copy.settingsListening, items: listening },
+    { id: 'reminders', title: settingsText.groupReminders, items: reminderGroup },
+    { id: 'about', title: settingsText.groupAbout, items: about },
+  ];
+  return { guest, groups, version: Constants.expoConfig?.version ?? '—' };
+}

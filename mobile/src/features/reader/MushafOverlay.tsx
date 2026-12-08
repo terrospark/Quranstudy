@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,21 +13,15 @@ import { mushafEdition } from './mushafEditions';
 import { useBookmark } from './readerChrome';
 import { usePlayAction } from './usePlayAction';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
-import { getMushafStyle } from './mushafStyles';
+import { useMushafStyle } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { type as font } from '../../theme/type';
-import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
+import { MUSHAF_HIGHLIGHT_COLOURS, useMushafHighlights, type MushafHighlightColour, MUSHAF_HIGHLIGHT_INK } from './mushafHighlights';
 import { useBookmarks } from '../../state/bookmarks';
 import { inMvp } from '../mvp';
+import { useJariya } from '../../theme/theme';
 
-/** The palette inks, readable on both light and dark Mushaf papers. */
-const INK: Record<MushafHighlightColour, string> = {
-  gold: '#D4A017',
-  emerald: '#10A36B',
-  rose: '#E0457B',
-  sky: '#1E9BE0',
-  violet: '#8B5CF6',
-};
+const INK = MUSHAF_HIGHLIGHT_INK;
 
 const NO_VISIBLE_VERSE = () => null;
 
@@ -61,7 +56,7 @@ export const MushafOverlay = memo(function MushafOverlay({
   // Pages are numbered by the open print; compare saved (Madani) pages only there.
   const pageCount = edition.pageCount;
   const pageBookmarked = useBookmarks((s) => s.items.some((i) => (edition.id === 'madani' && i.pageNumber === page) || (i.chapter === chapter && !i.pageNumber)));
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const { reciterName } = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const prefs = usePlayback((s) => s.prefsFor(learnerId));
@@ -98,6 +93,7 @@ export const MushafOverlay = memo(function MushafOverlay({
   const inputBg = style.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.045)';
   const shadow = style.isDark ? styles.shadowDark : styles.shadowLight;
   const card = { backgroundColor: style.pill, borderColor: style.pillBorder };
+  const j = useJariya();
 
   const playbackBadges: string[] = [];
   if (prefs.rate !== 1) playbackBadges.push(`${prefs.rate}×`);
@@ -129,7 +125,7 @@ export const MushafOverlay = memo(function MushafOverlay({
         <View testID="mushaf-more" accessibilityLabel="More" style={[styles.panel, card, shadow]}>
           <MoreRow icon="tafsir" label="Tafsir" hint="Read the explanation of this ayah" ink={style.ink} muted={style.muted} onPress={choose(openTafsir)} />
           {onVoice && (
-            <MoreRow icon="mic" label="Voice commands" hint="Navigate the Quran by speaking" ink={style.ink} muted={style.muted} onPress={choose(onVoice)} />
+            <MoreRow icon="mic" label={copy.voiceTitle} hint={copy.voiceMenuHint} ink={style.ink} muted={style.muted} onPress={choose(onVoice)} />
           )}
           <MoreRow
             icon="layout"
@@ -157,7 +153,7 @@ export const MushafOverlay = memo(function MushafOverlay({
             hint={playbackSub ?? 'Speed and repeat'}
             ink={style.ink}
             muted={style.muted}
-            onPress={choose(() => router.push('/reader/playback'))}
+            onPress={choose(() => router.push('/reader/listen'))}
           />
           <View style={styles.markerBlock}>
             <View style={styles.markerHead}>
@@ -252,8 +248,8 @@ export const MushafOverlay = memo(function MushafOverlay({
             play();
           }}
         >
-          <View style={[styles.play, { backgroundColor: style.play, opacity: disabled ? 0.5 : 1 }]}>
-            <Icon name={playing ? 'pause' : 'play'} color={style.playInk} size={20} />
+          <View style={[styles.play, { backgroundColor: j.buttonFill, opacity: disabled ? 0.5 : 1 }]}>
+            <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} size={20} />
           </View>
         </BarButton>
         <BarButton label="Bookmark" ink={style.ink} onPress={bookmark}>

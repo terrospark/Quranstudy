@@ -1,6 +1,7 @@
 import { config } from '../config';
 import { ApiError, GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { supabase } from './supabase';
+import { takeBatched } from './batched';
 import { useAuth } from '../state/auth';
 import { resetSignedOutState } from '../state/reset';
 
@@ -88,6 +89,12 @@ async function signOutAndThrow(): Promise<never> {
 }
 
 export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
+  if ((init.method ?? 'GET') === 'GET') {
+    // Start-up may have asked for this already, in one batch with the rest of Today. Anything but a
+    // success is asked again on its own, so errors (and a 401's refresh) behave as they always did.
+    const batched = await takeBatched(path);
+    if (batched && batched.status >= 200 && batched.status < 300) return batched.body as T;
+  }
   const { data } = await supabase.auth.getSession();
   const sentToken = data.session?.access_token ?? null;
   let res = await send(path, init, sentToken);

@@ -9,6 +9,8 @@ import { useBookmark } from '../../readerChrome';
 import { usePlayAction } from '../../usePlayAction';
 import { FreeroamBar, juzFractionLabel } from '../FreeroamBar';
 
+// The reader keeps the shared design on iPhone; these tests still cover its dormant SwiftUI bars.
+jest.mock('../../../../ui/swift/readerLook', () => ({ readerSwiftUI: () => require('react-native').Platform.OS === 'ios' }));
 jest.mock('../../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

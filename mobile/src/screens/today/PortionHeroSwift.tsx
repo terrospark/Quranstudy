@@ -30,7 +30,7 @@ import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
-const HERO_RADIUS = 22;
+const HERO_RADIUS = 28;
 
 interface Props {
   learnerId: string;
@@ -98,8 +98,8 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       <VStack
         testID="your-stream"
         alignment="leading"
-        spacing={8}
-        modifiers={[padding({ top: 14, leading: 14, trailing: 14, bottom: 12 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+        spacing={16}
+        modifiers={[padding({ top: 22, leading: 20, trailing: 20, bottom: 20 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
       >
         {children}
       </VStack>
@@ -121,26 +121,22 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   const main = (label: string, path: string) => (
     <Button
       onPress={() => go(path)}
-      modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('regular'), tint(c.buttonFill), accessibilityLabel(label)]}
+      modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('large'), tint(c.buttonFill), accessibilityLabel(label)]}
     >
-      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 30 })]}>
-        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>{label}</Text>
+      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 24 })]}>
+        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>{label}</Text>
       </HStack>
     </Button>
   );
-  const actions = (
-    <HStack spacing={8}>
-      {dueCount > 0 ? quiet(copy.review(dueCount), () => go('/review'), true) : null}
-      {quiet(copy.changePortion, setUp, false)}
-    </HStack>
-  );
+  // The board gives the hero one button. Changing the portion lives in Settings ("Daily portion").
+  const actions = dueCount > 0 ? <HStack spacing={8}>{quiet(copy.review(dueCount), () => go('/review'), true)}</HStack> : null;
 
   if (view.kind === 'done') {
     const week = history.slice(-WEEK);
     return card(
       <>
         <HStack spacing={8} alignment="center">
-          <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
+          <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
           <Spacer />
           <HStack
             testID="done-pill"
@@ -152,10 +148,10 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
             <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(c.pillInk)]}>{copy.doneToday}</Text>
           </HStack>
         </HStack>
-        <VStack alignment="leading" spacing={6}>
-          <Text modifiers={[swiftFont('display', 18), ink]}>{view.read}</Text>
-          {view.streak ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.streak}</Text> : null}
-          {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[swiftFont('display', 24), ink]}>{view.read}</Text>
+          {view.streak ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.streak}</Text> : null}
+          {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
         </VStack>
         {week.length > 0 ? (
           <RNHostView matchContents={{ vertical: true }}>
@@ -172,24 +168,24 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   return card(
     <>
       <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
         <Spacer />
-        <Text modifiers={[swiftFont('ui', 13), ink]}>{done > 0 ? `${done}/${view.amount}` : view.amount}</Text>
+        <Text modifiers={[swiftFont('ui', 14), ink]}>{done > 0 ? `${done}/${view.amount}` : view.amount}</Text>
       </HStack>
       {view.arabic ? (
         <RNHostView matchContents={{ vertical: true }}>
           {/* Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear. */}
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 48, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
           >
             {view.arabic}
           </RNText>
         </RNHostView>
       ) : null}
-      <VStack alignment="leading" spacing={4}>
-        <Text modifiers={[swiftFont('display', 17), ink]}>{view.title}</Text>
-        {view.detail ? <Text modifiers={[swiftFont('ui', 13), soft]}>{view.detail}</Text> : null}
+      <VStack alignment="leading" spacing={2}>
+        <Text modifiers={[swiftFont('display', 22), ink]}>{view.title}</Text>
+        {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
       </VStack>
       {done > 0 ? (
         <ProgressView

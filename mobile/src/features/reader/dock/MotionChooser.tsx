@@ -1,0 +1,136 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { haptics } from '../../../haptics';
+import { useJariya } from '../../../theme/theme';
+import { type as font } from '../../../theme/type';
+import { AccessibleText as Text } from '../../../ui/AccessibleText';
+import { Glass } from '../../../ui/Glass';
+import { Icon, type IconName } from '../../../ui/icons';
+import { dockText } from '../text/dock';
+import { SCRIM } from './parts';
+import type { DockMotion } from './types';
+
+export interface MotionChooserProps {
+  visible: boolean;
+  /** The highlighted choice. The caller holds it; the board starts on 'pages'. */
+  value: DockMotion;
+  onChange: (motion: DockMotion) => void;
+  /** "Start reading": the caller saves `value` as the default and hides the chooser. */
+  onStart: () => void;
+  testID?: string;
+}
+
+function Option({
+  title,
+  body,
+  icon,
+  on,
+  onPress,
+  testID,
+}: {
+  title: string;
+  body: string;
+  icon: IconName;
+  on: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const j = useJariya();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={title}
+      accessibilityHint={body}
+      accessibilityState={{ selected: on }}
+      onPress={() => {
+        void haptics.select();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.option,
+        on ? { borderColor: j.accent, backgroundColor: j.tintFill, borderWidth: 2, padding: 13 } : { borderColor: j.cardBorder },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.tile, { backgroundColor: j.buttonFill }]}>
+        <Icon name={icon} color={j.buttonInk} size={26} mirror={false} />
+      </View>
+      <View style={styles.optionText}>
+        <Text style={[styles.optionTitle, { color: j.ink }]}>{title}</Text>
+        <Text style={[styles.optionBody, { color: j.muted }]}>{body}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** The first-run chooser: "Turn pages" or "Scroll freely", then "Start reading". */
+export function MotionChooser({ visible, value, onChange, onStart, testID = 'motion-chooser' }: MotionChooserProps) {
+  const j = useJariya();
+  if (!visible) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.scrim]} testID={testID}>
+      <Glass kind="chrome" strength="sheet" radius={32} style={styles.sheet}>
+        <View accessibilityViewIsModal style={styles.body}>
+          <View style={styles.intro}>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+              {dockText.chooserTitle}
+            </Text>
+            <Text style={[styles.lead, { color: j.muted }]}>{dockText.chooserBody}</Text>
+          </View>
+          <View accessibilityRole="radiogroup" accessibilityLabel={dockText.chooserTitle} style={styles.options}>
+            <Option
+              testID="motion-pages"
+              title={dockText.turnPages}
+              body={dockText.turnPagesBody}
+              icon="book"
+              on={value === 'pages'}
+              onPress={() => onChange('pages')}
+            />
+            <Option
+              testID="motion-scroll"
+              title={dockText.scrollFreely}
+              body={dockText.scrollFreelyBody}
+              icon="layout"
+              on={value === 'scroll'}
+              onPress={() => onChange('scroll')}
+            />
+          </View>
+          <Pressable
+            testID="motion-start"
+            accessibilityRole="button"
+            accessibilityLabel={dockText.start}
+            onPress={() => {
+              void haptics.tick();
+              onStart();
+            }}
+            style={({ pressed }) => [styles.start, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+          >
+            <Text maxFontSizeMultiplier={1.4} style={[styles.startText, { color: j.buttonInk }]}>
+              {dockText.start}
+            </Text>
+          </Pressable>
+          <Text style={[styles.foot, { color: j.muted }]}>{dockText.chooserFoot}</Text>
+        </View>
+      </Glass>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrim: { backgroundColor: SCRIM, justifyContent: 'flex-end', padding: 12 },
+  sheet: { width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 32 },
+  body: { paddingTop: 22, paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
+  intro: { paddingHorizontal: 4, gap: 6 },
+  title: { fontFamily: font.uiSemiBold, fontSize: 22, fontWeight: '700', letterSpacing: -0.22 },
+  lead: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
+  options: { gap: 12 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, borderWidth: 1, minHeight: 80 },
+  tile: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  optionText: { flex: 1, gap: 2 },
+  optionTitle: { fontFamily: font.uiSemiBold, fontSize: 16, fontWeight: '700' },
+  optionBody: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
+  start: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  startText: { fontFamily: font.uiSemiBold, fontSize: 16, fontWeight: '700' },
+  foot: { fontFamily: font.ui, fontSize: 12, textAlign: 'center' },
+  pressed: { opacity: 0.7 },
+});

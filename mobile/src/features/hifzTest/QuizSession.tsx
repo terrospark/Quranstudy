@@ -9,6 +9,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
+import { quranLtr } from '../../ui/quranDirection';
 import { initialQuizState, isAnswered, isLast, quizReducer } from '../practice/quiz';
 import type { RecitePassage } from '../recite/useRecitePassage';
 import { mergeTallies, type AyahTally } from './grade';
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
   heading: { fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24 },
   note: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   prompt: { padding: 16 },
-  promptText: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right' },
-  option: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  promptText: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
+  option: { ...quranLtr, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   optionText: { flexShrink: 1, fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 44, writingDirection: 'rtl', textAlign: 'right' },
 });

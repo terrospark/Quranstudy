@@ -34,9 +34,8 @@ export default function SurahPage() {
   // Without /v1/me there is no learner and the grid's query stays idle: show the failure instead.
   if (learnerId === null && !me.data && me.error) {
     body = <ErrorCard error={me.error} onRetry={() => void me.refetch()} />;
-  } else if (chapters.error) body = <ErrorCard error={chapters.error} onRetry={() => void chapters.refetch()} />;
-  else if (juzs.error) body = <ErrorCard error={juzs.error} onRetry={() => void juzs.refetch()} />;
-  else if (!chapter || !juzs.data) {
+  } else if (!chapter) {
+    // The surah and juz lists ship with the app, so only a bad id gets here.
     body = (
       <View accessible accessibilityLabel={copy.grammarLoading} accessibilityRole="progressbar" style={styles.pad}>
         <Shimmer width="100%" height={240} radius={14} />

@@ -17,6 +17,7 @@ import { Shimmer } from '../../ui/Shimmer';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useMemorizeReciter } from '../memorize/memorizeReciter';
 import { translationForDisplay } from '../reader/VerseTile';
+import { quranLtr } from '../../ui/quranDirection';
 
 export const chapterOf = (key: string): number => Number(key.split(':')[0]) || 0;
 const verseOf = (key: string): number => Number(key.split(':')[1]) || 0;
@@ -24,14 +25,14 @@ const verseOf = (key: string): number => Number(key.split(':')[1]) || 0;
 interface ReviewCardProps {
   verseKey: string;
   revealed: boolean;
-  onReveal: () => void;
 }
 
 /**
  * One ayah to recite from memory. Before Reveal only the cover is drawn; on Reveal the
  * text appears at once and the cover fades out over it. The Quran text never animates.
+ * The Reveal button sits under the card, in the session.
  */
-export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
+export function ReviewCard({ verseKey, revealed }: ReviewCardProps) {
   const j = useJariya();
   const chapter = chapterOf(verseKey);
   const chapters = useChapters();
@@ -51,16 +52,9 @@ export function ReviewCard({ verseKey, revealed, onReveal }: ReviewCardProps) {
       {revealed ? (
         <Revealed verse={verse} url={url} title={title} />
       ) : (
-        <Animated.View exiting={FadeOut.duration(FADE_MS)} style={[styles.cover, { backgroundColor: j.surface, borderColor: j.outline }]}>
+        <Animated.View exiting={FadeOut.duration(FADE_MS)} style={styles.cover}>
           <Text style={[styles.prompt, { color: j.ink }]}>{copy.reciteFromMemory}</Text>
           <Text style={[styles.hint, { color: j.soft }]}>{copy.reviewPrompt}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onReveal}
-            style={[styles.button, { backgroundColor: j.buttonFill }]}
-          >
-            <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.reveal}</Text>
-          </Pressable>
         </Animated.View>
       )}
     </Glass>
@@ -115,28 +109,14 @@ function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: st
 
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 16 },
-  title: { fontFamily: 'Inter-Medium', fontSize: 15, lineHeight: 20 },
-  cover: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    gap: 20,
-  },
-  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20, textAlign: 'center' },
+  cover: { paddingVertical: 32, paddingHorizontal: 20, alignItems: 'center', gap: 12 },
+  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
   hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
-  button: {
-    minHeight: 48,
-    paddingHorizontal: 28,
-    borderRadius: 22,
-    justifyContent: 'center',
-  },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   loading: { gap: 12 },
   shortLine: { width: '70%' },
   revealed: { gap: 14 },
-  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   translation: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
   play: {
     minHeight: 48,

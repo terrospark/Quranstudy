@@ -63,6 +63,31 @@ function fileNameForUrl(url: string): string {
   return `ayah-${(first >>> 0).toString(16)}${(second >>> 0).toString(16)}.mp3`;
 }
 
+/** The file an ayah is kept in, creating the cache folder on first use. */
+function targetFor(fileSystem: FileSystemModule, url: string): CachedFile {
+  const directory = new fileSystem.Directory(fileSystem.Paths.cache, CACHE_DIRECTORY);
+  if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
+  return new fileSystem.File(directory, fileNameForUrl(url));
+}
+
+/**
+ * The on-device copy of an AlQuranCloud ayah file if it is already complete, else null. Never
+ * waits and never downloads, so playback can start from the network while the file is saved.
+ * A file that is still downloading is not offered: it may be partial.
+ */
+export function cachedAlQuranCloudAudio(url: string): string | null {
+  if (!isApprovedAudioUrl(url)) throw new Error('Invalid AlQuranCloud audio URL');
+  if (pending.has(url)) return null;
+  const fileSystem = loadFileSystem();
+  if (!fileSystem) return null;
+  try {
+    const target = targetFor(fileSystem, url);
+    return target.exists && (target.size ?? 0) > 0 ? target.uri : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Downloads an AlQuranCloud ayah file on first playback and reuses it from the OS cache.
  * Downloads are lazy so selecting a reciter never downloads an entire surah.
@@ -77,9 +102,7 @@ export async function cacheAlQuranCloudAudio(url: string): Promise<string> {
   const existing = pending.get(url);
   if (existing) return existing;
 
-  const directory = new fileSystem.Directory(fileSystem.Paths.cache, CACHE_DIRECTORY);
-  if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
-  const target = new fileSystem.File(directory, fileNameForUrl(url));
+  const target = targetFor(fileSystem, url);
   if (target.exists && (target.size ?? 0) > 0) return target.uri;
 
   const download = fileSystem.File.downloadFileAsync(url, target, { idempotent: true })

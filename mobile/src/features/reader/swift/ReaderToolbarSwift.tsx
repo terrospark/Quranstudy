@@ -57,7 +57,7 @@ export function ReaderToolbarSwift({ chapter, visibleVerse, collapsed, onExpand,
           <SwiftIconButton hitArea systemImage="magnifyingglass" label={copy.search} onPress={() => router.navigate('/search')} />
         ) : null}
         <Button
-          onPress={() => router.push('/reader/playback')}
+          onPress={() => router.push('/reader/listen')}
           modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('circle'), tint(j.buttonFill), accessibilityLabel(copy.listen)]}
         >
           <Image systemName="speaker.wave.2.fill" size={18} color={j.buttonInk} />

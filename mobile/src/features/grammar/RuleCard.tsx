@@ -9,6 +9,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { MixedText } from './MixedText';
+import { quranLtr } from '../../ui/quranDirection';
 
 /** A topic's rule and its two examples. Every line wraps; the card grows with its text. */
 export function RuleCard({ topic }: { topic: GrammarTopic }) {
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   rule: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 27 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
   example: { gap: 2 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   english: { fontFamily: 'CrimsonPro-Regular', fontSize: 16, lineHeight: 23 },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8, paddingHorizontal: 20 },

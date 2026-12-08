@@ -6,11 +6,12 @@ import { useWordGrammar } from '../../api/roots';
 import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
 import { nastaliqText } from './MushafLines';
-import { parseTajweed, tajweedColour } from './tajweed';
+import { parseTajweed, tajweedColour, TAJWEED_RULES, type TajweedRule } from './tajweed';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { Icon } from '../../ui/icons';
@@ -22,6 +23,7 @@ import { useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
 import { inMvp } from '../mvp';
+import { useKnownByHand } from './knownByHand';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
 function AddToPractice({ loc }: { loc: string }) {
@@ -74,7 +76,19 @@ export function WordSheet({ loc }: { loc: string }) {
   const knownWords = useKnownWords(learnerId, Number(c));
   const grammar = useWordGrammar(loc);
   const word = verse?.words.find((w) => w.location === loc);
-  const isKnown = !!grammar.data?.lemma && !!knownWords.data?.lemmas.includes(grammar.data.lemma);
+  // The ayah's real words, in order, so the sheet can step to a neighbour without closing.
+  const steps = (verse?.words ?? []).filter((w) => w.charType !== 'end');
+  const at = steps.findIndex((w) => w.location === loc);
+  const prevLoc = at > 0 ? steps[at - 1].location : null;
+  const nextLoc = at >= 0 && at < steps.length - 1 ? steps[at + 1].location : null;
+  const stepTo = (to: string | null) => {
+    if (to) router.setParams({ loc: to });
+  };
+  const lemma = grammar.data?.lemma ?? '';
+  // Known from practice (the server's verdict) or because the reader said so here.
+  const knownFromPractice = !!lemma && !!knownWords.data?.lemmas.includes(lemma);
+  const knownByHand = useKnownByHand((s) => !!lemma && s.lemmas.includes(lemma));
+  const isKnown = knownFromPractice || knownByHand;
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
@@ -84,6 +98,9 @@ export function WordSheet({ loc }: { loc: string }) {
   const segments = tajweed && (script === 'uthmani' || script === 'naskh') && word?.textTajweed
     ? parseTajweed(word.textTajweed)
     : null;
+
+  // The rules marked in this word, each once, whether or not the colours are switched on.
+  const wordRules = rulesIn(word?.textTajweed);
 
   let body;
   if (word) {
@@ -124,7 +141,7 @@ export function WordSheet({ loc }: { loc: string }) {
                 ))
               : (script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script))}
           </Text>
-          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{`Word ${p} · Ayah ${verseKey}`}</Text>
+          <Text style={[sheet.label, styles.location, { color: j.muted }]}>{copy.wordLocation(p, verseKey)}</Text>
           {isKnown ? (
             <Text
               accessibilityLabel={copy.knownWord}
@@ -133,7 +150,79 @@ export function WordSheet({ loc }: { loc: string }) {
               {copy.knownWord}
             </Text>
           ) : null}
+          {lemma && !knownFromPractice ? (
+            <Pressable
+              testID="word-know"
+              accessibilityRole="switch"
+              accessibilityLabel={copy.wordKnow}
+              accessibilityState={{ checked: knownByHand }}
+              onPress={() => {
+                void haptics.tick();
+                useKnownByHand.getState().toggle(lemma);
+              }}
+              style={({ pressed }) => [
+                sheet.button,
+                styles.compactBtn,
+                { alignSelf: 'flex-start', opacity: pressed ? 0.85 : 1 },
+                knownByHand ? { backgroundColor: j.accent } : { borderWidth: 1.5, borderColor: j.outline },
+              ]}
+            >
+              <Text style={[sheet.buttonText, styles.compactBtnText, { color: knownByHand ? j.buttonInk : j.ink }]}>
+                {knownByHand ? copy.wordKnowOn : copy.wordKnow}
+              </Text>
+            </Pressable>
+          ) : null}
         </Glass>
+        {(prevLoc || nextLoc) && (
+          <View testID="word-steps" style={styles.steps}>
+            {[
+              [copy.wordPrev, prevLoc],
+              [copy.wordNext, nextLoc],
+            ].map(([label, to]) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={label ?? undefined}
+                accessibilityState={{ disabled: !to }}
+                disabled={!to}
+                onPress={() => stepTo(to)}
+                style={({ pressed }) => [
+                  sheet.button,
+                  styles.compactBtn,
+                  styles.step,
+                  { backgroundColor: j.goldFaint, opacity: !to ? 0.4 : pressed ? 0.85 : 1 },
+                ]}
+              >
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {wordRules.length > 0 && (
+          <Glass testID="word-tajweed" style={styles.rules}>
+            <Text accessibilityRole="header" style={[sheet.label, { color: j.muted }]}>{copy.wordTajweed}</Text>
+            {wordRules.map((r) => (
+              <View key={r.rule} testID={`word-tajweed-${r.rule}`} style={styles.rule}>
+                <View accessibilityElementsHidden style={[styles.ruleDot, { backgroundColor: tajweedColour(r.rule, readerStyle, j.bg) }]} />
+                <View style={styles.ruleBody}>
+                  <Text style={{ color: j.ink, fontFamily: 'Inter-Medium', fontSize: 14 * translationScale }}>{r.name}</Text>
+                  <Text style={{ color: j.muted, fontSize: 13 * translationScale, lineHeight: 19 * translationScale }}>{r.description}</Text>
+                </View>
+              </View>
+            ))}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={copy.tajweedLegendTitle}
+              onPress={() => {
+                void haptics.tick();
+                router.push(`/reader/tajweed?chapter=${loc.split(':')[0]}` as never);
+              }}
+              hitSlop={8}
+            >
+              <Text style={{ color: j.goldText, fontFamily: 'Inter-Medium', fontSize: 14 }}>{`${copy.tajweedLegendTitle} ›`}</Text>
+            </Pressable>
+          </Glass>
+        )}
         <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
         <Glass testID="word-actions-card" style={styles.actions}>
@@ -144,12 +233,12 @@ export function WordSheet({ loc }: { loc: string }) {
             {word.audioUrl && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Play"
+                accessibilityLabel={copy.play}
                 onPress={() => word.audioUrl && void usePlayer.getState().playWord(word.audioUrl)}
                 style={[sheet.button, styles.compactBtn, { backgroundColor: j.buttonFill }]}
               >
                 <Icon name="sound" color={j.buttonInk} size={18} />
-                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>Play</Text>
+                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.buttonInk }]}>{copy.play}</Text>
               </Pressable>
             )}
             <Pressable
@@ -194,7 +283,7 @@ export function WordSheet({ loc }: { loc: string }) {
   } else if (error) {
     body = <ErrorCard error={error} message={copy.errorWord} onRetry={refetch} />;
   } else if (settled) {
-    body = <Text style={[sheet.rowText, { color: j.soft }]}>This word couldn’t be found</Text>;
+    body = <Text style={[sheet.rowText, { color: j.soft }]}>{copy.wordSheetNotFound}</Text>;
   } else {
     body = <Shimmer width="100%" height={120} radius={16} />;
   }
@@ -206,7 +295,18 @@ export function WordSheet({ loc }: { loc: string }) {
   );
 }
 
+function rulesIn(markup: string | null | undefined) {
+  if (!markup) return [];
+  const seen = new Set<TajweedRule>();
+  for (const segment of parseTajweed(markup)) if (segment.rule) seen.add(segment.rule);
+  return TAJWEED_RULES.filter((r) => seen.has(r.rule));
+}
+
 const styles = StyleSheet.create({
+  rules: { padding: 16, gap: 12, borderRadius: 20 },
+  rule: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  ruleDot: { width: 12, height: 12, borderRadius: 6, marginTop: 4 },
+  ruleBody: { flex: 1, gap: 2 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
   hero: { padding: 20, gap: 8, borderRadius: 24, alignItems: 'center' },
   word: { textAlign: 'center', writingDirection: 'rtl' },
@@ -215,6 +315,8 @@ const styles = StyleSheet.create({
   location: { textAlign: 'center' },
   actions: { padding: 16, gap: 10, borderRadius: 20 },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  steps: { flexDirection: 'row', gap: 8 },
+  step: { flex: 1 },
   quickActionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   compactBtn: { paddingHorizontal: 14, minHeight: 44 },
   compactBtnText: { fontSize: 14.5 },

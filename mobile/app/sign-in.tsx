@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { OFFLINE_MESSAGE } from '../src/api/errors';
 import { supabase } from '../src/api/supabase';
+import { copy } from '../src/copy';
+import { appleSignInAvailable, signInWithApple } from '../src/features/auth/appleSignIn';
 import {
   authErrorMessage,
   isEmailNotConfirmed,
@@ -14,16 +16,35 @@ import {
   OTP_LENGTH,
   RESEND_COOLDOWN_SECONDS,
 } from '../src/features/auth/authErrors';
+import { signInText } from '../src/features/auth/signInText';
 import { inMvp } from '../src/features/mvp';
 import { useSignedIn } from '../src/state/auth';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
+import { Glass } from '../src/ui/Glass';
 
 /** If Supabase has not answered by then, let the user try again. */
 const SIGN_IN_TIMEOUT_MS = 15_000;
 const TIMED_OUT = Symbol('timed out');
 
 type AuthMode = 'signIn' | 'signUp' | 'verify';
+
+/**
+ * `authErrorMessage` answers in English. The messages it writes itself are shown in the app
+ * language; anything else is Supabase's own wording and is passed through unchanged.
+ */
+function localAuthError(error: Parameters<typeof authErrorMessage>[0]): string {
+  const english = authErrorMessage(error);
+  const known: Record<string, string> = {
+    'That code is wrong or has expired. Tap “Resend” to get a new code.': copy.signInErrCodeExpired,
+    'Too many emails were requested. Please wait a minute and try again.': copy.signInErrRateLimit,
+    'Choose a stronger password (at least 6 characters).': copy.signInErrWeakPassword,
+    'An account with this email already exists. Sign in instead.': copy.signInErrExists,
+    'That email address was not accepted. Check it and try again.': copy.signInErrEmailRejected,
+    'Something went wrong. Please try again.': copy.quranLockGeneric,
+  };
+  return known[english] ?? english;
+}
 
 function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,6 +62,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/today
 export default function SignIn() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const [step, setStep] = useState<'choices' | 'email'>('choices');
   const [mode, setMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,7 +72,30 @@ export default function SignIn() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [appleOffered, setAppleOffered] = useState(false);
   const signedIn = useSignedIn();
+
+  useEffect(() => {
+    let live = true;
+    void appleSignInAvailable().then((yes) => {
+      if (live) setAppleOffered(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const withApple = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result = await withTimeout(signInWithApple());
+    if (result === TIMED_OUT) setError(copy.offlineMessage);
+    else if (result.status === 'failed') setError(result.message);
+    // Signed in: the auth listener closes this screen. Cancelled: say nothing.
+    setBusy(false);
+  };
 
   // Signing in or finishing sign-up closes this screen and returns to wherever the person was.
   useEffect(() => {
@@ -75,7 +120,7 @@ export default function SignIn() {
     if (mode === 'verify') {
       const token = otpCode.replace(/\D/g, '');
       if (token.length !== OTP_LENGTH) {
-        setError('Enter the 6-digit verification code from your email.');
+        setError(copy.signInErrCodeNeeded);
         return;
       }
       setBusy(true);
@@ -85,11 +130,11 @@ export default function SignIn() {
         const result = await withTimeout(
           supabase.auth.verifyOtp({ email: trimmedEmail, token, type: 'signup' }),
         );
-        if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-        else if (result.error) setError(authErrorMessage(result.error));
+        if (result === TIMED_OUT) setError(copy.offlineMessage);
+        else if (result.error) setError(localAuthError(result.error));
         // On success, Supabase returns a session and the auth listener opens Today.
       } catch {
-        setError(OFFLINE_MESSAGE);
+        setError(copy.offlineMessage);
       } finally {
         setBusy(false);
       }
@@ -97,20 +142,20 @@ export default function SignIn() {
     }
 
     if (!trimmedEmail || !password) {
-      setError('Please enter your email and password.');
+      setError(copy.signInErrMissing);
       return;
     }
     if (!isValidEmail(trimmedEmail)) {
-      setError('Enter a valid email address.');
+      setError(copy.signInErrEmail);
       return;
     }
     if (mode === 'signUp') {
       if (password.length < 6) {
-        setError('Password must be at least 6 characters.');
+        setError(copy.signInErrPasswordShort);
         return;
       }
       if (password !== confirmPassword) {
-        setError('Passwords do not match.');
+        setError(copy.signInErrPasswordMismatch);
         return;
       }
     }
@@ -127,22 +172,22 @@ export default function SignIn() {
       const result = await withTimeout(authCall);
 
       if (result === TIMED_OUT) {
-        setError(OFFLINE_MESSAGE);
+        setError(copy.offlineMessage);
       } else if (result.error) {
         if (mode === 'signIn' && isEmailNotConfirmed(result.error)) {
           await sendCodeForUnverifiedAccount(trimmedEmail);
         } else {
-          setError(authErrorMessage(result.error));
+          setError(localAuthError(result.error));
         }
       } else if (mode === 'signUp' && result.data.user && result.data.user.identities?.length === 0) {
         // Supabase hides whether an address is registered: it answers success with no identities and
         // sends no code. Without this the user would wait on an email that never arrives.
-        setError('An account with this email already exists. Sign in instead.');
+        setError(copy.signInErrExists);
       } else if (mode === 'signUp' && !result.data.session) {
-        showCodeScreen(`We sent a 6-digit verification code to ${trimmedEmail}.`);
+        showCodeScreen(copy.signInCodeSent(trimmedEmail));
       }
     } catch {
-      setError(OFFLINE_MESSAGE);
+      setError(copy.offlineMessage);
     } finally {
       setBusy(false);
     }
@@ -160,9 +205,9 @@ export default function SignIn() {
   /** The account exists but never entered its code: send a new one and continue where they left off. */
   const sendCodeForUnverifiedAccount = async (address: string) => {
     const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: address }));
-    if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-    else if (result.error) setError(authErrorMessage(result.error));
-    else showCodeScreen(`Let’s finish verifying your email. We sent a new 6-digit code to ${address}.`);
+    if (result === TIMED_OUT) setError(copy.offlineMessage);
+    else if (result.error) setError(localAuthError(result.error));
+    else showCodeScreen(copy.signInCodeResentUnverified(address));
   };
 
   const resendCode = async () => {
@@ -173,14 +218,14 @@ export default function SignIn() {
     setNotice(null);
     try {
       const result = await withTimeout(supabase.auth.resend({ type: 'signup', email: trimmedEmail }));
-      if (result === TIMED_OUT) setError(OFFLINE_MESSAGE);
-      else if (result.error) setError(authErrorMessage(result.error));
+      if (result === TIMED_OUT) setError(copy.offlineMessage);
+      else if (result.error) setError(localAuthError(result.error));
       else {
-        setNotice(`A new 6-digit code was sent to ${trimmedEmail}.`);
+        setNotice(copy.signInCodeResent(trimmedEmail));
         setCooldown(RESEND_COOLDOWN_SECONDS);
       }
     } catch {
-      setError(OFFLINE_MESSAGE);
+      setError(copy.offlineMessage);
     } finally {
       setBusy(false);
     }
@@ -188,162 +233,274 @@ export default function SignIn() {
 
   const isSignUp = mode === 'signUp';
   const isVerify = mode === 'verify';
+  // The board opens on the ways to sign in; the email form appears after "Continue with email".
+  const isChoices = step === 'choices';
   const field = [styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }];
+  const label = [styles.label, { color: j.ink }];
+  const termsLine =
+    signInText.termsLead + signInText.termsPrivacy + signInText.termsEnd + (inMvp('family') ? signInText.termsChild : '');
+  const backToChoices = () => {
+    setStep('choices');
+    switchMode('signIn');
+  };
   return (
-    <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 48 }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-        Jariya
-      </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.subtitle, { color: j.soft }]}>
-        {isVerify
-          ? 'Enter the 6-digit code sent to your email to verify your account.'
-          : isSignUp
-            ? 'Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.'
-            : 'Sign in to continue your Qur’an journey.'}
-      </Text>
-
-      {isVerify ? (
-        <TextInput
-          placeholder="6-digit code"
-          placeholderTextColor={j.muted}
-          keyboardType="number-pad"
-          textContentType="oneTimeCode"
-          autoComplete="one-time-code"
-          value={otpCode}
-          onChangeText={(text) => setOtpCode(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
-          style={[...field, styles.otpInput]}
-        />
-      ) : (
-        <>
-          <TextInput
-            placeholder="Email"
-            placeholderTextColor={j.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-            style={field}
-          />
-          <TextInput
-            placeholder="Password"
-            placeholderTextColor={j.muted}
-            secureTextEntry
-            autoComplete={isSignUp ? 'new-password' : 'password'}
-            value={password}
-            onChangeText={setPassword}
-            style={field}
-          />
-          {isSignUp && (
-            <TextInput
-              placeholder="Confirm password"
-              placeholderTextColor={j.muted}
-              secureTextEntry
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              style={field}
-            />
-          )}
-        </>
-      )}
-
-      {notice && (
-        <Text accessibilityRole="text" style={[styles.notice, { color: j.accent }]}>
-          {notice}
-        </Text>
-      )}
-      {error && (
-        <Text accessibilityRole="alert" style={[styles.error, { color: j.error }]}>
-          {error}
-        </Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={isVerify ? 'Verify code' : isSignUp ? 'Create account' : 'Sign in'}
-        disabled={busy}
-        onPress={submit}
-        style={[styles.button, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: j.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 24 }]}
       >
-        <Text style={[styles.buttonText, { color: j.buttonInk }]}>
-          {busy
-            ? isVerify
-              ? 'Verifying…'
-              : isSignUp
-                ? 'Creating account…'
-                : 'Signing in…'
-            : isVerify
-              ? 'Verify & Sign in'
-              : isSignUp
-                ? 'Create account'
-                : 'Sign in'}
-        </Text>
-      </Pressable>
-
-      {isVerify ? (
-        <View style={styles.verifyLinks}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
-            accessibilityState={{ disabled: busy || cooldown > 0 }}
-            disabled={busy || cooldown > 0}
-            onPress={resendCode}
-            style={styles.link}
-          >
-            <Text style={[styles.linkText, { color: cooldown > 0 ? j.muted : j.accent, fontFamily: 'Inter-SemiBold' }]}>
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend 6-digit code'}
-            </Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => switchMode('signUp')} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.soft }]}>Use a different email</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => switchMode('signIn')} style={styles.link}>
-            <Text style={[styles.linkText, { color: j.soft }]}>Back to Sign in</Text>
+        <View style={styles.top}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.firstRunNotNow} onPress={leave} style={styles.notNow}>
+            <Text style={[styles.notNowText, { color: j.muted }]}>{copy.firstRunNotNow}</Text>
           </Pressable>
         </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => switchMode(isSignUp ? 'signIn' : 'signUp')}
-          style={styles.link}
-        >
-          <Text style={[styles.linkText, { color: j.soft }]}>
-            {isSignUp ? 'Already have an account? ' : 'New to Jariya? '}
-            <Text style={{ color: j.accent, fontFamily: 'Inter-SemiBold' }}>
-              {isSignUp ? 'Sign in' : 'Create account'}
-            </Text>
+
+        <View style={styles.hero}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+            {signInText.headline}
           </Text>
-        </Pressable>
-      )}
-      {inMvp('family') && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="My parent set this up for me"
-          onPress={() => router.push('/child-join')}
-          style={styles.link}
-        >
-          <Text style={[styles.linkText, { color: j.accent }]}>My parent set this up for me</Text>
-        </Pressable>
-      )}
-      <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={leave} style={styles.link}>
-        <Text style={[styles.linkText, { color: j.muted }]}>Not now, keep reading as a guest</Text>
-      </Pressable>
-    </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.subtitle, { color: j.soft }]}>
+            {isVerify ? copy.signInSubtitleVerify : isSignUp ? copy.signInSubtitleSignUp : signInText.subtitle}
+          </Text>
+        </View>
+
+        <Glass style={styles.card}>
+          {isChoices ? (
+            <>
+              {appleOffered && (
+                <View testID="sign-in-apple" pointerEvents={busy ? 'none' : 'auto'} style={{ opacity: busy ? 0.6 : 1 }}>
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={
+                      j.dark
+                        ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                    }
+                    cornerRadius={27}
+                    onPress={withApple}
+                    style={styles.apple}
+                  />
+                </View>
+              )}
+              {/* "Continue with Google" goes here, between Apple and email, once Google sign-in exists. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={signInText.continueWithEmail}
+                disabled={busy}
+                onPress={() => {
+                  setError(null);
+                  setStep('email');
+                }}
+                style={[styles.button, { borderWidth: 1, borderColor: j.outline, opacity: busy ? 0.6 : 1 }]}
+              >
+                <Text style={[styles.buttonText, { color: j.ink }]}>{signInText.continueWithEmail}</Text>
+              </Pressable>
+            </>
+          ) : isVerify ? (
+            <TextInput
+              accessibilityLabel={copy.signInCodePlaceholder}
+              placeholder={copy.signInCodePlaceholder}
+              placeholderTextColor={j.muted}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              value={otpCode}
+              onChangeText={(text) => setOtpCode(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+              style={[...field, styles.otpInput]}
+            />
+          ) : (
+            <>
+              <View style={styles.labelled}>
+                <Text style={label}>{copy.signInEmail}</Text>
+                <TextInput
+                  accessibilityLabel={copy.signInEmail}
+                  placeholder={signInText.emailPlaceholder}
+                  placeholderTextColor={j.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  style={field}
+                />
+              </View>
+              <View style={styles.labelled}>
+                <Text style={label}>{copy.signInPassword}</Text>
+                <TextInput
+                  accessibilityLabel={copy.signInPassword}
+                  placeholder={signInText.passwordPlaceholder}
+                  placeholderTextColor={j.muted}
+                  secureTextEntry
+                  autoComplete={isSignUp ? 'new-password' : 'password'}
+                  value={password}
+                  onChangeText={setPassword}
+                  style={field}
+                />
+              </View>
+              {isSignUp && (
+                <View style={styles.labelled}>
+                  <Text style={label}>{copy.signInConfirmPassword}</Text>
+                  <TextInput
+                    accessibilityLabel={copy.signInConfirmPassword}
+                    placeholder={signInText.passwordPlaceholder}
+                    placeholderTextColor={j.muted}
+                    secureTextEntry
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    style={field}
+                  />
+                </View>
+              )}
+            </>
+          )}
+
+          {notice && (
+            <Text accessibilityRole="text" style={[styles.notice, { color: j.accent }]}>
+              {notice}
+            </Text>
+          )}
+          {error && (
+            <Text accessibilityRole="alert" style={[styles.error, { color: j.error }]}>
+              {error}
+            </Text>
+          )}
+
+          {!isChoices && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isVerify ? copy.signInVerifyLabel : isSignUp ? copy.signInCreateAccount : copy.signIn}
+              disabled={busy}
+              onPress={submit}
+              style={[styles.button, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.buttonText, { color: j.buttonInk }]}>
+                {busy
+                  ? isVerify
+                    ? copy.signInVerifying
+                    : isSignUp
+                      ? copy.signInCreating
+                      : copy.signInSigningIn
+                  : isVerify
+                    ? copy.signInVerifySubmit
+                    : isSignUp
+                      ? copy.signInCreateAccount
+                      : copy.signIn}
+              </Text>
+            </Pressable>
+          )}
+
+          {isChoices ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={termsLine}
+              onPress={() => router.push('/account/privacy')}
+              style={styles.terms}
+            >
+              <Text style={[styles.termsText, { color: j.muted }]}>
+                {signInText.termsLead}
+                <Text style={{ color: j.accent, fontFamily: 'Inter-SemiBold' }}>{signInText.termsPrivacy}</Text>
+                {signInText.termsEnd}
+                {inMvp('family') ? signInText.termsChild : ''}
+              </Text>
+            </Pressable>
+          ) : isVerify ? (
+            <View style={styles.verifyLinks}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={cooldown > 0 ? copy.signInResendIn(cooldown) : copy.signInResend}
+                accessibilityState={{ disabled: busy || cooldown > 0 }}
+                disabled={busy || cooldown > 0}
+                onPress={resendCode}
+                style={styles.link}
+              >
+                <Text style={[styles.linkText, { color: cooldown > 0 ? j.muted : j.accent, fontFamily: 'Inter-SemiBold' }]}>
+                  {cooldown > 0 ? copy.signInResendIn(cooldown) : copy.signInResend}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={copy.signInDifferentEmail}
+                onPress={() => switchMode('signUp')}
+                style={styles.link}
+              >
+                <Text style={[styles.linkText, { color: j.soft }]}>{copy.signInDifferentEmail}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={copy.signInBackToSignIn}
+                onPress={() => switchMode('signIn')}
+                style={styles.link}
+              >
+                <Text style={[styles.linkText, { color: j.soft }]}>{copy.signInBackToSignIn}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.formLinks}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={signInText.otherWays}
+                onPress={backToChoices}
+                style={styles.link}
+              >
+                <Text style={[styles.linkText, { color: j.ink, fontFamily: 'Inter-SemiBold' }]}>{signInText.otherWays}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isSignUp ? copy.signInBackToSignIn : copy.signInCreateAccount}
+                onPress={() => switchMode(isSignUp ? 'signIn' : 'signUp')}
+                style={styles.link}
+              >
+                <Text style={[styles.linkText, { color: j.accent, fontFamily: 'Inter-SemiBold' }]}>
+                  {isSignUp ? copy.signInBackToSignIn : copy.signInCreateAccount}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </Glass>
+
+        {isChoices && inMvp('family') && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.welcomeChildJoin}
+            onPress={() => router.push('/child-join')}
+            style={styles.link}
+          >
+            <Text style={[styles.linkText, { color: j.accent }]}>{copy.welcomeChildJoin}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24, gap: 14 },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 34 },
-  subtitle: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, marginBottom: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontFamily: 'Inter-Regular', fontSize: 16 },
+  root: { flex: 1 },
+  scroll: { flexGrow: 1, paddingHorizontal: 20, gap: 10 },
+  top: { flexDirection: 'row', justifyContent: 'flex-end' },
+  notNow: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center' },
+  notNowText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  hero: { flexGrow: 1, justifyContent: 'center', gap: 10, paddingVertical: 16 },
+  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 28, lineHeight: 32, letterSpacing: -0.5, textAlign: 'center' },
+  subtitle: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 12 },
+  card: { borderRadius: 30, padding: 16, gap: 10 },
+  labelled: { gap: 6 },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
   otpInput: { letterSpacing: 6, fontSize: 22, fontFamily: 'Inter-SemiBold', textAlign: 'center' },
   notice: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },
   error: { fontFamily: 'Inter-Regular', fontSize: 14 },
-  button: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  button: { minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  apple: { height: 54, width: '100%' },
+  terms: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, paddingTop: 2 },
+  termsText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17, textAlign: 'center' },
   verifyLinks: { gap: 2, alignItems: 'center' },
-  link: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  formLinks: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
+  link: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

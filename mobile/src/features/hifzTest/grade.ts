@@ -10,11 +10,15 @@ export interface AyahTally {
   words: number;
   missed: number;
   hinted: number;
+  /** Recite only: words shown with help. Absent elsewhere, where `hinted` is all the help there was. */
+  shown?: number;
+  /** Recite only: words that needed a second try (they count in `hinted` too, so the ayah grades hard). */
+  slipped?: number;
 }
 export type HifzGrade = 'again' | 'hard' | 'good';
 
 /** Tallies per ayah, in passage order; a word is added with `missed`/`hinted` flags. */
-function tally(rows: Iterable<{ verseKey: string; missed: boolean; hinted: boolean }>): AyahTally[] {
+function tally(rows: Iterable<{ verseKey: string; missed: boolean; hinted: boolean; shown?: boolean; slipped?: boolean }>): AyahTally[] {
   const byKey = new Map<string, AyahTally>();
   for (const r of rows) {
     let t = byKey.get(r.verseKey);
@@ -22,6 +26,10 @@ function tally(rows: Iterable<{ verseKey: string; missed: boolean; hinted: boole
     t.words++;
     if (r.missed) t.missed++;
     if (r.hinted) t.hinted++;
+    if (r.shown !== undefined) {
+      t.shown = (t.shown ?? 0) + (r.shown ? 1 : 0);
+      t.slipped = (t.slipped ?? 0) + (r.slipped ? 1 : 0);
+    }
   }
   return [...byKey.values()];
 }
@@ -40,14 +48,20 @@ export function talliesFromTest(s: TestState): AyahTally[] {
   return tally(rows);
 }
 
-/** Recite: 'helped' is a hint; words still 'hidden' or 'current' were not said, so missed. */
+/**
+ * Recite: a word shown with help ('helped') or that slipped on the way (said right after an amber retry)
+ * is a hint, so the ayah grades hard. Words still 'hidden', 'current' or waiting to retry were not said, so missed.
+ */
 export function talliesFromRecite(view: Pick<ReciteView, 'words'>, passage: RecitePassage): AyahTally[] {
   const keyOf = new Map(passage.ayat.map((a) => [a.number, a.verseKey]));
   const rows = [];
   for (const w of view.words) {
     const verseKey = keyOf.get(w.ayah);
     if (!verseKey) continue;
-    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current', hinted: w.state === 'helped' });
+    rows.push({ verseKey, missed: w.state === 'hidden' || w.state === 'current' || w.state === 'retry', hinted: w.state === 'helped' || w.slipped,
+      shown: w.state === 'helped',
+      slipped: w.slipped,
+    });
   }
   return tally(rows);
 }
@@ -61,6 +75,8 @@ export function mergeTallies(tallies: readonly AyahTally[]): AyahTally[] {
       have.words += t.words;
       have.missed += t.missed;
       have.hinted += t.hinted;
+      if (t.shown !== undefined) have.shown = (have.shown ?? 0) + t.shown;
+      if (t.slipped !== undefined) have.slipped = (have.slipped ?? 0) + t.slipped;
     } else byKey.set(t.verseKey, { ...t });
   }
   return [...byKey.values()];

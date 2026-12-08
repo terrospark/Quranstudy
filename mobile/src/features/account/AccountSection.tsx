@@ -47,7 +47,7 @@ export function AccountSection() {
     try {
       await exportMyData();
     } catch (e) {
-      setExportError(e instanceof Error ? e : new Error('Could not export your data.'));
+      setExportError(e instanceof Error ? e : new Error(copy.accountExportError));
       void haptics.warn();
     } finally {
       exportFlight.current = false;
@@ -73,7 +73,7 @@ export function AccountSection() {
       await revoke.mutateAsync();
       void haptics.select();
     } catch (e) {
-      setWithdrawError(message(e, 'Could not withdraw consent.'));
+      setWithdrawError(message(e, copy.accountWithdrawError));
       void haptics.warn();
     } finally {
       withdrawFlight.current = false;
@@ -81,9 +81,9 @@ export function AccountSection() {
   };
 
   const confirmWithdraw = () =>
-    Alert.alert('Withdraw consent?', 'All child profiles and their progress will be deleted.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Withdraw', style: 'destructive', onPress: () => void doWithdraw() },
+    Alert.alert(copy.accountWithdrawTitle, copy.accountWithdrawBody, [
+      { text: copy.cancel, style: 'cancel' },
+      { text: copy.accountWithdrawConfirm, style: 'destructive', onPress: () => void doWithdraw() },
     ]);
 
   const doDelete = async () => {
@@ -95,7 +95,7 @@ export function AccountSection() {
       // On success the reset signs out, which swaps this screen for Sign in.
       await del.mutateAsync();
     } catch (e) {
-      setDeleteError(message(e, 'Could not delete your account.'));
+      setDeleteError(message(e, copy.accountDeleteError));
       void haptics.warn();
     } finally {
       deleteFlight.current = false;
@@ -111,11 +111,11 @@ export function AccountSection() {
   return (
     <>
       <SettingsGroup title={copy.settingsFamilyAccount}>
-        <SettingsRow icon={icon('profiles')} label="Family" onPress={() => router.navigate('/family')} />
+        <SettingsRow icon={icon('profiles')} label={copy.settingsFamily} onPress={() => router.navigate('/family')} />
         <View>
           <SettingsRow
             icon={icon('download')}
-            label="Download my data"
+            label={copy.accountDownload}
             onPress={() => void doExport()}
             disabled={exporting}
             busy={exporting}
@@ -126,8 +126,8 @@ export function AccountSection() {
           <View>
             <SettingsRow
               icon={icon('shield')}
-              label="Withdraw parental consent"
-              hint="Deletes all child profiles and their progress"
+              label={copy.accountWithdraw}
+              hint={copy.accountWithdrawHint}
               onPress={confirmWithdraw}
               busy={revoke.isPending}
               disabled={revoke.isPending}
@@ -145,12 +145,12 @@ export function AccountSection() {
         <View style={styles.danger}>
           <SettingsRow
             icon={<SfSymbol name="trash" color={j.error} size={20} />}
-            label="Delete my account"
+            label={copy.accountDelete}
             tone="danger"
-            hint="This permanently deletes your account, every profile and all progress. It cannot be undone. Type DELETE to confirm."
+            hint={copy.accountDeleteHint}
           />
           <TextInput
-            accessibilityLabel="Type DELETE to confirm"
+            accessibilityLabel={copy.accountDeleteTypeLabel}
             placeholder="DELETE"
             placeholderTextColor={j.muted}
             autoCapitalize="none"
@@ -166,7 +166,7 @@ export function AccountSection() {
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Delete my account"
+            accessibilityLabel={copy.accountDelete}
             accessibilityState={{ disabled: !ready, busy: deleting }}
             disabled={!ready}
             onPress={() => void doDelete()}
@@ -175,7 +175,7 @@ export function AccountSection() {
             {deleting ? (
               <RippleLoader size={24} />
             ) : (
-              <Text style={[styles.buttonText, { color: delButton.ink }]}>Delete everything</Text>
+              <Text style={[styles.buttonText, { color: delButton.ink }]}>{copy.accountDeleteEverything}</Text>
             )}
           </Pressable>
         </View>

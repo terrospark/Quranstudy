@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { copy } from '../../../copy';
 import { Icon } from '../../../ui/icons';
-import { swiftUIScreens } from '../../../ui/swift/available';
-import { getMushafStyle } from '../mushafStyles';
+import { readerSwiftUI } from '../../../ui/swift/readerLook';
+import { useMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
-import { chromePalette, type ChromePalette } from './chromePalette';
+import { useChromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamHeaderSwift } from './FreeroamHeaderSwift';
 import { ReadingModeSwitch } from '../ReadingModeSwitch';
 import { Slide } from './Slide';
@@ -103,13 +103,13 @@ function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack
 
 /** The header over the scroll, in the Mushaf style's bar colour: back, then Juz, page and surah pills that open the map. */
 export const FreeroamHeader = memo(function FreeroamHeader({ compact = false, onReveal, ...rest }: Props) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const insets = useSafeAreaInsets();
-  const props: FreeroamHeaderViewProps = { ...rest, palette: chromePalette(style), compact, onReveal: onReveal ?? (() => undefined) };
+  const props: FreeroamHeaderViewProps = { ...rest, palette: useChromePalette(), compact, onReveal: onReveal ?? (() => undefined) };
   return (
     <>
       <TopScrim colour={style.page} height={insets.top + 28} />
-      {swiftUIScreens() ? <FreeroamHeaderSwift {...props} /> : <FreeroamHeaderNative {...props} />}
+      {readerSwiftUI() ? <FreeroamHeaderSwift {...props} /> : <FreeroamHeaderNative {...props} />}
     </>
   );
 });

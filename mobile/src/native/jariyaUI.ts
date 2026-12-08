@@ -23,11 +23,11 @@ export function hasJariyaUI(): boolean {
  * Whether Apple can recognise speech in this language on the phone itself, never on its
  * servers. False wherever the build lacks the check (Expo Go, builds before it, Android).
  */
-export function recognisesOnDevice(locale: string): boolean {
+export function speechOnDevice(locale: string): boolean {
   if (!hasJariyaUI()) return false;
   try {
-    const check = requireOptionalNativeModule<{ recognisesOnDevice?: (l: string) => boolean }>('JariyaUI')
-      ?.recognisesOnDevice;
+    const check = requireOptionalNativeModule<{ speechOnDevice?: (l: string) => boolean }>('JariyaUI')
+      ?.speechOnDevice;
     return typeof check === 'function' && check(locale) === true;
   } catch {
     return false;

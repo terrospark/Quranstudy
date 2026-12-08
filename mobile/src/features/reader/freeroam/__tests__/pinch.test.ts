@@ -1,4 +1,4 @@
-import { ZOOM } from '../zoom';
+import { ZOOM, landingZoom } from '../zoom';
 import { previewScaleFor, zoomReducer, type ZoomState } from '../usePinchReflow';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -43,5 +43,17 @@ describe('previewScaleFor', () => {
 
   it('has no preview scale with reduce motion', () => {
     expect(previewScaleFor(true, 1.5, 1)).toBe(1);
+  });
+});
+
+describe('landingZoom', () => {
+  it('lands on 5% steps so a page is only laid out at a few sizes', () => {
+    expect(landingZoom(1.83)).toBe(1.85);
+    expect(landingZoom(1.42)).toBe(1.4);
+  });
+  it('snaps near the full-width page to it, and clamps the ends', () => {
+    expect(landingZoom(1.04)).toBe(1);
+    expect(landingZoom(9)).toBe(ZOOM.max);
+    expect(landingZoom(0.1)).toBe(ZOOM.min);
   });
 });

@@ -15,7 +15,7 @@ export function WordsBySurahSwift() {
   return (
     <SwiftPage
       testID="words-by-surah-swift"
-      leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
+      leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={w.back} />}
       footer={<SwiftButton label={copy.startPractice} variant={w.canStart ? 'filled' : 'outlined'} disabled={!w.canStart} onPress={w.start} />}
     >
       <Text modifiers={[swiftFont('display', 24), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.wordsBySurah}</Text>

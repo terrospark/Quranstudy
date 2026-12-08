@@ -1,3 +1,10 @@
+import { Appearance } from 'react-native';
+import { accentHex } from '../../theme/accents';
+import { palette, type Jariya } from '../../theme/palettes';
+import { useThemeSettings } from '../../theme/settings';
+import { useJariya } from '../../theme/theme';
+import { pageText } from './text/page';
+
 /**
  * Mushaf colour schemes, modelled on the KFGQPC Madinah print and refined for mobile reading
  * (including a low-glare parchment edition and an anti-halation dark night edition).
@@ -40,6 +47,8 @@ export interface MushafStyle {
   pillBorder: string;
   play: string;
   playInk: string;
+  /** Set on the "Match app" paper only: its chrome takes the app's button colours, not the base paper's. */
+  matchesApp?: boolean;
 }
 
 export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
@@ -143,6 +152,65 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
 
 export const MUSHAF_STYLE_IDS = Object.keys(MUSHAF_STYLES) as MushafStyleId[];
 
-export function getMushafStyle(id: MushafStyleId | undefined): MushafStyle {
+/** "Match app": the page takes the app theme's own colours instead of one of the four printed papers. */
+export const MATCH_APP_PAPER = 'auto';
+export type MushafPaperId = MushafStyleId | typeof MATCH_APP_PAPER;
+/** Every paper the reader can choose, in the order the picker shows them. */
+export const MUSHAF_PAPER_IDS: readonly MushafPaperId[] = [MATCH_APP_PAPER, ...MUSHAF_STYLE_IDS];
+
+/** The app theme colours "Match app" is drawn from: `useJariya()` or `palette()` both fit. */
+export type MatchAppTokens = Pick<Jariya, 'dark' | 'bg' | 'ink' | 'muted' | 'accent' | 'gold' | 'buttonFill' | 'buttonInk'>;
+
+/**
+ * The "Match app" paper. Page, ink, muted, frame and gold come from the theme; the banner, pill
+ * and highlight keep the nearest printed paper's (Madinah Green by day, Madinah Night in the dark),
+ * and so does `id`, so chrome keyed by style id keeps working.
+ */
+export function matchAppStyle(theme: MatchAppTokens): MushafStyle {
+  const base = theme.dark ? MUSHAF_STYLES.night : MUSHAF_STYLES.green;
+  return {
+    ...base,
+    name: pageText.matchApp,
+    description: pageText.matchAppDescription,
+    isDark: theme.dark,
+    page: theme.bg,
+    ink: theme.ink,
+    muted: theme.muted,
+    rule: theme.accent,
+    bannerFrame: theme.accent,
+    bannerGold: theme.gold,
+    medallion: theme.accent,
+    medallionInk: theme.ink,
+    play: theme.buttonFill,
+    playInk: theme.buttonInk,
+    matchesApp: true,
+  };
+}
+
+/** The app theme as saved, read outside React for callers that cannot use a hook. */
+function savedTheme(): MatchAppTokens {
+  const { family, appearance, accent } = useThemeSettings.getState();
+  const dark = appearance === 'system' ? Appearance.getColorScheme() !== 'light' : appearance === 'dark';
+  return palette(family, dark, false, accentHex(accent));
+}
+
+export function getMushafStyle(id: MushafPaperId | undefined): MushafStyle {
+  if (id === MATCH_APP_PAPER) return matchAppStyle(savedTheme());
   return MUSHAF_STYLES[id ?? 'green'] ?? MUSHAF_STYLES.green;
+}
+
+/**
+ * The saved-settings check asks whether a paper is a key of MUSHAF_STYLES, so "Match app" is one:
+ * hidden from Object.keys (the share card lists the four printed papers) and resolved on read.
+ */
+Object.defineProperty(MUSHAF_STYLES, MATCH_APP_PAPER, { enumerable: false, get: () => matchAppStyle(savedTheme()) });
+
+/**
+ * A paper, live: "Match app" follows the theme as it changes (and the Customise preview), which
+ * `getMushafStyle` alone cannot, since it reads the saved theme once. Pass the saved
+ * `mushafStyle`; the store types only the four printed papers, hence the wide parameter.
+ */
+export function useMushafStyle(id: MushafPaperId | undefined): MushafStyle {
+  const theme = useJariya();
+  return id === MATCH_APP_PAPER ? matchAppStyle(theme) : getMushafStyle(id);
 }

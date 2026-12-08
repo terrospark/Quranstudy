@@ -72,27 +72,37 @@ describe('talliesFromTest', () => {
 describe('talliesFromRecite', () => {
   const view: Pick<ReciteView, 'words'> = {
     words: [
-      { key: 'a', text: 'a1', ayah: 1, state: 'said' },
-      { key: 'b', text: 'a2', ayah: 1, state: 'helped' },
-      { key: 'c', text: 'b1', ayah: 2, state: 'said' },
-      { key: 'd', text: 'b2', ayah: 2, state: 'hidden' },
+      { key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: false, paused: false, corrected: false },
+      { key: 'b', text: 'a2', ayah: 1, state: 'helped', slipped: false, paused: false, corrected: false },
+      { key: 'c', text: 'b1', ayah: 2, state: 'said', slipped: false, paused: false, corrected: false },
+      { key: 'd', text: 'b2', ayah: 2, state: 'hidden', slipped: false, paused: false, corrected: false },
     ],
   };
 
   it('recite helped words count as hints and unsaid words as missed', () => {
     expect(talliesFromRecite(view, passage)).toEqual([
-      { verseKey: '67:1', words: 2, missed: 0, hinted: 1 },
-      { verseKey: '67:2', words: 2, missed: 1, hinted: 0 },
+      { verseKey: '67:1', words: 2, missed: 0, hinted: 1, shown: 1, slipped: 0 },
+      { verseKey: '67:2', words: 2, missed: 1, hinted: 0, shown: 0, slipped: 0 },
     ]);
   });
 
   it('counts the current word as missed too', () => {
-    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'current' }] };
-    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0 }]);
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'current', slipped: false, paused: false, corrected: false }] };
+    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0, shown: 0, slipped: 0 }]);
+  });
+
+  it('a retry word left unsaid is missed', () => {
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'retry', slipped: false, paused: false, corrected: false }] };
+    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 1, hinted: 0, shown: 0, slipped: 0 }]);
+  });
+
+  it('a slipped word that was then said counts as hinted, not missed', () => {
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: true, paused: false, corrected: false }] };
+    expect(talliesFromRecite(v, passage)).toEqual([{ verseKey: '67:1', words: 1, missed: 0, hinted: 1, shown: 0, slipped: 1 }]);
   });
 
   it('drops words of an ayah the passage does not have', () => {
-    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'x', text: 'x', ayah: 9, state: 'said' }] };
+    const v: Pick<ReciteView, 'words'> = { words: [{ key: 'x', text: 'x', ayah: 9, state: 'said', slipped: false, paused: false, corrected: false }] };
     expect(talliesFromRecite(v, passage)).toEqual([]);
   });
 });
@@ -103,6 +113,16 @@ describe('gradeAyah', () => {
   });
   it('a hint without a miss grades hard', () => {
     expect(gradeAyah({ verseKey: '1:1', words: 3, missed: 0, hinted: 1 })).toBe('hard');
+  });
+  it('a slipped word grades the ayah hard', () => {
+    const v: Pick<ReciteView, 'words'> = {
+      words: [
+        { key: 'a', text: 'a1', ayah: 1, state: 'said', slipped: true, paused: false, corrected: false },
+        { key: 'b', text: 'a2', ayah: 1, state: 'said', slipped: false, paused: false, corrected: false },
+      ],
+    };
+    const [tally] = talliesFromRecite(v, passage);
+    expect(gradeAyah(tally!)).toBe('hard');
   });
   it('no help grades good', () => {
     expect(gradeAyah({ verseKey: '1:1', words: 3, missed: 0, hinted: 0 })).toBe('good');
@@ -140,6 +160,27 @@ describe('mergeTallies', () => {
       { verseKey: '1:2', words: 4, missed: 1, hinted: 2 },
       { verseKey: '1:3', words: 1, missed: 1, hinted: 0 },
     ]);
+  });
+
+  it('carries shown and slipped through and sums them', () => {
+    const merged = mergeTallies([
+      { verseKey: '1:2', words: 2, missed: 0, hinted: 2, shown: 1, slipped: 1 },
+      { verseKey: '1:2', words: 2, missed: 0, hinted: 1, shown: 0, slipped: 1 },
+      { verseKey: '1:3', words: 1, missed: 0, hinted: 1, shown: 1, slipped: 0 },
+    ]);
+    expect(merged).toEqual([
+      { verseKey: '1:2', words: 4, missed: 0, hinted: 3, shown: 1, slipped: 2 },
+      { verseKey: '1:3', words: 1, missed: 0, hinted: 1, shown: 1, slipped: 0 },
+    ]);
+  });
+
+  it('leaves shown and slipped off tallies that never had them', () => {
+    const merged = mergeTallies([
+      { verseKey: '1:2', words: 1, missed: 0, hinted: 1 },
+      { verseKey: '1:2', words: 1, missed: 0, hinted: 0 },
+    ]);
+    expect(merged).toEqual([{ verseKey: '1:2', words: 2, missed: 0, hinted: 1 }]);
+    expect(merged[0]).not.toHaveProperty('shown');
   });
 
   it('does not change its input', () => {

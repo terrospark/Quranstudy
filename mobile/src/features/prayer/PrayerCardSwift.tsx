@@ -1,30 +1,46 @@
 import { router } from 'expo-router';
 import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { background, clipShape, cornerRadius, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding } from '@expo/ui/swift-ui/modifiers';
+import {
+  accessibilityElement,
+  accessibilityLabel,
+  background,
+  clipShape,
+  cornerRadius,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  minimumScaleFactor,
+  monospacedDigit,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
-import { formatPrayerTime, METHOD_SPECS, PRAYER_NAMES, type PrayerName } from './times';
+import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 import { PrayerBackdrop } from './PrayerBackdrop';
+import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } from '../today/todayText';
 
-/** Prayer times on Today: the next prayer leads, the five times sit in one row, the night times close it. */
+/**
+ * Prayer times on Today in SwiftUI, as the board draws them: the title and where the times are
+ * for, the Qibla pill, and the five times in one row with the next prayer filled. The night times
+ * keep one quiet line underneath, since nowhere else shows them.
+ */
 export function PrayerCardSwift() {
   const j = useJariya();
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
-  const methodSpec = prayer.methodSpec ?? METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const sunnah = prayer.sunnah;
-  const asrLabel = settings.asrSchool === 'hanafi' ? 'Hanafi' : 'Standard';
+  const nextTime = formatPrayerTime(prayer.nextPrayerTime);
   const night: [string, Date][] = sunnah
     ? [
-        ['Sunrise', sunnah.sunrise],
-        ['Midnight', sunnah.middleOfTheNight],
-        ['Last third', sunnah.lastThirdOfTheNight],
+        [todayText.prayerSunrise, sunnah.sunrise],
+        [todayText.prayerMidnight, sunnah.middleOfTheNight],
+        [todayText.prayerLastThird, sunnah.lastThirdOfTheNight],
       ]
     : [];
 
@@ -37,20 +53,26 @@ export function PrayerCardSwift() {
         </RNHostView>
       }
     >
-      <HStack alignment="center" spacing={8}>
-        <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.muted)]}>Next prayer</Text>
-          <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.7)]}>
-            {`${prayer.nextPrayer} ${formatPrayerTime(prayer.nextPrayerTime)}`}
+      <HStack alignment="center" spacing={12}>
+        <VStack
+          alignment="leading"
+          spacing={2}
+          modifiers={[
+            frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }),
+            ...tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings')),
+          ]}
+        >
+          <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink), lineLimit(1)]}>{todayText.prayerTimesTitle}</Text>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted), lineLimit(2), minimumScaleFactor(0.8)]}>
+            {prayerNextLine(prayer.city, prayer.nextPrayer, nextTime)}
           </Text>
         </VStack>
-        <Spacer />
         <HStack
           spacing={8}
           modifiers={[
             padding({ horizontal: 16 }),
             frame({ minWidth: 44, minHeight: 44 }),
-            background(colours.pill),
+            // No fill, so the sun or moon behind the card shows through the Qibla button.
             clipShape('capsule'),
             ...tappable(copy.qiblaLink, () => {
               void haptics.select();
@@ -61,44 +83,36 @@ export function PrayerCardSwift() {
           <Image systemName="location.north.circle" size={17} color={colours.accent} />
           <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(colours.accent), lineLimit(1)]}>{copy.qiblaLink}</Text>
         </HStack>
-        <Text
-          modifiers={[
-            swiftFont('uiSemiBold', 13),
-            foregroundStyle(colours.accent),
-            lineLimit(1),
-            padding({ horizontal: 10, vertical: 5 }),
-            background(colours.pill),
-            clipShape('capsule'),
-          ]}
-        >
-          {`in ${prayer.countdown}`}
-        </Text>
       </HStack>
-      <HStack spacing={6} alignment="center">
+      <HStack spacing={6} alignment="center" modifiers={[padding({ top: 4 })]}>
         {PRAYER_NAMES.map((name: PrayerName) => {
-          const active = prayer.currentPrayer === name;
+          const next = prayer.nextPrayer === name;
+          const time = formatPrayerTime(prayer.times[name]);
           return (
             <VStack
               key={name}
+              testID={next ? 'prayer-next-tile' : undefined}
               alignment="center"
-              spacing={2}
+              spacing={4}
               modifiers={[
-                padding({ horizontal: 2, vertical: 8 }),
+                padding({ horizontal: 2, vertical: 10 }),
                 frame({ maxWidth: Infinity }),
-                background(active ? colours.activeTile : colours.tile),
+                background(next ? colours.activeTile : colours.tile),
                 cornerRadius(14),
+                accessibilityElement('ignore'),
+                accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`),
               ]}
             >
-              <Text modifiers={[swiftFont(active ? 'uiSemiBold' : 'ui', 12), foregroundStyle(active ? colours.activeName : colours.name), lineLimit(1)]}>{name}</Text>
-              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(active ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75)]}>
-                {formatPrayerTime(prayer.times[name])}
+              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1)]}>{name}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75), monospacedDigit()]}>
+                {time}
               </Text>
             </VStack>
           );
         })}
       </HStack>
       {night.length ? (
-        <HStack spacing={6} alignment="center">
+        <HStack spacing={6} alignment="center" modifiers={[padding({ top: 4 })]}>
           {night.flatMap(([label, time], i) => [
             ...(i > 0 ? [<Spacer key={`gap-${label}`} />] : []),
             <HStack key={label} spacing={4} alignment="center">
@@ -108,17 +122,6 @@ export function PrayerCardSwift() {
           ])}
         </HStack>
       ) : null}
-      <Text
-        modifiers={[
-          swiftFont('ui', 12),
-          foregroundStyle(j.muted),
-          lineLimit(1),
-          minimumScaleFactor(0.8),
-          ...tappable(`Prayer location ${prayer.city}, tap to change settings`, () => router.navigate('/settings')),
-        ]}
-      >
-        {`${prayer.city} · ${prayer.hijri.formatted} · ${methodSpec.shortLabel}, ${asrLabel} Asr`}
-      </Text>
     </SwiftCard>
   );
 }

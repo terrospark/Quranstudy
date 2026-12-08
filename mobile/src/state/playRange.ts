@@ -2,9 +2,10 @@ import { create } from 'zustand';
 
 /**
  * Which ayahs a recitation covers: one ayah, from an ayah to the end, the whole surah, the
- * page the listener is on (within this surah), or a custom first and last ayah.
+ * page the listener is on (within this surah), a custom first and last ayah, or from an ayah
+ * to the end of its juz or hizb (or the end of the surah, if that comes first).
  */
-export type PlayRange = 'ayah' | 'from' | 'surah' | 'page' | 'custom';
+export type PlayRange = 'ayah' | 'from' | 'surah' | 'page' | 'custom' | 'juz' | 'hizb';
 
 /** Zero-based ayah indexes within a surah, inclusive. */
 export interface PlayBounds {

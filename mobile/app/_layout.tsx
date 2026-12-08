@@ -1,11 +1,15 @@
 import '../src/i18n/polyfills';
-import { QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { markStartup } from '../src/ui/startupTiming';
+import { focusManager } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
+import { dropPastDays, persistOptions } from '../src/api/persistCache';
+import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
@@ -20,10 +24,25 @@ import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
+import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
+import { DevLookCycler } from '../src/dev/LookCycler';
+import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
+
+// Dev builds only: "Recite: time the model" in the dev menu.
+addReciteBenchmarkMenuItem();
+
+const restored = () => {
+  markStartup('saved answers restored');
+  dropPastDays(queryClient);
+};
 
 function useAppStateFocus() {
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => {
+      // Ask for Today's data in one batch first, so the refreshes the focus sets off share it.
+      if (s === 'active') batchTodayOnReturn(queryClient);
+      focusManager.setFocused(s === 'active');
+    });
     return () => sub.remove();
   }, []);
 }
@@ -33,8 +52,14 @@ function useAppStateFocus() {
  * the daily session, profile) sit behind the session guard, so signing out drops them from the
  * history and leaves the person on the tabs as a guest.
  */
-function Gate() {
+/** `fontsReady`: screens wait for the fonts, so text never redraws in another face; the work behind them does not. */
+/** Window width from which the tafsir opens full screen (every iPad, not phones). */
+const TAFSIR_FULL_FROM = 740;
+
+function Gate({ fontsReady }: { fontsReady: boolean }) {
   const j = useJariya();
+  // On an iPad the tafsir fills the screen, so the ayah list can sit beside the commentary.
+  const tabletWide = useWindowDimensions().width >= TAFSIR_FULL_FROM;
   const sheet = {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [0.5, 1],
@@ -48,16 +73,19 @@ function Gate() {
   // the count is available here if one is wanted later.
   useOutboxDrain(!!session);
   usePersonalScope(!!session, loading);
+  // Today's data for the learner shown last time, asked for alongside /v1/me.
+  useWarmToday(!!session);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
   // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
   // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
   useReminderSync();
+  useAyahOfDaySync();
   const languageReady = useStartupDirection();
   useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
-  if (loading || !languageReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  if (loading || !languageReady || !fontsReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <Stack
@@ -76,6 +104,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!isChild}>
           <Stack.Screen name="settings" />
+          <Stack.Screen name="prayer-settings" />
           <Stack.Screen name="customize" />
         </Stack.Protected>
         <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
@@ -92,11 +121,17 @@ function Gate() {
         <Stack.Screen name="reader/ayah" options={{ ...sheet, sheetAllowedDetents: [0.85, 1] }} />
         <Stack.Screen name="reader/ayah-words" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/settings" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen name="reader/listen" options={{ presentation: 'modal' }} />
         <Stack.Screen name="reader/playback" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="reader/reciter" options={sheet} />
         <Stack.Screen name="reader/info" options={sheet} />
         <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-        <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen
+          name="reader/tafsir"
+          options={tabletWide
+            ? { presentation: 'fullScreenModal', contentStyle: { backgroundColor: j.card } }
+            : { ...sheet, sheetAllowedDetents: [0.75, 1] }}
+        />
         <Stack.Screen name="reader/tajweed" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
@@ -134,6 +169,7 @@ function Gate() {
           <Stack.Screen name="memorize/index" />
           <Stack.Screen name="memorize/surah/[id]" />
           <Stack.Screen name="memorize/plan" />
+          <Stack.Screen name="memorize/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="memorize/reciter" options={sheet} />
           {/* The X leaves; a swipe-down would drop a session in progress. */}
           <Stack.Screen name="memorize/method" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
@@ -141,6 +177,7 @@ function Gate() {
           <Stack.Screen name="review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* The X leaves; a swipe-down would drop a test in progress. */}
           <Stack.Screen name="hifz-test" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="recite" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="practice/vocabulary" />
@@ -172,14 +209,23 @@ export default function RootLayout() {
     markIntroShown();
     setIntroDone(true);
   }, []);
-  if (!loaded && !error) return null;
+  const fontsReady = loaded || !!error;
+  useEffect(() => {
+    if (fontsReady) markStartup('fonts loaded');
+  }, [fontsReady]);
+  // Not waiting for the fonts here: the sign-in check, the saved answers and Today's request start at
+  // once, alongside them. Gate holds the screens back until the fonts are in; the intro draws no text.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeStatusBar />
-        <Gate />
-        {!introDone && <JeemIntro onDone={finishIntro} />}
-      </QueryClientProvider>
+      {/* The tabs' last answers are saved on the phone, so a cold start shows them at once. */}
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions} onSuccess={restored}>
+        {/* Development only: a three-finger tap draws the app in each theme. Does nothing in a release. */}
+        <DevLookCycler>
+          <ThemeStatusBar />
+          <Gate fontsReady={fontsReady} />
+          {!introDone && <JeemIntro onDone={finishIntro} />}
+        </DevLookCycler>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

@@ -64,7 +64,7 @@ export function AllWordsSwift() {
   return (
     <SwiftPage
       testID="all-words-swift"
-      leading={<SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} onPress={w.back} />}
+      leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={w.back} />}
       middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.allWordsTitle}</Text>}
     >
       <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>

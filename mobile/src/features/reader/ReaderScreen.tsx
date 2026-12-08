@@ -2,11 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Easing, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
+import { useKnownByHand } from './knownByHand';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -15,21 +16,18 @@ import { setVisibleVerseSource, usePlayRange } from '../../state/playRange';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { HIGHLIGHT_MS } from '../../theme/motion';
 import { withAlpha } from '../../theme/contrast';
-import { useJariya } from '../../theme/theme';
+import { JariyaScheme, useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { usePinchTextSize } from './usePinchTextSize';
-import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
+import { readingStyleColors, readingStyleIsDark, type TafsirReadingStyle } from '../../theme/readingStyles';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
-import { Tip } from '../../ui/Tip';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
-import { AudioPill } from './AudioPill';
 import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
-import { ReaderToolbar } from './ReaderToolbar';
 import { SurahHeader } from './SurahHeader';
 import {
   changeReadingMode,
@@ -39,24 +37,27 @@ import {
   useModeSwitchHeight,
   useReadingMode,
 } from './ReadingModeSwitch';
-import { useReaderSettings } from './readerSettings';
+import { readerSurface, useReaderSettings } from './readerSettings';
 import { useRootThread } from './rootThread';
-import { StudyCredit, ThreadHint } from './StudyNotes';
+import { StudyCredit, StudyShowBar, ThreadHint } from './StudyNotes';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
-import { AudioPillSwift } from './swift/AudioPillSwift';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
-import { ReaderToolbarSwift } from './swift/ReaderToolbarSwift';
-import { swiftUIScreens } from '../../ui/swift/available';
+import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useAutoScroll } from './useAutoScroll';
+import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
 import { translationForDisplay, VerseTile, type DailyPortionMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
 import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
-import { MushafOverlay } from './MushafOverlay';
-import { getMushafStyle } from './mushafStyles';
+import { HeaderCapsule } from './HeaderCapsule';
+import { DOCK_ESTIMATE, ReaderShell, usePacedAutoScroll } from './ReaderShell';
+import { pageText } from './text/page';
+import type { AutoScrollSpeed } from './dock/types';
+import { shellText } from './text/shell';
+import { useMushafStyle } from './mushafStyles';
 import { mushafEdition, type MushafEditionId } from './mushafEditions';
 import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
@@ -64,8 +65,9 @@ import { inMvp } from '../mvp';
 
 const PILL_HEIGHT = 56;
 /** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
-const FREEROAM_BAR_ESTIMATE = 84;
 /** Room under the text for the player (56), the toolbar (64), their gaps and the margin. */
+/** Words in the Quran (about 77,430) shared over 30 juz. */
+const WORDS_PER_JUZ = 2581;
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
 const EMPTY_LEMMAS: ReadonlySet<string> = new Set();
@@ -112,7 +114,23 @@ function close() {
 /** Room for the bar's drop shadow, so the slide carries that off the screen too. */
 const HEADER_SHADOW = 48;
 
-export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint }: Props) {
+/**
+ * The reader. On Study, a reading style with its own page colour (Paper, High contrast, Night)
+ * also sets light or dark for the whole reader, so the header, dock, surah card and chips
+ * match the page instead of the app's appearance.
+ */
+export function ReaderScreen(props: Props) {
+  const surface = useReaderSettings(readerSurface);
+  const readerStyle = useReaderSettings((s) => s.readerStyle);
+  const forced = surface === 'study' ? readingStyleIsDark(readerStyle) : null;
+  return (
+    <JariyaScheme dark={forced}>
+      <ReaderScreenBody {...props} />
+    </JariyaScheme>
+  );
+}
+
+function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -153,17 +171,17 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const pinch = usePinchTextSize(fontScale, setFontScale);
   const script = useReaderSettings((s) => s.script);
   const showTranslation = useReaderSettings((s) => s.showTranslation);
-  const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
-  const showTransliteration = useReaderSettings((s) => s.showTransliteration);
   const showKnownWords = useReaderSettings((s) => s.showKnownWords);
-  const recallMode = useReaderSettings((s) => s.recallMode);
-  const pronounceOnTap = useReaderSettings((s) => s.pronounceOnTap);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationId = useReaderSettings((s) => s.translationId);
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const keepScreenOn = useReaderSettings((s) => s.keepScreenOn);
   const layout = useReaderSettings((s) => s.layout);
+  // Mushaf has two motions; only the paged one uses the pager below.
+  const surface = useReaderSettings(readerSurface);
   // Chrome is visible by default in every layout. The reader's Back/Close, map, search,
   // bookmark and settings buttons must be reachable the moment the screen opens — a fully
   // hidden-by-default Mushaf left no tappable controls at all. Tapping the page still hides
@@ -173,6 +191,10 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   // plays. It is kept apart from `chromeHidden` because the Mushaf's page controls must stay up.
   const [playTucked, setPlayTucked] = useState(false);
   const headerHidden = chromeHidden || playTucked;
+  // The scrolling Mushaf tucks its own header (recitation, reading on down); the dock follows it.
+  const [scrollTucked, setScrollTucked] = useState(false);
+  // The dock's pill asks the scrolling Mushaf to open its header and dock again.
+  const [scrollReveal, setScrollReveal] = useState(0);
   // The bar slides up by its whole height: a blurred bar keeps showing through a fade alone, so a
   // shorter slide leaves its lower edge (the mode switch) on screen.
   const [headerMeasured, setHeaderMeasured] = useState(0);
@@ -181,13 +203,17 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const [headerGone, setHeaderGone] = useState(false);
   const highlightStyle = useReaderSettings((s) => s.highlightStyle);
   const readerColors = readingStyleColors(readerStyle, j);
-  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const isMushafMode = layout === 'mushaf';
+  const mushafStyle = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const isMushafMode = surface === 'pages';
   // The page-fetch query is already cached by the pager; reading it here gives the header its
   // "Page N, Juz' N" subtitle without a second request.
   const { data: pageVerses } = useVersesByPage(isMushafMode ? mushafPage : 0, translationId, mushafEdition(script));
   const mushafJuz = pageVerses?.[0]?.juzNumber ?? 0;
-  const mushafSubtitle = isMushafMode && mushafJuz > 0 ? `Page ${mushafPage}, Juz' ${mushafJuz}` : undefined;
+  const pageAyahs = pageVerses?.filter((v) => v.verseKey.startsWith(`${chapter}:`));
+  const mushafSubtitle =
+    isMushafMode && mushafJuz > 0
+      ? shellText.pageLine(mushafPage, mushafJuz, pageAyahs?.[0]?.verseNumber, pageAyahs?.[pageAyahs.length - 1]?.verseNumber)
+      : undefined;
 
   const { data: chapters, error: chaptersError } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
@@ -195,11 +221,17 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
-  const recitation = useRecitation(reciterId, chapter).data;
+  // The same list Play uses (usePlayAction): a whole-surah or other-source reciter has its own.
+  const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource).data;
   const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
-  const knownLemmasKey = useMemo(() => (knownWords.data?.lemmas ?? []).join(','), [knownWords.data]);
+  const knownByHand = useKnownByHand((s) => s.lemmas);
+  // Known from practice plus the words the reader marked by hand in the word sheet.
+  const knownLemmasKey = useMemo(
+    () => [...new Set([...(knownWords.data?.lemmas ?? []), ...knownByHand])].join(','),
+    [knownWords.data, knownByHand],
+  );
   const knownLemmas = useMemo(
     () => (showKnownWords && knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
     [showKnownWords, knownLemmasKey],
@@ -252,6 +284,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
   const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
   const mushafBottom = stableInsets.bottom + 4;
+  const dockBottom = stableInsets.bottom + 8;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
@@ -274,6 +307,26 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   }, [start.verse, verses.data]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey, initialIndex);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
+  // Auto Scroll in the list: the same steady pace as Free roam. A juz is measured in words here
+  // (about 2,580), so the minutes-per-juz figure is close but not exact.
+  const scrollOffset = useRef(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const chapterWords = useMemo(
+    () => (verses.data ?? []).reduce((n, v) => n + v.words.filter((w) => w.charType !== 'end').length, 0),
+    [verses.data],
+  );
+  const autoScroll = useTimedAutoScroll(list as never, {
+    pxPerJuz: contentHeight > 0 && chapterWords > 0 ? (contentHeight * WORDS_PER_JUZ) / chapterWords : 24000,
+    offsetRef: scrollOffset,
+    remainingPx: 0,
+    reduceMotion,
+  });
+  const { running: autoRunning, stop: autoStop, noteUserDrag: autoDrag } = autoScroll;
+  // The "Aa Page" panel's auto-scroll speed; Study's list and the scrolling Mushaf each pace their own scroll by it.
+  const [autoSpeed, setAutoSpeed] = useState<AutoScrollSpeed>('off');
+  usePacedAutoScroll(autoScroll, surface === 'study' ? autoSpeed : 'off', () => setAutoSpeed('off'));
+  // The ayah in view on the scrolling Mushaf, as it last reported.
+  const scrollPlace = useRef<number | null>(null);
   // The controls fold away while the recitation plays and while the reader scrolls the text down,
   // and return on pause, on the way up, and on a tap.
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
@@ -281,7 +334,6 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   const reciting = usePlayer((s) => s.chapter === chapter && (s.playing || s.interlude));
   const playingVerseKey = usePlayer((s) => (s.chapter === chapter && s.playing ? s.verseKey : null));
   const anyPlayback = usePlayer((s) => s.playing);
-  const playbackControlsNeeded = usePlayer((s) => s.chapter !== null && (s.verseKey !== null || s.loading || s.playing));
   const revealChrome = useCallback(() => {
     setChromeOverride(false);
     setPlayTucked(false);
@@ -335,16 +387,13 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     setChromeOverride(null);
     return () => setChromeOverride(null);
   }, []));
-  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll, expand: barExpand } = bar;
+  const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
     followPause();
     barBeginDrag();
+    autoDrag();
     if (!screenReaderEnabled) setChromeOverride(true);
-  }, [followPause, barBeginDrag, screenReaderEnabled]);
-  const expandAll = useCallback(() => {
-    barExpand();
-    revealChrome();
-  }, [barExpand, revealChrome]);
+  }, [followPause, barBeginDrag, autoDrag, screenReaderEnabled]);
   // Scrolling back up (or reaching the top) brings the bars back.
   const barCollapsed = bar.collapsed;
   const [prevBarCollapsed, setPrevBarCollapsed] = useState(barCollapsed);
@@ -369,17 +418,38 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     (e) => {
       followScroll(e);
       barScroll(e);
+      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+      scrollOffset.current = contentOffset?.y ?? 0;
+      const total = contentSize?.height ?? 0;
+      if (total <= 0) return;
+      // The list measures ayahs as they scroll in, so the total drifts; only a real change is worth a render.
+      setContentHeight((previous) => (Math.abs(total - previous) > total * 0.02 ? total : previous));
+      // The end of the surah ends Auto Scroll.
+      if (autoRunning && scrollOffset.current + (layoutMeasurement?.height ?? 0) >= total - 2) autoStop();
     },
-    [followScroll, barScroll],
+    [followScroll, barScroll, autoRunning, autoStop],
   );
+  // The recitation moves the text itself, and the other layouts have no list to move.
+  useEffect(() => {
+    if (autoRunning && (anyPlayback || layout !== 'wordByWord')) autoStop();
+  }, [autoRunning, anyPlayback, layout, autoStop]);
 
-  const startingVerseKey = layout === 'mushaf' && start.verse && initialIndex >= 0
+  const startingVerseKey = surface === 'pages' && start.verse && initialIndex >= 0
     ? `${chapter}:${start.verse}`
     : null;
   const highlightedStartingVerseKey = useStartingVerseHighlight(startingVerseKey);
 
   const firstVisible = useRef<number | null>(null);
-  const [visibleVerseKeys, setVisibleVerseKeys] = useState<string[]>([]);
+  // The ayahs in view are kept off-render: only whether the playing ayah has left the screen is
+  // state, so scrolling does not re-render the whole reader (header and dock) for every new ayah.
+  const visibleVerseKeys = useRef<string[]>([]);
+  const playingKeyRef = useRef(playingVerseKey);
+  const [playingOffscreen, setPlayingOffscreen] = useState(false);
+  useEffect(() => {
+    playingKeyRef.current = playingVerseKey;
+    const keys = visibleVerseKeys.current;
+    setPlayingOffscreen(playingVerseKey !== null && keys.length > 0 && !keys.includes(playingVerseKey));
+  }, [playingVerseKey]);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ReaderListItem }[] }) => {
     // Nothing over the threshold (inside a very tall ayah): keep the last ayah seen.
     const first = viewableItems.find(({ item }) => !('type' in item) || item.type === 'line')?.item;
@@ -387,16 +457,14 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     const keysInView = viewableItems
       .map(({ item }) => ('type' in item ? null : item.verseKey))
       .filter((k): k is string => k !== null);
-    setVisibleVerseKeys((prev) => {
-      if (prev.length === keysInView.length && prev.every((k, i) => k === keysInView[i])) return prev;
-      return keysInView;
-    });
+    visibleVerseKeys.current = keysInView;
+    const key = playingKeyRef.current;
+    setPlayingOffscreen(key !== null && keysInView.length > 0 && !keysInView.includes(key));
   }, []);
   const showReturnToPlaying = layout !== 'mushaf'
     && playing
     && playingVerseKey !== null
-    && visibleVerseKeys.length > 0
-    && !visibleVerseKeys.includes(playingVerseKey);
+    && playingOffscreen;
   // Before the list reports (its first 250 ms), the ayah the reader opened at stands in.
   const visibleVerse = useCallback(() => firstVisible.current ?? start.verse ?? null, [start.verse]);
   const mushafVisibleVerse = useCallback(
@@ -406,22 +474,28 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
 
   // The mode switch asks which ayah is on screen through this; Free roam answers for itself.
   useEffect(() => {
-    if (layout === 'freeroam') return undefined;
+    if (surface === 'scroll') return undefined;
     // Away from the Study list its last report is stale: the carried ayah stands in until it reports again.
     if (layout !== 'wordByWord') firstVisible.current = null;
-    const read = layout === 'mushaf' ? mushafVisibleVerse : visibleVerse;
+    const read = surface === 'pages' ? mushafVisibleVerse : visibleVerse;
     setReadingPlaceSource(() => {
       const verse = read();
       return verse ? { chapter, verse } : null;
     });
     return () => setReadingPlaceSource(null);
-  }, [layout, chapter, visibleVerse, mushafVisibleVerse]);
+  }, [layout, surface, chapter, visibleVerse, mushafVisibleVerse]);
 
   // The playback sheet asks which ayah is on screen through this.
   useEffect(() => {
     setVisibleVerseSource(visibleVerse);
     return () => setVisibleVerseSource(null);
   }, [visibleVerse]);
+
+  // Each surface answers "where is the reader" its own way: the Study list, the Mushaf page, the scroll.
+  const placeVerse = useRef(visibleVerse);
+  useEffect(() => {
+    placeVerse.current = surface === 'pages' ? mushafVisibleVerse : surface === 'scroll' ? () => scrollPlace.current ?? start.verse ?? null : visibleVerse;
+  }, [surface, visibleVerse, mushafVisibleVerse, start.verse]);
 
   // Remember where the reader stopped (playing ayah, else first on screen). The
   // recitation keeps going after close; the now-playing pill controls it.
@@ -431,7 +505,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       if (useReaderPosition.getState().lastReaderPath === null) return;
       const { chapter: playingChapter, verseKey } = usePlayer.getState();
       const playingVerse = playingChapter === chapter && verseKey ? Number(verseKey.split(':')[1]) : null;
-      const verse = playingVerse ?? visibleVerse();
+      const verse = playingVerse ?? placeVerse.current();
       useReaderPosition.getState().set(`/reader/${chapter}${verse ? `?verse=${verse}` : ''}`);
     };
     const sub = AppState.addEventListener('change', (state) => {
@@ -441,7 +515,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       sub.remove();
       save();
     };
-  }, [chapter, initialVerse, visibleVerse]);
+  }, [chapter, initialVerse]);
 
   // The ayah reciting in this surah, else the one at the top of the screen (or on the current Mushaf page).
   const openTafsir = useCallback(() => {
@@ -482,10 +556,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
   );
 
   // SwiftUI chrome on iOS (Reader spec §3); the React Native chrome everywhere else.
-  const swift = swiftUIScreens();
+  const swift = readerSwiftUI();
   const Header = swift ? ReaderHeaderSwift : ReaderHeader;
-  const Pill = swift ? AudioPillSwift : AudioPill;
-  const Toolbar = swift ? ReaderToolbarSwift : ReaderToolbar;
 
   const fadeMs = reduceMotion ? 0 : HIGHLIGHT_MS;
   const renderItem = useCallback<ListRenderItem<ReaderListItem>>(
@@ -494,7 +566,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         ? item.type === 'line'
           ? (
             <>
-              {layout === 'mushaf' && item.firstVerseNumber === 1 && (
+              {surface === 'pages' && item.firstVerseNumber === 1 && (
                 <SurahHeader
                   chapter={meta}
                   chapterId={chapter}
@@ -517,7 +589,10 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
               />
             </>
           )
-          : <MushafPageFooter pageNumber={item.pageNumber} />
+          : (() => {
+              const first = verses.data?.find((v) => v.pageNumber === item.pageNumber);
+              return <MushafPageFooter pageNumber={item.pageNumber} juz={first?.juzNumber} hizb={first?.hizbNumber} />;
+            })()
         : <VerseTile
             verse={item}
             dailyPortion={dailyPortionMark(item.verseKey)}
@@ -528,71 +603,18 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
             knownLemmas={knownLemmas}
           />
     ),
-    [layout, meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas],
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas, verses.data, surface],
   );
-
-  const studyQuickBar = useMemo(() => {
-    const canTajweed = script === 'uthmani' || script === 'naskh';
-    const settings = useReaderSettings.getState();
-    const border = readerStyle === 'classic' ? j.outline : withAlpha(readerColors.text, 0.16);
-    const chipBg = readerStyle === 'classic' ? j.surface : withAlpha(readerColors.text, 0.06);
-    const activeBg = withAlpha(j.accent, 0.14);
-    const activeBorder = withAlpha(j.accent, 0.45);
-    const chipInk = readerStyle === 'classic' ? j.ink : readerColors.text;
-    const chips: { key: string; label: string; active: boolean; disabled?: boolean; onPress: () => void }[] = [
-      { key: 'meanings', label: 'Meanings', active: showWordMeanings, onPress: () => settings.setShowWordMeanings(!showWordMeanings) },
-      { key: 'known', label: 'Known Words', active: showKnownWords, onPress: () => settings.setShowKnownWords(!showKnownWords) },
-      { key: 'translit', label: 'Translit', active: showTransliteration, onPress: () => settings.setShowTransliteration(!showTransliteration) },
-      { key: 'tajweed', label: 'Tajweed', active: canTajweed && tajweed, disabled: !canTajweed, onPress: () => settings.setTajweed(!tajweed) },
-      { key: 'recall', label: 'Recall', active: recallMode, onPress: () => settings.setRecallMode(!recallMode) },
-      { key: 'pronounce', label: 'Tap-to-Hear', active: pronounceOnTap, onPress: () => settings.setPronounceOnTap(!pronounceOnTap) },
-    ];
-    return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.studyBar}
-        accessibilityLabel="Word-by-word study controls"
-      >
-        {chips.map((c) => (
-          <Pressable
-            key={c.key}
-            accessibilityRole="switch"
-            accessibilityLabel={c.label}
-            accessibilityState={{ checked: c.active, disabled: !!c.disabled }}
-            disabled={c.disabled}
-            onPress={() => {
-              void haptics.select();
-              c.onPress();
-            }}
-            style={[
-              styles.studyChip,
-              {
-                backgroundColor: c.active ? activeBg : chipBg,
-                borderColor: c.active ? activeBorder : border,
-                opacity: c.disabled ? 0.4 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.studyChipText, { color: c.active ? j.accent : chipInk }]}>
-              {c.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    );
-  }, [script, readerStyle, j.outline, j.surface, j.accent, j.ink, readerColors.text, showWordMeanings, showKnownWords, showTransliteration, tajweed, recallMode, pronounceOnTap]);
 
   const surahHeader = useMemo(
     () => (
       <>
-        <Tip id="reader" hidden={anyPlayback} />
         <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />
-        {studyQuickBar}
+        <StudyShowBar chapter={chapter} />
         <ThreadHint color={readerStyle === 'classic' ? undefined : withAlpha(readerColors.text, 0.72)} />
       </>
     ),
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, anyPlayback, studyQuickBar],
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text],
   );
   const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
   const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
@@ -649,18 +671,17 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
     if (playTucked) return revealChrome();
     setChromeOverride((hidden) => !(hidden ?? false));
   }, [playTucked, revealChrome]);
-  const handleMushafJump = useCallback((page: number) => pagerRef.current?.goToPage(page), []);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
   // chrome fades. This is what keeps every page static when the widget disappears.
   const top = isMushafMode ? mushafTop : headerBottom + 8;
   // In Mushaf / Freeroam mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
   // (from `initialPage` or the cached chapter `firstPage`) — never block on fetching all 286
   // verses of a long surah before rendering page 1!
-  const canMountMushafImmediately = isMushafMode
-    && !verses.error
-    && (start.page != null || (meta?.firstPage != null && !start.verse));
+  // The opening page comes from the bundled page tables, so the Mushaf never waits on the
+  // surah's verses (they arrive later and only feed recitation following).
+  const canMountMushafImmediately = isMushafMode;
   let body;
-  if (layout === 'freeroam') {
+  if (surface === 'scroll') {
     // Page-driven: the continuous scroll never waits on (or fails with) the per-surah fetch.
     body = (
       <FreeroamReader
@@ -674,7 +695,14 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
         startingVerseKey={highlightedStartingVerseKey}
-        bottom={insets.bottom + FREEROAM_BAR_ESTIMATE + 24}
+        bottom={insets.bottom + DOCK_ESTIMATE + 24}
+        onVerseInView={(c, v) => {
+          scrollPlace.current = c === chapter ? v : null;
+        }}
+        autoScrollSpeed={autoSpeed}
+        onAutoScrollStopped={() => setAutoSpeed('off')}
+        onChromeTucked={setScrollTucked}
+        revealRequest={scrollReveal}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
         onSearch={inMvp('search') ? () => router.navigate('/search') : undefined}
@@ -684,13 +712,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         }}
       />
     );
-  } else if (verses.error) {
-    body = (
-      <View style={{ paddingTop: top }}>
-        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
-      </View>
-    );
-  } else if (canMountMushafImmediately || (isMushafMode && !verses.isLoading && verses.data)) {
+  } else if (canMountMushafImmediately) {
     body = (
       <MushafPager
         ref={pagerRef}
@@ -698,6 +720,8 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         meta={meta}
         verses={verses.data ?? EMPTY_VERSES}
         onPageChange={setMushafPage}
+        // A swipe by hand brings back a top bar and dock the recitation tucked away.
+        onSwipeStart={playTucked ? revealChrome : undefined}
         initialVerse={start.verse}
         initialPage={start.page}
         initialPrint={initialPrint}
@@ -713,6 +737,12 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         top={top}
         bottom={mushafBottom}
       />
+    );
+  } else if (verses.error) {
+    body = (
+      <View style={{ paddingTop: top }}>
+        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
+      </View>
     );
   } else if (verses.isLoading || !verses.data) {
     body = (
@@ -776,7 +806,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       {keepScreenOn && <KeepReaderScreenAwake />}
       <StatusBar
         hidden={headerHidden}
-        style={isMushafMode ? (mushafStyle.isDark ? 'light' : 'dark') : undefined}
+        style={isMushafMode ? (mushafStyle.isDark ? 'light' : 'dark') : j.dark ? 'light' : 'dark'}
         animated={!reduceMotion}
       />
       <Pressable
@@ -788,7 +818,7 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
       >
         {body}
       </Pressable>
-      {layout !== 'freeroam' && (
+      {surface !== 'scroll' && (
       <Animated.View
         testID="reader-header-chrome"
         onLayout={(e) => {
@@ -819,24 +849,46 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
         </SafeAreaInsetsContext.Provider>
       </Animated.View>
       )}
-      {sessionBar && layout !== 'freeroam' && (
+      {surface !== 'scroll' && (
+        <HeaderCapsule
+          shown={headerHidden && !screenReaderEnabled}
+          label={[meta?.nameSimple ?? `Surah ${chapter}`, isMushafMode ? pageText.pageLabel(mushafPage) : null].filter(Boolean).join(' · ')}
+          top={stableInsets.top + 6}
+          onPress={revealChrome}
+        />
+      )}
+      {sessionBar && surface !== 'scroll' && (
         <View style={[styles.sessionBar, { top: stableInsets.top + HEADER_HEIGHT + modeSwitchHeight }]}>
           <SessionBar step="read" />
         </View>
       )}
-      {isMushafMode && !chromeHidden && (
-        <View style={[styles.mushafOverlay, { bottom: insets.bottom + 16 }]}>
-          <MushafOverlay
-            chapter={chapter}
-            page={mushafPage}
-            onJump={handleMushafJump}
-            visibleVerse={mushafVisibleVerse}
-            onTafsir={openTafsir}
-          />
+      {layout === 'wordByWord' && autoRunning && (
+        <View testID="auto-scroll-bar" style={[styles.returnPillWrap, { bottom: insets.bottom + DOCK_ESTIMATE + 16 }]}>
+          <View style={[styles.returnPill, styles.autoBar, { backgroundColor: j.buttonFill, shadowColor: j.ink }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamSlower} onPress={autoScroll.slower} hitSlop={10} style={styles.autoStep}>
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>−</Text>
+            </Pressable>
+            <Text style={[styles.returnPillText, { color: j.buttonInk }]}>{copy.freeroamPace(autoScroll.minutesPerJuz)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.freeroamFaster} onPress={autoScroll.faster} hitSlop={10} style={styles.autoStep}>
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>+</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.autoScrollStop}
+              onPress={() => {
+                void haptics.select();
+                autoStop();
+              }}
+              hitSlop={10}
+              style={styles.autoStep}
+            >
+              <Text style={[styles.autoStepText, { color: j.buttonInk }]}>■</Text>
+            </Pressable>
+          </View>
         </View>
       )}
       {layout === 'wordByWord' && showReturnToPlaying && (
-        <View style={[styles.returnPillWrap, { bottom: insets.bottom + (bar.collapsed ? 84 : 152) }]}>
+        <View style={[styles.returnPillWrap, { bottom: insets.bottom + DOCK_ESTIMATE + 16 }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Return to playing ayah ${playingVerseKey}`}
@@ -852,36 +904,22 @@ export function ReaderScreen({ chapter, initialVerse, initialPage, initialPrint 
           </Pressable>
         </View>
       )}
-      {/* The Mushaf pager and Freeroam carry their own playback controls, so the audio pill is Study view's alone. */}
-      {layout === 'wordByWord' && (
-        <View
-          testID="reader-bottom-stack"
-          pointerEvents="box-none"
-          style={[styles.bottom, { bottom: insets.bottom + 16 }, bar.collapsed ? styles.bottomCollapsed : styles.bottomOpen]}
-        >
-          <Animated.View
-            pointerEvents={chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 'none' : 'box-none'}
-            style={[
-              bar.collapsed ? undefined : styles.audioPill,
-              { opacity: chromeHidden && !playbackControlsNeeded && !bar.collapsed ? 0 : 1 },
-            ]}
-          >
-            <Pill chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} />
-          </Animated.View>
-          <Animated.View
-            testID="reader-toolbar-chrome"
-            pointerEvents={chromeHidden && !bar.collapsed ? 'none' : 'auto'}
-            style={swift
-              ? undefined
-              : {
-                  opacity: bar.collapsed ? 1 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                  transform: [{ translateY: bar.collapsed ? 0 : toolbarMotion.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }],
-                }}
-          >
-            <Toolbar chapter={chapter} visibleVerse={visibleVerse} collapsed={bar.collapsed} onExpand={expandAll} {...(swift ? { revealed: !chromeHidden || bar.collapsed } : {})} />
-          </Animated.View>
-        </View>
-      )}
+      <ReaderShell
+        chapter={chapter}
+        surface={surface}
+        visibleVerse={surface === 'pages' ? mushafVisibleVerse : surface === 'scroll' ? () => scrollPlace.current ?? start.verse ?? null : visibleVerse}
+        // On the Mushaf the dock hides and returns with the top bar: recitation tucks both, a tap or scroll brings them back.
+        // The SwiftUI dock (not in use) has no folded pill, so on Study it keeps its old rule.
+        revealed={surface === 'scroll' ? !scrollTucked : swift && surface === 'study' ? !chromeHidden || bar.collapsed : !headerHidden}
+        onExpand={surface === 'scroll' ? () => setScrollReveal((n) => n + 1) : revealChrome}
+        bottomInset={dockBottom}
+        autoScroll={autoSpeed}
+        onAutoScroll={setAutoSpeed}
+        busy={pinch.readout !== null}
+        onFromHere={(key) => {
+          if (Number(key.split(':')[0]) === chapter && playOrToggleAyah(chapter, recitation, key, { meta: nowPlayingMeta })) void haptics.tick();
+        }}
+      />
     </View>
   );
 }
@@ -939,26 +977,12 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  autoBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  autoStep: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  autoStepText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   returnPillText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 13,
-  },
-  studyBar: {
-    paddingHorizontal: 14,
-    paddingBottom: 8,
-    gap: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  studyChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  studyChipText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
   },
   surahFooter: {
     paddingHorizontal: 16,

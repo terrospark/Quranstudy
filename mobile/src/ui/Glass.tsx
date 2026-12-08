@@ -30,6 +30,11 @@ interface GlassProps {
    */
   kind?: 'card' | 'chrome';
   strength?: keyof typeof INTENSITY;
+  /**
+   * Chrome only: lays the surface colour at this opacity under the controls, so their icons and
+   * labels stay readable over busy text (Liquid Glass alone is nearly clear). Off by default.
+   */
+  backing?: number;
   radius?: number;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -77,7 +82,7 @@ function SolidChrome({ radius = 20, style, children, testID }: Rest) {
   );
 }
 
-function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }: Rest) {
+function ChromeGlass({ strength = 'card', radius = 20, backing, style, children, testID }: Rest) {
   const j = useJariya();
   const glassOn = useGlassOn();
   const glass = useLook('glass');
@@ -106,6 +111,7 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
         colorScheme={j.dark ? 'dark' : 'light'}
         style={[frame, style]}
       >
+        {backing ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius - 1, backgroundColor: withAlpha(j.card, backing) }]} /> : null}
         {children}
       </GlassView>
     );
@@ -136,6 +142,7 @@ function ChromeGlass({ strength = 'card', radius = 20, style, children, testID }
           pointerEvents="none"
           style={[styles.highlight, { backgroundColor: j.glassHighlight }]}
         />
+        {backing ? <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(j.card, backing) }]} /> : null}
       </View>
       {children}
     </View>

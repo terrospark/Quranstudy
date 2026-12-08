@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useMemo } from 'react';
+import { Fragment, memo, useCallback, useDeferredValue, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useA11y } from '../../../ui/a11y';
@@ -12,12 +12,12 @@ import { useSaidWord } from '../recitation';
 import { haloStyle, litAyahs, recitedMark, recitedPaint, useWordPalette, type Highlight, type RecitedPaint } from '../wordPaint';
 import { withAlpha } from '../../../theme/contrast';
 import { MushafPageLayoutProvider, drawnToken, isMushafLineCentered, type MushafMarkStyles, type MushafToken } from '../MushafLines';
-import { MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
+import { MushafPageError, MushafPageLines, MushafSurahPanel, emptyPage } from '../MushafPager';
 import { mushafEdition } from '../mushafEditions';
 import { useMushafHighlights } from '../mushafHighlights';
 import { mushafPageColumn } from '../mushafLayout';
 import { groupMushafPages, lineStartsSurah, type MushafPage } from '../mushafPages';
-import { getMushafStyle } from '../mushafStyles';
+import { useMushafStyle, type MushafStyle } from '../mushafStyles';
 import { useQcfPageFont } from '../qcfFont';
 import { useReaderSettings, type HighlightStyle, type Script } from '../readerSettings';
 import { mushafFace } from '../script';
@@ -26,6 +26,7 @@ import { PageDivider } from './PageDivider';
 import { reflowTokens, tokenAdvance } from './reflow';
 import { isFixedPage, isOverview, printedPageHeight, reflowFontSize } from './zoom';
 import { ayahBand, type AyahPress } from './ayahBand';
+import { quranLtr } from '../../../ui/quranDirection';
 
 /** The fixed page is set on a block this many times as tall as it is wide. Tunable. */
 const FIXED_PAGE_ASPECT = 1.5;
@@ -56,15 +57,22 @@ export interface FreeroamPageProps {
   selectedVerseKey?: string | null;
   fontScale?: number;
   fadeMs?: number;
+  /**
+   * On or next to the page being read. Such a page takes a new zoom at once; the others take it in
+   * a background render React can interrupt, so a pinch's release only waits for what is on screen.
+   */
+  urgent?: boolean;
 }
 
 /**
  * One printed page of the continuous scroll, followed by its divider. At minimum zoom it is the
  * fixed 15-line Mushaf page; zoomed in, the same words are broken into new lines to fit.
  */
-export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps) {
+export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPageProps) {
+  const deferredZoom = useDeferredValue(incoming.zoom);
+  const props = incoming.urgent === false ? { ...incoming, zoom: deferredZoom } : incoming;
   const { pageNumber, zoom, width, script, tajweed, fontScale = 1, selectedVerseKey = null } = props;
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const glowColour = useReaderSettings((s) => s.glowColour);
   const words = useMushafHighlights((state) => state.words);
   const ayahs = useMushafHighlights((state) => state.ayahs);
@@ -87,6 +95,8 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
   const qcfFamily = useQcfPageFont(pageNumber, fixed && script === 'uthmani' && !tajweed);
 
   const loading = Boolean(query.isLoading && page.lines.length === 0);
+  // Nothing came back and nothing is saved: say so in the page's own space, so the scroll keeps its place.
+  const failed = Boolean(query.isError && page.lines.length === 0);
   const { reduceMotion } = useA11y();
   // A page that had to wait for its words fades in; one already cached appears at once.
   const entering = reduceMotion || !query.isFetchedAfterMount ? undefined : FadeIn.duration(220);
@@ -100,7 +110,11 @@ export const FreeroamPage = memo(function FreeroamPage(props: FreeroamPageProps)
       disabled={!props.onBlankPress}
       style={{ width, backgroundColor: style.page }}
     >
-      {loading ? (
+      {failed ? (
+        <View style={{ height: printedPageHeight(zoom, width * FIXED_PAGE_ASPECT) }}>
+          <MushafPageError pageNumber={pageNumber} style={style} compact={isOverview(zoom)} onRetry={query.refetch} />
+        </View>
+      ) : loading ? (
         <PageSkeleton height={printedPageHeight(zoom, width * FIXED_PAGE_ASPECT)} lines={mushafEdition(script).gridLines} colour={style.rule} />
       ) : fixed ? (
         <Animated.View key="fixed" entering={entering}>
@@ -146,7 +160,7 @@ type FixedProps = FreeroamPageProps & {
   fontScale: number;
   page: MushafPage;
   byChapter: Map<number, Chapter>;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   hl: Highlight;
   markStyles: MushafMarkStyles;
   qcfFamily: string | null;
@@ -236,6 +250,40 @@ function segmentsOf(page: MushafPage): Segment[] {
   return out;
 }
 
+type ReflowedSegment = Segment & { lines: MushafToken[][] };
+
+/**
+ * A page's line breaks at each size it has been shown at, so pinching back to a recent zoom, or a
+ * recycled cell showing the page again, costs a lookup instead of re-measuring every word. Keyed on
+ * the page object, so a page whose words reload is measured afresh and the old entry is collected.
+ */
+const reflowCache = new WeakMap<MushafPage, Map<string, ReflowedSegment[]>>();
+/** Sizes kept per page; readers settle on a few, and each entry is only arrays of existing tokens. */
+const REFLOW_SIZES_KEPT = 6;
+
+export function reflowedSegments(page: MushafPage, family: string, fontSize: number, columnWidth: number, tajweed: boolean): ReflowedSegment[] {
+  let sizes = reflowCache.get(page);
+  if (!sizes) {
+    sizes = new Map();
+    reflowCache.set(page, sizes);
+  }
+  const key = `${family}|${fontSize}|${columnWidth}|${tajweed ? 1 : 0}`;
+  const hit = sizes.get(key);
+  if (hit) {
+    // Most recently used last, so the oldest size is the one to drop.
+    sizes.delete(key);
+    sizes.set(key, hit);
+    return hit;
+  }
+  const segments = segmentsOf(page).map((segment) => ({
+    ...segment,
+    lines: reflowTokens(segment.tokens, { family, fontSize, columnWidth, tajweed }),
+  }));
+  sizes.set(key, segments);
+  if (sizes.size > REFLOW_SIZES_KEPT) sizes.delete(sizes.keys().next().value as string);
+  return segments;
+}
+
 function ReflowedPage({
   page,
   byChapter,
@@ -254,7 +302,7 @@ function ReflowedPage({
 }: FreeroamPageProps & {
   page: MushafPage;
   byChapter: Map<number, Chapter>;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   hl: Highlight;
   selectionTint: string;
 }) {
@@ -264,11 +312,7 @@ function ReflowedPage({
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
   const segments = useMemo(
-    () =>
-      segmentsOf(page).map((segment) => ({
-        ...segment,
-        lines: reflowTokens(segment.tokens, { family: face.family, fontSize, columnWidth, tajweed }),
-      })),
+    () => reflowedSegments(page, face.family, fontSize, columnWidth, tajweed),
     [page, face.family, fontSize, columnWidth, tajweed],
   );
   // Every reflowed line's ayahs, top to bottom, so a tap knows how far its ayah runs.
@@ -374,7 +418,7 @@ const ReflowWord = memo(function ReflowWord({
   fontSize: number;
   tajweed: boolean;
   readerStyle: TafsirReadingStyle;
-  style: ReturnType<typeof getMushafStyle>;
+  style: MushafStyle;
   playing: boolean;
   selected: boolean;
   selectionTint: string;
@@ -445,7 +489,7 @@ const ReflowWord = memo(function ReflowWord({
 
 const styles = StyleSheet.create({
   skeletonLine: { height: 7, borderRadius: 4, alignSelf: 'flex-end', opacity: 0.55 },
-  line: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  line: { ...quranLtr, width: '100%', flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   word: { flexShrink: 0 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
 });

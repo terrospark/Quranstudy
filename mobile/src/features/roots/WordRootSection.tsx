@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
-import { isRootsUnavailable, useWordRoot } from '../../api/roots';
+import { isRootsUnavailable, useRoot, useWordRoot } from '../../api/roots';
+import { useRootThread } from '../reader/rootThread';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
@@ -34,6 +35,7 @@ export function WordRootSection({ location }: { location: string }) {
       {meaning.length > 0 && (
         <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(meaning)}</Text>
       )}
+      <ThreadLine location={location} letters={letters} />
       <Text style={[sheet.rowText, { color: j.ink }]}>
         {meanings.length > 0 ? copy.thisWordMeans(data.formLabel, meanings) : copy.thisWord(data.formLabel)}
       </Text>
@@ -78,7 +80,29 @@ export function WordRootSection({ location }: { location: string }) {
   );
 }
 
+/**
+ * How many of the root's words are in this word's surah; when the reader lit the thread from this word,
+ * it says they are lit up above. Waits silently for the root's list, and says nothing if it cannot come.
+ */
+function ThreadLine({ location, letters }: { location: string; letters: string }) {
+  const j = useJariya();
+  const lit = useRootThread((s) => s.loc === location);
+  const forms = useRoot(letters).data?.forms;
+  const chapter = location.split(':')[0];
+  if (!forms || !chapter) return null;
+  const inSurah = new Set(
+    forms.flatMap((f) => f.occurrences.filter((o) => o.verseKey.split(':')[0] === chapter).map((o) => o.location)),
+  ).size;
+  if (inSurah === 0) return null;
+  return (
+    <Text testID="word-root-thread" style={[sheet.rowText, styles.thread, { color: j.ink }]}>
+      {copy.rootInSurah(inSurah, lit)}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  thread: { fontFamily: 'Inter-SemiBold' },
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   card: { padding: 16, gap: 8, borderRadius: 20 },
   rootRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

@@ -111,12 +111,8 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
       </Text>
     </Pressable>
   );
-  const actions = (
-    <View style={styles.actions}>
-      {dueCount > 0 ? quiet(copy.review(dueCount), () => go('/review'), true) : null}
-      {quiet(copy.changePortion, setUp, false)}
-    </View>
-  );
+  // The board gives the hero one button. Changing the portion lives in Settings ("Daily portion").
+  const actions = dueCount > 0 ? <View style={styles.actions}>{quiet(copy.review(dueCount), () => go('/review'), true)}</View> : null;
 
   if (view.kind === 'done') {
     const week = history.slice(-WEEK);
@@ -212,21 +208,21 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
-  hero: { marginHorizontal: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12, gap: 8, borderRadius: 22, overflow: 'hidden' },
+  hero: { marginHorizontal: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, gap: 16, borderRadius: 28, overflow: 'hidden' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   grow: { flexShrink: 1 },
-  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 13, opacity: 0.9 },
-  count: { fontFamily: 'Inter-Regular', fontSize: 13, opacity: 0.9, fontVariant: ['tabular-nums'] },
+  eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 14, opacity: 0.9 },
+  count: { fontFamily: 'Inter-Regular', fontSize: 14, opacity: 0.9, fontVariant: ['tabular-nums'] },
   // Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear of the lines around.
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 48, textAlign: 'center', writingDirection: 'rtl', paddingVertical: 2 },
-  texts: { gap: 3 },
-  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
-  read: { fontFamily: typeTokens.display, fontSize: 18, lineHeight: 23 },
-  detail: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, opacity: 0.9 },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl' },
+  texts: { gap: 2 },
+  title: { fontFamily: typeTokens.display, fontSize: 22, lineHeight: 27 },
+  read: { fontFamily: typeTokens.display, fontSize: 24, lineHeight: 29 },
+  detail: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, opacity: 0.9 },
   progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3 },
   progressFill: { height: '100%', borderRadius: 3 },
-  main: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
-  mainLabel: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
+  main: { minHeight: 52, borderRadius: 26, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  mainLabel: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   quiet: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   quietLabel: { fontFamily: 'Inter-SemiBold', fontSize: 14, textAlign: 'center' },
   pressed: { opacity: 0.7 },

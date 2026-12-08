@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
+import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
 import { useVerse } from '../reader/useVerse';
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
   pressable: { minHeight: 72, gap: 8, padding: 12, justifyContent: 'center' },
   refPill: { minHeight: 28, alignSelf: 'flex-start', justifyContent: 'center', borderRadius: 14, paddingHorizontal: 10 },
   reference: { fontFamily: 'Inter-Medium', fontSize: 13 },
-  words: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
   word: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 40, borderRadius: 8, paddingHorizontal: 2, writingDirection: 'rtl' },
   failed: { fontFamily: 'Inter-Regular', fontSize: 14 },
   loading: { minHeight: 44, justifyContent: 'center' },

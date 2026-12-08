@@ -9,11 +9,11 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { inMvp } from '../mvp';
-import { openPhoneSettings, reciteBlocked, ReciteWords, reciteStatus } from '../recite/ReciteCard';
+import { openPhoneSettings, reciteBlocked, ReciteWords, reciteStatus } from '../recite/ReciteWords';
 import { reciteSupport } from '../recite/reciteSupport';
 import type { RecitePassage } from '../recite/useRecitePassage';
-import { useReciteSession } from '../recite/useReciteSession';
-import { talliesFromRecite, talliesFromTest, type AyahTally } from './grade';
+import { useReciteSession, type ReciteView } from '../recite/useReciteSession';
+import { mergeTallies, talliesFromRecite, talliesFromTest, type AyahTally } from './grade';
 import { HiddenWords } from './HiddenWords';
 import { initialTestState, testReducer, untested, type HideUnit, type TestAction } from './hifzTest';
 import { TIMER_STEPS_MS, useRevealTimer } from './useRevealTimer';
@@ -33,10 +33,12 @@ export interface HifzTestSessionProps {
 export type ReciteSupportState = 'checking' | 'ready' | 'unavailable';
 
 /**
- * Whether reciting can be offered: the app includes it and the phone can follow Arabic on the
- * device. Asked once and only when `enabled`, so the tap and timed tests themselves never touch
- * the speech runtime. The one place it does load is this check, once at setup, on eligible
- * Android 13+ phones. It moves from 'checking' to its answer a single time and then stays there.
+ * Whether reciting can be offered: the app includes it and this build's own listener loads its
+ * model (iOS only for now). Asked once and only when `enabled`. Answering loads the model, so it
+ * loads as soon as a screen that offers reciting opens (the hifz test and method setup screens,
+ * through useReciteReady), even if the learner then taps or times instead, and it stays loaded
+ * for the rest of the app run. It moves from 'checking' to its answer a single time and then
+ * stays there.
  */
 export function useReciteSupportState(enabled = true): ReciteSupportState {
   const eligible = enabled && inMvp('recite');
@@ -45,7 +47,7 @@ export function useReciteSupportState(enabled = true): ReciteSupportState {
     if (!eligible) return;
     let live = true;
     void reciteSupport().then((answer) => {
-      if (live) setState(answer === 'ready' ? 'ready' : 'unavailable');
+      if (live) setState(answer);
     });
     return () => {
       live = false;
@@ -78,9 +80,40 @@ export function HifzTestSession({ passage, unit, reveal, timerMs, onDone }: Hifz
   const support = useReciteSupportState(reveal === 'recite');
   if (reveal === 'recite') {
     if (support === 'checking') return <Loading />;
-    if (support === 'ready') return <ReciteRun passage={passage} onDone={onDone} />;
+    if (support === 'ready') return <ReciteTest passage={passage} unit={unit} onDone={onDone} />;
   }
   return <TestRun passage={passage} unit={unit} timed={reveal === 'timer'} timerMs={timerMs} onDone={onDone} />;
+}
+
+/**
+ * A recited test that can still be finished by tapping. If recitation cannot run (the passage's reference does not
+ * match, or the microphone is refused), the learner may carry on with the tap test for the ayat not yet recited:
+ * what was recited keeps its grading (help and slips are hints), the rest is graded as a tap test, and the two
+ * are reported together.
+ */
+function ReciteTest({ passage, unit, onDone }: Pick<HifzTestSessionProps, 'passage' | 'unit' | 'onDone'>) {
+  const [tap, setTap] = useState<{ rest: RecitePassage; recited: AyahTally[] } | null>(null);
+
+  if (tap) {
+    return (
+      <TestRun
+        passage={tap.rest}
+        unit={unit}
+        timed={false}
+        onDone={(tallies) => onDone(mergeTallies([...tap.recited, ...tallies]))}
+      />
+    );
+  }
+
+  const tapInstead = (words: ReciteView['words']) => {
+    // An ayah counts as recited only when every one of its words was said or helped.
+    const pending = new Set(words.filter((w) => w.state !== 'said' && w.state !== 'helped').map((w) => w.ayah));
+    const rest = { ...passage, ayat: passage.ayat.filter((a) => pending.has(a.number)) };
+    if (rest.ayat.length === 0) return;
+    const recited = talliesFromRecite({ words: words.filter((w) => !pending.has(w.ayah)) }, passage);
+    setTap({ rest, recited });
+  };
+  return <ReciteRun passage={passage} onDone={onDone} onTapInstead={tapInstead} />;
 }
 
 type TestRunProps = { passage: RecitePassage; unit: HideUnit; timed: boolean; timerMs?: number; onDone: HifzTestSessionProps['onDone'] };
@@ -164,7 +197,16 @@ function TestRun({ passage, unit, timed, timerMs, onDone }: TestRunProps) {
 }
 
 /** Recitation: the phone follows the learner; Help me is the session's peek. */
-export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone: HifzTestSessionProps['onDone'] }) {
+export function ReciteRun({
+  passage,
+  onDone,
+  onTapInstead,
+}: {
+  passage: RecitePassage;
+  onDone: HifzTestSessionProps['onDone'];
+  /** When given, a blocked run offers this way forward: the words as they stand, to finish by tapping. */
+  onTapInstead?: (words: ReciteView['words']) => void;
+}) {
   const j = useJariya();
   const view = useReciteSession(passage, useIsFocused());
   const finished = useRef(false);
@@ -189,11 +231,15 @@ export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone:
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.ink }]}>
             {blocked}
           </Text>
-          {view.support === 'needs-download' ? (
-            <ActionButton label={copy.reciteDownload} variant="filled" icon="download" onPress={view.download} />
-          ) : null}
           {view.support === 'denied' ? (
             <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} />
+          ) : null}
+          {onTapInstead ? (
+            <ActionButton
+              label={copy.hifzTestTapInstead}
+              variant={view.support === 'denied' ? 'tinted' : 'filled'}
+              onPress={() => onTapInstead(words)}
+            />
           ) : null}
         </View>
       ) : (
@@ -205,6 +251,11 @@ export function ReciteRun({ passage, onDone }: { passage: RecitePassage; onDone:
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
               {status.sub}
             </Text>
+            {status.slips ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
+                {status.slips}
+              </Text>
+            ) : null}
           </View>
           {view.complete ? null : (
             <>

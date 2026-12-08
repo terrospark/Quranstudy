@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import { LIVE_STALE_MS } from './queries';
+import { createRequestId, writeOrQueue } from '../sync/queue';
 
 export interface LessonSegment {
   arabic: string;
@@ -116,14 +117,18 @@ export function useQuranLessons() {
   });
 }
 
+export const quranLessonProgressPath = (learnerId: string) => `/v1/learners/${learnerId}/quran-lessons`;
+
+export const quranLessonProgressQuery = (learnerId: string | null) => ({
+  queryKey: quranLessonProgressKey(learnerId),
+  enabled: Boolean(learnerId),
+  staleTime: LIVE_STALE_MS,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api<{ completedIds: string[] }>(quranLessonProgressPath(learnerId!), { signal }),
+});
+
 export function useQuranLessonProgress(learnerId: string | null) {
-  return useQuery({
-    queryKey: quranLessonProgressKey(learnerId),
-    enabled: Boolean(learnerId),
-    staleTime: LIVE_STALE_MS,
-    queryFn: ({ signal }) =>
-      api<{ completedIds: string[] }>(`/v1/learners/${learnerId}/quran-lessons`, { signal }),
-  });
+  return useQuery(quranLessonProgressQuery(learnerId));
 }
 
 export function useUnlockedAyahs(learnerId: string | null) {
@@ -139,18 +144,32 @@ export function useUnlockedAyahs(learnerId: string | null) {
   });
 }
 
+export interface CompleteLessonResult {
+  completedIds: string[];
+  enrolledCount?: number;
+  impact?: LessonImpact;
+  /** True when the phone was offline: the save is queued and is sent when it reconnects. */
+  queued?: boolean;
+}
+
 export function useCompleteQuranLesson(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (lessonId: string) => {
+    mutationFn: async (lessonId: string): Promise<CompleteLessonResult> => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
-      return api<{ completedIds: string[]; enrolledCount?: number; impact?: LessonImpact }>(
-        `/v1/learners/${learnerId}/quran-lessons/${encodeURIComponent(lessonId)}/complete`,
-        { method: 'POST', body: {} },
+      const path = `/v1/learners/${learnerId}/quran-lessons/${encodeURIComponent(lessonId)}/complete`;
+      const before = qc.getQueryData<{ completedIds?: string[] }>(quranLessonProgressKey(learnerId));
+      const completedIds = [...new Set([...(before?.completedIds ?? []), lessonId])];
+      const { result, queued } = await writeOrQueue<CompleteLessonResult>(
+        { type: 'quran_lesson_complete', path, method: 'POST', body: {}, learnerId, requestId: createRequestId() },
+        () => api<CompleteLessonResult>(path, { method: 'POST', body: {} }),
+        { completedIds },
       );
+      return { ...result, queued };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ queued, ...data }) => {
       qc.setQueryData(quranLessonProgressKey(learnerId), data);
+      if (queued) return;
       void qc.invalidateQueries({ queryKey: ['grammar-progress', learnerId] });
       void qc.invalidateQueries({ queryKey: ['vocab-summary', learnerId] });
       void qc.invalidateQueries({ queryKey: unlockedAyahsKey(learnerId) });

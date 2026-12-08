@@ -39,3 +39,13 @@ export function readingStyleSwatchText(style: TafsirReadingStyle): string {
   if (style === 'highContrast') return '#000000';
   return '#48380F';
 }
+
+/**
+ * Whether a reading style's page is dark, light, or follows the app (null).
+ * The controls drawn over the page take the same side, so they always match it.
+ */
+export function readingStyleIsDark(style: TafsirReadingStyle): boolean | null {
+  if (style === 'paper' || style === 'highContrast') return false;
+  if (style === 'night') return true;
+  return null;
+}

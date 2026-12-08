@@ -32,6 +32,7 @@ jest.mock('../useVerse', () => ({
   }),
 }));
 jest.mock('../../../api/roots', () => ({
+  useRoot: jest.fn(() => ({ data: undefined })),
   useWordRoot: jest.fn(),
   useWordGrammar: jest.fn(),
   useLemma: jest.fn(),

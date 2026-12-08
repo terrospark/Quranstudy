@@ -1,7 +1,7 @@
 import { Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
-import { usePrayerData } from '../../features/prayer/usePrayerData';
+import { useHijri } from '../../features/prayer/usePrayerData';
 import { dateLine } from '../../features/today/dateLine';
 import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
@@ -18,7 +18,7 @@ type Props = {
 export function TodayBarSwift({ date, name }: Props) {
   const j = useJariya();
   const locale = useLanguageCode();
-  const { hijri } = usePrayerData();
+  const hijri = useHijri();
   return (
     <VStack alignment="leading" spacing={4} testID="today-bar">
       <Text modifiers={[swiftFont('uiMedium', scale.small), foregroundStyle(j.muted)]}>

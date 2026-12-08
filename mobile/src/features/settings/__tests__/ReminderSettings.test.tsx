@@ -1,9 +1,16 @@
 import { copy } from '../../../copy';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
+import { AYAH_OF_DAY_DEFAULTS, useAyahOfDay } from '../../reminders/ayahOfDay';
 
 jest.mock('../../reminders/useReminderSettings');
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const mocked = useReminderSettings as jest.MockedFunction<typeof useReminderSettings>;
 
@@ -147,12 +154,13 @@ describe('ReminderSettingsPanel', () => {
     expect(screen.queryByText('Open Settings')).toBeNull();
   });
 
-  it('shows only the sign-in line for a guest', async () => {
+  it('shows the sign-in line and no profile reminders for a guest', async () => {
     mocked.mockReturnValue(model({ available: 'guest', rows: [] }));
     await render(<ReminderSettingsPanel />);
     expect(screen.getByText('Sign in to get Daily Portion reminders')).toBeTruthy();
     expect(screen.queryByLabelText('Daily Portion reminder')).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    // The ayah of the day is kept on the device, so a guest can still reach it.
+    expect(screen.getByText(copy.ayahOfDayTitle)).toBeTruthy();
   });
 
   it('shows a loading state, with no controls, while loading', async () => {
@@ -161,5 +169,27 @@ describe('ReminderSettingsPanel', () => {
     expect(screen.getByLabelText('Loading')).toBeTruthy();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText('Sign in to get Daily Portion reminders')).toBeNull();
+  });
+
+  it('can bring the first-open reminders pop-up back', async () => {
+    const { useWelcome } = require('../../../state/welcome');
+    useWelcome.setState({ remindersAsked: true });
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    await fireEvent.press(screen.getByText(copy.firstRunAgain));
+    expect(useWelcome.getState().remindersAsked).toBe(false);
+  });
+
+  it('Ayah of the day is a row that opens its own screen, saying when it comes', async () => {
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    expect(screen.queryByTestId('ayah-of-day-switch')).toBeNull();
+    expect(screen.getByText(copy.ayahOfDayHint)).toBeTruthy();
+    await act(async () => useAyahOfDay.setState({ enabled: true, when: 'time', time: '06:30' }));
+    expect(screen.getByText(/06:30/)).toBeTruthy();
+    await fireEvent.press(screen.getByText(copy.ayahOfDayTitle));
+    expect(router.push).toHaveBeenCalledWith('/daily-ayah');
+    useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
   });
 });

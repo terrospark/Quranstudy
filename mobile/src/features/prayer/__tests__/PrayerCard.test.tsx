@@ -30,37 +30,44 @@ jest.mock('../usePrayerData', () => ({
 }));
 jest.mock('../usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
-it('fills the current prayer with the custom accent, readable on it, and colours the countdown', async () => {
+it('fills the NEXT prayer with the custom accent, readable on it', async () => {
   usePrayerSettings.setState({
     colours: { accent: { h: 120, s: 1, b: 1 }, highlight: null, text: null },
   });
   await render(<PrayerCard />);
 
-  const tile = screen.getByLabelText(/^Dhuhr, current prayer/);
+  const tile = screen.getByLabelText(/^Asr, next prayer, .+, in 1h$/);
   expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe('#00ff00');
-  const ink = StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color;
+  const ink = StyleSheet.flatten(screen.getByText('Asr').props.style).color;
   expect(contrastRatio(ink, '#00ff00')).toBeGreaterThanOrEqual(4.5);
-  expect(StyleSheet.flatten(screen.getByText('in 1h').props.style).color).toBe('#00ff00');
 
   usePrayerSettings.setState({ colours: { accent: null, highlight: null, text: null } });
 });
 
-it('leads with the next prayer and keeps the five times on one line each', async () => {
+it('is titled Prayer times, says the city and the next prayer, and keeps the five times on one line each', async () => {
   await render(<PrayerCard />);
-  expect(screen.getByRole('header').props.children).toMatch(/^Asr /);
-  expect(screen.getByText('Next prayer')).toBeTruthy();
+  expect(screen.getByText('Prayer times')).toBeTruthy();
+  expect(screen.getByText(/^London, next is Asr at .+$/)).toBeTruthy();
   for (const name of ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) expect(screen.getByText(name).props.numberOfLines).toBe(1);
-  expect(screen.getByText(/London · 1 Ramadan · /).props.numberOfLines).toBe(1);
+  // The board has no countdown pill, hijri date or method footnote on the card.
+  expect(screen.queryByText('in 1h')).toBeNull();
+  expect(screen.queryByText(/1 Ramadan/)).toBeNull();
 });
 
-it('tints every prayer and fills the current one, as the prototype draws them', async () => {
+it('the title opens the prayer settings', async () => {
+  await render(<PrayerCard />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Prayer times for London, change prayer settings' }));
+  expect(router.navigate).toHaveBeenCalledWith('/settings');
+});
+
+it('tints every prayer and fills the next one, as the board draws them', async () => {
   await render(<PrayerCard />);
   const j = palette('lapis', false);
-  const current = screen.getByLabelText(/^Dhuhr, current prayer/);
-  expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(j.buttonFill);
-  expect(StyleSheet.flatten(screen.getByText('Dhuhr').props.style).color).toBe(j.buttonInk);
-  const other = screen.getByLabelText(/^Fajr, /);
-  expect(StyleSheet.flatten(other.props.style).backgroundColor).toBe(j.tintFill);
+  const next = screen.getByLabelText(/^Asr, next prayer/);
+  expect(StyleSheet.flatten(next.props.style).backgroundColor).toBe(j.buttonFill);
+  expect(StyleSheet.flatten(screen.getByText('Asr').props.style).color).toBe(j.buttonInk);
+  const current = screen.getByLabelText(/^Dhuhr, /);
+  expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(j.tintFill);
   expect(contrastRatio(StyleSheet.flatten(screen.getByText('Fajr').props.style).color, j.tintFill)).toBeGreaterThanOrEqual(4.5);
 });
 

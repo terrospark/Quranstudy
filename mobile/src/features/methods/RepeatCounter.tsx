@@ -10,6 +10,7 @@ import { Glass } from '../../ui/Glass';
 import { Loading } from '../hifzTest/HifzTestSession';
 import { useReaderSettings } from '../reader/readerSettings';
 import type { MethodStep } from './methods';
+import { quranLtr } from '../../ui/quranDirection';
 
 interface RepeatCounterProps {
   step: MethodStep;
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 16, alignItems: 'center' },
   card: { padding: 20, gap: 16, alignSelf: 'stretch' },
   verses: { gap: 14 },
-  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   cover: {
     borderRadius: 14,
     borderWidth: 1,

@@ -34,11 +34,11 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
   return (
     <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: String(value) }} style={styles.stepper}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[sheet.rowText, { color: j.ink }]}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${lower}`} accessibilityState={{ disabled: value <= min }} onPress={() => step(-1)} style={styles.step}>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.decreaseItem(lower)} accessibilityState={{ disabled: value <= min }} onPress={() => step(-1)} style={styles.step}>
         <Text style={[styles.glyph, { color: j.ink }]}>−</Text>
       </Pressable>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.ink }]}>{value}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${lower}`} accessibilityState={{ disabled: value >= max }} onPress={() => step(1)} style={styles.step}>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.increaseItem(lower)} accessibilityState={{ disabled: value >= max }} onPress={() => step(1)} style={styles.step}>
         <Text style={[styles.glyph, { color: j.ink }]}>+</Text>
       </Pressable>
     </View>

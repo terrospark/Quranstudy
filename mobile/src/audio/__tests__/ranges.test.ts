@@ -41,6 +41,14 @@ describe('rangeBounds', () => {
     expect(rangeBounds('custom', 0, 20, { custom: { first: -2, last: 99 } })).toEqual({ first: 0, last: 19 });
   });
 
+  it('to the end of a juz or hizb starts where the listener is and stops at the boundary', () => {
+    expect(rangeBounds('juz', 3, 20, { stopAt: 11 })).toEqual({ first: 3, last: 11 });
+    expect(rangeBounds('hizb', 3, 20, { stopAt: 99 })).toEqual({ first: 3, last: 19 });
+    // A boundary behind the listener never plays backwards.
+    expect(rangeBounds('juz', 8, 20, { stopAt: 2 })).toEqual({ first: 8, last: 8 });
+    expect(rangeBounds('juz', 3, 20)).toEqual(rangeBounds('from', 3, 20));
+  });
+
   it('without its bounds a page or custom range falls back to "from"', () => {
     expect(rangeBounds('page', 3, 20)).toEqual(rangeBounds('from', 3, 20));
     expect(rangeBounds('custom', 3, 20)).toEqual(rangeBounds('from', 3, 20));

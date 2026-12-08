@@ -1,5 +1,6 @@
 import {
   MUSHAF_CHROME,
+  MUSHAF_CHROME_MAX_FONT_SCALE,
   MUSHAF_TOOLBAR,
   mushafChromeHeight,
   mushafToolbarLayout,
@@ -14,11 +15,26 @@ describe('Mushaf page chrome', () => {
   });
 
   it('keeps footer content inside its fixed box at the capped text scale', () => {
-    // Mirrors MushafLines styles: padding top/bottom + rule + gap + capped line box.
-    const normal = 4 + 1 + 5 + 16 * 1 + 6;
-    const compact = 2 + 1 + 2 + 14 + 2;
+    // Mirrors MushafLines styles: padding top + one line box at the capped text scale.
+    const normal = 8 + 16 * MUSHAF_CHROME_MAX_FONT_SCALE;
+    const compact = 4 + 14 * MUSHAF_CHROME_MAX_FONT_SCALE;
     expect(normal).toBeLessThanOrEqual(MUSHAF_CHROME.normal.footer);
     expect(compact).toBeLessThanOrEqual(MUSHAF_CHROME.compact.footer);
+  });
+
+  it('pays for the page frame out of the old header strip, leaving the lines their height', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { MUSHAF_FRAME } = require('../MushafPager');
+    // Frame: 2 + 2 + 1 + 4 above the lines, 2 + 1 + 2 + 2 below; compact 2 + 1 + 1 twice.
+    expect(MUSHAF_FRAME.normal.vertical).toBe(2 + 2 + 1 + 4 + 2 + 1 + 2 + 2);
+    expect(MUSHAF_FRAME.compact.vertical).toBe(2 * (2 + 1 + 1));
+    expect(MUSHAF_FRAME.normal.side).toBe(2 + 2 + 1);
+    expect(MUSHAF_FRAME.compact.side).toBe(2 + 1 + 1);
+    for (const size of ['normal', 'compact'] as const) {
+      const head = MUSHAF_CHROME[size].header + MUSHAF_CHROME[size].headerGap - MUSHAF_FRAME[size].vertical;
+      // What is left is the running head: room for one line of the surah's name.
+      expect(head).toBeGreaterThanOrEqual(size === 'normal' ? 20 : 17);
+    }
   });
 });
 

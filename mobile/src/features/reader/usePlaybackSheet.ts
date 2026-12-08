@@ -6,7 +6,7 @@ import { copy } from '../../copy';
 import { usePlayback, type PlaybackPrefs } from '../../state/playback';
 import { usePlayRange, visibleVerseNow } from '../../state/playRange';
 import { useSleepTimer, type SleepTimerOption } from '../../audio/sleepTimer';
-import { pageRangeOf } from './pageRange';
+import { pageRangeOf, stopAtOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { usePlayAction } from './usePlayAction';
 
@@ -16,6 +16,8 @@ export const RANGES: { value: PlayRange; label: string }[] = [
   { value: 'ayah', get label() { return copy.playThisAyah; } },
   { value: 'from', get label() { return copy.playFromAyah; } },
   { value: 'page', get label() { return copy.playThisPage; } },
+  { value: 'hizb', get label() { return copy.playToHizbEnd; } },
+  { value: 'juz', get label() { return copy.playToJuzEnd; } },
   { value: 'surah', get label() { return copy.playWholeSurah; } },
   { value: 'custom', get label() { return copy.playCustom; } },
 ];
@@ -52,12 +54,13 @@ function currentRange(): PlayRange {
 }
 
 /** The page's ayahs (around the one playing) and the custom range, for a page or custom choice. */
-function extraFor(verses: readonly Verse[] | undefined): RangeExtra {
+function extraFor(verses: readonly Verse[] | undefined, range?: PlayRange): RangeExtra {
   const key = usePlayer.getState().verseKey;
   const at = verses && key ? verses.findIndex((v) => v.verseKey === key) : -1;
   return {
     pageRange: verses && at >= 0 ? (pageRangeOf(verses, at) ?? undefined) : undefined,
     custom: usePlayRange.getState().custom ?? undefined,
+    stopAt: verses && at >= 0 && range ? stopAtOf(verses, at, range) : undefined,
   };
 }
 
@@ -118,12 +121,12 @@ export function usePlaybackSheet() {
     if (usePlayRange.getState().chapter === null) return;
     if (next === 'custom' && !usePlayRange.getState().custom) usePlayRange.getState().setCustom({ first: 0, last: Math.max(count - 1, 0) });
     usePlayRange.getState().choose(next);
-    restart(next, extraFor(verses));
+    restart(next, extraFor(verses, next));
   };
   const choosePrefs = (partial: Partial<PlaybackPrefs>) => {
     if (!learnerId) return;
     usePlayback.getState().setPrefs(learnerId, partial);
-    if (partial.repeatAyah !== undefined || partial.repeatRange !== undefined) restart(range, extraFor(verses));
+    if (partial.repeatAyah !== undefined || partial.repeatRange !== undefined) restart(range, extraFor(verses, range));
   };
 
   // A custom range edited while it plays takes effect on the next press of the button.
@@ -157,6 +160,8 @@ export function usePlaybackSheet() {
     setTo,
     canSetRate,
     prefs,
+    /** Repeat and speed are stored per learner; false for a guest. */
+    canSetPrefs: learnerId !== null,
     choosePrefs,
     sleepTimer,
     sleepRemaining,

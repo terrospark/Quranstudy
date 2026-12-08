@@ -1,12 +1,12 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
-import { getMushafStyle } from '../mushafStyles';
+import { useMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
 
 /** The rule-and-medallion between two printed pages, carrying the page number just finished. */
 export const PageDivider = memo(function PageDivider({ pageNumber, compact = false }: { pageNumber: number; compact?: boolean }) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   return (
     // In the overview the pages sit closer, so the divider is tighter.
     <View testID={`freeroam-divider-${pageNumber}`} style={[styles.row, compact && styles.compactRow]} accessibilityLabel={`Page ${pageNumber}`}>

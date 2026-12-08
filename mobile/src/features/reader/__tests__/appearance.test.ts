@@ -11,12 +11,14 @@ describe('reader appearance', () => {
       translationScale: 1,
       script: 'indopak',
       tajweed: true,
+      mushafGlyphs: true,
       readerStyle: 'classic',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
       showTranslation: true,
       showWordMeanings: true,
       showTransliteration: false,
       recallMode: true,
+      recallHide: 'meaning',
       pronounceOnTap: false,
     });
   });

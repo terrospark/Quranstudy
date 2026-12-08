@@ -1,11 +1,55 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { TafsirText } from '../TafsirText';
+import { useThemeSettings } from '../../../theme/settings';
+import { blend, contrast } from '../../../theme/contrast';
+import { palette } from '../../../theme/palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+describe('TafsirText colours follow the surface the words sit on', () => {
+  const ARABIC = '<p>English words</p><p>الَّذِينَ يُؤْمِنُونَ بِالْغَيْبِ</p>';
+  const chip = () => {
+    const bg = StyleSheet.flatten(screen.getByLabelText('Expand Arabic quote').props.style).backgroundColor as string;
+    const ink = StyleSheet.flatten(screen.getByText('Arabic quote ›').props.style).color as string;
+    return { bg, ink };
+  };
+  afterEach(() => useThemeSettings.setState({ family: 'paper', appearance: 'light' }));
+
+  it('Easy style in a dark app highlights with a wash the light text reads on, not the cream block', async () => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'dark' });
+    await render(<TafsirText html="<p>Readable words</p>" style="easy" highlightedBlock={0} />);
+    const j = palette('noor', true);
+    const wash = StyleSheet.flatten(screen.getByTestId('tafsir-block-wrap-0').props.style).backgroundColor as string;
+    expect(wash).not.toBe('#F4E4B8');
+    const ink = StyleSheet.flatten(screen.getByTestId('tafsir-block-0').props.style).color as string;
+    expect(contrast(ink, blend(wash, blend(j.sheet, j.bg)))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the cream highlight on light surfaces', async () => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'light' });
+    await render(<TafsirText html="<p>Readable words</p>" style="easy" highlightedBlock={0} />);
+    expect(StyleSheet.flatten(screen.getByTestId('tafsir-block-wrap-0').props.style).backgroundColor).toBe('#F4E4B8');
+  });
+
+  it('Night style in a light app draws the Arabic chip for its dark page', async () => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'light' });
+    await render(<TafsirText html={ARABIC} style="night" showArabic={false} />);
+    const { bg, ink } = chip();
+    expect(contrast(ink, blend(bg, '#15171A'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['paper', 'highContrast'] as const)('%s style in a dark app draws the Arabic chip for its light page', async (style) => {
+    useThemeSettings.setState({ family: 'noor', appearance: 'dark' });
+    await render(<TafsirText html={ARABIC} style={style} showArabic={false} />);
+    const { bg, ink } = chip();
+    expect(bg).toBe('#F2E8CE');
+    expect(contrast(ink, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe('TafsirText reading styles', () => {
   it('uses style-specific font and colours for the reading area', async () => {

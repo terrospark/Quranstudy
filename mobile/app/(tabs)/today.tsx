@@ -1,3 +1,4 @@
+import { statTiles } from '../../src/features/today/statTiles';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../src/api/queries';
@@ -9,6 +10,8 @@ import { RiverView } from '../../src/features/river/RiverView';
 import { GuestPortionHero, PortionHero } from '../../src/features/today/PortionHero';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
 import { NextLessonCard } from '../../src/features/today/NextLessonCard';
+import { NextUpCard } from '../../src/features/today/NextUpCard';
+import { useNextUp } from '../../src/features/today/useNextUp';
 import { ReflectionCard } from '../../src/features/today/ReflectionCard';
 import { ReviewCard } from '../../src/features/today/ReviewCard';
 import { StatTiles } from '../../src/features/today/StatTiles';
@@ -28,10 +31,17 @@ import { swiftUIScreens } from '../../src/ui/swift/available';
 import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/GuestCards';
 import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
+import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
+import { FirstRunReminders } from '../../src/features/reminders/FirstRunReminders';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
-  return swiftUIScreens() ? <TodaySwift /> : <TodayNative />;
+  return (
+    <>
+      {swiftUIScreens() ? <TodaySwift /> : <TodayNative />}
+      <FirstRunReminders />
+    </>
+  );
 }
 
 export function TodayNative() {
@@ -50,6 +60,9 @@ export function TodayNative() {
 
   const activeDailyPortion = activeId ? dailyPortions[ids.indexOf(activeId)] : undefined;
   const cards = useTodayCards(activeId, activeDailyPortion?.data);
+  const nextUp = useNextUp(activeDailyPortion?.data);
+  useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
+  useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
   const settled = dailyPortions.every((w) => w.data || w.error);
 
@@ -87,7 +100,7 @@ export function TodayNative() {
     <LargeTitle
       title={copy.tabToday}
       header={<TodayHeader date={now} name={activeName} />}
-      right={<ProfileButton />}
+      right={<ProfileButton look="settings" />}
       bottomInset={contentInset}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
@@ -105,7 +118,8 @@ export function TodayNative() {
           />
         )}
         {guest ? <GuestNudgeCard /> : null}
-        {cards.stats ? <StatTiles stats={cards.stats} /> : null}
+        {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}
+        {nextUp ? <NextUpCard next={nextUp} /> : null}
         {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
         <ReviewCard due={cards.reviewDue} />
         {guest ? null : meFailed && me.error ? (

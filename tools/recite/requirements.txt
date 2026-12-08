@@ -1,0 +1,9 @@
+# Offline tooling for the on-device recitation engine (Task 1+). Versions pinned: the phone runs the
+# same onnxruntime / mel / phonetizer as these scripts.
+numpy==2.5.5
+onnxruntime==1.30.0
+faster-whisper==1.2.1
+quran-transcript==0.7.1
+Levenshtein==0.27.6
+requests
+pytest

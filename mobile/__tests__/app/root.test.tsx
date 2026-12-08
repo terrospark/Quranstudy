@@ -23,12 +23,14 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../../src/api/roots', () => ({
+  useRootOfTheDay: jest.fn(() => ({ data: undefined })),
   useRoot: jest.fn(),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../src/api/queries', () => ({
   useActiveLearnerId: jest.fn(() => 'L1'),
   useChapters: jest.fn(() => ({ data: undefined })),
+  localDate: jest.fn(() => '2026-12-07'),
 }));
 jest.mock('../../src/api/vocab', () => ({
   useVocabWord: jest.fn(() => ({ data: { state: 'new' }, isPending: false })),
@@ -75,6 +77,7 @@ const verse = (key: string, words: { location: string; charType: string; textUth
   verseKey: key,
   verseNumber: Number(key.split(':')[1]),
   words,
+  translations: [] as { text: string }[],
 });
 const VERSES: Record<string, ReturnType<typeof verse>> = {
   '1:2': verse('1:2', [word('1:2:1', 'ٱلْحَمْدُ'), word('1:2:2', 'لِلَّهِ')]),
@@ -129,87 +132,9 @@ beforeEach(() => {
   ok(ROOT);
 });
 
+// The redesigned page (hero tiles, surah map, ayah cards) is covered in
+// src/features/roots/__tests__/rootscreen.test.tsx; this file keeps routing and states.
 describe('root page', () => {
-  it('hero shows root letters, meaning chips and how many words in how many ayat', async () => {
-    await render(wrap());
-    expect(screen.getByText('ح م د')).toBeTruthy();
-    expect(screen.getByText('praise')).toBeTruthy();
-    expect(screen.getByText('praised')).toBeTruthy();
-    expect(screen.getByText(copy.rootWordsInAyat(68, 4))).toBeTruthy();
-    expect(screen.getByText(copy.rootEveryPlace)).toBeTruthy();
-    expect(screen.queryByText('Occurrences')).toBeNull();
-  });
-
-  it('one section per form with lemma, label, gloss and count', async () => {
-    await render(wrap());
-    expect(screen.getAllByText('حَمْد')).toHaveLength(2);
-    expect(screen.getByText('noun · All praises')).toBeTruthy();
-    expect(screen.getAllByText('2 times')).toHaveLength(2);
-    expect(screen.getByText('proper noun · Muhammad')).toBeTruthy();
-    expect(screen.getAllByText('1 time')).toHaveLength(2);
-  });
-
-  it('tapping an ayah row opens the reader at that ayah', async () => {
-    await render(wrap());
-    await fireEvent.press(screen.getByRole('button', { name: /Ayah 3:5/ }));
-    expect(router.push).toHaveBeenCalledWith('/reader/3?verse=5');
-  });
-
-  it('highlights the root word with a static tint, and nothing else', async () => {
-    await render(wrap());
-    const hit = StyleSheet.flatten(screen.getByText('ٱلْحَمْدُ').props.style);
-    expect(hit.backgroundColor).toBe(hl.word);
-    const other = StyleSheet.flatten(screen.getByText('لِلَّهِ').props.style);
-    expect(other?.backgroundColor).toBeUndefined();
-    for (const t of [screen.getByText('ٱلْحَمْدُ'), screen.getByText('لِلَّهِ')]) {
-      const style = StyleSheet.flatten(t.props.style);
-      expect(style?.transitionProperty).toBeUndefined();
-      expect(style?.opacity).toBeUndefined();
-      expect(t.props.animatedProps).toBeUndefined();
-    }
-  });
-
-  it('merges words from the same ayah into one row and highlights every matching word', async () => {
-    await render(wrap());
-    expect(screen.getAllByRole('button', { name: /Ayah 2:11/ })).toHaveLength(1);
-    for (const text of ['قَالُوا', 'إِنَّمَا']) {
-      expect(StyleSheet.flatten(screen.getByText(text).props.style).backgroundColor).toBe(hl.word);
-    }
-    await fireEvent.press(screen.getByRole('button', { name: /Ayah 2:11/ }));
-    expect(router.push).toHaveBeenCalledWith('/reader/2?verse=11');
-  });
-
-  it('only renders three ayahs initially and adds rows incrementally', async () => {
-    const occurrences = Array.from({ length: 45 }, (_, i) => ({
-      location: `2:${i + 1}:1`,
-      verseKey: `2:${i + 1}`,
-    }));
-    ok({
-      ...ROOT,
-      forms: [{ ...ROOT.forms[0], count: occurrences.length, occurrences }],
-    });
-    await render(wrap());
-    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(3);
-    await fireEvent.press(screen.getByRole('button', { name: 'Show 20 more ayahs' }));
-    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(23);
-    await fireEvent.press(screen.getByRole('button', { name: 'Show 20 more ayahs' }));
-    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(43);
-    await fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
-    expect(screen.getAllByRole('button', { name: /Ayah / })).toHaveLength(3);
-  });
-
-  it('shows the vocabulary daily cap error', async () => {
-    (useVocabWord as jest.Mock).mockReturnValue({ data: { state: 'new' }, isPending: false });
-    (useStartWord as jest.Mock).mockReturnValue({
-      mutate: jest.fn(),
-      error: new ApiError(429, 'new_word_daily_cap_reached', 'Limit'),
-      isPending: false,
-      isSuccess: false,
-    });
-    await render(wrap());
-    expect(screen.getAllByText('Daily limit reached. Try again tomorrow or change the limit above.').length).toBeGreaterThan(0);
-  });
-
   it('loads verses only for rendered rows', async () => {
     const many = Array.from({ length: 2000 }, (_, i) => ({
       location: `2:${i + 1}:1`,
@@ -230,20 +155,6 @@ describe('root page', () => {
     mockParams = { letters: encodeURIComponent('حمد') };
     await render(wrap());
     expect(useRoot).toHaveBeenCalledWith('حمد');
-  });
-
-  it('a row whose chapter fails to load says so and retries when tapped', async () => {
-    const refetch = jest.fn();
-    (useVerse as jest.Mock).mockImplementation((key: string) =>
-      key === '3:5'
-        ? { verse: undefined, settled: false, error: new Error('Offline'), refetch }
-        : { verse: VERSES[key], settled: !!VERSES[key], error: null, refetch: jest.fn() },
-    );
-    await render(wrap());
-    expect(screen.getByText(copy.ayahLoadFailed)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /Ayah 3:5/ }));
-    expect(refetch).toHaveBeenCalled();
-    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('Back leaves the page', async () => {

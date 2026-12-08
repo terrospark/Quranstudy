@@ -44,8 +44,10 @@ jest.mock('../../src/api/queries', () => ({
   ],
 }));
 jest.mock('../../src/api/family', () => ({ useDailyPortionHistory: () => ({ data: undefined }) }));
-jest.mock('../../src/api/reading', () => ({ useReadingStats: () => ({ data: undefined }) }));
-jest.mock('../../src/features/session/useGoFurther', () => ({ useGoFurther: () => null }));
+jest.mock('../../src/api/roots', () => ({
+  useRoot: () => ({ data: undefined }),
+  useRootOfTheDay: () => ({ data: undefined }),
+}));
 jest.mock('../../src/features/today/useTodayCards', () => ({
   useTodayCards: () => ({ stats: null, lesson: null, reviewDue: 0, refetch: () => Promise.resolve() }),
 }));
@@ -74,27 +76,24 @@ const stackNames = (r: { getRouterState(): unknown }) => {
   return names;
 };
 
-it('Keep reading from a reader leaves a single reader in the stack', async () => {
+it('Done today over a reader returns to that reader, without stacking a second one', async () => {
   useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=2' });
   const r = await renderRouter(routes, { initialUrl: '/reader/67?verse=2' });
   await waitFor(() => expect(screen.getByText('reader')).toBeTruthy());
   await act(async () => router.push('/done'));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Keep reading' })).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Keep reading' })).toBeNull());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Done today' })).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', { name: 'Done today' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Done today' })).toBeNull());
   const names = stackNames(r);
   expect(names.filter((n) => n.startsWith('reader'))).toHaveLength(1);
   expect(names).not.toContain('done');
 });
 
-it('Keep reading from elsewhere opens the reader once', async () => {
-  useReaderPosition.setState({ lastReaderPath: '/reader/67?verse=2' });
-  const r = await renderRouter(routes, { initialUrl: '/' });
+it('Recite it from memory closes the screen', async () => {
+  const r = await renderRouter({ ...routes, '(tabs)/memorize': () => <Text>memorize</Text> }, { initialUrl: '/' });
   await act(async () => router.push('/done'));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Keep reading' })).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
-  await waitFor(() => expect(screen.getByText('reader')).toBeTruthy());
-  const names = stackNames(r);
-  expect(names.filter((n) => n.startsWith('reader'))).toHaveLength(1);
-  expect(names).not.toContain('done');
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Recite it from memory/ })).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', { name: /^Recite it from memory/ }));
+  await waitFor(() => expect(screen.getByText('memorize')).toBeTruthy());
+  expect(stackNames(r)).not.toContain('done');
 });

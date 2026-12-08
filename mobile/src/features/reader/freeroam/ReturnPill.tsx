@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { AccessibleText } from '../../../ui/AccessibleText';
 import { Icon } from '../../../ui/icons';
 import { swiftFont } from '../../../ui/swift';
-import { swiftUIScreens } from '../../../ui/swift/available';
+import { readerSwiftUI } from '../../../ui/swift/readerLook';
 import type { ChromePalette } from './chromePalette';
 import { GlassHost } from './GlassHost';
 
@@ -32,7 +32,7 @@ export function ReturnPill({ verseKey, direction, palette, bottom, onPress }: Pr
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]} testID="freeroam-return-pill">
       <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)}>
-        {swiftUIScreens() ? (
+        {readerSwiftUI() ? (
           <GlassHost height={HEIGHT} radius={HEIGHT / 2} tint={palette.strip} scheme={palette.scheme} revealed hiddenOffset={0}>
             <Button onPress={onPress} modifiers={[buttonStyle('plain'), accessibilityLabel(a11y)]}>
               <HStack spacing={6}>
@@ -49,7 +49,7 @@ export function ReturnPill({ verseKey, direction, palette, bottom, onPress }: Pr
             style={[styles.pill, { backgroundColor: palette.strip, shadowColor: '#000' }]}
           >
             <View style={{ transform: [{ rotate: direction === 'up' ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron" size={14} color={palette.ink} />
+              <Icon name="chevron" mirror={false} size={14} color={palette.ink} />
             </View>
             <AccessibleText style={[styles.text, { color: palette.ink }]}>{label}</AccessibleText>
           </Pressable>

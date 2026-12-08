@@ -18,12 +18,14 @@ export type ReaderAppearance = Pick<
   | 'translationScale'
   | 'script'
   | 'tajweed'
+  | 'mushafGlyphs'
   | 'readerStyle'
   | 'highlightStyle'
   | 'showTranslation'
   | 'showWordMeanings'
   | 'showTransliteration'
   | 'recallMode'
+  | 'recallHide'
   | 'pronounceOnTap'
 >;
 
@@ -33,12 +35,14 @@ export function readerAppearance(s: ReaderSettings): ReaderAppearance {
     translationScale: s.translationScale,
     script: s.script,
     tajweed: s.tajweed,
+    mushafGlyphs: s.mushafGlyphs,
     readerStyle: s.readerStyle,
     highlightStyle: s.highlightStyle,
     showTranslation: s.showTranslation,
     showWordMeanings: s.showWordMeanings,
     showTransliteration: s.showTransliteration,
     recallMode: s.recallMode,
+    recallHide: s.recallHide,
     pronounceOnTap: s.pronounceOnTap,
   };
 }

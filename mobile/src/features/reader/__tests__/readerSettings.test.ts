@@ -1,4 +1,4 @@
-import { hasCustomReaderVisualSettings, mergeReaderSettings, useReaderSettings } from '../readerSettings';
+import { hasCustomReaderVisualSettings, layoutNeedsWordTimings, mergeReaderSettings, migrateReaderSettings, readerSurface, useReaderSettings } from '../readerSettings';
 import { READER_TRANSLATIONS } from '../translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -22,7 +22,7 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
     });
     expect(useReaderSettings.getState()).not.toHaveProperty('edition');
   });
@@ -42,7 +42,7 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
     });
     expect(migrated).not.toHaveProperty('edition');
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
@@ -54,7 +54,13 @@ describe('reader settings persistence defaults', () => {
     expect(merged.translationId).toBe(20);
     expect(merged.layout).toBe('wordByWord');
     expect(merged).not.toHaveProperty('edition');
-    expect(merged.highlightStyle).toBe('box');
+    expect(merged.highlightStyle).toBe('glow');
+  });
+
+  it('moves readers saved before Glow became the default onto Glow once', () => {
+    expect(migrateReaderSettings({ highlightStyle: 'box', fontScale: 1.2 }, 0)).toEqual({ highlightStyle: 'glow', fontScale: 1.2 });
+    expect(migrateReaderSettings({ highlightStyle: 'box' }, 1)).toEqual({ highlightStyle: 'box' });
+    expect(migrateReaderSettings(null, 0)).toBeNull();
   });
 
   it('honours a saved Mushaf choice and drops a saved edition', () => {
@@ -62,12 +68,61 @@ describe('reader settings persistence defaults', () => {
     expect(merged.layout).toBe('mushaf');
     expect(merged).not.toHaveProperty('edition');
   });
+});
 
-  it('honours a saved Freeroam layout choice', () => {
-    const merged = mergeReaderSettings({ layout: 'freeroam' }, useReaderSettings.getState());
-    expect(merged.layout).toBe('freeroam');
+describe('how the Mushaf moves', () => {
+  const current = () => useReaderSettings.getState();
+
+  it('a fresh install reads in Study, turns pages, and has not been asked yet', () => {
+    expect(current()).toMatchObject({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
   });
 
+  it('a saved Free roam becomes the Mushaf scrolling, without asking again', () => {
+    const merged = mergeReaderSettings({ layout: 'freeroam' }, current());
+    expect(merged).toMatchObject({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true });
+    expect(readerSurface(merged)).toBe('scroll');
+  });
+
+  it('a Mushaf saved before the motion existed keeps turning pages, without asking again', () => {
+    const merged = mergeReaderSettings({ layout: 'mushaf' }, current());
+    expect(merged).toMatchObject({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: true });
+    expect(readerSurface(merged)).toBe('pages');
+  });
+
+  it('a saved Study stays Study and is asked on first opening the Mushaf', () => {
+    const merged = mergeReaderSettings({ layout: 'wordByWord' }, current());
+    expect(merged).toMatchObject({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
+    expect(readerSurface(merged)).toBe('study');
+  });
+
+  it('a state saved after the change comes back as it was saved', () => {
+    expect(mergeReaderSettings({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true }, current()))
+      .toMatchObject({ layout: 'mushaf', mushafMotion: 'scroll', motionChosen: true });
+    expect(mergeReaderSettings({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true }, current()))
+      .toMatchObject({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true });
+    // Welcome picked the Mushaf but the chooser was never answered: still to be asked.
+    expect(mergeReaderSettings({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: false }, current()))
+      .toMatchObject({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('an unknown saved motion falls back to pages', () => {
+    expect(mergeReaderSettings({ layout: 'wordByWord', mushafMotion: 'sideways' }, current()))
+      .toMatchObject({ mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('picking a motion records the choice and leaves the layout alone', () => {
+    useReaderSettings.setState({ layout: 'wordByWord', mushafMotion: 'pages', motionChosen: false });
+    current().setMushafMotion('scroll');
+    expect(current()).toMatchObject({ layout: 'wordByWord', mushafMotion: 'scroll', motionChosen: true });
+    useReaderSettings.setState({ mushafMotion: 'pages', motionChosen: false });
+  });
+
+  it('a migrated Free roam keeps its whole-surah reciter, which only Study cannot play', () => {
+    const merged = mergeReaderSettings({ layout: 'freeroam', reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' }, current());
+    expect(merged).toMatchObject({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' });
+    expect(layoutNeedsWordTimings('mushaf')).toBe(false);
+    expect(layoutNeedsWordTimings('wordByWord')).toBe(true);
+  });
 });
 
 describe('glow colour', () => {
@@ -89,7 +144,7 @@ describe('resetVisualSettings', () => {
       showWordMeanings: false,
       tajweed: true,
       readerStyle: 'night',
-      highlightStyle: 'glow',
+      highlightStyle: 'box',
       glowColour: 'emerald',
       mushafStyle: 'warm',
       keepScreenOn: true,
@@ -111,7 +166,7 @@ describe('resetVisualSettings', () => {
       showWordMeanings: true,
       tajweed: false,
       readerStyle: 'classic',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
       glowColour: 'accent',
       mushafStyle: 'green',
       keepScreenOn: false,
@@ -182,7 +237,8 @@ describe('one reciter per reading mode', () => {
     useReaderSettings.getState().setReciter(155, 'chapter', 'qf');
     useReaderSettings.getState().setLayout('wordByWord');
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 7, reciterSource: 'qf' });
-    useReaderSettings.getState().setLayout('freeroam');
+    useReaderSettings.getState().setLayout('mushaf');
+    useReaderSettings.getState().setMushafMotion('scroll');
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 155, reciterKind: 'chapter', reciterSource: 'qf' });
   });
 
@@ -208,5 +264,32 @@ describe('one reciter per reading mode', () => {
   it('keeps ayah highlighting on by default and remembers turning it off', () => {
     expect(mergeReaderSettings({}, useReaderSettings.getState()).followRecitation).toBe(true);
     expect(mergeReaderSettings({ followRecitation: false }, useReaderSettings.getState()).followRecitation).toBe(false);
+  });
+
+  it('saves the word-line choices so they survive a restart', () => {
+    const { useReaderSettings } = require('../readerSettings');
+    const kept = useReaderSettings.persist.getOptions().partialize!({
+      ...useReaderSettings.getState(),
+      showTransliteration: true,
+      showKnownWords: false,
+      recallMode: true,
+      pronounceOnTap: true,
+      dimWhilePlaying: true,
+    }) as Record<string, unknown>;
+    expect(kept).toMatchObject({ showTransliteration: true, showKnownWords: false, recallMode: true, pronounceOnTap: true, dimWhilePlaying: true });
+  });
+
+  it('the word line is one choice of three, and meaning wins when an older save has both on', () => {
+    const { wordLineOf } = require('../readerSettings');
+    const set = useReaderSettings.getState().setWordLine;
+    set('translit');
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: true });
+    expect(wordLineOf(useReaderSettings.getState())).toBe('translit');
+    set('arabic');
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: false });
+    expect(wordLineOf(useReaderSettings.getState())).toBe('arabic');
+    set('meaning');
+    expect(wordLineOf(useReaderSettings.getState())).toBe('meaning');
+    expect(wordLineOf({ showWordMeanings: true, showTransliteration: true })).toBe('meaning');
   });
 });

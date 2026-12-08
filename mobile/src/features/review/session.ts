@@ -23,7 +23,9 @@ export type ReviewAction =
   | { type: 'answerOk'; key: string }
   | { type: 'answerFail'; key: string }
   | { type: 'retry' }
-  | { type: 'close' };
+  | { type: 'close' }
+  /** From the summary: the same ayat again, from the first. */
+  | { type: 'restart' };
 
 export function initialReviewState(keys: readonly string[]): ReviewState {
   const queue = [...new Set(keys)];
@@ -40,6 +42,7 @@ export function initialReviewState(keys: readonly string[]): ReviewState {
 
 /** One post at a time: answers are ignored while one is pending or failed. */
 export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewState {
+  if (action.type === 'restart') return state.done ? initialReviewState(state.queue) : state;
   if (state.done) return state;
   const current = state.queue[state.index];
   switch (action.type) {
@@ -72,6 +75,8 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       return { ...state, pending: state.failed, failed: null };
     case 'close':
       return { ...state, answered: saved(state), pending: null, failed: null, done: true };
+    default:
+      return state;
   }
 }
 
@@ -86,3 +91,9 @@ function saved(state: ReviewState): Record<string, ReviewResult> {
 
 export const goodCount = (state: ReviewState): number =>
   Object.values(saved(state)).filter((r) => r === 'good').length;
+
+/** The saved result of each ayah in queue order; null where none is saved yet. */
+export const resultsInOrder = (state: ReviewState): (ReviewResult | null)[] => {
+  const done = saved(state);
+  return state.queue.map((key) => done[key] ?? null);
+};

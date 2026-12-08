@@ -12,6 +12,12 @@ interface WelcomeState {
   done: boolean;
   audience: Audience | null;
   level: ArabicLevel | null;
+  /** The first-open reminders pop-up has been answered or dismissed. */
+  remindersAsked: boolean;
+  /** A guest asked for the daily-portion reminder; switched on once they have a learner. */
+  portionWish: boolean;
+  setRemindersAsked: (asked: boolean) => void;
+  setPortionWish: (wish: boolean) => void;
   complete: (audience: Audience, level: ArabicLevel | null) => void;
   skip: () => void;
 }
@@ -22,6 +28,10 @@ export const useWelcome = create<WelcomeState>()(
       done: false,
       audience: null,
       level: null,
+      remindersAsked: false,
+      portionWish: false,
+      setRemindersAsked: (remindersAsked) => set({ remindersAsked }),
+      setPortionWish: (portionWish) => set({ portionWish }),
       complete: (audience, level) => set({ done: true, audience, level }),
       skip: () => set({ done: true }),
     }),

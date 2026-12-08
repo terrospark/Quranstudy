@@ -10,6 +10,7 @@ import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { PlaybackSheetSwift } from '../swift/PlaybackSheetSwift';
 import { ReciterSheetSwift } from '../swift/ReciterSheetSwift';
+import { reciterText } from '../reciterText';
 import { copy } from '../../../copy';
 import { useReaderSettings } from '../readerSettings';
 
@@ -119,10 +120,10 @@ describe('Listen and Reciter sheets in the new layout (PlaybackSheetSwift)', () 
     inOrder([copy.listen, 'Reciter, Mishari Alafasy', copy.playRange, copy.playbackSpeed, copy.repeatEachAyah, copy.repeatTheRange, copy.translationAudio, copy.autoAdvanceSurah, copy.sleepTimer]);
   });
 
-  it('the reciter sheet has the title Reciter and its subtitle from copy', async () => {
+  it('the reciter sheet has the title Reciters and says to tap a name', async () => {
     await render(wrap(<ReciterSheetSwift />));
-    expect(screen.getByText(copy.reciter)).toBeTruthy();
-    expect(screen.getByText(copy.reciterSubtitle)).toBeTruthy();
+    expect(screen.getByText(reciterText.title)).toBeTruthy();
+    expect(screen.getByText(reciterText.tapToSwitch)).toBeTruthy();
   });
 });
 
@@ -140,10 +141,10 @@ describe('playback sheet in SwiftUI', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/reciter');
   });
 
-  it('offers the five ranges, the whole surah chosen at first', async () => {
+  it('offers the seven ranges, the whole surah chosen at first', async () => {
     await render(wrap(<PlaybackSheetSwift />));
     const names = within(chips('Play')).getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(names).toEqual(['This ayah', 'From this ayah', 'This page', 'Whole surah', 'Custom range']);
+    expect(names).toEqual(['This ayah', 'From this ayah', 'This page', 'To the end of this hizb', 'To the end of this juz', 'Whole surah', 'Custom range']);
     expect(selected(chip('Play', 'Whole surah'))).toBe(true);
   });
 
@@ -204,7 +205,7 @@ describe('reciter sheet in SwiftUI', () => {
     expect(screen.getByRole('button', { name: /^Ahmad Al-Ajmy/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Abdullah Basfar/ })).toBeNull();
     await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'zzz');
-    expect(screen.getByText(copy.reciterNoMatch('zzz'))).toBeTruthy();
+    expect(screen.getByText(reciterText.noMatch)).toBeTruthy();
   });
 
   it('saves an mp3quran.net reciter as whole-surah audio from that source', async () => {
@@ -213,11 +214,11 @@ describe('reciter sheet in SwiftUI', () => {
     expect(useReaderSettings.getState()).toMatchObject({ reciterId: 5, reciterKind: 'chapter', reciterSource: 'mp3quran' });
   });
 
-  it('keeps the saved reciter in view above the long list until a search starts', async () => {
+  it('keeps the saved reciter in view above the long list, also during a search', async () => {
     await render(wrap(<ReciterSheetSwift />));
-    expect(screen.getByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeTruthy();
+    expect(within(screen.getByTestId('reciter-current')).getByText('Mishari Alafasy')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('reciter-search-swift'), 'basfar');
-    expect(screen.queryByLabelText(`${copy.reciterCurrent}, Mishari Alafasy`)).toBeNull();
+    expect(within(screen.getByTestId('reciter-current')).getByText(reciterText.readingForYou)).toBeTruthy();
   });
 
   it('marks the saved reciter; choosing another stops playback and saves it', async () => {

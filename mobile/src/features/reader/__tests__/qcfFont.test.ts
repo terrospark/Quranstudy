@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Font from 'expo-font';
 import {
   __resetQcfFontsForTests,
@@ -9,6 +9,10 @@ import {
   prefetchQcfFonts,
   qcfFontFamily,
   qcfFontUrl,
+  QCF_HOLD_MS,
+  retryDelayMs,
+  useHoldForQcfFont,
+  useQcfPageFont,
 } from '../qcfFont';
 import {
   fitQcfPageBox,
@@ -97,10 +101,75 @@ describe('QCF V2 page font loader', () => {
     expect(getQcfFontStatus(7)).toBe('error');
   });
 
+  it('waits longer after each failed font load instead of retrying at once', async () => {
+    (Font.loadAsync as jest.Mock).mockRejectedValue(new Error('offline'));
+    expect(await ensureQcfFont(9)).toBe(false);
+    expect(retryDelayMs(9)).toBe(5_000);
+    expect(await ensureQcfFont(9)).toBe(false);
+    expect(retryDelayMs(9)).toBe(10_000);
+    for (let i = 0; i < 10; i += 1) await ensureQcfFont(9);
+    expect(retryDelayMs(9)).toBe(5 * 60_000);
+    (Font.loadAsync as jest.Mock).mockImplementation(async () => undefined);
+    expect(await ensureQcfFont(9)).toBe(true);
+    expect(retryDelayMs(9)).toBe(5_000);
+  });
+
+  it('does not hammer a failing page: the hook retries only after the pause', async () => {
+    jest.useFakeTimers();
+    try {
+      (Font.loadAsync as jest.Mock).mockRejectedValue(new Error('offline'));
+      await renderHook(() => useQcfPageFont(11, true));
+      await act(async () => {});
+      expect(getQcfFontStatus(11)).toBe('error');
+      const tries = (Font.loadAsync as jest.Mock).mock.calls.length;
+      await act(async () => { jest.advanceTimersByTime(4_000); });
+      expect((Font.loadAsync as jest.Mock).mock.calls.length).toBe(tries);
+      await act(async () => { jest.advanceTimersByTime(1_500); });
+      expect((Font.loadAsync as jest.Mock).mock.calls.length).toBe(tries + 1);
+    } finally {
+      jest.useRealTimers();
+      (Font.loadAsync as jest.Mock).mockImplementation(async () => undefined);
+    }
+  });
+
+  it('holds a page blank briefly while its saved font loads, so it draws once in its own face', async () => {
+    let finish: () => void = () => {};
+    (Font.loadAsync as jest.Mock).mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }));
+    const hook = await renderHook(() => {
+      useQcfPageFont(21, true);
+      return useHoldForQcfFont(21, true);
+    });
+    expect(hook.result.current).toBe(true);
+    await act(async () => finish());
+    expect(getQcfFontStatus(21)).toBe('loaded');
+    expect(hook.result.current).toBe(false);
+  });
+
+  it('stops holding after a moment when the font is slow, and shows the stand-in face', async () => {
+    jest.useFakeTimers();
+    try {
+      (Font.loadAsync as jest.Mock).mockImplementationOnce(() => new Promise<void>(() => {}));
+      const hook = await renderHook(() => {
+        useQcfPageFont(22, true);
+        return useHoldForQcfFont(22, true);
+      });
+      expect(hook.result.current).toBe(true);
+      await act(async () => { jest.advanceTimersByTime(QCF_HOLD_MS + 10); });
+      expect(hook.result.current).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('never holds a page that does not use the page fonts', async () => {
+    const hook = await renderHook(() => useHoldForQcfFont(23, false));
+    expect(hook.result.current).toBe(false);
+  });
+
   it('prefetches current page and immediate neighbours within 1..604 bounds', async () => {
     prefetchQcfFonts(1);
-    await Promise.resolve();
-    await Promise.resolve();
+    // Each font is checked on disk before it registers, which takes a few more turns of the queue.
+    for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
     const loadedFamilies = (Font.loadAsync as jest.Mock).mock.calls.map(([map]) => Object.keys(map)[0]);
     expect(loadedFamilies.sort()).toEqual(['QCF2P001', 'QCF2P002', 'QCF2P003']);
   });

@@ -10,6 +10,7 @@ import { Icon } from '../../ui/icons';
 import { wordGeometry } from './geometry';
 import { arabicFace, mushafFace } from './script';
 import { getMushafStyle } from './mushafStyles';
+import { bannerPlace, PlaceMark } from './SurahBanner';
 import { useReaderSettings, type Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
@@ -75,7 +76,6 @@ interface Props {
 /** The surah's illuminated header frame: double-ruled arabesque cartouche, Arabic name, metadata pills, info button, and basmala. */
 export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, script = 'uthmani', textColor, readingMode = false, compact = false, mushaf = false }: Props) {
   const j = useJariya();
-  const layout = useReaderSettings((s) => s.layout);
   const mushafStyleId = useReaderSettings((s) => s.mushafStyle);
   const mStyle = getMushafStyle(mushafStyleId);
   const ink = textColor ?? j.ink;
@@ -158,13 +158,16 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                   >
                     {chapter.nameSimple}
                   </Text>
-                  <Text
-                    accessibilityElementsHidden
-                    numberOfLines={1}
-                    style={[styles.metaSubtitle, { color: j.muted }]}
-                  >
-                    {`${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
-                  </Text>
+                  <View style={styles.metaRow}>
+                    <PlaceMark place={bannerPlace(chapter.revelationPlace)} color={accentColor} band={frameColor} />
+                    <Text
+                      accessibilityElementsHidden
+                      numberOfLines={1}
+                      style={[styles.metaSubtitle, { color: j.muted }]}
+                    >
+                      {`${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
+                    </Text>
+                  </View>
                 </>
               )}
               {!readingMode && !compact && (
@@ -181,21 +184,6 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                     style={[styles.modeChip, { borderColor: `${frameColor}77`, backgroundColor: j.card }]}
                   >
                     <Text style={[styles.modeChipText, { color: j.accent }]}>Mushaf view ›</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={layout === 'freeroam' ? 'Switch to Study view' : 'Switch to Freeroam view'}
-                    onPress={(event) => {
-                      event.stopPropagation();
-                      void haptics.select();
-                      useReaderSettings.getState().setLayout(layout === 'freeroam' ? 'wordByWord' : 'freeroam');
-                    }}
-                    hitSlop={6}
-                    style={[styles.modeChip, { borderColor: `${frameColor}77`, backgroundColor: j.card }]}
-                  >
-                    <Text style={[styles.modeChipText, { color: j.accent }]}>
-                      {layout === 'freeroam' ? 'Study view ›' : 'Freeroam ›'}
-                    </Text>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -328,6 +316,7 @@ const styles = StyleSheet.create({
   compactName: { fontSize: 23, lineHeight: 33 },
   englishTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16, lineHeight: 20, textAlign: 'center', marginTop: 1 },
   metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.2, textAlign: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   quickPillRow: {
     flexDirection: 'row',
     alignItems: 'center',

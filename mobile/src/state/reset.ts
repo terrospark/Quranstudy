@@ -1,4 +1,6 @@
 import { queryClient } from '../api/queryClient';
+import { forgetSavedCache } from '../api/persistCache';
+import { forgetBatched } from '../api/batched';
 import { wipeAll } from '../sync/outbox';
 import { usePlayer } from '../audio/player';
 import { useDailySession } from './dailySession';
@@ -23,12 +25,15 @@ import { rescheduleReminders } from '../features/reminders/notifications';
  */
 export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): void {
   queryClient.clear();
+  forgetBatched();
+  void forgetSavedCache().catch(() => {});
   if (opts.accountDeleted) void wipeAll();
   // Shared phone: the next person must not inherit a child's native lock.
   clearQuranLockLocal();
   usePlayer.getState().stop();
   useSleepTimer.getState().clear();
   useLearner.getState().setLearner(null);
+  useLearner.getState().rememberActive(null);
   useCelebration.setState({ shown: {} });
   usePlayback.setState({ prefs: {} });
   usePlayRange.getState().reset();

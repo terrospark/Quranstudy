@@ -12,6 +12,7 @@ import { EightPointStar } from './EightPointStar';
 import { isArabic } from './ItemBody';
 import { MixedText } from './MixedText';
 import type { DrillView } from './useGrammarDrill';
+import { quranLtr } from '../../ui/quranDirection';
 
 export type SummaryView = Extract<DrillView, { phase: 'summary' }>;
 
@@ -146,9 +147,9 @@ const styles = StyleSheet.create({
   revisit: { gap: 10, marginTop: 12 },
   label: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   missed: { padding: 16, gap: 4 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
+  arabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   english: { fontFamily: 'CrimsonPro-Regular', fontStyle: 'italic', fontSize: 18, lineHeight: 26 },
   prompt: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   answer: { fontFamily: 'Inter-SemiBold', fontSize: 16, lineHeight: 22 },
-  answerArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
+  answerArabic: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
 });

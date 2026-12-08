@@ -64,8 +64,11 @@ export function useCardTranslation(verseKey: string) {
   const [chapter, verse] = verseKey.split(':').map(Number);
   const translationId = useReaderSettings((s) => s.translationId);
   const query = useVerses(chapter, translationId);
-  const found = query.data?.find((v) => v.verseNumber === verse)?.translations?.[0];
+  const ayah = query.data?.find((v) => v.verseNumber === verse);
+  const found = ayah?.translations?.[0];
   return {
+    /** The ayah itself, with its words: the Meaning ribbon draws its Arabic and word by word from it. */
+    verse: ayah,
     loading: !!query.isLoading && !query.data,
     text: found ? translationForDisplay(found.text).trim() || null : null,
     source: found?.resourceName ?? '',

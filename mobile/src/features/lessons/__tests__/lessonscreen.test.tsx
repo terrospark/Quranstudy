@@ -8,6 +8,7 @@ import { palette } from '../../../theme/palettes';
 import { contrastRatio } from '../../prayer/colours';
 import { QuranLessonScreen } from '../QuranLessonScreen';
 import { QuranLessonSwift } from '../swift/QuranLessonSwift';
+import { learnText } from '../learnText';
 import { useLessonSession } from '../useLessonSession';
 
 jest.mock('expo-router', () => ({
@@ -154,7 +155,7 @@ describe.each([
     expect(screen.getByText('in')).toBeTruthy();
     expect(screen.getByText('Note 1')).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.lessonListen('Al-Fātiḥah 1:2') })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.readerBack })).toBeNull();
+    expect(screen.queryByRole('button', { name: learnText.lessonBackOneStep })).toBeNull();
     await press(copy.lessonNextWord);
     expect(view.next).toHaveBeenCalled();
   });
@@ -175,7 +176,7 @@ describe.each([
     expect(screen.getByText('حَمِيد')).toBeTruthy();
     expect(screen.getByText('praiseworthy')).toBeTruthy();
     expect(screen.getByText(copy.lessonUpcoming)).toBeTruthy();
-    await press(copy.readerBack);
+    await press(learnText.lessonBackOneStep);
     expect(view.prev).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: copy.lessonStartPractice })).toBeTruthy();
   });
@@ -257,6 +258,25 @@ describe.each([
     const bar = screen.getByRole('progressbar');
     expect(bar.props.accessibilityLabel).toBe(copy.lessonProgressLabel(now, 4));
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 4, now });
+  });
+
+  it.each([
+    ['learning a word', () => teach(), 1],
+    ['answering a question', () => practice(), 2],
+    ['reading the ayah', () => read(), 3],
+  ])('the bar is three parts, Learn, Try and Read, filled up to the part in progress: %s', async (_step, view, on) => {
+    await open(view());
+    const bar = screen.getByTestId('lesson-parts');
+    expect(within(bar).getByText(learnText.lessonPhaseLearn)).toBeTruthy();
+    expect(within(bar).getByText(learnText.lessonPhasePractice)).toBeTruthy();
+    expect(within(bar).getByText(learnText.lessonPhaseRead)).toBeTruthy();
+    expect(within(bar).getAllByTestId('lesson-part-on')).toHaveLength(on);
+    expect(within(bar).queryAllByTestId('lesson-part-off')).toHaveLength(3 - on);
+  });
+
+  it('a finished lesson shows the gold badge', async () => {
+    await open(done());
+    expect(screen.getByTestId('lesson-done-badge', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('the done screen says what was finished and where it sits', async () => {
@@ -364,6 +384,27 @@ describe('Lesson screen (native) sizes and colours', () => {
     const style = StyleSheet.flatten(screen.getByRole('button', { name: 'in / with' }).props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
     expect(style.height).toBeUndefined();
+  });
+
+  it('the taught word is large and in the accent, its meaning 24, its parts tinted tiles', async () => {
+    given(teach());
+    await show(<QuranLessonScreen lessonId="l1" onClose={jest.fn()} />);
+    const word = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
+    expect(word.fontSize).toBe(44);
+    expect(StyleSheet.flatten(screen.getByText('In the name of').props.style).fontSize).toBe(24);
+    const tile = StyleSheet.flatten(screen.getByTestId('lesson-segment').props.style);
+    expect(tile.borderWidth).toBeUndefined();
+    expect(tile.backgroundColor).toBeTruthy();
+    expect(tile.borderRadius).toBe(18);
+  });
+
+  it('back and next sit in a floating dock, back a round 52 point button', async () => {
+    given(teach({ index: 1, canPrev: true }));
+    await show(<QuranLessonScreen lessonId="l1" onClose={jest.fn()} />);
+    expect(screen.getByTestId('lesson-dock')).toBeTruthy();
+    const back = StyleSheet.flatten(screen.getByRole('button', { name: learnText.lessonBackOneStep }).props.style);
+    expect(back.width).toBe(52);
+    expect(back.height).toBe(52);
   });
 
   it.each([false, true])('learned words read at 4.5:1 on the card (dark %s)', (dark) => {

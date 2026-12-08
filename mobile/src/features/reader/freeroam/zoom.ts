@@ -35,6 +35,18 @@ export function snapZoom(zoom: number): number {
   return Math.abs(zoom - 1) < ZOOM.snapBand ? 1 : zoom;
 }
 
+/** Landing zooms are whole twentieths: 5% steps. */
+const ZOOM_STEPS = 20;
+
+/**
+ * The zoom a pinch lands on: clamped, then rounded to a step of 5% and snapped to the full-width
+ * page. Landing on steps keeps the sizes few, so a page's line breaks at a size can be reused.
+ */
+export function landingZoom(raw: number): number {
+  'worklet';
+  return snapZoom(Math.round(clampZoom(raw) * ZOOM_STEPS) / ZOOM_STEPS);
+}
+
 export function isFixedPage(zoom: number): boolean {
   'worklet';
   return zoom < ZOOM.fixedPageBelow;
@@ -72,5 +84,6 @@ export function rubberBand(raw: number): number {
 
 /** What the zoom readout says: the page type at the full-width page, a percentage otherwise. */
 export function hudText(zoom: number, gridLines: number): string {
+  'worklet';
   return isFixedPage(zoom) && !isOverview(zoom) ? `${gridLines}-lines` : `${Math.round(zoom * 100)}%`;
 }

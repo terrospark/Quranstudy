@@ -41,8 +41,25 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-ScheherazadeNew.txt`). Draws the Naskh and Modern spelling scripts.
+- **Surah name font v2** from the **Quranic Universal Library** by Tarteel and contributors
+  (https://qul.tarteel.ai), cut down to its 114 surah-name glyphs (`mobile/assets/fonts/SurahNames.ttf`).
+  Draws surah names in the surah chooser. Licence still being confirmed with QUL.
 - Planned: **KFGQPC Uthmanic Script HAFS** (King Fahd Glorious Quran Printing Complex),
   as distributed by Quran Foundation, credited to Quran Foundation once bundled.
+
+## Recitation model
+Following your recitation uses the **tajweed-v2** speech model by Hisnlabs
+(https://huggingface.co/Hisnlabs/tajweed-v2), licensed under the Apache License 2.0; its licence
+text and notice ship in the app (`mobile/modules/jariya-recite/ios/Resources/tajweed-v2-LICENSE.txt`
+and `tajweed-v2-NOTICE.md`). It builds on `tarteel-ai/whisper-base-ar-quran` (Apache-2.0) and
+`obadx/muaalem-model-v3_2` (MIT). The model runs with **ONNX Runtime** by Microsoft, MIT License
+(`mobile/modules/jariya-recite/ios/Resources/onnxruntime-LICENSE.txt`); the notices for the
+third-party code it contains (protobuf, abseil, ONNX, flatbuffers and others) ship with it
+(`onnxruntime-ThirdPartyNotices.txt`). The expected sounds of each
+word were made from the **Tanzil** Quran text (https://tanzil.net, Creative Commons Attribution
+3.0) using **quran-transcript** (MIT, with its bundled Tanzil text under CC BY 3.0; licence in
+`mobile/modules/jariya-recite/ios/Resources/quran-transcript-LICENSE.txt`), and the audio
+features use the filter bank from **faster-whisper** (MIT).
 
 ## Open-source software
 Flutter, Riverpod, go_router, just_audio, Dio, Fastify, Supabase and their contributors.

@@ -8,6 +8,9 @@ import { haptics } from '../../haptics';
 import { SfSymbol } from '../../ui/native/Symbol';
 import { SettingsGroup, SettingsRow } from '../../ui/SettingsGroup';
 import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '../reminders/useReminderSettings';
+import { useWelcome } from '../../state/welcome';
+import { useAyahOfDay } from '../reminders/ayahOfDay';
+import { dailySummary } from '../reminders/daily/summary';
 
 /**
  * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
@@ -67,10 +70,11 @@ function WhenPicker({ label, options, value, onChange }: {
   );
 }
 
-function StepButton({ label, glyph, onPress }: { label: string; glyph: string; onPress: () => void }) {
+function StepButton({ label, glyph, onPress, testID }: { label: string; glyph: string; onPress: () => void; testID?: string }) {
   const j = useJariya();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -114,6 +118,38 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
   );
 }
 
+/** Brings the first-open reminders pop-up back the next time Today is shown. */
+function ShowFirstRunAgain() {
+  return (
+    <SettingsRow
+      icon={null}
+      label={copy.firstRunAgain}
+      onPress={() => {
+        void haptics.tick();
+        useWelcome.getState().setRemindersAsked(false);
+      }}
+    />
+  );
+}
+
+/** Ayah of the day: a row that opens its own screen, where it is switched on and shaped. */
+function AyahOfDayRow() {
+  const enabled = useAyahOfDay((s) => s.enabled);
+  const when = useAyahOfDay((s) => s.when);
+  const prayer = useAyahOfDay((s) => s.prayer);
+  const after = useAyahOfDay((s) => s.after);
+  const time = useAyahOfDay((s) => s.time);
+  const days = useAyahOfDay((s) => s.days);
+  return (
+    <SettingsRow
+      icon={null}
+      label={copy.ayahOfDayTitle}
+      hint={enabled ? dailySummary(true, { when, prayer, after, time, days }) : copy.ayahOfDayHint}
+      href="/daily-ayah"
+    />
+  );
+}
+
 export function ReminderSettingsPanel() {
   const j = useJariya();
   const { available, permissionOff, rows, openSystemSettings } = useReminderSettings();
@@ -133,6 +169,8 @@ export function ReminderSettingsPanel() {
         <View style={styles.message}>
           <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderGuest}</Text>
         </View>
+        <AyahOfDayRow />
+        <ShowFirstRunAgain />
       </SettingsGroup>
     );
   }
@@ -152,6 +190,8 @@ export function ReminderSettingsPanel() {
           </Pressable>
         </View>
       ) : null}
+      <AyahOfDayRow />
+      <ShowFirstRunAgain />
     </SettingsGroup>
   );
 }

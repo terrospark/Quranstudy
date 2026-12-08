@@ -2,7 +2,8 @@ import type { ReactElement } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useLemma, useWordGrammar, useWordRoot } from '../../../api/roots';
+import { useLemma, useRoot, useWordGrammar, useWordRoot } from '../../../api/roots';
+import { useRootThread } from '../rootThread';
 import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
 import { inMvp } from '../../mvp';
 import { copy } from '../../../copy';
@@ -20,6 +21,7 @@ jest.mock('../useVerse', () => ({
           location: '1:2:1',
           position: 1,
           textUthmani: 'ٱلْحَمْدُ',
+          textTajweed: '<rule class=ham_wasl>ٱ</rule>لْحَمْ<rule class=qalaqah>دُ</rule>',
           audioUrl: null,
           transliteration: { text: 'al-ḥamdu' },
           translation: { text: 'All praises' },
@@ -32,6 +34,7 @@ jest.mock('../useVerse', () => ({
   }),
 }));
 jest.mock('../../../api/roots', () => ({
+  useRoot: jest.fn(() => ({ data: undefined })),
   useWordRoot: jest.fn(),
   useWordGrammar: jest.fn(),
   useLemma: jest.fn(),
@@ -103,6 +106,16 @@ describe('word sheet layout', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
+  it('names and explains each tajweed rule in the word, once', async () => {
+    const { copy } = require('../../../copy');
+    await render(<WordSheet loc="1:2:1" />);
+    expect(screen.getByText(copy.wordTajweed)).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-ham_wasl')).toBeTruthy();
+    expect(screen.getByText(copy.tajweedRuleNames.qalaqah)).toBeTruthy();
+    expect(screen.getByText(copy.tajweedRuleDescriptions.qalaqah)).toBeTruthy();
+    expect(screen.queryByTestId('word-tajweed-ghunnah')).toBeNull();
+  });
+
   it('the root row shows the spaced letters and how many times the root appears', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
@@ -116,6 +129,32 @@ describe('word sheet layout', () => {
     expect(copy.seeRootWords(11)).toBe('See all 11 words from this root');
     await fireEvent.press(screen.getByRole('button', { name: copy.seeRootWords(11) }));
     expect(router.push).toHaveBeenCalledWith(`/root/${encodeURIComponent('حمد')}`);
+  });
+
+  it('the thread line counts the root\'s words in this surah, and says they are lit when the thread is', async () => {
+    mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+    (useRoot as jest.Mock).mockReturnValue({
+      data: {
+        letters: 'حمد',
+        occurrences: 68,
+        meaning: [],
+        forms: [
+          { lemma: 'حَمْد', formLabel: 'noun', gloss: null, count: 3, occurrences: [
+            { location: '1:2:1', verseKey: '1:2' },
+            { location: '2:30:12', verseKey: '2:30' },
+          ] },
+          { lemma: 'مَحْمُود', formLabel: 'noun', gloss: null, count: 1, occurrences: [{ location: '1:7:3', verseKey: '1:7' }] },
+        ],
+      },
+    });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByTestId('word-root-thread')).toHaveTextContent(copy.rootInSurah(2, false));
+    await screen.unmount();
+    useRootThread.setState({ loc: '1:2:1' });
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(screen.getByTestId('word-root-thread')).toHaveTextContent('2 of them are in this surah, lit up above');
+    useRootThread.setState({ loc: null });
+    (useRoot as jest.Mock).mockReturnValue({ data: undefined });
   });
 
   it('a root that appears once says 1 word', () => {

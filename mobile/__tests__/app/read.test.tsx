@@ -255,7 +255,7 @@ it('opens on the tab chosen in Customise and can hide Arabic surah names', async
     </SafeAreaProvider>,
   );
   expect(screen.getByText(copy.readJuzStart(1))).toBeTruthy();
-  unmount();
+  await unmount();
   useStudyPrefs.setState({ ...DEFAULT_STUDY, arabicNames: false });
   await render(
     <SafeAreaProvider initialMetrics={{ frame, insets }}>
@@ -264,4 +264,21 @@ it('opens on the tab chosen in Customise and can hide Arabic surah names', async
   );
   expect(within(screen.getByTestId('surah-group-1')).queryByText('الفاتحة')).toBeNull();
   useStudyPrefs.setState({ ...DEFAULT_STUDY });
+});
+
+it('narrows the surah list from the inline Find a surah field', async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  const field = screen.getByLabelText('Find a surah');
+  await fireEvent.changeText(field, 'cow');
+  expect(screen.getByText('Al-Baqarah')).toBeTruthy();
+  expect(screen.queryByText('Al-Fatihah')).toBeNull();
+  expect(screen.queryByText('Ali-Imran')).toBeNull();
+  await fireEvent.changeText(field, 'zzz');
+  expect(screen.getByText('No surah matches.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Clear the search' }));
+  expect(screen.getByText('Ali-Imran')).toBeTruthy();
 });

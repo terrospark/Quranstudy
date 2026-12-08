@@ -33,3 +33,18 @@ it('opens the child menu, not Settings, on a child device', async () => {
   expect(router.navigate).toHaveBeenCalledWith('/child-menu');
   useChildDevice.getState().set(null);
 });
+
+it("Today's settings look draws the sliders icon, not the initial, and still opens Settings", async () => {
+  (router.navigate as jest.Mock).mockClear();
+  await render(<ProfileButton look="settings" />);
+  expect(screen.getByTestId('settings-button-icon')).toBeTruthy();
+  expect(screen.queryByText('O')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Profile and settings' }));
+  expect(router.navigate).toHaveBeenCalledWith('/settings');
+});
+
+it('every other tab keeps the initial', async () => {
+  await render(<ProfileButton />);
+  expect(screen.getByText('O')).toBeTruthy();
+  expect(screen.queryByTestId('settings-button-icon')).toBeNull();
+});

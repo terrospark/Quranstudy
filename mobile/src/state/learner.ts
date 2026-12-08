@@ -6,15 +6,23 @@ interface LearnerState {
   /** Null means "use the default learner from /v1/me". */
   learnerId: string | null;
   setLearner: (id: string | null) => void;
+  /** The learner Today last showed, so the next cold start can ask for their day before /v1/me answers. */
+  lastActive: string | null;
+  rememberActive: (id: string | null) => void;
 }
 
 export const useLearner = create<LearnerState>()(
   persist(
-    (set) => ({ learnerId: null, setLearner: (id) => set({ learnerId: id }) }),
+    (set) => ({
+      learnerId: null,
+      setLearner: (id) => set({ learnerId: id }),
+      lastActive: null,
+      rememberActive: (id) => set({ lastActive: id }),
+    }),
     {
       name: 'jariya.learner',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ learnerId: s.learnerId }),
+      partialize: (s) => ({ learnerId: s.learnerId, lastActive: s.lastActive }),
     },
   ),
 );

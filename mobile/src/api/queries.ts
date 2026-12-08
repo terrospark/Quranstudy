@@ -7,6 +7,7 @@ import { useCelebration, useLearner } from '../state/learner';
 import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
 import { queryClient } from './queryClient';
+import { RECITERS_QUERY_KEY } from './recitersKey';
 import {
   parseChapter,
   parseHifzSummary,
@@ -26,6 +27,7 @@ import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Rec
 
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
+import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
@@ -59,28 +61,42 @@ export const useMe = () =>
     // Guests have no profile to load; 'unknown' still fetches so tests and cold starts behave as before.
     enabled: useAuth((s) => s.state !== 'out'),
     staleTime: LIVE_STALE_MS,
-    queryFn: async () => parseMe(await api('/v1/me')),
+    queryFn: async () => parseMe(await api(ME_PATH)),
   });
+
+export const parseChapters = (body: unknown): Chapter[] => list(body, 'chapters').map(parseChapter);
+
+export function parseJuzs(body: unknown): Juz[] {
+  // The API may list a juz more than once; keep the first of each number.
+  const seen = new Set<number>();
+  return list(body, 'juzs')
+    .map(parseJuz)
+    .filter((j) => !seen.has(j.number) && !!seen.add(j.number));
+}
+
+/**
+ * The surah and juz lists ship inside the app (src/api/quranMeta.json, from
+ * scripts/gen-quran-meta.mjs), so the Read tab never waits on the network. The shipped copy counts
+ * as old: the server's copy replaces it in the background, and then stays fresh for a week.
+ */
+const QURAN_META_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const useChapters = () =>
   useQuery<Chapter[]>({
     queryKey: ['chapters'],
-    staleTime: Infinity,
-    queryFn: async () =>
-      list(await api('/v1/content/chapters?language=en'), 'chapters').map(parseChapter),
+    staleTime: QURAN_META_STALE_MS,
+    initialData: () => parseChapters(quranMeta),
+    initialDataUpdatedAt: 0,
+    queryFn: async () => parseChapters(await api('/v1/content/chapters?language=en')),
   });
 
 export const useJuzs = () =>
   useQuery<Juz[]>({
     queryKey: ['juzs'],
-    staleTime: Infinity,
-    queryFn: async () => {
-      // The API may list a juz more than once; keep the first of each number.
-      const seen = new Set<number>();
-      return list(await api('/v1/content/juzs'), 'juzs')
-        .map(parseJuz)
-        .filter((j) => !seen.has(j.number) && !!seen.add(j.number));
-    },
+    staleTime: QURAN_META_STALE_MS,
+    initialData: () => parseJuzs(quranMeta),
+    initialDataUpdatedAt: 0,
+    queryFn: async () => parseJuzs(await api('/v1/content/juzs')),
   });
 
 export const useVerses = (chapter: number, translationId = 20) =>
@@ -107,19 +123,55 @@ export const useVerses = (chapter: number, translationId = 20) =>
     },
   });
 
-export const useVerseByKey = (key: string, translationId = 20) =>
-  useQuery<Verse>({
-    queryKey: ['verse-by-key', key, translationId],
-    enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
+/** The chapter endpoint's page size: page n holds ayat (n-1)*50+1 to n*50. */
+export const VERSES_PER_PAGE = 50;
+
+/** The pages of a chapter's verse list that hold ayat from..to. */
+export function versePagesFor(from: number, to: number): number[] {
+  const first = Math.ceil(from / VERSES_PER_PAGE);
+  const last = Math.ceil(to / VERSES_PER_PAGE);
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
+/**
+ * Ayat from..to of one surah, for a short passage: only the page or two that hold them, asked for
+ * together, instead of the whole surah one page after another. Small enough to keep on the phone.
+ */
+export const useVerseRange = (chapter: number, from: number, to: number, translationId = 20) =>
+  useQuery<Verse[]>({
+    queryKey: ['verse-range', chapter, from, to, translationId],
     staleTime: Infinity,
-    queryFn: async ({ signal }) => {
-      const response = await api<{ verse: unknown }>(
-        `/v1/content/verses/${key}?language=en&translations=${translationId}`,
-        { signal },
+    enabled: chapter > 0 && from > 0 && to >= from,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const pages = await Promise.all(
+        versePagesFor(from, to).map(async (page) =>
+          parseVersePage(
+            await api(
+              `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=${VERSES_PER_PAGE}`,
+              { signal },
+            ),
+          ),
+        ),
       );
-      return parseVerse(response.verse);
+      return pages.flatMap((p) => p.verses).filter((v) => v.verseNumber >= from && v.verseNumber <= to);
     },
   });
+
+/** One ayah by its key, with its meaning. Shared by `useVerseByKey` and anything that asks for several at once. */
+export const verseByKeyQuery = (key: string, translationId = 20) => ({
+  queryKey: ['verse-by-key', key, translationId] as const,
+  enabled: /^\d{1,3}:\d{1,3}$/.test(key) && translationId > 0,
+  staleTime: Infinity,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Verse> => {
+    const response = await api<{ verse: unknown }>(
+      `/v1/content/verses/${key}?language=en&translations=${translationId}`,
+      { signal },
+    );
+    return parseVerse(response.verse);
+  },
+});
+
+export const useVerseByKey = (key: string, translationId = 20) => useQuery<Verse>(verseByKeyQuery(key, translationId));
 
 export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
   const normalized = query.trim();
@@ -153,28 +205,26 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20, editio
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
       const madaniLines = edition.apiMushaf === null;
-      try {
-        const verses: Verse[] = [];
-        let page: number | null = 1;
-        while (page !== null) {
-          const result = parseVersePage(
-            await api(
-              `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
-              { signal },
-            ),
-            madaniLines,
-          );
-          verses.push(...result.verses);
-          const next = result.pagination.nextPage;
-          page = next !== null && next > page ? next : null;
-        }
-        writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
-        return verses;
-      } catch (err) {
-        const cached = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
-        if (cached && cached.length > 0) return cached;
-        throw err;
+      // A page saved on the phone in the last week opens straight away: the Quran text does not
+      // change, so there is no reason to wait on the network for it.
+      const saved = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
+      if (saved && saved.length > 0) return saved;
+      const verses: Verse[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const result = parseVersePage(
+          await api(
+            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
+            { signal },
+          ),
+          madaniLines,
+        );
+        verses.push(...result.verses);
+        const next = result.pagination.nextPage;
+        page = next !== null && next > page ? next : null;
       }
+      writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
+      return verses;
     },
   });
 
@@ -192,17 +242,28 @@ export function prefetchAdjacentPages(centerPage: number, translationId = 20, ed
 
 export const useReciters = () =>
   useQuery<Reciter[]>({
-    // Bump the catalog key when adding sources so an already-open app cannot keep
-    // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v8'],
+    // Refresh the combined catalog daily.
+    queryKey: RECITERS_QUERY_KEY,
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
-      const ayahReciters = list(await api('/v1/content/reciters?language=en'), 'recitations')
+      // All four catalogs are asked for together; each is still read in turn below, with the
+      // same rule as before: the first must answer, the others may fail on their own.
+      const optional = (path: string): Promise<unknown> => {
+        const request = api(path);
+        // Awaited later; until then a failure must not count as unhandled.
+        request.catch(() => undefined);
+        return request;
+      };
+      const ayahRequest = api('/v1/content/reciters?language=en');
+      const chapterRequest = optional('/v1/content/chapter-reciters?language=en');
+      const alQuranCloudRequest = optional('/v1/content/alquran-cloud/reciters');
+      const mp3QuranRequest = optional('/v1/content/mp3quran/reciters');
+      const ayahReciters = list(await ayahRequest, 'recitations')
         .map(parseReciter)
         .filter((r) => !(typeof r.id === 'number' && HIDDEN_QF_AYAH.has(r.id)));
       let reciters = ayahReciters;
       try {
-        const chapterReciters = list(await api('/v1/content/chapter-reciters?language=en'), 'reciters')
+        const chapterReciters = list(await chapterRequest, 'reciters')
           .map(parseChapterReciter)
           .filter(
             (reciter) =>
@@ -219,16 +280,13 @@ export const useReciters = () =>
       );
       reciters = [...reciters, ...unlisted];
       try {
-        const externalReciters = list(
-          await api('/v1/content/alquran-cloud/reciters'),
-          'reciters',
-        ).map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
+        const externalReciters = list(await alQuranCloudRequest, 'reciters').map(parseAlQuranCloudReciter).filter((r) => typeof r.id === 'string' && POPULAR_ALQURAN_CLOUD.has(r.id));
         reciters = [...reciters, ...externalReciters];
       } catch {
         // External catalog outages should not hide the QF-approved choices.
       }
       try {
-        const mp3QuranReciters = list(await api('/v1/content/mp3quran/reciters'), 'reciters')
+        const mp3QuranReciters = list(await mp3QuranRequest, 'reciters')
           .map(parseMp3QuranReciter)
           .flatMap((r) => {
             const name = typeof r.id === 'number' ? POPULAR_MP3QURAN.get(r.id) : undefined;
@@ -249,14 +307,17 @@ export const useRecitation = (
   source: ReciterSource = 'qf',
 ) => useQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, kind, source));
 
-const dailyPortionQuery = (learnerId: string | null) => ({
+export const ME_PATH = '/v1/me';
+export const dailyPortionPath = (learnerId: string) => `/v1/learners/${learnerId}/daily-portion`;
+
+export const dailyPortionQuery = (learnerId: string | null) => ({
   queryKey: ['daily-portion', learnerId],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<DailyPortionState> =>
     // No `date`: the server resolves "today" in the stored time zone, the same day the Quran Lock
     // and doneDate() use, so the Today screen and the done tap always agree.
-    parseDailyPortion(await api(`/v1/learners/${learnerId}/daily-portion`, { signal })),
+    parseDailyPortion(await api(dailyPortionPath(learnerId!), { signal })),
 });
 
 export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPortionState>(dailyPortionQuery(learnerId));
@@ -265,18 +326,23 @@ export const useDailyPortion = (learnerId: string | null) => useQuery<DailyPorti
 export const useDailyPortions = (learnerIds: string[]) =>
   useQueries({ queries: learnerIds.map((id) => dailyPortionQuery(id)) });
 
-export const useHifzSummary = (learnerId: string | null) =>
-  useQuery<HifzSummary>({
-    queryKey: ['hifz-summary', learnerId],
-    staleTime: LIVE_STALE_MS,
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) =>
-      parseHifzSummary(await api(`/v1/learners/${learnerId}/hifz/summary`, { signal })),
-  });
+export const hifzSummaryPath = (learnerId: string) => `/v1/learners/${learnerId}/hifz/summary`;
+
+export const hifzSummaryQuery = (learnerId: string | null) => ({
+  queryKey: ['hifz-summary', learnerId],
+  staleTime: LIVE_STALE_MS,
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<HifzSummary> =>
+    parseHifzSummary(await api(hifzSummaryPath(learnerId!), { signal })),
+});
+
+export const useHifzSummary = (learnerId: string | null) => useQuery<HifzSummary>(hifzSummaryQuery(learnerId));
 
 export const useReflection = () =>
   useQuery<Reflection>({
     queryKey: ['reflection', localDate()],
+    // One reflection a day, and the key carries the day: no need to ask again on every return.
+    staleTime: Infinity,
     queryFn: async ({ signal }) =>
       parseReflection(await api(`/v1/reflection?date=${localDate()}`, { signal })),
   });

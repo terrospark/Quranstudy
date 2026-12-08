@@ -46,7 +46,7 @@ export function Row({ icon, label, subtitle, onPress, trailing, last, comingSoon
       {trailing}
       {action && !trailing ? (
         <View testID="row-chevron">
-          <SfSymbol name="chevron" color={j.gold} size={18} />
+          <SfSymbol name="chevron" color={j.goldText} size={18} />
         </View>
       ) : null}
       {!last && <View testID="row-divider" style={[styles.divider, { backgroundColor: j.cardBorder }]} />}

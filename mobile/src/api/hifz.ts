@@ -138,33 +138,32 @@ export const profileKey = (id: string | null) => ["hifz-profile", id];
 const noLearner = () =>
   new ApiError(0, "no_learner", "Choose a learner first.");
 
-export const useHifz = (learnerId: string | null) =>
-  useQuery<AyahProgress[]>({
-    queryKey: listKey(learnerId),
-    enabled: !!learnerId,
-    queryFn: async ({ signal }) => {
-      const body = await api<Json>(`/v1/learners/${learnerId}/hifz`, {
-        signal,
-      });
-      return objs(body?.ayahs).map(parseAyahProgress);
-    },
-  });
+export const hifzListPath = (learnerId: string) => `/v1/learners/${learnerId}/hifz`;
 
-export const useHifzDue = (learnerId: string | null) =>
-  useQuery<AyahProgress[]>({
+export const hifzListQuery = (learnerId: string | null) => ({
+  queryKey: listKey(learnerId),
+  enabled: !!learnerId,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<AyahProgress[]> => {
+    const body = await api<Json>(hifzListPath(learnerId!), { signal });
+    return objs(body?.ayahs).map(parseAyahProgress);
+  },
+});
+
+export const useHifz = (learnerId: string | null) => useQuery<AyahProgress[]>(hifzListQuery(learnerId));
+
+export const hifzDuePath = (learnerId: string) => `/v1/learners/${learnerId}/hifz/due?date=${localDate()}`;
+
+export const hifzDueQuery = (learnerId: string | null) => ({
     queryKey: dueKey(learnerId),
     staleTime: LIVE_STALE_MS,
     enabled: !!learnerId,
-    queryFn: async ({ signal }) => {
-      const body = await api<Json>(
-        `/v1/learners/${learnerId}/hifz/due?date=${localDate()}`,
-        {
-          signal,
-        },
-      );
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<AyahProgress[]> => {
+      const body = await api<Json>(hifzDuePath(learnerId!), { signal });
       return objs(body?.due).map(parseAyahProgress);
     },
   });
+
+export const useHifzDue = (learnerId: string | null) => useQuery<AyahProgress[]>(hifzDueQuery(learnerId));
 
 /** Your journey for one month: practice days, strength and milestones. */
 export const useHifzProfile = (

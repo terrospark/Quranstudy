@@ -162,6 +162,19 @@ describe('lapis', () => {
     }
     expect(contrast(p.tabActiveInk, p.tabActive)).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(
+    (['lapis', 'pearl', 'aurora', 'solarEclipse', 'noor', 'nightGold', 'paper'] as Family[]).flatMap((f) => [[f, false], [f, true]] as [Family, boolean][]),
+  )('passes text and selected-tab contrast with Increase Contrast on (%s, dark=%s)', (family, dark) => {
+    const p = palette(family, dark, true);
+    for (const fg of [p.ink, p.soft, p.muted, p.accent]) {
+      for (const bg of [p.bg, p.card, p.sheet, p.surface]) {
+        expect(contrast(fg, blend(bg, p.bg))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    for (const under of [p.bg, p.surface]) {
+      expect(contrast(p.tabActiveInk, blend(p.tabActive, under))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it('falls back to lapis for an unknown family', () => {
     expect(palette('sand' as never, false).family).toBe('lapis');
   });

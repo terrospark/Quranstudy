@@ -10,8 +10,8 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { chromePalette } from './freeroam/chromePalette';
-import { getMushafStyle } from './mushafStyles';
-import { useReaderSettings, type ReaderLayout } from './readerSettings';
+import { useMushafStyle } from './mushafStyles';
+import { readerSurface, useReaderSettings, type MushafMotion, type ReaderLayout } from './readerSettings';
 
 /** Least room the switch takes under the reader's header: a 44 pt cell inside its track. */
 export const MODE_SWITCH_HEIGHT = 52;
@@ -50,6 +50,17 @@ export function changeReadingMode(next: ReaderLayout) {
   useReaderSettings.getState().setLayout(next);
 }
 
+/**
+ * Change how the Mushaf moves, pages or scroll, remembering the ayah in view so the other
+ * movement opens on it. Also records that the choice was made.
+ */
+export function changeMushafMotion(next: MushafMotion) {
+  const settings = useReaderSettings.getState();
+  // Confirming the movement already in use must not drop the place an earlier switch carried.
+  if (next !== settings.mushafMotion) useReadingMode.setState({ carried: placeSource?.() ?? null });
+  settings.setMushafMotion(next);
+}
+
 export function clearCarriedPlace() {
   useReadingMode.setState({ carried: null });
 }
@@ -68,11 +79,10 @@ export function startingPlace(
   return { verse: initialVerse, page: initialPage };
 }
 
-/** The three ways to read, in the order they are shown. */
+/** The two ways to read, in the order they are shown. */
 export const readingModes = (): { value: ReaderLayout; label: string }[] => [
-  { value: 'wordByWord', label: copy.readerModeStudy },
   { value: 'mushaf', label: copy.readerLayoutMushaf },
-  { value: 'freeroam', label: copy.readerModeFreeroam },
+  { value: 'wordByWord', label: copy.readerModeStudy },
 ];
 
 /** The colours of the switch, taken from the bar it sits on so it reads as part of that bar. */
@@ -89,28 +99,16 @@ export interface ModeSwitchTone {
 }
 
 /**
- * Study sits on the app's own bar, the Mushaf on its paper and ink, Free roam on glass stained in
- * the Mushaf style's colour. One switch on three surfaces, so changing mode never leaves a control
+ * Every surface takes the app's look from Customise: Study and the paged Mushaf the app's bar, the scrolling Mushaf
+; * glass stained in the app's button colour. One switch on three surfaces, so changing mode never leaves a control
  * from the screen before.
  */
 export function useModeSwitchTone(): ModeSwitchTone {
   const j = useJariya();
-  const layout = useReaderSettings((s) => s.layout);
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  if (layout === 'freeroam') {
-    const p = chromePalette(style);
+  const surface = useReaderSettings(readerSurface);
+  if (surface === 'scroll') {
+    const p = chromePalette(j);
     return { track: p.strip, border: p.active, thumb: p.active, ink: p.ink, inkSelected: p.ink, scheme: p.scheme, seed: p.ink };
-  }
-  if (layout === 'mushaf') {
-    return {
-      track: withAlpha(style.ink, style.isDark ? 0.08 : 0.05),
-      border: style.pillBorder,
-      thumb: style.page,
-      ink: style.muted,
-      inkSelected: style.ink,
-      scheme: style.isDark ? 'dark' : 'light',
-      seed: style.play,
-    };
   }
   return { track: j.surface, border: j.outline, thumb: j.card, ink: j.muted, inkSelected: j.ink, scheme: j.dark ? 'dark' : 'light', seed: j.accent };
 }
@@ -124,11 +122,11 @@ const measured = (event: LayoutChangeEvent) => {
 };
 
 interface Props {
-  /** Free roam floats the switch in its own row of the header, with no outer padding of its own. */
+  /** The scrolling Mushaf floats the switch in its own row of the header, with no outer padding of its own. */
   bare?: boolean;
 }
 
-/** Study, Mushaf or Free roam: one touch changes how the same place in the Quran is read. */
+/** Mushaf or Study: one touch changes how the same place in the Quran is read. */
 export function ReadingModeSwitch({ bare }: Props = {}) {
   const layout = useReaderSettings((s) => s.layout);
   const tone = useModeSwitchTone();

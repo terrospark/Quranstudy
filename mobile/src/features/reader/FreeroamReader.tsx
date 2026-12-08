@@ -9,7 +9,9 @@ import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { useA11y } from '../../ui/a11y';
 import { haptics } from '../../haptics';
-import { FreeroamBar } from './freeroam/FreeroamBar';
+import { useAyahSelection } from './ayahSelection';
+import type { AutoScrollSpeed } from './dock/types';
+import { usePacedAutoScroll } from './ReaderShell';
 import { FreeroamHeader } from './freeroam/FreeroamHeader';
 import { FreeroamPage } from './freeroam/FreeroamPage';
 import { useAdaptiveChrome } from './freeroam/chromeMotion';
@@ -19,16 +21,17 @@ import { usePinchReflow } from './freeroam/usePinchReflow';
 import { useOpenedSurah } from './freeroam/useOpenedSurah';
 import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
+import { recitedForPage, startPageOf } from './freeroam/recitedPage';
 import { ReturnPill } from './freeroam/ReturnPill';
-import { chromePalette } from './freeroam/chromePalette';
+import { useChromePalette } from './freeroam/chromePalette';
 import type { AyahBand } from './freeroam/ayahBand';
 import { TranslationCard, type CardAnchor } from './freeroam/TranslationCard';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
-import { getMushafStyle } from './mushafStyles';
+import { useMushafStyle } from './mushafStyles';
 import { setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
 import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
 import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
-import { swiftUIScreens } from '../../ui/swift/available';
+import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
 /** Room the header strip takes under the status bar before it has been measured. */
@@ -64,12 +67,30 @@ export interface FreeroamReaderProps {
   onSwitchLayout: () => void;
   /** Reports the page, juz and surah at the top of the screen as the reader scrolls. */
   onPositionChange?: (position: Pick<FreeroamPosition, 'page' | 'juz' | 'chapter'>) => void;
+  /** The ayah in view, for the reader's Play and for saving the place. */
+  onVerseInView?: (chapter: number, verse: number) => void;
+  /** The "Aa Page" panel's auto-scroll speed. */
+  autoScrollSpeed?: AutoScrollSpeed;
+  /** The scroll stopped by itself (a drag, playback): the panel goes back to Off. */
+  onAutoScrollStopped?: () => void;
+  /** The header tucked away (recitation, reading on down) or came back, so the dock can follow it. */
+  onChromeTucked?: (tucked: boolean) => void;
+  /** Bumped by the screen (the dock's pill) to open the tucked header and dock again. */
+  revealRequest?: number;
 }
 
 /**
  * Freeroam: the whole Quran as one continuous scroll of printed pages, a page divider between each.
  * Pinch to zoom reflows the text; zoomed all the way out it is the fixed 15-line Mushaf page.
  */
+/** Frames to wait after a new zoom for the reflowed page under the fingers to be measured. */
+const PIN_FRAMES = 2;
+
+function afterFrames(count: number, run: () => void) {
+  if (count <= 0) run();
+  else requestAnimationFrame(() => afterFrames(count - 1, run));
+}
+
 export function FreeroamReader({
   chapter,
   initialVerse,
@@ -87,11 +108,16 @@ export function FreeroamReader({
   onSearch,
   onSwitchLayout,
   onPositionChange,
+  onVerseInView,
+  autoScrollSpeed = 'off',
+  onAutoScrollStopped,
+  onChromeTucked,
+  revealRequest = 0,
 }: FreeroamReaderProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const palette = useMemo(() => chromePalette(style), [style]);
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const palette = useChromePalette();
   const { data: chapters } = useChapters();
   const edition = mushafEdition(script);
   const pages = useMemo(() => Array.from({ length: edition.pageCount }, (_, index) => index + 1), [edition.pageCount]);
@@ -107,26 +133,72 @@ export function FreeroamReader({
 
   const position = useFreeroamPosition(startPage);
   const { reduceMotion } = useA11y();
-  const { zoom, hudZoom, gesture, previewStyle, onLayout } = usePinchReflow();
+  // Where the text under the fingers sat when a pinch let go: its page, and how far down that page.
+  const pinnedRef = useRef<{ index: number; fraction: number; fingerY: number } | null>(null);
+  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
+  const offsetRef = useRef(0);
+  const { zoom, pinching, hud, gesture, previewStyle, onLayout } = usePinchReflow({
+    onBeforeCommit: (pinnedY, fingerY) => {
+      pinnedRef.current = null;
+      const list = listRef.current;
+      if (!list || typeof list.getLayout !== 'function') return;
+      const y = offsetRef.current + pinnedY - (list.getFirstItemOffset?.() ?? 0);
+      let index = Math.max(0, list.getFirstVisibleIndex?.() ?? 0);
+      let layout = list.getLayout(index);
+      while (layout && y < layout.y && index > 0) layout = list.getLayout(--index);
+      for (let next = list.getLayout(index + 1); layout && next && y >= layout.y + layout.height; next = list.getLayout(index + 1)) {
+        index += 1;
+        layout = next;
+      }
+      if (!layout || layout.height <= 0) return;
+      pinnedRef.current = { index, fraction: Math.min(1, Math.max(0, (y - layout.y) / layout.height)), fingerY };
+    },
+    // Once the reflowed page under the fingers has been measured, scroll so the same place in it is
+    // back under them; the text stays a ghost until then, so the jump is never seen.
+    onCommitted: () => {
+      const pin = pinnedRef.current;
+      pinnedRef.current = null;
+      const list = listRef.current;
+      if (!pin || !list) return;
+      return new Promise<void>((resolve) => {
+        afterFrames(PIN_FRAMES, () => {
+          const layout = list.getLayout?.(pin.index);
+          if (layout && layout.height > 0) {
+            const y = (list.getFirstItemOffset?.() ?? 0) + layout.y + pin.fraction * layout.height;
+            list.scrollToOffset({ offset: Math.max(0, y - pin.fingerY), animated: false });
+          }
+          resolve();
+        });
+      });
+    },
+  });
+  // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
+  const { compact, onOffset, reveal, tuck } = useAdaptiveChrome();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   // The Translation card: open or not, and where its ayah was tapped. It is never persisted.
   const [cardOpen, setCardOpen] = useState(false);
   const [cardAnchor, setCardAnchor] = useState<CardAnchor | null>(null);
   const scrollY = useSharedValue(0);
-  const listRef = useRef<React.ComponentRef<typeof FlashList<number>>>(null);
-  const offsetRef = useRef(0);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   // An open card follows the tap to the new ayah.
   const handleVersePress = useCallback(
     (verseKey: string, pageY?: number, band?: AyahBand) => {
       void haptics.select();
+      // A tap brings the tucked header and dock back, as well as selecting the ayah.
+      reveal();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
+      // The meaning ribbon reads the same tap from the shared selection.
+      if (useAyahSelection.getState().tapSelects) useAyahSelection.getState().toggle(verseKey);
       setCardAnchor(pageY === undefined ? null : { y: pageY, band, scroll: offsetRef.current });
     },
-    [position.page],
+    [position.page, reveal],
   );
   // Tapping the paper outside any ayah puts the card away; it never selects anything.
-  const closeCard = useCallback(() => setCardOpen(false), []);
+  // It also brings the tucked header and dock back.
+  const closeCard = useCallback(() => {
+    setCardOpen(false);
+    reveal();
+  }, [reveal]);
   // A new zoom reflows every line, so the tap point no longer marks the ayah: dock the card instead.
   const [anchorZoom, setAnchorZoom] = useState(zoom);
   if (anchorZoom !== zoom) {
@@ -134,19 +206,27 @@ export function FreeroamReader({
     setCardAnchor(null);
   }
   const [contentHeight, setContentHeight] = useState(0);
-  // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
-  const { compact, onOffset, reveal, tuck } = useAdaptiveChrome();
   // The recitation starting tucks the header and bar; pausing or ending brings them back.
   const playing = usePlayer((s) => s.playing || s.interlude);
   useEffect(() => {
     if (playing) tuck();
     else reveal();
   }, [playing, tuck, reveal]);
+  // The dock at the bottom tucks and returns with the header.
+  useEffect(() => {
+    onChromeTucked?.(compact);
+  }, [compact, onChromeTucked]);
+  useEffect(() => () => onChromeTucked?.(false), [onChromeTucked]);
+  const [seenReveal, setSeenReveal] = useState(revealRequest);
+  if (seenReveal !== revealRequest) {
+    setSeenReveal(revealRequest);
+    reveal();
+  }
   const { onViewableChange } = position;
   const modeSwitchHeight = useModeSwitchHeight();
   // The glass bar and the switch capsule under it have fixed sizes, so the line under them is exact;
   // the plain strip grows with the switch's measured height.
-  const headerHeight = swiftUIScreens()
+  const headerHeight = readerSwiftUI()
     ? insets.top + 6 + HEADER_BAR_HEIGHT + HEADER_GAP + MODE_CAPSULE_HEIGHT + 8
     : insets.top + HEADER_ESTIMATE + modeSwitchHeight;
   // The line the header and Play read: just under the open header, or under the compact capsule.
@@ -179,7 +259,9 @@ export function FreeroamReader({
     onOffset(offsetRef.current);
     probe();
     checkRecitedRef.current();
-    const next = event.nativeEvent.contentSize.height;
+    // Some scroll events (a programmatic jump, the web) arrive without sizes.
+    const next = event.nativeEvent.contentSize?.height;
+    if (!next) return;
     // Pages are measured as they scroll in, so the total drifts; only a real change is worth a render.
     setContentHeight((previous) => (Math.abs(next - previous) > next * 0.02 ? next : previous));
   }, [onOffset, probe, scrollY]);
@@ -229,13 +311,15 @@ export function FreeroamReader({
   const inViewChapter = opened.chapter ?? position.chapter;
   const inViewVerse = opened.chapter ? 1 : position.verse;
   const playingVerseKey = recitedVerseKey;
+  // Only the page the Recited ayah starts on (and the next, in case the ayah runs over) is told
+  // about it. The other mounted pages keep the same props, so their memo holds and they do not
+  // re-render each time the recitation moves to the next ayah.
+  const recitedPage = useMemo(() => startPageOf(edition, playingVerseKey), [edition, playingVerseKey]);
   const onScrollBeginDrag = useCallback(() => {
     autoScroll.noteUserDrag();
     noteRecitedDrag();
     releaseOpened();
   }, [autoScroll, noteRecitedDrag, releaseOpened]);
-  // Starting recitation from a selected ayah hands the light to the Recited ayah.
-  const onPlay = useCallback(() => setTapped(null), []);
   // Stopping Auto Scroll brings the chrome back, ready for the next thing the reader wants to do.
   const autoRunning = autoScroll.running;
   const wasRunning = useRef(false);
@@ -265,25 +349,13 @@ export function FreeroamReader({
       if (y < headerHeight - CARD_LEAVE_SLACK || y > barTop + CARD_LEAVE_SLACK) setCardOpen(false);
     };
   }, [cardOpen, liveAnchor, headerHeight, barTop]);
-  const translation = useMemo(
-    () => ({
-      open: cardOpen,
-      toggle: () => {
-        void haptics.select();
-        setCardOpen((open) => !open);
-      },
-    }),
-    [cardOpen],
-  );
-  // Play, Bookmarks and Share act on the Selected ayah (in its own surah), else on the Ayah in view.
-  const [selectedChapter, selectedVerse] = tappedVerseKey ? tappedVerseKey.split(':').map(Number) : [0, null];
-  const actingChapter = selectedChapter || inViewChapter || chapter;
-  const visibleVerse = useCallback(() => selectedVerse ?? inViewVerse, [selectedVerse, inViewVerse]);
   // The mode switch asks which ayah is in view through this, so Study or Mushaf opens on it.
   useEffect(() => {
     setReadingPlaceSource(() => (inViewChapter > 0 && inViewVerse ? { chapter: inViewChapter, verse: inViewVerse } : null));
+    if (inViewChapter > 0 && inViewVerse) onVerseInView?.(inViewChapter, inViewVerse);
     return () => setReadingPlaceSource(null);
-  }, [inViewChapter, inViewVerse]);
+  }, [inViewChapter, inViewVerse, onVerseInView]);
+  usePacedAutoScroll(autoScroll, autoScrollSpeed, () => onAutoScrollStopped?.());
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
@@ -305,12 +377,13 @@ export function FreeroamReader({
       <FreeroamPage
         pageNumber={item}
         zoom={zoom}
+        urgent={Math.abs(item - position.page) <= 1}
         width={width}
         script={script}
         tajweed={tajweed}
         readerStyle={readerStyle}
         highlightStyle={highlightStyle}
-        playingVerseKey={playingVerseKey}
+        playingVerseKey={recitedForPage(item, recitedPage, playingVerseKey)}
         startingVerseKey={startingVerseKey}
         selectedVerseKey={tapped?.verseKey ?? null}
         onVersePress={handleVersePress}
@@ -318,7 +391,7 @@ export function FreeroamReader({
         fontScale={fontScale}
       />
     ),
-    [zoom, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
+    [zoom, position.page, width, script, tajweed, readerStyle, highlightStyle, playingVerseKey, recitedPage, startingVerseKey, tapped, handleVersePress, closeCard, fontScale],
   );
 
   const shownChapter = inViewChapter || chapter;
@@ -367,19 +440,6 @@ export function FreeroamReader({
           modeSwitch
         />
       </View>
-      <View style={styles.bar} pointerEvents="box-none">
-        <FreeroamBar
-          chapter={actingChapter}
-          visibleVerse={visibleVerse}
-          page={position.page}
-          tappedVerseKey={tappedVerseKey}
-          juzRemaining={juzRemaining}
-          autoScroll={autoScroll}
-          compact={compact}
-          onPlay={onPlay}
-          translation={translation}
-        />
-      </View>
       {cardOpen && (
         <TranslationCard
           verseKey={cardVerseKey}
@@ -389,7 +449,7 @@ export function FreeroamReader({
           barTop={barTop}
           palette={palette}
           style={style}
-          hidden={hudZoom !== null}
+          hidden={pinching}
           onClose={closeCard}
         />
       )}
@@ -402,7 +462,7 @@ export function FreeroamReader({
           onPress={returnToRecited}
         />
       )}
-      <ZoomReadout zoom={hudZoom} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
+      <ZoomReadout hud={hud} gridLines={edition.gridLines} top={headerHeight + 12} style={style} />
     </View>
   );
 }

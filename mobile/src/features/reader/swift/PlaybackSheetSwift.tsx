@@ -33,7 +33,7 @@ export function PlaybackSheetSwift() {
           <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.muted)]}>{copy.reciter}</Text>
           <Spacer />
           <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink), lineLimit(1)]}>{s.reciterName}</Text>
-          <Image systemName="chevron.right" size={13} color={j.soft} />
+          <Image systemName="chevron.forward" size={13} color={j.soft} />
         </HStack>
       </SwiftCard>
 

@@ -2,25 +2,18 @@ import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useIsGuest } from '../../state/auth';
 import { useJariya } from '../../theme/theme';
 import { Card } from '../../ui/primitives/Card';
 import { dueNudge, useGuestNudges, type NudgeKind } from './guestNudges';
 
-export const GUEST_PREVIEW_LINE = 'Track your reading, streaks and memorisation.';
-export const GUEST_CTA = 'Create a free account';
-
-const NUDGE_COPY: Record<NudgeKind, { title: string; body: string }> = {
-  bookmark: {
-    title: 'Keep your bookmarks safe',
-    body: 'A free account keeps your place and bookmarks if you change phones.',
-  },
-  days: {
-    title: 'Enjoying your reading?',
-    body: 'A free account tracks your streak and progress. Everything you have saved so far comes with you.',
-  },
-};
+/** Read at render time so the wording follows the app language. */
+const nudgeCopy = (kind: NudgeKind): { title: string; body: string } =>
+  kind === 'bookmark'
+    ? { title: copy.guestNudgeBookmarkTitle, body: copy.guestNudgeBookmarkBody }
+    : { title: copy.guestNudgeDaysTitle, body: copy.guestNudgeDaysBody };
 
 export const openSignUp = () => {
   void haptics.select();
@@ -34,7 +27,7 @@ export function GuestNudgeCard() {
   const kind = useGuestNudges(dueNudge);
   const dismiss = useGuestNudges((s) => s.dismiss);
   if (!guest || !kind) return null;
-  const { title, body } = NUDGE_COPY[kind];
+  const { title, body } = nudgeCopy(kind);
   return (
     <Card testID="guest-nudge" style={styles.nudge}>
       <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
@@ -42,17 +35,17 @@ export function GuestNudgeCard() {
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={GUEST_CTA}
+          accessibilityLabel={copy.guestCta}
           onPress={() => {
             dismiss(kind);
             openSignUp();
           }}
           style={[styles.primary, { backgroundColor: j.buttonFill }]}
         >
-          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{GUEST_CTA}</Text>
+          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{copy.guestCta}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={() => dismiss(kind)} style={styles.secondary}>
-          <Text style={[styles.secondaryText, { color: j.soft }]}>Not now</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.firstRunNotNow} onPress={() => dismiss(kind)} style={styles.secondary}>
+          <Text style={[styles.secondaryText, { color: j.soft }]}>{copy.firstRunNotNow}</Text>
         </Pressable>
       </View>
     </Card>
@@ -64,14 +57,14 @@ export function GuestAccountCard() {
   const j = useJariya();
   return (
     <Card testID="guest-account" style={styles.nudge}>
-      <Text style={[styles.title, { color: j.ink }]}>You are using Jariya as a guest</Text>
-      <Text style={[styles.body, { color: j.soft }]}>{GUEST_PREVIEW_LINE} Everything you have saved so far comes with you.</Text>
+      <Text style={[styles.title, { color: j.ink }]}>{copy.guestBannerTitle}</Text>
+      <Text style={[styles.body, { color: j.soft }]}>{copy.guestBannerBody}</Text>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={GUEST_CTA} onPress={openSignUp} style={[styles.primary, { backgroundColor: j.buttonFill }]}>
-          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{GUEST_CTA}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.guestCta} onPress={openSignUp} style={[styles.primary, { backgroundColor: j.buttonFill }]}>
+          <Text style={[styles.primaryText, { color: j.buttonInk }]}>{copy.guestCta}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sign in" onPress={openSignUp} style={styles.secondary}>
-          <Text style={[styles.secondaryText, { color: j.accent }]}>Sign in</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.signIn} onPress={openSignUp} style={styles.secondary}>
+          <Text style={[styles.secondaryText, { color: j.accent }]}>{copy.signIn}</Text>
         </Pressable>
       </View>
     </Card>
@@ -96,14 +89,14 @@ export function LockedPreview({ rows }: { rows: readonly string[] }) {
       <View style={styles.centre}>
         <Card style={styles.nudge}>
           <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-            {GUEST_PREVIEW_LINE}
+            {copy.guestPreviewLine}
           </Text>
-          <Text style={[styles.body, { color: j.soft }]}>It is free, and everything you have saved so far comes with you.</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={GUEST_CTA} onPress={openSignUp} style={[styles.primary, { backgroundColor: j.buttonFill }]}>
-            <Text style={[styles.primaryText, { color: j.buttonInk }]}>{GUEST_CTA}</Text>
+          <Text style={[styles.body, { color: j.soft }]}>{copy.guestFreeBody}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.guestCta} onPress={openSignUp} style={[styles.primary, { backgroundColor: j.buttonFill }]}>
+            <Text style={[styles.primaryText, { color: j.buttonInk }]}>{copy.guestCta}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Sign in" onPress={openSignUp} style={styles.secondary}>
-            <Text style={[styles.secondaryText, { color: j.accent }]}>I already have an account</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.signIn} onPress={openSignUp} style={styles.secondary}>
+            <Text style={[styles.secondaryText, { color: j.accent }]}>{copy.guestHaveAccount}</Text>
           </Pressable>
         </Card>
       </View>

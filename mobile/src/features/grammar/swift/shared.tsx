@@ -12,6 +12,7 @@ import {
   padding,
 } from '@expo/ui/swift-ui/modifiers';
 import { arabicLineHeight } from '../../../theme/arabicLine';
+import { quranLtr } from '../../../ui/quranDirection';
 import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE } from '../../../theme/type';
 import { arabicA11y } from '../../../ui/a11y';
@@ -40,7 +41,8 @@ export function HostedArabic({
   text: string;
   size: number;
   color?: string;
-  align?: 'center' | 'right';
+  /** 'left' is the reading side of the interface: it mirrors in the Arabic interface, as it should. */
+  align?: 'center' | 'right' | 'left';
   /** Inside a tappable SwiftUI row: touches fall through the text to the row. */
   passThrough?: boolean;
 }) {
@@ -58,6 +60,8 @@ export function HostedArabic({
             writingDirection: 'rtl',
             textAlign: align,
             color: color ?? j.ink,
+            // Right-aligned Arabic stays on the right in the Arabic interface too.
+            ...(align === 'right' ? quranLtr : null),
           }}
         >
           {text}

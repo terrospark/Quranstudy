@@ -7,6 +7,7 @@ import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 
@@ -19,9 +20,9 @@ export function targetLine(t: Target, p: TargetProgress, chapters: Chapter[]): s
   return `${base} · ${behind > 0 ? copy.targetBehind(behind) : copy.journeyBehind}`;
 }
 
-/** Opens the target sheet for a learner. */
+/** Opens the target sheet for a learner: its own route, so it works with family hidden and on a child's phone. */
 export const openTarget = (learnerId: string | null) => {
-  if (learnerId) router.push({ pathname: '/family/target', params: { id: learnerId } });
+  if (learnerId) router.push({ pathname: '/memorize/target', params: { id: learnerId } });
 };
 
 /** The learner's memorization target and pace, or a link to set one. */
@@ -53,43 +54,51 @@ export function TargetCard({ learnerId }: { learnerId: string | null }) {
             <Text style={[styles.title, { color: j.ink }]}>{copy.setTarget}</Text>
             <Text style={[styles.detail, { color: j.soft }]}>{copy.setTargetBody}</Text>
           </View>
-          <Text style={[styles.chevron, { color: j.ink }]}>›</Text>
+          <Icon name="chevron" color={j.soft} size={20} />
         </Card>
       </Pressable>
     );
   }
 
   const share = p.total > 0 ? Math.min(1, p.memorized / p.total) : 0;
+  const goal = targetLabel(t, chapters.data ?? []);
   return (
-    <View style={styles.pad}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${copy.profileTargetChange}, ${goal}`}
+      onPress={() => openTarget(learnerId)}
+      style={styles.pad}
+    >
       <Card testID="target-card" style={[styles.card, styles.targetCard]}>
         <View style={styles.text}>
           <Text style={[styles.eyebrow, { color: j.accent }]}>{copy.targetLabelTitle}</Text>
-          <Text style={[styles.detail, { color: j.ink }]}>{targetLine(t, p, chapters.data ?? [])}</Text>
+          <Text accessibilityLiveRegion="polite" style={[styles.detail, { color: j.ink }]}>
+            {targetLine(t, p, chapters.data ?? [])}
+          </Text>
           <View
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={copy.targetProgress(targetLabel(t, chapters.data ?? []))}
+            accessibilityLabel={copy.targetProgress(goal)}
             accessibilityValue={{ min: 0, max: p.total, now: Math.min(p.memorized, p.total) }}
             style={[styles.progressTrack, { backgroundColor: j.outline }]}
           >
             <View style={[styles.progressFill, { width: `${share * 100}%`, backgroundColor: j.accent }]} />
           </View>
         </View>
+        <Icon name="chevron" color={j.soft} size={20} />
       </Card>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  card: { padding: 16, gap: 14 },
+  card: { padding: 16, gap: 12 },
   targetCard: { flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1, gap: 4 },
   eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
   title: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   detail: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
-  progressTrack: { height: 4, width: '100%', overflow: 'hidden', borderRadius: 2, marginTop: 4 },
-  progressFill: { height: '100%', borderRadius: 2 },
-  chevron: { fontFamily: 'Inter-SemiBold', fontSize: 24 },
+  progressTrack: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 3, marginTop: 4 },
+  progressFill: { height: '100%', borderRadius: 3 },
 });

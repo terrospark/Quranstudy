@@ -1,12 +1,25 @@
-import { memo } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { memo, type ComponentRef, type RefObject, useState } from 'react';
+import { copy } from '../../copy';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
+import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { uthmanicHafsText } from './MushafLines';
 import { getMushafStyle, MUSHAF_STYLE_IDS, type MushafStyle, type MushafStyleId } from './mushafStyles';
+import {
+  SHARE_TEMPLATE_IDS,
+  SHARE_TEMPLATE_LABEL,
+  ShareArt,
+  ShareArtLayer,
+  sharePalette,
+  ShareTemplateBody,
+  shareTemplateUsesTheme,
+  type ShareTemplateId,
+} from './AyahShareTemplates';
 import { SurahBanner } from './SurahBanner';
 
 export interface AyahShareCardProps {
@@ -21,6 +34,8 @@ export interface AyahShareCardProps {
   pageNumber?: number;
   styleId: MushafStyleId;
   onChangeStyleId?: (id: MushafStyleId) => void;
+  /** Set on the card itself (not the style chips) so it can be captured as a picture. */
+  cardRef?: RefObject<ComponentRef<typeof View> | null>;
 }
 
 function arabicIndic(n: number): string {
@@ -198,6 +213,16 @@ export async function shareAyahCard(props: {
   }
 }
 
+export type ShareShape = 'fit' | 'square' | 'story';
+const SHAPES: ShareShape[] = ['fit', 'square', 'story'];
+/** Height over width. A long ayah still grows the card past this; nothing is ever cut off. */
+const SHAPE_RATIO: Record<Exclude<ShareShape, 'fit'>, number> = { square: 1, story: 16 / 9 };
+const SHAPE_LABEL: Record<ShareShape, () => string> = {
+  fit: () => copy.shareShapeFit,
+  square: () => copy.shareShapeSquare,
+  story: () => copy.shareShapeStory,
+};
+
 /**
  * Illuminated Madinah Mushaf Share Card Template:
  * Renders a manuscript-framed card preview right inside `AyahActions`, with 4 live selectable
@@ -217,8 +242,17 @@ export const AyahShareCard = memo(function AyahShareCard({
   pageNumber,
   styleId,
   onChangeStyleId,
+  cardRef,
 }: AyahShareCardProps) {
   const s = getMushafStyle(styleId);
+  const j = useJariya();
+  // The art around the ayah. `classic` is the illuminated Mushaf frame; the others are in AyahShareTemplates.
+  const [template, setTemplate] = useState<ShareTemplateId>('classic');
+  const palette = sharePalette(template, s);
+  // The picture's shape: as tall as the ayah needs, or at least a square, or at least a 9:16 story.
+  const [shape, setShape] = useState<ShareShape>('fit');
+  const [cardWidth, setCardWidth] = useState(0);
+  const minHeight = shape === 'fit' || cardWidth === 0 ? undefined : Math.round(cardWidth * SHAPE_RATIO[shape]);
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
   const hafsArabic = uthmanicHafsText(arabicText, false);
   const hafsMarker = uthmanicHafsText(`۝${arabicIndic(verseNumber)}`, true);
@@ -242,17 +276,40 @@ export const AyahShareCard = memo(function AyahShareCard({
     <View testID="ayah-share-template" style={styles.wrapper}>
       {/* Illuminated Manuscript Frame */}
       <View
+        ref={cardRef}
+        collapsable={false}
         testID={`ayah-share-card-${styleId}`}
+        onLayout={(e) => {
+          const next = Math.round(e.nativeEvent.layout.width);
+          setCardWidth((previous) => (previous === next ? previous : next));
+        }}
         style={[
           styles.outerCard,
-          {
-            backgroundColor: s.page,
-            borderColor: s.bannerFrame,
-          },
+          template === 'classic'
+            ? { backgroundColor: s.page, borderColor: s.bannerFrame, minHeight }
+            : [styles.artCard, { backgroundColor: palette.bg, minHeight }],
           s.isDark ? styles.shadowDark : styles.shadowLight,
         ]}
       >
-        {/* Inner Double-Ruled Filigree Frame */}
+        {template !== 'classic' && (
+          <>
+            <ShareArtLayer id={template} style={s} />
+            <ShareTemplateBody
+              id={template}
+              palette={palette}
+              label={surahNameSimple}
+              arabic={hafsArabic}
+              marker={hafsMarker}
+              arabicFontSize={arabicFontSize}
+              arabicLineHeight={arabicLineHeight}
+              meaning={englishText}
+              reference={`${surahNameSimple} ${verseKey} · Jariya`}
+              verseNumber={verseNumber}
+            />
+          </>
+        )}
+        {/* Classic: inner double-ruled filigree frame */}
+        {template === 'classic' && (
         <View
           style={[
             styles.innerFrame,
@@ -269,7 +326,7 @@ export const AyahShareCard = memo(function AyahShareCard({
 
           {/* Top Illuminated Surah Banner */}
           <View style={styles.bannerWrap}>
-            <SurahBanner name={bannerTitle} height={38} style={s} />
+            <SurahBanner name={bannerTitle} height={38} style={s} revelationPlace={revelationPlace} />
           </View>
 
           {/* Arabic Ayah Calligraphy + Ornate Medallion */}
@@ -366,10 +423,92 @@ export const AyahShareCard = memo(function AyahShareCard({
             </View>
           </View>
         </View>
+        )}
       </View>
 
-      {/* Theme Swatch Selector Bar */}
+      {/* Art template: a strip of small previews */}
       {onChangeStyleId && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={copy.shareTpl}
+          contentContainerStyle={styles.templateStrip}
+        >
+          {SHARE_TEMPLATE_IDS.map((id) => {
+            const active = id === template;
+            const name = SHARE_TEMPLATE_LABEL[id]();
+            const preview = sharePalette(id, s);
+            return (
+              <Pressable
+                key={id}
+                testID={`share-card-template-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  void haptics.select();
+                  setTemplate(id);
+                }}
+                style={styles.templateItem}
+              >
+                <View style={[styles.templateRing, { borderColor: active ? j.accent : 'transparent' }]}>
+                  <View style={[styles.templateSwatch, { backgroundColor: preview.bg }]}>
+                    <ShareArt id={id} width={TEMPLATE_SWATCH} height={TEMPLATE_SWATCH} style={s} mini />
+                    <View pointerEvents="none" style={styles.templateLines}>
+                      <View style={[styles.templateLine, { backgroundColor: preview.ink }]} />
+                      <View style={[styles.templateLine, styles.templateLineShort, { backgroundColor: preview.ink }]} />
+                    </View>
+                  </View>
+                </View>
+                <View style={[styles.templateName, active && { backgroundColor: withAlpha(j.accent, 0.14) }]}>
+                  <Text
+                    numberOfLines={1}
+                    allowFontScaling={false}
+                    style={[
+                      styles.templateNameText,
+                      { color: active ? j.accent : j.muted, fontFamily: active ? font.uiSemiBold : font.uiMedium },
+                    ]}
+                  >
+                    {name}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {/* Shape of the shared picture */}
+      {onChangeStyleId && (
+        <View accessibilityRole="radiogroup" accessibilityLabel={copy.shareShape} style={styles.themeBar}>
+          {SHAPES.map((id) => {
+            const active = id === shape;
+            return (
+              <Pressable
+                key={id}
+                testID={`share-card-shape-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={SHAPE_LABEL[id]()}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  void haptics.select();
+                  setShape(id);
+                }}
+                style={[
+                  styles.themeChip,
+                  { borderColor: active ? s.bannerFrame : 'rgba(127,127,127,0.35)', backgroundColor: active ? s.bannerBand : 'transparent' },
+                ]}
+              >
+                <Text style={[styles.themeChipLabel, { color: active ? s.ink : '#8A8A8A' }]}>{SHAPE_LABEL[id]()}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {/* Theme Swatch Selector Bar: only for templates that take their colours from the theme */}
+      {onChangeStyleId && shareTemplateUsesTheme(template) && (
         <View
           accessibilityRole="radiogroup"
           accessibilityLabel="Share card theme"
@@ -487,9 +626,63 @@ export function ShareCardButton({
   );
 }
 
+const TEMPLATE_SWATCH = 52;
+
 const styles = StyleSheet.create({
   wrapper: {
     gap: 10,
+  },
+  artCard: {
+    borderWidth: 0,
+    padding: 0,
+  },
+  templateStrip: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  templateItem: {
+    width: 66,
+    alignItems: 'center',
+    gap: 4,
+  },
+  templateRing: {
+    padding: 2,
+    borderRadius: 16,
+    borderWidth: 2,
+  },
+  templateSwatch: {
+    width: TEMPLATE_SWATCH,
+    height: TEMPLATE_SWATCH,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(127,127,127,0.35)',
+  },
+  templateLines: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingTop: 6,
+  },
+  templateLine: {
+    width: 22,
+    height: 2.5,
+    borderRadius: 1.25,
+    opacity: 0.85,
+  },
+  templateLineShort: {
+    width: 14,
+    opacity: 0.55,
+  },
+  templateName: {
+    maxWidth: 66,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  templateNameText: {
+    fontSize: 10.5,
   },
   outerCard: {
     borderRadius: 22,
@@ -519,6 +712,9 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
     position: 'relative',
+    // In a square or story shape the frame fills the card and the ayah sits in the middle.
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   cornerOrnament: {
     position: 'absolute',
@@ -643,3 +839,48 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
   },
 });
+
+/**
+ * Shares the card on screen as a PNG picture. Returns false when the picture could not be made
+ * or shared (old build without the capture module, web, sharing unavailable), so the caller can
+ * fall back to sharing text.
+ */
+export async function shareAyahPicture(card: RefObject<ComponentRef<typeof View> | null>, title: string): Promise<boolean> {
+  if (!card.current) return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+    if (!(await Sharing.isAvailableAsync())) return false;
+    const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+    await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type SavePictureResult = 'saved' | 'denied' | 'failed';
+
+/**
+ * Saves the card as a PNG straight to the photo library. The share sheet's own "Save Image" is
+ * easy to miss (and is absent on some phones), so the card offers this as its own button. Asks only
+ * for permission to add photos, never to read them.
+ */
+export async function saveAyahPicture(card: RefObject<ComponentRef<typeof View> | null>): Promise<SavePictureResult> {
+  if (!card.current) return 'failed';
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const MediaLibrary = require('expo-media-library/legacy') as typeof import('expo-media-library/legacy');
+    const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+    if (!permission.granted) return 'denied';
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
+    const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+    await MediaLibrary.saveToLibraryAsync(uri);
+    return 'saved';
+  } catch {
+    return 'failed';
+  }
+}

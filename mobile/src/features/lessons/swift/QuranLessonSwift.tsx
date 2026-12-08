@@ -22,7 +22,8 @@ import { SwiftButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftPage, Swift
 import { HostedArabic, SwiftMessage } from '../../grammar/swift/shared';
 import { useReaderSettings } from '../../reader/readerSettings';
 import { useNowPlayingMeta } from '../../reader/useNowPlayingMeta';
-import { LessonAyahWords, LessonProgress, lessonStep } from '../LessonParts';
+import { learnText } from '../learnText';
+import { LessonAyahWords, LessonDoneBadge, LessonProgress, LessonSegments, lessonStep } from '../LessonParts';
 import { useLessonSession } from '../useLessonSession';
 
 function SwiftPlayAyahButton({ chapter, verseKey, label }: { chapter: number; verseKey: string; label: string }) {
@@ -83,7 +84,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonTeachStep(v.index + 1, v.total)}</Text>}
         footer={
           <HStack spacing={12}>
-            {v.canPrev ? <SwiftButton label={copy.readerBack} variant="tinted" onPress={v.prev} /> : null}
+            {v.canPrev ? <SwiftIconButton hitArea systemImage="chevron.backward" label={learnText.lessonBackOneStep} color={j.tintInk} onPress={v.prev} /> : null}
             <SwiftButton label={v.index + 1 < v.total ? copy.lessonNextWord : copy.lessonStartPractice} variant="filled" onPress={v.next} />
           </HStack>
         }
@@ -93,26 +94,18 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         </SwiftRNHostView>
         <SwiftCard>
           <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
-            <HostedArabic text={item.arabic} size={36} />
-            <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.accent), multilineTextAlignment('center')]}>{item.transliteration}</Text>
-            <Text modifiers={[swiftFont('display', 21), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
+            <HostedArabic text={item.arabic} size={44} color={j.accent} />
+            <Text modifiers={[swiftFont('display', 24), foregroundStyle(j.ink), multilineTextAlignment('center')]}>{item.meaning}</Text>
+            <Text modifiers={[swiftFont('uiMedium', 14), foregroundStyle(j.soft), multilineTextAlignment('center')]}>{item.transliteration}</Text>
+            <SwiftRNHostView>
+              <LessonSegments segments={item.segments} />
+            </SwiftRNHostView>
+            <Text modifiers={[swiftFont('reading', 17, item.grammarNote), foregroundStyle(j.ink)]}>{item.grammarNote}</Text>
             <SwiftPlayAyahButton chapter={v.lesson.apply.chapter} verseKey={v.lesson.apply.verseKey} label={v.lesson.apply.caption} />
           </VStack>
         </SwiftCard>
-        <SwiftCard>
-          <VStack alignment="leading" spacing={10}>
-            {item.segments.map((seg, i) => (
-              <HStack key={i} spacing={10}>
-                <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink)]}>{seg.arabic}</Text>
-                <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.accent)]}>{seg.role}</Text>
-                <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.soft)]}>{seg.gloss}</Text>
-              </HStack>
-            ))}
-            <Text modifiers={[swiftFont('reading', 17, item.grammarNote), foregroundStyle(j.ink)]}>{item.grammarNote}</Text>
-          </VStack>
-        </SwiftCard>
         {item.root ? (
-          <SwiftCard>
+          <SwiftCard tint={j.goldFaint}>
             <VStack alignment="leading" spacing={10}>
               <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{copy.lessonRoot}</Text>
               <HostedArabic text={item.root} size={28} />
@@ -218,13 +211,17 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         leading={leading}
         middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonReadStep}</Text>}
         footer={
-          <SwiftButton
-            label={v.completing ? copy.lessonSaving : copy.lessonComplete}
-            variant="filled"
-           
-            disabled={v.completing}
-            onPress={v.complete}
-          />
+          <VStack spacing={10}>
+            {v.completeError ? (
+              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error), multilineTextAlignment('center')]}>{v.completeError}</Text>
+            ) : null}
+            <SwiftButton
+              label={v.completing ? copy.lessonSaving : copy.lessonComplete}
+              variant="filled"
+              disabled={v.completing}
+              onPress={v.complete}
+            />
+          </VStack>
         }
       >
         <SwiftRNHostView>
@@ -256,7 +253,6 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
             </VStack>
           </SwiftCard>
         ) : null}
-        {v.completeError ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{v.completeError}</Text> : null}
       </SwiftPage>
     );
   }
@@ -281,6 +277,9 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         </VStack>
       }
     >
+      <SwiftRNHostView>
+        <LessonDoneBadge />
+      </SwiftRNHostView>
       <SwiftCard>
         <VStack spacing={8} modifiers={[frame({ maxWidth: Infinity })]}>
           <HostedArabic text={v.lesson.arabicTitle} size={32} />

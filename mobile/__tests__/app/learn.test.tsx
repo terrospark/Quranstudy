@@ -152,7 +152,7 @@ describe('Learn tab', () => {
 
   it('marks the next lesson from progress and opens it', async () => {
     await render(inSafeArea(<Learn />));
-    expect(screen.getByText(copy.lessonNext)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^${copy.lessonNext}, `))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
     expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
     expect(screen.getByRole('button', { name: `In the Name & Praise, ${copy.lessonDone}` })).toBeTruthy();

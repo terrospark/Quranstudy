@@ -15,7 +15,7 @@ import { MemorizeOrbits } from '../../src/screens/practice/MemorizeOrbits';
 
 jest.mock('../../src/features/recite/useRecitePassage', () => ({ useRecitePassage: jest.fn() }));
 jest.mock('../../src/features/recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
-jest.mock('../../src/features/recite/ReciteCard', () => ({ ReciteCard: () => null }));
+jest.mock('../../src/features/recite/RecitePanel', () => ({ RecitePanel: () => null }));
 jest.mock('../../src/features/mvp', () => ({ inMvp: jest.fn() }));
 // Endless sky animations never settle under Jest's Reanimated; the motion has no behaviour to test here.
 jest.mock('../../src/features/orbits/useSkyMotion', () => {
@@ -185,10 +185,10 @@ it('hides the test link when the hifz test is not in the app', async () => {
   expect(screen.queryByText(copy.hifzTestTitle)).toBeNull();
 });
 
-it('tells the recite session whether the tab is in front', async () => {
-  (useIsFocused as jest.Mock).mockReturnValue(false);
+it('never starts a listening session on the tab: it lives on the recitation screen', async () => {
   await show();
-  expect(useReciteSession).toHaveBeenLastCalledWith(null, false);
+  expect(screen.getByTestId('orbits-recite')).toBeTruthy();
+  expect(useReciteSession).not.toHaveBeenCalled();
 });
 
 it('shows the profile hint without a learner', async () => {
@@ -205,4 +205,15 @@ it('offers one retry when profiles fail to load', async () => {
   expect(screen.getByText('Offline')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
   expect(m.refetch).toHaveBeenCalledTimes(1);
+});
+
+it('puts reciting from memory right after today’s session, before the other links', async () => {
+  await show();
+  const tree = JSON.stringify(screen.toJSON());
+  const session = tree.indexOf('"orbits-session"');
+  const recite = tree.indexOf('"orbits-recite"');
+  const links = tree.indexOf(copy.hifzTestTitle);
+  expect(session).toBeGreaterThan(-1);
+  expect(recite).toBeGreaterThan(session);
+  expect(links).toBeGreaterThan(recite);
 });

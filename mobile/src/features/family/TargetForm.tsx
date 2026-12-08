@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -17,8 +17,9 @@ import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { Shimmer } from '../../ui/Shimmer';
+import { JUZ_SIZES } from '../progress/quranIndex';
+import { memPlanText as text_ } from '../memorize/memPlanText';
 import { sheet } from '../reader/sheetStyles';
-import { useTargetDraft, type SurahField } from './targetDraft';
 import { useAutoSave } from './useAutoSave';
 
 const surahLabel = (n: number, chapters: Chapter[]) => {
@@ -134,32 +135,73 @@ function NumberField({
   );
 }
 
-/** A field showing the chosen surah; tapping it opens the surah picker sheet. */
-function SurahButton({ label, value, onOpen }: { label: string; value: number | null; onOpen: () => void }) {
+/** One step along 1..max from `value`; an unset value starts at `start`. */
+export function stepValue(value: number | null, by: 1 | -1, max: number, start = 1): number {
+  if (value === null) return Math.min(Math.max(start, 1), max);
+  return Math.min(Math.max(value + by, 1), max);
+}
+
+/** A labelled value between a minus and a plus button (the board's stepper), 44pt targets. */
+function Stepper({
+  label,
+  shown,
+  less,
+  more,
+  canLess,
+  canMore,
+  onLess,
+  onMore,
+}: {
+  label: string;
+  shown: string;
+  less: string;
+  more: string;
+  canLess: boolean;
+  canMore: boolean;
+  onLess: () => void;
+  onMore: () => void;
+}) {
   const j = useJariya();
-  const chapters = useChapters();
-  const shown = value === null ? null : surahLabel(value, chapters.data ?? []);
+  const button = (name: string, enabled: boolean, onPress: () => void, plus: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      accessibilityState={{ disabled: !enabled }}
+      disabled={!enabled}
+      hitSlop={4}
+      onPress={() => {
+        void haptics.tick();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: j.tintFill,
+        opacity: !enabled ? 0.4 : pressed ? 0.75 : 1,
+      })}
+    >
+      <Text importantForAccessibility="no" style={{ fontFamily: 'Inter-SemiBold', fontSize: 22, color: j.tintInk }}>
+        {plus ? '+' : '\u2212'}
+      </Text>
+    </Pressable>
+  );
   return (
     <View style={{ gap: 6 }}>
       <Text style={[sheet.label, { color: j.muted }]}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.targetSurahChoice(label, shown ?? copy.targetNotChosen)}
-        onPress={onOpen}
-        style={{
-          minHeight: 48,
-          borderWidth: 1,
-          borderRadius: 14,
-          paddingHorizontal: 14,
-          justifyContent: 'center',
-          borderColor: j.outline,
-          backgroundColor: j.surface,
-        }}
-      >
-        <Text style={{ fontFamily: 'Inter-Regular', fontSize: 16, color: shown ? j.ink : j.muted }}>
-          {shown ?? copy.chooseSurah}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {button(less, canLess, onLess, false)}
+        <Text
+          accessibilityLabel={copy.targetSurahChoice(label, shown)}
+          accessibilityLiveRegion="polite"
+          style={{ flex: 1, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 16, color: j.ink }}
+        >
+          {shown}
         </Text>
-      </Pressable>
+        {button(more, canMore, onMore, true)}
+      </View>
     </View>
   );
 }
@@ -225,25 +267,15 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
     draft.reject(c.error);
   };
 
-  // The surah picker writes its choice to the draft store; take each pick from there.
-  const onPick = useRef<(from: number | null, to: number | null) => void>(() => {});
-  useLayoutEffect(() => {
-    onPick.current = (from, to) => attempt({ ...d, scope: 'surahs', from, to }, 'incomplete');
-  });
-  useEffect(() => {
-    const unsubscribe = useTargetDraft.subscribe((s, prev) => {
-      if (s.rev !== prev.rev) onPick.current(s.from, s.to);
-    });
-    return () => {
-      unsubscribe();
-      // A picker opened later without this sheet shows no stale check mark.
-      useTargetDraft.getState().reset();
-    };
-  }, []);
-
-  const openPicker = (field: SurahField) => {
-    useTargetDraft.getState().open(d.from, d.to);
-    router.push({ pathname: '/family/surah-pick', params: { id: learnerId, field } });
+  const chapters = useChapters();
+  const list = chapters.data ?? [];
+  const juz = parse(d.juz);
+  const juzOk = juz !== null && Number.isInteger(juz) && juz >= 1 && juz <= 30;
+  const setJuz = (by: 1 | -1) =>
+    attempt({ ...d, juz: String(stepValue(juzOk ? juz : null, by, 30)) }, 'none');
+  const setSurah = (field: 'from' | 'to', by: 1 | -1) => {
+    const start = field === 'to' ? (d.from ?? 1) : 1;
+    attempt({ ...d, scope: 'surahs', [field]: stepValue(d[field], by, 114, start) }, 'incomplete');
   };
 
   const onClear = async () => {
@@ -274,16 +306,38 @@ function Form({ learnerId, current }: { learnerId: string; current: Target | nul
         onChange={(scope) => attempt({ ...d, scope }, 'all')}
       />
       {d.scope === 'juz' ? (
-        <NumberField
+        <Stepper
           label={copy.targetJuzField}
-          value={d.juz}
-          onChange={(juz) => draft.edit({ ...d, juz })}
-          onDone={() => attempt(d, 'none')}
+          shown={juzOk ? `${copy.targetJuz(juz)} · ${text_.ayatCount(JUZ_SIZES[juz - 1] ?? 0)}` : copy.targetNotChosen}
+          less={text_.previousJuz}
+          more={text_.nextJuz}
+          canLess={!juzOk || juz > 1}
+          canMore={!juzOk || juz < 30}
+          onLess={() => setJuz(-1)}
+          onMore={() => setJuz(1)}
         />
       ) : (
         <>
-          <SurahButton label={copy.targetFromSurah} value={d.from} onOpen={() => openPicker('from')} />
-          <SurahButton label={copy.targetToSurah} value={d.to} onOpen={() => openPicker('to')} />
+          <Stepper
+            label={copy.targetFromSurah}
+            shown={d.from === null ? copy.targetNotChosen : surahLabel(d.from, list)}
+            less={text_.earlierFirstSurah}
+            more={text_.laterFirstSurah}
+            canLess={d.from === null || d.from > 1}
+            canMore={d.from === null || d.from < 114}
+            onLess={() => setSurah('from', -1)}
+            onMore={() => setSurah('from', 1)}
+          />
+          <Stepper
+            label={copy.targetToSurah}
+            shown={d.to === null ? copy.targetNotChosen : surahLabel(d.to, list)}
+            less={text_.earlierLastSurah}
+            more={text_.laterLastSurah}
+            canLess={d.to === null || d.to > 1}
+            canMore={d.to === null || d.to < 114}
+            onLess={() => setSurah('to', -1)}
+            onMore={() => setSurah('to', 1)}
+          />
         </>
       )}
       <NumberField

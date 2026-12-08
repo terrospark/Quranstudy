@@ -37,3 +37,8 @@ quranic-corpus-morphology*
 # Dependencies and test caches
 node_modules/
 server/data/mushaf/
+
+# Local scratch (venvs, audio, spikes): never committed or uploaded by EAS
+.scratch/
+__pycache__/
+.pytest_cache/

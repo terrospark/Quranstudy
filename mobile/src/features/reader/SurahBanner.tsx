@@ -4,6 +4,7 @@ import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
 import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
+import { quranLtr } from '../../ui/quranDirection';
 
 const CARTOUCHE_MAX_WIDTH = 224;
 const CARTOUCHE_PAD = 16;
@@ -70,7 +71,7 @@ export const SurahBanner = memo(function SurahBanner({
     Math.min(preferredSize, Math.floor(textRoom(Boolean(onPress)) / estimateNameEm(baseCharCount))),
   );
   const earSize = Math.max(6, Math.round(height * 0.22));
-  void revelationPlace;
+  const place = bannerPlace(revelationPlace);
   void versesCount;
 
   const content = (
@@ -93,7 +94,7 @@ export const SurahBanner = memo(function SurahBanner({
         <View pointerEvents="none" style={[styles.cornerTick, styles.cornerBL, { borderColor: gold }]} />
         <View pointerEvents="none" style={[styles.cornerTick, styles.cornerBR, { borderColor: gold }]} />
 
-        <Floral style={s} gold={gold} mirrored={false} />
+        <SidePanel style={s} gold={gold} mirrored={false} place={place} />
 
         <View style={styles.cartoucheAssembly}>
           {/* Left finial lobe */}
@@ -183,7 +184,7 @@ export const SurahBanner = memo(function SurahBanner({
           />
         </View>
 
-        <Floral style={s} gold={gold} mirrored />
+        <SidePanel style={s} gold={gold} mirrored place={place} />
       </View>
     </View>
   );
@@ -211,120 +212,113 @@ function styleFromLegacyColor(color: string | undefined): MushafStyle {
   return { ...base, bannerFrame: color, bannerAccent: color, rule: color };
 }
 
+/** Where a surah was revealed, as the banner draws it; anything else gets the plain star. */
+export type BannerPlace = 'makkah' | 'madinah' | null;
+
+export function bannerPlace(revelationPlace: string | undefined): BannerPlace {
+  const place = revelationPlace?.toLowerCase();
+  return place === 'makkah' || place === 'madinah' ? place : null;
+}
+
 /**
- * Symmetric arabesque wing panel:
- * - Outer 8-pointed Islamic khatam star-rosette (Rub el Hizb)
- * - Dual-strand intertwined scrolling vines in frame & gold/accent ink
- * - Style-specific floral rosettes (Cyan & Rose uses multi-petal blossoms; Warm & Night use geometric diamonds)
+ * The small picture that says where a surah was revealed: a dome for Madinah, a cube with its
+ * band for Makkah. The same two shapes the Mushaf banner carries, for use beside text.
  */
-const Floral = memo(function Floral({
+export function PlaceMark({ place, color, band, size = 14 }: { place: BannerPlace; color: string; band: string; size?: number }) {
+  if (!place) return null;
+  return (
+    <Svg
+      testID={`place-mark-${place}`}
+      width={size}
+      height={size}
+      viewBox="-10 -12 20 22"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {place === 'madinah' ? (
+        <>
+          <Path d="M-7 5.5C-7 -1 -3.5 -4 0 -6.5C3.5 -4 7 -1 7 5.5Z" fill={color} />
+          <Rect x={-8} y={6.5} width={16} height={2.2} rx={0.6} fill={color} />
+          <Path d="M0 -10.5v3.4" stroke={color} strokeWidth={1.2} strokeLinecap="round" />
+          <Circle cx={0} cy={-10.6} r={1.1} fill={color} />
+        </>
+      ) : (
+        <G transform="translate(0 -1)">
+          <Rect x={-7} y={-7.5} width={14} height={15} rx={1} fill={color} />
+          <Rect x={-7} y={-3.6} width={14} height={2.2} fill={band} />
+        </G>
+      )}
+    </Svg>
+  );
+}
+
+const DIAMONDS: readonly [number, number][] = [[42, 0.9], [56, 0.7], [70, 0.5], [84, 0.32]];
+const STAR_POINTS = Array.from({ length: 16 }, (_, k) => {
+  const r = k % 2 === 0 ? 7.6 : 5.5;
+  const a = (Math.PI * k) / 8;
+  return `${(18 + r * Math.cos(a)).toFixed(2)},${(20 + r * Math.sin(a)).toFixed(2)}`;
+}).join(' ');
+
+/**
+ * One side of the banner: a round medallion at the outer end that says where the surah was
+ * revealed (a dome for Madinah, a cube for Makkah, a plain eight-point star when unknown), then
+ * two gold rails with a row of diamonds fading in towards the name. Drawn once and mirrored.
+ */
+const SidePanel = memo(function SidePanel({
   style,
   gold,
   mirrored,
+  place,
 }: {
   style: MushafStyle;
   gold: string;
   mirrored: boolean;
+  place: BannerPlace;
 }) {
   const primary = style.bannerFrame;
-  const accent = style.bannerAccent;
   const centerFill = style.id === 'cyan' ? '#FFFFFF' : style.bannerCartouche;
 
   return (
     <Svg
+      testID={`banner-mark-${place ?? 'plain'}`}
       viewBox="0 0 110 40"
       preserveAspectRatio="xMidYMid meet"
       style={[styles.floral, mirrored && styles.mirrored]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {/* Subtle horizontal centerline filigree thread & beaded border pearls */}
-      <Path
-        d="M4 20 L108 20"
-        stroke={primary}
-        strokeWidth={0.6}
-        strokeDasharray="2,2"
-        opacity={0.35}
-      />
-      <Path
-        d="M6 3.5 L106 3.5 M6 36.5 L106 36.5"
-        stroke={gold}
-        strokeWidth={0.75}
-        strokeDasharray="1.5,3"
-        opacity={0.45}
-      />
-
-      {/* Outer 8-pointed Rub el Hizb khatam rosette at x=16, y=20 */}
-      <Circle cx={16} cy={20} r={12.5} stroke={primary} strokeWidth={1.15} fill={centerFill} opacity={0.95} />
-      <Circle cx={16} cy={20} r={10.4} stroke={gold} strokeWidth={0.65} fill="none" opacity={0.65} />
-      <Rect
-        x={9.5}
-        y={13.5}
-        width={13}
-        height={13}
-        stroke={primary}
-        strokeWidth={1.0}
-        fill="none"
-      />
-      <Polygon
-        points="16,10.8 25.2,20 16,29.2 6.8,20"
-        stroke={gold}
-        strokeWidth={1.0}
-        fill="none"
-      />
-      <Flower cx={16} cy={20} r={3.4} fill={accent} petal={gold} />
-
-      {/* Primary scrolling arabesque vine */}
-      <Path
-        d="M29 27 C40 27 42 10 56 10 C70 10 72 30 86 30 C97 30 101 16 108 20"
-        stroke={primary}
-        strokeWidth={1.5}
-        fill="none"
-        strokeLinecap="round"
-      />
-      {/* Counter-scrolling secondary gold/accent vine */}
-      <Path
-        d="M29 13 C40 13 44 29 58 29 C72 29 76 11 90 11 C99 11 103 17 108 20"
-        stroke={gold}
-        strokeWidth={1.15}
-        fill="none"
-        strokeLinecap="round"
-        opacity={0.9}
-      />
-      {/* Delicate leaf tendrils */}
-      <Path
-        d="M42 25 q5 -9 12 -5 M72 25 q5 -9 12 -5 M55 15 q5 9 12 5"
-        stroke={primary}
-        strokeWidth={0.95}
-        fill="none"
-        strokeLinecap="round"
-        opacity={0.78}
-      />
-
-      {/* Mid-wing blossoms & geometric buds */}
-      <Flower cx={57} cy={20} r={3.6} fill={accent} petal={centerFill} />
-      <Flower cx={88} cy={20} r={3.1} fill={primary} petal={gold} />
-      <Circle cx={39} cy={20} r={1.9} fill={gold} />
-      <Circle cx={73} cy={20} r={1.9} fill={accent} />
-      <Circle cx={101} cy={20} r={1.5} fill={gold} />
+      <Path d="M35 13.5H106M35 26.5H106" stroke={gold} strokeWidth={0.9} strokeLinecap="round" />
+      {DIAMONDS.map(([x, opacity]) => (
+        <Path key={x} d={`M${x} 20l4.5 -3.6 4.5 3.6 -4.5 3.6Z`} fill={primary} opacity={opacity} />
+      ))}
+      <Circle cx={18} cy={20} r={15} fill={centerFill} stroke={primary} strokeWidth={1.4} />
+      <Circle cx={18} cy={20} r={12} fill="none" stroke={gold} strokeWidth={0.8} />
+      {place === 'madinah' ? (
+        <G transform="translate(18 21.4) scale(0.82)">
+          <Path d="M-7 5.5C-7 -1 -3.5 -4 0 -6.5C3.5 -4 7 -1 7 5.5Z" fill={primary} />
+          <Rect x={-8} y={6.5} width={16} height={2.2} rx={0.6} fill={primary} />
+          <Path d="M0 -10.5v3.4" stroke={primary} strokeWidth={1.2} strokeLinecap="round" />
+          <Circle cx={0} cy={-10.6} r={1.1} fill={primary} />
+        </G>
+      ) : place === 'makkah' ? (
+        <G transform="translate(18 20) scale(0.86)">
+          <Rect x={-7} y={-7.5} width={14} height={15} rx={1} fill={primary} />
+          <Rect x={-7} y={-3.6} width={14} height={2.2} fill={gold} />
+        </G>
+      ) : (
+        <>
+          <Polygon points={STAR_POINTS} fill="none" stroke={primary} strokeWidth={1} strokeLinejoin="round" />
+          <Circle cx={18} cy={20} r={2.2} fill={gold} />
+        </>
+      )}
     </Svg>
   );
 });
 
-function Flower({ cx, cy, r, fill, petal }: { cx: number; cy: number; r: number; fill: string; petal: string }) {
-  return (
-    <G>
-      <Circle cx={cx} cy={cy - r} r={r * 0.58} fill={fill} />
-      <Circle cx={cx} cy={cy + r} r={r * 0.58} fill={fill} />
-      <Circle cx={cx - r} cy={cy} r={r * 0.58} fill={fill} />
-      <Circle cx={cx + r} cy={cy} r={r * 0.58} fill={fill} />
-      <Circle cx={cx} cy={cy} r={r * 0.46} fill={petal} />
-    </G>
-  );
-}
-
 const styles = StyleSheet.create({
   outer: {
+    // The banner is drawn like the printed one: its two sides do not swap in a right-to-left interface.
+    ...quranLtr,
     borderWidth: 1.5,
     borderRadius: 5,
     marginHorizontal: 4,

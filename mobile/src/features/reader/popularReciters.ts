@@ -63,6 +63,7 @@ export const POPULAR_MP3QURAN: ReadonlyMap<number, string> = new Map([
   [5, 'Ahmed al-Ajmy'],
   [54, 'Abdur-Rahman as-Sudais'],
   [51, 'AbdulBaset AbdulSamad'],
+  [245, 'Mansour al-Salemi'],
 ]);
 
 type ReciterKey = { id: ReciterId; kind: ReciterKind; source: ReciterSource };

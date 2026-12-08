@@ -13,6 +13,7 @@ import { LookPreview } from '../../theme/look';
 import { useJariya } from '../../theme/theme';
 import { SwiftButton, SwiftRNHostView, SwiftScreen, SwiftSectionLabel, swiftFont } from '../../ui/swift';
 import { Choice, Group, SwiftRow } from './SettingsSwift';
+import { usePaperSubtitle } from '../../features/settings/paperSubtitle';
 
 function Segmented<V extends string>({
   label,
@@ -43,6 +44,7 @@ function Segmented<V extends string>({
 
 /** The Customise screen in SwiftUI: same draft, preview and Apply as CustomizeNative. */
 export function CustomizeSwift() {
+  const paperSubtitle = usePaperSubtitle();
   const j = useJariya();
   const { draft, dirty, preset, set, pick, apply, undo } = useLookDraft();
 
@@ -55,7 +57,7 @@ export function CustomizeSwift() {
       leading={
         <Button
           label="Back"
-          systemImage="chevron.left"
+          systemImage="chevron.backward"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
           modifiers={[accessibilityLabel('Back')]}
         />
@@ -129,7 +131,7 @@ export function CustomizeSwift() {
       </Group>
 
       <Group title={copy.customizeReading}>
-        <SwiftRow icon="book" label={copy.customizeMushafStyle} subtitle={copy.customizeMushafStyleHint} onPress={() => router.push('/mushaf-style')} last />
+        <SwiftRow icon="book" label={copy.customizeMushafStyle} subtitle={paperSubtitle} onPress={() => router.push('/mushaf-style')} last />
       </Group>
 
       <StudyGroupsSwift />

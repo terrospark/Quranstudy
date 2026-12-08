@@ -12,7 +12,7 @@ describe('ReturnPill', () => {
   it.each(['ios', 'android'] as const)('names the Recited ayah in the bar colours and returns to it (%s)', async (os) => {
     const restore = jest.replaceProperty(Platform, 'OS', os);
     const onPress = jest.fn();
-    await render(<ReturnPill verseKey="2:5" direction="up" palette={chromePalette({ id: 'night' })} bottom={100} onPress={onPress} />);
+    await render(<ReturnPill verseKey="2:5" direction="up" palette={chromePalette({ buttonFill: '#D7B56D', buttonInk: '#1A140E' })} bottom={100} onPress={onPress} />);
     const pill = screen.getByLabelText('Return to playing ayah 2:5');
     expect(screen.getByText('Return to 2:5')).toBeTruthy();
     fireEvent.press(pill);

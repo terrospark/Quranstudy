@@ -10,6 +10,7 @@ export const fonts = {
   AmiriQuran: require('../../assets/fonts/AmiriQuran-Regular.ttf'),
   UthmanicHafs: require('../../assets/fonts/UthmanicHafs1Ver18.ttf'),
   ScheherazadeNew: require('../../assets/fonts/ScheherazadeNew-Regular.ttf'),
+  SurahNames: require('../../assets/fonts/SurahNames.ttf'),
   NotoNastaliqUrdu: require('../../assets/fonts/NotoNastaliqUrdu.ttf'),
   'NotoKufiArabic-Regular': require('../../assets/fonts/NotoKufiArabic-Regular.ttf'),
   'NotoKufiArabic-SemiBold': require('../../assets/fonts/NotoKufiArabic-SemiBold.ttf'),

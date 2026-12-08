@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useHifz, useHifzDue } from '../../api/hifz';
-import { useActiveLearnerId, useChapters, useMe, useVerses } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useMe, useVerseRange } from '../../api/queries';
 import { copy } from '../../copy';
 import { passageFromVerses, pickPassage } from './recitePassage';
 
@@ -10,7 +10,12 @@ export interface RecitePassage {
   from: number;
   to: number;
   /** Each word's text is the API's own, untouched. */
-  ayat: { verseKey: string; number: number; words: { text: string; key: string; audioUrl: string | null }[] }[];
+  /** `page`: the printed (QCF V2) page the word sits on; always set from the API (optional only for fixtures). */
+  ayat: {
+    verseKey: string;
+    number: number;
+    words: { text: string; key: string; audioUrl: string | null; page?: number }[];
+  }[];
 }
 
 export interface RecitePassageView {
@@ -37,7 +42,7 @@ export function useRecitePassage(): RecitePassageView {
         : null,
     [whoKnown, marksKnown, learnerId, progress.data, due.data],
   );
-  const verses = useVerses(range?.chapter ?? 0);
+  const verses = useVerseRange(range?.chapter ?? 0, range?.from ?? 0, range?.to ?? 0);
 
   const passage = useMemo<RecitePassage | null>(() => {
     if (!range || !verses.data) return null;

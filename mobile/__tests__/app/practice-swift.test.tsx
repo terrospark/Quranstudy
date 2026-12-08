@@ -190,7 +190,7 @@ describe('Learn in SwiftUI', () => {
   it('starts the next lesson from the learner’s progress', async () => {
     (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: ['stage1-lesson-1'] } }));
     await render(inSafeArea(<Learn />));
-    expect(screen.getByText(copy.lessonNext)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^${copy.lessonNext}, `))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
     expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
   });

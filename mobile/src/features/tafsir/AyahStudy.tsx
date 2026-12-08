@@ -14,6 +14,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { arabicFace, wordText } from '../reader/script';
 import { nastaliqText } from '../reader/MushafLines';
@@ -250,7 +251,7 @@ function InlineRoots({
                                 void usePlayer.getState().playWord(matchedWord.audioUrl);
                               }
                             }}
-                            hitSlop={6}
+                            hitSlop={9}
                             style={[styles.wordAudioBtn, { backgroundColor: accentBg }]}
                           >
                             <Icon name="sound" size={13} color={accentColor} />
@@ -530,6 +531,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   wordArabicSample: {
+    ...quranLtr,
     writingDirection: 'rtl',
     textAlign: 'right',
   },
@@ -595,11 +597,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   particlesRow: {
+    ...quranLtr,
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
   },
   particleChip: {
+    ...quranLtr,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,

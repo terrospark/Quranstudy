@@ -214,17 +214,16 @@ interface HistoryRow {
 }
 
 /** One learner's server rows for the last `days` days; shared by the history and the family week. */
+/** The last `days` days up to today, by the phone's date. */
+export const historyPath = (learnerId: string, days: number, today: Date = new Date()) =>
+  `/v1/learners/${learnerId}/daily-portion/history?from=${localDate(shiftDays(today, -(days - 1)))}&to=${localDate(today)}`;
+
 const historyQuery = (learnerId: string | null, days: number) => ({
   queryKey: ['daily-portion-history', learnerId, days],
   staleTime: LIVE_STALE_MS,
   enabled: !!learnerId,
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<HistoryRow[]> => {
-    const today = new Date();
-    const from = localDate(shiftDays(today, -(days - 1)));
-    const to = localDate(today);
-    const body = await api<Json>(`/v1/learners/${learnerId}/daily-portion/history?from=${from}&to=${to}`, {
-      signal,
-    });
+    const body = await api<Json>(historyPath(learnerId!, days), { signal });
     const rows = Array.isArray(body?.days) ? (body.days as Json[]) : [];
     return rows
       .filter((r) => typeof r?.date === 'string')
@@ -263,6 +262,10 @@ export function useDailyPortionHistory(learnerId: string | null, days = 14) {
 }
 
 const WEEK = 7;
+
+/** The week Today's tiles count, the same query useFamilyWeek reads. */
+export const weekHistoryQuery = (learnerId: string | null) => historyQuery(learnerId, WEEK);
+export const weekHistoryPath = (learnerId: string) => historyPath(learnerId, WEEK);
 
 /**
  * Each learner's amount read over the last 7 days, by id (in that learner's own unit).

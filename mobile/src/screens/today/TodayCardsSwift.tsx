@@ -5,12 +5,13 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { copy } from '../../copy';
 import { lessonLine } from '../../features/today/NextLessonCard';
 import { statTiles } from '../../features/today/statTiles';
+import type { NextUp } from '../../features/today/useNextUp';
 import type { TodayLesson, TodayStats } from '../../features/today/useTodayCards';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
-/** Streak, ayat read and this week, as equal tiles under the portion. */
+/** The streak tile under the portion (see `statTiles`). */
 export function StatTilesSwift({ stats }: { stats: TodayStats }) {
   const j = useJariya();
   return (
@@ -18,7 +19,7 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
       {statTiles(stats).map((tile) => (
         <SwiftCard key={tile.key} compact testID="stat-tile" label={`${tile.label}, ${tile.value}`}>
           {/* One line that shrinks to fit: at the largest text sizes a third of the row is narrow. */}
-          <Text testID="stat-tile-value" modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
+          <Text testID="stat-tile-value" modifiers={[swiftFont('display', 20), foregroundStyle(j.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
             {tile.value}
           </Text>
           <Text testID="stat-tile-label" modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>
@@ -31,22 +32,23 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
 }
 
 /** A Today row as the prototype draws it: a tinted icon square, a small line above a heading, a chevron. */
-function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone: 'gold' | 'blue'; subtitle: string; title: string }) {
+function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone: 'gold' | 'tint'; subtitle: string; title: string }) {
   const j = useJariya();
+  const gold = tone === 'gold';
   return (
-    <HStack spacing={12} alignment="center">
+    <HStack spacing={14} alignment="center">
       <Image
         systemName={symbol}
-        size={19}
-        color={j.tealInk}
-        modifiers={[frame({ width: 44, height: 44 }), background(tone === 'gold' ? j.goldFaint : j.sky.night), clipShape('roundedRectangle', 14)]}
+        size={22}
+        color={gold ? j.tealInk : j.tintInk}
+        modifiers={[frame({ width: 52, height: 52 }), background(gold ? j.goldFaint : j.tintFill), clipShape('roundedRectangle', 18)]}
       />
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{subtitle}</Text>
-        <Text modifiers={[swiftFont('display', 16), foregroundStyle(j.ink)]}>{title}</Text>
+        <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{title}</Text>
       </VStack>
       <Spacer />
-      <Image systemName="chevron.right" size={15} color={j.muted} />
+      <Image systemName="chevron.forward" size={15} color={j.muted} />
     </HStack>
   );
 }
@@ -63,7 +65,23 @@ export function NextLessonSwift({ lesson }: { lesson: TodayLesson }) {
         router.push(`/practice/lesson?id=${lesson.id}` as never);
       }}
     >
-      <RowContent symbol="book" tone="blue" subtitle={line} title={lesson.title} />
+      <RowContent symbol="point.topleft.down.to.point.bottomright.curvepath" tone="gold" subtitle={line} title={lesson.title} />
+    </SwiftCard>
+  );
+}
+
+/** Where reading carries on once today's portion is read; tapping it opens the reader there. */
+export function NextUpSwift({ next }: { next: NextUp }) {
+  return (
+    <SwiftCard
+      testID="next-up-card"
+      label={`${next.subtitle}, ${next.title}`}
+      onPress={() => {
+        void haptics.select();
+        router.push(next.path as never);
+      }}
+    >
+      <RowContent symbol="book" tone="tint" subtitle={next.subtitle} title={next.title} />
     </SwiftCard>
   );
 }

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Button, Text, Toggle, VStack } from '@expo/ui/swift-ui';
-import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, monospacedDigit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../../api/types';
@@ -14,7 +14,6 @@ import { useChipName } from '../readerChrome';
 import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
-import { getMushafStyle } from '../mushafStyles';
 import { ChromeHost } from './chrome';
 import { ReadingModeSwitchSwift } from './ReadingModeSwitchSwift';
 
@@ -40,7 +39,6 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const layout = useReaderSettings((s) => s.layout);
-  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
   const startPortion = useStartPortionHere(chapter);
   const { width } = useWindowDimensions();
@@ -49,8 +47,8 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
   const roomy = width >= MEANINGS_MIN_WIDTH;
 
   const isMushaf = layout === 'mushaf';
-  const ink = isMushaf ? mushafStyle.ink : j.ink;
-  const muted = isMushaf ? mushafStyle.muted : j.muted;
+  const ink = j.ink;
+  const muted = j.muted;
 
   return (
     <Glass
@@ -60,11 +58,10 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
       style={[
         styles.header,
         { paddingTop: insets.top, height: insets.top + HEADER_HEIGHT + MODE_SWITCH_HEIGHT },
-        isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
       ]}
     >
       <ChromeHost height={HEADER_HEIGHT} width={width} radius={0} spacing={2} revealed={revealed} hiddenOffset={-24}>
-        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onClose} />
+        <SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} color={ink} onPress={onClose} />
         {portion ? (
           <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(ink), accessibilityLabel(portionLabel(portion))]}>
             {portion}
@@ -77,7 +74,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
           <VStack>
             <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{`${name} ▾`}</Text>
             {mushafSubtitle ? (
-              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(muted), lineLimit(1), frame({ maxWidth: Infinity })]}>
+              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(muted), lineLimit(1), monospacedDigit(), frame({ maxWidth: Infinity })]}>
                 {mushafSubtitle}
               </Text>
             ) : null}

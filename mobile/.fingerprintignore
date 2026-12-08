@@ -1,0 +1,3 @@
+# ONNX Runtime for iOS: fetched (sha256-pinned) during pod install, never committed. It must not change the runtime
+# fingerprint, or a build made after the fetch would not match `eas update` bundles made without it.
+modules/jariya-recite/ios/vendor*/**/*

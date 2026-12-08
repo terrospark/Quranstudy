@@ -7,6 +7,7 @@ import { copy } from '../../../copy';
 import { usePlayer } from '../../../audio/player';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
+import { reviewText } from '../reviewText';
 import { ReviewSession } from '../ReviewSession';
 
 jest.mock('../../../api/client', () => {
@@ -293,10 +294,53 @@ it('gives the revealed Arabic its line height and the answers a full touch targe
   const a = StyleSheet.flatten(arabic.props.style) as { fontSize: number; lineHeight: number };
   expect(a.lineHeight / a.fontSize).toBeGreaterThanOrEqual(2.25);
   expect(arabic.props.accessibilityLanguage).toBe('ar');
-  for (const name of [copy.reviewStruggled, copy.reviewRemembered, playLabel, copy.reviewClose]) {
+  for (const name of [copy.reviewStruggled, copy.reviewRemembered, playLabel]) {
     const b = StyleSheet.flatten(screen.getByRole('button', { name }).props.style) as { minHeight?: number };
     expect(b.minHeight ?? 0).toBeGreaterThanOrEqual(48);
   }
+  // The round close button of the board: 44 by 44.
+  const close = StyleSheet.flatten(screen.getByRole('button', { name: copy.reviewClose }).props.style) as { width?: number; height?: number };
+  expect(close.width).toBeGreaterThanOrEqual(44);
+  expect(close.height).toBeGreaterThanOrEqual(44);
+});
+
+it('draws one pip per ayah: remembered, struggled, current and still to come', async () => {
+  await show();
+  expect(screen.getAllByTestId('review-pip-current')).toHaveLength(1);
+  expect(screen.getAllByTestId('review-pip-todo')).toHaveLength(2);
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await answer(copy.reviewStruggled);
+  await waitFor(() => screen.getByText(copy.reviewPosition(3, 3)));
+  expect(screen.getByTestId('review-pip-good')).toBeTruthy();
+  expect(screen.getByTestId('review-pip-hard')).toBeTruthy();
+  expect(screen.getByTestId('review-pip-current')).toBeTruthy();
+  await settle();
+});
+
+it('Reveal is its own button under the card and goes once the ayah shows', async () => {
+  await show();
+  expect(screen.queryByRole('button', { name: copy.reviewRemembered })).toBeNull();
+  await press(copy.reveal);
+  await waitFor(() => screen.getByRole('button', { name: copy.reviewRemembered }));
+  expect(screen.queryByRole('button', { name: copy.reveal })).toBeNull();
+});
+
+it('the summary rings each ayah, and Start again runs the same ayat from the first', async () => {
+  await show();
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await answer(copy.reviewStruggled);
+  await waitFor(() => screen.getByText(copy.reviewPosition(3, 3)));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewScore(2, 3)));
+  expect(screen.getByText(reviewText.reviewSessionFinished)).toBeTruthy();
+  expect(screen.getAllByTestId('review-ring-good', { includeHiddenElements: true })).toHaveLength(2);
+  expect(screen.getAllByTestId('review-ring', { includeHiddenElements: true })).toHaveLength(1);
+  await press(reviewText.reviewStartAgain);
+  await waitFor(() => screen.getByText(copy.reviewPosition(1, 3)));
+  expect(screen.getByText(copy.reciteFromMemory)).toBeTruthy();
+  await settle();
 });
 
 it('says what the answers do on the summary', async () => {

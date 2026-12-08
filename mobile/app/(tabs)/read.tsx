@@ -6,6 +6,9 @@ import { chapterReads, recentReads, useReadingStats } from '../../src/api/readin
 import { useVerseByKey } from '../../src/api/hifz';
 import type { Chapter, ChapterRead, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
+import { filterSurahs } from '../../src/features/reader/surahChooser';
+import { readText } from '../../src/screens/read/readText';
 import { copy } from '../../src/copy';
 import { inMvp } from '../../src/features/mvp';
 import { SurahMedallion } from '../../src/features/read/SurahMedallion';
@@ -19,24 +22,23 @@ import { useThemeSettings } from '../../src/theme/settings';
 import { useJariya } from '../../src/theme/theme';
 import { Glass } from '../../src/ui/Glass';
 import { Icon } from '../../src/ui/icons';
-import { ErrorCard } from '../../src/ui/ErrorCard';
-import { ShimmerList } from '../../src/ui/Shimmer';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
-import { swiftUIScreens } from '../../src/ui/swift/available';
+import { readerSwiftUI } from '../../src/ui/swift/readerLook';
 import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 import { useStudyPrefs } from '../../src/features/settings/studyPrefs';
+import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Read() {
-  return swiftUIScreens() ? <ReadSwift /> : <ReadNative />;
+  return readerSwiftUI() ? <ReadSwift /> : <ReadNative />;
 }
 
 type Tab = 'surah' | 'juz';
@@ -81,10 +83,15 @@ export function ReadNative() {
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  useStartupMark('Read: surah list ready', !!chapters.data && !!juzs.data);
+  useStartupMark('Read: surah list from the server', fetchedThisRun(chapters.dataUpdatedAt));
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
   const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const [query, setQuery] = useState('');
+  const finding = tab === 'surah' && query.trim().length > 0;
+  const found = finding ? filterSurahs(chapters.data, query, 'all') : chapters.data;
   const show = useCallback((next: Tab) => {
     if (next === tab) return;
     void haptics.select();
@@ -109,24 +116,20 @@ export function ReadNative() {
       ? [{ chapter, verse: Math.min(read.lastVerse + 1, chapter.versesCount), when: relativeDay(read.lastDate) }]
       : [];
   });
-  const list =
-    !ready ? (
-      <View style={styles.pending} />
-    ) : tab === 'surah' ? (
-      chapters.error ? (
-        <ErrorCard error={chapters.error} message={copy.errorSurah} onRetry={() => void chapters.refetch()} />
-      ) : chapters.data && juzs.data ? (
-        <SurahGroups chapters={chapters.data} juzs={juzs.data} reads={reads} />
-      ) : (
-        <View style={styles.loading}><ShimmerList rows={10} /></View>
-      )
-    ) : juzs.error ? (
-      <ErrorCard error={juzs.error} message={copy.errorJuz} onRetry={() => void juzs.refetch()} />
-    ) : juzs.data && chapters.data ? (
-      <JuzStarts juzs={juzs.data} chapters={chapters.data} />
+  // The surah and juz lists ship with the app: they are always there, even offline.
+  const list = !ready ? (
+    <View style={styles.pending} />
+  ) : tab === 'surah' ? (
+    finding && found.length === 0 ? (
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.noMatch, { color: j.soft }]}>
+        {readText.readNoSurahMatches}
+      </Text>
     ) : (
-      <View style={styles.loading}><ShimmerList rows={10} /></View>
-    );
+      <SurahGroups chapters={found} juzs={juzs.data} reads={reads} open={finding} />
+    )
+  ) : (
+    <JuzStarts juzs={juzs.data} chapters={chapters.data} />
+  );
 
   const beloved = (chapters.data?.length ?? 0) >= 67
     ? OFTEN_RECITED.map((id) => chapters.data?.find((c) => c.id === id)).filter((c): c is Chapter => Boolean(c))
@@ -176,7 +179,8 @@ export function ReadNative() {
           }}
         />
         {showStats && stats.data ? <KhatmahCard stats={stats.data} /> : null}
-        {tab === 'surah' && beloved.length > 0 && (
+        {tab === 'surah' ? <FindSurah value={query} onChange={setQuery} /> : null}
+        {tab === 'surah' && !finding && beloved.length > 0 && (
           <View style={styles.belovedWrap}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedLabel, { color: j.soft }]}>
               {copy.readOftenRecited}
@@ -191,13 +195,28 @@ export function ReadNative() {
                     void haptics.select();
                     router.push(`/reader/${c.id}`);
                   }}
-                  style={[styles.belovedPill, { backgroundColor: j.card, borderColor: j.goldBadge }]}
+                  style={({ pressed }) => [
+                    styles.belovedPill,
+                    { backgroundColor: j.card, borderColor: j.goldBadge },
+                    pressed && styles.belovedPressed,
+                  ]}
                 >
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedName, { color: j.ink }]}>
-                    {c.nameSimple}
-                  </Text>
-                  <Text accessibilityLanguage="ar" style={[styles.belovedArabic, { color: j.goldText }]}>
+                  <Text
+                    accessibilityLanguage="ar"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.3}
+                    style={[styles.belovedArabic, { color: j.goldText }]}
+                  >
                     {c.nameArabic}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[styles.belovedName, { color: j.ink }]}
+                  >
+                    {c.nameSimple}
                   </Text>
                 </Pressable>
               ))}
@@ -212,7 +231,37 @@ export function ReadNative() {
   );
 }
 
-function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead> }) {
+/** The inline "Find a surah" field from the Surahs board: it narrows the surah list below as you type. */
+export function FindSurah({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const j = useJariya();
+  return (
+    <View style={[styles.find, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+      <Icon name="search" color={j.soft} size={20} />
+      <TextInput
+        testID="read-find-surah"
+        accessibilityLabel={readText.readFindSurah}
+        placeholder={readText.readFindSurah}
+        placeholderTextColor={j.soft}
+        value={value}
+        onChangeText={onChange}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        clearButtonMode="never"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.findInput, { color: j.ink }]}
+      />
+      {value ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={readText.readClearFind} hitSlop={8} onPress={() => onChange('')} style={styles.findClear}>
+          <Icon name="close" color={j.soft} size={18} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** `open` shows every group while a search narrows the list, so a match is never hidden in a closed juz. */
+function SurahGroups({ chapters, juzs, reads, open = false }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead>; open?: boolean }) {
   const j = useJariya();
   const arabicNames = useStudyPrefs((s) => s.arabicNames);
   const groups = surahsByStartingJuz(chapters, juzs);
@@ -221,7 +270,7 @@ function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz
   return (
     <View style={styles.groups}>
       {groups.map((group) => {
-        const isCollapsed = collapsed.has(group.juz);
+        const isCollapsed = !open && collapsed.has(group.juz);
         const finished = group.chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
         return (
           <View key={group.juz} style={styles.group}>
@@ -248,7 +297,13 @@ function SurahGroups({ chapters, juzs, reads }: { chapters: Chapter[]; juzs: Juz
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.chevron, { color: j.soft }]}>{isCollapsed ? '›' : '⌄'}</Text>
+              {isCollapsed ? (
+                <View style={styles.chevronIcon}>
+                  <Icon name="chevron" color={j.soft} size={16} />
+                </View>
+              ) : (
+                <Text style={[styles.chevron, { color: j.soft }]}>⌄</Text>
+              )}
             </Pressable>
             {!isCollapsed && (
               <Glass radius={24} style={styles.groupCard} testID={`surah-group-${group.juz}`}>
@@ -350,7 +405,6 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
 const styles = StyleSheet.create({
   switch: { padding: 3 },
   pending: { minHeight: 140 },
-  loading: { paddingTop: 8 },
   content: { gap: 18, paddingTop: 8 },
   switchRow: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
@@ -363,6 +417,7 @@ const styles = StyleSheet.create({
   groupProgress: { fontFamily: 'Inter-Medium', fontSize: 12.5 },
   groupTitle: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   chevron: { fontFamily: 'Inter-Medium', fontSize: 22, paddingHorizontal: 8 },
+  chevronIcon: { paddingHorizontal: 8 },
   groupCard: { overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginStart: 72 },
   surahRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
@@ -382,16 +437,26 @@ const styles = StyleSheet.create({
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },
   belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase' },
+  // One row of equal tiles: Arabic name over its English name. Wraps to two rows only at very large text sizes.
   belovedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   belovedPill: {
-    flexDirection: 'row',
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 72,
+    minHeight: 58,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    gap: 1,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: 18,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
   },
-  belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 13.5 },
-  belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 14 },
+  belovedPressed: { opacity: 0.6, transform: [{ scale: 0.97 }] },
+  belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 12.5, lineHeight: 16 },
+  belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 15, lineHeight: 24, writingDirection: 'rtl' },
+  find: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
+  findInput: { flex: 1, minWidth: 0, minHeight: 44, fontFamily: 'Inter-Regular', fontSize: 15 },
+  findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -12 },
+  noMatch: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center', paddingVertical: 24 },
 });

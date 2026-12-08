@@ -1,59 +1,83 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
-import type { StepKind } from '../../state/dailySession';
 import { useJariya } from '../../theme/theme';
+import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { lessonLine } from '../today/NextLessonCard';
+import { Icon } from '../../ui/icons';
 import type { TodayLesson } from '../today/useTodayCards';
+import { doneText } from './doneText';
+
+/** A root to follow: its letters, and how often it appears once that is known. */
+export type FurtherRoot = { letters: string; count: number | null };
 
 type Props = {
-  steps: StepKind[];
   lesson: TodayLesson | null;
-  onStep: (kind: StepKind) => void;
+  root: FurtherRoot | null;
   onLesson: () => void;
+  onRecite: () => void;
+  onRoot: () => void;
 };
 
-/** What can still be done today after the portion: one row per optional step, then the next lesson. */
-export function GoFurtherList({ steps, lesson, onStep, onLesson }: Props) {
+/** What else is on offer after the portion: the next lesson, reciting from memory, and a root to follow. */
+export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Props) {
   const j = useJariya();
-  // Reading is the portion itself, already done by the time this shows.
-  const kinds = steps.filter((kind) => kind !== 'read');
-  if (!kinds.length && !lesson) return null;
-  const row = (key: string, label: string, title: string | null, onPress: () => void, first: boolean) => (
+  const row = (key: string, title: string, line: string | null, onPress: () => void, arabicLine = false) => (
     <Pressable
       key={key}
+      testID={`go-further-${key}`}
       accessibilityRole="button"
-      accessibilityLabel={title ? `${label}, ${title}` : label}
+      accessibilityLabel={line ? `${title}, ${line}` : title}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, !first && { borderTopColor: j.outline, borderTopWidth: StyleSheet.hairlineWidth }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, { backgroundColor: j.surface, borderColor: j.outline }, pressed && styles.pressed]}
     >
       <View style={styles.words}>
-        <Text style={[styles.label, { color: j.ink }]}>{label}</Text>
-        {title ? <Text style={[styles.title, { color: j.soft }]}>{title}</Text> : null}
+        <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
+        {line ? (
+          <Text {...(arabicLine ? arabicA11y : null)} style={[styles.line, { color: j.soft }]}>
+            {line}
+          </Text>
+        ) : null}
       </View>
-      <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.chevron, { color: j.soft }]}>
-        ›
-      </Text>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Icon name="chevron" color={j.soft} size={20} />
+      </View>
     </Pressable>
   );
+  const letters = root ? root.letters.split('').join(' ') : '';
   return (
-    <View testID="go-further" style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+    <View testID="go-further" style={styles.list}>
       <Text accessibilityRole="header" style={[styles.heading, { color: j.ink }]}>
         {copy.goFurther}
       </Text>
-      {kinds.map((kind, i) => row(kind, copy.stepLabel[kind], null, () => onStep(kind), i === 0))}
-      {lesson ? row('lesson', lessonLine(lesson), lesson.title, onLesson, kinds.length === 0) : null}
+      {lesson
+        ? row('lesson', lesson.first ? doneText.firstLesson : doneText.nextLesson, doneText.lessonLine(lesson.title, lesson.minutes), onLesson)
+        : null}
+      {row('recite', doneText.recite, doneText.reciteLine, onRecite)}
+      {root
+        ? root.count
+          ? row('root', doneText.root, doneText.rootLine(letters, root.count), onRoot)
+          : row('root', doneText.root, letters, onRoot, true)
+        : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'stretch', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, borderRadius: 22, borderWidth: 1 },
-  heading: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 22, paddingBottom: 6 },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  list: { alignSelf: 'stretch', gap: 10 },
+  heading: { fontFamily: 'Fraunces-SemiBold', fontSize: 17, lineHeight: 22 },
+  row: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingLeft: 16,
+    paddingRight: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
   pressed: { opacity: 0.7 },
-  words: { flex: 1, minWidth: 0, gap: 2 },
-  label: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 22 },
-  title: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  chevron: { fontFamily: 'Inter-Regular', fontSize: 20, lineHeight: 22 },
+  words: { flex: 1, minWidth: 0, gap: 1 },
+  title: { fontFamily: 'Inter-SemiBold', fontSize: 16, lineHeight: 21 },
+  line: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
 });

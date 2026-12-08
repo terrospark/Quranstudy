@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react-native';
 import { useHifz, useHifzDue } from '../../../api/hifz';
-import { useActiveLearnerId, useChapters, useMe, useVerses } from '../../../api/queries';
+import { useActiveLearnerId, useChapters, useMe, useVerseRange } from '../../../api/queries';
 import { useRecitePassage } from '../useRecitePassage';
 
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
   useMe: jest.fn(),
   useChapters: jest.fn(),
-  useVerses: jest.fn(),
+  useVerseRange: jest.fn(),
 }));
 jest.mock('../../../api/hifz', () => ({ useHifz: jest.fn(), useHifzDue: jest.fn() }));
 
@@ -33,7 +33,7 @@ const refetch = { progress: jest.fn(), due: jest.fn(), verses: jest.fn() };
 function set({ progress = {}, due = {}, text = {} }: { progress?: object; due?: object; text?: object }) {
   (useHifz as jest.Mock).mockReturnValue({ data: [], isError: false, refetch: refetch.progress, ...progress });
   (useHifzDue as jest.Mock).mockReturnValue({ data: [], isError: false, refetch: refetch.due, ...due });
-  (useVerses as jest.Mock).mockImplementation((chapter: number) => ({
+  (useVerseRange as jest.Mock).mockImplementation((chapter: number) => ({
     data: chapter > 0 ? verses(chapter, 12) : undefined,
     isError: false,
     refetch: refetch.verses,
@@ -52,7 +52,7 @@ it('is loading until the learner’s memorizing arrives, and asks for no surah m
   set({ progress: { data: undefined } });
   const { result } = await renderHook(() => useRecitePassage());
   expect(result.current).toMatchObject({ status: 'loading', passage: null });
-  expect(useVerses).toHaveBeenLastCalledWith(0);
+  expect(useVerseRange).toHaveBeenLastCalledWith(0, 0, 0);
 });
 
 it('is loading while it is not yet known who is using the app', async () => {
@@ -61,7 +61,7 @@ it('is loading while it is not yet known who is using the app', async () => {
   set({});
   const { result } = await renderHook(() => useRecitePassage());
   expect(result.current).toMatchObject({ status: 'loading', passage: null });
-  expect(useVerses).toHaveBeenLastCalledWith(0);
+  expect(useVerseRange).toHaveBeenLastCalledWith(0, 0, 0);
 });
 
 it('is loading until the surah text arrives', async () => {
@@ -73,7 +73,7 @@ it('is loading until the surah text arrives', async () => {
 it('gives the passage with each word exactly as the API sent it, without the ayah marker', async () => {
   set({ progress: { data: [mark('67:2'), mark('67:3', 'learning')] }, due: { data: [mark('67:2')] } });
   const { result } = await renderHook(() => useRecitePassage());
-  expect(useVerses).toHaveBeenLastCalledWith(67);
+  expect(useVerseRange).toHaveBeenLastCalledWith(67, 2, 3);
   expect(result.current.status).toBe('ready');
   expect(result.current.passage).toEqual({
     chapter: 67,
@@ -99,7 +99,7 @@ it('gives a guest Al-Fatihah without waiting for any progress', async () => {
   (useActiveLearnerId as jest.Mock).mockReturnValue(null);
   set({ progress: { data: undefined }, due: { data: undefined } });
   const { result } = await renderHook(() => useRecitePassage());
-  expect(useVerses).toHaveBeenLastCalledWith(1);
+  expect(useVerseRange).toHaveBeenLastCalledWith(1, 1, 7);
   expect(result.current).toMatchObject({ status: 'ready', passage: { chapter: 1, from: 1, to: 7, surahName: 'Al-Fatihah' } });
   expect(result.current.passage?.ayat).toHaveLength(7);
 });

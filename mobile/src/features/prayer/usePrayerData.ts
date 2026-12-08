@@ -1,50 +1,83 @@
-import { useEffect, useState } from 'react';
-import { getZonedDateParts, calculatePrayerTimes, calculateSunnahTimes, METHOD_SPECS } from './times';
+import { useMemo } from 'react';
+import { calculatePrayerTimes, calculateSunnahTimes, METHOD_SPECS } from './times';
 import { cityById } from './cities';
 import { currentPrayerName, formatCountdown, nextPrayer } from './nextPrayer';
 import { hijriDate } from './hijri';
 import { usePrayerLocation } from './location';
 import { usePrayerSettings } from './settings';
+import { usePrayerDay, usePrayerNow } from './prayerClock';
 
 function localCalendarDate(year: number, month: number, day: number): Date {
   return new Date(year, month, day, 12);
 }
 
-export function usePrayerData() {
+function dayParts(key: string): { year: number; month: number; day: number } {
+  const [year, month, day] = key.split('-').map(Number);
+  return { year, month, day };
+}
+
+/** Today's and tomorrow's times for a place: worked out once a day, not on every clock tick. */
+function useDayTimes() {
   const settings = usePrayerSettings();
   const { location } = usePrayerLocation();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  const today = usePrayerDay(location.timeZone);
+  // The location comes back as a new object on each render, so key the work on its fields.
+  const { latitude, longitude, elevation, timeZone, name } = location;
+  const day = useMemo(() => {
+    const place = { latitude, longitude, elevation, timeZone, name };
+    const { year, month, day: date } = dayParts(today);
+    const calendarDate = localCalendarDate(year, month, date);
+    const tomorrowDate = localCalendarDate(year, month, date + 1);
+    const calcOpts = {
+      highLatitudeRule: settings.highLatitudeRule ?? 'auto',
+      hijriAdjustment: settings.hijriAdjustment,
+      elevation,
+      adjustments: settings.adjustments,
+    } as const;
+    return {
+      times: calculatePrayerTimes(place, calendarDate, settings.method, settings.asrSchool, calcOpts),
+      tomorrow: calculatePrayerTimes(place, tomorrowDate, settings.method, settings.asrSchool, calcOpts),
+      sunnah: calculateSunnahTimes(place, calendarDate, settings.method, settings.asrSchool, calcOpts),
+      hijri: hijriDate(new Date(Date.UTC(year, month, date, 12)), settings.hijriAdjustment),
+    };
+  }, [
+    today,
+    latitude,
+    longitude,
+    elevation,
+    timeZone,
+    name,
+    settings.method,
+    settings.asrSchool,
+    settings.highLatitudeRule,
+    settings.hijriAdjustment,
+    settings.adjustments,
+  ]);
+  return { settings, location, day };
+}
 
-  const dateParts = getZonedDateParts(now, location.timeZone);
-  const calendarDate = localCalendarDate(dateParts.year, dateParts.month, dateParts.day);
-  const tomorrowDate = localCalendarDate(dateParts.year, dateParts.month, dateParts.day + 1);
-  const calcOpts = {
-    highLatitudeRule: settings.highLatitudeRule ?? 'auto',
-    hijriAdjustment: settings.hijriAdjustment,
-    elevation: location.elevation,
-    adjustments: settings.adjustments,
-  } as const;
-  const times = calculatePrayerTimes(location, calendarDate, settings.method, settings.asrSchool, calcOpts);
-  const tomorrow = calculatePrayerTimes(location, tomorrowDate, settings.method, settings.asrSchool, calcOpts);
-  const sunnah = calculateSunnahTimes(location, calendarDate, settings.method, settings.asrSchool, calcOpts);
-  const next = nextPrayer(times, tomorrow, location, now);
+export function usePrayerData() {
+  const { settings, location, day } = useDayTimes();
+  const now = usePrayerNow();
+  const next = nextPrayer(day.times, day.tomorrow, location, now);
   return {
     location,
     city: settings.useDeviceLocation
       ? location.name
       : cityById(settings.cityId).name,
     now,
-    times,
-    sunnah,
+    times: day.times,
+    sunnah: day.sunnah,
     methodSpec: METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl,
-    currentPrayer: currentPrayerName(times, location, now),
+    currentPrayer: currentPrayerName(day.times, location, now),
     nextPrayer: next.name,
     nextPrayerTime: next.time,
     countdown: formatCountdown(next.remainingMs),
-    hijri: hijriDate(new Date(Date.UTC(dateParts.year, dateParts.month, dateParts.day, 12)), settings.hijriAdjustment),
+    hijri: day.hijri,
   };
+}
+
+/** Today's Hijri date. Re-renders when the day changes, not on every clock tick. */
+export function useHijri() {
+  return useDayTimes().day.hijri;
 }

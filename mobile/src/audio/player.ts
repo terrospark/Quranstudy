@@ -3,22 +3,23 @@ import { create } from 'zustand';
 
 import { pickDefaultLearner } from '../api/parse';
 import { queryClient } from '../api/queryClient';
-import type { AyahAudio, Chapter, Me } from '../api/types';
+import type { AyahAudio, Chapter, Me, Reciter } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
-import { createExpoEngine, STATUS_INTERVAL_MS, type AudioEngine, type EngineStatus } from './engine';
+import { createExpoEngine, STATUS_INTERVAL_MS, warmAudio, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
 import { wordAt } from './wordTiming';
-import { cacheAlQuranCloudAudio } from './alQuranCloudCache';
+import { cacheAlQuranCloudAudio, cachedAlQuranCloudAudio } from './alQuranCloudCache';
 import { useSleepTimer } from './sleepTimer';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { recitationQuery } from '../api/recitationQuery';
+import { RECITERS_QUERY_KEY } from '../api/recitersKey';
 
 export type { PlayBounds, PlayRange };
 
@@ -116,6 +117,8 @@ let syncTargetMs = 0;
 const SYNC_WINDOW_MS = 500;
 /** If nothing synced this long after play(), the next status is trusted anyway. */
 const SYNC_TIMEOUT_MS = 1000;
+/** How long Play waits for a basmala that is not known yet before starting the surah without it. */
+export const BISMILLAH_WAIT_MS = 300;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 /** Latches after an error so repeated error ticks do not repeat fail(). Reset by startAyah and stop. */
 let failed = false;
@@ -139,6 +142,13 @@ let commanded = false;
 let confirmed = true;
 let outsidePauseTimer: ReturnType<typeof setTimeout> | null = null;
 const OUTSIDE_PAUSE_GRACE_MS = 400;
+/**
+ * The engine's last report. iOS sometimes stops an ayah's file at its end without the
+ * didJustFinish that should follow (a file whose header misstates its length, a stream whose last
+ * bytes came late). A stop this close to a file's end is therefore taken as its finish, not a pause.
+ */
+let lastStatus: EngineStatus | null = null;
+const END_SLACK_MS = 600;
 /**
  * When the app last commanded the engine. A command is never confirmed if someone outside the
  * app changed it back meanwhile (a lock-screen pause while the next ayah buffers): once the
@@ -208,6 +218,8 @@ function enginePause(): void {
 export interface RangeExtra {
   pageRange?: PlayBounds;
   custom?: PlayBounds;
+  /** For a juz or hizb range: the index of the last ayah of that juz or hizb within this surah. */
+  stopAt?: number;
 }
 
 /**
@@ -219,6 +231,11 @@ export function rangeBounds(kind: PlayRange, start: number, count: number, extra
   const last = count - 1;
   if (kind === 'ayah') return { first: start, last: start };
   if (kind === 'surah') return { first: 0, last };
+  // To the end of the juz or hizb: play starts where the listener is and stops at the boundary.
+  if (kind === 'juz' || kind === 'hizb') {
+    const stop = extra?.stopAt;
+    return { first: start, last: stop === undefined ? last : Math.min(Math.max(stop, start), last) };
+  }
   const given = kind === 'page' ? extra?.pageRange : kind === 'custom' ? extra?.custom : undefined;
   if (!given) return { first: start, last };
   const clamp = (n: number) => Math.min(Math.max(n, 0), last);
@@ -256,11 +273,13 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   setResumeAfterWord(false);
   prefsOverride = null;
   nowPlaying = null;
+  warmedStart = null;
   commanded = false;
   confirmed = true;
   clearConfirmTimer();
   clearOutsidePause();
   token += 1;
+  reciterSwitch += 1;
   usePlayer.setState({ ...IDLE, canSetRate: true });
 }
 
@@ -281,6 +300,59 @@ function wordAudio(): AudioEngine {
     unsubscribe.push(wordEngine.onStatus(onWordStatus));
   }
   return wordEngine;
+}
+
+/** The reciter chosen in the settings, by name, when the catalog is in hand. */
+function chosenReciterName(): string | null {
+  const { reciterId, reciterKind, reciterSource } = useReaderSettings.getState();
+  const catalog = queryClient.getQueryData<Reciter[]>([...RECITERS_QUERY_KEY]);
+  return catalog?.find((r) => r.id === reciterId && r.kind === reciterKind && r.source === reciterSource)?.name ?? null;
+}
+
+let reciterSub: (() => void) | null = null;
+/** Bumped by each reciter switch and each reset, so a switch whose list arrives late is dropped. */
+let reciterSwitch = 0;
+
+/**
+ * A new reciter chosen while a surah is out: the screens show the new name at once, so the sound
+ * follows. Playing, it carries on from the same ayah in the new voice, over the same range; paused,
+ * the old recitation is put away and the next Play starts in the new voice.
+ */
+function followReciterChoice(): void {
+  if (reciterSub) return;
+  reciterSub = useReaderSettings.subscribe((now, before) => {
+    if (now.reciterId === before.reciterId && now.reciterKind === before.reciterKind && now.reciterSource === before.reciterSource) return;
+    void switchReciter();
+  });
+}
+
+async function switchReciter(): Promise<void> {
+  const mine = ++reciterSwitch;
+  const { chapter, verseKey, playing, loading, range } = usePlayer.getState();
+  if (chapter === null || verseKey === null) return;
+  if (!playing && !loading) {
+    usePlayer.getState().stop();
+    return;
+  }
+  const { reciterId, reciterKind, reciterSource } = useReaderSettings.getState();
+  try {
+    const list = await queryClient.fetchQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, reciterKind, reciterSource));
+    if (mine !== reciterSwitch || usePlayer.getState().chapter !== chapter) return;
+    if (!list || list.length === 0) throw new Error('No recitation for this reciter');
+    const at = usePlayer.getState().verseKey ?? verseKey;
+    await usePlayer.getState().playChapter(chapter, list, at, {
+      range: 'custom',
+      bounds: range ? { custom: range } : undefined,
+      prefs: prefsOverride ?? undefined,
+      meta: { surahName: nowPlaying?.surahName ?? null, reciterName: chosenReciterName() },
+    });
+  } catch {
+    // The old voice must not go on under the new name.
+    if (mine === reciterSwitch && usePlayer.getState().chapter === chapter) {
+      usePlayer.getState().stop();
+      void haptics.warn();
+    }
+  }
 }
 
 function ensureAppStateListener(): void {
@@ -327,17 +399,16 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
   bismillahDone = false;
   index = i;
   synced = false;
+  lastStatus = null;
   syncTargetMs = startMs;
   failed = false;
   clearSyncTimer();
   usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: kind, loading: true });
   try {
     const reciterSource = useReaderSettings.getState().reciterSource;
+    // An AlQuranCloud ayah plays from the phone when it is there, else straight from the network.
     const playbackUrl =
-      kind === 'recitation' && reciterSource === 'alquranCloud'
-        ? await cacheAlQuranCloudAudio(sourceUrl)
-        : sourceUrl;
-    if (mine !== token) return;
+      kind === 'recitation' && reciterSource === 'alquranCloud' ? alQuranCloudSource(sourceUrl) : sourceUrl;
     const reuseChapterSource =
       kind === 'recitation' && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
     const engine = chapterAudio();
@@ -361,8 +432,111 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
     }, SYNC_TIMEOUT_MS);
     loaded = true;
     usePlayer.setState({ playing: true, loading: false });
+    warmWhatFollows(i, kind);
   } catch {
     if (mine === token) fail();
+  }
+}
+
+/**
+ * Where an AlQuranCloud ayah is played from: its copy on the phone when that is complete, else its
+ * network address at once, with the copy saved behind it for next time. Throws for an address
+ * outside the provider's audio CDN.
+ */
+function alQuranCloudSource(url: string): string {
+  const local = cachedAlQuranCloudAudio(url);
+  if (local) return local;
+  void cacheAlQuranCloudAudio(url).catch(() => undefined);
+  return url;
+}
+
+/** Starts buffering a remote file ahead of its turn. Engines without the ability (tests) skip it. */
+function warm(url: string, opts?: { large?: boolean }): void {
+  try {
+    // Before the first Play there is no engine yet, and none is made here: making one claims the audio session.
+    if (chapterEngine) chapterEngine.preload?.(url, opts);
+    else warmAudio(url, opts);
+  } catch {
+    // Warming is only ever a head start.
+  }
+}
+
+/** Gets one ayah's own file ready: saved to the phone for AlQuranCloud, buffered ahead otherwise. */
+function warmAyahFile(ayah: AyahAudio | undefined): void {
+  if (!ayah) return;
+  try {
+    if (useReaderSettings.getState().reciterSource === 'alquranCloud') {
+      if (!cachedAlQuranCloudAudio(ayah.url)) void cacheAlQuranCloudAudio(ayah.url).catch(() => undefined);
+      return;
+    }
+  } catch {
+    return;
+  }
+  warm(ayah.url);
+}
+
+/**
+ * While step `kind` of ayah `i` plays, gets ready what the player will load when it ends (the same
+ * choice onChapterStatus makes), so that handover is not a cold start. An ayah of a shared
+ * chapter file needs nothing: its file is already loaded.
+ */
+function warmWhatFollows(i: number, kind: 'recitation' | 'translation' | 'bismillah'): void {
+  const ayah = ayahs[i];
+  if (!ayah) return;
+  if (kind === 'bismillah') {
+    if (ayah.startMs === undefined) warmAyahFile(ayah);
+    return;
+  }
+  const { range, cursor } = usePlayer.getState();
+  if (!range || !cursor) return;
+  const prefs = currentPrefs();
+  if (kind === 'recitation' && prefs.translationAudio && cursor.ayahRep >= prefs.repeatAyah) {
+    const english = translationUrl(ayah.verseKey);
+    if (english) {
+      warm(english);
+      return;
+    }
+  }
+  const next = nextCursor(cursor, range, prefs);
+  if (next === 'end') return;
+  // A repeat of the loaded ayah rewinds it; nothing is loaded.
+  if (next.index === i && kind === 'recitation') return;
+  const following = ayahs[next.index];
+  if (following && following.startMs === undefined) warmAyahFile(following);
+}
+
+let warmedStart: string | null = null;
+
+/**
+ * Called when a surah's recitation list is in hand and nothing is being recited: gets ready what
+ * Play would start with (the reciter's basmala where one is recited, and the first ayah), so the
+ * first press is not a cold start. It makes no sound. Asking again for the same list does nothing.
+ */
+export function warmChapterStart(chapter: number, list: AyahAudio[]): void {
+  const first = list[0];
+  if (!first) return;
+  // What is being recited keeps the head start: at most two files are kept warm.
+  if (usePlayer.getState().verseKey !== null) return;
+  const id = `${chapter}|${first.url}`;
+  if (warmedStart === id) return;
+  warmedStart = id;
+  try {
+    if (first.verseKey.endsWith(':1')) {
+      const known = bismillahCached(chapter);
+      if (typeof known === 'string') warm(known);
+      else if (known === undefined) {
+        void bismillahFor(chapter)
+          .then((url) => {
+            if (url && warmedStart === id && usePlayer.getState().verseKey === null) warm(url);
+          })
+          .catch(() => undefined);
+      }
+    }
+    // A whole-surah file is large; the engine warms it only where that buffers a few seconds.
+    if (first.startMs !== undefined) warm(first.url, { large: true });
+    else warmAyahFile(first);
+  } catch {
+    // Play still works from cold.
   }
 }
 
@@ -457,6 +631,7 @@ function onChapterStatus(s: EngineStatus): void {
     return;
   }
   if (failed) return;
+  lastStatus = s;
   if (!synced) {
     if (s.didJustFinish || Math.abs(s.positionMs - syncTargetMs) > SYNC_WINDOW_MS) return;
     synced = true;
@@ -521,7 +696,7 @@ function onChapterStatus(s: EngineStatus): void {
         const reciterSource = useReaderSettings.getState().reciterSource;
         const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
         const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
-        const prevReciterName = nowPlaying?.reciterName ?? null;
+        const prevReciterName = chosenReciterName() ?? nowPlaying?.reciterName ?? null;
         void queryClient
           .fetchQuery(recitationQuery(reciterId, nextChapter, reciterKind, reciterSource))
           .then((nextAyahs) => {
@@ -602,10 +777,22 @@ function followOutside(playing: boolean): void {
   outsidePauseTimer = setTimeout(() => {
     outsidePauseTimer = null;
     if (mine !== token || !confirmed || !usePlayer.getState().playing) return;
+    if (stoppedAtFileEnd()) {
+      onChapterStatus({ ...(lastStatus as EngineStatus), playing: false, didJustFinish: true });
+      return;
+    }
     commanded = false;
     setResumeAfterWord(false);
     usePlayer.setState({ playing: false });
   }, OUTSIDE_PAUSE_GRACE_MS);
+}
+
+/** Whether the engine's last report put a file of its own (not a span of a surah file) at its end. */
+function stoppedAtFileEnd(): boolean {
+  const s = lastStatus;
+  if (!s || s.playing || s.busy || s.durationMs === undefined || s.durationMs <= 0) return false;
+  if (usePlayer.getState().phase === 'recitation' && ayahs[index]?.startMs !== undefined) return false;
+  return s.positionMs >= s.durationMs - END_SLACK_MS;
 }
 
 function resumeChapterAfterWord(): void {
@@ -637,6 +824,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     // otherwise cancel this very play on the first Play after launch.
     chapterAudio();
     ensureAppStateListener();
+    followReciterChoice();
     setResumeAfterWord(false);
     prefsOverride = opts?.prefs ?? null;
     if (opts?.meta) {
@@ -657,18 +845,38 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       return;
     }
     ayahs = list;
-    const cached = bismillahCached(chapter);
-    if (cached !== undefined) {
-      bismillahUrl = cached;
-    } else {
-      bismillahUrl = await bismillahFor(chapter);
-      if (t !== token) return;
-    }
+    // Its head start is used up; the next time the list is in hand it is warmed again.
+    warmedStart = null;
     const kind = opts?.range ?? (fromKey ? 'from' : 'surah');
     const range = rangeBounds(kind, start, list.length, opts?.bounds);
     // A page or custom range starts at its first ayah unless the caller named one inside it
     // (a repeat change restarting at the current ayah).
     if ((kind === 'page' || kind === 'custom') && (!fromKey || start < range.first || start > range.last)) start = range.first;
+    const cached = bismillahCached(chapter);
+    if (cached !== undefined) {
+      bismillahUrl = cached;
+    } else {
+      // Not known yet: it is one more request (the reciter's Al-Fatihah list).
+      bismillahUrl = null;
+      const lookup = bismillahFor(chapter);
+      if (start === 0 && list[0].verseKey.endsWith(':1')) {
+        // This start opens with the basmala: wait for it, but only briefly. Past that the surah
+        // starts without it rather than keeping the listener waiting on the network.
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const gaveUp = new Promise<undefined>((resolve) => {
+          timer = setTimeout(() => resolve(undefined), BISMILLAH_WAIT_MS);
+        });
+        const answer = await Promise.race([lookup, gaveUp]);
+        if (timer !== null) clearTimeout(timer);
+        if (t !== token) return;
+        if (answer !== undefined) bismillahUrl = answer;
+        // A late answer is kept for a later pass, once this one has moved past the first ayah.
+        else void lookup.then((url) => { if (ayahs === list && index > 0) bismillahUrl = url; }).catch(() => undefined);
+      } else {
+        // Starting further in: no basmala now, so nothing waits. Kept for a later pass from the top.
+        void lookup.then((url) => { if (ayahs === list) bismillahUrl = url; }).catch(() => undefined);
+      }
+    }
     set({
       chapter,
       verseKey: list[start].verseKey,

@@ -25,13 +25,17 @@ import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { GLOW_HEX, markStyle, wordFadeMs, type MarkColour } from './highlight';
 import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
-import { usePositionNear, useRecitedAmong } from './recitation';
+import { useIsDimmed, usePositionNear, useRecitedAmong } from './recitation';
 import { pageWordBackground, tajweedGround, useWordPalette, type Highlight, type WordMarkStyles } from './wordPaint';
-import { getMushafStyle, type MushafStyle } from './mushafStyles';
+import { useMushafStyle, type MushafStyle } from './mushafStyles';
+import { useAyahSelection, useSelectedOnLine } from './ayahSelection';
+import { pageText } from './text/page';
+import { isMushafLineCentered } from './mushafCentredLines';
 import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } from './mushafWidths';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
 import { markTipSeen } from '../../state/tips';
+import { quranLtr } from '../../ui/quranDirection';
 
 /**
  * Arabic words never use a Latin UI font, so `AccessibleText` (which subscribes to the Bold Text
@@ -147,32 +151,7 @@ function ayahMarker(source: string, verseNumber: number) {
 
 const MUSHAF_MIN_FONT_RATIO = 0.65;
 
-/**
- * Printed lines the Madinah Mushaf sets centred rather than justified — a surah's opening line,
- * the short lines of its last page. The fit defers to the print where it knows.
- */
-const CENTER_ALIGNED_LINES: Record<number, readonly number[]> = {
-  255: [2],
-  528: [9],
-  534: [6],
-  545: [6],
-  586: [1],
-  593: [2],
-  594: [5],
-  600: [10],
-  602: [5, 15],
-  603: [10, 15],
-  604: [4, 9, 14, 15],
-};
-
-export function isMushafLineCentered(
-  pageNumber: number,
-  lineNumber: number,
-) {
-  return pageNumber === 1
-    || pageNumber === 2
-    || (CENTER_ALIGNED_LINES[pageNumber] ?? []).includes(lineNumber);
-}
+export { isMushafLineCentered };
 
 /**
  * Converts Tanzil `text_uthmani` codepoints to KFGQPC `UthmanicHafs` codepoints.
@@ -431,7 +410,8 @@ export const MushafLine = memo(function MushafLine({
   markStyles: markStylesProp,
 }: MushafLineProps) {
   const storedMushafStyle = useReaderSettings((s) => (mushafStyleProp ? undefined : s.mushafStyle));
-  const mushafStyle = mushafStyleProp ?? getMushafStyle(storedMushafStyle);
+  const storedStyle = useMushafStyle(storedMushafStyle);
+  const mushafStyle = mushafStyleProp ?? storedStyle;
   // A page hands its palette down so fifteen lines share one; a line on its own works out the same one.
   const palette = useWordPalette('page', readerStyle, highlightStyle);
   const hl = hlProp ?? palette.hl;
@@ -441,6 +421,8 @@ export const MushafLine = memo(function MushafLine({
   const glowMode = highlightStyle === 'glow';
   const nearKey = usePositionNear(item.verseKeys, glowMode);
   const litKey = useRecitedAmong(item.verseKeys, glowMode);
+  // The ayah the reader tapped, if it sits on this line: only its lines repaint when it changes.
+  const selectedKey = useSelectedOnLine(item.verseKeys);
 
   const geometry = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const layout = useContext(MushafLayoutContext);
@@ -483,7 +465,7 @@ export const MushafLine = memo(function MushafLine({
             readerBackground={mushafStyle.page}
             highlightStyle={highlightStyle}
             fadeMs={fadeMs}
-            startingVerse={token.verseKey === startingVerseKey}
+            startingVerse={token.verseKey === startingVerseKey || token.verseKey === selectedKey}
             mark={colour ? markStyles[colour] : undefined}
             highlight={colour}
             preview={preview?.has(token.word.location) ?? false}
@@ -558,6 +540,8 @@ const MushafWord = memo(function MushafWord({
   useEffect(() => {
     if (active) measureAndReport(measurable);
   }, [active]);
+  // The reader's own choice: while one ayah is recited, the surah's other ayahs fade back.
+  const dimmed = useIsDimmed(verseKey, useReaderSettings((s) => s.dimWhilePlaying));
 
   const useQcf = Boolean(qcfFamily && token.codeV2);
   const segments = useMemo(
@@ -579,6 +563,12 @@ const MushafWord = memo(function MushafWord({
     event.stopPropagation();
     if (onAyahPress) {
       onAyahPress(verseKey, event.nativeEvent?.pageY);
+      return;
+    }
+    // With a Meaning ribbon on screen a tap selects the ayah. Read at press time, so no word
+    // subscribes to the switch.
+    if (useAyahSelection.getState().tapSelects) {
+      useAyahSelection.getState().toggle(verseKey);
       return;
     }
     if (token.marker) {
@@ -637,7 +627,7 @@ const MushafWord = memo(function MushafWord({
       accessibilityLabel={token.marker ? `Ayah ${token.verseNumber}` : `${token.word.transliteration.text}: ${token.word.translation.text}`}
       onPress={handlePress}
       onLongPress={handleLongPress}
-      style={token.marker ? styles.tokenMarker : styles.token}
+      style={dimmed ? (token.marker ? styles.tokenMarkerDim : styles.tokenDim) : token.marker ? styles.tokenMarker : styles.token}
     >
       <Surface
         testID={`mushaf-word-surface-${token.key}`}
@@ -727,24 +717,53 @@ function scriptSupportsTajweed(family: string) {
   return family === 'AmiriQuran' || family === 'ScheherazadeNew' || family === 'UthmanicHafs';
 }
 
+/**
+ * The line under a page's frame: "Juz N · Hizb N" on the left, the page number in the middle and
+ * a short hint on the right. Its height is part of the page's fixed chrome (`MUSHAF_CHROME`), so
+ * it never takes room from the fifteen lines.
+ */
 export const MushafPageFooter = memo(function MushafPageFooter({
   pageNumber,
+  juz,
+  hizb,
+  trailing = pageText.swipeToTurn,
   compact = false,
 }: {
   pageNumber: number;
+  juz?: number;
+  hizb?: number;
+  /** The right-hand text: "Swipe to turn" on a single page, the surah's name when two pages show. */
+  trailing?: string;
   compact?: boolean;
 }) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const side = [styles.footerSide, compact && styles.pageTextCompact, { color: style.muted }];
   return (
     <View testID={`mushaf-page-footer-${pageNumber}`} style={[styles.pageFooter, compact && styles.pageFooterCompact]}>
-      <View style={[styles.footerRule, { backgroundColor: style.rule, opacity: 0.35 }]} />
       <AccessibleText
         accessibilityLanguage="en"
         numberOfLines={1}
         maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
-        style={[styles.pageText, compact && styles.pageTextCompact, { color: style.muted }]}
+        style={side}
+      >
+        {juz && hizb ? pageText.juzHizb(juz, hizb) : ''}
+      </AccessibleText>
+      <AccessibleText
+        accessibilityLanguage="en"
+        accessibilityLabel={pageText.pageLabel(pageNumber)}
+        numberOfLines={1}
+        maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+        style={[styles.pageText, compact && styles.pageTextCompact, { color: style.ink }]}
       >
         {pageNumber}
+      </AccessibleText>
+      <AccessibleText
+        accessibilityLanguage="en"
+        numberOfLines={1}
+        maxFontSizeMultiplier={MUSHAF_CHROME_MAX_FONT_SCALE}
+        style={[side, styles.footerEnd]}
+      >
+        {trailing}
       </AccessibleText>
     </View>
   );
@@ -752,6 +771,7 @@ export const MushafPageFooter = memo(function MushafPageFooter({
 
 const styles = StyleSheet.create({
   line: {
+    ...quranLtr,
     width: '100%',
     flexDirection: 'row-reverse',
     flexWrap: 'nowrap',
@@ -759,15 +779,19 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   token: { flexShrink: 0 },
+  tokenDim: { flexShrink: 0, opacity: 0.38 },
   // An ayah medallion's ink can overhang into the neighbouring word's box; paint it on top so a
   // later (left-hand) word's surface never covers its edge.
   tokenMarker: { flexShrink: 0, zIndex: 1 },
+  tokenMarkerDim: { flexShrink: 0, zIndex: 1, opacity: 0.38 },
   tokenSurface: {},
   tokenSurfaceIdle: { backgroundColor: 'transparent', borderRadius: 8 },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
-  pageFooter: { alignItems: 'center', gap: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 20 },
-  pageFooterCompact: { gap: 2, paddingTop: 2, paddingBottom: 2 },
-  footerRule: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth },
-  pageText: { fontFamily: 'Inter-SemiBold', fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
+  // English chrome reads left to right whatever the app's direction, like the board.
+  pageFooter: { direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
+  pageFooterCompact: { paddingTop: 4 },
+  footerSide: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16, textAlign: 'left' },
+  footerEnd: { textAlign: 'right' },
+  pageText: { fontFamily: 'Inter-SemiBold', fontWeight: '700', fontSize: 12, lineHeight: 16 },
   pageTextCompact: { lineHeight: 14 },
 });

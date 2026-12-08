@@ -12,6 +12,7 @@ import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
 import { usePrayerSettings } from '../prayer/settings';
 import { isPortionDone } from '../river/fill';
+import { isAyahOfDayData } from './ayahOfDay';
 import { isReminderData } from './content';
 import { rescheduleReminders, type ReminderSchedule } from './notifications';
 import { PORTION_DAYS, planReminders } from './plan';
@@ -130,7 +131,9 @@ export function useReminderTaps(ready = true) {
   const open = useRef((response: Notifications.NotificationResponse | null) => {
     if (!response) return;
     const { identifier, content } = response.notification.request;
-    if (!isReminderData(content.data)) return;
+    const data: unknown = content.data;
+    const route = isReminderData(data) ? data.route : isAyahOfDayData(data) ? data.route : null;
+    if (!route) return;
     // Before the navigator is up a tap cannot be routed: keep it until `ready`.
     if (!readyRef.current) {
       pending.current = response;
@@ -139,7 +142,7 @@ export function useReminderTaps(ready = true) {
     // The launching tap can arrive both ways; open it once.
     const id = `${identifier}:${response.notification.date}`;
     if (handled.current === id) return;
-    router.push(content.data.route);
+    router.push(route);
     handled.current = id;
   });
 

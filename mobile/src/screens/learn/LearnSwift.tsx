@@ -9,6 +9,7 @@ import { useLearnPath } from '../../features/lessons/useLearnPath';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
+import { useStartupMark } from '../../ui/startupTiming';
 
 /** The Learn tab as a SwiftUI screen: the whole lesson path, with Words and Grammar one tap away. */
 export function LearnSwift() {
@@ -18,6 +19,7 @@ export function LearnSwift() {
   const vocab = useVocabSummary(learnerId);
   const view = useLearnPath();
   const topics = useGrammarCatalog().data?.topics.length ?? null;
+  useStartupMark('Learn: lesson path ready', view.status === 'ready');
 
   const refresh = async () => {
     haptics.refresh();

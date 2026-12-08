@@ -248,10 +248,44 @@ describe('prayer schedule and preferences', () => {
         title: 'Fajr prayer',
         body: 'Fajr begins in 5 minutes.',
         sound: 'default',
-        data: { prayer: 'Fajr', prayerTimes: true },
+        data: { prayer: 'Fajr', prayerTimes: true, fireAt: expect.any(Number) },
       }),
       trigger: expect.objectContaining({ type: 'date', date: expect.any(Date) }),
     }));
+    jest.useRealTimers();
+  });
+
+  it('leaves an up-to-date schedule alone on a return to the app, and fills only what is missing', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-05-01T00:00:00.000Z'));
+    const settings = {
+      method: 'mwl',
+      asrSchool: 'standard',
+      cityId: 'london',
+      useDeviceLocation: false,
+      notificationsEnabled: true,
+      enabledPrayers: { Fajr: true, Dhuhr: false, Asr: false, Maghrib: false, Isha: false },
+      advanceMinutes: 5,
+      setNotificationsEnabled: jest.fn(),
+    } as unknown as PrayerSettings;
+    const schedule = Notifications.scheduleNotificationAsync as jest.Mock;
+    const cancel = Notifications.cancelScheduledNotificationAsync as jest.Mock;
+    schedule.mockClear();
+    await reschedulePrayerNotifications(settings, null);
+    const planned = schedule.mock.calls.map(([request], i) => ({ identifier: `fajr-${i}`, content: request.content }));
+    expect(planned).toHaveLength(7);
+
+    (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce(planned);
+    schedule.mockClear();
+    cancel.mockClear();
+    await reschedulePrayerNotifications(settings, null);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(schedule).not.toHaveBeenCalled();
+
+    // One alert has gone missing: only it is planned again.
+    (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce(planned.slice(1));
+    await reschedulePrayerNotifications(settings, null);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(schedule).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
 

@@ -348,3 +348,13 @@ jest.mock('react-native-gesture-handler', () => {
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// The saved query cache would carry one test's answers into the next: tests start from an empty
+// cache, as before. src/api/__tests__/persistCache.test.ts uses the real persister.
+jest.mock('@tanstack/query-async-storage-persister', () => ({
+  createAsyncStoragePersister: () => ({
+    persistClient: async () => {},
+    restoreClient: async () => undefined,
+    removeClient: async () => {},
+  }),
+}));

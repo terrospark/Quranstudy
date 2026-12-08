@@ -9,8 +9,7 @@ import { QuizSession } from '../QuizSession';
 jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('../../../audio/player', () => ({ usePlayer: { getState: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), complete: jest.fn() } }));
-jest.mock('../../reader/speechRecognitionRuntime', () => ({ loadSpeechRecognitionRuntime: jest.fn() }));
-jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn(), RECITE_LOCALE: 'ar-SA' }));
+jest.mock('../../recite/reciteSupport', () => ({ reciteSupport: jest.fn() }));
 jest.mock('../../recite/useReciteSession', () => ({ useReciteSession: jest.fn() }));
 
 const sessionMock = useReciteSession as jest.Mock;
@@ -51,11 +50,13 @@ const reciteView = (over: Partial<ReciteView> = {}): ReciteView => ({
   said: 0,
   total: 3,
   helped: 0,
+  slips: 0,
   complete: false,
+  stopNote: null,
+  tries: 0,
   toggle: jest.fn(),
   peek: jest.fn(),
   restart: jest.fn(),
-  download: jest.fn(),
   ...over,
 });
 
@@ -140,7 +141,7 @@ describe('QuizSession', () => {
     sessionMock.mockReturnValue(
       reciteView({
         complete: true,
-        words: wordsOf(Number(key.split(':')[1])).map((w, n) => ({ key: w.key, text: w.text, ayah: Number(key.split(':')[1]), state: n === 1 ? ('helped' as const) : ('said' as const) })),
+        words: wordsOf(Number(key.split(':')[1])).map((w, n) => ({ key: w.key, text: w.text, ayah: Number(key.split(':')[1]), state: n === 1 ? ('helped' as const) : ('said' as const), slipped: false, paused: false, corrected: false })),
       }),
     );
     await press(copy.hifzTestRevealRecite);
@@ -151,7 +152,7 @@ describe('QuizSession', () => {
       if (k > i) await press(optionText(questions[k], questions[k].answer));
       await press(k === questions.length - 1 ? copy.done : copy.quizNext);
     }
-    expect(onDone.mock.calls[0][0]).toContainEqual({ verseKey: key, words: 3, missed: 0, hinted: 1 });
+    expect(onDone.mock.calls[0][0]).toContainEqual({ verseKey: key, words: 3, missed: 0, hinted: 1, shown: 1, slipped: 0 });
   });
 
   it('fill the blank never offers Recite aloud', async () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -173,13 +173,19 @@ describe('GrammarHome', () => {
     expect(screen.getByTestId('grammar-term-t2')).toHaveTextContent('الاِسْم');
   });
 
-  it('hides the mixed practice card while no topic has been started', async () => {
+  it('shows Mixed practice from the start, as the board does, and one card per level', async () => {
     catalog = catalogOf([mc]);
     await act(async () => {
       render(wrap(<GrammarHome />));
     });
     expect(screen.getByText('Topic t1')).toBeTruthy();
-    expect(screen.queryByTestId('grammar-mixed')).toBeNull();
+    expect(screen.getByTestId('grammar-mixed')).toBeTruthy();
+    expect(screen.getByTestId('grammar-level-beginner')).toBeTruthy();
+    // The back control is a round 44 pt button, not "‹ Back" text.
+    const back = StyleSheet.flatten(screen.getByTestId('grammar-back').props.style) as { width?: number; height?: number };
+    expect(back.width).toBe(44);
+    expect(back.height).toBe(44);
+    expect(screen.queryByText(new RegExp('‹'))).toBeNull();
   });
 
   it('shows the load error with a retry, never the raw message', async () => {

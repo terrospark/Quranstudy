@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { copy } from '../../../copy';
 import { Icon, type IconName } from '../../../ui/icons';
-import { swiftUIScreens } from '../../../ui/swift/available';
-import { getMushafStyle } from '../mushafStyles';
+import { readerSwiftUI } from '../../../ui/swift/readerLook';
+import { useMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
-import { chromePalette, type ChromePalette } from './chromePalette';
+import { useChromePalette, type ChromePalette } from './chromePalette';
 import { FreeroamBarSwift } from './FreeroamBarSwift';
 import { Slide } from './Slide';
 import { useFreeroamBarActions, type FreeroamBarActions } from './useFreeroamBarActions';
@@ -125,12 +125,12 @@ function FreeroamBarNative({ juzRemaining, autoScroll, palette, compact, actions
 
 /** Play, Bookmarks, Auto Scroll, Share, Tafsir and More: floating Liquid Glass on iOS, a solid strip elsewhere, in the Mushaf style's bar colour. */
 export const FreeroamBar = memo(function FreeroamBar({ chapter, visibleVerse, page, tappedVerseKey, juzRemaining, autoScroll, compact = false, onPlay, translation }: Props) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const actions = useFreeroamBarActions({ chapter, visibleVerse, page, tappedVerseKey, onPlay });
-  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: chromePalette(style), compact, actions, translation };
+  const props: FreeroamBarViewProps = { juzRemaining, autoScroll, palette: useChromePalette(), compact, actions, translation };
   return (
     <>
-      {swiftUIScreens() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}
+      {readerSwiftUI() ? <FreeroamBarSwift {...props} /> : <FreeroamBarNative {...props} />}
     </>
   );
 });

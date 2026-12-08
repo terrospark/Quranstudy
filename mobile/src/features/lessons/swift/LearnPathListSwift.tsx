@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Text as RNText } from 'react-native';
-import { Background, Button, Gauge, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Background, Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityAddTraits,
   accessibilityLabel,
   background,
   buttonBorderShape,
@@ -11,7 +11,6 @@ import {
   cornerRadius,
   foregroundStyle,
   frame,
-  gaugeStyle,
   multilineTextAlignment,
   padding,
   tint,
@@ -21,18 +20,19 @@ import { heroColours } from '../../today/heroColours';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftLoading, swiftFont, tappable } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftLoading, swiftFont } from '../../../ui/swift';
 import type { LearnLesson, LearnStage } from '../learnPath';
-import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, stageOpensFirst, WORDS_ROUTE } from '../LearnPathList';
+import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, WORDS_ROUTE } from '../LearnPathList';
 import type { LearnPathView } from '../useLearnPath';
 import { withSessionLength } from '../../settings/studyPrefs';
+import { nextLessonLine, stageLine } from '../learnText';
 
 const go = (route: string) => {
   void haptics.select();
   router.push(withSessionLength(route) as never);
 };
 
-/** SwiftUI twin of LearnPathList: the whole course as one path, with Words and Grammar as two tiles. */
+/** SwiftUI twin of LearnPathList: a line on the course, Words and Grammar as two tiles, then the path, the next lesson leading its stage. */
 export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; topicCount: number | null }) {
   const j = useJariya();
   const path = view.path;
@@ -42,8 +42,6 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
 
   return (
     <VStack alignment="leading" spacing={16}>
-      {/* The lesson to do next leads, above the fold, so starting never needs a scroll. */}
-      {next ? <NextLesson lesson={next} started={started} /> : null}
       {path && path.lessonCount > 0 ? (
         <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft)]}>
           {copy.learnIntro(path.stageCount, path.lessonCount)}
@@ -51,8 +49,8 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
       ) : null}
 
       <HStack spacing={12}>
-        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} symbol="book" route={WORDS_ROUTE} />
-        <Tile title={copy.learnGrammarTile} sub={grammarSub} symbol="list.bullet" route={GRAMMAR_ROUTE} />
+        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+        <Tile title={copy.learnGrammarTile} sub={grammarSub} route={GRAMMAR_ROUTE} />
       </HStack>
 
       {view.dueCount > 0 ? (
@@ -87,25 +85,18 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
         </SwiftCard>
       ) : null}
 
-      {path?.stages.map((stage, index) => (
-        <Stage
-          key={stage.stage}
-          stage={stage}
-          started={started}
-          progressKnown={view.progressKnown}
-          defaultOpen={stageOpensFirst(stage, index, next)}
-        />
+      {path?.stages.map((stage) => (
+        <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} next={next} />
       ))}
     </VStack>
   );
 }
 
-function Tile({ title, sub, symbol, route }: { title: string; sub: string | null; symbol: string; route: string }) {
+function Tile({ title, sub, route }: { title: string; sub: string | null; route: string }) {
   const j = useJariya();
   return (
     <SwiftCard label={sub ? `${title}, ${sub}` : title} onPress={() => go(route)}>
-      <VStack alignment="leading" spacing={6}>
-        <Image systemName={symbol as never} size={20} color={j.accent} />
+      <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
         <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{title}</Text>
         {sub ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{sub}</Text> : null}
       </VStack>
@@ -135,18 +126,19 @@ function Stage({
   stage,
   started,
   progressKnown,
-  defaultOpen,
+  next,
 }: {
   stage: LearnStage;
   started: boolean;
   progressKnown: boolean;
-  defaultOpen: boolean;
+  next: LearnLesson | null;
 }) {
   const j = useJariya();
-  const [open, setOpen] = useState(defaultOpen);
   const c = heroColours(j);
   const complete = stage.total > 0 && stage.done === stage.total;
-  const current = stage.lessons.some((l) => l.isNext);
+  const lead = next && stage.lessons.some((l) => l.id === next.id) ? next : null;
+  const current = lead !== null;
+  const rows = stage.lessons.filter((l) => l.id !== lead?.id);
   return (
     <VStack
       testID={`stage-${stage.stage}`}
@@ -159,45 +151,39 @@ function Stage({
         cornerRadius(28),
       ]}
     >
-      <HStack
-        spacing={12}
-        modifiers={tappable(`${copy.stageNumber(stage.stage)}, ${stage.title}, ${open ? copy.stageHideLessons : copy.stageShowLessons}`, () => {
-          void haptics.select();
-          setOpen((o) => !o);
-        })}
-      >
+      <HStack spacing={12}>
         <NumberCircle
           testID="stage-number"
           n={stage.stage}
           size={40}
           fill={current ? c.fill : j.bg}
-          ink={current ? c.ink : j.soft}
+          ink={current ? c.ink : j.ink}
         />
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{copy.stageNumber(stage.stage)}</Text>
-          <Text modifiers={[swiftFont('display', current ? 20 : 18), foregroundStyle(j.ink)]}>{stage.title}</Text>
-          {stage.coverageLabel ? (
-            <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{stage.coverageLabel}</Text>
+          {stage.title ? (
+            <Text modifiers={[swiftFont('display', current ? 20 : 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>
+              {stage.title}
+            </Text>
           ) : null}
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{stageLine(stage.stage, stage.coverageLabel)}</Text>
         </VStack>
         <Spacer />
-        {progressKnown ? (
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>
+        {progressKnown && stage.total > 0 ? (
+          <Text
+            modifiers={[
+              swiftFont('ui', 13),
+              foregroundStyle(complete ? j.accent : j.soft),
+              accessibilityLabel(copy.stageProgressBar(stage.done, stage.total)),
+            ]}
+          >
             {complete ? copy.stageDone : copy.stageProgress(stage.done, stage.total)}
           </Text>
         ) : null}
-        <Image systemName={open ? 'chevron.up' : 'chevron.down'} size={13} color={j.soft} />
       </HStack>
-      {progressKnown && stage.total > 0 ? (
-        <Gauge
-          testID={`stage-bar-${stage.stage}`}
-          value={stage.done / stage.total}
-          min={0}
-          max={1}
-          modifiers={[gaugeStyle('linearCapacity'), tint(complete ? j.gold : j.accent), accessibilityLabel(copy.stageProgressBar(stage.done, stage.total))]}
-        />
-      ) : null}
-      {open ? stage.lessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} />) : null}
+      {lead ? <NextLesson lesson={lead} started={started} /> : null}
+      {rows.map((lesson) => (
+        <LessonRow key={lesson.id} lesson={lesson} />
+      ))}
     </VStack>
   );
 }
@@ -210,24 +196,21 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
       <VStack
         testID="next-lesson"
         alignment="leading"
-        spacing={6}
-        modifiers={[padding({ top: 14, bottom: 12, leading: 14, trailing: 14 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+        spacing={10}
+        modifiers={[padding({ top: 16, bottom: 16, leading: 16, trailing: 16 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
       >
-      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{started ? copy.lessonNext : copy.startHere}</Text>
+      <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{nextLessonLine(started ? copy.lessonNext : copy.startHere, lesson.minutes)}</Text>
       {lesson.arabicTitle ? (
         <RNHostView matchContents={{ vertical: true }}>
           <RNText
             accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 50, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
+            style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 54, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
           >
             {lesson.arabicTitle}
           </RNText>
         </RNHostView>
       ) : null}
-      <Text modifiers={[swiftFont('display', 17), foregroundStyle(c.ink)]}>{lesson.title}</Text>
-      {lesson.minutes ? (
-        <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{copy.lessonMinutes(lesson.minutes)}</Text>
-      ) : null}
+      <Text modifiers={[swiftFont('display', 19), foregroundStyle(c.ink)]}>{lesson.title}</Text>
       <Button
         onPress={() => go(lessonRoute(lesson.id))}
         modifiers={[

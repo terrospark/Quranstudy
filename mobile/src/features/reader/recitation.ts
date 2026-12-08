@@ -99,6 +99,17 @@ export function usePositionNear(verseKeys: readonly string[], enabled = true): s
   return usePlayer((s) => (enabled ? positionNear(s, verseKeys) : null));
 }
 
+/**
+ * Whether this ayah should fade back: a recitation is sounding in this surah and it is on another ayah.
+ * A plain boolean, so only the tiles whose answer changes re-render.
+ */
+export function useIsDimmed(verseKey: string, enabled: boolean): boolean {
+  return usePlayer((s) => {
+    if (!enabled || !s.playing || !s.verseKey || s.verseKey === verseKey) return false;
+    return s.verseKey.split(':')[0] === verseKey.split(':')[0];
+  });
+}
+
 /** Whether this ayah is the position's ayah or one beside it. */
 export function useIsNearPosition(verseKey: string, enabled = true): boolean {
   return usePlayer((s) => enabled && nearRecited(verseKey, s.verseKey));

@@ -1,7 +1,8 @@
-import { router, useIsFocused } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -44,12 +45,12 @@ import {
 } from "../../features/orbits/skyPalette";
 import { useSkyMotion } from "../../features/orbits/useSkyMotion";
 import { usePrayerData } from "../../features/prayer/usePrayerData";
-import { ReciteCard } from "../../features/recite/ReciteCard";
+import { RecitePanel } from "../../features/recite/RecitePanel";
 import { useRecitePassage } from "../../features/recite/useRecitePassage";
-import { useReciteSession } from "../../features/recite/useReciteSession";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
 import { useTabContentInset } from "../../ui/NowPlaying";
+import { useStartupMark } from "../../ui/startupTiming";
 import { ProfileButton } from "../../ui/ProfileButton";
 import { Card } from "../../ui/primitives/Card";
 import { withAlpha } from "../../theme/contrast";
@@ -66,10 +67,14 @@ export const openMemorizing = () => go(MEMORIZING_ROUTE);
 export const openReview = () => go(REVIEW_ROUTE);
 export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 
-/** The recite card with its passage and session. Mounted only when reciting is part of the app. */
+/** The recite panel with its passage. Mounted only when reciting is part of the app; the session lives on /recite. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
-  const view = useReciteSession(found.passage, useIsFocused());
+  useStartupMark("Memorize: recite passage ready", !!found.passage);
+  const tones = useMemo(
+    () => ({ card: sky.panel, outline: sky.panelEdge, ink: sky.ink, soft: sky.soft, gold: sky.gold }),
+    [sky.panel, sky.panelEdge, sky.ink, sky.soft, sky.gold],
+  );
   if (found.status === "error") {
     return (
       <ErrorCard
@@ -92,9 +97,7 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
       </Card>
     );
   }
-  return (
-    <ReciteCard view={view} passage={found.passage} onReview={openReview} />
-  );
+  return <RecitePanel passage={found.passage} tones={tones} />;
 }
 
 function greetingText(kind: GreetingKind, next: string): [string, string] {
@@ -186,6 +189,7 @@ export function MemorizeOrbits() {
   );
   const styles = useMemo(() => makeStyles(sky), [sky]);
   const today = localDate();
+  useStartupMark("Memorize: sky ready", !!summary.data);
 
   const dueRows = due.data;
   const dueChapters = useMemo(
@@ -247,9 +251,12 @@ export function MemorizeOrbits() {
   const frame = (body: React.ReactNode) => (
     <View style={styles.root} testID="memorize-orbits">
       <SkyTint prayer={prayer.currentPrayer} height={height} sky={sky} />
+      {/* "automatic" lets iOS add the system tab bar's height at the bottom (useTabContentInset is 0 then) and
+          the status bar's at the top, which is why the top padding leaves it out on iOS. */}
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          paddingTop: insets.top + 12,
+          paddingTop: (Platform.OS === "ios" ? 0 : insets.top) + 12,
           paddingBottom: bottom + 24,
         }}
         showsVerticalScrollIndicator={false}
@@ -355,6 +362,11 @@ export function MemorizeOrbits() {
           <Text style={styles.doneNote}>{copy.orbitsDoneNote}</Text>
         )}
       </View>
+      {inMvp("recite") ? (
+        <View style={styles.recite} testID="orbits-recite">
+          <ReciteSection styles={styles} sky={sky} />
+        </View>
+      ) : null}
       <View style={styles.links}>
         {inMvp("hifzTest") ? (
           <Link
@@ -371,11 +383,6 @@ export function MemorizeOrbits() {
           />
         ) : null}
       </View>
-      {inMvp("recite") ? (
-        <View style={styles.recite}>
-          <ReciteSection styles={styles} sky={sky} />
-        </View>
-      ) : null}
     </>,
   );
 }
@@ -501,7 +508,7 @@ const makeStyles = (sky: SkyPalette) =>
       backgroundColor: sky.chip,
     },
     linkText: { color: sky.ink, fontFamily: "Inter-Regular", fontSize: 13.5 },
-    recite: { marginTop: 20 },
+    recite: { marginTop: 16 },
     reciterRow: { alignItems: "flex-start" },
     loading: {
       marginHorizontal: 20,

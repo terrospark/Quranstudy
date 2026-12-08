@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, clipShape, font, foregroundStyle, frame, lineLimit, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { useMemo, useState } from 'react';
+import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, TextField, VStack, ZStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityHidden, accessibilityLabel, autocorrectionDisabled, background, clipShape, cornerRadius, font, foregroundStyle, frame, lineLimit,
+  padding, pickerStyle, strokeBorder, submitLabel, tag, textFieldStyle,
+} from '@expo/ui/swift-ui/modifiers';
 import { useVerseByKey } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs } from '../../api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
@@ -11,15 +14,19 @@ import { relativeDay } from '../../features/read/relativeDay';
 import { OFTEN_RECITED, juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
+import { filterSurahs } from '../../features/reader/surahChooser';
+import { readText } from './readText';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
-import { ProfileToolbarButton, SwiftError, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
+import { ProfileToolbarButton, SwiftCard, SwiftIconButton, SwiftLoading, SwiftScreen, SwiftSectionLabel, ringModifiers, swiftFont, tappable } from '../../ui/swift';
 import { useFirstFocus } from '../../ui/useFirstFocus';
+import { useGrowingCount, useWhenSeenOrIdle } from '../../ui/useGrowingCount';
 import { ContinueSwift } from './ContinueSwift';
 import { KhatmahCardSwift } from './KhatmahCardSwift';
 import { inMvp } from '../../features/mvp';
 import { useStudyPrefs } from '../../features/settings/studyPrefs';
+import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
 
 type Tab = 'surah' | 'juz';
 /** Read when rendered, so the labels follow a language change. */
@@ -57,7 +64,7 @@ function SurahGroupSwift({
           </Text>
         ) : null}
         <Spacer />
-        <Image systemName={collapsed ? 'chevron.right' : 'chevron.down'} size={14} color={j.soft} />
+        <Image systemName={collapsed ? 'chevron.forward' : 'chevron.down'} size={14} color={j.soft} />
       </HStack>
       {!collapsed ? (
         <SwiftCard testID={`surah-group-${juz}`}>
@@ -116,22 +123,29 @@ function SurahGroupsSwift({
   chapters,
   juzs,
   reads,
+  open = false,
 }: {
   chapters: Chapter[];
   juzs: Juz[];
   reads: ReturnType<typeof chapterReads>;
+  /** Every group shows while a search narrows the list, so a match is never hidden in a closed juz. */
+  open?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
-  const groups = surahsByStartingJuz(chapters, juzs);
+  const groups = useMemo(() => surahsByStartingJuz(chapters, juzs), [chapters, juzs]);
+  // 114 rows of native views made in one go kept the tab blank for about a second. The first juz groups
+  // (more than a screenful) come at once, the rest a few per frame below them.
+  const shown = useGrowingCount(groups.length, 3, 3);
+  useStartupMark('Read: surah list built', groups.length > 0 && shown === groups.length);
   return (
     <LazyVStack alignment="leading" spacing={16}>
-      {groups.map((group) => (
+      {groups.slice(0, shown).map((group) => (
         <SurahGroupSwift
           key={group.juz}
           juz={group.juz}
           chapters={group.chapters}
           reads={reads}
-          collapsed={collapsed.has(group.juz)}
+          collapsed={!open && collapsed.has(group.juz)}
           onToggle={() =>
             setCollapsed((previous) => {
               const next = new Set(previous);
@@ -178,11 +192,14 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
 }
 
 function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }) {
+  // Each juz start asks for its first verse: a few per frame, like the surah groups.
+  const shown = useGrowingCount(juzs.length, 6, 4);
   return (
     <LazyVStack alignment="leading" spacing={16}>
       {juzs
         .slice()
         .sort((a, b) => a.number - b.number)
+        .slice(0, shown)
         .flatMap((juz) => {
           const start = juzStart(juz);
           const chapter = start && chapters.find((item) => item.id === start.chapter);
@@ -196,15 +213,23 @@ function JuzStartsSwift({ juzs, chapters }: { juzs: Juz[]; chapters: Chapter[] }
 export function ReadSwift() {
   const j = useJariya();
   const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
-  const ready = useFirstFocus();
+  // Tabs mount at launch, after Today is on screen. The list is built when the tab is first opened, or as
+  // soon as the app is next idle, so it is already there on the first tap.
+  const ready = useWhenSeenOrIdle(useFirstFocus(), 300);
+  useStartupMark('Read: list building', ready);
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
+  useStartupMark('Read: surah list ready', !!chapters.data && !!juzs.data);
+  useStartupMark('Read: surah list from the server', fetchedThisRun(chapters.dataUpdatedAt));
   const showStats = useThemeSettings((t) => t.showStats);
   const stats = useReadingStats(activeId);
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
+  const [query, setQuery] = useState('');
+  const finding = tab === 'surah' && query.trim().length > 0;
+  const found = finding ? filterSurahs(chapters.data, query, 'all') : chapters.data;
 
-  const reads = chapterReads(stats.data);
+  const reads = useMemo(() => chapterReads(stats.data), [stats.data]);
   const recent = recentReads(stats.data)
     .map((r) => {
       const chapter = chapters.data?.find((c) => c.id === r.chapter);
@@ -222,22 +247,15 @@ export function ReadSwift() {
     </HStack>
   );
 
-  const list = chapters.error ? (
-    <SwiftError error={chapters.error} onRetry={() => void chapters.refetch()} />
-  ) : !ready || !chapters.data ? (
+  // The surah and juz lists ship with the app: they are always there, even offline.
+  const list = !ready ? (
     <SwiftLoading label={copy.readLoading} />
   ) : tab === 'surah' ? (
-    juzs.error ? (
-      <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
-    ) : juzs.data ? (
-      <SurahGroupsSwift chapters={chapters.data} juzs={juzs.data} reads={reads} />
+    finding && found.length === 0 ? (
+      <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft), padding({ vertical: 24 })]}>{readText.readNoSurahMatches}</Text>
     ) : (
-      <SwiftLoading label={copy.readLoading} />
+      <SurahGroupsSwift chapters={found} juzs={juzs.data} reads={reads} open={finding} />
     )
-  ) : juzs.error ? (
-    <SwiftError error={juzs.error} onRetry={() => void juzs.refetch()} />
-  ) : !juzs.data ? (
-    <SwiftLoading label={copy.readLoading} />
   ) : (
     <JuzStartsSwift juzs={juzs.data} chapters={chapters.data} />
   );
@@ -257,8 +275,30 @@ export function ReadSwift() {
       </Picker>
       <ContinueSwift items={recent} onOpen={(item) => openReader(`/reader/${item.chapter.id}?verse=${item.verse}`)} />
       {showStats && stats.data ? <KhatmahCardSwift stats={stats.data} /> : null}
-      {tab === 'surah' && beloved.length > 0 ? <SwiftSectionLabel>{copy.readOftenRecited}</SwiftSectionLabel> : null}
-      {tab === 'surah' && beloved.length > 0 ? (
+      {tab === 'surah' ? (
+        /* The inline "Find a surah" field from the Surahs board: it narrows the surah list below. */
+        <HStack
+          spacing={10}
+          alignment="center"
+          modifiers={[
+            padding({ horizontal: 16 }),
+            frame({ minHeight: 48 }),
+            background(j.card),
+            cornerRadius(24),
+            strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 24 }),
+          ]}
+        >
+          <Image systemName="magnifyingglass" size={17} color={j.soft} modifiers={[accessibilityHidden(true)]} />
+          <TextField
+            testID="read-find-surah-swift"
+            placeholder={readText.readFindSurah}
+            onTextChange={setQuery}
+            modifiers={[textFieldStyle('plain'), autocorrectionDisabled(), submitLabel('search'), accessibilityLabel(readText.readFindSurah)]}
+          />
+        </HStack>
+      ) : null}
+      {tab === 'surah' && !finding && beloved.length > 0 ? <SwiftSectionLabel>{copy.readOftenRecited}</SwiftSectionLabel> : null}
+      {tab === 'surah' && !finding && beloved.length > 0 ? (
         <HStack spacing={8}>
           {beloved.map((c) => (
             <SwiftCard

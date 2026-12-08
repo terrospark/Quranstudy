@@ -1,4 +1,5 @@
 import { useChapters, useReflection, useVerses } from '../../api/queries';
+import { copy } from '../../copy';
 import { translationForDisplay } from '../reader/VerseTile';
 import { useReaderSettings } from '../reader/readerSettings';
 
@@ -42,7 +43,7 @@ export function useReflectionText(): ReflectionText {
     .filter((t) => t.length > 0)
     .join(' ');
   const translator = picked[0].translations[0]?.resourceName ?? '';
-  const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
+  const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
   const reference = first === last ? `${name} ${chapter}:${first}` : `${name} ${chapter}:${first}–${last}`;
   return { status: 'ready', arabic, translation, credit: [reference, translator].filter((s) => s.length > 0).join(' · ') };
 }

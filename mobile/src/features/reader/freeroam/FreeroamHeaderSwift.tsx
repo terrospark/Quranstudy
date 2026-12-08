@@ -47,7 +47,7 @@ export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, 
         hiddenOffset={-(top + HEADER_BAR_HEIGHT + 24)}
         placement={{ position: 'absolute', top, left: HEADER_MARGIN }}
       >
-        <SwiftIconButton hitArea systemImage="chevron.left" label={copy.readerBack} color={ink} onPress={onBack} />
+        <SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} color={ink} onPress={onBack} />
         <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} ink={ink} />
         <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} ink={ink} />
         <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} grow ink={ink} />

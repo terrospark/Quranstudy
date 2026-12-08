@@ -4,6 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { QuizMode } from '../../api/vocab';
 import { copy } from '../../copy';
+import { Icon } from '../../ui/icons';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
@@ -28,27 +29,31 @@ function Frame({ onClose, progress, children }: { onClose: () => void; progress?
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerClose} onPress={onClose} style={styles.close}>
-          <Text style={[styles.closeText, { color: j.accent }]}>{copy.readerClose}</Text>
-        </Pressable>
-        {progress && (
-          <Text accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.progress, { color: j.soft }]}>
-            {copy.grammarProgress(progress.now, progress.total)}
-          </Text>
-        )}
-        <View style={styles.close} />
-      </View>
-      {progress ? (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={copy.grammarProgress(progress.now, progress.total)}
-          accessibilityValue={{ min: 0, max: progress.total, now: progress.now }}
-          style={[styles.track, { backgroundColor: j.ringTrack }]}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.readerClose}
+          onPress={onClose}
+          style={[styles.close, { backgroundColor: j.card, borderColor: j.cardBorder }]}
         >
-          <View style={[styles.fill, { backgroundColor: j.accent, width: `${(progress.now / Math.max(1, progress.total)) * 100}%` }]} />
-        </View>
-      ) : null}
+          <Icon name="close" color={j.ink} size={20} />
+        </Pressable>
+        {progress ? (
+          <>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={copy.grammarProgress(progress.now, progress.total)}
+              accessibilityValue={{ min: 0, max: progress.total, now: progress.now }}
+              style={[styles.track, { backgroundColor: j.ringTrack }]}
+            >
+              <View style={[styles.fill, { backgroundColor: j.accent, width: `${(progress.now / Math.max(1, progress.total)) * 100}%` }]} />
+            </View>
+            <Text accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.progress, { color: j.soft }]}>
+              {copy.grammarProgress(progress.now, progress.total)}
+            </Text>
+          </>
+        ) : null}
+      </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>{children}</ScrollView>
     </View>
   );
@@ -117,12 +122,11 @@ export function QuizSession({ mode, count, chapter, from, to, onClose }: Props) 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, minHeight: 52 },
-  close: { minHeight: 44, minWidth: 64, justifyContent: 'center', paddingHorizontal: 8 },
-  closeText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
-  progress: { fontFamily: 'Inter-Medium', fontSize: 15 },
-  track: { height: 4, borderRadius: 2, marginHorizontal: 20, marginBottom: 8, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 8, minHeight: 60 },
+  close: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  progress: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
   body: { gap: 20, paddingTop: 8, paddingHorizontal: 20 },
   nothing: { fontFamily: 'Inter-Regular', fontSize: 16, textAlign: 'center', marginTop: 40 },
   saveFailed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },

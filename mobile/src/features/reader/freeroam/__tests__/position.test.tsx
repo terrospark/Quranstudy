@@ -8,6 +8,8 @@ import { Platform } from 'react-native';
 import { ayahInView, useFreeroamPosition } from '../useFreeroamPosition';
 import type { MushafLineItem } from '../../MushafLines';
 
+// The reader keeps the shared design on iPhone; these tests still cover its dormant SwiftUI bars.
+jest.mock('../../../../ui/swift/readerLook', () => ({ readerSwiftUI: () => require('react-native').Platform.OS === 'ios' }));
 jest.mock('../../../../api/queries', () => ({ useChapters: jest.fn(), useVersesByPage: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports

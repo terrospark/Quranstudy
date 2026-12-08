@@ -1,6 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Font from 'expo-font';
+import { isIntactFont } from './fontIntegrity';
 
 /**
  * On-demand loader & 7-day disk cache for KFGQPC QCF V2 page fonts (`p1.ttf` .. `p604.ttf`).
@@ -37,6 +38,16 @@ function isValidPage(pageNumber: number): boolean {
 }
 
 const statuses = new Map<number, QcfFontStatus>();
+/** Failed attempts in a row per page, for backing off retries. */
+const failures = new Map<number, number>();
+const FIRST_RETRY_MS = 5_000;
+const MAX_RETRY_MS = 5 * 60_000;
+
+/** How long a page waits before its font is tried again: 5 s, 10 s, 20 s … up to 5 minutes. */
+export function retryDelayMs(pageNumber: number): number {
+  const failed = failures.get(pageNumber) ?? 1;
+  return Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.max(0, failed - 1));
+}
 const inFlight = new Map<number, Promise<boolean>>();
 const listeners = new Map<number, Set<() => void>>();
 
@@ -102,6 +113,7 @@ interface FsModule {
       delete?: () => void;
       write?: (content: string) => void;
       text?: () => Promise<string>;
+      bytes?: () => Promise<Uint8Array>;
     };
     downloadFileAsync: (url: string, destination: unknown, options?: { idempotent?: boolean }) => Promise<{ uri: string }>;
   };
@@ -137,10 +149,25 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
     && (target.size ?? 0) > 1024
     && (modTimeMs === 0 || Date.now() - modTimeMs < QCF_CACHE_TTL_MS);
 
-  if (fresh) return target.uri;
+  // A saved copy is used only if it is still a whole font; a damaged one is thrown away and fetched again.
+  if (fresh && await isWholeFontFile(target)) return target.uri;
 
   const downloaded = await fs.File.downloadFileAsync(url, target, { idempotent: true });
+  if (!(await isWholeFontFile(new fs.File(dir, `p${pageNumber}.ttf`)))) {
+    try { target.delete?.(); } catch { /* nothing to remove */ }
+    throw new Error(`QCF page font ${pageNumber} failed its integrity check`);
+  }
   return downloaded.uri;
+}
+
+/** Reads the file back and verifies it; a platform that cannot hand over the bytes is trusted as before. */
+async function isWholeFontFile(file: { bytes?: () => Promise<Uint8Array> }): Promise<boolean> {
+  if (typeof file.bytes !== 'function') return true;
+  try {
+    return isIntactFont(await file.bytes());
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -161,9 +188,11 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
     try {
       const uri = Platform.OS === 'web' ? qcfFontUrl(pageNumber) : await resolveNativeFontUri(pageNumber);
       await Font.loadAsync({ [family]: uri });
+      failures.delete(pageNumber);
       setStatus(pageNumber, 'loaded');
       return true;
     } catch {
+      failures.set(pageNumber, (failures.get(pageNumber) ?? 0) + 1);
       setStatus(pageNumber, 'error');
       return false;
     } finally {
@@ -201,17 +230,53 @@ export function useQcfPageFont(pageNumber: number, enabled: boolean): string | n
 
   useEffect(() => {
     if (!enabled || !isValidPage(pageNumber)) return;
-    if (status === 'idle' || status === 'error') {
+    if (status === 'idle') {
       void ensureQcfFont(pageNumber);
+      return;
     }
+    if (status !== 'error') return;
+    // A failed page (usually offline) is tried again after a pause that doubles each time, not
+    // straight away: retrying at once loops loading → error → loading and burns the battery.
+    const timer = setTimeout(() => void ensureQcfFont(pageNumber), retryDelayMs(pageNumber));
+    return () => clearTimeout(timer);
   }, [enabled, pageNumber, status]);
 
   return enabled && status === 'loaded' ? qcfFontFamily(pageNumber) : null;
 }
 
+/**
+ * The longest a page waits for its own font before drawing in the stand-in face. Long enough to
+ * cover a download on an ordinary connection, so the reader does not see the wrong face first and
+ * then watch the page jump; a download that fails ends the wait at once.
+ */
+export const QCF_HOLD_MS = 2500;
+
+/**
+ * True for up to {@link QCF_HOLD_MS} of a page while its QCF font is still loading, so the page
+ * appears once in its own face instead of drawing in UthmanicHafs and then jumping when the real
+ * font lands. A saved font registers almost at once; only a slow or failed download ends in the
+ * stand-in face.
+ */
+export function useHoldForQcfFont(pageNumber: number, enabled: boolean): boolean {
+  const status = useSyncExternalStore(
+    (listener) => (enabled && isValidPage(pageNumber) ? subscribePage(pageNumber, listener) : () => {}),
+    () => (enabled ? getQcfFontStatus(pageNumber) : 'idle'),
+    () => 'idle',
+  );
+  const [expiredFor, setExpiredFor] = useState<number | null>(null);
+  const waiting = enabled && isValidPage(pageNumber) && (status === 'idle' || status === 'loading');
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setExpiredFor(pageNumber), QCF_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [pageNumber, waiting]);
+  return waiting && expiredFor !== pageNumber;
+}
+
 /** Clears in-memory font state; for unit tests only. */
 export function __resetQcfFontsForTests(): void {
   statuses.clear();
+  failures.clear();
   inFlight.clear();
   listeners.clear();
   cachedStats = null;

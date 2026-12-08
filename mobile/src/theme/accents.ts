@@ -31,6 +31,17 @@ export function readable(colour: string, toward: string, backgrounds: string[], 
   return toward;
 }
 
+/**
+ * The amber of a word to say again. It is the same in every theme, because it means the same
+ * thing in every theme (a gentle "once more", not a fault); on light cards it is deepened just
+ * enough to read at 3:1, as a graphic must. Always shown with a dashed edge and a spoken label too.
+ */
+export const RETRY_AMBER = '#D4952B';
+
+export function retryAmber(j: Pick<Jariya, 'dark' | 'bg' | 'card' | 'surface'>): string {
+  return readable(RETRY_AMBER, j.dark ? '#FFFFFF' : '#000000', [j.card, j.bg, j.surface], 3);
+}
+
 /** Of white, the theme's ink and its background, the first that reads on `fill`. */
 function inkOn(fill: string, j: Pick<Jariya, 'ink' | 'bg'>): string {
   const inks = ['#FFFFFF', j.ink, j.bg, '#000000'];
@@ -60,6 +71,8 @@ export function withAccent(j: Jariya, hex: string): Jariya {
     goldBadge: withAlpha(hex, 0.35),
     goldFaint: withAlpha(hex, 0.15),
     tabActive: withAlpha(hex, 0.18),
+    // The capsule is now a faint wash of the accent, so its label is the page ink (the base ink belongs to the theme's own solid capsule).
+    tabActiveInk: j.ink,
     teal: graphic,
     tealGraphic: graphic,
     tealInk: text,
