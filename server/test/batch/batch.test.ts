@@ -13,7 +13,11 @@ async function build(limit = 1000) {
   const internal = internalKey();
   const app = Fastify();
   await app.register(sensible);
-  await app.register(rateLimit, { max: limit, timeWindow: '1 minute', allowList: (req) => internal.isInternal(req) });
+  await app.register(rateLimit, {
+    max: limit,
+    timeWindow: '1 minute',
+    allowList: (req) => internal.isInternal(req),
+  });
   const calls: string[] = [];
   await app.register(
     async (scope) => {
@@ -25,7 +29,8 @@ async function build(limit = 1000) {
       scope.get('/learners/:id/daily-portion', async (req, reply) => {
         calls.push(req.url);
         const { id } = req.params as { id: string };
-        if (currentUser(req).id !== USER_A.id) return reply.status(404).send({ error: { code: 'not_found' } });
+        if (currentUser(req).id !== USER_A.id)
+          return reply.status(404).send({ error: { code: 'not_found' } });
         return { learner: id, query: req.query };
       });
       scope.post('/learners/:id/daily-portion/done', async () => {
@@ -54,7 +59,10 @@ const batch = async (limit: number | undefined, paths: unknown, headers = auth(U
 
 describe('POST /v1/batch', () => {
   it('answers each path as its own GET would, as the caller', async () => {
-    const { res } = await batch(undefined, ['/v1/me', `/v1/learners/${L1}/daily-portion?date=2026-12-06`]);
+    const { res } = await batch(undefined, [
+      '/v1/me',
+      `/v1/learners/${L1}/daily-portion?date=2026-12-06`,
+    ]);
     expect(res.statusCode).toBe(200);
     expect(res.json().results).toEqual({
       '/v1/me': { status: 200, body: { id: USER_A.id } },
@@ -94,17 +102,32 @@ describe('POST /v1/batch', () => {
   });
 
   it('counts as one request against the rate limit', async () => {
-    const paths = ['/v1/me', `/v1/learners/${L1}/daily-portion`, `/v1/learners/${L1}/daily-portion?x=1`];
+    const paths = [
+      '/v1/me',
+      `/v1/learners/${L1}/daily-portion`,
+      `/v1/learners/${L1}/daily-portion?x=1`,
+    ];
     const { app } = await batch(2, paths);
     // The first batch used one of two; a second still fits.
-    const again = await app.inject({ method: 'POST', url: '/v1/batch', headers: auth(USER_A), payload: { paths } });
+    const again = await app.inject({
+      method: 'POST',
+      url: '/v1/batch',
+      headers: auth(USER_A),
+      payload: { paths },
+    });
     expect(again.statusCode).toBe(200);
-    expect(Object.values(again.json().results).map((r) => (r as { status: number }).status)).toEqual([200, 200, 200]);
+    expect(
+      Object.values(again.json().results).map((r) => (r as { status: number }).status),
+    ).toEqual([200, 200, 200]);
   });
 
   it('cannot be used to skip the rate limit from outside', async () => {
     const { app } = await batch(1, ['/v1/me']);
-    const res = await app.inject({ method: 'GET', url: '/v1/me', headers: { ...auth(USER_A), 'x-jariya-internal': 'guess' } });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/me',
+      headers: { ...auth(USER_A), 'x-jariya-internal': 'guess' },
+    });
     expect(res.statusCode).toBe(429);
   });
 });

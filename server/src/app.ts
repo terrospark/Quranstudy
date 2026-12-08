@@ -58,7 +58,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         : {
             level: config.LOG_LEVEL,
             // Never log request bodies, auth headers or query strings that could carry tokens.
-            redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-jariya-internal"]'],
+            redact: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.headers["x-jariya-internal"]',
+            ],
           },
   });
 
