@@ -7,6 +7,7 @@ import { useCelebration, useLearner } from '../state/learner';
 import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
 import { queryClient } from './queryClient';
+import { RECITERS_QUERY_KEY } from './recitersKey';
 import {
   parseChapter,
   parseHifzSummary,
@@ -241,9 +242,8 @@ export function prefetchAdjacentPages(centerPage: number, translationId = 20, ed
 
 export const useReciters = () =>
   useQuery<Reciter[]>({
-    // Bump the catalog key when adding sources so an already-open app cannot keep
-    // rendering a cached QF-only list forever. Refresh the combined catalog daily.
-    queryKey: ['reciters', 'catalog-v8'],
+    // Refresh the combined catalog daily.
+    queryKey: RECITERS_QUERY_KEY,
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       // All four catalogs are asked for together; each is still read in turn below, with the

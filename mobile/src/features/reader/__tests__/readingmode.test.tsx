@@ -132,8 +132,8 @@ describe('a mode switch keeps the ayah in view', () => {
   });
 });
 
-describe('the switch takes the colours of the surface it sits on', () => {
-  it('differs between Study, the paged Mushaf and the scrolling Mushaf', async () => {
+describe('the switch takes the app look, not the Mushaf style', () => {
+  it('matches Study on the paged Mushaf and stains glass in the app colour on the scroll', async () => {
     const toneOf = async (state: Partial<ReaderSettings>) => {
       useReaderSettings.setState(state);
       const { result } = await renderHook(() => useModeSwitchTone());
@@ -142,8 +142,12 @@ describe('the switch takes the colours of the surface it sits on', () => {
     const study = await toneOf({ layout: 'wordByWord', mushafMotion: 'scroll' });
     const pages = await toneOf({ layout: 'mushaf', mushafMotion: 'pages' });
     const scroll = await toneOf({ layout: 'mushaf', mushafMotion: 'scroll' });
-    expect(pages.track).not.toBe(study.track);
-    expect(scroll.track).not.toBe(pages.track);
+    expect(pages).toEqual(study);
     expect(scroll.track).not.toBe(study.track);
+    useReaderSettings.setState({ mushafStyle: 'green' });
+    const green = await toneOf({ layout: 'mushaf', mushafMotion: 'scroll' });
+    useReaderSettings.setState({ mushafStyle: 'night' });
+    const night = await toneOf({ layout: 'mushaf', mushafMotion: 'scroll' });
+    expect(green).toEqual(night);
   });
 });

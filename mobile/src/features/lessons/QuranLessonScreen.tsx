@@ -320,13 +320,18 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
               ) : null}
             </Card>
           ) : null}
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
           {v.completeError ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.error }]}>
+            <Text
+              testID="lesson-save-error"
+              accessibilityLiveRegion="polite"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.note, styles.footerError, { color: j.error }]}
+            >
               {v.completeError}
             </Text>
           ) : null}
-        </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 14, borderTopColor: j.cardBorder }]}>
           <ActionButton
             label={v.completing ? copy.lessonSaving : copy.lessonComplete}
             variant="filled"
@@ -433,6 +438,7 @@ const styles = StyleSheet.create({
   optionMark: { position: 'absolute', end: 14, top: 0, bottom: 0, justifyContent: 'center' },
   optionText: { fontFamily: 'Inter-Regular', fontSize: 16, textAlign: 'center' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20, paddingTop: 12 },
+  footerError: { textAlign: 'center', marginBottom: 10 },
   footerRow: { flexDirection: 'row', gap: 12 },
   slot: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, gap: 16 },

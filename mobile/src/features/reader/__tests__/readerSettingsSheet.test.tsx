@@ -155,6 +155,20 @@ describe('reader settings sheet: reset', () => {
 });
 
 describe('reader settings sheet: Sound and Reading aids', () => {
+  it('shows the choices as tiles: page colour, script, and Box or Glow drawn on a word', async () => {
+    await render(<ReaderSettingsSheet />);
+    expect(screen.getByTestId('reader-settings-scroll').props.stickyHeaderIndices).toEqual([1]);
+    await fireEvent.press(screen.getByTestId('page-style-night'));
+    expect(useReaderSettings.getState().readerStyle).toBe('night');
+    await fireEvent.press(screen.getByTestId('script-option-naskh'));
+    expect(useReaderSettings.getState().script).toBe('naskh');
+    expect(screen.getByTestId('script-option-naskh').props.accessibilityState).toMatchObject({ selected: true });
+    await openTab('sound');
+    expect(screen.getByTestId('highlight-glow').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByTestId('highlight-box'));
+    expect(useReaderSettings.getState().highlightStyle).toBe('box');
+  });
+
   it('opens the reciter list and saves "carry on to the next surah" for the learner', async () => {
     await render(<ReaderSettingsSheet />);
     await openTab('sound');

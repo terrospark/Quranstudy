@@ -14,12 +14,12 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useJariya } from '../../../theme/theme';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
 import { ChromeHost } from '../swift/chrome';
 import { dockText } from '../text/dock';
 import { playLabel } from './parts';
 import type { DockPlayState, ReaderDockNativeProps } from './types';
+import { useDockTone } from './tone';
 
 const BAR_HEIGHT = 72; // the 60pt controls plus the dock's 6pt padding above and below
 const MARGIN = 12;
@@ -45,7 +45,7 @@ function Item({
   onPress: () => void;
   testID: string;
 }) {
-  const j = useJariya();
+  const j = useDockTone();
   const ink = on ? j.accent : j.muted;
   return (
     <Button
@@ -71,7 +71,7 @@ function Item({
 }
 
 function Play({ state, onPress, disabled }: { state: DockPlayState; onPress: () => void; disabled?: boolean }) {
-  const j = useJariya();
+  const j = useDockTone();
   return (
     <Button
       testID="dock-play"
@@ -120,7 +120,7 @@ export function ReaderDockSwift({
   panel,
   testID = 'reader-dock',
 }: ReaderDockNativeProps) {
-  const j = useJariya();
+  const j = useDockTone();
   const { width: screenWidth } = useWindowDimensions();
   const width = Math.min(screenWidth, MAX_WIDTH) - MARGIN * 2;
   const pages = motion === 'pages';

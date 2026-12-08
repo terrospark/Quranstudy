@@ -79,6 +79,8 @@ interface MushafPagerProps {
   initialPrint?: MushafEditionId;
   /** Called with the printed page the reader turns to. */
   onPageChange?: (page: number) => void;
+  /** The Learner started swiping the pages by hand (not a turn made by the recitation). */
+  onSwipeStart?: () => void;
   fontScale: number;
   script: Script;
   tajweed: boolean;
@@ -143,6 +145,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     initialPage: requestedPage,
     initialPrint,
     onPageChange,
+    onSwipeStart,
     script,
     fontScale,
     tajweed,
@@ -327,10 +330,11 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   // that is already fetched and has its font, instead of waiting for the first swipe to settle.
   const onScrollBeginDrag = useCallback(() => {
     pause.note();
+    onSwipeStart?.();
     const current = currentPageRef.current;
     warmNeighbours(Math.max(1, current - 1));
     warmNeighbours(Math.min(pageCount, current + 1));
-  }, [pageCount, pause, warmNeighbours]);
+  }, [pageCount, pause, warmNeighbours, onSwipeStart]);
 
   // A stable renderItem keeps FlatList from remounting every page on each parent render.
   const {

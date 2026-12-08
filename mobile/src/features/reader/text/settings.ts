@@ -82,6 +82,12 @@ export const settingsText = {
   get keepScreenOnNote() {
     return t('readerSettingsSheet.keepScreenOnNote');
   },
+  get mushafLetters() {
+    return t('readerSettingsSheet.mushafLetters');
+  },
+  get mushafLettersNote() {
+    return t('readerSettingsSheet.mushafLettersNote');
+  },
 };
 
 export const SETTINGS_TABS = ['page', 'meaning', 'sound', 'aids'] as const;

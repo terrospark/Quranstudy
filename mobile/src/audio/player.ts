@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { pickDefaultLearner } from '../api/parse';
 import { queryClient } from '../api/queryClient';
-import type { AyahAudio, Chapter, Me } from '../api/types';
+import type { AyahAudio, Chapter, Me, Reciter } from '../api/types';
 import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
@@ -19,6 +19,7 @@ import { cacheAlQuranCloudAudio, cachedAlQuranCloudAudio } from './alQuranCloudC
 import { useSleepTimer } from './sleepTimer';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { recitationQuery } from '../api/recitationQuery';
+import { RECITERS_QUERY_KEY } from '../api/recitersKey';
 
 export type { PlayBounds, PlayRange };
 
@@ -141,6 +142,13 @@ let commanded = false;
 let confirmed = true;
 let outsidePauseTimer: ReturnType<typeof setTimeout> | null = null;
 const OUTSIDE_PAUSE_GRACE_MS = 400;
+/**
+ * The engine's last report. iOS sometimes stops an ayah's file at its end without the
+ * didJustFinish that should follow (a file whose header misstates its length, a stream whose last
+ * bytes came late). A stop this close to a file's end is therefore taken as its finish, not a pause.
+ */
+let lastStatus: EngineStatus | null = null;
+const END_SLACK_MS = 600;
 /**
  * When the app last commanded the engine. A command is never confirmed if someone outside the
  * app changed it back meanwhile (a lock-screen pause while the next ayah buffers): once the
@@ -271,6 +279,7 @@ export function setEngine(chapter: AudioEngine, word?: AudioEngine): void {
   clearConfirmTimer();
   clearOutsidePause();
   token += 1;
+  reciterSwitch += 1;
   usePlayer.setState({ ...IDLE, canSetRate: true });
 }
 
@@ -291,6 +300,59 @@ function wordAudio(): AudioEngine {
     unsubscribe.push(wordEngine.onStatus(onWordStatus));
   }
   return wordEngine;
+}
+
+/** The reciter chosen in the settings, by name, when the catalog is in hand. */
+function chosenReciterName(): string | null {
+  const { reciterId, reciterKind, reciterSource } = useReaderSettings.getState();
+  const catalog = queryClient.getQueryData<Reciter[]>([...RECITERS_QUERY_KEY]);
+  return catalog?.find((r) => r.id === reciterId && r.kind === reciterKind && r.source === reciterSource)?.name ?? null;
+}
+
+let reciterSub: (() => void) | null = null;
+/** Bumped by each reciter switch and each reset, so a switch whose list arrives late is dropped. */
+let reciterSwitch = 0;
+
+/**
+ * A new reciter chosen while a surah is out: the screens show the new name at once, so the sound
+ * follows. Playing, it carries on from the same ayah in the new voice, over the same range; paused,
+ * the old recitation is put away and the next Play starts in the new voice.
+ */
+function followReciterChoice(): void {
+  if (reciterSub) return;
+  reciterSub = useReaderSettings.subscribe((now, before) => {
+    if (now.reciterId === before.reciterId && now.reciterKind === before.reciterKind && now.reciterSource === before.reciterSource) return;
+    void switchReciter();
+  });
+}
+
+async function switchReciter(): Promise<void> {
+  const mine = ++reciterSwitch;
+  const { chapter, verseKey, playing, loading, range } = usePlayer.getState();
+  if (chapter === null || verseKey === null) return;
+  if (!playing && !loading) {
+    usePlayer.getState().stop();
+    return;
+  }
+  const { reciterId, reciterKind, reciterSource } = useReaderSettings.getState();
+  try {
+    const list = await queryClient.fetchQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, reciterKind, reciterSource));
+    if (mine !== reciterSwitch || usePlayer.getState().chapter !== chapter) return;
+    if (!list || list.length === 0) throw new Error('No recitation for this reciter');
+    const at = usePlayer.getState().verseKey ?? verseKey;
+    await usePlayer.getState().playChapter(chapter, list, at, {
+      range: 'custom',
+      bounds: range ? { custom: range } : undefined,
+      prefs: prefsOverride ?? undefined,
+      meta: { surahName: nowPlaying?.surahName ?? null, reciterName: chosenReciterName() },
+    });
+  } catch {
+    // The old voice must not go on under the new name.
+    if (mine === reciterSwitch && usePlayer.getState().chapter === chapter) {
+      usePlayer.getState().stop();
+      void haptics.warn();
+    }
+  }
 }
 
 function ensureAppStateListener(): void {
@@ -337,6 +399,7 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
   bismillahDone = false;
   index = i;
   synced = false;
+  lastStatus = null;
   syncTargetMs = startMs;
   failed = false;
   clearSyncTimer();
@@ -568,6 +631,7 @@ function onChapterStatus(s: EngineStatus): void {
     return;
   }
   if (failed) return;
+  lastStatus = s;
   if (!synced) {
     if (s.didJustFinish || Math.abs(s.positionMs - syncTargetMs) > SYNC_WINDOW_MS) return;
     synced = true;
@@ -632,7 +696,7 @@ function onChapterStatus(s: EngineStatus): void {
         const reciterSource = useReaderSettings.getState().reciterSource;
         const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
         const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
-        const prevReciterName = nowPlaying?.reciterName ?? null;
+        const prevReciterName = chosenReciterName() ?? nowPlaying?.reciterName ?? null;
         void queryClient
           .fetchQuery(recitationQuery(reciterId, nextChapter, reciterKind, reciterSource))
           .then((nextAyahs) => {
@@ -713,10 +777,22 @@ function followOutside(playing: boolean): void {
   outsidePauseTimer = setTimeout(() => {
     outsidePauseTimer = null;
     if (mine !== token || !confirmed || !usePlayer.getState().playing) return;
+    if (stoppedAtFileEnd()) {
+      onChapterStatus({ ...(lastStatus as EngineStatus), playing: false, didJustFinish: true });
+      return;
+    }
     commanded = false;
     setResumeAfterWord(false);
     usePlayer.setState({ playing: false });
   }, OUTSIDE_PAUSE_GRACE_MS);
+}
+
+/** Whether the engine's last report put a file of its own (not a span of a surah file) at its end. */
+function stoppedAtFileEnd(): boolean {
+  const s = lastStatus;
+  if (!s || s.playing || s.busy || s.durationMs === undefined || s.durationMs <= 0) return false;
+  if (usePlayer.getState().phase === 'recitation' && ayahs[index]?.startMs !== undefined) return false;
+  return s.positionMs >= s.durationMs - END_SLACK_MS;
 }
 
 function resumeChapterAfterWord(): void {
@@ -748,6 +824,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     // otherwise cancel this very play on the first Play after launch.
     chapterAudio();
     ensureAppStateListener();
+    followReciterChoice();
     setResumeAfterWord(false);
     prefsOverride = opts?.prefs ?? null;
     if (opts?.meta) {

@@ -540,3 +540,17 @@ readerShell.tips.5.title	Or just say it	أو قلها فقط	Ko kawai ka faɗa
 readerShell.tips.5.body	Tap the microphone and speak: “Play”, “Next ayah” or “Go to Al-Kahf”.	اضغط على الميكروفون وتكلّم بالإنجليزية: “Play” أو “Next ayah” (الآية التالية) أو “Go to Al-Kahf”.	Taɓa makirufo ka yi magana da Turanci: “Play”, “Next ayah” (aya ta gaba) ko “Go to Al-Kahf”.
 readTab.noSurahMatches	No surah matches.	لا توجد سورة مطابقة.	Babu sura da ta dace.
 readTab.clearFind	Clear the search	امسح البحث	Share binciken
+studyShowTranslit	Translit.	نطق	Lafazi
+studyShowArabic	Arabic	العربية	Larabci
+studyShowHintMeaning	Meaning under each ayah	المعنى تحت كل آية	Ma'ana a ƙarƙashin kowace aya
+studyShowHintTranslit	How to say it, under each word. Meaning stays	طريقة النطق تحت كل كلمة، ويبقى المعنى	Yadda ake faɗa, a ƙarƙashin kowace kalma. Ma'ana tana nan
+studyShowHintArabic	Arabic only, nothing underneath	العربية فقط، لا شيء تحتها	Larabci kawai, babu komai a ƙasa
+studyShowLabelMeaning	Showing the meaning. Change what is shown	يُعرض المعنى. غيّر ما يُعرض	Ana nuna ma'ana. Canza abin da ake nunawa
+studyShowLabelTranslit	Showing the transliteration under each word, with the meaning. Change what is shown	يُعرض النطق تحت كل كلمة مع المعنى. غيّر ما يُعرض	Ana nuna lafazi a ƙarƙashin kowace kalma, tare da ma'ana. Canza abin da ake nunawa
+studyShowLabelArabic	Showing Arabic only. Change what is shown	تُعرض العربية فقط. غيّر ما يُعرض	Ana nuna Larabci kawai. Canza abin da ake nunawa
+studyShowHintTranslitOnly	How to say it, under each word	طريقة النطق تحت كل كلمة	Yadda ake faɗa, a ƙarƙashin kowace kalma
+studyShowHintArabicGloss	Arabic, with each word's meaning under it	العربية، ومعنى كل كلمة تحتها	Larabci, da ma'anar kowace kalma a ƙasa
+studyShowLabelTranslitOnly	Showing the transliteration under each word. Change what is shown	يُعرض النطق تحت كل كلمة. غيّر ما يُعرض	Ana nuna lafazi a ƙarƙashin kowace kalma. Canza abin da ake nunawa
+studyShowLabelArabicGloss	Showing Arabic with each word's meaning. Change what is shown	تُعرض العربية مع معنى كل كلمة. غيّر ما يُعرض	Ana nuna Larabci da ma'anar kowace kalma. Canza abin da ake nunawa
+rootInSurah	{n} of them {n, plural, one {is} other {are}} in this surah	{n, plural, one {واحدة منها} two {اثنتان منها} few {{n} منها} many {{n} منها} other {{n} منها}} في هذه السورة	{n, plural, one {{n} daga cikinsu yana} other {{n} daga cikinsu suna}} cikin wannan sura
+rootInSurahLit	{n} of them {n, plural, one {is} other {are}} in this surah, lit up above	{n, plural, one {واحدة منها} two {اثنتان منها} few {{n} منها} many {{n} منها} other {{n} منها}} في هذه السورة، مضاءة في الأعلى	{n, plural, one {{n} daga cikinsu yana} other {{n} daga cikinsu suna}} cikin wannan sura, an haskaka su a sama

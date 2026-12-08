@@ -78,7 +78,7 @@ const bg = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).pro
 
 afterEach(() => setPlayer({ verseKey: null, word: null }));
 
-beforeEach(() => useReaderSettings.setState({ ...READER_VISUAL_DEFAULTS, showTranslation: false }));
+beforeEach(() => useReaderSettings.setState({ ...READER_VISUAL_DEFAULTS, showTranslation: false, highlightStyle: 'box' }));
 
 describe('recitation timings line up with word positions across waqf signs (real data)', () => {
   it.each([

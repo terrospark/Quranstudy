@@ -128,6 +128,15 @@ describe('TafsirSheet', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
+  it('keeps two panels on an iPad held upright, with a narrower side pane', async () => {
+    await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    await fireEvent(screen.getByTestId('tafsir-layout'), 'layout', { nativeEvent: { layout: { width: 768, height: 1000 } } });
+    expect(flat('tafsir-layout').flexDirection).toBe('row');
+    expect(flat('tafsir-side').width).toBe(320);
+    await fireEvent(screen.getByTestId('tafsir-layout'), 'layout', { nativeEvent: { layout: { width: 600, height: 900 } } });
+    expect(screen.queryByTestId('tafsir-side')).toBeNull();
+  });
+
   it('lays out two panels on a wide page: the ayah and the ayah list on the left, the reading on the right', async () => {
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
     expect(flat('tafsir-layout').flexDirection).toBeUndefined();

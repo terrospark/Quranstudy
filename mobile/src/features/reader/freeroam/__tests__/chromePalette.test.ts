@@ -1,36 +1,23 @@
-import { MUSHAF_STYLE_IDS, getMushafStyle } from '../../mushafStyles';
-import { SOFT_GOLD, chromePalette } from '../chromePalette';
-
-/** WCAG relative luminance of a #RRGGBB colour. */
-function luminance(hex: string): number {
-  const channel = (i: number) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
+import { contrast } from '../../../../theme/contrast';
+import { palette, type Family } from '../../../../theme/palettes';
+import { chromePalette } from '../chromePalette';
 
 describe('chromePalette', () => {
-  it('gives each Mushaf style its own bar colour', () => {
-    expect(chromePalette(getMushafStyle('green')).strip).toBe('#0B7A5B');
-    expect(chromePalette(getMushafStyle('cyan')).strip).toBe('#D1386F');
-    expect(chromePalette(getMushafStyle('warm')).strip).toBe(SOFT_GOLD);
-    expect(chromePalette(getMushafStyle('night')).strip).toBe(SOFT_GOLD);
+  it('takes the app button colour, whatever the Mushaf style', () => {
+    expect(chromePalette({ buttonFill: '#6B4FB8', buttonInk: '#FFFFFF' })).toMatchObject({ strip: '#6B4FB8', ink: '#FFFFFF', scheme: 'dark' });
   });
 
-  it('keeps the ink readable on every bar', () => {
-    for (const id of MUSHAF_STYLE_IDS) {
-      const { strip, ink } = chromePalette(getMushafStyle(id));
-      expect(contrast(strip, ink)).toBeGreaterThanOrEqual(4.5);
+  it('puts a light scheme on a light button with dark ink', () => {
+    expect(chromePalette({ buttonFill: '#B9A4F0', buttonInk: '#120E1A' })).toMatchObject({ ink: '#120E1A', scheme: 'light' });
+  });
+
+  it('keeps the ink readable on every theme', () => {
+    const families: Family[] = ['lapis', 'pearl', 'aurora', 'solarEclipse', 'noor', 'nightGold', 'paper'];
+    for (const family of families) {
+      for (const dark of [false, true]) {
+        const p = chromePalette(palette(family, dark));
+        expect(contrast(p.strip, p.ink)).toBeGreaterThanOrEqual(4.5);
+      }
     }
-  });
-
-  it('puts dark ink and a light scheme on the gold bars', () => {
-    expect(chromePalette(getMushafStyle('night'))).toMatchObject({ ink: '#1A140E', scheme: 'light' });
-    expect(chromePalette(getMushafStyle('green'))).toMatchObject({ ink: '#FFFFFF', scheme: 'dark' });
   });
 });

@@ -116,6 +116,5 @@ export function prayerTileColours(
     activeTile,
     activeName: activeInk,
     activeTime: activeInk,
-    pill: theme.tintFill,
   };
 }

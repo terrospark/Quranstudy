@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { haptics } from '../../../haptics';
+import { withAlpha } from '../../../theme/contrast';
 import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
@@ -45,6 +46,8 @@ export interface PagePanelProps {
   onMore?: () => void;
   /** Opens the full reader settings. The row is left out without it. */
   onAllSettings?: () => void;
+  /** Closes the panel from the X in its header. The X is left out without it. */
+  onClose?: () => void;
   testID?: string;
 }
 
@@ -143,6 +146,7 @@ export function PagePanel({
   autoScrollAvailable = true,
   onMore,
   onAllSettings,
+  onClose,
   testID = 'page-panel',
 }: PagePanelProps) {
   const j = useJariya();
@@ -169,6 +173,21 @@ export function PagePanel({
                 {paperNote}
               </Text>
             </View>
+          ) : null}
+          {onClose ? (
+            <Pressable
+              testID="page-panel-close"
+              accessibilityRole="button"
+              accessibilityLabel={dockText.close}
+              hitSlop={6}
+              onPress={() => {
+                void haptics.tick();
+                onClose();
+              }}
+              style={({ pressed }) => [styles.close, { backgroundColor: withAlpha(j.ink, pressed ? 0.14 : 0.07) }]}
+            >
+              <Icon name="close" color={j.ink} size={16} />
+            </Pressable>
           ) : null}
         </View>
 
@@ -255,6 +274,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.uiSemiBold, fontSize: 13, fontWeight: '700' },
   note: { fontFamily: font.ui, fontSize: 12 },
   noteEnd: { flex: 1, alignItems: 'flex-end' },
+  /** 32pt circle, 44pt to the finger with its hit slop; pushed to the end when there is no note. */
+  close: { width: 32, height: 32, borderRadius: 16, marginStart: 'auto', alignItems: 'center', justifyContent: 'center' },
   swatches: { flexDirection: 'row', gap: 4 },
   swatch: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 14 },
   ring: { padding: 2, borderWidth: 2, borderRadius: 18 },

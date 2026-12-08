@@ -10,7 +10,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { chromePalette } from './freeroam/chromePalette';
-import { getMushafStyle } from './mushafStyles';
+import { useMushafStyle } from './mushafStyles';
 import { readerSurface, useReaderSettings, type MushafMotion, type ReaderLayout } from './readerSettings';
 
 /** Least room the switch takes under the reader's header: a 44 pt cell inside its track. */
@@ -99,28 +99,16 @@ export interface ModeSwitchTone {
 }
 
 /**
- * Study sits on the app's own bar, the paged Mushaf on its paper and ink, the scrolling Mushaf on
- * glass stained in the Mushaf style's colour. One switch on three surfaces, so changing mode never leaves a control
+ * Every surface takes the app's look from Customise: Study and the paged Mushaf the app's bar, the scrolling Mushaf
+; * glass stained in the app's button colour. One switch on three surfaces, so changing mode never leaves a control
  * from the screen before.
  */
 export function useModeSwitchTone(): ModeSwitchTone {
   const j = useJariya();
   const surface = useReaderSettings(readerSurface);
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   if (surface === 'scroll') {
-    const p = chromePalette(style);
+    const p = chromePalette(j);
     return { track: p.strip, border: p.active, thumb: p.active, ink: p.ink, inkSelected: p.ink, scheme: p.scheme, seed: p.ink };
-  }
-  if (surface === 'pages') {
-    return {
-      track: withAlpha(style.ink, style.isDark ? 0.08 : 0.05),
-      border: style.pillBorder,
-      thumb: style.page,
-      ink: style.muted,
-      inkSelected: style.ink,
-      scheme: style.isDark ? 'dark' : 'light',
-      seed: style.play,
-    };
   }
   return { track: j.surface, border: j.outline, thumb: j.card, ink: j.muted, inkSelected: j.ink, scheme: j.dark ? 'dark' : 'light', seed: j.accent };
 }

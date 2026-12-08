@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { haptics } from '../../../haptics';
-import { useJariya } from '../../../theme/theme';
 import { Glass } from '../../../ui/Glass';
 import { Icon } from '../../../ui/icons';
 import { quranLtr } from '../../../ui/quranDirection';
 import { dockText } from '../text/dock';
 import { DockItem, PlayButton, Reveal } from './parts';
 import type { ReaderRailProps } from './types';
+import { useDockTone } from './tone';
 
 /**
  * The iPad-landscape rail: the dock's controls stacked in a glass column, 16pt from the left edge
@@ -37,7 +37,7 @@ export function ReaderRail({
   revealed = true,
   testID = 'reader-rail',
 }: ReaderRailProps) {
-  const j = useJariya();
+  const j = useDockTone();
   const pages = motion === 'pages';
   return (
     <Reveal revealed={revealed} style={[StyleSheet.absoluteFill, quranLtr, styles.wrap]}>

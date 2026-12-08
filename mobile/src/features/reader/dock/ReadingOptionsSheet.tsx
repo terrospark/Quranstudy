@@ -1,4 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useContext } from 'react';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
@@ -117,6 +119,7 @@ export function ReadingOptionsSheet({
   testID = 'reading-options',
 }: ReadingOptionsSheetProps) {
   const j = useJariya();
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (!visible) return null;
 
   const candidates: (OptionRow | undefined | false)[] = [
@@ -138,7 +141,7 @@ export function ReadingOptionsSheet({
   const idle = download?.state === 'idle';
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.scrim]} testID={testID}>
+    <View style={[StyleSheet.absoluteFill, styles.scrim, { paddingBottom: Math.max(12, bottomInset + 8) }]} testID={testID}>
       <Pressable
         testID="reading-options-scrim"
         accessibilityRole="button"
@@ -146,7 +149,7 @@ export function ReadingOptionsSheet({
         onPress={onClose}
         style={StyleSheet.absoluteFill}
       />
-      <Glass kind="chrome" strength="sheet" radius={32} style={styles.sheet}>
+      <Glass kind="chrome" strength="sheet" radius={32} backing={0.92} style={styles.sheet}>
         <View accessibilityViewIsModal accessibilityLabel={dockText.optionsTitle} onAccessibilityEscape={onClose} style={styles.body}>
           <View style={styles.head}>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
@@ -219,7 +222,8 @@ export function ReadingOptionsSheet({
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: SCRIM, justifyContent: 'flex-end', padding: 12 },
+  // Above the dock (zIndex 5), which otherwise covers the lower rows.
+  scrim: { backgroundColor: SCRIM, justifyContent: 'flex-end', padding: 12, zIndex: 20, elevation: 20 },
   sheet: { width: '100%', maxWidth: 520, maxHeight: 700, alignSelf: 'center', borderRadius: 32 },
   body: { padding: 16, gap: 12, flexShrink: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },

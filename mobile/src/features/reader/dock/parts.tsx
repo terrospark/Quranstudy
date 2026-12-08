@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { haptics } from '../../../haptics';
-import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { Icon, type IconName } from '../../../ui/icons';
 import { dockText } from '../text/dock';
 import type { DockPlayState } from './types';
+import { useDockTone } from './tone';
 
 /** The board's scrim behind a sheet. There is no theme token for it. */
 export const SCRIM = 'rgba(0,0,0,0.32)';
@@ -32,8 +32,8 @@ interface DockItemProps {
 
 /** One captioned control of the dock or the rail. */
 export function DockItem({ label, a11yLabel, icon, glyph, on, state, onPress, rail, testID }: DockItemProps) {
-  const j = useJariya();
-  const ink = on ? j.accent : j.muted;
+  const t = useDockTone();
+  const ink = on ? t.accent : t.muted;
   return (
     <Pressable
       testID={testID}
@@ -44,14 +44,14 @@ export function DockItem({ label, a11yLabel, icon, glyph, on, state, onPress, ra
         void haptics.tick();
         onPress();
       }}
-      style={({ pressed }) => [rail ? styles.railItem : styles.item, pressed && styles.pressed]}
+      style={({ pressed }) => [rail ? styles.railItem : styles.item, on && { backgroundColor: t.activeFill }, pressed && styles.pressed]}
     >
       {glyph ? (
         <Text allowFontScaling={false} style={[styles.glyph, { color: ink }]}>
           {glyph}
         </Text>
       ) : icon ? (
-        <Icon name={icon} color={ink} size={22} mirror={false} />
+        <Icon name={icon} color={ink} size={24} mirror={false} />
       ) : null}
       <Text
         numberOfLines={1}
@@ -75,7 +75,7 @@ interface PlayButtonProps {
 
 /** The filled round Play / Pause; a spinner while the recitation loads. */
 export function PlayButton({ state, onPress, disabled, size, style }: PlayButtonProps) {
-  const j = useJariya();
+  const j = useDockTone();
   const busy = state === 'loading';
   return (
     <Pressable
@@ -127,9 +127,9 @@ export function Reveal({ revealed, style, children }: { revealed: boolean; style
 const styles = StyleSheet.create({
   item: { flex: 1, minWidth: 44, height: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18 },
   railItem: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 18 },
-  caption: { fontFamily: font.uiSemiBold, fontSize: 11 },
-  railCaption: { fontSize: 10 },
-  glyph: { fontFamily: font.uiSemiBold, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  caption: { fontFamily: font.uiSemiBold, fontSize: 12 },
+  railCaption: { fontSize: 11 },
+  glyph: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 24, fontWeight: '700' },
   play: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
   disabled: { opacity: 0.5 },

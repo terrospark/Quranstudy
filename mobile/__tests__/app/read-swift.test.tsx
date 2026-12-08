@@ -2,7 +2,8 @@ import { localDate } from '../../src/api/dates';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Read from '../../app/(tabs)/read';
+// The Read tab keeps the shared design on iPhone; this covers its dormant SwiftUI version directly.
+import { ReadSwift as Read } from '../../src/screens/read/ReadSwift';
 import { useDailyPortionHistory } from '../../src/api/family';
 import { useVerseByKey } from '../../src/api/hifz';
 import { useActiveLearnerId, useChapters, useJuzs, useMe, useDailyPortion } from '../../src/api/queries';

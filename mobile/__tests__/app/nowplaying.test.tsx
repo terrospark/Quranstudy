@@ -118,11 +118,13 @@ async function playThenClose() {
   await until(() => screen.getByText('Today screen'));
   await act(async () => router.push('/reader/2'));
   // Wait for the recitation list so Play is enabled.
-  const play = await until(() => screen.getByRole('button', { name: 'Play', disabled: false }));
+  const play = await until(() => screen.getByRole('button', { name: 'Play recitation', disabled: false }));
   await fireEvent.press(play);
   await until(() => expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: '2:1', playing: true }));
   expect(screen.getByTestId('reader-list')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  // Starting the recitation tucks the top bar away, so bring it back as a reader would before going Back.
+  await fireEvent.press(await until(() => screen.getByTestId('reader-header-capsule')));
+  await fireEvent.press(await until(() => screen.getByRole('button', { name: 'Back' })));
   await until(() => expect(screen).toHavePathname('/today'));
   // The reader is really gone, so what keeps playing is the player alone.
   await until(() => expect(screen.queryByTestId('reader-list')).toBeNull());

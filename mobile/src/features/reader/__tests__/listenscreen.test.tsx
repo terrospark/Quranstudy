@@ -102,6 +102,32 @@ beforeEach(() => {
   (useReciters as jest.Mock).mockReturnValue({ data: reciters, isLoading: false, error: null, refetch: jest.fn() });
 });
 
+describe('Listen screen word highlight', () => {
+  const litWord = async () => {
+    usePlayer.setState({ chapter: 7, verseKey: '7:1', word: 1, playing: true, range: { first: 0, last: 5 }, cursor: { index: 0, ayahRep: 1, rangeRep: 1 } });
+    await render(wrap(<ListenScreen />));
+    const cell = screen.getByTestId('listen-word-on');
+    const text = screen.getByText('w1');
+    return { cell: StyleSheet.flatten(cell.props.style), text: StyleSheet.flatten(text.props.style) };
+  };
+
+  it('lights the said word with a glow when the reader uses glow, in Listen gold', async () => {
+    useReaderSettings.setState({ highlightStyle: 'glow', glowColour: 'sky' });
+    const { cell, text } = await litWord();
+    expect(text.textShadowRadius).toBeGreaterThan(0);
+    expect(text.textShadowColor).toEqual(expect.any(String));
+    expect(text.textShadowColor).not.toBe('#1E9BE0');
+    expect(cell.backgroundColor).toBeUndefined();
+  });
+
+  it('boxes the said word when the reader uses box', async () => {
+    useReaderSettings.setState({ highlightStyle: 'box', glowColour: 'accent' });
+    const { cell, text } = await litWord();
+    expect(cell.backgroundColor).toEqual(expect.any(String));
+    expect(text.textShadowRadius).toBeUndefined();
+  });
+});
+
 describe('Listen screen', () => {
   it('shows the surah, the ayah in view with its meaning, and a bar for each ayah', async () => {
     await render(wrap(<ListenScreen />));

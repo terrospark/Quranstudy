@@ -67,7 +67,7 @@ export function SettingsPreview() {
   const ink = isMushaf ? paper.ink : readerStyle === 'classic' ? j.ink : pageColors.text;
   const quiet = isMushaf ? paper.muted : readerStyle === 'classic' ? j.soft : pageColors.text;
   const showTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
-  const fontSize = Math.round(24 * face.sizeFactor * clamp(fontScale, 0.75, 1.45));
+  const fontSize = Math.round(21 * face.sizeFactor * clamp(fontScale, 0.75, 1.45));
   const meaningScale = clamp(translationScale, 0.85, 1.45);
 
   return (
@@ -153,7 +153,7 @@ export function SettingsPreview() {
         <Text
           style={[
             styles.translation,
-            { color: quiet, fontSize: Math.round(13.5 * meaningScale), lineHeight: Math.round(19 * meaningScale) },
+            { color: quiet, fontSize: Math.round(13 * meaningScale), lineHeight: Math.round(17 * meaningScale) },
           ]}
         >
           {settingsText.previewTranslation}
@@ -164,7 +164,7 @@ export function SettingsPreview() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  card: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
   caption: {
     fontFamily: font.uiSemiBold,
     fontSize: 11,
@@ -178,10 +178,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexWrap: 'wrap',
-    gap: 10,
-    paddingVertical: 2,
+    gap: 6,
+    paddingVertical: 0,
   },
-  wordCell: { alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  wordCell: { alignItems: 'center', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10 },
   arabic: { writingDirection: 'rtl', textAlign: 'center' },
   gloss: { fontFamily: font.ui, marginTop: 2 },
   medallion: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

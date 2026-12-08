@@ -149,10 +149,23 @@ describe('a playback tick in a long ayah', () => {
   });
 
   it('the next ayah starting re-renders no word cell of either ayah but the one that was lit', async () => {
+    useReaderSettings.setState({ highlightStyle: 'box' });
     await render(wrap(<ReaderScreen chapter={2} />));
     (wordText as jest.Mock).mockClear();
     await tick({ verseKey: '2:2', word: null });
     expect(cellRenders()).toBe(1);
+  });
+
+  it('with Glow, the next ayah starting also readies the ayah after it, once, and nothing more', async () => {
+    useReaderSettings.setState({ highlightStyle: 'glow' });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    (wordText as jest.Mock).mockClear();
+    await tick({ verseKey: '2:2', word: null });
+    // The lit word, plus the words of 2:3 coming into the fade window.
+    expect(cellRenders()).toBeLessThanOrEqual(1 + verses[2].words.length);
+    (wordText as jest.Mock).mockClear();
+    await tick({ word: 2 });
+    expect(cellRenders()).toBeLessThanOrEqual(2);
   });
 
   it('pause and play re-render no word cell', async () => {

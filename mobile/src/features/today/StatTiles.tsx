@@ -8,7 +8,7 @@ import type { TodayStats } from './useTodayCards';
 /** Large text grows the tiles taller; it never widens them past a third of the row. */
 const MAX_SCALE = 1.5;
 
-/** Streak, ayat read and this week, as equal tiles under the portion. */
+/** The streak tile under the portion (see `statTiles`). */
 export function StatTiles({ stats }: { stats: TodayStats }) {
   const j = useJariya();
   return (

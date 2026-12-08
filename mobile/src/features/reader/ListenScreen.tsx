@@ -8,7 +8,6 @@ import { usePlayer, type RangeExtra } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { usePlayRange, visibleVerseNow } from '../../state/playRange';
-import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
@@ -17,6 +16,8 @@ import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
 import { listenText } from './listenText';
 import { parseListenCommand } from './listenVoice';
+import { glowInkBox, glowInkPad } from './glowText';
+import { withAlpha } from '../../theme/contrast';
 import { pageRangeOf, stopAtOf } from './pageRange';
 import { useReaderSettings } from './readerSettings';
 import { useSaidWord } from './recitation';
@@ -74,6 +75,10 @@ function useJump(chapter: number, verses: readonly Verse[] | undefined) {
 function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
   const j = useJariya();
   const script = useReaderSettings((s) => s.script);
+  // The said word is lit the way the reader lights it (a box behind it, or its letters glowing),
+  // always in Listen's own gold.
+  const glowing = useReaderSettings((s) => s.highlightStyle) === 'glow';
+  const glow = { color: j.ink, textShadowColor: j.gold, textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } };
   const face = arabicFace(script);
   const said = useSaidWord(verse.verseKey, true);
   const size = 30 * face.sizeFactor;
@@ -96,13 +101,14 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
               <View
                 key={w.position}
                 testID={on ? 'listen-word-on' : undefined}
-                style={[styles.word, on && { backgroundColor: withAlpha(j.gold, 0.3) }, done && styles.wordDone]}
+                style={[styles.word, on && !glowing && { backgroundColor: withAlpha(j.gold, 0.3) }, done && styles.wordDone]}
               >
                 <Text
                   maxFontSizeMultiplier={1.2}
                   style={[
                     { fontFamily: face.family, fontSize: size, lineHeight: size * Math.max(face.lineRatio, 2.1), color: j.ink, writingDirection: 'rtl' },
-                    on && { textShadowColor: j.gold, textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
+                    glowing && glowInkBox(glowInkPad(glow)),
+                    on && glowing && glow,
                   ]}
                 >
                   {wordText(w, script)}

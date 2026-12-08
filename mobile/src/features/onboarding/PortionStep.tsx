@@ -4,7 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Segmented } from '../../ui/Segmented';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { useReaderSettings, wordLineOf, type WordLine } from '../reader/readerSettings';
+import { useReaderSettings } from '../reader/readerSettings';
 import { CardLabel, StepCard, Stepper, SwitchRow } from './controls';
 import { onboardingText as text } from './onboardingText';
 import { PORTION_MAX, PORTION_START, stepPortion, type PortionChoice } from './portionChoice';
@@ -24,8 +24,8 @@ export function PortionStep({ value, onChange, guest }: Props) {
   const j = useJariya();
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   // The reader shows one line under each word: its meaning, how it sounds, or nothing.
-  const wordLine = useReaderSettings(wordLineOf);
-  const setWordLine = (line: WordLine) => useReaderSettings.getState().setWordLine(line);
+  const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
+  const showTransliteration = useReaderSettings((s) => s.showTransliteration);
   const units: readonly { value: DailyPortionUnit; label: string }[] = [
     { value: 'ayahs', label: copy.unitAyat },
     { value: 'pages', label: copy.unitPages },
@@ -68,14 +68,14 @@ export function PortionStep({ value, onChange, guest }: Props) {
         <SwitchRow
           testID="welcome-show-meanings"
           label={copy.readerWordMeanings}
-          value={wordLine === 'meaning'}
-          onChange={(on) => setWordLine(on ? 'meaning' : 'arabic')}
+          value={showWordMeanings}
+          onChange={(on) => useReaderSettings.getState().setShowWordMeanings(on)}
         />
         <SwitchRow
           testID="welcome-show-translit"
           label={copy.wordLineTranslit}
-          value={wordLine === 'translit'}
-          onChange={(on) => setWordLine(on ? 'translit' : 'arabic')}
+          value={showTransliteration}
+          onChange={(on) => useReaderSettings.getState().setShowTransliteration(on)}
         />
       </StepCard>
     </View>

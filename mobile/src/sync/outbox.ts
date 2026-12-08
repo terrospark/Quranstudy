@@ -27,7 +27,9 @@ export type OutboxWriteType =
   | 'vocab_exposure'
   | 'hifz_review'
   | 'grammar_item_review'
-  | 'plan_activity';
+  | 'plan_activity'
+  // Naturally idempotent: the server upserts lesson_progress and uses fixed review ids.
+  | 'quran_lesson_complete';
 
 export interface QueuedWrite {
   /** Same value sent to the server as `request_id` — the idempotency key. */

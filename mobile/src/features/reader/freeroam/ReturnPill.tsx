@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { AccessibleText } from '../../../ui/AccessibleText';
 import { Icon } from '../../../ui/icons';
 import { swiftFont } from '../../../ui/swift';
-import { swiftUIScreens } from '../../../ui/swift/available';
+import { readerSwiftUI } from '../../../ui/swift/readerLook';
 import type { ChromePalette } from './chromePalette';
 import { GlassHost } from './GlassHost';
 
@@ -32,7 +32,7 @@ export function ReturnPill({ verseKey, direction, palette, bottom, onPress }: Pr
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]} testID="freeroam-return-pill">
       <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)}>
-        {swiftUIScreens() ? (
+        {readerSwiftUI() ? (
           <GlassHost height={HEIGHT} radius={HEIGHT / 2} tint={palette.strip} scheme={palette.scheme} revealed hiddenOffset={0}>
             <Button onPress={onPress} modifiers={[buttonStyle('plain'), accessibilityLabel(a11y)]}>
               <HStack spacing={6}>

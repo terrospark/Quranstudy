@@ -1,3 +1,4 @@
+import { statTiles } from '../../features/today/statTiles';
 import { router } from 'expo-router';
 import { Button, RNHostView } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
@@ -96,7 +97,7 @@ export function TodaySwift() {
           <GuestNudgeCard />
         </RNHostView>
       ) : null}
-      {cards.stats ? <StatTilesSwift stats={cards.stats} /> : null}
+      {cards.stats && statTiles(cards.stats).length > 0 ? <StatTilesSwift stats={cards.stats} /> : null}
       {nextUp ? <NextUpSwift next={nextUp} /> : null}
       {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
       <ReviewSwift due={cards.reviewDue} />

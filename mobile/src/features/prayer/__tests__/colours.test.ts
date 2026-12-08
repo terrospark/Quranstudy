@@ -87,7 +87,8 @@ describe('prayerTileColours', () => {
         expect(contrastRatio(c.name, c.tile)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(c.time, c.tile)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(c.activeName, c.activeTile)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(c.accent, c.pill)).toBeGreaterThanOrEqual(4.5);
+        // The Qibla button has no fill now; its words sit on the card, as light as the tiles at most.
+        expect(contrastRatio(c.accent, c.tile)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

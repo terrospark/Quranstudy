@@ -10,6 +10,7 @@ import {
   frame,
   lineLimit,
   minimumScaleFactor,
+  monospacedDigit,
   padding,
 } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
@@ -71,7 +72,7 @@ export function PrayerCardSwift() {
           modifiers={[
             padding({ horizontal: 16 }),
             frame({ minWidth: 44, minHeight: 44 }),
-            background(colours.pill),
+            // No fill, so the sun or moon behind the card shows through the Qibla button.
             clipShape('capsule'),
             ...tappable(copy.qiblaLink, () => {
               void haptics.select();
@@ -103,7 +104,7 @@ export function PrayerCardSwift() {
               ]}
             >
               <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1)]}>{name}</Text>
-              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75)]}>
+              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75), monospacedDigit()]}>
                 {time}
               </Text>
             </VStack>

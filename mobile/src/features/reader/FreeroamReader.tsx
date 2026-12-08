@@ -23,15 +23,15 @@ import { useRecitedAyah } from './freeroam/useRecitedAyah';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { recitedForPage, startPageOf } from './freeroam/recitedPage';
 import { ReturnPill } from './freeroam/ReturnPill';
-import { chromePalette } from './freeroam/chromePalette';
+import { useChromePalette } from './freeroam/chromePalette';
 import type { AyahBand } from './freeroam/ayahBand';
 import { TranslationCard, type CardAnchor } from './freeroam/TranslationCard';
 import { INDOPAK_16_EDITION, MADANI_EDITION, convertPage, mushafEdition, pageForLocation, type MushafEditionId } from './mushafEditions';
-import { getMushafStyle } from './mushafStyles';
+import { useMushafStyle } from './mushafStyles';
 import { setReadingPlaceSource, useModeSwitchHeight } from './ReadingModeSwitch';
 import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
 import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
-import { swiftUIScreens } from '../../ui/swift/available';
+import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 
 /** Room the header strip takes under the status bar before it has been measured. */
@@ -73,6 +73,10 @@ export interface FreeroamReaderProps {
   autoScrollSpeed?: AutoScrollSpeed;
   /** The scroll stopped by itself (a drag, playback): the panel goes back to Off. */
   onAutoScrollStopped?: () => void;
+  /** The header tucked away (recitation, reading on down) or came back, so the dock can follow it. */
+  onChromeTucked?: (tucked: boolean) => void;
+  /** Bumped by the screen (the dock's pill) to open the tucked header and dock again. */
+  revealRequest?: number;
 }
 
 /**
@@ -107,11 +111,13 @@ export function FreeroamReader({
   onVerseInView,
   autoScrollSpeed = 'off',
   onAutoScrollStopped,
+  onChromeTucked,
+  revealRequest = 0,
 }: FreeroamReaderProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
-  const palette = useMemo(() => chromePalette(style), [style]);
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const palette = useChromePalette();
   const { data: chapters } = useChapters();
   const edition = mushafEdition(script);
   const pages = useMemo(() => Array.from({ length: edition.pageCount }, (_, index) => index + 1), [edition.pageCount]);
@@ -166,6 +172,8 @@ export function FreeroamReader({
       });
     },
   });
+  // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
+  const { compact, onOffset, reveal, tuck } = useAdaptiveChrome();
   const [tapped, setTapped] = useState<{ verseKey: string; page: number } | null>(null);
   // The Translation card: open or not, and where its ayah was tapped. It is never persisted.
   const [cardOpen, setCardOpen] = useState(false);
@@ -176,15 +184,21 @@ export function FreeroamReader({
   const handleVersePress = useCallback(
     (verseKey: string, pageY?: number, band?: AyahBand) => {
       void haptics.select();
+      // A tap brings the tucked header and dock back, as well as selecting the ayah.
+      reveal();
       setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
       // The meaning ribbon reads the same tap from the shared selection.
       if (useAyahSelection.getState().tapSelects) useAyahSelection.getState().toggle(verseKey);
       setCardAnchor(pageY === undefined ? null : { y: pageY, band, scroll: offsetRef.current });
     },
-    [position.page],
+    [position.page, reveal],
   );
   // Tapping the paper outside any ayah puts the card away; it never selects anything.
-  const closeCard = useCallback(() => setCardOpen(false), []);
+  // It also brings the tucked header and dock back.
+  const closeCard = useCallback(() => {
+    setCardOpen(false);
+    reveal();
+  }, [reveal]);
   // A new zoom reflows every line, so the tap point no longer marks the ayah: dock the card instead.
   const [anchorZoom, setAnchorZoom] = useState(zoom);
   if (anchorZoom !== zoom) {
@@ -192,19 +206,27 @@ export function FreeroamReader({
     setCardAnchor(null);
   }
   const [contentHeight, setContentHeight] = useState(0);
-  // Reading on down tucks the header and bar away; pulling up, or reaching the top, brings them back.
-  const { compact, onOffset, reveal, tuck } = useAdaptiveChrome();
   // The recitation starting tucks the header and bar; pausing or ending brings them back.
   const playing = usePlayer((s) => s.playing || s.interlude);
   useEffect(() => {
     if (playing) tuck();
     else reveal();
   }, [playing, tuck, reveal]);
+  // The dock at the bottom tucks and returns with the header.
+  useEffect(() => {
+    onChromeTucked?.(compact);
+  }, [compact, onChromeTucked]);
+  useEffect(() => () => onChromeTucked?.(false), [onChromeTucked]);
+  const [seenReveal, setSeenReveal] = useState(revealRequest);
+  if (seenReveal !== revealRequest) {
+    setSeenReveal(revealRequest);
+    reveal();
+  }
   const { onViewableChange } = position;
   const modeSwitchHeight = useModeSwitchHeight();
   // The glass bar and the switch capsule under it have fixed sizes, so the line under them is exact;
   // the plain strip grows with the switch's measured height.
-  const headerHeight = swiftUIScreens()
+  const headerHeight = readerSwiftUI()
     ? insets.top + 6 + HEADER_BAR_HEIGHT + HEADER_GAP + MODE_CAPSULE_HEIGHT + 8
     : insets.top + HEADER_ESTIMATE + modeSwitchHeight;
   // The line the header and Play read: just under the open header, or under the compact capsule.

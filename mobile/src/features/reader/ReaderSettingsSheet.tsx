@@ -17,7 +17,7 @@ import { usePlayback } from '../../state/playback';
 import { useTafsirReading } from '../../state/tafsirReading';
 import { SegmentedControl } from '../../ui/native/SegmentedControl';
 import { READING_STYLE_COPY } from '../tafsir/TafsirText';
-import { glowColourFor, readableOn, GLOW_HEX } from './highlight';
+import { glowColourFor, readableOn, verseHighlight, GLOW_HEX } from './highlight';
 import { useMushafHighlights } from './mushafHighlights';
 import {
   getMushafStyle,
@@ -38,7 +38,6 @@ import {
   TRANSLATION_SCALE_MIN,
   TRANSLATION_SCALE_STEP,
   useReaderSettings,
-  wordLineOf,
 } from './readerSettings';
 import { changeMushafMotion, changeReadingMode } from './ReadingModeSwitch';
 import { READER_TRANSLATIONS } from './translations';
@@ -46,6 +45,8 @@ import { sheet } from './sheetStyles';
 import { Divider, Group, NavRow, parts, RowLabel, ScaleStepper, SettingsTabs, ToggleRow } from './settings/parts';
 import { SettingsPreview } from './settings/Preview';
 import { settingsText, type SettingsTab } from './text/settings';
+import { columnWidth, Tile, TileGroup } from './settings/tiles';
+import { glowInkBox, glowInkPad } from './glowText';
 
 const HIGHLIGHTS = [
   { value: 'box', get label() { return copy.readerHighlightBox; } },
@@ -99,6 +100,8 @@ export function ReaderSettingsSheet() {
     glowColour,
     mushafStyle,
     recallHide,
+    showKnownWords,
+    pronounceOnTap,
     reciterId,
     reciterKind,
     reciterSource,
@@ -107,10 +110,13 @@ export function ReaderSettingsSheet() {
     setTranslationScale,
     setScript,
     setShowTranslation,
-    setWordLine,
     setRecallHide,
+    setShowKnownWords,
+    setPronounceOnTap,
     setDimWhilePlaying,
     setTajweed,
+    mushafGlyphs,
+    setMushafGlyphs,
     setReaderStyle,
     setTranslation,
     setKeepScreenOn,
@@ -178,63 +184,31 @@ export function ReaderSettingsSheet() {
           />
         )}
         {!isMushaf && (
-        <View style={parts.block}>
-          <RowLabel label={copy.readerPageStyle} note={settingsText.paperNoteStudy} />
-          <View accessibilityRole="radiogroup" accessibilityLabel={copy.readerPageStyle} style={styles.pageStyles}>
-            {TAFSIR_READING_STYLES.map((style) => {
-              const selected = readerStyle === style;
-              return (
-                <Pressable
+          <View style={parts.block}>
+            <RowLabel label={copy.readerPageStyle} note={settingsText.paperNoteStudy} />
+            <TileGroup label={copy.readerPageStyle}>
+              {TAFSIR_READING_STYLES.map((style) => (
+                <Tile
                   key={style}
-                  accessibilityRole="radio"
+                  testID={`page-style-${style}`}
+                  selected={readerStyle === style}
+                  label={style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
                   accessibilityLabel={READING_STYLE_COPY[style]}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    void haptics.select();
-                    setReaderStyle(style);
-                  }}
-                  style={styles.pageStyleCol}
+                  face={readingStyleSwatchBackground(style)}
+                  onPress={() => setReaderStyle(style)}
                 >
-                  <View
-                    style={{
-                      minWidth: 48,
-                      width: '100%',
-                      minHeight: 44,
-                      borderRadius: 12,
-                      borderWidth: selected ? 2 : 1,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: readingStyleSwatchBackground(style),
-                      borderColor: selected ? j.goldText : j.outline,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: readingStyleSwatchText(style),
-                        fontFamily:
-                          style === 'easy' || style === 'highContrast' || style === 'night'
-                            ? font.uiMedium
-                            : font.reading,
-                      }}
-                    >
-                      Aa
-                    </Text>
-                  </View>
                   <Text
                     accessibilityElementsHidden
-                    numberOfLines={1}
-                    style={[
-                      styles.pageStyleCaption,
-                      { color: selected ? j.ink : j.muted, fontFamily: selected ? font.uiSemiBold : font.ui },
-                    ]}
+                    importantForAccessibility="no"
+                    maxFontSizeMultiplier={1.2}
+                    style={[styles.tileArabic, { color: readingStyleSwatchText(style), fontFamily: arabicFace(script).family }]}
                   >
-                    {style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
+                    {'بِسْمِ'}
                   </Text>
-                </Pressable>
-              );
-            })}
+                </Tile>
+              ))}
+            </TileGroup>
           </View>
-        </View>
         )}
       </Group>
 
@@ -275,60 +249,46 @@ export function ReaderSettingsSheet() {
         />
       </Group>
 
-      <View style={styles.scriptHead}>
-        <RowLabel label={settingsText.wordScript} note={isMushaf ? copy.readerMushafScriptNote : undefined} />
-      </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={settingsText.wordScript} style={styles.scripts}>
-        {SCRIPTS.map((choice) => {
-          const selected = script === choice.value;
-          const face = arabicFace(choice.value);
-          return (
-            <Pressable
-              key={choice.value}
-              testID={`script-option-${choice.value}`}
-              accessibilityRole="radio"
-              accessibilityLabel={`${choice.label}. ${choice.description}`}
-              accessibilityState={{ selected }}
-              onPress={() => {
-                void haptics.select();
-                setScript(choice.value);
-              }}
-              style={[
-                sheet.translationRow,
-                {
-                  minHeight: 72,
-                  borderRadius: 14,
-                  borderWidth: selected ? 1.5 : 1,
-                  borderColor: selected ? j.goldText : j.outline,
-                  backgroundColor: selected ? j.goldFaint : j.surface,
-                  paddingHorizontal: 14,
-                },
-              ]}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[sheet.rowText, { color: j.ink, fontFamily: selected ? font.uiSemiBold : font.ui }]}>
-                  {choice.label}
-                </Text>
-                <Text style={{ color: j.muted, fontFamily: font.ui, fontSize: 12 }}>{choice.description}</Text>
-              </View>
-              <Text
-                accessibilityElementsHidden
-                style={{
-                  color: j.ink,
-                  fontFamily: face.family,
-                  fontSize: 21 * face.sizeFactor,
-                  lineHeight: (32 * face.lineRatio) / 2.1,
-                }}
-              >
-                {choice.preview}
-              </Text>
-              <Text accessibilityElementsHidden style={[sheet.translationCheck, { color: j.goldText }]}>
-                {selected ? '✓' : ''}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Group>
+        <View style={parts.block}>
+          <RowLabel
+            label={settingsText.wordScript}
+            note={isMushaf ? copy.readerMushafScriptNote : SCRIPTS.find((c) => c.value === script)?.description}
+          />
+          <TileGroup label={settingsText.wordScript} columns={2}>
+            {SCRIPTS.map((choice) => {
+              const face = arabicFace(choice.value);
+              return (
+                <Tile
+                  key={choice.value}
+                  testID={`script-option-${choice.value}`}
+                  selected={script === choice.value}
+                  label={choice.label}
+                  accessibilityLabel={`${choice.label}. ${choice.description}`}
+                  face={j.bg}
+                  onPress={() => setScript(choice.value)}
+                  style={[columnWidth(2), styles.scriptTile]}
+                >
+                  <Text
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                    maxFontSizeMultiplier={1.2}
+                    style={{
+                      color: j.ink,
+                      fontFamily: face.family,
+                      fontSize: 22 * face.sizeFactor,
+                      lineHeight: 22 * face.sizeFactor * Math.max(1.6, face.lineRatio),
+                      textAlign: 'center',
+                    }}
+                  >
+                    {choice.preview}
+                  </Text>
+                </Tile>
+              );
+            })}
+          </TileGroup>
+        </View>
+      </Group>
     </>
   );
 
@@ -351,18 +311,18 @@ export function ReaderSettingsSheet() {
           largerLabel={copy.readerLargerTranslation}
         />
         <Divider />
-        <View style={parts.block}>
-          <SegmentedControl
-            label={copy.wordLine}
-            options={[
-              { value: 'meaning', label: copy.wordLineMeaning },
-              { value: 'translit', label: copy.wordLineTranslit },
-              { value: 'arabic', label: copy.wordLineArabic },
-            ]}
-            value={wordLineOf({ showWordMeanings, showTransliteration })}
-            onChange={setWordLine}
-          />
-        </View>
+        <ToggleRow
+          testID="word-meanings-switch"
+          label={copy.readerWordMeanings}
+          value={showWordMeanings}
+          onChange={useReaderSettings.getState().setShowWordMeanings}
+        />
+        <ToggleRow
+          testID="word-translit-switch"
+          label={copy.wordLineTranslit}
+          value={showTransliteration}
+          onChange={useReaderSettings.getState().setShowTransliteration}
+        />
       </Group>
 
       <Group>
@@ -406,15 +366,50 @@ export function ReaderSettingsSheet() {
 
       <Group>
         <View style={parts.block}>
-          <SegmentedControl
-            label={copy.readerWordHighlight}
-            options={HIGHLIGHTS}
-            value={highlightStyle}
-            onChange={(next) => {
-              void haptics.select();
-              setHighlightStyle(next);
-            }}
-          />
+          <Text style={[parts.rowTitle, { color: j.ink }]}>{copy.readerWordHighlight}</Text>
+          <TileGroup label={copy.readerWordHighlight}>
+            {HIGHLIGHTS.map((choice) => {
+              const lit = verseHighlight(j, isMushaf ? 'classic' : readerStyle, choice.value, glowColour);
+              const page = isMushaf ? paper.page : readingStyleColors(readerStyle, j).background;
+              const ink = isMushaf ? paper.ink : readingStyleColors(readerStyle, j).text;
+              return (
+                <Tile
+                  key={choice.value}
+                  testID={`highlight-${choice.value}`}
+                  selected={highlightStyle === choice.value}
+                  label={choice.label}
+                  face={page}
+                  onPress={() => setHighlightStyle(choice.value)}
+                  style={styles.highlightTile}
+                >
+                  <View style={styles.highlightSample}>
+                    <Text
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                      maxFontSizeMultiplier={1.2}
+                      style={[styles.highlightWord, { color: ink, fontFamily: arabicFace(script).family }]}
+                    >
+                      {'عَلَىٰ'}
+                    </Text>
+                    <View style={[styles.highlightLit, { backgroundColor: choice.value === 'box' ? lit.word : 'transparent' }]}>
+                      <Text
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                        maxFontSizeMultiplier={1.2}
+                        style={[
+                          styles.highlightWord,
+                          { color: ink, fontFamily: arabicFace(script).family },
+                          choice.value === 'glow' ? [glowInkBox(glowInkPad(lit.glow)), lit.glow] : null,
+                        ]}
+                      >
+                        {'نُورٌ'}
+                      </Text>
+                    </View>
+                  </View>
+                </Tile>
+              );
+            })}
+          </TileGroup>
           <Text style={[parts.rowNote, { color: j.muted }]}>
             {`${settingsText.highlightNote}. ${copy.readerGlowHint}`}
           </Text>
@@ -524,6 +519,15 @@ export function ReaderSettingsSheet() {
           disabled={tajweedBlocked}
         />
         <Divider />
+        <ToggleRow
+          testID="mushaf-letters-switch"
+          label={settingsText.mushafLetters}
+          note={settingsText.mushafLettersNote}
+          value={mushafGlyphs && script === 'uthmani' && !tajweed}
+          onChange={setMushafGlyphs}
+          disabled={script !== 'uthmani' || tajweed}
+        />
+        <Divider />
         <NavRow
           role="link"
           label={settingsText.tajweedGuide}
@@ -547,6 +551,10 @@ export function ReaderSettingsSheet() {
       </Group>
 
       <Group>
+        <ToggleRow testID="known-words-switch" label={copy.readerChipKnownWords} value={showKnownWords} onChange={setShowKnownWords} />
+        <Divider />
+        <ToggleRow testID="tap-to-hear-switch" label={copy.readerChipTapToHear} value={pronounceOnTap} onChange={setPronounceOnTap} />
+        <Divider />
         <View style={parts.block}>
           <SegmentedControl
             label={copy.recallHides}
@@ -562,40 +570,49 @@ export function ReaderSettingsSheet() {
     </>
   );
 
+  const panel = tab === 'page' ? pageTab : tab === 'meaning' ? meaningTab : tab === 'sound' ? soundTab : aidsTab;
+
+  // One scroll view holds everything. A fixed block above a scroll view is cut off in an iOS form
+  // sheet, so the preview and tabs are a sticky header inside the scroll view instead.
   return (
-    <View style={styles.fill}>
-      <View style={styles.top}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-            {copy.readerSettings}
+    <ScrollView
+      style={styles.fill}
+      testID="reader-settings-scroll"
+      stickyHeaderIndices={[1]}
+      contentContainerStyle={styles.body}
+    >
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+          {copy.readerSettings}
+        </Text>
+        <Pressable
+          testID="reader-settings-reset"
+          accessibilityRole="button"
+          accessibilityLabel={settingsText.resetLabel}
+          accessibilityState={{ disabled: !isCustomized }}
+          disabled={!isCustomized}
+          onPress={() => {
+            void haptics.select();
+            resetVisualSettings();
+          }}
+          style={[
+            styles.resetPill,
+            { borderColor: j.outline, backgroundColor: j.surface, opacity: isCustomized ? 1 : 0.45 },
+          ]}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.resetPillText, { color: j.soft }]}>
+            {settingsText.reset}
           </Text>
-          <Pressable
-            testID="reader-settings-reset"
-            accessibilityRole="button"
-            accessibilityLabel={settingsText.resetLabel}
-            accessibilityState={{ disabled: !isCustomized }}
-            disabled={!isCustomized}
-            onPress={() => {
-              void haptics.select();
-              resetVisualSettings();
-            }}
-            style={[
-              styles.resetPill,
-              { borderColor: j.outline, backgroundColor: j.surface, opacity: isCustomized ? 1 : 0.45 },
-            ]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.resetPillText, { color: j.soft }]}>
-              {settingsText.reset}
-            </Text>
-          </Pressable>
-        </View>
+        </Pressable>
+      </View>
+      <View style={[styles.pinned, { backgroundColor: j.card }]}>
         <SettingsPreview />
         <SettingsTabs tab={tab} onChange={setTab} />
       </View>
-      <ScrollView key={tab} testID={`settings-panel-${tab}`} contentContainerStyle={styles.body}>
-        {tab === 'page' ? pageTab : tab === 'meaning' ? meaningTab : tab === 'sound' ? soundTab : aidsTab}
-      </ScrollView>
-    </View>
+      <View key={tab} testID={`settings-panel-${tab}`} style={styles.panel}>
+        {panel}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -635,8 +652,15 @@ function TranslationRow({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  top: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 12 },
-  body: { paddingHorizontal: 20, paddingBottom: 32, gap: 12 },
+  body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
+  pinned: { gap: 10, paddingTop: 12, paddingBottom: 12, marginHorizontal: -20, paddingHorizontal: 20 },
+  panel: { gap: 12 },
+  tileArabic: { fontSize: 18, lineHeight: 32 },
+  scriptTile: { flex: 0 },
+  highlightTile: { flex: 1 },
+  highlightSample: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  highlightLit: { borderRadius: 8, paddingHorizontal: 4 },
+  highlightWord: { fontSize: 22, lineHeight: 40 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { fontFamily: font.display, fontSize: 22, flex: 1 },
   resetPill: {
@@ -667,11 +691,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   swatchDot: { width: 12, height: 12, borderRadius: 6 },
-  pageStyles: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  pageStyleCol: { flex: 1, alignItems: 'center', gap: 4 },
-  pageStyleCaption: { fontSize: 11, textAlign: 'center' },
-  scripts: { gap: 8 },
-  scriptHead: { paddingHorizontal: 4, paddingTop: 4 },
   translations: { paddingVertical: 10 },
   translationItem: { paddingHorizontal: 10, borderRadius: 10 },
 });

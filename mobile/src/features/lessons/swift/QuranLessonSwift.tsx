@@ -211,13 +211,17 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         leading={leading}
         middle={<Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.soft)]}>{copy.lessonReadStep}</Text>}
         footer={
-          <SwiftButton
-            label={v.completing ? copy.lessonSaving : copy.lessonComplete}
-            variant="filled"
-           
-            disabled={v.completing}
-            onPress={v.complete}
-          />
+          <VStack spacing={10}>
+            {v.completeError ? (
+              <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error), multilineTextAlignment('center')]}>{v.completeError}</Text>
+            ) : null}
+            <SwiftButton
+              label={v.completing ? copy.lessonSaving : copy.lessonComplete}
+              variant="filled"
+              disabled={v.completing}
+              onPress={v.complete}
+            />
+          </VStack>
         }
       >
         <SwiftRNHostView>
@@ -249,7 +253,6 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
             </VStack>
           </SwiftCard>
         ) : null}
-        {v.completeError ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.error)]}>{v.completeError}</Text> : null}
       </SwiftPage>
     );
   }

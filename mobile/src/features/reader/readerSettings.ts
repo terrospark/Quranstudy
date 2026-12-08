@@ -42,6 +42,29 @@ export function wordLineOf(s: { showWordMeanings: boolean; showTransliteration: 
   return s.showTransliteration ? 'translit' : 'arabic';
 }
 
+/** Study's show pill: the translation alone, transliteration too, or the Arabic with nothing under it. */
+export type StudyShow = 'meaning' | 'translit' | 'arabic';
+export const STUDY_SHOWS: readonly StudyShow[] = ['meaning', 'translit', 'arabic'];
+
+/**
+ * The show step the current switches add up to. Arabic means nothing under the words or the ayah; the dock's
+ * Words toggle can still put the gloss back on its own, and the hint then says so (see `studyShowHint`).
+ */
+export function studyShowOf(s: { showTranslation: boolean; showTransliteration: boolean; showWordMeanings: boolean }): StudyShow {
+  if (s.showTransliteration) return 'translit';
+  if (s.showTranslation) return 'meaning';
+  return 'arabic';
+}
+
+/** The switches one show step sets. Arabic clears the gloss too; leaving Arabic brings it back. */
+export function studyShowSettings(
+  show: StudyShow,
+): { showTranslation: boolean; showTransliteration: boolean; showWordMeanings?: boolean } {
+  if (show === 'arabic') return { showTranslation: false, showTransliteration: false, showWordMeanings: false };
+  if (show === 'meaning') return { showTranslation: true, showTransliteration: false, showWordMeanings: true };
+  return { showTranslation: true, showTransliteration: true };
+}
+
 export interface ReaderSettings {
   fontScale: number;
   script: Script;
@@ -58,6 +81,8 @@ export interface ReaderSettings {
   /** The learner has touched a word once, so the reader no longer explains what touching does. */
   threadHintSeen: boolean;
   tajweed: boolean;
+  /** Study draws each word in its printed Mushaf page font (Uthmani, Tajweed off). */
+  mushafGlyphs: boolean;
   translationScale: number;
   readerStyle: TafsirReadingStyle;
   keepScreenOn: boolean;
@@ -91,12 +116,14 @@ export interface ReaderSettings {
   setShowTransliteration: (show: boolean) => void;
   /** One choice for the line under each word: its meaning, its sound, or nothing. */
   setWordLine: (line: WordLine) => void;
+  setStudyShow: (show: StudyShow) => void;
   setShowKnownWords: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
   setRecallHide: (hide: RecallHide) => void;
   setPronounceOnTap: (enabled: boolean) => void;
   setDimWhilePlaying: (enabled: boolean) => void;
   setTajweed: (show: boolean) => void;
+  setMushafGlyphs: (on: boolean) => void;
   setReaderStyle: (style: TafsirReadingStyle) => void;
   setKeepScreenOn: (keepScreenOn: boolean) => void;
   setLayout: (layout: ReaderLayout) => void;
@@ -125,8 +152,9 @@ export const READER_VISUAL_DEFAULTS = {
   dimWhilePlaying: false,
   threadHintSeen: false,
   tajweed: false,
+  mushafGlyphs: true,
   readerStyle: 'classic' as TafsirReadingStyle,
-  highlightStyle: 'box' as HighlightStyle,
+  highlightStyle: 'glow' as HighlightStyle,
   glowColour: 'accent' as GlowColour,
   mushafStyle: 'green' as MushafPaperId,
   keepScreenOn: false,
@@ -141,6 +169,7 @@ export function hasCustomReaderVisualSettings(state: Pick<
   | 'showWordMeanings'
   | 'showTransliteration'
   | 'tajweed'
+  | 'mushafGlyphs'
   | 'readerStyle'
   | 'highlightStyle'
   | 'glowColour'
@@ -155,6 +184,7 @@ export function hasCustomReaderVisualSettings(state: Pick<
     state.showWordMeanings !== READER_VISUAL_DEFAULTS.showWordMeanings ||
     state.showTransliteration !== READER_VISUAL_DEFAULTS.showTransliteration ||
     state.tajweed !== READER_VISUAL_DEFAULTS.tajweed ||
+    state.mushafGlyphs !== READER_VISUAL_DEFAULTS.mushafGlyphs ||
     state.readerStyle !== READER_VISUAL_DEFAULTS.readerStyle ||
     state.highlightStyle !== READER_VISUAL_DEFAULTS.highlightStyle ||
     state.glowColour !== READER_VISUAL_DEFAULTS.glowColour ||
@@ -224,6 +254,12 @@ function savedSurface(saved: Record<string, unknown>): Pick<ReaderSettings, 'lay
   return { layout, mushafMotion: 'pages', motionChosen: layout === 'mushaf' };
 }
 
+/** Brings settings saved by an older app version up to date. */
+export function migrateReaderSettings(saved: unknown, version: number): unknown {
+  if (version < 1 && saved && typeof saved === 'object') return { ...saved, highlightStyle: 'glow' };
+  return saved;
+}
+
 export function mergeReaderSettings(persisted: unknown, current: ReaderSettings): ReaderSettings {
   const saved = { ...((persisted ?? {}) as Partial<ReaderSettings> & Record<string, unknown>) };
   delete saved.edition;
@@ -245,11 +281,12 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     dimWhilePlaying: saved.dimWhilePlaying === true,
     threadHintSeen: saved.threadHintSeen === true,
     tajweed: typeof saved.tajweed === 'boolean' ? saved.tajweed : false,
+    mushafGlyphs: saved.mushafGlyphs !== false,
     translationScale: typeof saved.translationScale === 'number' ? clampTranslationScale(saved.translationScale) : 1,
     readerStyle: ['classic', 'paper', 'easy', 'night', 'highContrast'].includes(saved.readerStyle ?? '') ? saved.readerStyle! : 'classic',
     keepScreenOn: typeof saved.keepScreenOn === 'boolean' ? saved.keepScreenOn : false,
     ...surface,
-    highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'box',
+    highlightStyle: ['box', 'glow'].includes(saved.highlightStyle ?? '') ? saved.highlightStyle! : 'glow',
     glowColour: (GLOW_COLOURS as readonly string[]).includes(saved.glowColour ?? '') ? saved.glowColour! : 'accent',
     ...savedReciters(saved, layout),
     followRecitation: typeof saved.followRecitation === 'boolean' ? saved.followRecitation : true,
@@ -272,13 +309,14 @@ export const useReaderSettings = create<ReaderSettings>()(
       dimWhilePlaying: false,
       threadHintSeen: false,
       tajweed: false,
+      mushafGlyphs: true,
       translationScale: 1,
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
       mushafMotion: 'pages',
       motionChosen: false,
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
       glowColour: 'accent',
       reciterId: 7,
       reciterKind: 'ayah',
@@ -295,12 +333,14 @@ export const useReaderSettings = create<ReaderSettings>()(
       setShowWordMeanings: (showWordMeanings) => set({ showWordMeanings }),
       setShowTransliteration: (showTransliteration) => set({ showTransliteration }),
       setWordLine: (line) => set({ showWordMeanings: line === 'meaning', showTransliteration: line === 'translit' }),
+      setStudyShow: (show) => set(studyShowSettings(show)),
       setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
       setRecallMode: (recallMode) => set({ recallMode }),
       setRecallHide: (recallHide) => set({ recallHide }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),
       setDimWhilePlaying: (dimWhilePlaying) => set({ dimWhilePlaying }),
       setTajweed: (tajweed) => set({ tajweed }),
+      setMushafGlyphs: (mushafGlyphs) => set({ mushafGlyphs }),
       setReaderStyle: (readerStyle) => set({ readerStyle }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setLayout: (layout) => {
@@ -329,7 +369,11 @@ export const useReaderSettings = create<ReaderSettings>()(
     {
       name: 'jariya.reader',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, recallHide, pronounceOnTap, dimWhilePlaying, tajweed, translationScale, readerStyle, keepScreenOn, layout, mushafMotion, motionChosen, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
+      // v1: Glow became the default word highlight. Box was the old default and few people
+      // found the setting, so saved readers move to Glow once; they can switch back.
+      version: 1,
+      migrate: migrateReaderSettings,
+      partialize: ({ fontScale, script, showTranslation, showWordMeanings, showTransliteration, showKnownWords, recallMode, recallHide, pronounceOnTap, dimWhilePlaying, tajweed, mushafGlyphs, translationScale, readerStyle, keepScreenOn, layout, mushafMotion, motionChosen, highlightStyle, glowColour, reciterId, reciterKind, reciterSource, wordReciter, readingReciter, followRecitation, translationId, mushafStyle, threadHintSeen }) => ({
         fontScale,
         script,
         showTranslation,
@@ -341,6 +385,7 @@ export const useReaderSettings = create<ReaderSettings>()(
         pronounceOnTap,
         dimWhilePlaying,
         tajweed,
+        mushafGlyphs,
         translationScale,
         readerStyle,
         keepScreenOn,

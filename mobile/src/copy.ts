@@ -194,6 +194,7 @@ const shaped = {
   hifzTestLastRevised: (n: number) => t("hifzTestLastRevised", { n }),
   guestTryLesson: (title: string) => t("guestTryLesson", { title }),
   seeRootWords: (n: number) => t("seeRootWords", { n }),
+  rootInSurah: (n: number, lit: boolean) => t(lit ? "rootInSurahLit" : "rootInSurah", { n }),
   ayahLabel: (n: number) => t("ayahLabel", { n }),
   wordMoreLabel: (word: string) => t("wordMoreLabel", { word }),
   knownSummary: (n: number, total: number) => t("knownSummary", { n, total }),

@@ -418,10 +418,10 @@ describe('Today: one clear next step', () => {
     expect(ids).toEqual(['prayer-card', 'your-stream', 'stat-tiles', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
   });
 
-  it('tiles do not clip: three equal columns, minWidth 0, font scaling ≤ 2', async () => {
+  it('tiles do not clip: the streak tile, minWidth 0, font scaling ≤ 2', async () => {
     await render(ui);
     const tiles = screen.getAllByTestId('stat-tile');
-    expect(tiles).toHaveLength(3);
+    expect(tiles).toHaveLength(1);
     for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
     for (const value of screen.getAllByTestId('stat-tile-value')) {
       expect(value.props.numberOfLines).toBe(1);
@@ -475,24 +475,17 @@ describe('Today: one clear next step', () => {
     expect(screen.queryByTestId('stat-tiles')).toBeNull();
   });
 
-  it('tiles say the streak, the ayat read and this week, and never a streak of zero', async () => {
+  it('shows only the streak: no Ayat read or This week tiles, and no tile at all without a streak', async () => {
     await render(ui);
     const tiles = within(screen.getByTestId('stat-tiles'));
     expect(tiles.getByLabelText('Streak, 5 days')).toBeTruthy();
-    expect(tiles.getByLabelText('Ayat read, 84')).toBeTruthy();
-    expect(tiles.getByLabelText('This week, 35')).toBeTruthy();
+    expect(screen.getAllByTestId('stat-tile')).toHaveLength(1);
+    expect(screen.queryByLabelText(/^Ayat read/)).toBeNull();
+    expect(screen.queryByLabelText(/^This week/)).toBeNull();
     await screen.unmount();
     (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: { streak: 0, ayatRead: 84, week: 12, unit: 'pages' } }));
     await render(ui);
-    expect(screen.queryByLabelText(/^Streak/)).toBeNull();
-    expect(screen.getByLabelText('This week, 12 pages')).toBeTruthy();
-  });
-
-  it('leaves out the week tile when the week is not known', async () => {
-    (useTodayCards as jest.Mock).mockReturnValue(cards({ stats: { streak: 5, ayatRead: 84, week: null, unit: 'ayahs' } }));
-    await render(ui);
-    expect(screen.getAllByTestId('stat-tile')).toHaveLength(2);
-    expect(screen.queryByLabelText(/^This week/)).toBeNull();
+    expect(screen.queryByTestId('stat-tiles')).toBeNull();
   });
 
   it('tile labels wrap as far as they need: no line limit', async () => {

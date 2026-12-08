@@ -20,6 +20,7 @@ import { PRESET_IDS, presetLabel } from './presets';
 import { KhatmahStylePreview } from './KhatmahStylePreview';
 import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from './studyPrefs';
 import { useLookDraft } from './useLookDraft';
+import { usePaperSubtitle } from './paperSubtitle';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
@@ -34,6 +35,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** One home for every appearance choice, with a live preview: nothing is saved until Apply. */
 export function CustomizeNative() {
+  const paperSubtitle = usePaperSubtitle();
   const j = useJariya();
   const { draft, dirty, preset, set, pick, apply, undo } = useLookDraft();
 
@@ -133,7 +135,7 @@ export function CustomizeNative() {
         </Section>
 
         <Section title={copy.customizeReading}>
-          <Row icon="book" label={copy.customizeMushafStyle} subtitle={copy.customizeMushafStyleHint} onPress={() => router.push('/mushaf-style')} last />
+          <Row icon="book" label={copy.customizeMushafStyle} subtitle={paperSubtitle} onPress={() => router.push('/mushaf-style')} last />
         </Section>
 
         <StudySections />

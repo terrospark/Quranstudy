@@ -107,6 +107,27 @@ describe.each(SCHEMES)('ReaderDock (%s)', (scheme) => {
     await draw(<ReaderDock {...base(h)} revealed={false} />, scheme, 320);
     expect(screen.getByTestId('dock-play', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('dock-play')).toBeNull();
+    expect(screen.queryByTestId('reader-dock-pill', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('folds into a pill with Play and Show toolbar when it has somewhere to expand to', async () => {
+    const h = handlers();
+    const onExpand = jest.fn();
+    await draw(<ReaderDock {...base(h)} revealed={false} onExpand={onExpand} playState="playing" />, scheme, 320);
+    // Only the pill's controls are reachable; the full dock's are hidden.
+    expect(screen.getAllByTestId('dock-play')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Meaning' })).toBeNull();
+    await press('Pause recitation');
+    expect(h.onPlayPause).toHaveBeenCalledTimes(1);
+    await press('Show toolbar');
+    expect(onExpand).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the pill out of reach while the full dock shows', async () => {
+    const h = handlers();
+    await draw(<ReaderDock {...base(h)} onExpand={jest.fn()} />, scheme);
+    expect(screen.queryByRole('button', { name: 'Show toolbar' })).toBeNull();
+    expect(screen.getAllByTestId('dock-play')).toHaveLength(1);
   });
 });
 

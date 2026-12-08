@@ -17,6 +17,7 @@ import {
   glassEffect,
   id,
   kerning,
+  clipped,
   lineLimit,
   opacity,
   padding,
@@ -38,6 +39,7 @@ import { liquidGlassAvailable } from '../../../ui/native/liquidGlass';
 import { SwiftError, SwiftIconButton, SwiftLoading, swiftFont, tappable } from '../../../ui/swift';
 import { PLACES, usePlaySurah, useSurahChooser, type SurahChooser } from '../surahChooser';
 import { surahChooserText as text } from '../surahChooserText';
+import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
 
 type ScrollTarget = { set(value: string | null): void };
 const nativeState = (swiftUI as { useNativeState?: <T>(initial: T) => T & ScrollTarget }).useNativeState;
@@ -61,10 +63,10 @@ function StarBadge({ n }: { n: number }) {
   );
 }
 
-/** The surah's Arabic name, hidden from VoiceOver: the row's label already names the surah. */
-function Glyph({ name, size }: { name: string; size: number }) {
+/** The surah's name in calligraphy, hidden from VoiceOver: the row's label already names the surah. */
+function Glyph({ id, size }: { id: number; size: number }) {
   const j = useJariya();
-  return <Text modifiers={[font({ family: 'AmiriQuran-Regular', size }), foregroundStyle(j.ink), accessibilityHidden(true), ...oneLine]}>{name}</Text>;
+  return <Text modifiers={[font({ family: SURAH_NAME_FONT, size }), foregroundStyle(j.ink), accessibilityHidden(true), ...oneLine]}>{surahNameGlyph(id)}</Text>;
 }
 
 function Names({ title, sub, titleSize = 16 }: { title: string; sub: string; titleSize?: number }) {
@@ -97,7 +99,7 @@ function SurahRow({ c, current, picked, onPick }: { c: Chapter; current: boolean
       <StarBadge n={c.id} />
       <Names title={c.nameSimple} sub={text.rowSub(c.translatedName, c.versesCount)} />
       <Spacer />
-      <Glyph name={c.nameArabic} size={30} />
+      <Glyph id={c.id} size={30} />
     </HStack>
   );
 }
@@ -144,7 +146,7 @@ function NowReading({ w, now }: { w: SurahChooser; now: Chapter }) {
           <Names title={now.nameSimple} sub={text.nowSub(w.nowAyah, now.versesCount, now.translatedName)} titleSize={18} />
         </VStack>
         <Spacer />
-        <Glyph name={now.nameArabic} size={36} />
+        <Glyph id={now.id} size={36} />
       </HStack>
       <ProgressView
         testID="now-reading-progress"
@@ -253,7 +255,9 @@ export function MapSheetSwift() {
 
             <HStack spacing={8} alignment="center" modifiers={[padding({ leading: 18 })]}>
               <Text modifiers={[swiftFont('uiSemiBold', 12), kerning(0.6), foregroundStyle(j.muted)]}>{text.juz}</Text>
-              <ScrollView axes="horizontal" showsIndicators={false} modifiers={[accessibilityLabel(text.juzGroup)]}>
+              {/* A horizontal ScrollView takes every height it is offered and draws its circles outside its
+                  slot (over the title) unless its height is fixed. */}
+              <ScrollView axes="horizontal" showsIndicators={false} modifiers={[frame({ height: 48 }), clipped(), accessibilityLabel(text.juzGroup)]}>
                 <HStack testID="surah-juz-strip" spacing={6} modifiers={[padding({ trailing: 14 })]}>
                   {w.juzNumbers.map((n) => {
                     const on = n === w.juz;

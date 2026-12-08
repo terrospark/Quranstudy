@@ -5,7 +5,6 @@ import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useBookmarks } from '../../state/bookmarks';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -13,10 +12,10 @@ import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
-import { quranLtr } from '../../ui/quranDirection';
 import { ShimmerList } from '../../ui/Shimmer';
 import { PLACES, goFromSheet, usePlaySurah, useSurahChooser, type SurahChooser } from './surahChooser';
 import { surahChooserText as text } from './surahChooserText';
+import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
 /** The surah's number inside an eight-point star: two squares, one turned 45 degrees. */
 function StarBadge({ n }: { n: number }) {
@@ -46,7 +45,7 @@ const SurahRow = memo(function SurahRow({ c, current, picked, onPick }: { c: Cha
         <Text numberOfLines={1} style={[styles.rowSub, { color: j.muted }]}>{text.rowSub(c.translatedName, c.versesCount)}</Text>
       </View>
       <Text accessibilityElementsHidden importantForAccessibility="no" accessibilityLanguage="ar" numberOfLines={1} style={[styles.glyph, { color: j.ink }]}>
-        {c.nameArabic}
+        {surahNameGlyph(c.id)}
       </Text>
     </Pressable>
   );
@@ -64,7 +63,7 @@ function NowReading({ w, now }: { w: SurahChooser; now: Chapter }) {
           <Text numberOfLines={1} style={[styles.rowSub, { color: j.muted }]}>{text.nowSub(w.nowAyah, now.versesCount, now.translatedName)}</Text>
         </View>
         <Text accessibilityElementsHidden importantForAccessibility="no" accessibilityLanguage="ar" numberOfLines={1} style={[styles.glyph, styles.nowGlyph, { color: j.ink }]}>
-          {now.nameArabic}
+          {surahNameGlyph(now.id)}
         </Text>
       </View>
       <View
@@ -157,97 +156,105 @@ export function MapSheet() {
     return () => clearTimeout(timer);
   }, [jump]);
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <View style={styles.names}>
-          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{text.title}</Text>
-          <Text style={[styles.rowSub, { color: j.muted }]}>{w.countText}</Text>
+  const ready = !!w.chapters.data && !w.chapters.error;
+  // Everything scrolls in one list: in an iOS form sheet a fixed block above the list gets laid out
+  // under the sheet's top edge and cut off (same fix as OfflineMushafSheet).
+  const top = (
+    <View style={styles.top}>
+        <View style={styles.header}>
+          <View style={styles.names}>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{text.title}</Text>
+            <Text style={[styles.rowSub, { color: j.muted }]}>{w.countText}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={text.close} onPress={() => router.back()} style={styles.close}>
+            <Icon name="close" color={j.ink} size={20} />
+          </Pressable>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={text.close} onPress={() => router.back()} style={styles.close}>
-          <Icon name="close" color={j.ink} size={20} />
-        </Pressable>
-      </View>
 
-      <View style={[styles.search, { borderColor: j.cardBorder, backgroundColor: j.surface }]}>
-        <Icon name="search" color={j.muted} size={18} />
-        <TextInput
-          value={w.query}
-          onChangeText={w.setQuery}
-          accessibilityLabel={text.searchLabel}
-          placeholder={text.searchPlaceholder}
-          placeholderTextColor={j.muted}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          style={[styles.searchInput, { color: j.ink }]}
-        />
-      </View>
+        <View style={[styles.search, { borderColor: j.cardBorder, backgroundColor: j.surface }]}>
+          <Icon name="search" color={j.muted} size={18} />
+          <TextInput
+            value={w.query}
+            onChangeText={w.setQuery}
+            accessibilityLabel={text.searchLabel}
+            placeholder={text.searchPlaceholder}
+            placeholderTextColor={j.muted}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            style={[styles.searchInput, { color: j.ink }]}
+          />
+        </View>
 
-      <View accessibilityLabel={text.placeGroup} style={[styles.places, { borderColor: j.cardBorder }]}>
-        {PLACES.map((p) => {
-          const on = p.value === w.place;
-          return (
-            <Pressable
-              key={p.value}
-              accessibilityRole="button"
-              accessibilityLabel={p.label}
-              accessibilityState={{ selected: on }}
-              hitSlop={{ top: 3, bottom: 3 }}
-              onPress={() => w.setPlace(p.value)}
-              style={[styles.place, on && { backgroundColor: j.buttonFill }]}
-            >
-              <Text numberOfLines={1} style={[styles.placeText, { color: on ? j.buttonInk : j.muted }]}>{p.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.juzRow}>
-        <Text style={[styles.caps, { color: j.muted }]}>{text.juz}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={text.juzGroup} contentContainerStyle={styles.juzStrip} keyboardShouldPersistTaps="handled">
-          {w.juzNumbers.map((n) => {
-            const on = n === w.juz;
+        <View accessibilityLabel={text.placeGroup} style={[styles.places, { borderColor: j.cardBorder }]}>
+          {PLACES.map((p) => {
+            const on = p.value === w.place;
             return (
               <Pressable
-                key={n}
+                key={p.value}
                 accessibilityRole="button"
-                accessibilityLabel={text.juzJump(n)}
+                accessibilityLabel={p.label}
                 accessibilityState={{ selected: on }}
-                onPress={() => w.jumpToJuz(n)}
-                style={[styles.juz, { borderColor: on ? j.buttonFill : j.cardBorder }, on && { backgroundColor: j.buttonFill }]}
+                hitSlop={{ top: 3, bottom: 3 }}
+                onPress={() => w.setPlace(p.value)}
+                style={[styles.place, on && { backgroundColor: j.buttonFill }]}
               >
-                <Text maxFontSizeMultiplier={1.3} style={[styles.juzText, { color: on ? j.buttonInk : j.ink }]}>{n}</Text>
+                <Text numberOfLines={1} style={[styles.placeText, { color: on ? j.buttonInk : j.muted }]}>{p.label}</Text>
               </Pressable>
             );
           })}
-        </ScrollView>
-      </View>
+        </View>
 
-      {w.chapters.error ? (
-        <View style={styles.status}>
-          <ErrorCard error={w.chapters.error} message={copy.errorSurah} onRetry={() => void w.chapters.refetch()} />
+        <View style={styles.juzRow}>
+          <Text style={[styles.caps, { color: j.muted }]}>{text.juz}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={text.juzGroup} style={styles.juzScroll} contentContainerStyle={styles.juzStrip} keyboardShouldPersistTaps="handled">
+            {w.juzNumbers.map((n) => {
+              const on = n === w.juz;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={text.juzJump(n)}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => w.jumpToJuz(n)}
+                  style={[styles.juz, { borderColor: on ? j.buttonFill : j.cardBorder }, on && { backgroundColor: j.buttonFill }]}
+                >
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.juzText, { color: on ? j.buttonInk : j.ink }]}>{n}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
-      ) : !w.chapters.data ? (
-        <View style={styles.status}>
-          <ShimmerList rows={8} />
-        </View>
-      ) : (
-        <FlatList
-          ref={listRef}
-          testID="surah-chooser-list"
-          data={w.list}
-          keyExtractor={(c) => String(c.id)}
-          extraData={`${w.current}:${w.picked}`}
-          renderItem={({ item }) => <SurahRow c={item} current={item.id === w.current} picked={item.id === w.picked} onPick={w.pick} />}
-          ListHeaderComponent={
-            <>
-              <SavedBookmarks chapters={w.chapters.data} />
-              {w.now ? <NowReading w={w} now={w.now} /> : null}
-            </>
-          }
-          ListEmptyComponent={
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        ref={listRef}
+        testID="surah-chooser-list"
+        data={ready ? w.list : []}
+        keyExtractor={(c) => String(c.id)}
+        extraData={`${w.current}:${w.picked}`}
+        renderItem={({ item }) => <SurahRow c={item} current={item.id === w.current} picked={item.id === w.picked} onPick={w.pick} />}
+        ListHeaderComponent={
+          <>
+            {top}
+            {w.chapters.data && ready ? <SavedBookmarks chapters={w.chapters.data} /> : null}
+            {ready && w.now ? <NowReading w={w} now={w.now} /> : null}
+          </>
+        }
+        ListEmptyComponent={
+          w.chapters.error ? (
+            <View style={styles.status}>
+              <ErrorCard error={w.chapters.error} message={copy.errorSurah} onRetry={() => void w.chapters.refetch()} />
+            </View>
+          ) : !w.chapters.data ? (
+            <View style={styles.status}>
+              <ShimmerList rows={8} />
+            </View>
+          ) : (
             <View style={styles.empty}>
               <Text accessibilityRole="header" style={[styles.rowTitle, { color: j.ink }]}>{text.emptyTitle}</Text>
               <Text style={[styles.emptyBody, { color: j.muted }]}>{text.emptyBody}</Text>
@@ -255,19 +262,19 @@ export function MapSheet() {
                 <Text style={[styles.actionText, { color: j.ink }]}>{text.clear}</Text>
               </Pressable>
             </View>
-          }
-          onScrollToIndexFailed={({ index }) => {
-            // The row is not laid out yet: go near it, then land on it once it is.
-            listRef.current?.scrollToOffset({ offset: index * ROW_ESTIMATE, animated: false });
-            setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }), 60);
-          }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          initialNumToRender={12}
-          windowSize={9}
-          contentContainerStyle={styles.list}
-        />
-      )}
+          )
+        }
+        onScrollToIndexFailed={({ index }) => {
+          // The row is not laid out yet: go near it, then land on it once it is.
+          listRef.current?.scrollToOffset({ offset: index * ROW_ESTIMATE, animated: false });
+          setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }), 60);
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        initialNumToRender={12}
+        windowSize={9}
+        contentContainerStyle={styles.list}
+      />
 
       {w.pickedSurah ? (
         <Glass testID="surah-open-bar" style={styles.openBar}>
@@ -306,17 +313,21 @@ const styles = StyleSheet.create({
   place: { flex: 1, minHeight: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   placeText: { fontFamily: font.uiSemiBold, fontSize: 14 },
   juzRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 18 },
+  // Fills the rest of the row, so the strip scrolls instead of running off the sheet.
+  juzScroll: { flex: 1, flexGrow: 1 },
   juzStrip: { gap: 6, paddingRight: 14 },
   juz: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   juzText: { fontFamily: font.uiSemiBold, fontSize: 14 },
   caps: { fontFamily: font.uiSemiBold, fontSize: 12, letterSpacing: 0.6 },
-  status: { padding: 14 },
-  list: { paddingTop: 10, paddingHorizontal: 12, paddingBottom: 110 },
+  status: { paddingVertical: 14, paddingHorizontal: 2 },
+  // The top block undoes the list's side padding so its own margins line up with the sheet edge.
+  top: { marginHorizontal: -12, marginBottom: 10 },
+  list: { paddingHorizontal: 12, paddingBottom: 110 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 16, borderWidth: 2 },
   rowTitle: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   rowSub: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
-  glyph: { ...quranLtr, fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: arabicLineHeight(30) },
-  nowGlyph: { fontSize: 36, lineHeight: arabicLineHeight(36) },
+  glyph: { fontFamily: SURAH_NAME_FONT, fontSize: 30, lineHeight: 40 },
+  nowGlyph: { fontSize: 36, lineHeight: 46 },
   badge: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   star: { position: 'absolute', width: 24, height: 24, borderRadius: 3, borderWidth: 1.4 },
   starTurned: { transform: [{ rotate: '45deg' }] },

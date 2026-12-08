@@ -42,6 +42,8 @@ import { WordSheet } from '../WordSheet';
 let mockSwift = true;
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
+// The reader keeps the shared design on iPhone; these tests still cover its dormant SwiftUI chrome.
+jest.mock('../../../ui/swift/readerLook', () => ({ readerSwiftUI: () => mockSwift }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
   useFocusEffect: (callback: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(callback, [callback]),
@@ -567,6 +569,17 @@ describe('leaving the reader', () => {
     await fireEvent.press(screen.getByTestId('panel-settings'));
     expect(router.push).toHaveBeenLastCalledWith('/reader/settings');
     // Choosing an item closes the panel.
+    expect(screen.queryByTestId('page-panel')).toBeNull();
+  });
+
+  it('the X in the Page panel header closes it', async () => {
+    useReaderSettings.setState({ layout: 'mushaf', motionChosen: true });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    await fireEvent.press(screen.getByTestId('dock-panel'));
+    const close = screen.getByTestId('page-panel-close');
+    expect(close.props.accessibilityLabel).toBeTruthy();
+    await fireEvent.press(close);
     expect(screen.queryByTestId('page-panel')).toBeNull();
   });
 
@@ -1149,10 +1162,11 @@ describe('reader settings sheet', () => {
     expect(useReaderSettings.getState().showTranslation).toBe(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Larger translation text' }));
     expect(useReaderSettings.getState().translationScale).toBeCloseTo(1.1);
-    await fireEvent.press(screen.getByRole('radio', { name: copy.wordLineTranslit }));
+    // The gloss and the transliteration are two switches, the same state the show pill and the dock's Words use.
+    await fireEvent(screen.getByRole('switch', { name: copy.wordLineTranslit }), 'valueChange', true);
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: true, showTransliteration: true });
+    await fireEvent(screen.getByRole('switch', { name: copy.readerWordMeanings }), 'valueChange', false);
     expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: true });
-    await fireEvent.press(screen.getByRole('radio', { name: copy.wordLineArabic }));
-    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTransliteration: false });
   });
 
   it('selects a translation and page style from their radio rows', async () => {
@@ -1179,6 +1193,8 @@ describe('reader settings sheet', () => {
   });
 
   it('shows the live preview card and resets customized visual settings on demand', async () => {
+    // These tests read in Box; start this one from the real defaults, where Glow is the highlight.
+    useReaderSettings.setState({ highlightStyle: 'glow' });
     await render(wrap(<ReaderSettingsSheet />));
     expect(screen.getByTestId('reader-settings-preview')).toBeTruthy();
     expect(screen.getByTestId('reader-settings-reset').props.accessibilityState).toMatchObject({ disabled: true });
@@ -1301,10 +1317,57 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
   });
 
-  it('Auto Scroll starts from the study bar, shows its pace bar, and Stop ends it', async () => {
+  it('the show line tells the truth when transliteration is on and the translation is off', async () => {
+    useReaderSettings.setState({ showTranslation: false, showTransliteration: true, showWordMeanings: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByText(copy.studyShowHintTranslitOnly)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.studyShowLabelTranslitOnly })).toBeTruthy();
+  });
+
+  it('the show pill steps Meaning, Translit., Arabic; the dock Words toggle keeps the gloss apart', async () => {
+    useReaderSettings.setState({ showTranslation: true, showTransliteration: false, showWordMeanings: true });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getByRole('button', { name: copy.studyShowLabelMeaning })).toBeTruthy();
+    expect(screen.getByText(copy.studyShowHintMeaning)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('study-show'));
+    expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: true, showWordMeanings: true });
+    expect(screen.getByText(copy.studyShowHintTranslit)).toBeTruthy();
+    expect(screen.getByText('tr-In (the) name')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('study-show'));
+    expect(useReaderSettings.getState()).toMatchObject({ showTranslation: false, showTransliteration: false, showWordMeanings: false });
+    expect(screen.getByRole('button', { name: copy.studyShowLabelArabic })).toBeTruthy();
+    // Arabic means nothing underneath; Words can bring the gloss back, and the line then says so.
+    await fireEvent.press(screen.getByTestId('dock-words'));
+    expect(screen.getByText(copy.studyShowHintArabicGloss)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.studyShowLabelArabicGloss })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('study-show'));
+    expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: false });
+    // Words: the gloss under each word, on and off, leaving the show step alone.
+    await fireEvent.press(screen.getByTestId('dock-words'));
+    expect(useReaderSettings.getState()).toMatchObject({ showWordMeanings: false, showTranslation: true });
+    await fireEvent.press(screen.getByTestId('dock-words'));
+    expect(useReaderSettings.getState().showWordMeanings).toBe(true);
+    // The ayah key opens the ayah's actions.
+    await fireEvent.press(screen.getByTestId('ayah-key-1:1'));
+    expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=1:1');
+  });
+
+  it('Known words and Tap-to-Hear moved from the quick bar to Reading aids', async () => {
+    useReaderSettings.setState({ showKnownWords: true, pronounceOnTap: false });
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(screen.getByTestId('settings-tab-aids'));
+    await fireEvent(screen.getByTestId('known-words-switch'), 'valueChange', false);
+    expect(useReaderSettings.getState().showKnownWords).toBe(false);
+    await fireEvent(screen.getByTestId('tap-to-hear-switch'), 'valueChange', true);
+    expect(useReaderSettings.getState().pronounceOnTap).toBe(true);
+    useReaderSettings.setState({ showKnownWords: true, pronounceOnTap: false });
+  });
+
+  it('Auto Scroll starts from the Aa Page panel in Study, shows its pace bar, and Stop ends it', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.queryByTestId('auto-scroll-bar')).toBeNull();
-    await fireEvent.press(screen.getByRole('switch', { name: copy.freeroamAutoScroll }));
+    await fireEvent.press(screen.getByTestId('dock-panel'));
+    await fireEvent.press(screen.getByTestId('switch-autoscroll'));
     expect(screen.getByTestId('auto-scroll-bar')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(copy.autoScrollStop));
     expect(screen.queryByTestId('auto-scroll-bar')).toBeNull();
@@ -1312,9 +1375,13 @@ describe('user-friendly reader controls', () => {
 
   it('Recall can cover the Arabic instead of the meaning, and a tap shows the word', async () => {
     useReaderSettings.setState({ recallMode: true, recallHide: 'meaning' });
-    await render(wrap(<ReaderScreen chapter={1} />));
-    await fireEvent.press(screen.getByRole('switch', { name: `${copy.recallHides}: ${copy.recallHideArabic}` }));
+    // What Recall covers is chosen in Reader settings › Reading aids.
+    await render(wrap(<ReaderSettingsSheet />));
+    await fireEvent.press(screen.getByTestId('settings-tab-aids'));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.recallHideArabic }));
     expect(useReaderSettings.getState().recallHide).toBe('arabic');
+    await screen.unmount();
+    await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByTestId('recall-arabic-mask-1:1:1')).toBeTruthy();
     expect(screen.queryByTestId('recall-mask-1:1:1')).toBeNull();
     expect(screen.getByText('In (the) name')).toBeTruthy();
@@ -1323,10 +1390,13 @@ describe('user-friendly reader controls', () => {
     useReaderSettings.setState({ recallMode: false, recallHide: 'meaning' });
   });
 
-  it('supports Recall tap-to-reveal mode, Tap-to-Hear in place, inline Study Quick-Bar & 1-tap 5x Loop', async () => {
+  it('supports Recall tap-to-reveal mode, Tap-to-Hear in place, and the ayah key row', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    // Toggle Recall mode from the inline Study Quick-Bar
-    await fireEvent.press(screen.getByRole('switch', { name: 'Recall' }));
+    // Recall is a switch in the Aa Page panel (the quick bar is gone).
+    expect(screen.queryByLabelText('Word-by-word study controls')).toBeNull();
+    await fireEvent.press(screen.getByTestId('dock-panel'));
+    await fireEvent.press(screen.getByTestId('switch-recall'));
+    await fireEvent.press(screen.getByTestId('dock-panel'));
     expect(useReaderSettings.getState().recallMode).toBe(true);
     expect(screen.getByTestId('recall-mask-1:1:1')).toBeTruthy();
     expect(screen.queryByText('In (the) name')).toBeNull();
@@ -1338,8 +1408,8 @@ describe('user-friendly reader controls', () => {
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:1.mp3');
     expect(router.push).not.toHaveBeenCalled();
 
-    // Toggle Tap-to-Hear: tapping a word pronounces it in place without pushing WordSheet
-    await fireEvent.press(screen.getByRole('switch', { name: 'Tap-to-Hear' }));
+    // Tap-to-Hear lives in Reader settings › Reading aids: tapping a word pronounces it in place
+    await act(async () => useReaderSettings.getState().setPronounceOnTap(true));
     expect(useReaderSettings.getState().pronounceOnTap).toBe(true);
     await fireEvent.press(screen.getByTestId('word-1:1:2'));
     expect(actions.playWord).toHaveBeenCalledWith('https://audio/1:1:2.mp3');

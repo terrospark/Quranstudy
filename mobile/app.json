@@ -91,7 +91,18 @@
       "expo-background-task",
       "./plugins/withQuranLock.js",
       "./plugins/withRecitePodOptimised.js",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Jariya only uses your photo library if you choose to share or save an image from the app.",
+          "savePhotosPermission": "Jariya only saves to your photo library when you choose to save an image from the app.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
     ],
     "scheme": "jariya",
     "experiments": {

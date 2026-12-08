@@ -75,6 +75,51 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
     });
   });
 
+  it('completing the same lesson twice keeps one record and succeeds both times, as an offline replay does', async () => {
+    const app = Fastify();
+    await app.register(sensible);
+    app.addHook('onRequest', async (req) => {
+      (req as unknown as { user: { id: string } }).user = { id: 'user-1' };
+    });
+
+    // A small stand-in for the lesson_progress table that honours the upsert's unique key.
+    const progress = new Map<string, number>();
+    const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+      if (/insert into lesson_progress/i.test(sql)) {
+        const key = `${String(params[0])}|${String(params[1])}`;
+        progress.set(key, Math.max(progress.get(key) ?? 0, 1));
+        return { rowCount: 1, rows: [] };
+      }
+      if (/select lesson_id from lesson_progress/i.test(sql)) {
+        const rows = [...progress.keys()]
+          .filter((k) => k.startsWith(`${String(params[0])}|`))
+          .map((k) => ({ lesson_id: k.split('|')[1] }));
+        return { rowCount: rows.length, rows };
+      }
+      // Ownership check and impact counts.
+      return { rowCount: 1, rows: [{ '?column?': 1 }] };
+    });
+    const db = {
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+    };
+    await quranLessonsLearnerRoutes(app, { db: db as never, curriculum: loadQuranLessons() });
+
+    const send = () =>
+      app.inject({
+        method: 'POST',
+        url: '/learners/00000000-0000-4000-8000-000000000001/quran-lessons/stage1-lesson-1/complete',
+        // The offline queue adds its idempotency key to the body; the route must accept it.
+        payload: { request_id: '7a1c2b3d-0000-4000-8000-000000000001' },
+      });
+
+    const first = await send();
+    const second = await send();
+    expect(first.statusCode).toBe(200);
+    expect(second.statusCode).toBe(200);
+    expect(second.json().completedIds).toEqual(['stage1-lesson-1']);
+    expect(progress.size).toBe(1);
+  });
+
   it('GET /learners/:id/quran-lessons/unlocked returns i+1 ayahs and surahComprehension for completed lessons', async () => {
     const app = Fastify();
     await app.register(sensible);

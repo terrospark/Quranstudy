@@ -860,3 +860,27 @@ export async function shareAyahPicture(card: RefObject<ComponentRef<typeof View>
     return false;
   }
 }
+
+export type SavePictureResult = 'saved' | 'denied' | 'failed';
+
+/**
+ * Saves the card as a PNG straight to the photo library. The share sheet's own "Save Image" is
+ * easy to miss (and is absent on some phones), so the card offers this as its own button. Asks only
+ * for permission to add photos, never to read them.
+ */
+export async function saveAyahPicture(card: RefObject<ComponentRef<typeof View> | null>): Promise<SavePictureResult> {
+  if (!card.current) return 'failed';
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const MediaLibrary = require('expo-media-library/legacy') as typeof import('expo-media-library/legacy');
+    const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+    if (!permission.granted) return 'denied';
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
+    const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+    await MediaLibrary.saveToLibraryAsync(uri);
+    return 'saved';
+  } catch {
+    return 'failed';
+  }
+}

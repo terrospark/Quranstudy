@@ -328,6 +328,7 @@ export const args: Args = {
   rootAcrossSpoken: [[1], [43]],
   rootTheWords: [[1], [12]],
   seeRootWords: [[1], [11]],
+  rootInSurah: [[1, false], [3, true]],
   readerPortionProgress: [[2, 5]],
   ayahRef: [["Al-Fatihah", 2]],
   surahNumber: [[2]],

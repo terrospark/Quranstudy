@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
 import { copy } from '../../copy';
-import { getMushafStyle } from '../reader/mushafStyles';
+import { useMushafStyle } from '../reader/mushafStyles';
 import { ensureQcfFont, useQcfPageFont } from '../reader/qcfFont';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { useReaderSettings } from '../reader/readerSettings';
@@ -59,7 +59,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   const reduced = useA11y().reduceMotion;
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const accent = style.medallion;
 
   const blocked = reciteBlocked(view.support);

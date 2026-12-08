@@ -5,7 +5,7 @@ import { copy } from '../../copy';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
-import { getMushafStyle } from '../reader/mushafStyles';
+import { useMushafStyle } from '../reader/mushafStyles';
 import { useReaderSettings } from '../reader/readerSettings';
 import { RubStar } from './controls/RubStar';
 import { PageThumbnail } from './page/PageThumbnail';
@@ -35,7 +35,7 @@ const STAR = 52;
  * Once recited today, the panel shows today's thread and one line of what happened.
  */
 export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passage: RecitePassage; tones: RecitePanelTones }) {
-  const style = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
+  const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const last = useRecitedToday((s) => s.last);
   const today = recitedTodayFor(last, passage);
   const words = useMemo(() => recitedWords(passage, today), [passage, today]);

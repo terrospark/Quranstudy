@@ -47,6 +47,8 @@ export interface MushafStyle {
   pillBorder: string;
   play: string;
   playInk: string;
+  /** Set on the "Match app" paper only: its chrome takes the app's button colours, not the base paper's. */
+  matchesApp?: boolean;
 }
 
 export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
@@ -181,6 +183,7 @@ export function matchAppStyle(theme: MatchAppTokens): MushafStyle {
     medallionInk: theme.ink,
     play: theme.buttonFill,
     playInk: theme.buttonInk,
+    matchesApp: true,
   };
 }
 

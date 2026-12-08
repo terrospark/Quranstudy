@@ -19,6 +19,7 @@ import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import { blend, contrast, withAlpha } from '../../theme/contrast';
 import { statusInk } from '../../theme/status';
 import { arabicFace, wordText } from './script';
+import { useStudyGlyph, type StudyGlyphSettings } from './studyGlyph';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { useReaderAppearance, useReaderInks } from './appearance';
@@ -33,7 +34,7 @@ import { useBookmarks } from '../../state/bookmarks';
 import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
-import { MAX_FONT_SCALE } from '../../theme/type';
+import { MAX_FONT_SCALE, numeric } from '../../theme/type';
 import { markTipSeen } from '../../state/tips';
 import { quranLtr } from '../../ui/quranDirection';
 
@@ -84,7 +85,7 @@ interface WordCellProps {
  */
 const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeMs, hl, known, threaded, mark }: WordCellProps) {
   // Settings and inks come from the reader itself, so the props above are only what tells one word from another.
-  const { script, tajweed, readerStyle, highlightStyle, showWordMeanings: showGloss, showTransliteration, recallMode, recallHide, pronounceOnTap } = useReaderAppearance();
+  const { script, tajweed, mushafGlyphs, readerStyle, highlightStyle, showWordMeanings: showGloss, showTransliteration, recallMode, recallHide, pronounceOnTap } = useReaderAppearance();
   const { text: textColor, muted: mutedColor, accent: soundColor, background: readerBackground } = useReaderInks();
   const j = useJariya();
   // Only a lit word asks whether it is the touched one, so a touch that lights nothing re-renders no cell.
@@ -96,6 +97,8 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
   const glowing = highlightStyle === 'glow';
   const ArabicText = glowing && live ? AnimatedGlowText : Text;
   const face = arabicFace(script);
+  // The printed Mushaf's own glyph for this word, once its page font is on the phone.
+  const glyph = useStudyGlyph(word, { script, tajweed, mushafGlyphs });
   const segments = useMemo(
     () => (tajweed && (script === 'uthmani' || script === 'naskh') && word.textTajweed ? parseTajweed(word.textTajweed) : null),
     [tajweed, script, word.textTajweed],
@@ -165,10 +168,10 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     threadTint: threaded ? threadTint(j, readerBackground, threadOrigin) : null,
     known,
   });
-  // Each word sits in its own outlined box; a known word's outline is green. The dot is the 3:1 cue,
-  // so its green is chosen against the fill of this cell (known tint, root thread or the lit word).
+  // Words stand open on the page (Study's `.wd` cell); only a known word keeps a green outline. The dot is the
+  // 3:1 cue, so its green is chosen against the fill of this cell (known tint, root thread or the lit word).
   const knownInk = known ? statusInk('memorized', cellGround(cellBg, blend(readerBackground, j.bg)), 3) : null;
-  const cellBorder = knownInk ? withAlpha(knownInk, 0.32) : withAlpha(mutedColor, 0.22);
+  const cellBorder = knownInk ? withAlpha(knownInk, 0.32) : 'transparent';
 
   return (
     <Pressable
@@ -201,16 +204,20 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
         ) : (
         <ArabicText
           accessibilityLanguage="ar"
+          // A page-font glyph is a private code, so a screen reader is given the word's own letters.
+          accessibilityLabel={glyph ? wordText(word, script) : undefined}
           // Font size and cell height are computed together in wordGeometry.
           allowFontScaling={false}
           numberOfLines={1}
           style={[
             styles.arabic,
-            { fontFamily: face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
+            { fontFamily: glyph ? glyph.family : face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
             glowing ? [glowInkBox(glowInkPad(hl.glow)), glowTextStyle(hl.glow, { lit: highlighted, live, ink: textColor, fadeMs })] : { color: textColor },
           ]}
         >
-          {segments
+          {glyph
+            ? glyph.text
+            : segments
             ? segments.map((segment, i) => {
                 const { background: effectiveBg, mix: glowMix } = tajweedGround(readerBackground, {
                   fill: highlighted ? hl.word : mark?.backgroundColor,
@@ -326,9 +333,10 @@ export const VerseTile = memo(function VerseTile({
 }: VerseTileProps) {
   // The tile reads the Learner's reader settings itself; callers pass only what identifies the ayah.
   const {
-    fontScale, translationScale, script, readerStyle, highlightStyle,
+    fontScale, translationScale, script, tajweed, mushafGlyphs, readerStyle, highlightStyle,
     showTranslation, showWordMeanings, showTransliteration,
   } = useReaderAppearance();
+  const glyphSettings = { script, tajweed, mushafGlyphs };
   const j = useJariya();
   const inks = useReaderInks();
   const readerColors = inks;
@@ -447,21 +455,29 @@ export const VerseTile = memo(function VerseTile({
             bandDynamicStyle,
           ]}
         >
-          {/* Quick Ayah Utility Header Strip */}
-          <View style={[styles.ayahHeader, { borderBottomColor: withAlpha(wordTextColor, 0.08) }]}>
+          {/* The key row: the ayah key, its Hifz stage, and play. */}
+          <View style={styles.ayahHeader}>
             <View style={styles.ayahHeaderLeft}>
-              <View style={[styles.verseKeyPill, { backgroundColor: withAlpha(hl.accent, 0.12) }]}>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  accessibilityLabel={verse.verseKey}
-                  style={[styles.verseKeyText, { color: active ? hl.accent : wordTextColor }]}
-                >
-                  {copy.ayahLabel(verse.verseNumber)}
+              {/* The ayah's key: its actions (tafsir, notes, bookmark, share, words and roots, colour). */}
+              <Pressable
+                testID={`ayah-key-${verse.verseKey}`}
+                accessibilityRole="button"
+                accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  void haptics.select();
+                  openAyah(verse.verseKey);
+                }}
+                style={({ pressed }) => [styles.keyButton, pressed && styles.keyPressed]}
+              >
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.keyText, { color: readerColors.accent }]}>
+                  {verse.verseKey}
                 </Text>
-              </View>
+              </Pressable>
               {hifzMemoStatus !== 'new' && (
                 <Pressable
                   testID={`hifz-badge-${verse.verseKey}`}
+                  hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
                   accessibilityRole="button"
                   accessibilityLabel={copy.hifzStatus(hifzMemoStatus)}
                   onPress={(event) => {
@@ -497,7 +513,6 @@ export const VerseTile = memo(function VerseTile({
                     event.stopPropagation();
                     onPlayAyah(verse.verseKey);
                   }}
-                  hitSlop={6}
                   style={[
                     styles.quickActionHit,
                     { backgroundColor: activePlaying ? withAlpha(hl.accent, 0.16) : withAlpha(wordTextColor, 0.05) },
@@ -506,18 +521,6 @@ export const VerseTile = memo(function VerseTile({
                   <Icon name={activePlaying ? 'pause' : 'play'} size={13} color={activePlaying ? hl.accent : glossMutedColor} />
                 </Pressable>
               )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  openAyah(verse.verseKey);
-                }}
-                hitSlop={6}
-                style={[styles.quickActionHit, { backgroundColor: withAlpha(wordTextColor, 0.05) }]}
-              >
-                <Icon name="more" size={16} color={glossMutedColor} />
-              </Pressable>
             </View>
           </View>
 
@@ -579,6 +582,7 @@ export const VerseTile = memo(function VerseTile({
             verseKey={verse.verseKey}
             words={words}
             script={script}
+            glyphSettings={glyphSettings}
             textColor={wordTextColor}
             mutedColor={glossMutedColor}
             accent={readerColors.accent}
@@ -609,10 +613,11 @@ const EMPTY_MUSHAF_MAP: ReadonlyMap<string, MushafHighlightColour> = new Map();
  * The word the learner tapped, opened under its ayah: the word large, how it sounds, and what it
  * means, with the way into its root and grammar. One word is open at a time across the reader.
  */
-function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fontScale, translationScale }: {
+function WordFocus({ verseKey, words, script, glyphSettings, textColor, mutedColor, accent, fontScale, translationScale }: {
   verseKey: string;
   words: Word[];
   script: Script;
+  glyphSettings: StudyGlyphSettings;
   textColor: string;
   mutedColor: string;
   accent: string;
@@ -621,9 +626,11 @@ function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fon
 }) {
   const loc = useRootThread((s) => (s.loc?.startsWith(`${verseKey}:`) ? s.loc : null));
   const word = loc ? words.find((w) => w.location === loc) : undefined;
+  const glyph = useStudyGlyph(word, glyphSettings);
   if (!word) return null;
   const face = arabicFace(script);
-  const arabic = script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script);
+  const letters = script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script);
+  const arabic = glyph ? glyph.text : letters;
   const arabicSize = 40 * Math.min(Math.max(fontScale, 0.85), 1.4) * face.sizeFactor;
   const t = Math.min(Math.max(translationScale, 0.75), 1.6);
   const sound = word.transliteration?.text;
@@ -666,7 +673,8 @@ function WordFocus({ verseKey, words, script, textColor, mutedColor, accent, fon
       <Text
         allowFontScaling={false}
         accessibilityLanguage="ar"
-        style={{ fontFamily: face.family, fontSize: arabicSize, lineHeight: arabicSize * face.lineRatio, color: textColor, writingDirection: 'rtl' }}
+        accessibilityLabel={glyph ? letters : undefined}
+        style={{ fontFamily: glyph ? glyph.family : face.family, fontSize: arabicSize, lineHeight: arabicSize * face.lineRatio, color: textColor, writingDirection: 'rtl' }}
       >
         {arabic}
       </Text>
@@ -730,23 +738,21 @@ function KnownWordLocations({
 }
 
 const styles = StyleSheet.create({
-  tile: { paddingHorizontal: 12, paddingVertical: 5 },
-  tileDim: { paddingHorizontal: 12, paddingVertical: 5, opacity: 0.38 },
-  cardShell: {
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  band: { borderRadius: 19, padding: 14, gap: 12 },
+  // One ayah is one row (the Study board): the key, the words, the meaning, and a hairline under it.
+  tile: { paddingHorizontal: 4 },
+  tileDim: { paddingHorizontal: 4, opacity: 0.38 },
+  cardShell: { borderBottomWidth: StyleSheet.hairlineWidth },
+  band: { borderRadius: 14, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 16, gap: 8 },
   ayahHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     rowGap: 6,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  keyButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 3 },
+  keyPressed: { opacity: 0.6 },
+  keyText: { fontFamily: 'Inter-Bold', fontSize: 13, letterSpacing: 0.2, ...numeric },
   ayahHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -763,30 +769,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.2,
   },
-  verseKeyPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  verseKeyText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
-    letterSpacing: 0.3,
-  },
   quickActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
   quickActionHit: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // Each word's box holds its sound and meaning together, so the boxes can sit closer than open columns.
-  wrap: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 12 },
+  wrap: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 2, rowGap: 4 },
   focus: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, paddingVertical: 14, paddingLeft: 16, paddingRight: 36 },
   focusText: { flex: 1, gap: 4 },
   focusMeaning: { fontFamily: 'Inter-SemiBold' },
@@ -799,7 +795,7 @@ const styles = StyleSheet.create({
   markedWord: { borderRadius: 12 },
   wordPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   markedBand: { borderWidth: 1 },
-  word: { minWidth: 52, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 8, paddingBottom: 4, alignItems: 'center' },
+  word: { minWidth: 44, minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 4, alignItems: 'center' },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3 },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },

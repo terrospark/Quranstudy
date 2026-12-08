@@ -5,7 +5,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
@@ -53,8 +53,13 @@ function useAppStateFocus() {
  * history and leaves the person on the tabs as a guest.
  */
 /** `fontsReady`: screens wait for the fonts, so text never redraws in another face; the work behind them does not. */
+/** Window width from which the tafsir opens full screen (every iPad, not phones). */
+const TAFSIR_FULL_FROM = 740;
+
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const j = useJariya();
+  // On an iPad the tafsir fills the screen, so the ayah list can sit beside the commentary.
+  const tabletWide = useWindowDimensions().width >= TAFSIR_FULL_FROM;
   const sheet = {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [0.5, 1],
@@ -121,7 +126,12 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="reader/reciter" options={sheet} />
         <Stack.Screen name="reader/info" options={sheet} />
         <Stack.Screen name="reader/map" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-        <Stack.Screen name="reader/tafsir" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+        <Stack.Screen
+          name="reader/tafsir"
+          options={tabletWide
+            ? { presentation: 'fullScreenModal', contentStyle: { backgroundColor: j.card } }
+            : { ...sheet, sheetAllowedDetents: [0.75, 1] }}
+        />
         <Stack.Screen name="reader/tajweed" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />

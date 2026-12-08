@@ -28,7 +28,7 @@ import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
-import { swiftUIScreens } from '../../src/ui/swift/available';
+import { readerSwiftUI } from '../../src/ui/swift/readerLook';
 import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
@@ -38,7 +38,7 @@ import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Read() {
-  return swiftUIScreens() ? <ReadSwift /> : <ReadNative />;
+  return readerSwiftUI() ? <ReadSwift /> : <ReadNative />;
 }
 
 type Tab = 'surah' | 'juz';
@@ -195,13 +195,28 @@ export function ReadNative() {
                     void haptics.select();
                     router.push(`/reader/${c.id}`);
                   }}
-                  style={[styles.belovedPill, { backgroundColor: j.card, borderColor: j.goldBadge }]}
+                  style={({ pressed }) => [
+                    styles.belovedPill,
+                    { backgroundColor: j.card, borderColor: j.goldBadge },
+                    pressed && styles.belovedPressed,
+                  ]}
                 >
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.belovedName, { color: j.ink }]}>
-                    {c.nameSimple}
-                  </Text>
-                  <Text accessibilityLanguage="ar" style={[styles.belovedArabic, { color: j.goldText }]}>
+                  <Text
+                    accessibilityLanguage="ar"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.3}
+                    style={[styles.belovedArabic, { color: j.goldText }]}
+                  >
                     {c.nameArabic}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[styles.belovedName, { color: j.ink }]}
+                  >
+                    {c.nameSimple}
                   </Text>
                 </Pressable>
               ))}
@@ -422,18 +437,24 @@ const styles = StyleSheet.create({
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },
   belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase' },
+  // One row of equal tiles: Arabic name over its English name. Wraps to two rows only at very large text sizes.
   belovedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   belovedPill: {
-    flexDirection: 'row',
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 72,
+    minHeight: 58,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    gap: 1,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: 18,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
   },
-  belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 13.5 },
-  belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 14 },
+  belovedPressed: { opacity: 0.6, transform: [{ scale: 0.97 }] },
+  belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 12.5, lineHeight: 16 },
+  belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 15, lineHeight: 24, writingDirection: 'rtl' },
   find: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
   findInput: { flex: 1, minWidth: 0, minHeight: 44, fontFamily: 'Inter-Regular', fontSize: 15 },
   findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -12 },

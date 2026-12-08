@@ -6,7 +6,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { swiftUIScreens } from '../../ui/swift/available';
+import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useAyahSelection } from './ayahSelection';
 import { MotionChooser, PagePanel, ReaderDock, ReaderDockSwift, ReaderRail, ReadingOptionsSheet } from './dock';
 import type { AutoScrollSpeed, DockMotion } from './dock/types';
@@ -82,6 +82,8 @@ interface Props {
   busy?: boolean;
   /** The ribbon's "From here": recite from the tapped ayah. */
   onFromHere?: (verseKey: string) => void;
+  /** Opens the folded chrome again from the dock's pill. */
+  onExpand?: () => void;
 }
 
 /**
@@ -89,10 +91,10 @@ interface Props {
  * its "Aa Page" panel, the meaning ribbon for a tapped ayah, the reading options sheet, the
  * first-run Pages-or-Scroll chooser, the voice sheet and the first-use tips.
  */
-export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, autoScroll, onAutoScroll, busy = false, onFromHere }: Props) {
+export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
   const { width, height } = useWindowDimensions();
-  const swift = swiftUIScreens();
+  const swift = readerSwiftUI();
   const study = surface === 'study';
   const rail = !study && width >= 900 && width > height;
 
@@ -154,6 +156,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
         onAutoScroll(next);
       }}
       autoScrollAvailable={!playing}
+      onClose={() => setPanelOpen(false)}
       onMore={() => {
         setPanelOpen(false);
         setOptionsOpen(true);
@@ -184,7 +187,8 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     motionAvailable: !study,
     wordsAvailable: study,
     wordsOn: showWordMeanings,
-    onToggleWords: () => settings.setWordLine(showWordMeanings ? 'arabic' : 'meaning'),
+    // The gloss under each word, on its own: the show pill above the ayahs looks after transliteration.
+    onToggleWords: () => settings.setShowWordMeanings(!showWordMeanings),
     meaningOn: study ? showTranslation : selected !== null,
     onToggleMeaning: () => {
       if (study) settings.setShowTranslation(!showTranslation);
@@ -203,6 +207,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     micAvailable: voiceReady,
     onMic: () => setVoiceOpen(true),
     revealed,
+    onExpand,
   };
   const Dock = swift ? ReaderDockSwift : ReaderDock;
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
@@ -218,7 +223,8 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
       ) : (
         <View
           testID="reader-dock-wrap"
-          pointerEvents={revealed ? 'box-none' : 'none'}
+          // The RN dock folds into a pill that must stay tappable; the SwiftUI one hides outright.
+          pointerEvents={revealed || (onExpand && !swift) ? 'box-none' : 'none'}
           onLayout={(e) => {
             const h = Math.ceil(e.nativeEvent.layout.height);
             if (h > 0 && !panelOpen) setDockHeight(h);

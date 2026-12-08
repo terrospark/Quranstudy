@@ -18,6 +18,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { AyahShareCard, shareAyahCard, shareAyahPicture } from './AyahShareCard';
 import { MATCH_APP_PAPER, type MushafStyleId } from './mushafStyles';
+import { SharePictureActions } from './SharePictureActions';
 import { AYAH_NOTE_MAX, useAyahNotes } from './ayahNotes';
 import { useReaderSettings } from './readerSettings';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
@@ -243,8 +244,9 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         pageNumber={verse?.pageNumber}
         styleId={shareStyleId}
         onChangeStyleId={setShareStyleId}
-            cardRef={shareCard}
+        cardRef={shareCard}
       />
+      <SharePictureActions card={shareCard} onShare={() => void shareAyah()} />
 
       {/* Detailed Hifz & Spaced-Repetition Tracker Card */}
       <Glass testID="hifz-tracker-card" style={[styles.hifzCard, { borderColor: withAlpha(statusAccent, 0.35) }]}>

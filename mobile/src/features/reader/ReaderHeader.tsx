@@ -7,14 +7,13 @@ import { copy } from '../../copy';
 import { useChipName } from './readerChrome';
 import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
-import { getMushafStyle } from './mushafStyles';
 import { useStartPortionHere } from '../river/useStartPortionHere';
 import { readerMenuItems, showReaderMenu } from './readerMenu';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
-import { MAX_FONT_SCALE } from '../../theme/type';
+import { MAX_FONT_SCALE, numeric } from '../../theme/type';
 
 export const HEADER_HEIGHT = 44;
 
@@ -48,19 +47,18 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const showTranslation = useReaderSettings((s) => s.showTranslation);
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const layout = useReaderSettings((s) => s.layout);
-  const mushafStyle = getMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const name = useChipName(chapter, meta);
   const startPortion = useStartPortionHere(chapter);
 
   const isMushaf = layout === 'mushaf';
-  const ink = isMushaf ? mushafStyle.ink : j.ink;
-  const muted = isMushaf ? mushafStyle.muted : j.muted;
+  const ink = j.ink;
+  const muted = j.muted;
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
   // Below 360 pt the row has no room for the toggle; it moves into the More menu.
   const roomy = useWindowDimensions().width >= MEANINGS_MIN_WIDTH;
-  const iconColor = isMushaf ? mushafStyle.ink : j.soft;
-  const borderColor = isMushaf ? mushafStyle.pillBorder : j.outline;
+  const iconColor = j.soft;
+  const borderColor = j.outline;
 
   return (
     <Glass
@@ -70,7 +68,6 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
       style={[
         styles.header,
         { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT + MODE_SWITCH_HEIGHT },
-        isMushaf && { backgroundColor: mushafStyle.pill, borderBottomColor: mushafStyle.pillBorder },
       ]}
     >
       <View style={styles.row}>
@@ -168,5 +165,5 @@ const styles = StyleSheet.create({
   chip: { flex: 1, minHeight: 44, minWidth: 0, borderWidth: 1, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
   chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
   chipStack: { alignItems: 'center', justifyContent: 'center', gap: 1 },
-  chipSub: { fontFamily: 'Inter-Regular', fontSize: 11, textAlign: 'center' },
+  chipSub: { fontFamily: 'Inter-Regular', fontSize: 11, textAlign: 'center', ...numeric },
 });

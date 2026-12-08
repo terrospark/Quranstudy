@@ -12,6 +12,7 @@ import { useMushafStyle } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { arabicFace, wordText } from './script';
 import { pageText } from './text/page';
+import { useJariya } from '../../theme/theme';
 
 export interface MeaningRibbonProps {
   /** Where the screen puts it: `{ bottom: dockTop + 12 }`, or `{ top: headerBottom + 12 }` when the ayah is low on the page. */
@@ -54,6 +55,7 @@ function Ribbon({ verseKey, style, onFromHere, onTafsir, onMore, onChangeTransla
   const face = arabicFace(script);
   const arabic = { fontFamily: face.family, color: paper.ink };
   const edge = { borderColor: paper.pillBorder };
+  const j = useJariya();
   const step = (key: string | null) => {
     if (!key) return;
     void haptics.select();
@@ -156,9 +158,9 @@ function Ribbon({ verseKey, style, onFromHere, onTafsir, onMore, onChangeTransla
             void haptics.select();
             toggleWords();
           }}
-          style={[styles.act, edge, wordsOpen && { backgroundColor: paper.play, borderColor: paper.play }]}
+          style={[styles.act, edge, wordsOpen && { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
         >
-          <Text style={[styles.actText, { color: wordsOpen ? paper.playInk : paper.ink }]}>{pageText.wordByWord}</Text>
+          <Text style={[styles.actText, { color: wordsOpen ? j.buttonInk : paper.ink }]}>{pageText.wordByWord}</Text>
         </Pressable>
         <Pressable
           testID="meaning-ribbon-tafsir"

@@ -41,6 +41,9 @@ The data is used unmodified. The corpus builds on the verified Uthmani Quran tex
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-ScheherazadeNew.txt`). Draws the Naskh and Modern spelling scripts.
+- **Surah name font v2** from the **Quranic Universal Library** by Tarteel and contributors
+  (https://qul.tarteel.ai), cut down to its 114 surah-name glyphs (`mobile/assets/fonts/SurahNames.ttf`).
+  Draws surah names in the surah chooser. Licence still being confirmed with QUL.
 - Planned: **KFGQPC Uthmanic Script HAFS** (King Fahd Glorious Quran Printing Complex),
   as distributed by Quran Foundation, credited to Quran Foundation once bundled.
 

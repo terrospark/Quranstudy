@@ -1,4 +1,4 @@
-import { hasCustomReaderVisualSettings, layoutNeedsWordTimings, mergeReaderSettings, readerSurface, useReaderSettings } from '../readerSettings';
+import { hasCustomReaderVisualSettings, layoutNeedsWordTimings, mergeReaderSettings, migrateReaderSettings, readerSurface, useReaderSettings } from '../readerSettings';
 import { READER_TRANSLATIONS } from '../translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -22,7 +22,7 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
     });
     expect(useReaderSettings.getState()).not.toHaveProperty('edition');
   });
@@ -42,7 +42,7 @@ describe('reader settings persistence defaults', () => {
       readerStyle: 'classic',
       keepScreenOn: false,
       layout: 'wordByWord',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
     });
     expect(migrated).not.toHaveProperty('edition');
     expect(migrated.setTranslation).toBe(useReaderSettings.getState().setTranslation);
@@ -54,7 +54,13 @@ describe('reader settings persistence defaults', () => {
     expect(merged.translationId).toBe(20);
     expect(merged.layout).toBe('wordByWord');
     expect(merged).not.toHaveProperty('edition');
-    expect(merged.highlightStyle).toBe('box');
+    expect(merged.highlightStyle).toBe('glow');
+  });
+
+  it('moves readers saved before Glow became the default onto Glow once', () => {
+    expect(migrateReaderSettings({ highlightStyle: 'box', fontScale: 1.2 }, 0)).toEqual({ highlightStyle: 'glow', fontScale: 1.2 });
+    expect(migrateReaderSettings({ highlightStyle: 'box' }, 1)).toEqual({ highlightStyle: 'box' });
+    expect(migrateReaderSettings(null, 0)).toBeNull();
   });
 
   it('honours a saved Mushaf choice and drops a saved edition', () => {
@@ -138,7 +144,7 @@ describe('resetVisualSettings', () => {
       showWordMeanings: false,
       tajweed: true,
       readerStyle: 'night',
-      highlightStyle: 'glow',
+      highlightStyle: 'box',
       glowColour: 'emerald',
       mushafStyle: 'warm',
       keepScreenOn: true,
@@ -160,7 +166,7 @@ describe('resetVisualSettings', () => {
       showWordMeanings: true,
       tajweed: false,
       readerStyle: 'classic',
-      highlightStyle: 'box',
+      highlightStyle: 'glow',
       glowColour: 'accent',
       mushafStyle: 'green',
       keepScreenOn: false,

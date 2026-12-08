@@ -1,6 +1,7 @@
-import type { MushafStyleId } from '../mushafStyles';
+import { contrast, withAlpha } from '../../../theme/contrast';
+import { useJariya } from '../../../theme/theme';
 
-/** The colours of Freeroam's header and bar for one Mushaf style: the glass stain and what sits on it. */
+/** The colours of the scrolling Mushaf's header, pills and cards: the glass stain and what sits on it. */
 export interface ChromePalette {
   /** The colour the glass (or, without glass, the solid strip) is stained with. */
   strip: string;
@@ -14,21 +15,23 @@ export interface ChromePalette {
   scheme: 'light' | 'dark';
 }
 
-const WHITE_ON = (strip: string): ChromePalette => ({ strip, ink: '#FFFFFF', inkSoft: '#FFFFFFB3', active: '#FFFFFF38', scheme: 'dark' });
-const DARK_ON = (strip: string): ChromePalette => ({ strip, ink: '#1A140E', inkSoft: '#1A140EB3', active: '#1A140E24', scheme: 'light' });
+/**
+ * The reader's controls take the app's look from Customise, on every Mushaf style: the strip is
+ * the app's button colour and the ink its button ink, which the themes keep readable (4.5:1).
+ * The Mushaf style colours only the page itself (paper, ink, banners and ayah markers).
+ */
+export function chromePalette(app: { buttonFill: string; buttonInk: string }): ChromePalette {
+  const lightInk = contrast(app.buttonInk, '#000000') > contrast(app.buttonInk, '#FFFFFF');
+  return {
+    strip: app.buttonFill,
+    ink: app.buttonInk,
+    inkSoft: withAlpha(app.buttonInk, 0.72),
+    active: withAlpha(app.buttonInk, lightInk ? 0.22 : 0.14),
+    scheme: lightInk ? 'dark' : 'light',
+  };
+}
 
-/** Soft gold for Warm Parchment and Madinah Night; it is light, so it carries dark ink. */
-export const SOFT_GOLD = '#D7B56D';
-
-const PALETTES: Record<MushafStyleId, ChromePalette> = {
-  green: WHITE_ON('#0B7A5B'),
-  // A shade deeper than the page's rose (#D93D75) so white captions clear 4.5:1.
-  cyan: WHITE_ON('#D1386F'),
-  warm: DARK_ON(SOFT_GOLD),
-  night: DARK_ON(SOFT_GOLD),
-};
-
-/** The header and bar colours for a Mushaf style, so the chrome changes with the style. */
-export function chromePalette(style: { id: MushafStyleId }): ChromePalette {
-  return PALETTES[style.id] ?? PALETTES.green;
+/** The chrome palette for the app's current look (follows the Customise preview too). */
+export function useChromePalette(): ChromePalette {
+  return chromePalette(useJariya());
 }

@@ -5,12 +5,13 @@ import { copy } from '../../../copy';
 import { inMvp } from '../../mvp';
 import { AyahActions } from '../AyahActions';
 import { ayahMenuText } from '../text/ayahMenu';
+import { sharePictureText } from '../text/sharePicture';
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { statusInk } from '../../../theme/status';
 import { useJariya } from '../../../theme/theme';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
-jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.fn(), success: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../mvp', () => ({ inMvp: jest.fn(() => false) }));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(() => 'L1'),
@@ -30,6 +31,7 @@ jest.mock('../AyahShareCard', () => ({
   AyahShareCard: () => null,
   shareAyahCard: jest.fn(),
   shareAyahPicture: jest.fn(async () => true),
+  saveAyahPicture: jest.fn(async () => 'saved'),
 }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('../../../audio/player', () => {
@@ -71,6 +73,33 @@ beforeEach(() => {
 });
 
 describe('AyahActions', () => {
+  it('saves the share card to Photos from its own button and says so', async () => {
+    const { saveAyahPicture } = jest.requireMock('../AyahShareCard') as { saveAyahPicture: jest.Mock };
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
+    expect(saveAyahPicture).toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Saved to Photos' })).toBeTruthy();
+  });
+
+  it('asks to open Settings when adding photos is not allowed', async () => {
+    const { saveAyahPicture } = jest.requireMock('../AyahShareCard') as { saveAyahPicture: jest.Mock };
+    saveAyahPicture.mockResolvedValueOnce('denied');
+    const alert = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
+    await screen.findByRole('button', { name: 'Save to Photos' });
+    expect(alert).toHaveBeenCalledWith('Allow Jariya to add photos', expect.any(String), expect.any(Array));
+    alert.mockRestore();
+  });
+
+  it('shares the card picture from the Share button under it', async () => {
+    const { shareAyahPicture } = jest.requireMock('../AyahShareCard') as { shareAyahPicture: jest.Mock };
+    await render(<AyahActions verseKey="1:1" />);
+    await fireEvent.press(screen.getByTestId('share-card-share'));
+    expect(shareAyahPicture).toHaveBeenCalled();
+    shareAyahPicture.mockClear();
+  });
+
   it('is headed What you can do with this ayah, over the surah name and ayah number', async () => {
     await render(<AyahActions verseKey="1:1" />);
     expect(screen.getByRole('header', { name: 'What you can do with this ayah' })).toBeTruthy();
@@ -210,6 +239,7 @@ describe('AyahActions', () => {
       ...['hard', 'good', 'easy'].flatMap((r) => [copy.hifzRating(r), copy.hifzRateSpoken(r)]),
       copy.saveAyah,
       ...Object.values(ayahMenuText).filter((w) => w !== ayahMenuText.saved),
+      ...Object.values(sharePictureText),
       copy.markerColour,
       ...Object.values(copy.markerNames),
       copy.noteAdd,

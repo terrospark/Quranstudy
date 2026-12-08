@@ -181,11 +181,15 @@ export function ScaleStepper({
   );
 }
 
-/** The four groups, as pills. */
+/** The four groups, as one segmented track. */
 export function SettingsTabs({ tab, onChange }: { tab: SettingsTab; onChange: (next: SettingsTab) => void }) {
   const j = useJariya();
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={settingsText.tabsLabel} style={parts.tabs}>
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={settingsText.tabsLabel}
+      style={[parts.tabs, { backgroundColor: j.surface, borderColor: j.outline }]}
+    >
       {SETTINGS_TABS.map((id) => {
         const selected = id === tab;
         return (
@@ -202,12 +206,14 @@ export function SettingsTabs({ tab, onChange }: { tab: SettingsTab; onChange: (n
             }}
             style={[
               parts.tab,
-              { backgroundColor: selected ? j.accent : j.surface, borderColor: selected ? j.accent : j.outline },
+              { backgroundColor: selected ? j.accent : 'transparent' },
             ]}
           >
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE}
-              numberOfLines={1}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               style={[parts.tabText, { color: selected ? j.buttonInk : j.soft }]}
             >
               {settingsText.tabs[id]}
@@ -239,15 +245,14 @@ export const parts = StyleSheet.create({
     justifyContent: 'center',
   },
   stepGlyph: { fontFamily: font.uiSemiBold, fontSize: 16 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tabs: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: 24, borderWidth: 1 },
   tab: {
-    flexGrow: 1,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 22,
-    borderWidth: 1,
+    flex: 1,
+    minHeight: 40,
+    paddingHorizontal: 6,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabText: { fontFamily: font.uiSemiBold, fontSize: 14 },
+  tabText: { fontFamily: font.uiSemiBold, fontSize: 14, textAlign: 'center' },
 });

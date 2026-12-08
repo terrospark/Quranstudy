@@ -1,3 +1,4 @@
+import { statTiles } from '../../src/features/today/statTiles';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../src/api/queries';
@@ -117,7 +118,7 @@ export function TodayNative() {
           />
         )}
         {guest ? <GuestNudgeCard /> : null}
-        {cards.stats ? <StatTiles stats={cards.stats} /> : null}
+        {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}
         {nextUp ? <NextUpCard next={nextUp} /> : null}
         {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
         <ReviewCard due={cards.reviewDue} />

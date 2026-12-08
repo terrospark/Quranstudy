@@ -11,7 +11,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
-/** Streak, ayat read and this week, as equal tiles under the portion. */
+/** The streak tile under the portion (see `statTiles`). */
 export function StatTilesSwift({ stats }: { stats: TodayStats }) {
   const j = useJariya();
   return (

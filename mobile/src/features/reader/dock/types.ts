@@ -38,6 +38,8 @@ export interface ReaderDockProps {
   onMic?: () => void;
   /** Tap-to-hide chrome: false keeps the dock mounted but hidden and untouchable. Default true. */
   revealed?: boolean;
+  /** Opens the dock (and the top bar) again from its folded pill. Without it the dock folds away entirely. */
+  onExpand?: () => void;
   testID?: string;
 }
 

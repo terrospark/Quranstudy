@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -32,7 +33,10 @@ import { TAFSIR_SIZES, sizeStep, useTafsirPrefs } from './tafsirPrefs';
 import { tafsirText } from './tafsirText';
 
 /** The page width, in points, from which Tafsir lays out in two columns. */
-export const WIDE_FROM = 860;
+/** From this width (every iPad, portrait too) the ayah and its list sit beside the commentary. */
+export const WIDE_FROM = 740;
+/** Below this the side pane narrows so the commentary keeps a comfortable measure. */
+const ROOMY_FROM = 1000;
 
 const SKELETON = ['42%', '100%', '96%', '88%', '100%', '64%', '100%', '92%', '70%'] as const;
 const TOAST_MS = 2200;
@@ -44,7 +48,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const [key, setKey] = useState(verseKey);
   const [level, setLevel] = useState<TafsirLevel>(initialLevel);
   // On a wide page (an iPad) the ayah and the ayah list sit beside the commentary.
-  const [wide, setWide] = useState(false);
+  const [width, setWidth] = useState(0);
+  const wide = width >= WIDE_FROM;
   const [panel, setPanel] = useState<'style' | 'book' | null>(null);
   const [picking, setPicking] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
@@ -360,8 +365,8 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   );
 
   const side = (
-    <View testID="tafsir-side" style={[styles.side, { borderRightColor: c.edge }]}>
-      <View style={styles.sideHead}>
+    <View testID="tafsir-side" style={[styles.side, { width: width >= ROOMY_FROM ? 430 : 320, borderRightColor: c.edge }]}>
+      <View style={[styles.sideHead, { paddingTop: Math.max(22, insets.top + 8) }]}>
         <IconButton label={tafsirText.close} onPress={close}>
           <Icon name="back" color={c.ink} size={20} />
         </IconButton>
@@ -577,7 +582,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     <View style={styles.flex}>
       {showHead && !wide && header}
       {showHead && wide && (
-        <View style={styles.controlsWide}>
+        <View style={[styles.controlsWide, { paddingTop: Math.max(20, insets.top + 6) }]}>
           {picker}
           <View style={styles.flex} />
           {aaButton}
@@ -617,9 +622,10 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const content = (
     <View
       testID="tafsir-layout"
-      onLayout={(event) => setWide(event.nativeEvent.layout.width >= WIDE_FROM)}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.root, wide && styles.rootWide, { backgroundColor: c.page }]}
     >
+      {wide && !c.solid && <TafsirWash gold={c.gold} accent={c.accent} />}
       {wide && showHead && side}
       {main}
       {panel === 'style' && (
@@ -678,7 +684,7 @@ const styles = StyleSheet.create({
   aa: { fontFamily: font.uiSemiBold, fontSize: 15 },
   pinnedScroll: { maxHeight: 190, flexGrow: 0 },
 
-  side: { width: 430, paddingHorizontal: 16, paddingBottom: 16, gap: 12, borderRightWidth: 1 },
+  side: { paddingHorizontal: 16, paddingBottom: 16, gap: 12, borderRightWidth: 1 },
   sideHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 22 },
   sideCard: { maxHeight: 330, borderRadius: 20, borderWidth: 1, paddingVertical: 16, paddingHorizontal: 14 },
   controlsWide: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 20, paddingHorizontal: 20, paddingBottom: 12 },
@@ -734,3 +740,23 @@ const styles = StyleSheet.create({
   toast: { borderRadius: 20, paddingVertical: 10, paddingHorizontal: 16, maxWidth: '90%' },
   toastText: { fontFamily: font.uiSemiBold, fontSize: 13, textAlign: 'center' },
 });
+
+/** The iPad page's soft light: gold from the bottom right, a lavender breath from the top. */
+function TafsirWash({ gold, accent }: { gold: string; accent: string }) {
+  return (
+    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Defs>
+        <RadialGradient id="tafsirGold" cx="100%" cy="100%" r="70%">
+          <Stop offset="0" stopColor={gold} stopOpacity={0.22} />
+          <Stop offset="1" stopColor={gold} stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="tafsirTop" cx="70%" cy="0%" r="55%">
+          <Stop offset="0" stopColor={accent} stopOpacity={0.12} />
+          <Stop offset="1" stopColor={accent} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#tafsirGold)" />
+      <Rect width="100%" height="100%" fill="url(#tafsirTop)" />
+    </Svg>
+  );
+}
