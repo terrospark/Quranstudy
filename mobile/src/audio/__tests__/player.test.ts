@@ -447,6 +447,54 @@ describe('usePlayer', () => {
       }
     });
 
+    it('an ayah that never starts playing is nudged, then loaded afresh', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        const plays = main.playCalls;
+        main.emit({ positionMs: 0, playing: false, busy: true });
+        jest.advanceTimersByTime(2500);
+        expect(main.playCalls).toBe(plays + 1);
+        jest.advanceTimersByTime(2500);
+        await flush();
+        expect(main.loads).toEqual(['u1', 'u1']);
+        expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:1' });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('an ayah that is playing is left alone by the stall watch', async () => {
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        const plays = main.playCalls;
+        main.emit({ positionMs: 300, playing: true });
+        jest.advanceTimersByTime(6000);
+        await flush();
+        expect(main.playCalls).toBe(plays);
+        expect(main.loads).toEqual(['u1']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('an ayah file with no known length that stops after its last word still moves on', async () => {
+      // Quran.com's Shuraym files have no length header, so iOS may report no duration.
+      jest.useFakeTimers();
+      try {
+        await usePlayer.getState().playChapter(1, [a1, a2]);
+        arm(main);
+        main.emit({ positionMs: 950, playing: false });
+        jest.advanceTimersByTime(400);
+        await flush();
+        expect(main.loads).toEqual(['u1', 'u2']);
+        expect(usePlayer.getState()).toMatchObject({ playing: true, verseKey: '1:2' });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('a pause from outside well before the end of an ayah file is still a pause', async () => {
       jest.useFakeTimers();
       try {
@@ -1045,6 +1093,76 @@ describe('chapter-file recitation intervals', () => {
 
     main.emit({ positionMs: 3000 });
     expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: null, playing: false });
+  });
+
+  describe('the basmala at the top of a surah file', () => {
+    const withBasmala = (chapter: number): AyahAudio[] => [
+      { verseKey: `${chapter}:1`, url: 'https://audio.example/s.mp3', startMs: 4920, endMs: 6000, segments: [{ position: 1, startMs: 4920, endMs: 5500 }] },
+      { verseKey: `${chapter}:2`, url: 'https://audio.example/s.mp3', startMs: 6000, endMs: 7000, segments: [{ position: 1, startMs: 6000, endMs: 6500 }] },
+    ];
+
+    it('plays from the top of the file, then the first ayah follows without a seek', async () => {
+      await usePlayer.getState().playChapter(2, withBasmala(2));
+      expect(main.seeks).toEqual([]);
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:1', phase: 'bismillah', playing: true });
+      expect(main.lock.at(-1)).toContain('|Bismillah');
+      main.emit({ positionMs: 0 });
+      main.emit({ positionMs: 3000 });
+      expect(usePlayer.getState()).toMatchObject({ phase: 'bismillah', word: null });
+      expect(useAudioClock.getState().durationMs).toBe(4920);
+      main.emit({ positionMs: 4950 });
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:1', phase: 'recitation', word: 1 });
+      main.emit({ positionMs: 6000 });
+      await flush();
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', playing: true });
+      expect(main.seeks).toEqual([]);
+      expect(main.loads).toEqual(['https://audio.example/s.mp3']);
+    });
+
+    it('is skipped in At-Tawbah and Al-Fatihah', async () => {
+      await usePlayer.getState().playChapter(9, withBasmala(9));
+      expect(main.seeks).toEqual([4920]);
+      expect(usePlayer.getState().phase).toBe('recitation');
+      await usePlayer.getState().playChapter(1, withBasmala(1));
+      expect(main.seeks).toEqual([4920, 4920]);
+      expect(usePlayer.getState().phase).toBe('recitation');
+    });
+
+    it('is skipped when playing starts after the first ayah', async () => {
+      await usePlayer.getState().playChapter(2, withBasmala(2), '2:2');
+      expect(main.seeks).toEqual([6000]);
+      expect(usePlayer.getState().phase).toBe('recitation');
+    });
+
+    it('plays again each time the surah starts over', async () => {
+      await usePlayer.getState().playChapter(2, withBasmala(2));
+      main.emit({ positionMs: 0 });
+      main.emit({ positionMs: 4950 });
+      expect(usePlayer.getState().phase).toBe('recitation');
+      await usePlayer.getState().playChapter(2, withBasmala(2));
+      expect(usePlayer.getState().phase).toBe('bismillah');
+      await usePlayer.getState().playChapter(3, withBasmala(3));
+      expect(usePlayer.getState().phase).toBe('bismillah');
+    });
+
+    it('is not repeated when the first ayah repeats, and the repeat still lights its words', async () => {
+      await usePlayer.getState().playChapter(2, withBasmala(2), undefined, { prefs: prefs({ repeatAyah: 2 }) });
+      main.emit({ positionMs: 0 });
+      main.emit({ positionMs: 4950 });
+      main.emit({ positionMs: 6000 });
+      await flush();
+      expect(main.seeks).toEqual([4920]);
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:1', phase: 'recitation' });
+      main.emit({ positionMs: 4950 });
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:1', word: 1 });
+    });
+
+    it('is not played when the file opens with only a moment of silence', async () => {
+      const short = withBasmala(2).map((a, i) => (i === 0 ? { ...a, startMs: 400 } : a));
+      await usePlayer.getState().playChapter(2, short);
+      expect(main.seeks).toEqual([400]);
+      expect(usePlayer.getState().phase).toBe('recitation');
+    });
   });
 
   it('lights the next ayah and its first word in the same report, a moment ahead of a late one', async () => {

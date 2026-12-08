@@ -354,6 +354,7 @@ export function MemorizeOrbits() {
           <HoldToBegin
             testID="orbits-plan"
             label={copy.orbitsChoose}
+            hold={false}
             onBegin={() => go(PLAN_ROUTE)}
             fill={sky.button}
             ink={sky.buttonInk}

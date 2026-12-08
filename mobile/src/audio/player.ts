@@ -179,6 +179,41 @@ function applyRate(): void {
   }
 }
 
+/**
+ * Watches that an ayah the app started really plays. Some files (Quran.com's Shuraym, which lack a
+ * length header) can leave iOS waiting with nothing further reported, which looked like a pause
+ * after every ayah. Once the wait passes STALL_MS the engine is told to play again, and if that does
+ * not help either, the file is loaded afresh.
+ */
+let stallTimer: ReturnType<typeof setTimeout> | null = null;
+const STALL_MS = 2500;
+
+function clearStallWatch(): void {
+  if (stallTimer !== null) clearTimeout(stallTimer);
+  stallTimer = null;
+}
+
+function stalled(): boolean {
+  const s = lastStatus;
+  if (!s) return true;
+  return !s.playing && (s.busy || s.positionMs === 0);
+}
+
+function watchForStall(mine: number, i: number, kind: AyahKind, attempt: number): void {
+  clearStallWatch();
+  stallTimer = setTimeout(() => {
+    stallTimer = null;
+    if (mine !== token || !usePlayer.getState().playing || failed || !stalled()) return;
+    if (attempt === 0) {
+      enginePlay();
+      watchForStall(mine, i, kind, 1);
+    } else if (attempt === 1) {
+      // A basmala at the top of a surah file is the file itself: reload it as the ayah, which plays it again.
+      void startAyah(i, kind === 'bismillah' && !bismillahUrl ? 'recitation' : kind, true);
+    }
+  }, STALL_MS);
+}
+
 function clearSyncTimer(): void {
   if (syncTimer !== null) clearTimeout(syncTimer);
   syncTimer = null;
@@ -381,18 +416,35 @@ function fail(): void {
   void haptics.warn();
 }
 
-async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismillah' = 'recitation'): Promise<void> {
+type AyahKind = 'recitation' | 'translation' | 'bismillah';
+
+/** Shorter than this, the start of a surah file before its first ayah is silence, not a basmala. */
+const LEAD_IN_MIN_MS = 1500;
+
+/**
+ * Whether a surah file has the basmala recited before this first ayah. Al-Fatihah counts it as its
+ * first ayah, and At-Tawbah has none (what opens its file is not a basmala).
+ */
+function hasLeadIn(ayah: AyahAudio): boolean {
+  const chapter = Number(ayah.verseKey.split(':')[0]);
+  return chapter !== 1 && chapter !== 9 && (ayah.startMs ?? 0) >= LEAD_IN_MIN_MS;
+}
+
+async function startAyah(i: number, kind: AyahKind = 'recitation', retry = false): Promise<void> {
   const mine = ++token;
+  clearStallWatch();
   resetClock();
   const ayah = ayahs[i];
   // A surah (but Al-Fatihah and At-Tawbah) opens with the recited basmala, once per pass.
-  if (kind === 'recitation' && !bismillahDone && i === 0 && bismillahUrl && usePlayer.getState().cursor?.rangeRep === 1 && ayah.verseKey.endsWith(':1')) {
-    kind = 'bismillah';
-  }
+  const opensSurah =
+    kind === 'recitation' && !bismillahDone && i === 0 && usePlayer.getState().cursor?.rangeRep === 1 && usePlayer.getState().cursor?.ayahRep === 1 && ayah.verseKey.endsWith(':1');
+  // A whole-surah file (mp3quran) holds the reciter's own basmala before the first ayah: it plays from the top.
+  const leadIn = opensSurah && hasLeadIn(ayah);
+  if (opensSurah && (bismillahUrl || leadIn)) kind = 'bismillah';
   const sourceUrl =
     kind === 'translation'
       ? (translationUrl(ayah.verseKey) as string)
-      : kind === 'bismillah'
+      : kind === 'bismillah' && !leadIn
         ? (bismillahUrl as string)
         : ayah.url;
   const startMs = kind === 'recitation' ? ayah.startMs ?? 0 : 0;
@@ -410,7 +462,7 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
     const playbackUrl =
       kind === 'recitation' && reciterSource === 'alquranCloud' ? alQuranCloudSource(sourceUrl) : sourceUrl;
     const reuseChapterSource =
-      kind === 'recitation' && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
+      (kind === 'recitation' || leadIn) && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
     const engine = chapterAudio();
     if (reuseChapterSource) {
       enginePause();
@@ -425,6 +477,7 @@ async function startAyah(i: number, kind: 'recitation' | 'translation' | 'bismil
     if (mine !== token) return;
     applyRate();
     enginePlay();
+    watchForStall(mine, i, kind, retry ? 2 : 0);
     showLockScreen();
     syncTimer = setTimeout(() => {
       synced = true;
@@ -604,6 +657,7 @@ async function rewindAyah(): Promise<void> {
   synced = false;
   failed = false;
   clearSyncTimer();
+  syncTargetMs = ayahs[index]?.startMs ?? 0;
   usePlayer.setState({ word: null });
   try {
     const engine = chapterAudio();
@@ -637,7 +691,15 @@ function onChapterStatus(s: EngineStatus): void {
     synced = true;
     clearSyncTimer();
   }
-  const phase = usePlayer.getState().phase;
+  let phase = usePlayer.getState().phase;
+  const leadInEnd = phase === 'bismillah' ? ayahs[index]?.startMs : undefined;
+  if (leadInEnd !== undefined && s.positionMs >= leadInEnd) {
+    // The basmala at the top of a surah file has played; its first ayah follows in the same file.
+    phase = 'recitation';
+    syncTargetMs = leadInEnd;
+    usePlayer.setState({ phase });
+    showLockScreen();
+  }
   const handover = phase === 'recitation' ? ayahHandover() : null;
   // Only a handover that keeps playing may be taken early; one that seeks would clip the ayah's last moment.
   const intervalFinished =
@@ -720,7 +782,8 @@ function onChapterStatus(s: EngineStatus): void {
     phase === 'recitation' && intervalStart !== undefined && intervalEnd !== undefined;
   // Held at the ayah's length through the breath after it, so the pill never reads past the end.
   const displayPosition = isChapterInterval ? Math.min(intervalEnd - intervalStart, Math.max(0, s.positionMs - intervalStart)) : s.positionMs;
-  const displayDuration = isChapterInterval ? intervalEnd - intervalStart : s.durationMs ?? 0;
+  const leadInClock = phase === 'bismillah' && intervalStart !== undefined;
+  const displayDuration = isChapterInterval ? intervalEnd - intervalStart : leadInClock ? intervalStart : s.durationMs ?? 0;
   publishClock(displayPosition, displayDuration);
   // The English reading and the Bismillah have no word timings of this ayah: it stays lit, no single word does.
   const word = usePlayer.getState().phase === 'recitation' ? wordAt(ayahs[index].segments, s.positionMs + lookAheadMs(s)) : null;
@@ -790,9 +853,14 @@ function followOutside(playing: boolean): void {
 /** Whether the engine's last report put a file of its own (not a span of a surah file) at its end. */
 function stoppedAtFileEnd(): boolean {
   const s = lastStatus;
-  if (!s || s.playing || s.busy || s.durationMs === undefined || s.durationMs <= 0) return false;
-  if (usePlayer.getState().phase === 'recitation' && ayahs[index]?.startMs !== undefined) return false;
-  return s.positionMs >= s.durationMs - END_SLACK_MS;
+  if (!s || s.playing || s.busy) return false;
+  const phase = usePlayer.getState().phase;
+  if (phase === 'recitation' && ayahs[index]?.startMs !== undefined) return false;
+  if (s.durationMs !== undefined && s.durationMs > 0) return s.positionMs >= s.durationMs - END_SLACK_MS;
+  // Files without a length header (Quran.com's Shuraym) can leave iOS with no duration: past the
+  // last recited word is then the end.
+  const lastWordEnd = phase === 'recitation' ? ayahs[index]?.segments.at(-1)?.endMs : undefined;
+  return lastWordEnd !== undefined && s.positionMs >= lastWordEnd;
 }
 
 function resumeChapterAfterWord(): void {

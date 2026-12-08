@@ -37,6 +37,7 @@ export function HoldToBegin({
   testID,
   fill: colour,
   ink,
+  hold = true,
 }: {
   label: string;
   hint?: string;
@@ -45,6 +46,8 @@ export function HoldToBegin({
   /** Button colour and its text: the theme's button colours, so the learner's accent shows here. */
   fill: string;
   ink: string;
+  /** False for a plain tap, for buttons that only open a screen (holding is for beginning a session). */
+  hold?: boolean;
 }) {
   const reader = useScreenReader();
   const fill = useSharedValue(0);
@@ -54,8 +57,9 @@ export function HoldToBegin({
     void haptics.complete();
     onBegin();
   };
+  const tap = reader || !hold;
   const start = () => {
-    if (reader) return;
+    if (tap) return;
     fill.value = withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (finished) => {
       if (finished) runOnJS(done)();
     });
@@ -74,7 +78,7 @@ export function HoldToBegin({
         accessibilityHint={hint}
         onPressIn={start}
         onPressOut={release}
-        onPress={reader ? done : undefined}
+        onPress={tap ? done : undefined}
         onAccessibilityTap={done}
         style={[styles.button, { backgroundColor: colour, shadowColor: colour }]}
       >

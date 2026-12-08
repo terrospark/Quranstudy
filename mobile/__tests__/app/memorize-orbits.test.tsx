@@ -156,6 +156,22 @@ it('asks a learner with no plan to choose one', async () => {
   expect(router.push).toHaveBeenCalledWith('/memorize/plan');
 });
 
+it('opens the plan with a plain tap on Choose a plan, without a screen reader', async () => {
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  (useHifzDue as jest.Mock).mockReturnValue(query({ data: [] }));
+  (useTodayNewAyat as jest.Mock).mockReturnValue([{ key: 'learn', title: copy.methodsTitle, route: '/memorize/method' }]);
+  await show();
+  await fireEvent.press(screen.getByTestId('orbits-plan'));
+  expect(router.push).toHaveBeenCalledWith('/memorize/plan');
+});
+
+it('still asks for a hold to begin a session, without a screen reader', async () => {
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  await show();
+  await fireEvent.press(screen.getByTestId('orbits-begin'));
+  expect(router.push).not.toHaveBeenCalledWith('/review');
+});
+
 it('welcomes a learner with nothing memorized yet', async () => {
   (useHifzSummary as jest.Mock).mockReturnValue(query({ data: { ...summary, chapters: {} } }));
   await show();
