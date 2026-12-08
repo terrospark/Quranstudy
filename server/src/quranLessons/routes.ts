@@ -6,8 +6,7 @@ import { currentUser, parseInput } from '../http.js';
 import { reviewGrammarItem } from '../grammar/grammarReview.js';
 import type { GrammarCatalog } from '../grammar/routes.js';
 import type { QuranLesson, QuranLessonCurriculum, UnlockedAyah } from './curriculum.js';
-
-const PREFIX = 'quran:';
+import { QURAN_LESSON_PREFIX as PREFIX } from './lessonIdPrefix.js';
 
 /**
  * The review log keys each request by a uuid (progress_review_events.request_id),
@@ -97,16 +96,22 @@ async function computeLessonImpact(
   const bareRoots = extractLessonRoots(lesson);
   const spacedRoots = bareRoots.map((r) => Array.from(r).join(' '));
   let corpusOccurrences = 0;
-  try {
-    if (bareRoots.length > 0) {
+  if (bareRoots.length > 0) {
+    // The count is optional, so a failure must not abort the caller's transaction: without the
+    // savepoint, the lesson save that runs in it would be rolled back while the request still
+    // answered 200.
+    await q.query('savepoint lesson_impact');
+    try {
       const { rows } = await q.query<{ total: number }>(
         'select coalesce(sum(occurrences), 0)::int as total from quran_roots where root = any($1::text[])',
         [bareRoots],
       );
       corpusOccurrences = rows[0]?.total ?? 0;
+      await q.query('release savepoint lesson_impact');
+    } catch {
+      await q.query('rollback to savepoint lesson_impact');
+      corpusOccurrences = 0;
     }
-  } catch {
-    corpusOccurrences = 0;
   }
   if (corpusOccurrences === 0) {
     for (const r of bareRoots) {

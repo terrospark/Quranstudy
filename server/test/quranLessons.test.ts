@@ -47,7 +47,7 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       .fn<() => Promise<{ rowCount: number; rows: unknown[] }>>()
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ '?column?': 1 }] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] })
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran:stage1-lesson-1' }] });
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran.stage1-lesson-1' }] });
 
     const db = {
       asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
@@ -100,7 +100,8 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       return { rowCount: 1, rows: [{ '?column?': 1 }] };
     });
     const db = {
-      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
+        fn({ query }),
     };
     await quranLessonsLearnerRoutes(app, { db: db as never, curriculum: loadQuranLessons() });
 
@@ -129,7 +130,7 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
     const query = vi
       .fn<() => Promise<{ rowCount: number; rows: unknown[] }>>()
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ '?column?': 1 }] })
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran:stage1-lesson-1' }] });
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran.stage1-lesson-1' }] });
     const db = {
       asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
         fn({ query }),
