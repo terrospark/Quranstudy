@@ -1571,7 +1571,20 @@
     "stageLine": "{stage}، {coverage}",
     "nextLessonLine": "{lead}، {minutes}",
     "phasePractice": "جرّب",
-    "backOneStep": "ارجع خطوة واحدة"
+    "backOneStep": "ارجع خطوة واحدة",
+    "pageLabel": "الفاتحة، الصفحة ١ من المصحف",
+    "hintKnown": "اضغط على كلمة. الكلمات الواضحة هي ما تعلّمته.",
+    "hintNeutral": "اضغط على كلمة لترى معناها.",
+    "wordKnown": "تعرف هذه الكلمة",
+    "wordNext": "تتضح في درسك القادم",
+    "wordLater": "تتضح في الدرس {number}: {title}",
+    "wordUnplanned": "ليست في درس بعد",
+    "wordsKnown": "{known, plural, zero {لا تعرف بعدُ أيًّا من {total} كلمة في هذه الصفحة} one {تعرف كلمة واحدة من {total} كلمة في هذه الصفحة} two {تعرف كلمتين من {total} كلمة في هذه الصفحة} few {تعرف # كلمات من {total} كلمة في هذه الصفحة} other {تعرف # كلمة من {total} كلمة في هذه الصفحة}}",
+    "familiar": "{percent}٪ من كلمات القرآن مألوفة لك",
+    "nextGain": "يوصلك إلى {percent}٪",
+    "wholePath": "المسار كاملًا",
+    "pageUnavailable": "ستظهر الفاتحة هنا عند الاتصال بالإنترنت.",
+    "barLabel": "الدروس المكتملة: {done} من {total}"
   },
   "memPlan": {
     "title": "حفظك",

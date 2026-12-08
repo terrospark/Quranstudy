@@ -22,7 +22,9 @@ jest.mock('../../src/api/queries', () => ({
   useHifzSummary: jest.fn(),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
+  useVersesByPage: () => ({ data: undefined, isError: false }),
 }));
+jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => true }));
 jest.mock('../../src/api/hifz', () => ({
   ...jest.requireActual('../../src/api/hifz'),
   useHifzDue: jest.fn(),
@@ -163,8 +165,9 @@ describe('Learn in SwiftUI', () => {
   it('shows the lesson path and the two tiles, and none of the old practice rows', async () => {
     await render(inSafeArea(<Learn />));
     expect(screen.getByTestId('learn-swift')).toBeTruthy();
-    expect(screen.getByText(copy.learnIntro(1, 2))).toBeTruthy();
-    expect(screen.getByText('Foundations')).toBeTruthy();
+    expect(screen.getByTestId('lit-page')).toBeTruthy();
+    expect(screen.getByTestId('whole-path')).toBeTruthy();
+    expect(screen.queryByText('Foundations')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/vocabulary');
     await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnGrammarTile}`) }));

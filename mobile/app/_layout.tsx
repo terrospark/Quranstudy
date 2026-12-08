@@ -180,6 +180,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="recite" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="learn-path" />
           <Stack.Screen name="practice/vocabulary" />
           <Stack.Screen name="practice/surah" />
           <Stack.Screen name="practice/length" options={{ ...sheet, sheetAllowedDetents: [0.4, 1] }} />
