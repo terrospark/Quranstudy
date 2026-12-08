@@ -7,8 +7,8 @@ import { reviewWord } from './wordReview.js';
 import { previewWordIntervals, type StoredWordCard, type WordRating } from './fsrs.js';
 import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
 import { loadQuranLessons } from '../quranLessons/curriculum.js';
+import { QURAN_LESSON_PREFIX as LESSON_PREFIX } from '../quranLessons/lessonIdPrefix.js';
 
-const LESSON_PREFIX = 'quran:';
 const CURRICULUM = loadQuranLessons();
 
 function extractLessonRoots(completedIds: ReadonlySet<string>): string[] {

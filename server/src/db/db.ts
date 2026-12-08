@@ -52,7 +52,10 @@ export class Db {
     try {
       await client.query('begin');
       const result = await fn(client);
-      await client.query('commit');
+      // After a failed statement Postgres answers COMMIT with ROLLBACK instead of an error, so
+      // a caught query error would otherwise lose every write while the request succeeds.
+      const done = await client.query('commit');
+      if (done.command === 'ROLLBACK') throw new Error('Transaction was rolled back');
       return result;
     } catch (err) {
       await client.query('rollback').catch(() => undefined);
