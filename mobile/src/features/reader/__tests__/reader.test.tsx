@@ -895,6 +895,23 @@ describe('reader dock', () => {
     expect(screen.getByTestId('motion-chooser')).toBeTruthy();
     useReaderSettings.setState({ motionChosen: true });
   });
+
+  it('keeps the dock and mic out from under the first-run chooser, so Start reading takes the tap', async () => {
+    useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'pages', motionChosen: false });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={2} />));
+    expect(screen.getByTestId('motion-chooser')).toBeTruthy();
+    // The dock (and the mic inside it) is not drawn at all while the chooser is up.
+    expect(screen.queryByTestId('reader-dock-wrap')).toBeNull();
+    expect(screen.queryByTestId('reader-dock')).toBeNull();
+    // And the chooser sits above the dock's layer in case anything else is.
+    expect(StyleSheet.flatten(screen.getByTestId('motion-chooser').props.style).zIndex).toBeGreaterThan(5);
+    await fireEvent.press(screen.getByTestId('motion-scroll'));
+    await fireEvent.press(screen.getByTestId('motion-start'));
+    expect(useReaderSettings.getState().mushafMotion).toBe('scroll');
+    expect(screen.queryByTestId('motion-chooser')).toBeNull();
+    expect(screen.getByTestId('reader-dock')).toBeTruthy();
+  });
 });
 
 describe('reader chrome by platform', () => {

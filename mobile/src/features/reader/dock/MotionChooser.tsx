@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
@@ -66,10 +68,12 @@ function Option({
 /** The first-run chooser: "Turn pages" or "Scroll freely", then "Start reading". */
 export function MotionChooser({ visible, value, onChange, onStart, testID = 'motion-chooser' }: MotionChooserProps) {
   const j = useJariya();
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (!visible) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.scrim]} testID={testID}>
-      <Glass kind="chrome" strength="sheet" radius={32} style={styles.sheet}>
+    <View style={[StyleSheet.absoluteFill, styles.scrim, { paddingBottom: Math.max(12, bottomInset + 8) }]} testID={testID}>
+      {/* Mostly solid: bare glass over the cream page turns grey and the muted text drops below 2:1. */}
+      <Glass kind="chrome" strength="sheet" radius={32} backing={0.92} style={styles.sheet}>
         <View accessibilityViewIsModal style={styles.body}>
           <View style={styles.intro}>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
@@ -117,7 +121,8 @@ export function MotionChooser({ visible, value, onChange, onStart, testID = 'mot
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: SCRIM, justifyContent: 'flex-end', padding: 12 },
+  // Above the dock (zIndex 5), which otherwise covers "Start reading".
+  scrim: { backgroundColor: SCRIM, justifyContent: 'flex-end', padding: 12, zIndex: 20, elevation: 20 },
   sheet: { width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 32 },
   body: { paddingTop: 22, paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   intro: { paddingHorizontal: 4, gap: 6 },

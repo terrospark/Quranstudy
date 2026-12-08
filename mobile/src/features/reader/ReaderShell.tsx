@@ -214,8 +214,9 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
 
   return (
     <>
-      {!study && <MeaningRibbon style={{ bottom: ribbonBottom }} onFromHere={onFromHere} />}
-      {rail ? (
+      {/* The first-run chooser is modal: no dock, mic or ribbon under it to catch its taps. */}
+      {!study && !chooserVisible && <MeaningRibbon style={{ bottom: ribbonBottom }} onFromHere={onFromHere} />}
+      {chooserVisible ? null : rail ? (
         <View pointerEvents={revealed ? 'box-none' : 'none'} style={[styles.rail, { bottom: bottomInset }]}>
           <ReaderRail {...dockProps} tajweedOn={canTajweed && tajweed} onToggleTajweed={() => settings.setTajweed(!tajweed)} />
           {panel && <View style={styles.railPanel}>{panel}</View>}
