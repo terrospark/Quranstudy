@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useDeferredValue, useMemo } from 'react';
+import { Fragment, memo, useCallback, useDeferredValue, useMemo, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useA11y } from '../../../ui/a11y';
@@ -24,6 +24,7 @@ import { mushafFace } from '../script';
 import { parseTajweed, tajweedColour } from '../tajweed';
 import { PageDivider } from './PageDivider';
 import { reflowTokens, tokenAdvance } from './reflow';
+import { getWidthCalibrationVersion, subscribeWidthCalibration } from '../mushafWidths';
 import { isFixedPage, isOverview, printedPageHeight, reflowFontSize } from './zoom';
 import { ayahBand, type AyahPress } from './ayahBand';
 import { quranLtr } from '../../../ui/quranDirection';
@@ -311,9 +312,14 @@ function ReflowedPage({
   const face = mushafFace(script);
   const fontSize = reflowFontSize(zoom, REFLOW_BASE_FONT);
   const columnWidth = width - 2 * REFLOW_SIDE_PAD;
+  // Moves when a width table finishes loading (or is calibrated), so the lines are reflowed with it.
+  const widthsVersion = useSyncExternalStore(subscribeWidthCalibration, getWidthCalibrationVersion, getWidthCalibrationVersion);
   const segments = useMemo(
-    () => reflowedSegments(page, face.family, fontSize, columnWidth, tajweed),
-    [page, face.family, fontSize, columnWidth, tajweed],
+    () => {
+      void widthsVersion;
+      return reflowedSegments(page, face.family, fontSize, columnWidth, tajweed);
+    },
+    [page, face.family, fontSize, columnWidth, tajweed, widthsVersion],
   );
   // Every reflowed line's ayahs, top to bottom, so a tap knows how far its ayah runs.
   const lineKeys = useMemo(() => segments.flatMap((s) => s.lines.map((line) => line.map((t) => t.verseKey))), [segments]);
