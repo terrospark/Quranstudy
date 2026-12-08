@@ -13,7 +13,8 @@ import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
 import { HeroBackdrop } from '../today/HeroBackdrop';
 import { withSessionLength } from '../settings/studyPrefs';
-import { nextLessonLine, stageLine } from './learnText';
+import { litText, nextLessonLine, stageLine } from './learnText';
+import { LitMushafPage } from './LitMushafPage';
 
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
 export const WORDS_ROUTE = '/practice/vocabulary';
@@ -31,29 +32,25 @@ interface Props {
   topicCount: number | null;
 }
 
+export const LEARN_PATH_ROUTE = '/learn-path';
+
 /**
- * The Learn tab as the board draws it: a line on the course, Words and Grammar as two doors, then every
- * stage and lesson as one path, the lesson to do next leading its own stage.
+ * The Learn tab: Al-Fātiḥah as printed, lit by what the learner has studied, then the one lesson to
+ * do next, the doors to practice, and a way into the whole path. Short enough to read in one look.
  */
 export function LearnPathList({ view, topicCount }: Props) {
   const j = useJariya();
   const path = view.path;
   const started = path ? path.stages.some((s) => s.done > 0) : false;
   const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
+  const done = path ? path.stages.reduce((n, s) => n + s.done, 0) : 0;
   return (
     <View style={styles.stack}>
-      {path && path.lessonCount > 0 ? (
-        <Text style={[styles.intro, { color: j.soft }]}>{copy.learnIntro(path.stageCount, path.lessonCount)}</Text>
-      ) : null}
+      <LitMushafPage path={path} progressKnown={view.status === 'ready' && view.progressKnown} />
 
-      <View style={styles.tiles}>
-        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
-        <Tile
-          title={copy.learnGrammarTile}
-          sub={topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
-          route={GRAMMAR_ROUTE}
-        />
-      </View>
+      <PathStatus view={view} />
+
+      {next ? <NextLesson lesson={next} started={started} /> : null}
 
       {view.dueCount > 0 ? (
         <Pressable
@@ -69,6 +66,46 @@ export function LearnPathList({ view, topicCount }: Props) {
         </Pressable>
       ) : null}
 
+      <View style={styles.tiles}>
+        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+        <Tile
+          title={copy.learnGrammarTile}
+          sub={topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
+          route={GRAMMAR_ROUTE}
+        />
+      </View>
+
+      {path && path.lessonCount > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={view.progressKnown ? `${litText.wholePath}, ${litText.barLabel(done, path.lessonCount)}` : litText.wholePath}
+          onPress={() => {
+            void haptics.select();
+            router.push(LEARN_PATH_ROUTE as never);
+          }}
+          style={({ pressed }) => [pressed && styles.pressed]}
+          testID="whole-path"
+        >
+          <Card style={styles.review}>
+            <View style={styles.grow}>
+              <Text style={[styles.tileTitle, { color: j.ink }]}>{litText.wholePath}</Text>
+              {view.progressKnown ? (
+                <Text style={[styles.tileSub, { color: j.soft }]}>{litText.barLabel(done, path.lessonCount)}</Text>
+              ) : null}
+            </View>
+            <SfSymbol name="chevron" size={14} color={j.soft} />
+          </Card>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Loading, a curriculum that failed, or progress that failed: the same cards on the tab and the path. */
+function PathStatus({ view }: { view: LearnPathView }) {
+  const j = useJariya();
+  return (
+    <>
       {view.status === 'loading' ? (
         <ActivityIndicator accessibilityLabel={copy.grammarLoading} color={j.accent} style={styles.loading} />
       ) : null}
@@ -86,6 +123,23 @@ export function LearnPathList({ view, topicCount }: Props) {
           <ActionButton label={copy.retry} variant="tinted" onPress={view.retry} />
         </Card>
       ) : null}
+    </>
+  );
+}
+
+/** The whole path, every stage and lesson in order, the lesson to do next leading its own stage. */
+export function LearnStages({ view }: { view: LearnPathView }) {
+  const j = useJariya();
+  const path = view.path;
+  const started = path ? path.stages.some((s) => s.done > 0) : false;
+  const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
+  return (
+    <View style={styles.stack}>
+      {path && path.lessonCount > 0 ? (
+        <Text style={[styles.intro, { color: j.soft }]}>{copy.learnIntro(path.stageCount, path.lessonCount)}</Text>
+      ) : null}
+
+      <PathStatus view={view} />
 
       {path?.stages.map((stage) => (
         <Stage key={stage.stage} stage={stage} progressKnown={view.progressKnown} next={next} started={started} />
@@ -189,6 +243,9 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
         </Text>
       ) : null}
       <Text style={[styles.nextTitle, { color: c.ink }]}>{lesson.title}</Text>
+      {lesson.coverage !== null ? (
+        <Text style={[styles.nextLine, { color: c.ink }]}>{litText.nextGain(lesson.coverage)}</Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.startLesson}

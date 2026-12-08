@@ -1,4 +1,5 @@
 import { MUSHAF_MEASURE_SIZE } from './mushafLayout';
+import { hasWidthTable, readWidthTable, readWidthTableSync, type WidthTable } from './widthTableSource';
 
 /**
  * Advance widths for every string the printed Mushaf can draw, measured once at
@@ -11,26 +12,43 @@ import { MUSHAF_MEASURE_SIZE } from './mushafLayout';
  * Native shaping (CoreText on iOS, HarfBuzz on Android) can differ slightly from the PIL/raqm
  * generator, so a small set of anchor strings is measured on-device once and a per-face scale is
  * applied. Until that calibration reports, the raw table is used.
+ *
+ * `getWidthCalibrationVersion` also moves when a table finishes loading, so MushafLines re-fits.
  */
 
-type WidthTable = Record<string, number>;
-
-// Each ~1 MB table loads only when its face is first drawn.
-const LOADERS: Record<string, () => WidthTable> = {
-  UthmanicHafs: () => require('../../../assets/data/mushaf-widths-uthmanichafs.json') as WidthTable,
-  ScheherazadeNew: () => require('../../../assets/data/mushaf-widths-scheherazadenew.json') as WidthTable,
-  NotoNastaliqUrdu: () => require('../../../assets/data/mushaf-widths-notonastaliqurdu.json') as WidthTable,
-};
+// Each ~1 MB table is an asset outside the JS bundle, read from disk when its face is first drawn
+// (or earlier, by preloadMushafWidths). Until it arrives, widths are approximated; on arrival the
+// listeners below re-run, so the page fit is redone with the real widths.
 const loaded: Record<string, WidthTable> = {};
+const loading = new Set<string>();
 
-/** The baked table for `family`, parsed on first use (Metro does not inline requires for us). */
-function table(family: string): WidthTable | undefined {
-  if (!(family in loaded)) {
-    const load = LOADERS[family];
-    if (!load) return undefined;
-    loaded[family] = load();
+function load(family: string): void {
+  if (family in loaded || loading.has(family) || !hasWidthTable(family)) return;
+  const now = readWidthTableSync(family);
+  if (now) {
+    loaded[family] = now;
+    return;
   }
+  loading.add(family);
+  readWidthTable(family)
+    .then((widths) => {
+      loaded[family] = widths;
+      notify();
+    })
+    // An unreadable asset leaves the approximation in place; the next draw tries again.
+    .catch(() => undefined)
+    .finally(() => loading.delete(family));
+}
+
+/** The baked table for `family`, or undefined while it is still being read. */
+function table(family: string): WidthTable | undefined {
+  load(family);
   return loaded[family];
+}
+
+/** Starts reading `family`'s table now, so it is in memory before a page in that face is drawn. */
+export function preloadMushafWidths(family: string): void {
+  load(family);
 }
 
 const scales: Record<string, number> = {};

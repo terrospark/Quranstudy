@@ -1,9 +1,12 @@
 import { Redirect, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { useMe } from '../../src/api/queries';
 import { useSignedIn } from '../../src/state/auth';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
+import { preloadMushafWidths } from '../../src/features/reader/mushafWidths';
+import { mushafFace } from '../../src/features/reader/script';
 import { usePlayer } from '../../src/audio/player';
 import { useJariya } from '../../src/theme/theme';
 import { useLiquidGlass } from '../../src/ui/native/liquidGlass';
@@ -28,6 +31,16 @@ function needsProfile(me: { account: { role: string } | null; learners: unknown[
 export default function TabsLayout() {
   const j = useJariya();
   const reciterId = useReaderSettings((s) => s.reciterId);
+  const script = useReaderSettings((s) => s.script);
+  // The Mushaf width table is an asset read from disk; read the chosen face's once the tabs have
+  // drawn, so the reader's first page is fitted with real widths rather than refitted when they land.
+  useEffect(() => {
+    const family = mushafFace(script).family;
+    // React Native has requestIdleCallback; Jest's environment does not.
+    if (typeof requestIdleCallback !== 'function') return;
+    const id = requestIdleCallback(() => preloadMushafWidths(family));
+    return () => cancelIdleCallback(id);
+  }, [script]);
   const { isTablet } = useLayout();
   // Liquid Glass: the system bar, with the player as its accessory; otherwise Jariya's bar and a floating pill.
   const glass = useLiquidGlass();

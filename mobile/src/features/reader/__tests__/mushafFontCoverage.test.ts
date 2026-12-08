@@ -16,13 +16,16 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { nastaliqText, uthmanicHafsText } from '../MushafLines';
 import uniqueWords from './fixtures/quran-unique-words.json';
-import scheherazadeWidths from '../../../../assets/data/mushaf-widths-scheherazadenew.json';
-import nastaliqWidths from '../../../../assets/data/mushaf-widths-notonastaliqurdu.json';
 import { fonts } from '../../../theme/fonts';
 
 // The project has no Node typings, so describe the few calls used here (same as type.test.ts).
 const path = jest.requireActual('path') as { join(...p: string[]): string };
 declare const __dirname: string;
+const fs = jest.requireActual('fs') as { readFileSync(p: string, enc: string): string };
+const widthTable = (name: string): Record<string, number> =>
+  JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../assets/data', `mushaf-widths-${name}.widths`), 'utf8'));
+const scheherazadeWidths = widthTable('scheherazadenew');
+const nastaliqWidths = widthTable('notonastaliqurdu');
 
 interface FontAudit {
   map: Map<number, number>;

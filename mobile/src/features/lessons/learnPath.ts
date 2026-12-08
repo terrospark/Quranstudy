@@ -6,6 +6,8 @@ export interface LearnLesson {
   title: string;
   arabicTitle: string | null;
   minutes: number | null;
+  /** Share of the Quran's words this lesson brings a learner to (0–100), once it is done. */
+  coverage: number | null;
   completed: boolean;
   isNext: boolean;
 }
@@ -50,6 +52,10 @@ export function learnPath(curriculum: QuranLessonCurriculum, completed: Readonly
         title: l.title,
         arabicTitle: text(l.arabicTitle),
         minutes: typeof l.estimatedMinutes === 'number' && l.estimatedMinutes > 0 ? l.estimatedMinutes : null,
+        coverage:
+          typeof l.coveragePercent === 'number' && l.coveragePercent > 0 && l.coveragePercent <= 100
+            ? l.coveragePercent
+            : null,
         completed: completed.has(l.id),
         isNext: l.id === nextLessonId,
       }));

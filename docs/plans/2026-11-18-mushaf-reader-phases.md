@@ -129,7 +129,7 @@ the clipped pager `FlatList`**. When `removeClippedSubviews` prevented a node fr
 missing width abandoned the whole page fit, the page fell back to the maximum font size and the
 first/last words were clipped; mounting/unmounting that tree on every swipe also caused the lag.
 
-- `assets/data/mushaf-widths-*.json` — advance widths at `MUSHAF_MEASURE_SIZE` (100) for every
+- `assets/data/mushaf-widths-*.widths` (JSON; app assets, not bundled JS) — advance widths at `MUSHAF_MEASURE_SIZE` (100) for every
   distinct string in all 604 pages, per printed face (UthmanicHafs / ScheherazadeNew /
   NotoNastaliqUrdu). Generated with Pillow 11 + libraqm from the verified page data.
 - `src/features/reader/mushafWidths.ts` — synchronous `mushafWidth(family, text)` lookup with a

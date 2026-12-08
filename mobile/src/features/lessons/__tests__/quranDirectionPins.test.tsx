@@ -25,6 +25,7 @@ const FILES = [
   'features/grammar/ItemBody.tsx',
   'features/lessons/LessonParts.tsx',
   'features/lessons/QuranLessonScreen.tsx',
+  'features/lessons/LitMushafPage.tsx',
 ].map((f) => join(SRC, f)).concat(walk(join(SRC, 'features/recite')), walk(join(SRC, 'features/hifzTest')));
 
 /** Styles whose direction is already pinned by the row that holds them (direction is inherited). */
