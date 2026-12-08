@@ -1571,7 +1571,20 @@
     "stageLine": "{stage}, {coverage}",
     "nextLessonLine": "{lead}, {minutes}",
     "phasePractice": "Try",
-    "backOneStep": "Go back one step"
+    "backOneStep": "Go back one step",
+    "pageLabel": "Al-Fātiḥah, page 1 of the mushaf",
+    "hintKnown": "Tap a word. The ones in ink are yours.",
+    "hintNeutral": "Tap a word to see what it means.",
+    "wordKnown": "You know this word",
+    "wordNext": "Lights up in your next lesson",
+    "wordLater": "Lights up in Lesson {number}: {title}",
+    "wordUnplanned": "Not in a lesson yet",
+    "wordsKnown": "{known} of {total} words on this page are yours",
+    "familiar": "{percent}% of the Quran's words familiar",
+    "nextGain": "Brings you to {percent}%",
+    "wholePath": "The whole path",
+    "pageUnavailable": "Al-Fātiḥah will appear here once you're online.",
+    "barLabel": "Lessons done: {done} of {total}"
   },
   "memPlan": {
     "title": "Your memorizing",

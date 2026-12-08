@@ -3,13 +3,16 @@ import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import type { QuranLessonCurriculum } from '../../../api/quranLessons';
 import { learnPath } from '../learnPath';
-import { LearnPathList } from '../LearnPathList';
-import { LearnPathListSwift } from '../swift/LearnPathListSwift';
-import { nextLessonLine, stageLine } from '../learnText';
+import { LearnPathList, LearnStages } from '../LearnPathList';
+import { LearnPathListSwift, LearnStagesSwift } from '../swift/LearnPathListSwift';
+import { litText, nextLessonLine, stageLine } from '../learnText';
 import type { LearnPathView } from '../useLearnPath';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
+// The home's mushaf page: no verses yet, so it shows its skeleton; its own tests cover the page.
+jest.mock('../../../api/queries', () => ({ useVersesByPage: () => ({ data: undefined, isError: false }) }));
+jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => true }));
 
 const lesson = (id: string, stage: number, order: number, extra: object = {}) => ({
   id,
@@ -43,22 +46,16 @@ const ready = (completed: string[] = [], dueCount = 0): LearnPathView => ({
 
 beforeEach(() => jest.clearAllMocks());
 
+const NativeStages = ({ view }: { view: LearnPathView; topicCount?: number | null }) => <LearnStages view={view} />;
+const SwiftStages = ({ view }: { view: LearnPathView; topicCount?: number | null }) => <LearnStagesSwift view={view} />;
+
 describe.each([
-  ['native', LearnPathList],
-  ['SwiftUI', LearnPathListSwift],
-])('Learn path (%s)', (_name, List) => {
+  ['native', NativeStages],
+  ['SwiftUI', SwiftStages],
+])('The whole path (%s)', (_name, List) => {
   it('counts stages and lessons from the path, not from a typed sentence', async () => {
     await render(<List view={ready()} topicCount={13} />);
     expect(screen.getByText(copy.learnIntro(2, 3))).toBeTruthy();
-  });
-
-  it('opens Words and Grammar from two tiles', async () => {
-    await render(<List view={ready()} topicCount={13} />);
-    expect(screen.getByText(copy.learnGrammarTileSub(13))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) }));
-    expect(router.push).toHaveBeenLastCalledWith('/practice/vocabulary');
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnGrammarTile}`) }));
-    expect(router.push).toHaveBeenLastCalledWith('/practice/grammar');
   });
 
   it('numbers each stage and each lesson in a circle, as the prototype draws the path', async () => {
@@ -71,12 +68,6 @@ describe.each([
     expect(screen.getByTestId('next-lesson')).toBeTruthy();
   });
 
-  it('says nothing about topics until the count is known', async () => {
-    await render(<List view={ready()} topicCount={null} />);
-    expect(screen.queryByText(/topic/)).toBeNull();
-    expect(screen.getByRole('button', { name: copy.learnGrammarTile })).toBeTruthy();
-  });
-
   it('shows each stage with its number, title, coverage when present and progress', async () => {
     await render(<List view={ready(['a'])} topicCount={13} />);
     expect(screen.getByText(stageLine(1, 'About half of all words'))).toBeTruthy();
@@ -85,14 +76,6 @@ describe.each([
     expect(screen.getByText(copy.stageNumber(2))).toBeTruthy();
     expect(screen.getByText('Building')).toBeTruthy();
     expect(screen.getByText(copy.stageProgress(0, 1))).toBeTruthy();
-  });
-
-  it('makes the next lesson a card with its Arabic title, minutes and a start button', async () => {
-    await render(<List view={ready()} topicCount={13} />);
-    expect(screen.getByText(nextLessonLine(copy.startHere, 4))).toBeTruthy();
-    expect(screen.getByText('عنوان a')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
-    expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
   });
 
   it('calls it Next once a lesson is done, and leaves out minutes and Arabic the lesson lacks', async () => {
@@ -126,26 +109,12 @@ describe.each([
     expect(screen.queryByRole('button', { name: `Lesson b, ${copy.lessonNext}` })).toBeNull();
   });
 
-  it('puts the course line above the Words and Grammar tiles', async () => {
-    await render(<List view={ready()} topicCount={13} />);
-    const json = JSON.stringify(screen.toJSON());
-    expect(json.indexOf(copy.learnIntro(2, 3))).toBeLessThan(json.indexOf(copy.learnWordsTile));
-  });
-
   it('has no next card when every lesson is complete', async () => {
     await render(<List view={ready(['a', 'b', 'c'])} topicCount={13} />);
     expect(screen.queryByText(copy.lessonNext)).toBeNull();
     expect(screen.queryByText(copy.startHere)).toBeNull();
     expect(screen.queryByRole('button', { name: copy.startLesson })).toBeNull();
     expect(screen.getAllByText(copy.stageDone)).toHaveLength(2);
-  });
-
-  it('keeps the tiles and offers a retry when lessons fail to load', async () => {
-    await render(<List view={{ status: 'error', path: null, progressKnown: true, dueCount: 0, retry }} topicCount={13} />);
-    expect(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) })).toBeTruthy();
-    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
-    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it('when progress could not load it shows no counts, says so and offers a retry', async () => {
@@ -158,11 +127,95 @@ describe.each([
     expect(screen.getByText('Foundations')).toBeTruthy();
   });
 
+});
+
+describe.each([
+  ['native', LearnPathList],
+  ['SwiftUI', LearnPathListSwift],
+])('Learn home (%s)', (_name, Home) => {
+  it('leads with the mushaf page, then the next lesson, then practice, then the way into the whole path', async () => {
+    await render(<Home view={ready(['a'], 3)} topicCount={13} />);
+    const json = JSON.stringify(screen.toJSON());
+    const at = (needle: string) => json.indexOf(needle);
+    expect(at('lit-page')).toBeGreaterThanOrEqual(0);
+    expect(at('lit-page')).toBeLessThan(at('next-lesson'));
+    expect(at('next-lesson')).toBeLessThan(at(copy.reviewAndStrengthen));
+    expect(at(copy.reviewAndStrengthen)).toBeLessThan(at(copy.learnWordsTile));
+    expect(at(copy.learnWordsTile)).toBeLessThan(at(litText.wholePath));
+  });
+
+  it('keeps the stage list off the home', async () => {
+    await render(<Home view={ready(['a'])} topicCount={13} />);
+    expect(screen.queryByTestId('stage-1')).toBeNull();
+    expect(screen.queryByText(copy.learnIntro(2, 3))).toBeNull();
+  });
+
+  it('opens the whole path from one row that says how far along the learner is', async () => {
+    await render(<Home view={ready(['a'])} topicCount={13} />);
+    await fireEvent.press(screen.getByRole('button', { name: `${litText.wholePath}, ${litText.barLabel(1, 3)}` }));
+    expect(router.push).toHaveBeenLastCalledWith('/learn-path');
+  });
+
+  it('opens Words and Grammar from two tiles', async () => {
+    await render(<Home view={ready()} topicCount={13} />);
+    expect(screen.getByText(copy.learnGrammarTileSub(13))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/vocabulary');
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${copy.learnGrammarTile}`) }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/grammar');
+  });
+
+  it('says nothing about topics until the count is known', async () => {
+    await render(<Home view={ready()} topicCount={null} />);
+    expect(screen.queryByText(/topic/)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.learnGrammarTile })).toBeTruthy();
+  });
+
+  it('makes the next lesson a card with its Arabic title, minutes and a start button', async () => {
+    await render(<Home view={ready()} topicCount={13} />);
+    expect(screen.getByText(nextLessonLine(copy.startHere, 4))).toBeTruthy();
+    expect(screen.getByText('عنوان a')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
+    expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
+  });
+
+  it("says where the next lesson brings the learner only when the course gives its coverage", async () => {
+    const withCoverage = {
+      ...curriculum,
+      lessons: curriculum.lessons.map((l, i) => ({ ...l, coveragePercent: [12, 22, 32][i] })),
+    } as unknown as QuranLessonCurriculum;
+    const first = await render(<Home view={ready()} topicCount={13} />);
+    expect(screen.queryByText(litText.nextGain(12))).toBeNull();
+    await first.unmount();
+    await render(<Home view={{ ...ready(), path: learnPath(withCoverage, new Set(['a'])) }} topicCount={13} />);
+    expect(screen.getByText(litText.nextGain(22))).toBeTruthy();
+  });
+
+  it('has no next card when every lesson is complete', async () => {
+    await render(<Home view={ready(['a', 'b', 'c'])} topicCount={13} />);
+    expect(screen.queryByRole('button', { name: copy.startLesson })).toBeNull();
+  });
+
+  it('keeps the tiles and offers a retry when lessons fail to load', async () => {
+    await render(<Home view={{ status: 'error', path: null, progressKnown: true, dueCount: 0, retry }} topicCount={13} />);
+    expect(screen.getByRole('button', { name: new RegExp(`^${copy.learnWordsTile}`) })).toBeTruthy();
+    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
+    expect(screen.queryByText(litText.wholePath)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('when progress could not load it says so, offers a retry and claims no count', async () => {
+    await render(<Home view={{ ...ready(['a']), progressKnown: false }} topicCount={13} />);
+    expect(screen.getByText(copy.learnProgressError)).toBeTruthy();
+    expect(screen.queryByText(litText.barLabel(1, 3))).toBeNull();
+  });
+
   it('shows the reviews row only when something is due', async () => {
-    const first = await render(<List view={ready()} topicCount={13} />);
+    const first = await render(<Home view={ready()} topicCount={13} />);
     expect(screen.queryByText(copy.reviewAndStrengthen)).toBeNull();
     await first.unmount();
-    await render(<List view={ready([], 7)} topicCount={13} />);
+    await render(<Home view={ready([], 7)} topicCount={13} />);
     await fireEvent.press(screen.getByRole('button', { name: `${copy.reviewAndStrengthen}, ${copy.dueCount(7)}` }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/length?mode=review');
   });

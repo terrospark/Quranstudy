@@ -30,3 +30,36 @@ export const learnText = {
     return t('learnScreen.backOneStep');
   },
 };
+
+/** The lit page of Al-Fātiḥah at the top of the Learn tab. */
+export const litText = {
+  get pageLabel() {
+    return t('learnScreen.pageLabel');
+  },
+  get hintKnown() {
+    return t('learnScreen.hintKnown');
+  },
+  get hintNeutral() {
+    return t('learnScreen.hintNeutral');
+  },
+  get wordKnown() {
+    return t('learnScreen.wordKnown');
+  },
+  get wordNext() {
+    return t('learnScreen.wordNext');
+  },
+  wordLater: (number: number, title: string) => t('learnScreen.wordLater', { number, title }),
+  get wordUnplanned() {
+    return t('learnScreen.wordUnplanned');
+  },
+  wordsKnown: (known: number, total: number) => t('learnScreen.wordsKnown', { known, total }),
+  familiar: (percent: number) => t('learnScreen.familiar', { percent }),
+  nextGain: (percent: number) => t('learnScreen.nextGain', { percent }),
+  get wholePath() {
+    return t('learnScreen.wholePath');
+  },
+  get pageUnavailable() {
+    return t('learnScreen.pageUnavailable');
+  },
+  barLabel: (done: number, total: number) => t('learnScreen.barLabel', { done, total }),
+};

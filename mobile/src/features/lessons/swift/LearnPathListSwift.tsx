@@ -20,38 +20,47 @@ import { heroColours } from '../../today/heroColours';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftLoading, swiftFont } from '../../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftLoading, SwiftRNHostView, swiftFont } from '../../../ui/swift';
 import type { LearnLesson, LearnStage } from '../learnPath';
-import { GRAMMAR_ROUTE, lessonRoute, REVIEW_ROUTE, WORDS_ROUTE } from '../LearnPathList';
+import { GRAMMAR_ROUTE, LEARN_PATH_ROUTE, lessonRoute, REVIEW_ROUTE, WORDS_ROUTE } from '../LearnPathList';
+import { LitMushafPage } from '../LitMushafPage';
 import type { LearnPathView } from '../useLearnPath';
 import { withSessionLength } from '../../settings/studyPrefs';
-import { nextLessonLine, stageLine } from '../learnText';
+import { litText, nextLessonLine, stageLine } from '../learnText';
+import { useLayout } from '../../../ui/primitives/useLayout';
 
 const go = (route: string) => {
   void haptics.select();
   router.push(withSessionLength(route) as never);
 };
 
-/** SwiftUI twin of LearnPathList: a line on the course, Words and Grammar as two tiles, then the path, the next lesson leading its stage. */
+/**
+ * SwiftUI twin of LearnPathList, the Learn home: the learner's own page of the mushaf lit by what
+ * they have studied, the lesson to do next, practice, and one row into the whole path.
+ */
 export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; topicCount: number | null }) {
   const j = useJariya();
   const path = view.path;
   const started = path ? path.stages.some((s) => s.done > 0) : false;
   const grammarSub = topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null;
   const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
+  const done = path ? path.stages.reduce((n, s) => n + s.done, 0) : 0;
+  // SwiftScreen's column: the hero's first frame is fitted to it, not guessed.
+  const { columnWidth } = useLayout();
 
   return (
     <VStack alignment="leading" spacing={16}>
-      {path && path.lessonCount > 0 ? (
-        <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft)]}>
-          {copy.learnIntro(path.stageCount, path.lessonCount)}
-        </Text>
-      ) : null}
+      <SwiftRNHostView>
+        <LitMushafPage
+          path={path}
+          progressKnown={view.status === 'ready' && view.progressKnown}
+          initialWidth={columnWidth}
+        />
+      </SwiftRNHostView>
 
-      <HStack spacing={12}>
-        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
-        <Tile title={copy.learnGrammarTile} sub={grammarSub} route={GRAMMAR_ROUTE} />
-      </HStack>
+      <PathStatus view={view} />
+
+      {next ? <NextLesson lesson={next} started={started} /> : null}
 
       {view.dueCount > 0 ? (
         <SwiftCard
@@ -69,27 +78,77 @@ export function LearnPathListSwift({ view, topicCount }: { view: LearnPathView; 
         </SwiftCard>
       ) : null}
 
-      {view.status === 'loading' ? <SwiftLoading label={copy.grammarLoading} /> : null}
+      <HStack spacing={12}>
+        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+        <Tile title={copy.learnGrammarTile} sub={grammarSub} route={GRAMMAR_ROUTE} />
+      </HStack>
 
-      {view.status === 'error' ? (
-        <SwiftCard>
-          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.learnNoLessons}</Text>
-          <SwiftButton label={copy.retry} variant="tinted" onPress={view.retry} />
+      {path && path.lessonCount > 0 ? (
+        <SwiftCard
+          testID="whole-path"
+          label={view.progressKnown ? `${litText.wholePath}, ${litText.barLabel(done, path.lessonCount)}` : litText.wholePath}
+          onPress={() => {
+            void haptics.select();
+            router.push(LEARN_PATH_ROUTE as never);
+          }}
+        >
+          <HStack spacing={12}>
+            <VStack alignment="leading" spacing={2}>
+              <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{litText.wholePath}</Text>
+              {view.progressKnown ? (
+                <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{litText.barLabel(done, path.lessonCount)}</Text>
+              ) : null}
+            </VStack>
+            <Spacer />
+            <Image systemName="chevron.forward" size={13} color={j.soft} />
+          </HStack>
         </SwiftCard>
       ) : null}
+    </VStack>
+  );
+}
 
-      {view.status === 'ready' && !view.progressKnown ? (
-        <SwiftCard>
-          <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.learnProgressError}</Text>
-          <SwiftButton label={copy.retry} variant="tinted" onPress={view.retry} />
-        </SwiftCard>
+/** The whole course on its own screen: every stage, the next lesson leading its own. */
+export function LearnStagesSwift({ view }: { view: LearnPathView }) {
+  const j = useJariya();
+  const path = view.path;
+  const started = path ? path.stages.some((s) => s.done > 0) : false;
+  const next = path?.stages.flatMap((s) => s.lessons).find((l) => l.isNext) ?? null;
+  return (
+    <VStack alignment="leading" spacing={16}>
+      {path && path.lessonCount > 0 ? (
+        <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.soft)]}>
+          {copy.learnIntro(path.stageCount, path.lessonCount)}
+        </Text>
       ) : null}
-
+      <PathStatus view={view} />
       {path?.stages.map((stage) => (
         <Stage key={stage.stage} stage={stage} started={started} progressKnown={view.progressKnown} next={next} />
       ))}
     </VStack>
   );
+}
+
+function PathStatus({ view }: { view: LearnPathView }) {
+  const j = useJariya();
+  if (view.status === 'loading') return <SwiftLoading label={copy.grammarLoading} />;
+  if (view.status === 'error') {
+    return (
+      <SwiftCard>
+        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.learnNoLessons}</Text>
+        <SwiftButton label={copy.retry} variant="tinted" onPress={view.retry} />
+      </SwiftCard>
+    );
+  }
+  if (!view.progressKnown) {
+    return (
+      <SwiftCard>
+        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.learnProgressError}</Text>
+        <SwiftButton label={copy.retry} variant="tinted" onPress={view.retry} />
+      </SwiftCard>
+    );
+  }
+  return null;
 }
 
 function Tile({ title, sub, route }: { title: string; sub: string | null; route: string }) {
@@ -211,6 +270,9 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
         </RNHostView>
       ) : null}
       <Text modifiers={[swiftFont('display', 19), foregroundStyle(c.ink)]}>{lesson.title}</Text>
+      {lesson.coverage !== null ? (
+        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(c.ink)]}>{litText.nextGain(lesson.coverage)}</Text>
+      ) : null}
       <Button
         onPress={() => go(lessonRoute(lesson.id))}
         modifiers={[

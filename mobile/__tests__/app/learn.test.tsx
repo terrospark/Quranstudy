@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Learn from '../../app/(tabs)/learn';
+import LearnPathRoute from '../../app/learn-path';
 import { useGrammarCatalog, useGrammarProgress, type GrammarCatalog, type GrammarTopic } from '../../src/api/grammar';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';
 import { useVocabSummary } from '../../src/api/vocab';
@@ -23,7 +24,9 @@ jest.mock('../../src/api/queries', () => ({
   useHifzSummary: jest.fn(() => ({ data: undefined, error: null, isLoading: false })),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
+  useVersesByPage: () => ({ data: undefined, isError: false }),
 }));
+jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => true }));
 jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
@@ -132,13 +135,14 @@ beforeEach(() => {
 });
 
 describe('Learn tab', () => {
-  it('shows the whole lesson path under the title Learn, with Words and Grammar as two tiles', async () => {
+  it('opens on the lit mushaf page under the title Learn, with Words and Grammar as two tiles and the path a tap away', async () => {
     await render(inSafeArea(<Learn />));
     expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByText(copy.learnIntro(2, 3))).toBeTruthy();
-    expect(screen.getByText('Foundations')).toBeTruthy();
-    expect(screen.getByText('Building')).toBeTruthy();
-    expect(screen.getByText(copy.stageProgress(1, 2))).toBeTruthy();
+    expect(screen.getByTestId('lit-page')).toBeTruthy();
+    // The stages live on their own screen now.
+    expect(screen.queryByText('Building')).toBeNull();
+    await fireEvent.press(screen.getByTestId('whole-path'));
+    expect(router.push).toHaveBeenCalledWith('/learn-path');
     // The Words / Grammar switch is gone: each has its own screen.
     expect(screen.queryByRole('radio')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` }));
@@ -155,7 +159,6 @@ describe('Learn tab', () => {
     expect(screen.getByText(new RegExp(`^${copy.lessonNext}, `))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
     expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
-    expect(screen.getByRole('button', { name: `In the Name & Praise, ${copy.lessonDone}` })).toBeTruthy();
   });
 
   it('shows a reviews row only when something is due, and no practice card', async () => {
@@ -190,5 +193,20 @@ describe('Learn tab', () => {
     expect(screen.getByText(copy.guestTryTitle)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.guestTryLesson('In the Name & Praise') })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create a free account' })).toBeTruthy();
+  });
+});
+
+describe('The whole path', () => {
+  it('lists every stage with its lessons, opens a lesson, and goes back', async () => {
+    await render(inSafeArea(<LearnPathRoute />));
+    expect(screen.getByText(copy.learnIntro(2, 3))).toBeTruthy();
+    expect(screen.getByText('Foundations')).toBeTruthy();
+    expect(screen.getByText('Building')).toBeTruthy();
+    expect(screen.getByText(copy.stageProgress(1, 2))).toBeTruthy();
+    expect(screen.getByRole('button', { name: `In the Name & Praise, ${copy.lessonDone}` })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+    await fireEvent.press(screen.getByRole('button', { name: copy.readerBack }));
+    expect(router.back).toHaveBeenCalled();
   });
 });

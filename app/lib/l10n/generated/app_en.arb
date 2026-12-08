@@ -3066,6 +3066,47 @@
   },
   "learnScreen_phasePractice": "Try",
   "learnScreen_backOneStep": "Go back one step",
+  "learnScreen_pageLabel": "Al-Fātiḥah, page 1 of the mushaf",
+  "learnScreen_hintKnown": "Tap a word. The ones in ink are yours.",
+  "learnScreen_hintNeutral": "Tap a word to see what it means.",
+  "learnScreen_wordKnown": "You know this word",
+  "learnScreen_wordNext": "Lights up in your next lesson",
+  "learnScreen_wordLater": "Lights up in Lesson {number}: {title}",
+  "@learnScreen_wordLater": {
+    "placeholders": {
+      "number": {},
+      "title": {}
+    }
+  },
+  "learnScreen_wordUnplanned": "Not in a lesson yet",
+  "learnScreen_wordsKnown": "{known} of {total} words on this page are yours",
+  "@learnScreen_wordsKnown": {
+    "placeholders": {
+      "known": {},
+      "total": {}
+    }
+  },
+  "learnScreen_familiar": "{percent}% of the Quran's words familiar",
+  "@learnScreen_familiar": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "learnScreen_nextGain": "Brings you to {percent}%",
+  "@learnScreen_nextGain": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "learnScreen_wholePath": "The whole path",
+  "learnScreen_pageUnavailable": "Al-Fātiḥah will appear here once you're online.",
+  "learnScreen_barLabel": "Lessons done: {done} of {total}",
+  "@learnScreen_barLabel": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
   "memPlan_title": "Your memorizing",
   "memPlan_backToMemorize": "Back to Memorize",
   "memPlan_skyCaption": "One star for each surah. A star lights while you learn it and shines brightest when every ayah is memorized. Tap a star to show its ayat.",
