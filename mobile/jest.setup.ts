@@ -358,3 +358,24 @@ jest.mock('@tanstack/query-async-storage-persister', () => ({
     removeClient: async () => {},
   }),
 }));
+
+/**
+ * The Mushaf width tables are app assets read from disk at runtime (widthTableSource.ts). Tests read
+ * the same files synchronously, so layout code sees the real widths without waiting.
+ */
+jest.mock('./src/features/reader/widthTableSource', () => {
+  const fs = jest.requireActual('fs');
+  const path = jest.requireActual('path');
+  const FILES: Record<string, string> = {
+    UthmanicHafs: 'mushaf-widths-uthmanichafs.widths',
+    ScheherazadeNew: 'mushaf-widths-scheherazadenew.widths',
+    NotoNastaliqUrdu: 'mushaf-widths-notonastaliqurdu.widths',
+  };
+  const read = (family: string) =>
+    FILES[family] ? JSON.parse(fs.readFileSync(path.join(__dirname, 'assets/data', FILES[family]), 'utf8')) : undefined;
+  return {
+    hasWidthTable: (family: string) => family in FILES,
+    readWidthTable: async (family: string) => read(family),
+    readWidthTableSync: read,
+  };
+});

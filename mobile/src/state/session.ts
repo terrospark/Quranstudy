@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/auth-js';
 import { useEffect, useState } from 'react';
 import { supabase } from '../api/supabase';
 import { readStoredSession } from '../api/storedSession';
