@@ -73,6 +73,21 @@ describe('SwiftPage', () => {
     ]);
   });
 
+  it('keeps the footer in the same column as the body on a tablet, not edge to edge', async () => {
+    mockWidth = 1194;
+    await render(wrap(<SwiftPage column="narrow" footer={<RNText>Start</RNText>}><RNText>x</RNText></SwiftPage>));
+    const frames = mods(screen.getByTestId('swift-page-footer')).filter((m) => m.$type === 'frame').map((m) => m.params[0]);
+    expect(frames).toEqual([
+      expect.objectContaining({ maxWidth: 608 + 2 * 24 }),
+      expect.objectContaining({ maxWidth: Infinity, alignment: 'center' }),
+    ]);
+    await screen.unmount();
+    await render(wrap(<SwiftPage column="wide" footer={<RNText>Start</RNText>}><RNText>x</RNText></SwiftPage>));
+    expect(mods(screen.getByTestId('swift-page-footer')).filter((m) => m.$type === 'frame')).toEqual([
+      expect.objectContaining({ $type: 'frame', params: [expect.objectContaining({ maxWidth: 1194 })] }),
+    ]);
+  });
+
   it('scroll={false} draws the body without a scroll view', async () => {
     await render(wrap(<SwiftPage scroll={false}><RNText>list</RNText></SwiftPage>));
     expect(screen.queryByTestId('swift-page-scroll')).toBeNull();
