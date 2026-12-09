@@ -1010,13 +1010,17 @@ describe('usePlayer', () => {
     }
   });
 
-  it('Continue follows when only a reader for another chapter is mounted', async () => {
+  it('an open reader of another surah keeps its own saved place while this one plays', async () => {
     useReaderPosition.setState({ lastReaderPath: '/reader/2' });
     const unmount = markReaderMounted(2);
     await usePlayer.getState().playChapter(1, [a1, a2]);
     await finish(main);
-    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/2');
     unmount();
+    // With the reader closed, Continue follows the recitation again.
+    await usePlayer.getState().playChapter(1, [a1, a2]);
+    await finish(main);
+    expect(useReaderPosition.getState().lastReaderPath).toBe('/reader/1?verse=2');
   });
 
   it('plays on the first Play after launch, before any engine exists', async () => {

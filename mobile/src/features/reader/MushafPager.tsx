@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  I18nManager,
 } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -251,13 +252,25 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   // Report the page we opened at and immediately prefetch adjacent pages & QCF V2 fonts. After a
   // switch to or from IndoPak, report the mapped page instead of jumping back to the opening page.
   const reportedEditionRef = useRef(edition.id);
+  const openedAtRef = useRef(initialPage);
   useEffect(() => {
     if (reportedEditionRef.current !== edition.id) {
       reportedEditionRef.current = edition.id;
+      openedAtRef.current = initialPage;
       registeredPages.current.clear();
-    } else {
-      currentPageRef.current = initialPage;
+    } else if (openedAtRef.current !== initialPage) {
+      // The place the reader was asked to open at changed after the list mounted (a carried ayah,
+      // late data). While the reader is still on the old opening page, move the list there too, or
+      // the header and the page shown disagree; once they have turned pages, keep their page.
+      const untouched = currentPageRef.current === openedAtRef.current;
+      openedAtRef.current = initialPage;
+      if (untouched) {
+        currentPageRef.current = initialPage;
+        const target = spreadIndex(initialPage);
+        if (target !== indexRef.current) listRef.current?.scrollToIndex({ index: target, animated: false });
+      }
     }
+    // A rotation (spreadIndex changes) keeps the page being read; it is not a new opening place.
     indexRef.current = spreadIndex(currentPageRef.current);
     onPageChange?.(currentPageRef.current);
     warmNeighbours(currentPageRef.current);
@@ -285,8 +298,14 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   // Turn to the page the recitation reaches, unless the reader is already there or just turned
   // a page by hand: the next ayah after the pause brings the book back.
   const pause = useFollowPause();
+  // A recitation of another surah that was already going when this one was opened must not turn the
+  // book away from the surah the reader picked: follow it only once it reaches this surah, or once
+  // its ayah has been on the page shown.
+  const followArmed = useRef(false);
   useEffect(() => {
-    if (!playingVerse || pause.paused()) return;
+    if (!playingVerse) return;
+    if (playingVerse.startsWith(`${chapter}:`)) followArmed.current = true;
+    if (pause.paused()) return;
     let page = pageOfVerse.get(playingVerse) ?? registeredPages.current.get(playingVerse);
     if (!page) {
       const current = twoUp ? indexRef.current * 2 + 1 : indexRef.current + 1;
@@ -302,17 +321,27 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     }
     if (!page) return;
     const target = spreadIndex(page);
-    if (target === indexRef.current) return;
+    if (target === indexRef.current) {
+      followArmed.current = true;
+      return;
+    }
+    if (!followArmed.current) return;
     indexRef.current = target;
     onPageChange?.(page);
     warmNeighbours(page);
     listRef.current?.scrollToIndex({ index: target, animated: true });
     void haptics.tick();
-  }, [edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours, pause]);
+  }, [chapter, edition, onPageChange, pageCount, pageOfVerse, playingVerse, spreadIndex, translationId, twoUp, warmNeighbours, pause]);
 
   const onMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const next = Math.round(event.nativeEvent.contentOffset.x / width);
+      // In a right-to-left interface the event's x is measured from the content's left edge, where
+      // the last page sits; count from the first page as the list itself does.
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const x = I18nManager.isRTL && contentSize && layoutMeasurement
+        ? contentSize.width - layoutMeasurement.width - contentOffset.x
+        : contentOffset.x;
+      const next = Math.round(x / width);
       const clamped = Math.max(0, Math.min(spreadIndex(pageCount), next));
       if (clamped !== indexRef.current) {
         void haptics.tick();

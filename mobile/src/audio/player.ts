@@ -8,7 +8,7 @@ import { haptics } from '../haptics';
 import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
-import { isReaderMounted, useReaderPosition } from '../state/readerPosition';
+import { isAnyReaderMounted, isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
 import { createExpoEngine, STATUS_INTERVAL_MS, warmAudio, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
@@ -1054,12 +1054,14 @@ usePlayback.subscribe(() => {
   if (usePlayer.getState().chapter !== null && prefsOverride === null) applyRate();
 });
 
-// Continue follows the recitation: once no reader for the chapter is open, the saved
-// place moves with each new ayah. An open reader saves its own position, but only while the
-// app is in front: with the phone locked it saved once, and the recitation goes on.
+// Continue follows the recitation: once no reader is open, the saved place moves with each new
+// ayah. An open reader saves its own position (even while another surah's recitation plays, so the
+// saved place stays the surah being read). With the phone locked, a reader of the playing surah
+// saved once and the recitation goes on, so Continue follows it; a recitation of another surah
+// never takes the place of the surah open in the reader.
 usePlayer.subscribe((s, prev) => {
   if (s.chapter === null || s.verseKey === null || s.verseKey === prev.verseKey) return;
-  if (isReaderMounted(s.chapter) && AppState.currentState === 'active') return;
+  if (isAnyReaderMounted() && (AppState.currentState === 'active' || !isReaderMounted(s.chapter))) return;
   const position = useReaderPosition.getState();
   // Null means sign-out cleared it; never bring a previous user's place back.
   if (position.lastReaderPath === null) return;
