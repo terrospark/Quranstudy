@@ -129,9 +129,15 @@ export function FreeroamReader({
     if (initialVerse) return pageForLocation(edition, chapter, initialVerse);
     return edition.chapterStartPages[chapter - 1] ?? 1;
   }, [chapter, edition, initialPage, initialPrint, initialVerse]);
-  const [startIndex] = useState(() => startPage - 1);
-
   const position = useFreeroamPosition(startPage);
+  // FlashList reads initialScrollIndex once, so a change of print (IndoPak has its own page
+  // numbers) remounts the list at the page of the new print that starts with the same words.
+  const [openedAt, setOpenedAt] = useState(() => ({ editionId: edition.id, index: startPage - 1 }));
+  if (openedAt.editionId !== edition.id) {
+    const from = openedAt.editionId === 'indopak16' ? INDOPAK_16_EDITION : MADANI_EDITION;
+    setOpenedAt({ editionId: edition.id, index: convertPage(from, edition, position.page) - 1 });
+  }
+  const startIndex = openedAt.index;
   const { reduceMotion } = useA11y();
   // Where the text under the fingers sat when a pinch let go: its page, and how far down that page.
   const pinnedRef = useRef<{ index: number; fraction: number; fingerY: number } | null>(null);
@@ -292,6 +298,7 @@ export function FreeroamReader({
     offsetRef,
     viewTop: probeTop,
     viewBottom: windowHeight - bottom,
+    openedChapter: chapter,
     reduceMotion,
   });
   useEffect(() => {
@@ -400,6 +407,7 @@ export function FreeroamReader({
   const list = (
     <Animated.View style={[styles.fill, previewStyle]} onLayout={onLayout}>
       <FlashList
+        key={edition.id}
         ref={listRef}
         testID="freeroam-list"
         onScroll={onScroll}

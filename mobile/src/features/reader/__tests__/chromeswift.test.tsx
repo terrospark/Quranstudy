@@ -129,11 +129,12 @@ describe('ReaderHeaderSwift', () => {
     sheet.mockRestore();
   });
 
-  it('the chip names the surah that is playing when it is not the open one', async () => {
+  it('the chip names the open surah even while another surah is playing', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [araf, { ...araf, id: 2, nameSimple: 'Al-Baqarah' }], isLoading: false, error: null, refetch: jest.fn() });
     usePlayer.setState({ chapter: 2, verseKey: '2:1', playing: true });
     await render(wrap(header()));
-    expect(screen.getByRole('button', { name: 'Al-Baqarah, surah and juz map' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${araf.nameSimple}, surah and juz map` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Al-Baqarah, surah and juz map' })).toBeNull();
   });
 
   it('the tafsir button opens the tafsir for the ayah in view', async () => {

@@ -1,5 +1,4 @@
 import { useGuestNudges } from '../guest/guestNudges';
-import { useChapters } from '../../api/queries';
 import type { Chapter } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
@@ -22,10 +21,10 @@ export function useBookmark(chapter: number, visibleVerse: () => number | null, 
   };
 }
 
-/** The surah the header chip names: the one playing, when it is not the open one; else the open one. */
+/**
+ * The surah the header chip names: always the one opened. A recitation of another surah shows in
+ * the audio pill; naming it here made the reader look as if it had opened the wrong surah.
+ */
 export function useChipName(chapter: number, meta: Chapter | undefined): string {
-  const playingChapter = usePlayer((s) => (s.verseKey !== null ? s.chapter : null));
-  const chapters = useChapters().data;
-  const shown = playingChapter !== null && playingChapter !== chapter ? chapters?.find((c) => c.id === playingChapter) : meta;
-  return shown?.nameSimple ?? `Surah ${playingChapter ?? chapter}`;
+  return meta?.nameSimple ?? `Surah ${chapter}`;
 }

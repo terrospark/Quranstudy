@@ -66,3 +66,8 @@ export function markReaderMounted(chapter: number): () => void {
 export function isReaderMounted(chapter: number): boolean {
   return mountedReaders.has(chapter);
 }
+
+/** Any reader is on screen (and saves its own position). */
+export function isAnyReaderMounted(): boolean {
+  return mountedReaders.size > 0;
+}

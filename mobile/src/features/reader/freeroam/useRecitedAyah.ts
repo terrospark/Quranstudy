@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVersesByPage } from '../../../api/queries';
 import { useRecitedVerseKey } from '../recitation';
 import { useFollowPause } from '../followPause';
@@ -26,6 +26,12 @@ interface Options {
   viewTop: number;
   viewBottom: number;
   reduceMotion: boolean;
+  /**
+   * The surah the reader was opened at. A recitation of another surah that was already going is
+   * not followed until it reaches this surah or its ayah has been on screen; the Return pill offers
+   * the way there meanwhile.
+   */
+  openedChapter?: number;
 }
 
 /** How far a line's top is down its page, from 0 to 1; reading the fraction of lines before it. */
@@ -37,8 +43,9 @@ export function lineFraction(lineIndex: number, lineCount: number): number {
  * The Recited ayah, whichever surah it is in, and the page following it: when it moves out of view
  * the list scrolls to bring it back, unless the Learner has scrolled in the last few seconds.
  */
-export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom, reduceMotion }: Options) {
+export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom, reduceMotion, openedChapter }: Options) {
   const recited = useRecitedVerseKey();
+  const followArmed = useRef(openedChapter === undefined);
   const edition = mushafEdition(script);
   const [chapter, verse] = recited ? recited.split(':').map(Number) : [0, 0];
   const page = recited ? pageForLocation(edition, chapter, verse) : 0;
@@ -106,6 +113,16 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
 
   useEffect(() => {
     if (!recited || !page) return;
+    if (chapter === openedChapter) followArmed.current = true;
+    if (!followArmed.current) {
+      const top0 = recitedTop();
+      if (top0 !== null && top0 >= offsetRef.current + viewTop && top0 <= offsetRef.current + viewBottom) {
+        followArmed.current = true;
+      } else {
+        checkInView();
+        return;
+      }
+    }
     if (pause.paused()) {
       // The page stays where the Learner left it; this only notes which way the Recited ayah went.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -118,10 +135,11 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
     // Already comfortably in view: leave the page still.
     if (top !== null && top >= shownTop && top <= shownBottom - (viewBottom - viewTop) * 0.25) return;
     scrollToRecited();
-  }, [recited, page, recitedTop, scrollToRecited, checkInView, offsetRef, viewTop, viewBottom, pause]);
+  }, [recited, page, chapter, openedChapter, recitedTop, scrollToRecited, checkInView, offsetRef, viewTop, viewBottom, pause]);
 
   /** The Return pill: go back to the Recited ayah and let the page follow it again. */
   const returnToRecited = useCallback(() => {
+    followArmed.current = true;
     pause.clear();
     setAway(null);
     scrollToRecited();
