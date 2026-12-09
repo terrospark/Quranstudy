@@ -40,6 +40,12 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
   const insets = useSafeAreaInsets();
   const wash = background(j.bg, { ignoresSafeAreaEdges: 'all' });
   const maxContentWidth = column === 'narrow' ? columnWidth + 2 * margin : width;
+  // The body and the pinned footer share one column, so on a tablet the buttons line up with the
+  // cards above them instead of running edge to edge.
+  const columnFrame = [
+    frame({ maxWidth: maxContentWidth }),
+    ...(column === 'narrow' ? [frame({ maxWidth: Infinity, alignment: 'center' as const })] : []),
+  ];
   const content = (
     <VStack
       testID="swift-page-content"
@@ -47,8 +53,7 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
       spacing={16}
       modifiers={[
         padding({ horizontal: margin, top: 4, bottom: 24 }),
-        frame({ maxWidth: maxContentWidth }),
-        ...(column === 'narrow' ? [frame({ maxWidth: Infinity, alignment: 'center' })] : []),
+        ...columnFrame,
       ]}
     >
       {children}
@@ -73,7 +78,7 @@ export function SwiftPage({ leading, middle, trailing, footer, column = 'narrow'
             content
           )}
           {footer ? (
-            <VStack testID="swift-page-footer" spacing={8} modifiers={[padding({ horizontal: margin, top: 12, bottom: 8 })]}>
+            <VStack testID="swift-page-footer" spacing={8} modifiers={[padding({ horizontal: margin, top: 12, bottom: 8 }), ...columnFrame]}>
               {footer}
             </VStack>
           ) : null}
