@@ -23,6 +23,7 @@ import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { WebColumn, useDocumentLanguage } from '../src/platform/WebColumn';
+import { sheetPresentation } from '../src/ui/sheetPresentation';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
@@ -62,12 +63,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   const j = useJariya();
   // On an iPad the tafsir fills the screen, so the ayah list can sit beside the commentary.
   const tabletWide = useContentDimensions().width >= TAFSIR_FULL_FROM;
-  const sheet = {
-    presentation: 'formSheet' as const,
-    sheetAllowedDetents: [0.5, 1],
-    sheetGrabberVisible: true,
-    contentStyle: { backgroundColor: j.card },
-  };
+  const sheet = sheetPresentation(j);
   const { session, loading } = useSession();
   // A child's phone has no account settings, family, sign-up or practice set-up.
   const isChild = useIsChildDevice();
