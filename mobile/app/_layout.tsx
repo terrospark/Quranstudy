@@ -1,4 +1,5 @@
 import '../src/i18n/polyfills';
+import '../src/ui/flashListInitialScrollFix';
 import { markStartup } from '../src/ui/startupTiming';
 import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';

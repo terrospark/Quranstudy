@@ -7,7 +7,7 @@ import { groupMushafPages } from '../mushafPages';
 import type { Script } from '../readerSettings';
 
 /** Where a page sits in the list, as the list measured it. */
-type Layout = { y: number; height: number };
+type Layout = { y: number; height: number; isHeightMeasured?: boolean };
 
 export interface RecitedFollowList {
   getLayout: (index: number) => Layout | undefined;

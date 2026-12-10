@@ -259,8 +259,11 @@ export function FreeroamReader({
   }, [headerHeight, onViewableChange, probeTop]);
   const checkRecitedRef = useRef<() => void>(() => {});
   const closeCardIfGoneRef = useRef<() => void>(() => {});
+  // Set once the opened-surah hold exists (below): a scroll that was not a drag can end it too.
+  const noteOpenedOffsetRef = useRef<(offset: number) => void>(() => {});
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
+    noteOpenedOffsetRef.current(offsetRef.current);
     scrollY.set(offsetRef.current);
     closeCardIfGoneRef.current();
     onOffset(offsetRef.current);
@@ -305,19 +308,27 @@ export function FreeroamReader({
   useEffect(() => {
     checkRecitedRef.current = checkRecitedInView;
   }, [checkRecitedInView]);
-  // Opened on a surah alone (the surah list): go to its first line and treat it as the surah in view.
+  // Opened on a surah or an ayah: go to that ayah's line and treat it as the place in view.
   const opened = useOpenedSurah({
     chapter,
+    // A malformed ayah (0, NaN from ?verse=abc) means the surah alone, as it did before ayah links landed.
+    verse: initialVerse && initialVerse >= 1 ? initialVerse : 1,
     page: startPage,
-    enabled: !initialVerse && !(initialPage && initialPage >= 1),
+    // A page link means the top of that page; an ayah (or a surah alone, or a bookmark's page and ayah)
+    // means that ayah's line.
+    enabled: !(initialPage && initialPage >= 1) || (!!initialVerse && initialVerse >= 1),
     script,
     listRef: listRef as never,
     viewTop: probeTop,
     currentPage: position.page,
   });
   const releaseOpened = opened.release;
+  const noteOpenedOffset = opened.noteOffset;
+  useEffect(() => {
+    noteOpenedOffsetRef.current = noteOpenedOffset;
+  }, [noteOpenedOffset]);
   const inViewChapter = opened.chapter ?? position.chapter;
-  const inViewVerse = opened.chapter ? 1 : position.verse;
+  const inViewVerse = opened.chapter ? opened.verse : position.verse;
   const playingVerseKey = recitedVerseKey;
   // Only the page the Recited ayah starts on (and the next, in case the ayah runs over) is told
   // about it. The other mounted pages keep the same props, so their memo holds and they do not
