@@ -1,11 +1,12 @@
 import * as Updates from 'expo-updates';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, DevSettings, I18nManager } from 'react-native';
+import { Alert, DevSettings } from 'react-native';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
 import { formatMessage } from './format';
 import type { LanguageCode, MessageKey } from './generated/catalog';
 import { isRtl } from './language';
+import { setLayoutDirection } from './layoutDirection';
 import { useInterfaceLanguage, useLanguageCode } from './store';
 
 /**
@@ -13,12 +14,7 @@ import { useInterfaceLanguage, useLanguageCode } from './store';
  * so `needsRestart` says whether the app must reload before the new direction shows.
  */
 export function applyDirection(code: LanguageCode): { needsRestart: boolean } {
-  const rtl = isRtl(code);
-  // On Android a layout is RTL when forced, or when allowed and the device language is RTL, so an
-  // LTR choice must also stop allowing RTL or an Arabic-locale phone would stay mirrored.
-  I18nManager.allowRTL(rtl);
-  I18nManager.forceRTL(rtl);
-  return { needsRestart: I18nManager.isRTL !== rtl };
+  return setLayoutDirection(isRtl(code));
 }
 
 /** The pending direction the user was last asked to restart for; null when none is pending. */
