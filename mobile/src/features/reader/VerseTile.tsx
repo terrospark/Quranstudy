@@ -1,6 +1,6 @@
 import { openAyah, openWord } from './ayahActions';
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -37,6 +37,8 @@ import { AyahStudy } from '../tafsir/AyahStudy';
 import { MAX_FONT_SCALE, numeric } from '../../theme/type';
 import { markTipSeen } from '../../state/tips';
 import { quranLtr } from '../../ui/quranDirection';
+
+const WEB = Platform.OS === 'web';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 30;
@@ -208,9 +210,12 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
           accessibilityLabel={glyph ? wordText(word, script) : undefined}
           // Font size and cell height are computed together in wordGeometry.
           allowFontScaling={false}
-          numberOfLines={1}
+          // In a browser, numberOfLines becomes overflow: hidden + an ellipsis, and the vowel marks
+          // that overhang a word's advance width turn every such word into "…". One word never wraps.
+          numberOfLines={WEB ? undefined : 1}
           style={[
             styles.arabic,
+            WEB && styles.arabicWeb,
             { fontFamily: glyph ? glyph.family : face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
             glowing ? [glowInkBox(glowInkPad(hl.glow)), glowTextStyle(hl.glow, { lit: highlighted, live, ink: textColor, fadeMs })] : { color: textColor },
           ]}
@@ -798,6 +803,8 @@ const styles = StyleSheet.create({
   word: { minWidth: 44, minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 4, alignItems: 'center' },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3 },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
+  // react-native-web passes whiteSpace through to CSS.
+  arabicWeb: { whiteSpace: 'nowrap' } as object,
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },
   gloss: { fontFamily: 'Inter-Regular', textAlign: 'center' },
   recallMask: {

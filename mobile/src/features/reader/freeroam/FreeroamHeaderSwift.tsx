@@ -1,12 +1,13 @@
 import { Button, HStack, Text } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../../copy';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
 import { GlassHost } from './GlassHost';
 import { ReadingModeSwitchSwift } from '../swift/ReadingModeSwitchSwift';
 import type { FreeroamHeaderViewProps } from './FreeroamHeader';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 export const HEADER_BAR_HEIGHT = 52;
 export const HEADER_MARGIN = 12;
@@ -30,7 +31,7 @@ function Pill({ testID, label, onPress, grow, ink }: { testID: string; label: st
  * glass bar; reading on down folds it into a small capsule that names the surah and page.
  */
 export function FreeroamHeaderSwift({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSearch, onReveal, modeSwitch }: FreeroamHeaderViewProps) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const insets = useSafeAreaInsets();
   const top = insets.top + 6;
   const { strip, ink, inkSoft, scheme } = palette;

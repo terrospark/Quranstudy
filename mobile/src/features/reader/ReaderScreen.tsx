@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
@@ -62,6 +62,7 @@ import { mushafEdition, type MushafEditionId } from './mushafEditions';
 import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
 import { inMvp } from '../mvp';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const PILL_HEIGHT = 56;
 /** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
@@ -133,7 +134,7 @@ export function ReaderScreen(props: Props) {
 function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useContentDimensions();
   const isLandscape = windowWidth > windowHeight;
   // Snapshot per orientation, while still picking up async SafeAreaProvider updates when insets grow.
   const [stableInsets, setStableInsets] = useState(() => ({

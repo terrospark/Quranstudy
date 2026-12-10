@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePlayer } from '../../audio/player';
-import { StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList, type ListRenderItem, type ViewToken } from '@shopify/flash-list';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue } from 'react-native-reanimated';
@@ -33,6 +33,7 @@ import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
 import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
 import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Room the header strip takes under the status bar before it has been measured. */
 const HEADER_ESTIMATE = 64;
@@ -114,7 +115,7 @@ export function FreeroamReader({
   onChromeTucked,
   revealRequest = 0,
 }: FreeroamReaderProps) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const insets = useSafeAreaInsets();
   const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const palette = useChromePalette();
@@ -284,7 +285,7 @@ export function FreeroamReader({
     reduceMotion,
   });
   // The Recited ayah glows wherever it is, and the page follows it unless the Learner just scrolled.
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight } = useContentDimensions();
   const {
     recitedVerseKey,
     noteUserDrag: noteRecitedDrag,

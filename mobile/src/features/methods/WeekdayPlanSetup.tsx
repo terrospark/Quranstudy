@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { localDate } from '../../api/dates';
 import { useActiveLearnerId, useChapters, useHifzSummary } from '../../api/queries';
 import { copy } from '../../copy';
@@ -23,6 +23,7 @@ import { METHOD_SIZE, type MethodId } from './methods';
 import { planDate } from './planDate';
 import { FinishStar, MethodDemo, Moon, moonAge, PaceBeads, useDemoTick, WeekDial } from './PlanVisuals';
 import { addDays, planDates, splitIntoPortions, type Weekday, type WeekdayPlan } from './weekdayPlan';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const DEFAULT_CHAPTER = 1;
 const DEFAULT_PER_DAY = 3;
@@ -93,7 +94,7 @@ export function WeekdayPlanSetup({
   onClose: () => void;
 }) {
   const sky = useSky();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const chapters = useChapters();
   const learnerId = useActiveLearnerId();
   const summary = useHifzSummary(learnerId);

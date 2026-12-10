@@ -18,6 +18,7 @@ import {
 import { useMe } from '../../src/api/queries';
 import { QrCode } from '../../src/features/family/QrCode';
 import { useJariya } from '../../src/theme/theme';
+import { pinFieldProps } from '../../src/platform/pinField';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
@@ -83,7 +84,7 @@ function ParentPinCard() {
       <Text style={[styles.note, { color: j.soft }]}>
         6 digits. Your child will need it to sign out, so keep it to yourself.
       </Text>
-      <Field label="Parent PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
+      <Field label="Parent PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
       <Button
         title="Save parent PIN"
@@ -119,7 +120,7 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
         A username and a 6-digit PIN, for when a QR code is not handy. Please do not use a real name.
       </Text>
       <Field label="Username" value={username} onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} maxLength={20} />
-      <Field label="Child's PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
+      <Field label="Child's PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores. PIN: 6 digits.</Text>
       {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
       <Button

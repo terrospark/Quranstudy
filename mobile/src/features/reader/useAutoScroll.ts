@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { FlashListRef } from '@shopify/flash-list';
 import { usePlayer } from '../../audio/player';
 import { useA11y } from '../../ui/a11y';
 import { useFollowPause } from './followPause';
 import { ayahInView, ayahLead, ayahOutOfBand, setWordFollower, wordScrollDelta, type Band } from './follow';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Longest a scroll to an ayah is expected to take; word reports wait for it, never longer than this. */
 const AYAH_SCROLL_MS = 1000;
@@ -35,7 +36,7 @@ export function useAutoScroll<T>(
 ) {
   const list = useRef<FlashListRef<T>>(null);
   const { reduceMotion } = useA11y();
-  const { height } = useWindowDimensions();
+  const { height } = useContentDimensions();
   const verseKey = usePlayer((s) => (s.chapter === chapter ? s.verseKey : null));
   const playing = usePlayer((s) => s.chapter === chapter && s.playing);
   const pause = useFollowPause();

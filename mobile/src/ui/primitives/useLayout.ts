@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native';
+import { useContentDimensions } from './contentWidth';
 
 const TABLET_BREAKPOINT = 768;
 const TABLET_MARGIN = 24;
@@ -15,5 +15,5 @@ export function layoutFor(width: number) {
 }
 
 export function useLayout() {
-  return layoutFor(useWindowDimensions().width);
+  return layoutFor(useContentDimensions().width);
 }

@@ -26,7 +26,8 @@ const setFlag = (key: keyof A11yFlags) => (value: boolean) => {
 };
 
 let subscriptions: { remove(): void }[] | null = null;
-type OptionalA11yInfo = Omit<typeof AccessibilityInfo, 'isBoldTextEnabled' | 'isDarkerSystemColorsEnabled' | 'isHighTextContrastEnabled'> & {
+type OptionalA11yInfo = Omit<typeof AccessibilityInfo, 'isReduceTransparencyEnabled' | 'isBoldTextEnabled' | 'isDarkerSystemColorsEnabled' | 'isHighTextContrastEnabled'> & {
+  isReduceTransparencyEnabled?: () => Promise<boolean>;
   isBoldTextEnabled?: () => Promise<boolean>;
   isDarkerSystemColorsEnabled?: () => Promise<boolean>;
   isHighTextContrastEnabled?: () => Promise<boolean>;
@@ -63,7 +64,8 @@ const readOptional = (read: (() => Promise<boolean>) | undefined, set: (value: b
  */
 export function refreshA11y(): void {
   void AccessibilityInfo.isReduceMotionEnabled().then(setFlag('reduceMotion'));
-  void AccessibilityInfo.isReduceTransparencyEnabled().then(setFlag('reduceTransparency'));
+  // react-native-web has no reduce-transparency reading.
+  readOptional(optionalA11y.isReduceTransparencyEnabled, setFlag('reduceTransparency'));
   readOptional(optionalA11y.isBoldTextEnabled, setFlag('boldText'));
   readOptional(
     Platform.OS === 'ios' ? optionalA11y.isDarkerSystemColorsEnabled : optionalA11y.isHighTextContrastEnabled,

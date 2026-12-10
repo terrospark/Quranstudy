@@ -9,7 +9,7 @@ import {
   foregroundStyle,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { usePlayer } from '../../../audio/player';
 import type { Word } from '../../../api/types';
 import type { WordRating } from '../../../api/vocab';
@@ -30,6 +30,7 @@ import {
 } from '../../../ui/swift';
 import { wordText } from '../../reader/script';
 import { useWordPathSession, WORD_PATH_STAGES } from '../useWordPathSession';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 /** Read at render, so the labels follow the chosen language. */
 const ratings = (): readonly { value: WordRating; label: string }[] => [
@@ -457,7 +458,7 @@ function AyahExample({
   const from = targetIndex < 0 ? 0 : Math.max(0, targetIndex - EXCERPT_RADIUS);
   const to = targetIndex < 0 ? words.length : Math.min(words.length, targetIndex + EXCERPT_RADIUS + 1);
   const excerpt = words.slice(from, to);
-  const textWidth = Math.max(160, Math.min(columnWidth, useWindowDimensions().width - 2 * margin) - 40);
+  const textWidth = Math.max(160, Math.min(columnWidth, useContentDimensions().width - 2 * margin) - 40);
   return (
     <VStack alignment="leading" spacing={7}>
       <SwiftRNHostView>

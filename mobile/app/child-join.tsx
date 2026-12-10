@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PIN_RE, USERNAME_RE, tokenFromPairingLink } from '../src/api/childLink';
 import { joinWithPairing, joinWithPin } from '../src/api/childSession';
 import { useJariya } from '../src/theme/theme';
+import { pinFieldProps } from '../src/platform/pinField';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import { NativeOnly } from '../src/platform/NativeOnly';
 
 type Mode = 'scan' | 'pin';
 
 /** For a child's own phone: scan the code on the parent's phone, or type the username and PIN. */
-export default function ChildJoin() {
+function ChildJoin() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('scan');
@@ -106,6 +108,7 @@ export default function ChildJoin() {
             placeholderTextColor={j.muted}
             keyboardType="number-pad"
             secureTextEntry
+            {...pinFieldProps}
             maxLength={6}
             value={pin}
             onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
@@ -159,3 +162,12 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   linkText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
 });
+
+/** Browser build: the "this is in the Jariya app" card (src/platform/webPolicy). Phones: the screen. */
+export default function ChildJoinRoute() {
+  return (
+    <NativeOnly feature="childSignIn">
+      <ChildJoin />
+    </NativeOnly>
+  );
+}

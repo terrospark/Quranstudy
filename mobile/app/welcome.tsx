@@ -20,6 +20,7 @@ import { useReaderSettings } from '../src/features/reader/readerSettings';
 import { useSignedIn } from '../src/state/auth';
 import { useWelcome, type ArabicLevel, type Audience } from '../src/state/welcome';
 import { useJariya } from '../src/theme/theme';
+import { notOnThisPlatform } from '../src/platform/webPolicy';
 
 /** Read at render time so the labels follow the app language. */
 const audiences = (): { id: Audience; label: string; hint: string }[] => [
@@ -135,7 +136,7 @@ export default function Welcome() {
             ))}
           </>
         )}
-        {step === 'who' && (
+        {step === 'who' && !notOnThisPlatform('childSignIn') && (
           <Pressable accessibilityRole="button" accessibilityLabel={copy.welcomeChildJoin} onPress={() => router.push('/child-join')} style={styles.link}>
             <Text style={[styles.linkText, { color: j.accent }]}>{copy.welcomeChildJoin}</Text>
           </Pressable>

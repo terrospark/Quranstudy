@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { copy } from '../../copy';
@@ -11,6 +11,7 @@ import { Icon } from '../../ui/icons';
 import type { PrayerName } from '../prayer/times';
 import { usePrayerData } from '../prayer/usePrayerData';
 import { skyPalette, type SkyPalette } from './skyPalette';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** The page glows in the theme's colour for the current prayer period, fading to its background. */
 export function SkyTint({ prayer, height, sky }: { prayer: PrayerName; height: number; sky: SkyPalette }) {
@@ -59,7 +60,7 @@ export function SkyPage({
 }) {
   const sky = useSky();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height } = useContentDimensions();
   const prayer = usePrayerData();
   const dockSpace = dock ? 104 : 24;
   return (

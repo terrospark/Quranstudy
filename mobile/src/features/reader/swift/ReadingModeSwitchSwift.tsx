@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Host, Picker, Text } from '@expo/ui/swift-ui';
 import { Animation, animation, frame, offset, opacity, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { copy } from '../../../copy';
 import { swiftFont } from '../../../ui/swift';
 import { GlassHost } from '../freeroam/GlassHost';
 import { MODE_SWITCH_HEIGHT, changeReadingMode, readingModes, useModeSwitchTone } from '../ReadingModeSwitch';
 import { useReaderSettings, type ReaderLayout } from '../readerSettings';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 /** Height of the scrolling Mushaf's floating glass capsule that carries the switch. */
 export const MODE_CAPSULE_HEIGHT = 44;
@@ -37,7 +38,7 @@ function ModePicker({ modifiers }: { modifiers: ReturnType<typeof pickerStyle>[]
 /** Mushaf or Study as a native segmented control, in the colours of the bar it sits on. */
 export function ReadingModeSwitchSwift({ revealed, floating }: Props) {
   const tone = useModeSwitchTone();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const inline = useMemo(
     () => [
       pickerStyle('segmented'),

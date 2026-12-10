@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useChapters, useHifzSummary, useVerses } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -23,6 +23,7 @@ import { quranLtr } from '../../ui/quranDirection';
 import type { HideUnit } from './hifzTest';
 import type { RevealMode } from './HifzTestSession';
 import { TIMER_STEPS_MS } from './useRevealTimer';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 export type QuizChoice = 'none' | 'nextAyah' | 'fillBlank';
 
@@ -120,7 +121,7 @@ export function TestSetup({
   onClose: () => void;
 }) {
   const sky = useSky();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const chapters = useChapters();
   const learnerId = useActiveLearnerId();
   const summary = useHifzSummary(learnerId);

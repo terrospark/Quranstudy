@@ -10,10 +10,12 @@ import { syncQuranLock } from '../src/features/quranLock/sync';
 import { quranLockNative, type LaunchableApp, type Permissions } from '../src/native/quranLock';
 import { useChildDevice } from '../src/state/childDevice';
 import { useJariya } from '../src/theme/theme';
+import { pinFieldProps } from '../src/platform/pinField';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { ErrorCard } from '../src/ui/ErrorCard';
 import { Glass } from '../src/ui/Glass';
 import { LargeTitle } from '../src/ui/LargeTitle';
+import { NativeOnly } from '../src/platform/NativeOnly';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -63,7 +65,7 @@ function PermissionRow({ name, granted, openLabel, onOpen }: { name: string; gra
   );
 }
 
-export default function QuranLockScreen() {
+function QuranLockScreen() {
   const j = useJariya();
   const supported = quranLockNative.isSupported();
   const learnerId = useChildDevice((s) => s.learnerId);
@@ -171,6 +173,7 @@ export default function QuranLockScreen() {
               placeholderTextColor={j.muted}
               keyboardType="number-pad"
               secureTextEntry
+              {...pinFieldProps}
               maxLength={6}
               value={pin}
               onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
@@ -284,3 +287,12 @@ const styles = StyleSheet.create({
   permRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });
+
+/** Browser build: the "this is in the Jariya app" card (src/platform/webPolicy). Phones: the screen. */
+export default function QuranLockScreenRoute() {
+  return (
+    <NativeOnly feature="quranLock">
+      <QuranLockScreen />
+    </NativeOnly>
+  );
+}

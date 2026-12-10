@@ -1,5 +1,5 @@
 import { Children, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -17,6 +17,7 @@ import { ItemBody, type QuestionView } from './ItemBody';
 import { MixedText } from './MixedText';
 import { RuleSheet } from './RuleCard';
 import { useGrammarDrill } from './useGrammarDrill';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 interface Props {
   /** A topic drill; absent = mixed practice. */
@@ -283,7 +284,7 @@ const BUTTON_ONE_LINE = 64;
  * wrapped label).
  */
 function ActionRow({ children }: { children: ReactNode }) {
-  const { fontScale, width } = useWindowDimensions();
+  const { fontScale, width } = useContentDimensions();
   const [wraps, setWraps] = useState(false);
   const heights = useRef<number[]>([]);
   const slots = Children.toArray(children).filter(Boolean);

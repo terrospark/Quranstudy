@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text as RNText, View, type LayoutChangeEvent } from 'react-native';
 import { useVersesByPage } from '../../api/queries';
 import { blend, withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -12,6 +12,7 @@ import { useHoldForQcfFont, useQcfPageFont } from '../reader/qcfFont';
 import type { LearnPath } from './learnPath';
 import { litText } from './learnText';
 import { buildLitPage, faintAlpha, lessonBar, type LitWord } from './litPage';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** The page font is capped here, so an iPad shows the page at a calm reading size, not a poster. */
 const MAX_FONT = 30;
@@ -41,7 +42,7 @@ interface Props {
  */
 export function LitMushafPage({ path, progressKnown, initialWidth }: Props) {
   const j = useJariya();
-  const screen = useWindowDimensions();
+  const screen = useContentDimensions();
   const verses = useVersesByPage(1);
   const family = useQcfPageFont(1, true);
   const holding = useHoldForQcfFont(1, true);
