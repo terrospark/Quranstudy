@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -26,6 +26,7 @@ import { useReaderSettings } from '../readerSettings';
 import type { AyahBand } from './ayahBand';
 import type { ChromePalette } from './chromePalette';
 import { useShareAyah } from './useFreeroamBarActions';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 /** Where the card was opened: the screen y of the tap and the page's scroll then. */
 export interface CardAnchor {
@@ -96,7 +97,7 @@ function Spotlight({ anchor, scrollY, isDark }: { anchor: CardAnchor; scrollY: S
 }
 
 export function TranslationCard({ verseKey, anchor, scrollY, headerBottom, barTop, palette, style, hidden, onClose }: Props) {
-  const { height } = useWindowDimensions();
+  const { height } = useContentDimensions();
   const { reduceMotion } = useA11y();
   const glass = useGlassOn();
   const t = useCardTranslation(verseKey);

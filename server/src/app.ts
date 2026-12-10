@@ -67,16 +67,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(sensible);
+  // CORS: only exact-match origins from CORS_ORIGINS get a grant. Native clients send no Origin
+  // and need none. Vary on every response so a shared cache never serves one origin's grant to
+  // another. No credentials (the API uses bearer tokens, not cookies) and never '*'.
+  const allowedOrigins = new Set(config.CORS_ORIGINS);
   app.addHook('onRequest', async (req, reply) => {
+    void reply.header('vary', 'Origin');
     const origin = req.headers.origin;
-    if (origin) {
+    if (origin && allowedOrigins.has(origin)) {
       void reply.header('access-control-allow-origin', origin);
-      void reply.header('vary', 'Origin');
-    } else {
-      void reply.header('access-control-allow-origin', '*');
+      void reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE');
+      void reply.header('access-control-allow-headers', 'Authorization, Content-Type, Accept');
+      void reply.header('access-control-max-age', '7200');
     }
-    void reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    void reply.header('access-control-allow-headers', 'Authorization, Content-Type, Accept');
+    // Preflights are answered here, before the rate limiter is registered.
     if (req.method === 'OPTIONS') {
       return reply.status(204).send();
     }
@@ -205,6 +209,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     );
     await app.register(
       async (scope) => {
+        // Per-user data: never stored by the browser or any shared cache.
+        scope.addHook('onRequest', async (_req, reply) => {
+          void reply.header('cache-control', 'no-store');
+        });
         requireAuth(scope, userData.verifyToken);
         scope.decorateRequest('child', null);
         scope.addHook('preHandler', childGuard(userData.db, userData.now ?? (() => new Date())));
@@ -230,9 +238,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   } else {
     for (const path of ['/v1/me', '/v1/me/*', '/v1/learners', '/v1/learners/*', '/v1/consent/*']) {
       app.all(path, async (_req, reply) =>
-        reply.status(503).send({
-          error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },
-        }),
+        reply
+          .status(503)
+          .header('cache-control', 'no-store')
+          .send({
+            error: { code: 'accounts_not_configured', message: 'Accounts are not configured' },
+          }),
       );
     }
   }

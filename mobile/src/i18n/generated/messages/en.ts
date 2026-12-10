@@ -1947,6 +1947,16 @@ const messages: Record<string, string> = {
   "readerShell.tips.4.body": "Text size, page colour, tajweed colours and word by word are all here.",
   "readerShell.tips.5.title": "Or just say it",
   "readerShell.tips.5.body": "Tap the microphone and speak: “Play”, “Next ayah” or “Go to Al-Kahf”.",
+  "webAppOnlyTitle": "This is in the Jariya app",
+  "webAppOnlyBody": "This part of Jariya needs a phone. Open Jariya on iPhone or Android to use it.",
+  "webAppOnlyBack": "Go back",
+  "webKeepSignedIn": "Keep me signed in on this device",
+  "webKeepSignedInHint": "Leave this off on a shared or public computer. You stay signed in until you sign out.",
+  "webSignOutPendingTitle": "Some progress isn’t saved yet",
+  "webSignOutPendingBody": "Jariya couldn’t send your latest progress. If you sign out now, it is removed from this browser and lost. Connect to the internet and try again, or sign out anyway.",
+  "webSignOutAnyway": "Sign out anyway",
+  "webSignOutTitle": "Sign out?",
+  "webSignOutBody": "You’ll need to sign in again to see your progress. Your bookmarks and settings are removed from this browser.",
   "readTab.noSurahMatches": "No surah matches.",
   "readTab.clearFind": "Clear the search"
 };

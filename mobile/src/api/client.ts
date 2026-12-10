@@ -4,6 +4,7 @@ import { supabase } from './supabase';
 import { takeBatched } from './batched';
 import { useAuth } from '../state/auth';
 import { resetSignedOutState } from '../state/reset';
+import { isWeb } from '../platform/webPolicy';
 
 export { ApiError };
 
@@ -81,7 +82,8 @@ async function signOutAndThrow(): Promise<never> {
   // A guest has no session to end; keep their local reading data.
   if (useAuth.getState().state === 'out') throw new ApiError(401, 'unauthorized', 'Please sign in to use this.');
   try {
-    await supabase.auth.signOut();
+    // A browser ends only its own session; the phone stays signed in. Phones keep the default.
+    await (isWeb ? supabase.auth.signOut({ scope: 'local' }) : supabase.auth.signOut());
   } finally {
     resetSignedOutState();
   }

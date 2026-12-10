@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
@@ -14,6 +14,7 @@ import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { MAX_FONT_SCALE, numeric } from '../../theme/type';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 export const HEADER_HEIGHT = 44;
 
@@ -56,7 +57,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
   // Below 360 pt the row has no room for the toggle; it moves into the More menu.
-  const roomy = useWindowDimensions().width >= MEANINGS_MIN_WIDTH;
+  const roomy = useContentDimensions().width >= MEANINGS_MIN_WIDTH;
   const iconColor = j.soft;
   const borderColor = j.outline;
 

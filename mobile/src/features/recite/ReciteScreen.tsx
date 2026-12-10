@@ -1,6 +1,6 @@
 import { router, useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FlipInYLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import { canPeekAt, reciteStatusLine } from './reciteStatus';
 import { passageIdOf, useRecitedToday } from './recitedToday';
 import type { RecitePassage } from './useRecitePassage';
 import { useReciteSession, type ReciteWord } from './useReciteSession';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n: number) => String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]!);
@@ -58,7 +59,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   const view = useReciteSession(passage, focused);
   const reduced = useA11y().reduceMotion;
   const insets = useSafeAreaInsets();
-  const { width: winW, height: winH } = useWindowDimensions();
+  const { width: winW, height: winH } = useContentDimensions();
   const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const accent = style.medallion;
 

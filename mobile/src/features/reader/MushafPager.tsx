@@ -1,18 +1,6 @@
 import { router } from 'expo-router';
 import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import {
-  Animated,
-  FlatList,
-  PixelRatio,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  I18nManager,
-} from 'react-native';
+import { Animated, FlatList, PixelRatio, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, I18nManager } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter, Verse } from '../../api/types';
@@ -67,6 +55,7 @@ import { useReaderSettings, type HighlightStyle, type Script } from './readerSet
 import { useBookmarks } from '../../state/bookmarks';
 import { ayahBand, type AyahPress } from './freeroam/ayahBand';
 import { quranLtr } from '../../ui/quranDirection';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 interface MushafPagerProps {
   chapter: number;
@@ -156,7 +145,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     bottom,
     ...rest
   } = props;
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   const insets = useSafeAreaInsets();
   const chapters = useChapters()?.data;
   // Each script is read from its own printed Mushaf: IndoPak has its own 16-line, 548-page print.

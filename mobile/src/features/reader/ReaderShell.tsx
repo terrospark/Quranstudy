@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -19,6 +19,7 @@ import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, typ
 import { ReaderTips } from './ReaderTips';
 import { usePlayAction } from './usePlayAction';
 import { VoiceCommandSheet, voiceCommandsReady } from './VoiceCommandSheet';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Roughly the dock's height with its margins, for laying things out above it before it measures. */
 export const DOCK_ESTIMATE = 88;
@@ -93,7 +94,7 @@ interface Props {
  */
 export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
   const study = surface === 'study';
   const rail = !study && width >= 900 && width > height;

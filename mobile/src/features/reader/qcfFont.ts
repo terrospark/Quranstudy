@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Font from 'expo-font';
 import { isIntactFont } from './fontIntegrity';
+import { loadQcfFontOnWeb, saveDataOrSlow } from './qcfWebCache';
 
 /**
  * On-demand loader & 7-day disk cache for KFGQPC QCF V2 page fonts (`p1.ttf` .. `p604.ttf`).
@@ -186,8 +187,13 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
 
   const task = (async () => {
     try {
-      const uri = Platform.OS === 'web' ? qcfFontUrl(pageNumber) : await resolveNativeFontUri(pageNumber);
-      await Font.loadAsync({ [family]: uri });
+      if (Platform.OS === 'web') {
+        // Browser: QF bytes kept at most 7 days in our own Cache Storage (qcfWebCache.ts).
+        await loadQcfFontOnWeb(family, qcfFontUrl(pageNumber));
+      } else {
+        const uri = await resolveNativeFontUri(pageNumber);
+        await Font.loadAsync({ [family]: uri });
+      }
       failures.delete(pageNumber);
       setStatus(pageNumber, 'loaded');
       return true;
@@ -209,7 +215,11 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
  * the next page renders in QCF V2 on the very first frame with zero flash.
  */
 export function prefetchQcfFonts(centerPage: number): void {
-  const candidates = [centerPage, centerPage + 1, centerPage - 1, centerPage + 2];
+  // A browser on Save-Data or a 3G-or-slower connection fetches only the page on screen.
+  const candidates =
+    Platform.OS === 'web' && saveDataOrSlow()
+      ? [centerPage]
+      : [centerPage, centerPage + 1, centerPage - 1, centerPage + 2];
   for (const page of candidates) {
     if (isValidPage(page) && getQcfFontStatus(page) === 'idle') {
       void ensureQcfFont(page);

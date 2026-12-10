@@ -18,6 +18,8 @@ import {
 } from '../src/features/auth/authErrors';
 import { signInText } from '../src/features/auth/signInText';
 import { inMvp } from '../src/features/mvp';
+import { KeepSignedIn } from '../src/platform/KeepSignedIn';
+import { notOnThisPlatform } from '../src/platform/webPolicy';
 import { useSignedIn } from '../src/state/auth';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
@@ -359,6 +361,9 @@ export default function SignIn() {
             </>
           )}
 
+          {/* Browser build only: where the session is kept. Renders nothing on a phone. */}
+          {!isChoices && <KeepSignedIn />}
+
           {notice && (
             <Text accessibilityRole="text" style={[styles.notice, { color: j.accent }]}>
               {notice}
@@ -463,7 +468,7 @@ export default function SignIn() {
           )}
         </Glass>
 
-        {isChoices && inMvp('family') && (
+        {isChoices && inMvp('family') && !notOnThisPlatform('childSignIn') && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.welcomeChildJoin}

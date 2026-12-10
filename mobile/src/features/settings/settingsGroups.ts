@@ -13,6 +13,7 @@ import { usePrayerSettings } from '../prayer/settings';
 import { useReaderSettings, readerSurface } from '../reader/readerSettings';
 import { useAyahOfDay } from '../reminders/ayahOfDay';
 import { useReminderSettings, type ReminderRowModel } from '../reminders/useReminderSettings';
+import { notOnThisPlatform } from '../../platform/webPolicy';
 import type { SettingsSection } from './sections';
 import { useReciterName } from './sections';
 import type { SettingsItem } from './SettingsParts';
@@ -80,7 +81,9 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
           onPress: () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }),
         } satisfies SettingsItem]),
     { id: 'language', icon: 'language', label: copy.settingsLanguage, hint: settingsText.languageHint, value: languageName, onPress: () => router.push('/language?from=settings') },
-    { id: 'offline', icon: 'download', label: settingsText.offlineMushaf, hint: settingsText.offlineMushafHint, onPress: () => router.push('/offline-mushaf') },
+    ...(notOnThisPlatform('offlineMushaf')
+      ? []
+      : [{ id: 'offline', icon: 'download', label: settingsText.offlineMushaf, hint: settingsText.offlineMushafHint, onPress: () => router.push('/offline-mushaf') } satisfies SettingsItem]),
   ];
 
   const listening: SettingsItem[] = [
@@ -88,7 +91,9 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
     { id: 'dim', icon: 'mode', label: copy.dimWhilePlaying, toggle: { on: dim, set: (on) => useReaderSettings.getState().setDimWhilePlaying(on) } },
   ];
 
-  const reminderRows: SettingsItem[] = reminders.available === 'ready'
+  // A browser cannot ring a reminder (web build), so those rows are left out there.
+  const remindersHere = !notOnThisPlatform('reminders');
+  const reminderRows: SettingsItem[] = remindersHere && reminders.available === 'ready'
     ? reminders.rows.map((row) => ({
         id: `reminder-${row.kind}`,
         icon: 'bell',
@@ -111,13 +116,15 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
           onPress: times.toggle,
         } satisfies SettingsItem]
       : []),
-    {
-      id: 'prayer-reminders',
-      icon: 'bell',
-      label: copy.prayerReminder,
-      hint: prayerOn ? settingsText.prayerRemindersOn : settingsText.reminderOff,
-      toggle: { on: prayerOn, set: (on) => void setPrayerNotificationsEnabled(usePrayerSettings.getState(), on) },
-    },
+    ...(remindersHere
+      ? [{
+          id: 'prayer-reminders',
+          icon: 'bell',
+          label: copy.prayerReminder,
+          hint: prayerOn ? settingsText.prayerRemindersOn : settingsText.reminderOff,
+          toggle: { on: prayerOn, set: (on: boolean) => void setPrayerNotificationsEnabled(usePrayerSettings.getState(), on) },
+        } satisfies SettingsItem]
+      : []),
     {
       id: 'ayah-of-day',
       icon: 'sparkle',

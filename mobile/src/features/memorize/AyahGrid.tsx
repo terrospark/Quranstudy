@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { nextStatus, useHifz, useSetAyahStatus, type AyahStatus } from '../../api/hifz';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -13,6 +13,7 @@ import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { Shimmer } from '../../ui/Shimmer';
 import { memPlanText as t } from './memPlanText';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const CELL = 44;
 const GAP = 6;
@@ -57,7 +58,7 @@ interface Props {
 /** One surah's ayat as numbered cells in a card; a tap cycles new -> learning -> memorized. */
 export function AyahGrid({ learnerId, chapter, name, versesCount, juzOf }: Props) {
   const j = useJariya();
-  const { width: screen, fontScale } = useWindowDimensions();
+  const { width: screen, fontScale } = useContentDimensions();
   // Inner width of the card (page padding 20 + card padding 16 on each side) until it has laid out.
   const [width, setWidth] = useState(screen - 72);
   const hifz = useHifz(learnerId);

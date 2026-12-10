@@ -23,3 +23,35 @@ describe('loadConfig', () => {
     expect(c.SUPABASE_URL).toBeUndefined();
   });
 });
+
+describe('CORS_ORIGINS', () => {
+  it('defaults to an empty list', () => {
+    expect(loadConfig({}).CORS_ORIGINS).toEqual([]);
+  });
+
+  it('parses a comma-separated list, trimming and dropping empties', () => {
+    const c = loadConfig({
+      CORS_ORIGINS: ' https://jariya.example.org , ,http://localhost:8081,',
+    });
+    expect(c.CORS_ORIGINS).toEqual(['https://jariya.example.org', 'http://localhost:8081']);
+  });
+
+  it.each([
+    'http://jariya.example.org',
+    'https://jariya.example.org/',
+    'https://jariya.example.org/app',
+    '*',
+    'null',
+    'http://localhost',
+    'http://127.0.0.1:8081',
+    'jariya.example.org',
+  ])('rejects %s', (origin) => {
+    expect(() => loadConfig({ CORS_ORIGINS: origin })).toThrow(/CORS_ORIGINS/);
+  });
+
+  it('accepts https origins with a port', () => {
+    expect(loadConfig({ CORS_ORIGINS: 'https://x.example:8443' }).CORS_ORIGINS).toEqual([
+      'https://x.example:8443',
+    ]);
+  });
+});

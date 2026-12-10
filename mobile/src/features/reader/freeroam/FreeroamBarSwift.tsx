@@ -12,7 +12,7 @@ import {
   padding,
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../../copy';
 import { SwiftIconButton, swiftFont } from '../../../ui/swift';
@@ -21,6 +21,7 @@ import { remainingLabel } from './useTimedAutoScroll';
 import type { FreeroamBarViewProps } from './FreeroamBar';
 import { juzFractionLabel } from './FreeroamBar';
 import type { ChromePalette } from './chromePalette';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 export const BAR_HEIGHT = 64;
 export const BAR_MARGIN = 12;
@@ -49,7 +50,7 @@ function BarButton({ symbol, label, onPress, active, palette }: { symbol: SFSymb
  * pace controls float above while the bar is open.
  */
 export function FreeroamBarSwift({ palette, compact, juzRemaining, autoScroll, actions, translation }: FreeroamBarViewProps) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const insets = useSafeAreaInsets();
   const { strip, ink, inkSoft, scheme } = palette;
   const hidden = BAR_HEIGHT + insets.bottom + 40;

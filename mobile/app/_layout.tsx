@@ -5,7 +5,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, View, useWindowDimensions } from 'react-native';
+import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
@@ -22,11 +22,13 @@ import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
+import { WebColumn, useDocumentLanguage } from '../src/platform/WebColumn';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
+import { useContentDimensions } from '../src/ui/primitives/contentWidth';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
@@ -59,7 +61,7 @@ const TAFSIR_FULL_FROM = 740;
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const j = useJariya();
   // On an iPad the tafsir fills the screen, so the ayah list can sit beside the commentary.
-  const tabletWide = useWindowDimensions().width >= TAFSIR_FULL_FROM;
+  const tabletWide = useContentDimensions().width >= TAFSIR_FULL_FROM;
   const sheet = {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [0.5, 1],
@@ -85,9 +87,11 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useReminderTaps(!loading && languageReady);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
+  useDocumentLanguage(language);
   if (loading || !languageReady || !fontsReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
+      <WebColumn>
       <Stack
         key={language}
         screenOptions={{
@@ -195,6 +199,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
+      </WebColumn>
     </View>
   );
 }

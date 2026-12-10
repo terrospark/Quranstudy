@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,6 +56,7 @@ import { withAlpha } from "../../theme/contrast";
 import { accentHex } from "../../theme/accents";
 import { useLook } from "../../theme/look";
 import { useJariya } from "../../theme/theme";
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Where the tab leads. /hifz is "Your journey"; /memorize is this tab's own address. */
 export const MEMORIZING_ROUTE = "/hifz";
@@ -169,7 +169,7 @@ function StepRow({
 export function MemorizeOrbits() {
   const insets = useSafeAreaInsets();
   const bottom = useTabContentInset();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   const me = useMe();
   const learnerId = useActiveLearnerId();
   const summary = useHifzSummary(learnerId);

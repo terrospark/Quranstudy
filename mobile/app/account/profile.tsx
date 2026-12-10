@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { supabase } from '../../src/api/supabase';
+import { confirmSignOut } from '../../src/platform/confirmSignOut';
 import { copy } from '../../src/copy';
 import { AccountSection } from '../../src/features/account/AccountSection';
 import { useJariya } from '../../src/theme/theme';
@@ -10,13 +10,6 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 
 // A stack screen above the tabs, opened from Settings → Profile.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
-
-function confirmSignOut() {
-  Alert.alert('Sign out?', 'You’ll need to sign in again to see your progress.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Sign out', style: 'destructive', onPress: () => void supabase.auth.signOut() },
-  ]);
-}
 
 /** The account tools (download, consent, delete) and Sign out. */
 export default function Profile() {

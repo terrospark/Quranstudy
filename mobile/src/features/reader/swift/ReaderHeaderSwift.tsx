@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Button, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, monospacedDigit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../../api/types';
 import { copy } from '../../../copy';
@@ -16,6 +16,7 @@ import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
 import { ChromeHost } from './chrome';
 import { ReadingModeSwitchSwift } from './ReadingModeSwitchSwift';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 interface Props {
   chapter: number;
@@ -41,7 +42,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
   const layout = useReaderSettings((s) => s.layout);
   const name = useChipName(chapter, meta);
   const startPortion = useStartPortionHere(chapter);
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
   const roomy = width >= MEANINGS_MIN_WIDTH;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
@@ -12,6 +12,7 @@ import { useA11y, useIsActive } from '../../ui/a11y';
 import type { StreamFill } from './fill';
 import { LABEL_TOP, LABEL_W, RIVER_HEIGHT, riverLayout } from './layout';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -65,7 +66,7 @@ function detail(l: RiverLearner): string | null {
 /** Each learner's stream filling as they read, merging into one river. */
 export function RiverView({ learners, activeId, onPick, width: widthProp }: Props) {
   const j = useJariya();
-  const window = useWindowDimensions().width;
+  const window = useContentDimensions().width;
   // A screen that pads its content passes the width it has; the default is the whole window.
   const width = widthProp ?? window;
   const { reduceMotion } = useA11y();

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { nextStatus, useHifz, useSetAyahStatus, type AyahStatus } from '../../api/hifz';
 import type { Juz } from '../../api/types';
@@ -11,6 +11,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const CELL = 56;
 const GAP = 8;
@@ -44,7 +45,7 @@ interface Props {
 /** The surah's ayat as numbered cells; a tap cycles new -> learning -> memorized. */
 export function SurahGrid({ learnerId, chapter, versesCount, juzOf }: Props) {
   const j = useJariya();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useContentDimensions();
   const hifz = useHifz(learnerId);
   const setStatus = useSetAyahStatus(learnerId);
 

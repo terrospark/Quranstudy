@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -14,6 +14,7 @@ import { countMarks } from './reciteMarks';
 import { recitedTodayFor, useRecitedToday } from './recitedToday';
 import { recitedWords } from './recitedWords';
 import type { RecitePassage } from './useRecitePassage';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 export const RECITE_ROUTE = '/recite';
 const openRecite = () => router.push(RECITE_ROUTE as never);
@@ -39,7 +40,7 @@ export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passa
   const last = useRecitedToday((s) => s.last);
   const today = recitedTodayFor(last, passage);
   const words = useMemo(() => recitedWords(passage, today), [passage, today]);
-  const { width: winW } = useWindowDimensions();
+  const { width: winW } = useContentDimensions();
   const threadWidth = Math.max(160, Math.min(winW, 600) - 40 - 32);
   const page = passage.ayat[0]?.words[0]?.page ?? 1;
   const summary = useMemo(() => {

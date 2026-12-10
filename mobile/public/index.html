@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0A0C10" />
+    <title>Jariya</title>
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #0A0C10; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* PIN fields on the web are plain numeric boxes so browsers never save them as passwords
+         (src/platform/pinField.web.ts); the digits are hidden here instead. */
+      input[inputmode="numeric"][autocomplete="off"] { -webkit-text-security: disc; text-security: disc; }
+      #jariya-boot { margin: auto; max-width: 30rem; padding: 2rem; text-align: center; color: #E8E6E1;
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      #jariya-boot a { color: #9FD3B6; }
+      #jariya-boot-failed { display: none; }
+      #jariya-boot.failed #jariya-boot-loading { display: none; }
+      #jariya-boot.failed #jariya-boot-failed { display: block; }
+    </style>
+  </head>
+
+  <body>
+    <noscript>
+      <div style="max-width:30rem;margin:3rem auto;padding:0 1.5rem;color:#E8E6E1;font:16px/1.5 system-ui,sans-serif;text-align:center">
+        <p>Jariya needs JavaScript to run in a browser. Turn it on and reload, or use the Jariya app on
+        <a style="color:#9FD3B6" href="https://apps.apple.com/app/id6843390559">iPhone</a> or
+        <a style="color:#9FD3B6" href="https://play.google.com/store/apps/details?id=org.alameenfoundation.jariya">Android</a>.</p>
+      </div>
+    </noscript>
+    <!-- React replaces everything inside #root when the app starts. -->
+    <div id="root">
+      <div id="jariya-boot">
+        <p id="jariya-boot-loading" role="status" aria-live="polite">Loading Jariya…</p>
+        <div id="jariya-boot-failed" role="alert">
+          <p>Jariya is taking too long to load. Check your connection and reload the page.</p>
+          <p>On a phone, the Jariya app works better and keeps your reading offline:
+            <a href="https://apps.apple.com/app/id6843390559">App Store</a> ·
+            <a href="https://play.google.com/store/apps/details?id=org.alameenfoundation.jariya">Google Play</a></p>
+        </div>
+      </div>
+    </div>
+    <!-- External, not inline, so the Content-Security-Policy can stay script-src 'self'. -->
+    <script src="/boot.js"></script>
+  </body>
+</html>

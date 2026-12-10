@@ -75,6 +75,9 @@ export function warmAudio(url: string, opts?: { large?: boolean }): void {
   // Loaded lazily, as in createExpoEngine.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Platform } = require('react-native') as typeof import('react-native');
+  // Browser: expo-audio's preload downloads with fetch(), which the page's connect-src does not allow
+  // for audio hosts (they come from API data), and on a slow connection it spends data on a guess.
+  if (Platform.OS === 'web') return;
   if (opts?.large && Platform.OS !== 'ios') return;
   const audio = expoAudio();
   if (!audio || typeof audio.preload !== 'function') return;

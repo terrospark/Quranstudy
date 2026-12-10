@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, I18nManager, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRecitation, useVerses } from '../../api/queries';
@@ -26,6 +26,7 @@ import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { RANGES, RATES, REPEAT_AYAH, SLEEP_TIMER_OPTIONS, usePlaybackSheet } from './usePlaybackSheet';
 import { quranLtr } from '../../ui/quranDirection';
 import { VoiceCommandSheet, voiceCommandsReady } from './VoiceCommandSheet';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const SPEEDS = RATES.map((r) => r.value);
 // The narrowest a bar's slot gets. A short passage shares the width out; a long surah scrolls.
@@ -137,7 +138,7 @@ export function ListenScreen() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useA11y();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const sheet = usePlaybackSheet();
   const chapter = usePlayRange((s) => s.chapter) ?? 0;
   const translationId = useReaderSettings((s) => s.translationId);

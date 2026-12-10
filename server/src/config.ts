@@ -5,6 +5,36 @@ export const MAX_CONTENT_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
 
+/** An exact browser origin: `https://host[:port]`, or `http://localhost:<port>` for dev. */
+function isAllowedOrigin(s: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return false;
+  }
+  if (u.origin !== s) return false; // no path, trailing slash, credentials, query or default port
+  if (u.protocol === 'https:') return true;
+  return u.protocol === 'http:' && u.hostname === 'localhost' && u.port !== '';
+}
+
+const corsOrigins = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((o) => o.trim())
+      .filter((o) => o !== ''),
+  )
+  .pipe(
+    z.array(
+      z.string().refine(isAllowedOrigin, {
+        message: 'must be an exact https:// origin, or http://localhost:<port>',
+      }),
+    ),
+  );
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
@@ -42,6 +72,9 @@ const envSchema = z.object({
   PRIVACY_POLICY_VERSION: z.string().default('2026-11-quran-lock'),
 
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
+
+  /** Browser origins allowed to call the API (comma-separated, exact match). Empty = none. */
+  CORS_ORIGINS: corsOrigins,
 });
 
 export type Config = z.infer<typeof envSchema>;

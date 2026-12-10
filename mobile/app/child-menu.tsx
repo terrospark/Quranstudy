@@ -8,6 +8,7 @@ import { useActiveLearnerId, useMe } from '../src/api/queries';
 import { config } from '../src/config';
 import { useIsChildDevice } from '../src/state/childDevice';
 import { useJariya } from '../src/theme/theme';
+import { pinFieldProps } from '../src/platform/pinField';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 
 /** A child's profile sheet. Signing out needs the parent's PIN, so a child cannot do it alone. */
@@ -62,6 +63,7 @@ export default function ChildMenu() {
             placeholderTextColor={j.muted}
             keyboardType="number-pad"
             secureTextEntry
+            {...pinFieldProps}
             maxLength={6}
             value={pin}
             onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
