@@ -69,7 +69,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(sensible);
   // CORS: only exact-match origins from CORS_ORIGINS get a grant. Native clients send no Origin
   // and need none. Vary on every response so a shared cache never serves one origin's grant to
-  // another. No credentials (the API uses bearer tokens, not cookies) and never '*'.
+  // another. No credentials (the API uses bearer tokens, not cookies) and no '*' except on
+  // publicly cacheable responses (onSend hook below).
   const allowedOrigins = new Set(config.CORS_ORIGINS);
   app.addHook('onRequest', async (req, reply) => {
     void reply.header('vary', 'Origin');
@@ -84,6 +85,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (req.method === 'OPTIONS') {
       return reply.status(204).send();
     }
+  });
+  // Exception to "never '*'": Hostinger's CDN caches `public` responses and ignores Vary:
+  // Origin, so the copy a native client (no Origin) primed would reach the browser without a
+  // grant. A response a shared cache may keep is public data, so any site may read it.
+  app.addHook('onSend', async (_req, reply, payload) => {
+    const cacheControl = reply.getHeader('cache-control');
+    if (typeof cacheControl === 'string' && /^\s*public\b/.test(cacheControl)) {
+      void reply.header('access-control-allow-origin', '*');
+    }
+    return payload;
   });
   // Public reads (Quran content, search and roots) have their own, larger bucket: one screen can
   // make several requests, and they must not lock the user out of saving progress.

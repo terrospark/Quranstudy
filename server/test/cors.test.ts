@@ -69,6 +69,25 @@ describe('CORS', () => {
     expect(res.headers.vary).toMatch(/Origin/);
   });
 
+  // Hostinger's CDN caches `public` responses but ignores Vary: Origin, so a copy cached for a
+  // native client (no Origin) is later served to the browser. Shared-cacheable responses are
+  // public data by definition, so they carry '*' whoever asked first.
+  it.each([
+    ['a native client (no Origin)', undefined],
+    ['the allowed web origin', ALLOWED],
+    ['an unlisted origin', 'https://evil.example'],
+  ])('grants * on a publicly cacheable response to %s', async (_name, origin) => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/grammar',
+      headers: origin ? { origin } : {},
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toMatch(/^public/);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+    expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+  });
+
   it('allows nothing by default', async () => {
     const closed = await buildApp({ config: loadConfig({ NODE_ENV: 'test' }) });
     const res = await closed.inject({
