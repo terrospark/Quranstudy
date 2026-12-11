@@ -136,11 +136,11 @@
   {
     "id": "naat.11",
     "topic": "naat",
-    "type": "tap_word",
+    "type": "tap_mushaf",
     "prompt": "Tap the adjective.",
-    "words": ["ٱهْدِنَا", "ٱلصِّرَٰطَ", "ٱلْمُسْتَقِيمَ"],
+    "wordCount": 3,
     "answer": 2,
-    "explanation": "ٱلْمُسْتَقِيمَ (the straight) describes ٱلصِّرَٰطَ (the path) and matches it: masculine, definite and mansūb.",
+    "explanation": "The last word describes the word before it and matches it: masculine, definite and mansūb.",
     "source": {
       "kind": "quran",
       "chapter": 1,

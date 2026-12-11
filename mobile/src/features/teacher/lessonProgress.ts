@@ -15,7 +15,7 @@ export interface ReadBackProgress {
 export interface LessonCheckpoint {
   /** The lesson it was made for (target word and ayah); a different lesson starts afresh. */
   signature: string;
-  beat: 'encounter' | 'drill' | 'unlock' | 'readBack';
+  beat: 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look';
   drillIdx: number;
   results: { location: string; correct: boolean }[];
   malamIdx: number;

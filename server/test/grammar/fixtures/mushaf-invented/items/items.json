@@ -1,0 +1,17 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "prompt": "What case is the marked word?",
+    "explanation": "It is the subject.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "multiple_choice",
+    "mushaf": {
+      "marked": 1
+    },
+    "options": ["a", "b", "c"],
+    "answer": 0
+  }
+]

@@ -3,7 +3,12 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from '../progress/dates.js';
-import { gradeGrammarAnswer, type GrammarBank, type GrammarItem } from './bank.js';
+import {
+  gradeGrammarAnswer,
+  isLearnerVisible,
+  type GrammarBank,
+  type GrammarItem,
+} from './bank.js';
 import { reviewGrammarItem } from './grammarReview.js';
 import { buildPlaygroundQuestions, type PlaygroundWordRow } from './playground.js';
 
@@ -34,7 +39,10 @@ export function createGrammarCatalog(
   };
 }
 
-/** Public: the whole bank (topics, Rule Cards and items). No account needed. */
+/**
+ * Public: topics, Rule Cards and the items a Learner may be shown (see isLearnerVisible). No
+ * account needed. Hidden items stay reviewable so a card already queued does not fail.
+ */
 export async function grammarPublicRoutes(
   app: FastifyInstance,
   catalog: GrammarCatalog,
@@ -43,7 +51,11 @@ export async function grammarPublicRoutes(
   app.get('/grammar', async (_req, reply) => {
     void reply.header('cache-control', 'public, max-age=3600');
     const { bank } = await catalog.get();
-    return { version: bank.version, topics: bank.topics, items: bank.items };
+    return {
+      version: bank.version,
+      topics: bank.topics,
+      items: bank.items.filter(isLearnerVisible),
+    };
   });
 
   app.get('/grammar/playground', async (req, reply) => {
@@ -114,10 +126,15 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
            from grammar_progress where learner_id = $1 order by item_id`,
         [id],
       );
-      // Cards for items that left the catalog are ignored.
-      const cards = rows.filter((r) => byId.has(r.item_id));
+      // Cards for items that left the catalog, or are no longer shown to Learners, are ignored.
+      const cards = rows.filter((r) => {
+        const item = byId.get(r.item_id);
+        return item !== undefined && isLearnerVisible(item);
+      });
       const total = new Map<string, number>();
-      for (const item of bank.items) total.set(item.topic, (total.get(item.topic) ?? 0) + 1);
+      for (const item of bank.items.filter(isLearnerVisible)) {
+        total.set(item.topic, (total.get(item.topic) ?? 0) + 1);
+      }
       const learning = new Map<string, number>();
       const mastered = new Map<string, number>();
       for (const c of cards) {

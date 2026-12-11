@@ -1,0 +1,16 @@
+[
+  {
+    "id": "cases.02",
+    "topic": "cases",
+    "prompt": "Tap the subject.",
+    "explanation": "ٱلْحَمْدُ is first.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 2
+    },
+    "type": "tap_mushaf",
+    "wordCount": 4,
+    "answer": 0
+  }
+]

@@ -1,8 +1,6 @@
 import { GrammarHome } from '../../src/features/grammar/GrammarHome';
-import { GrammarHomeSwift } from '../../src/features/grammar/swift/GrammarHomeSwift';
-import { swiftUIScreens } from '../../src/ui/swift/available';
 
-/** Grammar home: SwiftUI on iOS, the React Native screen everywhere else. */
+/** Grammar home, React Native on every platform (ADR 0011). */
 export default function GrammarRoute() {
-  return swiftUIScreens() ? <GrammarHomeSwift /> : <GrammarHome />;
+  return <GrammarHome />;
 }

@@ -26,11 +26,13 @@ import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { freshCheckpoint, resumeStep, useLessonProgress } from './lessonProgress';
+import { useGrammarCatalog } from '../../api/grammar';
+import { fieldMarkFor, fieldMarkItems } from './fieldMarks';
+import { FieldMarkLook } from './FieldMarkLook';
 
-type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
+type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look' | 'done';
 
-const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, readBack: 4, done: null };
-const STEPS = 4;
+const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, readBack: 4, look: 5, done: null };
 
 /**
  * The Ayah Lesson (ADR 0009). The server chooses which word to teach and in which ayat, and sends
@@ -42,7 +44,9 @@ const STEPS = 4;
  * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words.
  * 3. Listen: the Malam reads the whole ayah word by word, each word's own audio and meaning.
  * 4. Read it back: the Learner gives each word's meaning in order; the ayah goes on their slate.
- * 5. Done: one result per checked word goes to the one Review queue. Reading back is not graded
+ * 5. Look (ADR 0011): on an ayah with a Field Mark, one thing of grammar to notice, asked on the
+ *    same Mushaf ayah with curated items; each first answer goes to Review. "Not now" skips it.
+ * 6. Done: one result per checked word goes to the one Review queue. Reading back is not graded
  *    into Review; it only writes the slate.
  *
  * Given `verseKey` (an ayah of Al-Fātiḥah), it is that ayah's lesson in the Fātiḥah journey: the
@@ -102,6 +106,11 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const unlockKey = data?.beats.unlockAyah?.verseKey ?? (readOnly ? verseKey : null);
   const unlockVerse = unlockKey ? verses.get(unlockKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
+  const grammarCatalog = useGrammarCatalog();
+  const mark = fieldMarkFor(unlockKey);
+  const markItems = useMemo(() => (mark ? fieldMarkItems(mark, grammarCatalog.data) : []), [mark, grammarCatalog.data]);
+  const hasLook = markItems.length > 0;
+  const steps = hasLook ? 5 : 4;
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
   // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.
   const malamLines = useMemo(
@@ -233,11 +242,13 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
               ? copy.teacherBeatDrill
               : beat === 'unlock' || beat === 'readBack'
                 ? copy.teacherBeatUnlock
-                : copy.teacherBeatImpact}
+                : beat === 'look'
+                  ? copy.teacherBeatLook
+                  : copy.teacherBeatImpact}
         </Text>
         {step !== null ? (
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.step, { color: j.muted }]} testID="teacher-step">
-            {copy.teacherStep(step, STEPS)}
+            {copy.teacherStep(step, steps)}
           </Text>
         ) : null}
         <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" accessibilityLabel={copy.cancel} hitSlop={12}>
@@ -408,7 +419,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
           ) : (
             <Pressable
               style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-              onPress={() => finish(results)}
+              onPress={() => (hasLook ? setBeat('look') : finish(results))}
               disabled={complete.isPending}
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
@@ -431,10 +442,23 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
             onDone={({ slips }) => {
               setReadBackSlips(slips);
               slate.mutate({ verseKey: unlockVerse.verseKey, kind: 'write', clean: slips === 0 });
-              finish(results);
+              if (hasLook) setBeat('look');
+              else finish(results);
             }}
           />
         </>
+      ) : null}
+
+      {beat === 'look' && mark && hasLook ? (
+        <FieldMarkLook mark={mark} items={markItems} learnerId={learnerId} onDone={() => finish(results)} />
+      ) : null}
+      {beat === 'look' && !hasLook ? (
+        // The mark's items are gone (catalog changed or failed): nothing to look at, so finish.
+        <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => finish(results)} testID="field-mark-skip">
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+            {copy.fieldMarkFinish}
+          </Text>
+        </Pressable>
       ) : null}
 
       {beat === 'done' ? (

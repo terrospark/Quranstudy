@@ -407,8 +407,10 @@ describe('GrammarDrill phases', () => {
   });
 
   it('empty and no learner both offer a way back', async () => {
+    // A topic with no questions at all says so, not "you've practised everything".
     const onClose = await drill([]);
-    expect(screen.getByText(copy.grammarEmpty)).toBeTruthy();
+    expect(screen.getByText(copy.grammarEmptyNone)).toBeTruthy();
+    expect(screen.queryByText(copy.grammarEmpty)).toBeNull();
     await press(screen.getByRole('button', { name: copy.grammarEmptyAction }));
     expect(onClose).toHaveBeenCalled();
 

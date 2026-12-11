@@ -21,7 +21,6 @@ jest.mock('../../src/features/lessons/swift/QuranLessonSwift', () => ({ QuranLes
 jest.mock('../../src/features/practice/QuizSession', () => ({ QuizSession: (p: never) => mockScreen(p) }));
 jest.mock('../../src/features/practice/swift/QuizSwift', () => ({ QuizSwift: () => null }));
 jest.mock('../../src/features/grammar/GrammarDrill', () => ({ GrammarDrill: (p: never) => mockScreen(p) }));
-jest.mock('../../src/features/grammar/swift/GrammarDrillSwift', () => ({ GrammarDrillSwift: () => null }));
 jest.mock('../../src/features/grammar/PlaygroundScreen', () => ({ PlaygroundScreen: (p: never) => mockScreen(p) }));
 
 beforeEach(() => {

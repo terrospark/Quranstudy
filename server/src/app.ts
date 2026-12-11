@@ -197,10 +197,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (scope) => publicLessonRoutes(scope, catalog), { prefix: '/v1' });
 
   const corpusDb = deps.userData?.db ?? deps.roots?.db;
+  const teacherLabs = deps.teacherLabs ?? process.env.TEACHER_LABS === '1';
+  // Corpus-generated grammar items retype Quran words and grade QAC case, so they stay a lab.
   const grammar = createGrammarCatalog(
     deps.grammarBank ?? loadGrammarBank(),
     deps.grammarCorpus ??
-      (corpusDb ? createCorpusItemSource(corpusDb, app.log) : { get: async () => [] }),
+      (corpusDb && teacherLabs
+        ? createCorpusItemSource(corpusDb, app.log)
+        : { get: async () => [] }),
   );
   await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), {
     prefix: '/v1',
@@ -209,7 +213,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), {
     prefix: '/v1',
   });
-  const teacherLabs = deps.teacherLabs ?? process.env.TEACHER_LABS === '1';
   await app.register(
     async (scope) => teacherPublicRoutes(scope, { db: corpusDb ?? null, labs: teacherLabs }),
     { prefix: '/v1' },

@@ -131,11 +131,13 @@
     "id": "verb-tenses.11",
     "topic": "verb-tenses",
     "type": "multiple_choice",
-    "prompt": "What kind of verb is نَعْبُدُ?",
-    "arabic": "إِيَّاكَ نَعْبُدُ",
+    "prompt": "What kind of verb is the marked word?",
+    "mushaf": {
+      "marked": 2
+    },
     "options": ["past (al-māḍī)", "present (al-muḍāri')", "command (al-amr)"],
     "answer": 1,
-    "explanation": "نَعْبُدُ starts with the prefix نَـ (we), so it is a present verb: You alone we worship.",
+    "explanation": "The marked word starts with the prefix na- (we), so it is a present verb: You alone we worship.",
     "source": {
       "kind": "quran",
       "chapter": 1,

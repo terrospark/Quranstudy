@@ -33,8 +33,15 @@ interface ItemBase {
   source: GrammarSource;
 }
 
+/** A Quran item asked on the printed Mushaf: `marked` is the 1-based QF word position framed. */
+export interface GrammarMushaf {
+  marked: number;
+}
+
 export type GrammarItem =
-  | (ItemBase & { type: 'multiple_choice'; arabic?: string; options: string[]; answer: number })
+  | (ItemBase & { type: 'multiple_choice'; arabic?: string; mushaf?: GrammarMushaf; options: string[]; answer: number })
+  /** Tap a word of the ayah (its `source`) on the Mushaf; `answer` is 0-based, QF position answer + 1. */
+  | (ItemBase & { type: 'tap_mushaf'; wordCount: number; answer: number })
   | (ItemBase & { type: 'tap_word'; words: string[]; answer: number })
   | (ItemBase & { type: 'choose_ending'; arabic: string; options: string[]; answer: number })
   | (ItemBase & { type: 'build_sentence'; english: string; tokens: string[] })
@@ -121,24 +128,41 @@ function parseItem(raw: unknown): GrammarItem | null {
       const options = optionList(raw.options);
       if (!options || !inRange(raw.answer, options.length)) return null;
       if (raw.arabic !== undefined && !nonEmpty(raw.arabic)) return null;
+      if (raw.mushaf !== undefined) {
+        const marked = isObj(raw.mushaf) ? raw.mushaf.marked : undefined;
+        // Drawn on the Mushaf: a Quran item with no retyped Arabic.
+        if (!isInt(marked) || marked < 1 || source.kind !== 'quran' || raw.arabic !== undefined) return null;
+        return { ...base, type: 'multiple_choice', mushaf: { marked }, options, answer: raw.answer };
+      }
+      // Learner-visible Quran text comes only from Quran Foundation: a typed Quran item is dropped.
+      if (source.kind === 'quran') return null;
       return { ...base, type: 'multiple_choice', ...(raw.arabic !== undefined && { arabic: raw.arabic }), options, answer: raw.answer };
     }
+    case 'tap_mushaf': {
+      if (source.kind !== 'quran' || !isInt(raw.wordCount) || raw.wordCount < 2) return null;
+      if (!inRange(raw.answer, raw.wordCount)) return null;
+      return { ...base, type: 'tap_mushaf', wordCount: raw.wordCount, answer: raw.answer };
+    }
     case 'tap_word': {
+      if (source.kind === 'quran') return null;
       const words = list(raw.words, 2, 12);
       if (!words || !inRange(raw.answer, words.length)) return null;
       return { ...base, type: 'tap_word', words, answer: raw.answer };
     }
     case 'choose_ending': {
+      if (source.kind === 'quran') return null;
       const options = optionList(raw.options);
       if (!options || !nonEmpty(raw.arabic) || !inRange(raw.answer, options.length)) return null;
       return { ...base, type: 'choose_ending', arabic: raw.arabic, options, answer: raw.answer };
     }
     case 'build_sentence': {
+      if (source.kind === 'quran') return null;
       const tokens = list(raw.tokens, 2, 12);
       if (!tokens || !nonEmpty(raw.english)) return null;
       return { ...base, type: 'build_sentence', english: raw.english, tokens };
     }
     case 'find_root': {
+      if (source.kind === 'quran') return null;
       const options = optionList(raw.options);
       if (!options || !nonEmpty(raw.word) || !inRange(raw.answer, options.length)) return null;
       return { ...base, type: 'find_root', word: raw.word, options, answer: raw.answer };

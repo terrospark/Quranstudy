@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
-import { loadGrammarBank, type GrammarItem } from '../../src/grammar/bank.js';
+import { isLearnerVisible, loadGrammarBank, type GrammarItem } from '../../src/grammar/bank.js';
 import { createGrammarCatalog } from '../../src/grammar/routes.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
@@ -28,7 +28,7 @@ describe('GET /v1/grammar (public)', () => {
       grammarCorpus: corpus(items),
     });
 
-  it('returns 13 topics and hand items with an empty corpus source', async () => {
+  it('returns 13 topics and the Learner-visible hand items with an empty corpus source', async () => {
     const app = await build([]);
     const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
     expect(res.statusCode).toBe(200);
@@ -37,16 +37,24 @@ describe('GET /v1/grammar (public)', () => {
     expect(body.version).toBe(loadGrammarBank().version);
     expect(body.topics).toHaveLength(13);
     const ids = body.items.map((i: { id: string }) => i.id);
-    expect(ids).toEqual(loadGrammarBank().items.map((i) => i.id));
-    expect(ids).toEqual(expect.arrayContaining(['cases.01', 'cases.02']));
+    expect(ids).toEqual(
+      loadGrammarBank()
+        .items.filter(isLearnerVisible)
+        .map((i) => i.id),
+    );
+    expect(ids).toEqual(expect.arrayContaining(['cases.01', 'cases.02', 'naat.11']));
+    // No served Quran item carries retyped Arabic: it is drawn on the Mushaf instead.
+    for (const item of body.items as GrammarItem[]) {
+      if (item.source.kind === 'quran') expect(item).not.toHaveProperty('arabic');
+    }
     await app.close();
   });
 
-  it('includes generated items', async () => {
+  it('does not serve generated items that retype Quran words', async () => {
     const app = await build([GENERATED]);
     const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
     const ids = res.json().items.map((i: { id: string }) => i.id);
-    expect(ids).toEqual([...loadGrammarBank().items.map((i) => i.id), 'q.word-types.1:1:1']);
+    expect(ids).not.toContain('q.word-types.1:1:1');
     await app.close();
   });
 
@@ -261,7 +269,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       items: { item_id: string; state: string; due_on: string }[];
     };
     const countTopic = (topic: string) =>
-      loadGrammarBank().items.filter((i) => i.topic === topic).length;
+      loadGrammarBank().items.filter((i) => i.topic === topic && isLearnerVisible(i)).length;
     expect(body.topics.map((x) => x.topic)).toHaveLength(13);
     expect(body.topics.find((x) => x.topic === 'cases')).toEqual({
       topic: 'cases',
@@ -272,7 +280,8 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(body.topics.find((x) => x.topic === 'word-types')).toEqual({
       topic: 'word-types',
       new: countTopic('word-types'),
-      learning: 1,
+      // The generated item's card stays stored but is not counted: it is not shown to Learners.
+      learning: 0,
       mastered: 0,
     });
     expect(body.topics.find((x) => x.topic === 'gender')).toEqual({
@@ -281,11 +290,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       learning: 0,
       mastered: 0,
     });
-    expect(body.items.map((i) => i.item_id).sort()).toEqual([
-      'cases.01',
-      'cases.02',
-      'q.word-types.1:1:1',
-    ]);
+    expect(body.items.map((i) => i.item_id).sort()).toEqual(['cases.01', 'cases.02']);
     expect(body.items.find((i) => i.item_id === 'cases.02')?.state).toBe('mastered');
     expect(body.items[0]!.due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

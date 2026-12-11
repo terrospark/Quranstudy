@@ -346,7 +346,7 @@ export function GrammarDrill({ topicId, onClose }: Props) {
     case 'nolearner':
       return back(copy.grammarNoLearner);
     case 'empty':
-      return back(copy.grammarEmpty);
+      return back(v.reason === 'none' ? copy.grammarEmptyNone : v.reason === 'fresh' ? copy.grammarEmptyFresh : copy.grammarEmpty);
     case 'error':
       return (
         <Frame onClose={onClose}>

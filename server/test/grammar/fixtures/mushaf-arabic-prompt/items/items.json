@@ -1,0 +1,19 @@
+[
+  {
+    "id": "cases.01",
+    "topic": "cases",
+    "prompt": "What case is ٱلْحَمْدُ?",
+    "explanation": "It is the subject.",
+    "source": {
+      "kind": "quran",
+      "chapter": 1,
+      "verse": 2
+    },
+    "type": "multiple_choice",
+    "mushaf": {
+      "marked": 1
+    },
+    "options": ["a", "b", "c"],
+    "answer": 0
+  }
+]

@@ -59,18 +59,59 @@ const options = z
 
 const answerInRange = (len: number, answer: number) => answer < len;
 
+/** Any Arabic letter or mark. Items drawn on the Mushaf carry none: the ayah comes from QF. */
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const noArabic = (s: string) => !ARABIC.test(s);
+
+/**
+ * A Quran item asked on the printed Mushaf: the ayah is its `source`, drawn from Quran
+ * Foundation on the phone, and `marked` is the 1-based word position framed in it. The item's
+ * own text then holds no Arabic at all (it says "the marked word"), so no Quran word is retyped.
+ */
+const mushafSchema = z.object({ marked: z.number().int().min(1).max(130) });
+
 export const grammarItemSchema = z.discriminatedUnion('type', [
   z
     .object({
       ...base,
       type: z.literal('multiple_choice'),
       arabic: text(200).optional(),
+      mushaf: mushafSchema.optional(),
       options,
       answer: z.number().int().min(0),
     })
     .refine((i) => answerInRange(i.options.length, i.answer), {
       message: 'answer is out of range',
       path: ['answer'],
+    })
+    .refine((i) => !i.mushaf || (i.source.kind === 'quran' && i.arabic === undefined), {
+      message: 'a mushaf item is a quran item with no typed arabic',
+      path: ['mushaf'],
+    })
+    .refine((i) => !i.mushaf || [i.prompt, i.explanation, ...i.options].every(noArabic), {
+      message: 'a mushaf item holds no Arabic letters; the ayah comes from Quran Foundation',
+      path: ['mushaf'],
+    }),
+  z
+    .object({
+      ...base,
+      type: z.literal('tap_mushaf'),
+      /** How many words the ayah has (QF word positions 1..wordCount, not counting the ayah end). */
+      wordCount: z.number().int().min(2).max(130),
+      /** 0-based: the word at QF position `answer + 1`. */
+      answer: z.number().int().min(0),
+    })
+    .refine((i) => answerInRange(i.wordCount, i.answer), {
+      message: 'answer is out of range',
+      path: ['answer'],
+    })
+    .refine((i) => i.source.kind === 'quran', {
+      message: 'a tap_mushaf item is a quran item',
+      path: ['source'],
+    })
+    .refine((i) => [i.prompt, i.explanation].every(noArabic), {
+      message: 'a mushaf item holds no Arabic letters; the ayah comes from Quran Foundation',
+      path: ['prompt'],
     }),
   z
     .object({
@@ -120,6 +161,17 @@ export type GrammarTopic = z.infer<typeof topicSchema>;
 export type GrammarSource = z.infer<typeof sourceSchema>;
 export type GrammarItem = z.infer<typeof grammarItemSchema>;
 export type GrammarBank = { version: number; topics: GrammarTopic[]; items: GrammarItem[] };
+
+/**
+ * True when a Learner may be shown the item: an invented sentence, or a Quran item asked on the
+ * Mushaf. A Quran item with retyped Arabic is kept in the bank (its progress stays valid) but is
+ * not served, because Learner-visible Quran text comes only from Quran Foundation.
+ */
+export function isLearnerVisible(item: GrammarItem): boolean {
+  if (item.source.kind !== 'quran') return true;
+  if (item.type === 'tap_mushaf') return true;
+  return item.type === 'multiple_choice' && item.mushaf !== undefined;
+}
 
 function fail(file: string, msg: string, cause?: unknown): never {
   throw new Error(`grammar bank: ${file}: ${msg}`, { cause });

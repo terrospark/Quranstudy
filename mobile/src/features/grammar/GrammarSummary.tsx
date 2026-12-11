@@ -11,6 +11,7 @@ import { Card } from '../../ui/primitives/Card';
 import { EightPointStar } from './EightPointStar';
 import { isArabic } from './ItemBody';
 import { MixedText } from './MixedText';
+import { markedPosition, MushafItemCard } from './MushafItem';
 import type { DrillView } from './useGrammarDrill';
 import { quranLtr } from '../../ui/quranDirection';
 
@@ -93,7 +94,9 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
           </Text>
           {v.missed.map((m, i) => (
             <Card key={i} style={styles.missed}>
-              {m.arabic ? (
+              {m.mushafItem ? (
+                <MushafItemCard item={m.mushafItem} caption={null} marked={[markedPosition(m.mushafItem) ?? 0].filter((p) => p > 0)} size={26} locked />
+              ) : m.arabic ? (
                 <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
                   {m.arabic.split('____').join(' … ')}
                 </Text>
@@ -105,7 +108,7 @@ export function GrammarSummary({ v }: { v: SummaryView }) {
               <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.soft }]}>
                 {m.prompt}
               </MixedText>
-              {isArabic(m.rightAnswer) ? (
+              {m.rightAnswer === '' ? null : isArabic(m.rightAnswer) ? (
                 <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.answerArabic, { color: j.accent }]}>
                   {m.rightAnswer}
                 </Text>

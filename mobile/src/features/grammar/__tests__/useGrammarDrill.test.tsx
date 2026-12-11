@@ -381,8 +381,8 @@ describe('summary', () => {
     const s = summary(h);
     expect(s).toMatchObject({ correct: 0, total: 2 });
     expect(s.missed).toEqual([
-      { arabic: 'كِتَابٌ', prompt: 'Pick', rightAnswer: 'verb', english: null },
-      { arabic: null, prompt: 'Build it', rightAnswer: 'a b c', english: 'The book' },
+      { arabic: 'كِتَابٌ', prompt: 'Pick', rightAnswer: 'verb', english: null, mushafItem: null },
+      { arabic: null, prompt: 'Build it', rightAnswer: 'a b c', english: 'The book', mushafItem: null },
     ]);
   });
 

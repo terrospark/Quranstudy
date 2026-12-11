@@ -29,18 +29,14 @@ const show = (ui: React.ReactElement) => render(<SafeAreaProvider initialMetrics
 beforeEach(() => jest.clearAllMocks());
 
 describe('/practice/grammar', () => {
-  it('shows the React Native Grammar home where SwiftUI screens are off', async () => {
-    (swiftUIScreens as jest.Mock).mockReturnValue(false);
-    await show(<GrammarRoute />);
-    expect(screen.getByTestId('grammar-home')).toBeTruthy();
-    expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
-  });
-
-  it('shows the SwiftUI Grammar home where they are on', async () => {
-    (swiftUIScreens as jest.Mock).mockReturnValue(true);
-    await show(<GrammarRoute />);
-    expect(screen.queryByTestId('grammar-home')).toBeNull();
-    expect(screen.getByTestId('grammar-home-swift')).toBeTruthy();
+  it('shows the React Native Grammar home on every platform, SwiftUI on or off', async () => {
+    for (const on of [false, true]) {
+      (swiftUIScreens as jest.Mock).mockReturnValue(on);
+      const r = await show(<GrammarRoute />);
+      expect(screen.getByTestId('grammar-home')).toBeTruthy();
+      expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
+      await r.unmount();
+    }
   });
 });
 

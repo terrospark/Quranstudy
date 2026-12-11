@@ -26,6 +26,7 @@ import {
   type QuestionState,
 } from './drill';
 import { sourceCaption, topicRows } from './topics';
+import { onMushaf } from './MushafItem';
 
 export interface GrammarDrillParams {
   /** A topic drill; absent = mixed practice across the topics the learner has started. */
@@ -42,6 +43,8 @@ export interface MissedQuestion {
   english: string | null;
   /** Choice types: the right option or word. Build: the tokens joined with spaces. */
   rightAnswer: string;
+  /** A Quran item asked on the Mushaf: drawn again there, the asked word framed. */
+  mushafItem: GrammarItem | null;
 }
 
 /** What the drill screen draws, one phase at a time. */
@@ -78,7 +81,8 @@ export const spacedRoot = (root: string) => Array.from(root.replace(/\s+/g, ''))
 export type DrillView =
   | { phase: 'nolearner' }
   | { phase: 'loading' }
-  | { phase: 'empty' }
+  /** none: the topic has no questions; fresh: mixed practice before any topic is started; done: all practised for now. */
+  | { phase: 'empty'; reason: 'none' | 'fresh' | 'done' }
   | { phase: 'error'; error: Error; retry: () => void }
   | {
       phase: 'summary';
@@ -183,6 +187,8 @@ function rightAnswer(item: GrammarItem): string {
   switch (item.type) {
     case 'build_sentence': return item.tokens.join(' ');
     case 'tap_word': return item.words[item.answer] ?? '';
+    // The word itself is drawn from the Mushaf in the summary (see `mushaf`), never typed here.
+    case 'tap_mushaf': return '';
     default: return item.options[item.answer] ?? '';
   }
 }
@@ -200,6 +206,7 @@ function missedQuestion(q: QuestionState): MissedQuestion {
     prompt: item.prompt,
     english: item.type === 'build_sentence' ? item.english : null,
     rightAnswer: rightAnswer(item),
+    mushafItem: onMushaf(item) ? item : null,
   };
 }
 
@@ -382,7 +389,11 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
     }
     return { phase: 'loading' };
   }
-  if (session.state.questions.length === 0) return { phase: 'empty' };
+  if (session.state.questions.length === 0) {
+    const started = Object.keys(session.startProgress.items).length > 0;
+    const inScope = topicId ? (catalog.data?.items.some((i) => i.topic === topicId) ?? false) : started;
+    return { phase: 'empty', reason: !inScope ? (topicId ? 'none' : 'fresh') : 'done' };
+  }
 
   const cat = catalog.data;
   if (session.state.finished) {

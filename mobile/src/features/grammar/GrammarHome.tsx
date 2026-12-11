@@ -17,6 +17,8 @@ import { masteryOf, termColour, termFor } from './harakat';
 import type { TopicRow } from './topics';
 import { inMvp } from '../mvp';
 import { useStudyPrefs } from '../settings/studyPrefs';
+import { useGrammarCatalog } from '../../api/grammar';
+import { fieldMarkItems, fieldMarks } from '../teacher/fieldMarks';
 
 /** Round 44 pt back button, as on the boards. */
 export function RoundBack({ onPress, label = copy.readerBack }: { onPress: () => void; label?: string }) {
@@ -136,6 +138,39 @@ function CardLink({ testID, title, body, onPress, first }: { testID: string; tit
   );
 }
 
+/**
+ * "Met in Al-Fātiḥah": the Field Marks (ADR 0011), in ayah order, each opening the topic of its
+ * first curated item. A mark whose items the catalog no longer serves is left out.
+ */
+function FatihahCard() {
+  const j = useJariya();
+  const catalog = useGrammarCatalog();
+  const marks = fieldMarks()
+    .map((m) => ({ mark: m, items: fieldMarkItems(m, catalog.data) }))
+    .filter((x) => x.items.length > 0);
+  if (marks.length === 0) return null;
+  return (
+    <Card testID="grammar-fatihah" style={styles.levelCard}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, styles.levelTitle, { color: j.ink }]}>
+        {copy.grammarFatihahTitle}
+      </Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.soft, marginTop: 0 }]}>
+        {copy.grammarFatihahHint}
+      </Text>
+      {marks.map(({ mark, items }, i) => (
+        <CardLink
+          key={mark.verseKey}
+          testID={`grammar-fatihah-${mark.verseKey}`}
+          title={mark.title}
+          body={`${copy.grammarMetIn(Number(mark.verseKey.split(':')[1]))} · ${mark.term}`}
+          onPress={() => router.push(`/practice/grammar-topic?id=${encodeURIComponent(items[0]!.topic)}`)}
+          first={i === 0}
+        />
+      ))}
+    </Card>
+  );
+}
+
 /** Back to wherever Grammar was opened from; Learn when it was opened cold (a link). */
 export function leaveGrammar() {
   if (router.canGoBack()) router.back();
@@ -194,6 +229,7 @@ function GrammarTopics({ view }: { view: ReturnType<typeof useGrammarHome> }) {
   const playground = inMvp('playground');
   return (
     <View style={styles.wrap}>
+      <FatihahCard />
       <Card testID="grammar-mixed-card" style={styles.levelCard}>
         <CardLink
           testID="grammar-mixed"
