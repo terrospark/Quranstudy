@@ -429,16 +429,15 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     const { id } = parseInput(app, learnerParams, req.params);
     const today = nowFn().toISOString().slice(0, 10);
 
-    return db.asUser(user.id, async (q) => {
+    const learnerData = await db.asUser(user.id, async (q) => {
       const ctx = await loadLearnerContext(app, q, id);
       const chapters = resolveFocusChapters({
         focusTrackType: ctx.prefs.focus_track_type,
         focusChapter: ctx.prefs.focus_chapter,
       });
 
-      const [{ masteryByNode }, { ayahs, nodeMeta }, queuedRes, dueRes] = await Promise.all([
+      const [{ masteryByNode }, queuedRes, dueRes] = await Promise.all([
         loadLearnerMasteryMap(q, id, today),
-        loadFocusTrackAyahs(q, chapters),
         q.query<{ lemma: string }>(
           'select lemma from learner_queued_words where learner_id = $1 order by queued_at asc',
           [id],
@@ -452,47 +451,59 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
         ),
       ]);
 
-      const queuedLemmas = queuedRes.rows.map((r) => r.lemma);
-      const nextTarget = selectNextFrontierTarget({
-        ayahs,
-        masteryByNode,
-        nodeMeta,
-        queuedLemmas,
-      });
-
-      let totalTokens = 0;
-      let knownTokens = 0;
-      const rootFreq = new Map<string, number>();
-      for (const a of ayahs) {
-        for (const t of a.tokens) {
-          totalTokens += 1;
-          if (
-            t.coreNodeIds.length > 0 &&
-            t.coreNodeIds.every((nid) => (masteryByNode.get(nid) ?? 0) >= 0.65)
-          ) {
-            knownTokens += 1;
-          }
-          if (t.root) rootFreq.set(t.root, (rootFreq.get(t.root) ?? 0) + 1);
-        }
-      }
-      const spotlightRoot =
-        nextTarget?.root ?? [...rootFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-
       return {
-        prefs: ctx.prefs,
-        terminologyMode: ctx.terminologyMode,
-        focusChapters: chapters,
-        coverage: {
-          knownTokens,
-          totalTokens,
-          percent: totalTokens > 0 ? Math.round((knownTokens / totalTokens) * 100) : 0,
-        },
+        ctx,
+        chapters,
+        masteryByNode,
+        queuedLemmas: queuedRes.rows.map((r) => r.lemma),
         dueCount: dueRes.rows[0]?.cnt ?? 0,
-        queuedWordCount: queuedLemmas.length,
-        nextTarget,
-        spotlightRoot,
       };
     });
+
+    const { ayahs, nodeMeta } = await db.asService((q) =>
+      loadFocusTrackAyahs(q, learnerData.chapters),
+    );
+
+    const { ctx, chapters, masteryByNode, queuedLemmas, dueCount } = learnerData;
+    const nextTarget = selectNextFrontierTarget({
+      ayahs,
+      masteryByNode,
+      nodeMeta,
+      queuedLemmas,
+    });
+
+    let totalTokens = 0;
+    let knownTokens = 0;
+    const rootFreq = new Map<string, number>();
+    for (const a of ayahs) {
+      for (const t of a.tokens) {
+        totalTokens += 1;
+        if (
+          t.coreNodeIds.length > 0 &&
+          t.coreNodeIds.every((nid) => (masteryByNode.get(nid) ?? 0) >= 0.65)
+        ) {
+          knownTokens += 1;
+        }
+        if (t.root) rootFreq.set(t.root, (rootFreq.get(t.root) ?? 0) + 1);
+      }
+    }
+    const spotlightRoot =
+      nextTarget?.root ?? [...rootFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+
+    return {
+      prefs: ctx.prefs,
+      terminologyMode: ctx.terminologyMode,
+      focusChapters: chapters,
+      coverage: {
+        knownTokens,
+        totalTokens,
+        percent: totalTokens > 0 ? Math.round((knownTokens / totalTokens) * 100) : 0,
+      },
+      dueCount,
+      queuedWordCount: queuedLemmas.length,
+      nextTarget,
+      spotlightRoot,
+    };
   });
 
   app.patch('/learners/:id/teacher/prefs', async (req) => {
@@ -564,7 +575,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     );
     const today = nowFn().toISOString().slice(0, 10);
 
-    return db.asUser(user.id, async (q) => {
+    const learnerData = await db.asUser(user.id, async (q) => {
       const ctx = await loadLearnerContext(app, q, id);
       const chapters = qs.chapter
         ? [qs.chapter]
@@ -572,34 +583,43 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
             focusTrackType: ctx.prefs.focus_track_type,
             focusChapter: ctx.prefs.focus_chapter,
           });
-      const [{ masteryByNode }, { ayahs, nodeMeta }, queuedRes] = await Promise.all([
+      const [{ masteryByNode }, queuedRes] = await Promise.all([
         loadLearnerMasteryMap(q, id, today),
-        loadFocusTrackAyahs(q, chapters),
         q.query<{ lemma: string }>(
           'select lemma from learner_queued_words where learner_id = $1 order by queued_at asc',
           [id],
         ),
       ]);
-
-      const target = selectNextFrontierTarget({
-        ayahs,
-        masteryByNode,
-        nodeMeta,
-        queuedLemmas: queuedRes.rows.map((r) => r.lemma),
-      });
-      if (!target) {
-        return { session: null };
-      }
-
       return {
-        session: buildInductiveSession({
-          target,
-          ayahs,
-          masteryByNode,
-          terminologyMode: ctx.terminologyMode,
-        }),
+        ctx,
+        chapters,
+        masteryByNode,
+        queuedLemmas: queuedRes.rows.map((r) => r.lemma),
       };
     });
+
+    const { ayahs, nodeMeta } = await db.asService((q) =>
+      loadFocusTrackAyahs(q, learnerData.chapters),
+    );
+
+    const target = selectNextFrontierTarget({
+      ayahs,
+      masteryByNode: learnerData.masteryByNode,
+      nodeMeta,
+      queuedLemmas: learnerData.queuedLemmas,
+    });
+    if (!target) {
+      return { session: null };
+    }
+
+    return {
+      session: buildInductiveSession({
+        target,
+        ayahs,
+        masteryByNode: learnerData.masteryByNode,
+        terminologyMode: learnerData.ctx.terminologyMode,
+      }),
+    };
   });
 
   app.post('/learners/:id/teacher/session/complete', async (req, reply) => {
@@ -817,9 +837,10 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     const { root } = parseInput(app, z.object({ root: z.string().min(2).max(16) }), req.params);
     const bareRoot = root.replace(/\s+/g, '');
 
-    return db.asUser(user.id, async (q) => {
-      await loadLearnerContext(app, q, id);
-      const { rows } = await q.query<{
+    await db.asUser(user.id, (q) => loadLearnerContext(app, q, id));
+
+    const { rows } = await db.asService((q) =>
+      q.query<{
         location: string;
         chapter: number;
         verse: number;
@@ -837,31 +858,31 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
           where root = $1
           order by chapter, verse, position`,
         [bareRoot],
-      );
+      ),
+    );
 
-      const attested: AttestedRootWord[] = rows
-        .filter((r) => Boolean(r.lemma))
-        .map((r) => ({
-          location: r.location,
-          verseKey: `${r.chapter}:${r.verse}`,
-          arabic: r.imlaei_text ?? r.lemma ?? '',
-          lemma: r.lemma!,
-          wazn: r.wazn,
-          verbForm: r.verb_form,
-          pos: r.pos,
-          formLabel: r.form_label,
-          gloss: r.gloss,
-          clitics: Array.isArray(r.clitics) ? (r.clitics as MaqamClitic[]) : [],
-        }));
+    const attested: AttestedRootWord[] = rows
+      .filter((r) => Boolean(r.lemma))
+      .map((r) => ({
+        location: r.location,
+        verseKey: `${r.chapter}:${r.verse}`,
+        arabic: r.imlaei_text ?? r.lemma ?? '',
+        lemma: r.lemma!,
+        wazn: r.wazn,
+        verbForm: r.verb_form,
+        pos: r.pos,
+        formLabel: r.form_label,
+        gloss: r.gloss,
+        clitics: Array.isArray(r.clitics) ? (r.clitics as MaqamClitic[]) : [],
+      }));
 
-      const forge = buildSarfForge(bareRoot, attested);
-      const dissectSamples = attested
-        .filter((w) => w.clitics.length > 0)
-        .slice(0, 5)
-        .map((w) => buildWordDissector({ ...w, root: bareRoot }));
+    const forge = buildSarfForge(bareRoot, attested);
+    const dissectSamples = attested
+      .filter((w) => w.clitics.length > 0)
+      .slice(0, 5)
+      .map((w) => buildWordDissector({ ...w, root: bareRoot }));
 
-      return { forge, dissectSamples };
-    });
+    return { forge, dissectSamples };
   });
 
   app.get('/learners/:id/teacher/comprehension-page/:page', async (req) => {
@@ -882,27 +903,27 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     );
     const today = nowFn().toISOString().slice(0, 10);
 
-    return db.asUser(user.id, async (q) => {
+    const { cardsByNode } = await db.asUser(user.id, async (q) => {
       await loadLearnerContext(app, q, id);
-      const { cardsByNode } = await loadLearnerMasteryMap(q, id, today);
+      return loadLearnerMasteryMap(q, id, today);
+    });
 
-      const locList = (qs.locations ?? '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => /^\d{1,3}:\d{1,3}:\d{1,3}$/.test(s));
+    const locList = (qs.locations ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^\d{1,3}:\d{1,3}:\d{1,3}$/.test(s));
 
-      let wordRows: Array<{
-        location: string;
-        lemma: string | null;
-        root: string | null;
-        wazn: string | null;
-        clitics: unknown;
-        gloss: string | null;
-      }> = [];
-
+    const wordRows = await db.asService(async (q) => {
       if (locList.length > 0) {
-        wordRows = (
-          await q.query(
+        return (
+          await q.query<{
+            location: string;
+            lemma: string | null;
+            root: string | null;
+            wazn: string | null;
+            clitics: unknown;
+            gloss: string | null;
+          }>(
             `select location, lemma, root, wazn, clitics, gloss
                from quran_words
               where location = any($1::text[])
@@ -910,43 +931,50 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
             [locList],
           )
         ).rows;
-      } else {
-        const ch = qs.chapter ?? (page === 1 ? 1 : null);
-        if (ch !== null) {
-          wordRows = (
-            await q.query(
-              `select location, lemma, root, wazn, clitics, gloss
-                 from quran_words
-                where chapter = $1
-                order by chapter, verse, position`,
-              [ch],
-            )
-          ).rows;
-        }
       }
-
-      const words = wordRows.map((w) => {
-        const nodeId = w.lemma ? `l2:lemma:${w.lemma}` : null;
-        const card = nodeId ? (cardsByNode.get(nodeId) ?? null) : null;
-        const retrievability = computeRetrievability(card, today);
-        const level = fadingLevelFor({
-          retrievability,
-          reps: card?.reps ?? 0,
-          learningState: card?.learningState,
-        });
-        return {
-          location: w.location,
-          lemma: w.lemma,
-          root: w.root,
-          wazn: w.wazn,
-          gloss: w.gloss,
-          clitics: Array.isArray(w.clitics) ? w.clitics : [],
-          fadingLevel: level,
-        };
-      });
-
-      return { page, words };
+      const ch = qs.chapter ?? (page === 1 ? 1 : null);
+      if (ch !== null) {
+        return (
+          await q.query<{
+            location: string;
+            lemma: string | null;
+            root: string | null;
+            wazn: string | null;
+            clitics: unknown;
+            gloss: string | null;
+          }>(
+            `select location, lemma, root, wazn, clitics, gloss
+               from quran_words
+              where chapter = $1
+              order by chapter, verse, position`,
+            [ch],
+          )
+        ).rows;
+      }
+      return [];
     });
+
+    const words = wordRows.map((w) => {
+      const nodeId = w.lemma ? `l2:lemma:${w.lemma}` : null;
+      const card = nodeId ? (cardsByNode.get(nodeId) ?? null) : null;
+      const retrievability = computeRetrievability(card, today);
+      const level = fadingLevelFor({
+        retrievability,
+        reps: card?.reps ?? 0,
+        learningState: card?.learningState,
+      });
+      return {
+        location: w.location,
+        lemma: w.lemma,
+        root: w.root,
+        wazn: w.wazn,
+        gloss: w.gloss,
+        clitics: Array.isArray(w.clitics) ? w.clitics : [],
+        fadingLevel: level,
+      };
+    });
+
+    return { page, words };
   });
 
   app.post('/learners/:id/teacher/frontier/queue-word', async (req, reply) => {
@@ -998,9 +1026,10 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       req.params,
     );
 
-    return db.asUser(user.id, async (q) => {
-      const ctx = await loadLearnerContext(app, q, id);
-      const [fragRes, balRes] = await Promise.all([
+    const ctx = await db.asUser(user.id, (q) => loadLearnerContext(app, q, id));
+
+    const [fragRes, balRes] = await db.asService((q) =>
+      Promise.all([
         q.query<{
           id: string;
           verse_key: string;
@@ -1039,34 +1068,34 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
             where verse_key = $1 and scholar_reviewed = true`,
           [verseKey],
         ),
-      ]);
+      ]),
+    );
 
-      const verifiedRows: VerifiedFragmentRow[] = fragRes.rows.map((r) => ({
-        id: r.id,
-        verseKey: r.verse_key,
-        startPos: r.start_pos,
-        endPos: r.end_pos,
-        fragmentType: r.fragment_type,
-        governorPos: r.governor_pos,
-        governedPos: r.governed_pos,
-        roleMap: r.role_map ?? {},
-        consensusStatus: r.consensus_status,
-        ikhtilafNote: r.ikhtilaf_note,
-        scholarReviewed: r.scholar_reviewed,
-      }));
+    const verifiedRows: VerifiedFragmentRow[] = fragRes.rows.map((r) => ({
+      id: r.id,
+      verseKey: r.verse_key,
+      startPos: r.start_pos,
+      endPos: r.end_pos,
+      fragmentType: r.fragment_type,
+      governorPos: r.governor_pos,
+      governedPos: r.governed_pos,
+      roleMap: r.role_map ?? {},
+      consensusStatus: r.consensus_status,
+      ikhtilafNote: r.ikhtilaf_note,
+      scholarReviewed: r.scholar_reviewed,
+    }));
 
-      const fragments = buildFragmentSnapItems({
-        rows: verifiedRows,
-        ageBand: ctx.ageBand,
-        terminologyMode: ctx.terminologyMode,
-      });
-      const switchboardTasks = buildIrabSwitchboardTasks(verifiedRows);
-      const balaghah = balRes.rows.filter(
-        (b) => ctx.ageBand !== 'under_13' || b.consensus_status === 'unanimous',
-      );
-
-      return { verseKey, fragments, switchboardTasks, balaghah };
+    const fragments = buildFragmentSnapItems({
+      rows: verifiedRows,
+      ageBand: ctx.ageBand,
+      terminologyMode: ctx.terminologyMode,
     });
+    const switchboardTasks = buildIrabSwitchboardTasks(verifiedRows);
+    const balaghah = balRes.rows.filter(
+      (b) => ctx.ageBand !== 'under_13' || b.consensus_status === 'unanimous',
+    );
+
+    return { verseKey, fragments, switchboardTasks, balaghah };
   });
 
   app.get('/learners/:id/teacher/hausa-cognate/:root', async (req) => {
@@ -1075,9 +1104,10 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     const { root } = parseInput(app, z.object({ root: z.string().min(2).max(16) }), req.params);
     const bareRoot = root.replace(/\s+/g, '');
 
-    return db.asUser(user.id, async (q) => {
-      await loadLearnerContext(app, q, id);
-      const { rows } = await q.query<{
+    await db.asUser(user.id, (q) => loadLearnerContext(app, q, id));
+
+    const { rows } = await db.asService((q) =>
+      q.query<{
         root: string;
         hausa_word: string;
         hausa_gloss: string;
@@ -1087,8 +1117,8 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
            from hausa_cognates
           where root = $1 and scholar_reviewed = true`,
         [bareRoot],
-      );
-      return { cognate: rows[0] ?? null };
-    });
+      ),
+    );
+    return { cognate: rows[0] ?? null };
   });
 }

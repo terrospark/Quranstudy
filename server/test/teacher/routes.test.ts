@@ -158,6 +158,7 @@ describe('teacherLearnerRoutes', () => {
       db: {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
           fn({ query }),
+        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
       } as never,
       now: () => new Date('2026-12-11T10:00:00Z'),
     });
@@ -279,6 +280,7 @@ describe('teacherLearnerRoutes', () => {
       db: {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
           fn({ query }),
+        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
       } as never,
       now: () => new Date('2026-12-11T10:00:00Z'),
     });
