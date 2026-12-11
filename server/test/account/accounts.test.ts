@@ -26,6 +26,7 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
   let app: FastifyInstance;
   let sent: Email[];
   let deletedUsers: string[];
+  let appleCodes: string[];
   let db: Db;
   let clock = new Date('2026-11-07T10:00:00Z');
 
@@ -33,7 +34,7 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     t = await createTestDb();
     db = t.db;
     await createAuthUsers(t.url, [USER_A, USER_B]);
-    ({ app, sent, deletedUsers } = await buildUserDataApp(db, { now: () => clock }));
+    ({ app, sent, deletedUsers, appleCodes } = await buildUserDataApp(db, { now: () => clock }));
   });
   afterAll(async () => {
     await app?.close();
@@ -238,8 +239,51 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     const res = await app.inject({ method: 'DELETE', url: '/v1/me', headers: auth(USER_B) });
     expect(res.statusCode).toBe(204);
     expect(deletedUsers).toContain(USER_B.id);
+    expect(appleCodes).toEqual([]);
     const me = (await app.inject({ url: '/v1/me', headers: auth(USER_B) })).json();
     expect(me.account).toBeNull();
     expect(me.learners).toEqual([]);
+  });
+
+  it('revokes Sign in with Apple with the code the app sends', async () => {
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/v1/me',
+      headers: auth(USER_A),
+      payload: { apple_authorization_code: 'apple-code-a' },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(deletedUsers).toContain(USER_A.id);
+    expect(appleCodes).toEqual(['apple-code-a']);
+  });
+});
+
+describe.skipIf(!TEST_DATABASE_URL)('account deletion when Apple revoke fails', () => {
+  it('still deletes the account and answers 204', async () => {
+    const t = await createTestDb();
+    try {
+      await createAuthUsers(t.url, [USER_A]);
+      const { app, deletedUsers, appleCodes } = await buildUserDataApp(t.db, { failApple: true });
+      await app.inject({
+        method: 'POST',
+        url: '/v1/me',
+        headers: auth(USER_A),
+        payload: { role: 'learner', adult_attested: true },
+      });
+      const res = await app.inject({
+        method: 'DELETE',
+        url: '/v1/me',
+        headers: auth(USER_A),
+        payload: { apple_authorization_code: 'expired' },
+      });
+      expect(res.statusCode).toBe(204);
+      expect(appleCodes).toEqual(['expired']);
+      expect(deletedUsers).toContain(USER_A.id);
+      const me = (await app.inject({ url: '/v1/me', headers: auth(USER_A) })).json();
+      expect(me.account).toBeNull();
+      await app.close();
+    } finally {
+      await t.drop();
+    }
   });
 });

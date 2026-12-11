@@ -33,8 +33,11 @@ export async function buildUserDataApp(
     meta?: QuranMeta | null;
     grammarBank?: GrammarBank;
     grammarCorpus?: { get(): Promise<GrammarItem[]> };
+    /** Fake Apple revoke: records each code; throws when `failApple` is set. */
+    failApple?: boolean;
   } = {},
 ) {
+  const appleCodes: string[] = [];
   const sent: Email[] = [];
   const deletedUsers: string[] = [];
   const app: FastifyInstance = await buildApp({
@@ -59,12 +62,18 @@ export async function buildUserDataApp(
           };
         },
       },
+      appleRevoker: {
+        revokeWithCode: async (code) => {
+          appleCodes.push(code);
+          if (opts.failApple) throw new Error('Apple said no');
+        },
+      },
       publicBaseUrl: 'https://api.jariya.test',
       policyVersion: 'test-v1',
       ...(opts.now ? { now: opts.now } : {}),
     },
   });
-  return { app, sent, deletedUsers };
+  return { app, sent, deletedUsers, appleCodes };
 }
 
 export function tokenFromEmail(email: Email): string {

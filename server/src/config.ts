@@ -65,6 +65,12 @@ const envSchema = z.object({
   /** Legacy HS256 JWT secret. If unset, tokens are verified against the project's JWKS. */
   SUPABASE_JWT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
 
+  /** Sign in with Apple key (.p8), used only to revoke Apple tokens on account deletion. */
+  APPLE_TEAM_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+  APPLE_KEY_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+  APPLE_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  APPLE_CLIENT_ID: z.string().default('org.alameenfoundation.jariya'),
+
   // Consent emails
   PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
   SMTP_URL: z.preprocess(emptyToUndefined, z.string().optional()),

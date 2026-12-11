@@ -51,8 +51,12 @@ export function useRevokeConsent() {
 
 export function useDeleteAccount() {
   return useMutation({
-    mutationFn: async () => {
-      await api('/v1/me', { method: 'DELETE' });
+    /** appleCode: a fresh Sign in with Apple code, so the server can revoke Apple access. */
+    mutationFn: async (appleCode?: string) => {
+      await api('/v1/me', {
+        method: 'DELETE',
+        ...(appleCode ? { body: { apple_authorization_code: appleCode } } : {}),
+      });
       try {
         await supabase.auth.signOut();
       } catch {

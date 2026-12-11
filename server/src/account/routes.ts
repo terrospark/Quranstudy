@@ -5,6 +5,7 @@ import type { Db } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
 import { revokeDevices } from '../child/devices.js';
+import type { AppleRevoker } from '../auth/appleRevoke.js';
 
 export interface DeviceSession {
   userId: string;
@@ -24,6 +25,8 @@ export interface AccountRouteDeps {
   db: Db;
   mailer: Mailer;
   authAdmin: AuthAdmin;
+  /** Revokes Sign in with Apple on account deletion; absent until the Apple key is configured. */
+  appleRevoker?: AppleRevoker;
   publicBaseUrl: string;
   policyVersion: string;
   now?: () => Date;
@@ -51,6 +54,11 @@ const nickname = z
   .max(30)
   // Nicknames only: discourage full names, block links and markup.
   .refine((s) => !/[<>@/\\]|https?:/i.test(s), 'nickname contains characters that are not allowed');
+
+const deleteAccountBody = z.object({
+  /** One-time code from Apple's sheet, sent by the app when the person signed in with Apple. */
+  apple_authorization_code: z.string().min(1).max(2048).optional(),
+});
 
 const createAccountBody = z
   .object({
@@ -204,11 +212,24 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.delete('/me', async (req, reply) => {
     const user = currentUser(req);
-    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
+    const body = parseInput(app, deleteAccountBody, req.body);
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now(), req.log);
     await db.asService(async (q) => {
       await q.query('delete from accounts where id = $1', [user.id]);
     });
     await deps.authAdmin.deleteUser(user.id);
+    // Best effort: the account is already gone, so a failure here must not fail the request.
+    if (body.apple_authorization_code) {
+      if (!deps.appleRevoker) {
+        req.log.warn('Apple authorization code sent but Apple revoke is not configured');
+      } else {
+        try {
+          await deps.appleRevoker.revokeWithCode(body.apple_authorization_code);
+        } catch (err) {
+          req.log.warn({ err }, 'Sign in with Apple revoke failed after account deletion');
+        }
+      }
+    }
     return reply.status(204).send();
   });
 
@@ -307,7 +328,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
 
   app.post('/consent/revoke', async (req) => {
     const user = currentUser(req);
-    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now());
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now(), req.log);
     await db.asService(async (q) => {
       // The database trigger deletes all child profiles and their progress.
       await q.query(
@@ -388,7 +409,7 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
   app.delete('/learners/:id', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    await revokeDevices(db, deps.authAdmin, { accountId: user.id, learnerId: id }, now());
+    await revokeDevices(db, deps.authAdmin, { accountId: user.id, learnerId: id }, now(), req.log);
     const deleted = await db.asUser(user.id, async (q) => {
       const { rowCount } = await q.query('delete from learners where id = $1', [id]);
       return rowCount === 1;
