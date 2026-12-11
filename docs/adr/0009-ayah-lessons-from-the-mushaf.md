@@ -1,5 +1,7 @@
 ---
 status: accepted
+amended_by:
+  - 0010-the-learn-tab-is-the-fatihah-journey.md
 amends:
   - 0008-classical-arabic-teacher-engine-and-grounded-tutor.md
   - 0007-qf-content-sync-and-maqam-offline-packs.md

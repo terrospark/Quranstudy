@@ -299,6 +299,8 @@ function pickDistractors(
 export function buildInductiveSession(opts: {
   target: FrontierTarget;
   ayahs: readonly FrontierAyah[];
+  /** More ayat to draw wrong answers from, after the lesson's own (the Fātiḥah journey). */
+  distractorAyahs?: readonly FrontierAyah[];
   terminologyMode: TerminologyMode;
 }): InductiveSession {
   const hasTarget = (t: FrontierToken) => t.coreNodeIds.includes(opts.target.nodeId);
@@ -323,6 +325,7 @@ export function buildInductiveSession(opts: {
       withKey([a]),
       withKey(encounter.filter((e) => e !== a)),
       withKey(opts.ayahs),
+      withKey(opts.distractorAyahs ?? []),
     ]);
     if (distractors.length !== 2) continue;
     drills.push({
@@ -356,6 +359,79 @@ export function buildInductiveSession(opts: {
         corpusOccurrences: opts.target.corpusOccurrences,
         unlockedAyahCount: opts.target.unlocksAyahs.length,
       },
+    },
+  };
+}
+
+/** The Fātiḥah journey (ADR 0010): the Learn tab walks Al-Fātiḥah's seven ayat, in order. */
+export const JOURNEY_CHAPTER = 1;
+export const JOURNEY_AYAH_COUNT = 7;
+export const JOURNEY_VERSE_KEYS: readonly string[] = Array.from(
+  { length: JOURNEY_AYAH_COUNT },
+  (_, i) => `${JOURNEY_CHAPTER}:${i + 1}`,
+);
+
+export type JourneyAyahState = 'done' | 'current' | 'later';
+
+/**
+ * Where a Learner stands on the journey: every ayah up to the first not done is reachable, the
+ * first not done is `current`, the rest are `later`. Done rows out of order (never written by the
+ * server, but tolerated) still count as done.
+ */
+export function journeyStates(done: ReadonlySet<string>): {
+  ayahs: Array<{ verseKey: string; state: JourneyAyahState }>;
+  current: string | null;
+} {
+  const current = JOURNEY_VERSE_KEYS.find((k) => !done.has(k)) ?? null;
+  return {
+    ayahs: JOURNEY_VERSE_KEYS.map((verseKey) => ({
+      verseKey,
+      state: done.has(verseKey) ? 'done' : verseKey === current ? 'current' : 'later',
+    })),
+    current,
+  };
+}
+
+/**
+ * An Ayah Lesson on one given ayah. The word taught is the ayah's own most useful unknown lemma
+ * (the usual frontier choice, limited to this ayah and to lemmas, because only a lemma goes to
+ * Review); the read-back is always this ayah. Distractors come from this ayah first, then from
+ * `distractorAyahs` (the rest of the surah). When every lemma of the ayah is already known there
+ * is no word to check: the result is null and the lesson is the Malam's reading and the read-back
+ * alone, which grades nothing.
+ */
+export function buildAyahSession(opts: {
+  verseKey: string;
+  ayah: FrontierAyah;
+  distractorAyahs: readonly FrontierAyah[];
+  masteryByNode: ReadonlyMap<string, number>;
+  nodeMeta: ReadonlyMap<string, NodeMeta>;
+  terminologyMode: TerminologyMode;
+}): InductiveSession | null {
+  const lemmaOnly: FrontierAyah = {
+    ...opts.ayah,
+    tokens: opts.ayah.tokens.map((t) => ({
+      ...t,
+      coreNodeIds: t.coreNodeIds.filter((n) => n.startsWith('l2:lemma:')),
+    })),
+  };
+  const target = selectNextFrontierTarget({
+    ayahs: [lemmaOnly],
+    masteryByNode: opts.masteryByNode,
+    nodeMeta: opts.nodeMeta,
+  });
+  if (!target) return null;
+  const session = buildInductiveSession({
+    target,
+    ayahs: [lemmaOnly],
+    distractorAyahs: opts.distractorAyahs.filter((a) => a.verseKey !== opts.verseKey),
+    terminologyMode: opts.terminologyMode,
+  });
+  return {
+    ...session,
+    beats: {
+      ...session.beats,
+      unlockAyah: { verseKey: opts.ayah.verseKey, chapter: opts.ayah.chapter, verse: opts.ayah.verse },
     },
   };
 }

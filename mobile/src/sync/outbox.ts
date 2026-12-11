@@ -33,7 +33,8 @@ export type OutboxWriteType =
   // Teacher Engine idempotent writes backed by offline_replay_events.
   | 'teacher_session_complete'
   | 'teacher_queue_word'
-  | 'teacher_slate';
+  | 'teacher_slate'
+  | 'teacher_journey_ayah';
 
 export interface QueuedWrite {
   /** Same value sent to the server as `request_id` — the idempotency key. */

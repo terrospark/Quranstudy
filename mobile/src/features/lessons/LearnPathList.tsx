@@ -101,6 +101,36 @@ export function LearnPathList({ view, topicCount }: Props) {
   );
 }
 
+/** Review (when something is due) and the doors to word and grammar practice, without the course. */
+export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCount: number | null }) {
+  const j = useJariya();
+  return (
+    <View style={styles.doors}>
+      {dueCount > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${copy.reviewAndStrengthen}, ${copy.dueCount(dueCount)}`}
+          onPress={() => open(REVIEW_ROUTE)}
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Card style={styles.review}>
+            <Text style={[styles.rowTitle, { color: j.ink }]}>{copy.reviewAndStrengthen}</Text>
+            <Text style={[styles.due, { color: j.accent }]}>{copy.dueCount(dueCount)}</Text>
+          </Card>
+        </Pressable>
+      ) : null}
+      <View style={styles.tiles}>
+        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+        <Tile
+          title={copy.learnGrammarTile}
+          sub={topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
+          route={GRAMMAR_ROUTE}
+        />
+      </View>
+    </View>
+  );
+}
+
 /** Loading, a curriculum that failed, or progress that failed: the same cards on the tab and the path. */
 function PathStatus({ view }: { view: LearnPathView }) {
   const j = useJariya();
@@ -279,6 +309,7 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
+  doors: { gap: 16, paddingHorizontal: 20 },
   intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1 },

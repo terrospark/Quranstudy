@@ -142,6 +142,14 @@ _Avoid_: Quiz, test, render-back
 The ayahs a Learner has read back and not yet recalled cleanly. From the next day the app offers one to read back from memory; a clean reading washes it off. Each Learner has their own slate.
 _Avoid_: Backlog, due list (Review owns due items)
 
+**Fātiḥah Journey**:
+The Learn tab's one course: the seven ayat of Al-Fātiḥah taken as Ayah Lessons, in order, 1:1 to 1:7. An ayah is done once the Learner has sat through its lesson and read it back; it is never undone.
+_Avoid_: Course, path, stage, level
+
+**Dyed Page**:
+Page 1 of the Mushaf as the Learn tab shows it: the printed words never change colour or move, and the ground behind each done ayah is dyed indigo. The ayah being learned has a faint ground; later ayat are plain.
+_Avoid_: Progress bar, map, lit page
+
 **Ustādh**:
 An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.
 _Avoid_: Tutor, AI teacher, chatbot

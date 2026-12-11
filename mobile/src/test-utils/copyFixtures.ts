@@ -995,6 +995,11 @@ export const args: Args = {
   teacherWordOf: [[1, 4, "Say"]],
   teacherStep: [[1, 4]],
   teacherResume: [[3]],
+  fatihahAyahOf: [[1], [7]],
+  fatihahAyahLabel: [[3, 'Your next ayah']],
+  fatihahKnots: [[0], [7]],
+  fatihahAyahSet: [[3]],
+  fatihahNextLesson: [[3]],
   teacherScore: [
     [3, 4],
     [1, 1],

@@ -13,6 +13,7 @@ import { AyahMarks } from '../src/features/session/AyahMarks';
 import { doneText } from '../src/features/session/doneText';
 import { DoneWeek } from '../src/features/session/DoneWeek';
 import { GoFurtherList } from '../src/features/session/GoFurtherList';
+import { lessonRoute } from '../src/features/today/NextLessonCard';
 import { useTodayCards } from '../src/features/today/useTodayCards';
 import { haptics } from '../src/haptics';
 import { ErrorCard } from '../src/ui/ErrorCard';
@@ -111,7 +112,7 @@ export default function Done() {
               onLesson={() => {
                 if (!lesson) return;
                 router.dismiss();
-                router.push(`/practice/lesson?id=${lesson.id}`);
+                router.push(lessonRoute(lesson) as never);
               }}
               onRecite={() => {
                 router.dismiss();

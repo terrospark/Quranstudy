@@ -508,6 +508,11 @@ const shaped = {
   teacherWordOf: (n: number, total: number, gloss: string) => t("teacherWordOf", { n, total, gloss }),
   teacherStep: (n: number, total: number) => t("teacherStep", { n, total }),
   teacherResume: (n: number) => t("teacherResume", { n }),
+  fatihahAyahOf: (n: number) => t("fatihahAyahOf", { n }),
+  fatihahAyahLabel: (n: number, state: string) => t("fatihahAyahLabel", { n, state }),
+  fatihahKnots: (done: number) => t("fatihahKnots", { done }),
+  fatihahAyahSet: (n: number) => t("fatihahAyahSet", { n }),
+  fatihahNextLesson: (n: number) => t("fatihahNextLesson", { n }),
   grammarScore: (c: number, n: number) => t("grammarScore", { c, n }),
   grammarNewlyMastered: (topic: string, n: number) =>
     t("grammarNewlyMastered", { topic, n }),

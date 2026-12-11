@@ -204,6 +204,84 @@ export function useTeacherSession(learnerId: string | null, chapter?: number) {
   });
 }
 
+/** One ayah of the Al-Fātiḥah journey: done (dyed into the page), the current one, or later. */
+export type JourneyAyahState = 'done' | 'current' | 'later';
+
+export interface FatihahJourney {
+  chapter: 1;
+  ayahs: { verseKey: string; state: JourneyAyahState; completedAt: string | null }[];
+  /** The ayah to learn next; null once all seven are done. */
+  current: string | null;
+}
+
+export function useFatihahJourney(learnerId: string | null) {
+  return useQuery({
+    queryKey: ['teacher', 'journey', learnerId],
+    queryFn: ({ signal }) =>
+      api<FatihahJourney>(`/v1/learners/${learnerId}/teacher/journey`, { signal }),
+    enabled: Boolean(learnerId),
+    staleTime: LIVE_STALE_MS,
+  });
+}
+
+/** The lesson for one Fātiḥah ayah. `session` is null when the Learner already knows every word in it. */
+export function useAyahSession(learnerId: string | null, verseKey: string | null) {
+  return useQuery({
+    queryKey: ['teacher', 'session', learnerId, 'ayah', verseKey],
+    queryFn: ({ signal }) =>
+      api<{ verseKey: string; session: InductiveSession | null }>(
+        `/v1/learners/${learnerId}/teacher/session?verseKey=${encodeURIComponent(verseKey!)}`,
+        { signal },
+      ),
+    enabled: Boolean(learnerId && verseKey),
+    staleTime: LIVE_STALE_MS,
+  });
+}
+
+/** Marks a Fātiḥah ayah as done. Queued offline; safe to replay. */
+export function useAyahDone(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (verseKey: string) => {
+      if (!learnerId) throw new Error('No learner selected');
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/teacher/journey/ayah-done`;
+      const body = { request_id: requestId, verseKey };
+      const { result } = await writeOrQueue<{ verseKey: string; done: true; current: string | null }>(
+        { type: 'teacher_journey_ayah', path, method: 'POST', body, learnerId, requestId },
+        () => api(path, { method: 'POST', body }),
+        { verseKey, done: true as const, current: null },
+      );
+      return result;
+    },
+    onSuccess: (_r, verseKey) => {
+      qc.setQueryData<FatihahJourney>(['teacher', 'journey', learnerId], (prev) =>
+        prev ? markDone(prev, verseKey) : prev,
+      );
+      void qc.invalidateQueries({ queryKey: ['teacher', 'journey'] });
+      void qc.invalidateQueries({ queryKey: ['teacher', 'feed'] });
+    },
+  });
+}
+
+/** The journey with one more ayah done, so the page dyes before the server answers. */
+export function markDone(j: FatihahJourney, verseKey: string): FatihahJourney {
+  const done = new Set(j.ayahs.filter((a) => a.state === 'done').map((a) => a.verseKey));
+  done.add(verseKey);
+  let current: string | null = null;
+  const ayahs = j.ayahs.map((a) => {
+    if (done.has(a.verseKey)) {
+      return { ...a, state: 'done' as const, completedAt: a.completedAt ?? new Date().toISOString() };
+    }
+    if (current === null) {
+      current = a.verseKey;
+      return { ...a, state: 'current' as const };
+    }
+    return { ...a, state: 'later' as const };
+  });
+  return { ...j, ayahs, current };
+}
+
 export function useSarfForge(learnerId: string | null, root: string | null) {
   return useQuery({
     queryKey: ['teacher', 'sarf', learnerId, root],

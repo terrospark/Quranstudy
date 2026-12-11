@@ -2023,7 +2023,28 @@ const messages: Record<string, string> = {
   "teacherUstadhReport": "Report inaccuracy",
   "teacherUstadhReported": "Thank you — reported for review",
   "teacherUstadhPlaceholder": "Ask why a word has this ending or root…",
-  "teacherUstadhSend": "Ask"
+  "teacherUstadhSend": "Ask",
+  "fatihahPageLabel": "Al-Fātiḥah · the first page of the Mushaf",
+  "fatihahPageHint": "Tap a word for its meaning. Each ayah you understand is dyed into the page.",
+  "fatihahPageUnavailable": "The page could not load. Check your connection and try again.",
+  "fatihahAyahOf": "Ayah {n} of 7",
+  "fatihahSit": "Sit with the Malam",
+  "fatihahContinue": "Continue this ayah",
+  "fatihahRevisit": "Sit with it again",
+  "fatihahStateDone": "Dyed into your page",
+  "fatihahStateCurrent": "Your next ayah",
+  "fatihahStateLater": "Not yet",
+  "fatihahAyahLabel": "Ayah {n}. {state}",
+  "fatihahKnots": "{done} of 7 ayat dyed",
+  "fatihahAyahSet": "Ayah {n} has set into your page.",
+  "fatihahDyedTitle": "The whole page is dyed",
+  "fatihahDyedBody": "Dyed cloth keeps its colour. Read each ayah back from memory now and then, and let Review bring the words back.",
+  "fatihahOpenReview": "Review",
+  "fatihahReadOn": "Read on in the Mushaf",
+  "fatihahGuestTitle": "Learn Al-Fātiḥah, ayah by ayah",
+  "fatihahGuestBody": "Create a free account and the Malam will teach you each ayah, word by word. Each one you understand is dyed into your page.",
+  "fatihahGuestCta": "Create an account",
+  "fatihahNextLesson": "Continue Al-Fātiḥah · Ayah {n}"
 };
 
 export default messages;

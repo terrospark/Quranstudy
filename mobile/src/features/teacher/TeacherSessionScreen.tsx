@@ -1,10 +1,18 @@
+import { lessonCheckpointKey } from './journeyRoute';
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
-import { useCompleteTeacherSession, useSlate, useTeacherSession, type TeacherSessionResult } from '../../api/teacher';
+import {
+  useAyahDone,
+  useAyahSession,
+  useCompleteTeacherSession,
+  useSlate,
+  useTeacherSession,
+  type TeacherSessionResult,
+} from '../../api/teacher';
 import type { Verse, Word } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -17,6 +25,7 @@ import { AlloBoard, AlloLines } from './Allo';
 import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { freshCheckpoint, useLessonProgress } from './lessonProgress';
 
 type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
 
@@ -35,14 +44,25 @@ const STEPS = 4;
  * 4. Read it back: the Learner gives each word's meaning in order; the ayah goes on their slate.
  * 5. Done: one result per checked word goes to the one Review queue. Reading back is not graded
  *    into Review; it only writes the slate.
+ *
+ * Given `verseKey` (an ayah of Al-Fātiḥah), it is that ayah's lesson in the Fātiḥah journey: the
+ * word taught comes from that ayah, the Malam reads that ayah, and reading it back dyes the ayah
+ * into the Learner's page. When the Learner already knows every word of it, the lesson starts at
+ * the Malam's reading, and nothing is graded.
  */
-export function TeacherSessionScreen() {
+export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | null } = {}) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
-  const { data: response, isLoading, isError } = useTeacherSession(learnerId);
+  const journey = verseKey !== null;
+  const auto = useTeacherSession(journey ? null : learnerId);
+  const ayahQuery = useAyahSession(journey ? learnerId : null, verseKey);
+  const { data: response, isLoading, isError } = journey ? ayahQuery : auto;
   const data = response?.session ?? null;
+  // In the journey a lesson with no new word is still a lesson: the Malam reads, the Learner reads back.
+  const readOnly = journey && response !== undefined && data === null;
   const complete = useCompleteTeacherSession(learnerId);
+  const ayahDone = useAyahDone(learnerId);
   const [beat, setBeat] = useState<Beat>('encounter');
   const [drillIdx, setDrillIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -54,7 +74,10 @@ export function TeacherSessionScreen() {
   const [readBackSlips, setReadBackSlips] = useState<number | null>(null);
   const slate = useSlate(learnerId);
 
-  const verseKeys = useMemo(() => (data ? lessonVerseKeys(data) : []), [data]);
+  const verseKeys = useMemo(
+    () => (data ? lessonVerseKeys(data) : readOnly && verseKey ? [verseKey] : []),
+    [data, readOnly, verseKey],
+  );
   const verseQueries = useQueries({ queries: verseKeys.map((k) => verseByKeyQuery(k)) });
   const versesReady = verseQueries.length > 0 && verseQueries.every((q) => q.data);
   const versesFailed = verseQueries.some((q) => q.isError);
@@ -76,7 +99,8 @@ export function TeacherSessionScreen() {
     [data, versesReady, verses],
   );
 
-  const unlockVerse = data?.beats.unlockAyah ? verses.get(data.beats.unlockAyah.verseKey) : undefined;
+  const unlockKey = data?.beats.unlockAyah?.verseKey ?? (readOnly ? verseKey : null);
+  const unlockVerse = unlockKey ? verses.get(unlockKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
   // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.
@@ -89,7 +113,39 @@ export function TeacherSessionScreen() {
     [malamWords],
   );
 
-  if (isLoading || (data && !versesReady && !versesFailed)) {
+  // H9: where this lesson stood is kept on the device, per Learner and lesson, until it is done.
+  const checkpointKey = learnerId && (data || readOnly) && versesReady ? lessonCheckpointKey(learnerId, verseKey) : null;
+  const signature = data ? `${data.target.nodeId}|${unlockKey ?? ''}` : `read|${unlockKey ?? ''}`;
+  // Restored while rendering, once per lesson, so the first frame already shows the saved step.
+  const [restoredKey, setRestoredKey] = useState<string | null>(null);
+  if (checkpointKey && restoredKey !== checkpointKey) {
+    setRestoredKey(checkpointKey);
+    const saved = freshCheckpoint(useLessonProgress.getState().checkpoints[checkpointKey], signature);
+    if (saved) {
+      // A step that no longer exists (a check with fewer questions, an ayah too long to read back) resumes at the Malam.
+      const gone =
+        (saved.beat === 'drill' && saved.drillIdx >= questions.length) || (saved.beat === 'readBack' && !readBack);
+      setBeat(gone ? 'unlock' : saved.beat);
+      setDrillIdx(saved.drillIdx);
+      setResults(saved.results);
+      setMalamIdx(saved.malamIdx);
+    } else if (readOnly) {
+      setBeat('unlock');
+    }
+  }
+  useEffect(() => {
+    if (!checkpointKey || restoredKey !== checkpointKey || beat === 'done') return;
+    useLessonProgress.getState().saveCheckpoint(checkpointKey, {
+      signature,
+      beat,
+      drillIdx,
+      results,
+      malamIdx,
+      savedAt: Date.now(),
+    });
+  }, [checkpointKey, restoredKey, signature, beat, drillIdx, results, malamIdx]);
+
+  if (isLoading || ((data || readOnly) && !versesReady && !versesFailed)) {
     return (
       <View style={[styles.center, { backgroundColor: j.bg }]}>
         <ActivityIndicator color={j.accent} />
@@ -97,7 +153,7 @@ export function TeacherSessionScreen() {
     );
   }
 
-  if (isError || !data || versesFailed) {
+  if (isError || (!data && !readOnly) || versesFailed) {
     return (
       <View style={[styles.center, { backgroundColor: j.bg }]} testID="teacher-session-screen">
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft, textAlign: 'center' }}>
@@ -112,9 +168,9 @@ export function TeacherSessionScreen() {
     );
   }
 
-  const { encounter } = data.beats;
+  const encounter = data?.beats.encounter ?? { ayahs: [] };
   const highlight = encounter.ayahs.flatMap((a) => a.highlightLocations);
-  const example = data.target.example ? mushafWord(verses, data.target.example.location) : undefined;
+  const example = data?.target.example ? mushafWord(verses, data.target.example.location) : undefined;
   const question = questions[drillIdx];
 
   const hear = (word: Word) => {
@@ -125,8 +181,11 @@ export function TeacherSessionScreen() {
 
   const finish = (graded: { location: string; correct: boolean }[]) => {
     setBeat('done');
+    if (checkpointKey) useLessonProgress.getState().clearCheckpoint(checkpointKey);
+    // In the journey, sitting through the ayah and reading it back is what dyes it into the page.
+    if (journey && verseKey && !ayahDone.isPending && !ayahDone.isSuccess) ayahDone.mutate(verseKey);
     // A lesson with nothing checked is not a pass: nothing is sent and nothing enters Review.
-    if (graded.length === 0) {
+    if (graded.length === 0 || !data) {
       setOutcome('ungraded');
       return;
     }
@@ -194,7 +253,7 @@ export function TeacherSessionScreen() {
           {example ? (
             <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
               <MushafAyah
-                verse={{ ...verses.get(data.target.example!.verseKey)!, words: [example] }}
+                verse={{ ...verses.get(data!.target.example!.verseKey)!, words: [example] }}
                 size={44}
                 speakGloss
                 onWordPress={hear}
@@ -369,7 +428,7 @@ export function TeacherSessionScreen() {
           <ReadBack
             verse={unlockVerse}
             readBack={readBack}
-            progressKey="lesson"
+            progressKey={`${learnerId ?? 'none'}:lesson`}
             onDone={({ slips }) => {
               setReadBackSlips(slips);
               slate.mutate({ verseKey: unlockVerse.verseKey, kind: 'write', clean: slips === 0 });
@@ -381,6 +440,15 @@ export function TeacherSessionScreen() {
 
       {beat === 'done' ? (
         <>
+          {journey && verseKey ? (
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.beatLabel, { color: j.goldText, textAlign: 'center' }]}
+              testID="journey-ayah-set"
+            >
+              {copy.fatihahAyahSet(Number(verseKey.split(':')[1]))}
+            </Text>
+          ) : null}
           {readBackSlips !== null && readBack ? (
             <View style={styles.written} testID="teacher-slate-written">
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.beatLabel, { color: j.goldText, textAlign: 'center' }]}>

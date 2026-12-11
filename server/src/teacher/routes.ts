@@ -30,6 +30,9 @@ import {
 import { withReplay } from '../progress/replay.js';
 import type { MaqamClitic } from '../roots/maqam.js';
 import {
+  buildAyahSession,
+  JOURNEY_CHAPTER,
+  journeyStates,
   buildInductiveSession,
   JUZ_AMMA_CHAPTERS,
   PRAYER_SURAH_CHAPTERS,
@@ -339,6 +342,15 @@ async function loadLearnerMasteryMap(
   return { masteryByNode, cardsByNode };
 }
 
+/** The Fātiḥah ayat this Learner has finished on the journey. */
+async function loadJourneyDone(q: Queryable, learnerId: string): Promise<Set<string>> {
+  const { rows } = await q.query<{ verse_key: string }>(
+    'select verse_key from learner_ayah_journey where learner_id = $1',
+    [learnerId],
+  );
+  return new Set(rows.map((r) => r.verse_key));
+}
+
 /**
  * The Focus Track's ayahs, word by word. Only lemmas are taught and reviewed (ADR 0009), so a
  * word's one core node is its lemma; a word with no lemma (a pronoun such as هُوَ) has none and
@@ -562,10 +574,48 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       app,
       z.object({
         chapter: z.coerce.number().int().min(1).max(114).optional(),
+        /** An ayah of the Fātiḥah journey (ADR 0010): teach this ayah, in its turn. */
+        verseKey: z
+          .string()
+          .regex(/^1:[1-7]$/)
+          .optional(),
       }),
       req.query,
     );
     const today = nowFn().toISOString().slice(0, 10);
+
+    if (qs.verseKey) {
+      const verseKey = qs.verseKey;
+      const learner = await db.asUser(user.id, async (q) => {
+        const ctx = await loadLearnerContext(app, q, id);
+        const [{ masteryByNode }, done] = await Promise.all([
+          loadLearnerMasteryMap(q, id, today),
+          loadJourneyDone(q, id),
+        ]);
+        return { ctx, masteryByNode, done };
+      });
+      const { current } = journeyStates(learner.done);
+      // An ayah already done may be sat again; a later one waits its turn.
+      if (!learner.done.has(verseKey) && verseKey !== current) {
+        throw app.httpErrors.conflict('journey_out_of_order');
+      }
+      const { ayahs, nodeMeta } = await db.asService((q) =>
+        loadFocusTrackAyahs(q, [JOURNEY_CHAPTER]),
+      );
+      const ayah = ayahs.find((a) => a.verseKey === verseKey);
+      if (!ayah) throw app.httpErrors.notFound('Unknown ayah');
+      return {
+        verseKey,
+        session: buildAyahSession({
+          verseKey,
+          ayah,
+          distractorAyahs: ayahs,
+          masteryByNode: learner.masteryByNode,
+          nodeMeta,
+          terminologyMode: learner.ctx.terminologyMode,
+        }),
+      };
+    }
 
     const learnerData = await db.asUser(user.id, async (q) => {
       const ctx = await loadLearnerContext(app, q, id);
@@ -789,6 +839,72 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       });
     });
 
+    return reply.code(outcome.replayed ? 200 : 201).send(outcome.value);
+  });
+
+  /**
+   * The Fātiḥah journey (ADR 0010): which of Al-Fātiḥah's seven ayat this Learner has sat with
+   * the Malam and read back. Only references are sent; the app draws the page from the Mushaf.
+   */
+  app.get('/learners/:id/teacher/journey', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    return db.asUser(user.id, async (q) => {
+      await loadLearnerContext(app, q, id);
+      const { rows } = await q.query<{ verse_key: string; completed_at: Date }>(
+        'select verse_key, completed_at from learner_ayah_journey where learner_id = $1',
+        [id],
+      );
+      const doneAt = new Map(rows.map((r) => [r.verse_key, r.completed_at.toISOString()]));
+      const { ayahs, current } = journeyStates(new Set(doneAt.keys()));
+      return {
+        chapter: JOURNEY_CHAPTER,
+        ayahs: ayahs.map((a) => ({ ...a, completedAt: doneAt.get(a.verseKey) ?? null })),
+        current,
+      };
+    });
+  });
+
+  /**
+   * Marks an ayah of the journey done, after its read-back. Only the current ayah (or one already
+   * done, which changes nothing) may be marked, so the page is dyed in order. Safe to replay.
+   */
+  app.post('/learners/:id/teacher/journey/ayah-done', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const body = parseInput(
+      app,
+      z.object({
+        request_id: z.uuid(),
+        verseKey: z.string().regex(/^1:[1-7]$/),
+      }),
+      req.body,
+    );
+    const outcome = await db.asUser(user.id, async (q) => {
+      await loadLearnerContext(app, q, id);
+      return withReplay({
+        q,
+        learnerId: id,
+        requestId: body.request_id,
+        endpoint: 'teacher:journey-ayah-done',
+        mutate: async () => {
+          const done = await loadJourneyDone(q, id);
+          if (!done.has(body.verseKey)) {
+            if (journeyStates(done).current !== body.verseKey) {
+              throw app.httpErrors.conflict('journey_out_of_order');
+            }
+            await q.query(
+              `insert into learner_ayah_journey (learner_id, verse_key) values ($1, $2)
+               on conflict (learner_id, verse_key) do nothing`,
+              [id, body.verseKey],
+            );
+            done.add(body.verseKey);
+          }
+          const { current } = journeyStates(done);
+          return { verseKey: body.verseKey, done: true, current };
+        },
+      });
+    });
     return reply.code(outcome.replayed ? 200 : 201).send(outcome.value);
   });
 
