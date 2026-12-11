@@ -27,7 +27,6 @@ import { chapterOf, useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
 import { MUSHAF_HIGHLIGHT_COLOURS, MUSHAF_HIGHLIGHT_INK, useMushafHighlights, type MushafHighlightColour } from './mushafHighlights';
 import { translationForDisplay } from './VerseTile';
-import { inMvp } from '../mvp';
 import Svg, { Path } from 'react-native-svg';
 import { ayahMenuText } from './text/ayahMenu';
 
@@ -584,14 +583,6 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
         </View>
         {ayahs ? <Item icon="play" label={copy.playFromHere} onPress={playFromHere} /> : null}
         <Item icon="list" label={copy.wordsAndRoots} chevron onPress={() => openAyahWords(verseKey)} />
-        {inMvp('playground') ? (
-          <Item
-            icon="sparkle"
-            label={copy.practiceInPlayground}
-            chevron
-            onPress={() => router.push(`/practice/playground?chapter=${chapter}&verse=${verseNumber}&start=quiz` as never)}
-          />
-        ) : null}
         <Item icon="tafsir" label={copy.tafsir} chevron onPress={() => router.push(`/reader/tafsir?key=${verseKey}`)} />
         <Item icon="target" label={memoLabel(memoStatus)} onPress={handleCycleMemo} />
         <Item icon="share" label={copy.copyShareText} last={!canMark} onPress={() => void shareAyahText()} />

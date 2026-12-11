@@ -13,9 +13,17 @@ import { uthmanicHafsText } from '../reader/uthmanicHafsText';
 /** Ayah Lessons always draw the printed Mushaf: Uthmani, no Tajweed colours, QCF V2 page glyphs. */
 const MUSHAF = { script: 'uthmani', tajweed: false, mushafGlyphs: true } as const;
 
+/**
+ * How a word is framed. `marked`: the word being taught or the right answer (solid frame, tinted).
+ * `partner`: the word it leans on (dotted frame). `missed`: a word tapped that was not the answer
+ * (dashed frame, no tint) — never drawn like the right answer.
+ */
+export type WordFrame = 'marked' | 'partner' | 'missed';
+
 interface WordProps {
   word: Word;
   marked: boolean;
+  frame?: WordFrame;
   dimmed: boolean;
   size: number;
   speakGloss: boolean;
@@ -26,7 +34,7 @@ interface WordProps {
  * One Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph once that page's
  * font is on the phone, and until then its Uthmani text in the KFGQPC Hafs face.
  */
-const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, speakGloss, onPress }: WordProps) {
+const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, speakGloss, onPress }: WordProps) {
   const j = useJariya();
   const glyph = useStudyGlyph(word, MUSHAF);
   const marker = word.charType === 'end';
@@ -49,20 +57,27 @@ const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, speakG
       {text}
     </RNText>
   );
-  if (marker || !onPress) return <View style={styles.cell}>{body}</View>;
+  const kind: WordFrame | undefined = marked ? 'marked' : frame;
+  const framed =
+    kind === 'marked'
+      ? { backgroundColor: withAlpha(j.accent, 0.16), borderColor: j.accent }
+      : kind === 'partner'
+        ? { borderColor: j.goldText, borderStyle: 'dotted' as const }
+        : kind === 'missed'
+          ? { borderColor: j.soft, borderStyle: 'dashed' as const }
+          : null;
+  if (marker || !onPress) return <View style={[styles.cell, framed]}>{body}</View>;
   // The meaning is spoken only where the screen shows it; in a check or a read-back it is the answer.
   const gloss = speakGloss ? word.translation?.text?.trim() : undefined;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={gloss ? `${word.textUthmani}, ${gloss}` : word.textUthmani}
-      accessibilityLanguage="ar"
+      // A label that carries an English meaning is not read in an Arabic voice.
+      accessibilityLanguage={gloss ? undefined : 'ar'}
       accessibilityState={{ selected: marked }}
       onPress={() => onPress(word)}
-      style={[
-        styles.cell,
-        marked && { backgroundColor: withAlpha(j.accent, 0.16), borderColor: j.accent },
-      ]}
+      style={[styles.cell, framed]}
     >
       {body}
     </Pressable>
@@ -73,6 +88,8 @@ interface Props {
   verse: Verse;
   /** Locations ("1:1:3") drawn with a frame, such as the word being taught. */
   marked?: readonly string[];
+  /** Locations framed by kind (see WordFrame); `marked` wins over these. */
+  frames?: Readonly<Record<string, WordFrame>>;
   /** Draw every other word in the muted ink. */
   dimOthers?: boolean;
   size?: number;
@@ -82,7 +99,7 @@ interface Props {
 }
 
 /** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
-export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, speakGloss = false, onWordPress }: Props) {
+export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, speakGloss = false, onWordPress }: Props) {
   return (
     <View style={styles.row} testID={`mushaf-ayah-${verse.verseKey}`}>
       {verse.words.map((w) => {
@@ -92,7 +109,8 @@ export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, s
             key={w.location || `${verse.verseKey}:${w.position}`}
             word={w}
             marked={isMarked}
-            dimmed={dimOthers && !isMarked && w.charType !== 'end'}
+            frame={frames?.[w.location]}
+            dimmed={dimOthers && !isMarked && !frames?.[w.location] && w.charType !== 'end'}
             size={size}
             speakGloss={speakGloss}
             onPress={onWordPress}

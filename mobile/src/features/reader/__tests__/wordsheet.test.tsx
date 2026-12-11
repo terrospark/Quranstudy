@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useLemma, useRoot, useWordGrammar, useWordRoot } from '../../../api/roots';
 import { useRootThread } from '../rootThread';
 import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
-import { inMvp } from '../../mvp';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
 
@@ -197,7 +196,6 @@ describe('word sheet layout', () => {
   it('the Playground button is absent while Playground is out of the MVP', async () => {
     mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
     await render(wrap(<WordSheet loc="1:2:1" />));
-    expect(inMvp('playground')).toBe(false);
     expect(screen.queryByRole('button', { name: /Playground/ })).toBeNull();
   });
 });

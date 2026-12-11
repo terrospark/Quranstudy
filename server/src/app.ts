@@ -206,7 +206,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         ? createCorpusItemSource(corpusDb, app.log)
         : { get: async () => [] }),
   );
-  await app.register(async (scope) => grammarPublicRoutes(scope, grammar, corpusDb ?? undefined), {
+  await app.register(async (scope) => grammarPublicRoutes(scope, grammar), {
     prefix: '/v1',
   });
   const quranLessons = loadQuranLessons();

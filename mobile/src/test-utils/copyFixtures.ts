@@ -999,7 +999,6 @@ export const args: Args = {
   fatihahAyahLabel: [[3, 'Your next ayah']],
   fatihahKnots: [[0], [7]],
   fatihahAyahSet: [[3]],
-  grammarMetIn: [[2]],
   fatihahNextLesson: [[3]],
   teacherScore: [
     [3, 4],

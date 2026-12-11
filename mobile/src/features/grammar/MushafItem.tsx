@@ -29,6 +29,8 @@ interface Props {
   caption: string | null;
   /** QF word positions drawn with a frame. */
   marked: readonly number[];
+  /** QF word positions tapped that were not the answer: a dashed frame, unlike the right one. */
+  missed?: readonly number[];
   /** Tap-the-word: called with the 0-based word index (QF position − 1). */
   onPick?: (index: number) => void;
   /** Lock the words once the question is answered. */
@@ -40,7 +42,7 @@ interface Props {
  * A grammar item's ayah drawn from Quran Foundation in the Mushaf's own glyphs, with the asked
  * word framed. Until the ayah arrives it draws nothing in its place: no typed stand-in, ever.
  */
-export function MushafItemCard({ item, caption, marked, onPick, locked = false, size = 30 }: Props) {
+export function MushafItemCard({ item, caption, marked, missed = [], onPick, locked = false, size = 30 }: Props) {
   const j = useJariya();
   const verseKey = itemVerseKey(item) ?? '';
   const verse = useVerseByKey(verseKey);
@@ -65,6 +67,7 @@ export function MushafItemCard({ item, caption, marked, onPick, locked = false, 
     );
   }
   const locations = marked.map((p) => `${verseKey}:${p}`);
+  const frames = Object.fromEntries(missed.map((p) => [`${verseKey}:${p}`, 'missed' as const]));
   const press = (w: Word) => {
     if (onPick && !locked) {
       void haptics.select();
@@ -77,11 +80,12 @@ export function MushafItemCard({ item, caption, marked, onPick, locked = false, 
         <MushafAyah
           verse={verse.data}
           marked={locations}
+          frames={frames}
           size={size}
-          // The meaning is not what is being asked here, so it may be spoken.
-          speakGloss
-          // Without a press handler the frame is not drawn; a no-op keeps the marked word framed.
-          onWordPress={press}
+          // When a word is to be tapped, its meaning may be the clue: it is not spoken then.
+          speakGloss={!onPick}
+          // Words are buttons only when a word is to be tapped.
+          onWordPress={onPick ? press : undefined}
         />
       </View>
     </QuranCard>

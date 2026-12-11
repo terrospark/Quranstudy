@@ -15,10 +15,12 @@ import { Shimmer } from '../../ui/Shimmer';
 import { EightPointStar } from './EightPointStar';
 import { masteryOf, termColour, termFor } from './harakat';
 import type { TopicRow } from './topics';
-import { inMvp } from '../mvp';
 import { useStudyPrefs } from '../settings/studyPrefs';
-import { useGrammarCatalog } from '../../api/grammar';
-import { fieldMarkItems, fieldMarks } from '../teacher/fieldMarks';
+import { useActiveLearnerId } from '../../api/queries';
+import { useLanguageCode } from '../../i18n/store';
+import { arabicLineHeight } from '../../theme/arabicLine';
+import { ROOMS, stopById, stopText, stopsInRoom, type RoomId, type Stop } from './stops';
+import { usePinned } from './visitStore';
 
 /** Round 44 pt back button, as on the boards. */
 export function RoundBack({ onPress, label = copy.readerBack }: { onPress: () => void; label?: string }) {
@@ -138,34 +140,68 @@ function CardLink({ testID, title, body, onPress, first }: { testID: string; tit
   );
 }
 
-/**
- * "Met in Al-Fātiḥah": the Field Marks (ADR 0011), in ayah order, each opening the topic of its
- * first curated item. A mark whose items the catalog no longer serves is left out.
- */
-function FatihahCard() {
-  const j = useJariya();
-  const catalog = useGrammarCatalog();
-  const marks = fieldMarks()
-    .map((m) => ({ mark: m, items: fieldMarkItems(m, catalog.data) }))
-    .filter((x) => x.items.length > 0);
-  if (marks.length === 0) return null;
+/** One Stop as a row: its plain name, the ayah it is met in, a draft tag, a chevron. */
+function StopRow({ stop, first }: { stop: Stop; first: boolean }) {
+  const lang = useLanguageCode();
+  const { text } = stopText(stop, lang);
+  const body = stop.graded ? `${stop.verseKey} · ${text.term}` : `${stop.verseKey} · ${text.term} · ${copy.visitDraftShort}`;
   return (
-    <Card testID="grammar-fatihah" style={styles.levelCard}>
+    <CardLink
+      testID={`grammar-stop-${stop.id}`}
+      title={text.name}
+      body={body}
+      onPress={() => router.push(`/practice/grammar-visit?id=${encodeURIComponent(stop.id)}`)}
+      first={first}
+    />
+  );
+}
+
+const ROOM_TITLE: Record<RoomId, () => string> = {
+  fatihah: () => copy.grammarRoomFatihah,
+  doing: () => copy.grammarRoomDoing,
+  things: () => copy.grammarRoomThings,
+  little: () => copy.grammarRoomLittle,
+};
+
+/**
+ * Look closer (ADR 0012): the rooms of Stops, each a real ayah, Al-Fātiḥah first. A Stop opens a
+ * Visit: find the word, see it lit, then the idea named.
+ */
+function Gallery() {
+  const j = useJariya();
+  return (
+    <View style={styles.wrap} testID="grammar-gallery">
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>
+        {copy.grammarGalleryHint}
+      </Text>
+      {ROOMS.map((room) => (
+        <Card key={room} testID={`grammar-room-${room}`} style={styles.levelCard}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, styles.levelTitle, { color: j.ink }]}>
+            {ROOM_TITLE[room]()}
+          </Text>
+          {stopsInRoom(room).map((stop, i) => (
+            <StopRow key={stop.id} stop={stop} first={i === 0} />
+          ))}
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+/** "Your labels": the Stops the Learner kept, in the order kept. Hidden until one is kept. */
+function Labels() {
+  const j = useJariya();
+  const learnerId = useActiveLearnerId();
+  const pinned = usePinned(learnerId ?? null);
+  const stops = pinned.map(stopById).filter((s): s is Stop => s !== undefined);
+  if (stops.length === 0) return null;
+  return (
+    <Card testID="grammar-labels" style={styles.levelCard}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, styles.levelTitle, { color: j.ink }]}>
-        {copy.grammarFatihahTitle}
+        {copy.grammarLabelsTitle}
       </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.soft, marginTop: 0 }]}>
-        {copy.grammarFatihahHint}
-      </Text>
-      {marks.map(({ mark, items }, i) => (
-        <CardLink
-          key={mark.verseKey}
-          testID={`grammar-fatihah-${mark.verseKey}`}
-          title={mark.title}
-          body={`${copy.grammarMetIn(Number(mark.verseKey.split(':')[1]))} · ${mark.term}`}
-          onPress={() => router.push(`/practice/grammar-topic?id=${encodeURIComponent(items[0]!.topic)}`)}
-          first={i === 0}
-        />
+      {stops.map((stop, i) => (
+        <StopRow key={stop.id} stop={stop} first={i === 0} />
       ))}
     </Card>
   );
@@ -178,15 +214,15 @@ export function leaveGrammar() {
 }
 
 /**
- * Grammar home (`/practice/grammar`): the title with the number of topics, the Mixed practice card,
- * then one card per level (Beginner, Intermediate) with its topics numbered in teaching order.
- * Mixed practice is always shown, as on the board; before any topic is started the drill itself
- * says to try a topic first.
+ * Grammar home (`/practice/grammar`): Look closer first — the rooms of Stops, each a real ayah —
+ * then the labels the Learner kept, then practice by topic: the Mixed card and the topics that have
+ * questions on the Mushaf, numbered in teaching order.
  */
 export function GrammarHome() {
   const j = useJariya();
   const view = useGrammarHome();
-  const count = view.status === 'ready' ? view.rows.beginner.length + view.rows.intermediate.length : 0;
+  const count =
+    view.status === 'ready' ? [...view.rows.beginner, ...view.rows.intermediate].filter((r) => r.total > 0).length : 0;
   return (
     <View testID="grammar-home" style={styles.screen}>
       <LargeTitle
@@ -194,6 +230,11 @@ export function GrammarHome() {
         top={<RoundBack onPress={leaveGrammar} />}
       >
         <Column wide style={styles.content}>
+          <Gallery />
+          <Labels />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
+            {copy.grammarPractiseTitle}
+          </Text>
           {count > 0 ? <Text style={[styles.sub, { color: j.soft }]}>{copy.grammarHomeSub(count)}</Text> : null}
           <GrammarTopics view={view} />
         </Column>
@@ -225,11 +266,13 @@ function GrammarTopics({ view }: { view: ReturnType<typeof useGrammarHome> }) {
     );
   }
 
-  const { rows } = view;
-  const playground = inMvp('playground');
+  // Topics with nothing on the Mushaf yet have nothing to practise: they are left out.
+  const rows = {
+    beginner: view.rows.beginner.filter((r) => r.total > 0),
+    intermediate: view.rows.intermediate.filter((r) => r.total > 0),
+  };
   return (
     <View style={styles.wrap}>
-      <FatihahCard />
       <Card testID="grammar-mixed-card" style={styles.levelCard}>
         <CardLink
           testID="grammar-mixed"
@@ -238,15 +281,6 @@ function GrammarTopics({ view }: { view: ReturnType<typeof useGrammarHome> }) {
           onPress={() => router.push('/practice/grammar-drill?mixed=1')}
           first
         />
-        {playground ? (
-          <CardLink
-            testID="grammar-playground"
-            title={copy.grammarPlaygroundTitle}
-            body={copy.grammarPlaygroundBody}
-            onPress={() => router.push('/practice/playground')}
-            first={false}
-          />
-        ) : null}
       </Card>
       <LevelCard testID="grammar-level-beginner" title={copy.grammarBeginner} rows={rows.beginner} offset={0} />
       <LevelCard
@@ -263,6 +297,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   content: { gap: 16, paddingTop: 4, paddingBottom: 32 },
+  section: { fontFamily: font.display, fontSize: 20, lineHeight: 26, marginHorizontal: 4, marginTop: 8 },
   sub: { fontFamily: font.ui, fontSize: 15, lineHeight: 22, marginHorizontal: 4 },
   wrap: { gap: 16 },
   pressed: { opacity: 0.85 },
@@ -274,7 +309,8 @@ const styles = StyleSheet.create({
   number: { fontFamily: font.uiSemiBold, fontSize: 16 },
   rowText: { flex: 1, minWidth: 0 },
   title: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 18, lineHeight: 40, writingDirection: 'rtl', alignSelf: 'flex-start' },
+  // Grammar terms are not Quran text: the plain Arabic UI font, never a Mushaf face.
+  arabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 16, lineHeight: arabicLineHeight(16), writingDirection: 'rtl', alignSelf: 'flex-start' },
   mastered: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
   nextPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   nextText: { fontFamily: font.uiSemiBold, fontSize: 12 },

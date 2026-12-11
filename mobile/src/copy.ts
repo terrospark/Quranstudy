@@ -512,7 +512,6 @@ const shaped = {
   fatihahAyahLabel: (n: number, state: string) => t("fatihahAyahLabel", { n, state }),
   fatihahKnots: (done: number) => t("fatihahKnots", { done }),
   fatihahAyahSet: (n: number) => t("fatihahAyahSet", { n }),
-  grammarMetIn: (n: number) => t("grammarMetIn", { n }),
   fatihahNextLesson: (n: number) => t("fatihahNextLesson", { n }),
   grammarScore: (c: number, n: number) => t("grammarScore", { c, n }),
   grammarNewlyMastered: (topic: string, n: number) =>

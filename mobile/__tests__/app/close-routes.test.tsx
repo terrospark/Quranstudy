@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import LessonRoute from '../../app/practice/lesson';
 import QuizRoute from '../../app/practice/quiz';
 import DrillRoute from '../../app/practice/grammar-drill';
-import PlaygroundRoute from '../../app/practice/playground';
 
 const mockSeen: { onClose?: () => void } = {};
 const mockScreen = (props: { onClose: () => void }) => {
@@ -21,7 +20,6 @@ jest.mock('../../src/features/lessons/swift/QuranLessonSwift', () => ({ QuranLes
 jest.mock('../../src/features/practice/QuizSession', () => ({ QuizSession: (p: never) => mockScreen(p) }));
 jest.mock('../../src/features/practice/swift/QuizSwift', () => ({ QuizSwift: () => null }));
 jest.mock('../../src/features/grammar/GrammarDrill', () => ({ GrammarDrill: (p: never) => mockScreen(p) }));
-jest.mock('../../src/features/grammar/PlaygroundScreen', () => ({ PlaygroundScreen: (p: never) => mockScreen(p) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -32,7 +30,6 @@ describe.each([
   ['lesson', LessonRoute],
   ['quiz', QuizRoute],
   ['grammar drill', DrillRoute],
-  ['playground', PlaygroundRoute],
 ])('closing the %s', (_name, Route) => {
   it('goes back when there is somewhere to go back to', async () => {
     (router.canGoBack as jest.Mock).mockReturnValue(true);

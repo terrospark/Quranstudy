@@ -152,7 +152,7 @@ describe('hooks', () => {
     apiMock.mockResolvedValueOnce({ version: 2, topics: [topic('nouns', 'beginner', 1)], items: [mc] });
     const { result } = await renderHook(() => useGrammarCatalog(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiMock).toHaveBeenCalledWith('/v1/grammar', expect.anything());
+    expect(apiMock).toHaveBeenCalledWith('/v1/grammar?forms=mushaf', expect.anything());
     expect(result.current.data?.items).toHaveLength(1);
     expect(qc.getQueryCache().find({ queryKey: grammarCatalogKey })?.observers[0]?.options.staleTime).toBe(3_600_000);
   });

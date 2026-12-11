@@ -2,7 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
-import { isLearnerVisible, loadGrammarBank, type GrammarItem } from '../../src/grammar/bank.js';
+import {
+  isLearnerVisible,
+  isMushafForm,
+  loadGrammarBank,
+  type GrammarItem,
+} from '../../src/grammar/bank.js';
 import { createGrammarCatalog } from '../../src/grammar/routes.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
@@ -30,7 +35,7 @@ describe('GET /v1/grammar (public)', () => {
 
   it('returns 13 topics and the Learner-visible hand items with an empty corpus source', async () => {
     const app = await build([]);
-    const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
+    const res = await app.inject({ method: 'GET', url: '/v1/grammar?forms=mushaf' });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=3600');
     const body = res.json();
@@ -47,6 +52,27 @@ describe('GET /v1/grammar (public)', () => {
     for (const item of body.items as GrammarItem[]) {
       if (item.source.kind === 'quran') expect(item).not.toHaveProperty('arabic');
     }
+    await app.close();
+  });
+
+  it('keeps items asked on the Mushaf from apps that cannot draw the ayah', async () => {
+    const app = await build([]);
+    const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
+    const items = res.json().items as GrammarItem[];
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.filter(isMushafForm)).toEqual([]);
+    expect(items.map((i) => i.id)).not.toContain('naat.11');
+    expect(items.map((i) => i.id)).toContain('cases.01');
+    await app.close();
+  });
+
+  it('has no Playground route', async () => {
+    const app = await build([]);
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/grammar/playground?chapter=1&verse=2',
+    });
+    expect(res.statusCode).toBe(404);
     await app.close();
   });
 

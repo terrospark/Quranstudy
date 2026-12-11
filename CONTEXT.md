@@ -150,9 +150,13 @@ _Avoid_: Course, path, stage, level
 Page 1 of the Mushaf as the Learn tab shows it: the printed words never change colour or move, and the ground behind each done ayah is dyed indigo. The ayah being learned has a faint ground; later ayat are plain.
 _Avoid_: Progress bar, map, lit page
 
-**Field Mark**:
-One thing of grammar to notice in an ayah of Al-Fātiḥah, said plainly first and named after. It is spotted on the Mushaf in the lesson's Look step with curated grammar items. Only ayat with reviewed items have one (1:2, 1:5, 1:6).
-_Avoid_: Grammar lesson, rule, tip
+**Stop**:
+One grammar idea met in one real ayah, named by verse key and QF word positions. Only Stops whose readings a scholar reviewed are graded (now 1:2, 1:5, 1:6); the others are drafts and say so. Replaces the Field Mark.
+_Avoid_: Field Mark, grammar lesson, rule, tip
+
+**Visit**:
+Going to a Stop: find the word the Malam asks about, see it lit with its partner framed and the idea named, then Compare (graded items) on a reviewed Stop. The lesson's Look step is a Visit.
+_Avoid_: Drill, quiz
 
 **Ustādh**:
 An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.

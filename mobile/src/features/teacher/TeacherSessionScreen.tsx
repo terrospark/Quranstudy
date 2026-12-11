@@ -2,7 +2,7 @@ import { lessonCheckpointKey } from './journeyRoute';
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
 import {
@@ -27,8 +27,8 @@ import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { freshCheckpoint, resumeStep, useLessonProgress } from './lessonProgress';
 import { useGrammarCatalog } from '../../api/grammar';
-import { fieldMarkFor, fieldMarkItems } from './fieldMarks';
-import { FieldMarkLook } from './FieldMarkLook';
+import { lessonStopFor } from '../grammar/stops';
+import { Visit } from '../grammar/Visit';
 
 type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look' | 'done';
 
@@ -68,6 +68,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const complete = useCompleteTeacherSession(learnerId);
   const ayahDone = useAyahDone(learnerId);
   const [beat, setBeat] = useState<Beat>('encounter');
+  const finished = useRef(false);
   const [drillIdx, setDrillIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<{ location: string; correct: boolean }[]>([]);
@@ -107,9 +108,10 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const unlockVerse = unlockKey ? verses.get(unlockKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
   const grammarCatalog = useGrammarCatalog();
-  const mark = fieldMarkFor(unlockKey);
-  const markItems = useMemo(() => (mark ? fieldMarkItems(mark, grammarCatalog.data) : []), [mark, grammarCatalog.data]);
-  const hasLook = markItems.length > 0;
+  // Look closer: the ayah's Stop, if it has one. It does not wait on the grammar catalog, so the
+  // step count is known from the start and never jumps.
+  const stop = lessonStopFor(unlockKey);
+  const hasLook = stop !== undefined;
   const steps = hasLook ? 5 : 4;
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
   // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.
@@ -188,6 +190,9 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   };
 
   const finish = (graded: { location: string; correct: boolean }[]) => {
+    // A double tap on the last button must not send the lesson twice.
+    if (finished.current) return;
+    finished.current = true;
     setBeat('done');
     if (checkpointKey) useLessonProgress.getState().clearCheckpoint(checkpointKey);
     // In the journey, sitting through the ayah and reading it back is what dyes it into the page.
@@ -449,16 +454,15 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
         </>
       ) : null}
 
-      {beat === 'look' && mark && hasLook ? (
-        <FieldMarkLook mark={mark} items={markItems} learnerId={learnerId} onDone={() => finish(results)} />
-      ) : null}
-      {beat === 'look' && !hasLook ? (
-        // The mark's items are gone (catalog changed or failed): nothing to look at, so finish.
-        <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => finish(results)} testID="field-mark-skip">
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
-            {copy.fieldMarkFinish}
-          </Text>
-        </Pressable>
+      {beat === 'look' && stop ? (
+        <Visit
+          key={stop.id}
+          stop={stop}
+          learnerId={learnerId ?? null}
+          catalog={grammarCatalog.data?.items}
+          onDone={() => finish(results)}
+          doneLabel={copy.fieldMarkFinish}
+        />
       ) : null}
 
       {beat === 'done' ? (

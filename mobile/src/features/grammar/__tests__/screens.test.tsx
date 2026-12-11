@@ -124,15 +124,17 @@ describe('GrammarHome', () => {
       render(wrap(<GrammarHome />));
     });
     expect(screen.getByText(copy.grammarBeginner)).toBeTruthy();
-    expect(screen.getByText(copy.grammarIntermediate)).toBeTruthy();
-    // t1 is complete, so t2 is next; t3 has no items, so no "0 of 0".
+    // t3 has nothing on the Mushaf yet, so it and its level are left out — no "0 of 0".
+    expect(screen.queryByText(copy.grammarIntermediate)).toBeNull();
+    expect(screen.queryByTestId('grammar-topic-t3')).toBeNull();
+    // t1 is complete, so t2 is next.
     expect(screen.getAllByText(new RegExp(`^${copy.grammarNext}`))).toHaveLength(1);
     expect(screen.getByRole('button', { name: new RegExp(`Topic t2.*${copy.grammarNext}`) })).toBeTruthy();
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
     expect(screen.getByTestId('grammar-mixed')).toBeTruthy();
-    // The Playground is left out of the MVP.
-    expect(screen.queryByText('Ayah Grammar Playground')).toBeNull();
+    // The Playground is gone (ADR 0012).
+    expect(screen.queryByTestId('grammar-playground')).toBeNull();
 
     await press(screen.getByRole('button', { name: /^2, Topic t2/ }));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-topic?id=t2');
@@ -201,7 +203,28 @@ describe('GrammarHome', () => {
   });
 });
 
+describe('GrammarHome gallery', () => {
+  it('opens with the Look closer rooms, Al-Fātiḥah first, each Stop opening its Visit', async () => {
+    await act(async () => {
+      render(wrap(<GrammarHome />));
+    });
+    expect(screen.getByTestId('grammar-gallery')).toBeTruthy();
+    expect(screen.getByText(copy.grammarRoomFatihah)).toBeTruthy();
+    expect(screen.getByText(copy.grammarPractiseTitle)).toBeTruthy();
+    await press(screen.getByTestId('grammar-stop-fatihah-praise'));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar-visit?id=fatihah-praise');
+    // A draft Stop says it is not yet reviewed.
+    expect(within(screen.getByTestId('grammar-stop-past-created')).getByText(new RegExp(copy.visitDraftShort))).toBeTruthy();
+    // No labels kept yet: no labels card.
+    expect(screen.queryByTestId('grammar-labels')).toBeNull();
+  });
+});
+
 describe('GrammarHome as its own screen', () => {
+  beforeEach(() => {
+    catalog = catalogOf([mc, { ...mc, id: 'mc2', topic: 't2' }, { ...mc, id: 'mc3', topic: 't3' }]);
+  });
+
   it('has a title, a counted subtitle and a way back to Learn', async () => {
     await act(async () => {
       render(wrap(<GrammarHome />));
@@ -236,7 +259,7 @@ describe('GrammarHome as its own screen', () => {
     });
     expect(screen.getByText(copy.grammarHomeTitle)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.readerBack })).toBeTruthy();
-    expect(screen.queryByText(/topic/)).toBeNull();
+    expect(screen.queryByText(/one small rule at a time/)).toBeNull();
   });
 });
 

@@ -22,7 +22,6 @@ import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
-import { inMvp } from '../mvp';
 import { useKnownByHand } from './knownByHand';
 
 /** Adds the tapped word to practice (never resets a word already being learned). */
@@ -264,17 +263,6 @@ export function WordSheet({ loc }: { loc: string }) {
           </View>
           <View style={styles.quickActionRow}>
             <AddToPractice loc={loc} />
-            {inMvp('playground') ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Practice this Ayah in Playground"
-                onPress={() => router.push(`/practice/playground?chapter=${c}&verse=${v}&start=quiz` as never)}
-                style={[sheet.button, styles.compactBtn, { borderWidth: 1, borderColor: j.goldBadge, backgroundColor: j.goldFaint }]}
-              >
-                <Icon name="sparkle" color={j.goldText} size={18} />
-                <Text style={[sheet.buttonText, styles.compactBtnText, { color: j.ink }]}>Playground Quiz</Text>
-              </Pressable>
-            ) : null}
           </View>
         </Glass>
         <WordLemmaSection location={loc} quiet variant="cards" />

@@ -173,6 +173,13 @@ export function isLearnerVisible(item: GrammarItem): boolean {
   return item.type === 'multiple_choice' && item.mushaf !== undefined;
 }
 
+/** True when the item is asked on the Mushaf itself (the ayah drawn from Quran Foundation). */
+export function isMushafForm(item: GrammarItem): boolean {
+  return (
+    item.type === 'tap_mushaf' || (item.type === 'multiple_choice' && item.mushaf !== undefined)
+  );
+}
+
 function fail(file: string, msg: string, cause?: unknown): never {
   throw new Error(`grammar bank: ${file}: ${msg}`, { cause });
 }

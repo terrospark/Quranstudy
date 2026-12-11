@@ -139,9 +139,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="prayer/qibla" />
         <Stack.Screen name="root/[letters]" />
-        {/* Guests can try Lesson 1 and free-play Ayah Grammar Playground before signing up. */}
+        {/* Guests can try Lesson 1 before signing up. */}
         <Stack.Screen name="practice/lesson" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="practice/playground" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Protected guard={!!session}>
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
@@ -191,6 +190,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="practice/grammar" />
           <Stack.Screen name="practice/grammar-topic" />
+          <Stack.Screen name="practice/grammar-visit" />
           {/* A grammar drill; every answer saves as it goes, and the in-drill close button leaves. */}
           <Stack.Screen name="practice/grammar-drill" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
