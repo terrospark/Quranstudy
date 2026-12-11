@@ -123,6 +123,8 @@ function invalidateFor(write: QueuedWrite): void {
     queryClient.invalidateQueries({ queryKey: ['quran-lesson-progress', write.learnerId] }),
     queryClient.invalidateQueries({ queryKey: ['quran-lesson-unlocked', write.learnerId] }),
     queryClient.invalidateQueries({ queryKey: ['grammar-progress', write.learnerId] }),
+    queryClient.invalidateQueries({ queryKey: ['teacher', 'journey', write.learnerId] }),
+    queryClient.invalidateQueries({ queryKey: ['teacher', 'feed', write.learnerId] }),
   ]);
 }
 

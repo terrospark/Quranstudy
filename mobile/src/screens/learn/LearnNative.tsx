@@ -49,7 +49,7 @@ export function LearnNative() {
   return (
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
-        {learnerId ? <FatihahLearn learnerId={learnerId} /> : null}
+        {learnerId ? <FatihahLearn key={learnerId} learnerId={learnerId} /> : null}
         <LearnDoors dueCount={due} topicCount={topics} />
       </View>
     </LargeTitle>

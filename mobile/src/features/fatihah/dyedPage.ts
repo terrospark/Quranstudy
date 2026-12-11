@@ -134,7 +134,7 @@ const WET = { light: '#2E7D6B', dark: '#5FB39F' };
 export function dyeColors(j: { ink: string; card: string; dark: boolean; highContrast: boolean }): DyeColors {
   const indigo = j.dark ? INDIGO.dark : INDIGO.light;
   const wet = j.dark ? WET.dark : WET.light;
-  const want = j.highContrast ? 0.16 : j.dark ? 0.34 : 0.28;
+  const want = j.dark ? 0.34 : 0.28;
   const doneAlpha = safeDyeAlpha(j.ink, j.card, indigo, want);
   const wetAlpha = safeDyeAlpha(j.ink, j.card, wet, doneAlpha);
   const currentAlpha = Math.min(doneAlpha, j.highContrast ? 0.06 : 0.1);

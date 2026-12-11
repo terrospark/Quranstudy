@@ -10,10 +10,37 @@ create table public.learner_ayah_journey (
 );
 
 alter table public.learner_ayah_journey enable row level security;
-grant select, insert, update, delete on public.learner_ayah_journey to authenticated;
+-- Done is never undone: a Learner's account may read and add rows, not change or remove them.
+-- (Deleting the Learner still removes them, by the cascade above.)
+grant select, insert on public.learner_ayah_journey to authenticated;
 grant all on public.learner_ayah_journey to service_role;
 
-create policy learner_ayah_journey_owner on public.learner_ayah_journey
-  for all to authenticated
-  using (public.is_my_learner(learner_id))
+create policy learner_ayah_journey_read on public.learner_ayah_journey
+  for select to authenticated
+  using (public.is_my_learner(learner_id));
+
+create policy learner_ayah_journey_add on public.learner_ayah_journey
+  for insert to authenticated
   with check (public.is_my_learner(learner_id));
+
+-- In order, whoever writes: ayah N only after ayah N-1, so no ayah's meaning is shown early.
+create function public.learner_ayah_journey_in_order() returns trigger
+  language plpgsql
+  set search_path = ''
+as $$
+declare
+  n int := split_part(new.verse_key, ':', 2)::int;
+begin
+  if n > 1 and not exists (
+    select 1 from public.learner_ayah_journey
+     where learner_id = new.learner_id and verse_key = '1:' || (n - 1)
+  ) then
+    raise exception 'journey_out_of_order' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger learner_ayah_journey_in_order
+  before insert on public.learner_ayah_journey
+  for each row execute function public.learner_ayah_journey_in_order();

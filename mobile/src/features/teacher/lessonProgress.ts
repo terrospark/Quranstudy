@@ -72,3 +72,18 @@ export function freshCheckpoint(
   if (now - saved.savedAt > CHECKPOINT_TTL_MS) return undefined;
   return saved;
 }
+
+/**
+ * Where a saved lesson picks up. A check answered before leaving is never asked again (each word
+ * is graded once), and a step that no longer exists (a check with fewer questions, an ayah too
+ * long to read back) resumes at the Malam.
+ */
+export function resumeStep(
+  saved: LessonCheckpoint,
+  questionCount: number,
+  hasReadBack: boolean,
+): { beat: LessonCheckpoint['beat']; drillIdx: number } {
+  const next = Math.max(saved.drillIdx, saved.results.length);
+  const gone = (saved.beat === 'drill' && next >= questionCount) || (saved.beat === 'readBack' && !hasReadBack);
+  return { beat: gone ? 'unlock' : saved.beat, drillIdx: Math.min(next, Math.max(0, questionCount - 1)) };
+}

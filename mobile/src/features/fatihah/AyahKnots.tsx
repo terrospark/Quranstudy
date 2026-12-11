@@ -18,6 +18,8 @@ interface Props {
   thread: string;
 }
 
+const KNOT_ORDER = JOURNEY_VERSE_KEYS.map((k) => `knot-${k}`);
+
 export function stateText(state: DyeState): string | null {
   if (state === 'done') return copy.fatihahStateDone;
   if (state === 'current') return copy.fatihahStateCurrent;
@@ -36,7 +38,8 @@ export function AyahKnots({ states, selected, onSelect, thread }: Props) {
   const known = states.size > 0;
   return (
     <View style={styles.wrap} testID="ayah-knots">
-      <View style={styles.row}>
+      {/* Drawn right to left like the page, but read 1 → 7 by a screen reader. */}
+      <View style={styles.row} experimental_accessibilityOrder={KNOT_ORDER}>
         {JOURNEY_VERSE_KEYS.map((verseKey, i) => {
           const state = states.get(verseKey) ?? 'neutral';
           const label = copy.fatihahAyahLabel(i + 1, stateText(state) ?? '').replace(/\.\s*$/, '');
@@ -58,6 +61,7 @@ export function AyahKnots({ states, selected, onSelect, thread }: Props) {
                 pressed && styles.pressed,
               ]}
               testID={`knot-${verseKey}`}
+              nativeID={`knot-${verseKey}`}
             >
               <Knot state={state} ink={j.ink} thread={thread} faint={withAlpha(j.ink, 0.35)} />
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.num, { color: j.soft }]}>

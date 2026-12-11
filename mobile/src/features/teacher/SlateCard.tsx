@@ -41,7 +41,7 @@ export function SlateCard({ learnerId, verseKey }: Props) {
           <ReadBack
             verse={verse.data}
             readBack={readBack}
-            progressKey="slate"
+            progressKey={`slate:${learnerId}`}
             washed={washed === true}
             onDone={({ slips }) => {
               const clean = slips === 0;

@@ -16,6 +16,7 @@ import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { ActionButton } from '../../ui/primitives/ActionButton';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 import { quranLtr } from '../../ui/quranDirection';
 import { fitQcfPageBox, MUSHAF_WORD_GAP_RATIO, mushafInkPad, mushafInkPadY } from '../reader/mushafLayout';
@@ -133,6 +134,8 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
               <View
                 key={line.key}
                 testID={`dyed-line-${line.lineNumber}`}
+                // Drawn right to left, read in the Mushaf's order.
+                experimental_accessibilityOrder={line.words.filter((w) => !w.marker).map((w) => `dyed-${w.key}`)}
                 style={[
                   styles.line,
                   {
@@ -167,7 +170,12 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
               </View>
             ))
           : verses.isError && !verses.data
-            ? <Text style={[styles.unavailable, { color: j.soft }]}>{copy.fatihahPageUnavailable}</Text>
+            ? (
+                <View style={styles.failed}>
+                  <Text style={[styles.unavailable, { color: j.soft }]}>{copy.fatihahPageUnavailable}</Text>
+                  <ActionButton label={copy.retry} variant="tinted" onPress={() => void verses.refetch()} />
+                </View>
+              )
             : <Skeleton lines={lineCount} lineBox={fit.lineBox} leading={fit.leading} colour={withAlpha(j.ink, 0.07)} />}
       </View>
 
@@ -268,6 +276,7 @@ const DyedWordView = memo(function DyedWordView({
       hitSlop={{ top: 4, bottom: 4 }}
       style={styles.word}
       testID={`dyed-word-${word.location}`}
+      nativeID={`dyed-${word.key}`}
     >
       {ground}
       {text}
@@ -374,7 +383,8 @@ const styles = StyleSheet.create({
   ground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   fromFoot: { transformOrigin: 'bottom' },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
-  unavailable: { fontFamily: font.ui, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 24 },
+  failed: { gap: 12, marginTop: 16 },
+  unavailable: { fontFamily: font.ui, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   caption: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   gloss: { fontFamily: font.display, fontSize: 19, lineHeight: 24, textAlign: 'center' },
   hint: { fontFamily: font.ui, fontSize: 14, lineHeight: 20, textAlign: 'center' },

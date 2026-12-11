@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useVerseByKey } from '../../api/queries';
@@ -23,6 +23,7 @@ import { blend } from '../../theme/contrast';
 
 const EMPTY = new Map<string, DyeState>();
 const NONE: string[] = [];
+const NO_FRESH = new Set<string>();
 
 /**
  * The Learn tab: Al-Fātiḥah, the first page of the Mushaf, dyed ayah by ayah as the Learner
@@ -42,7 +43,9 @@ export function FatihahLearn({ learnerId }: { learnerId: string }) {
     [journey.data],
   );
   // Seen is read once per journey: the ayat to dye now stay the same while they rise.
-  const fresh = useMemo(() => freshAyahs(done, seen), [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Dyed only while the Learn tab is on screen: an ayah finished in a lesson rises when the Learner comes back.
+  const focused = useIsFocused();
+  const fresh = useMemo(() => (focused ? freshAyahs(done, seen) : NO_FRESH), [done, focused]); // eslint-disable-line react-hooks/exhaustive-deps
   const onDyed = useCallback(() => {
     // The rise is drawn, so say it too: each newly understood ayah, once.
     for (const k of [...fresh].sort()) AccessibilityInfo.announceForAccessibility(copy.fatihahAyahSet(Number(k.split(':')[1])));

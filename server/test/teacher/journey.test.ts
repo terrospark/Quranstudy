@@ -7,7 +7,12 @@ import {
   type FrontierToken,
 } from '../../src/teacher/ayahFrontier.js';
 
-const tok = (location: string, lemma: string | null, gloss: string, extra: string[] = []): FrontierToken => ({
+const tok = (
+  location: string,
+  lemma: string | null,
+  gloss: string,
+  extra: string[] = [],
+): FrontierToken => ({
   location,
   gloss,
   lemma,
@@ -57,7 +62,13 @@ describe('Fātiḥah journey', () => {
     const start = journeyStates(new Set());
     expect(start.current).toBe('1:1');
     expect(start.ayahs.map((a) => a.state)).toEqual([
-      'current', 'later', 'later', 'later', 'later', 'later', 'later',
+      'current',
+      'later',
+      'later',
+      'later',
+      'later',
+      'later',
+      'later',
     ]);
     const two = journeyStates(new Set(['1:1', '1:2']));
     expect(two.current).toBe('1:3');
@@ -76,7 +87,7 @@ describe('Fātiḥah journey', () => {
     }
   });
 
-  it('skips lemmas already known and picks the ayah\'s remaining one', () => {
+  it("skips lemmas already known and picks the ayah's remaining one", () => {
     const s = session(AYAH_2, {
       'l2:lemma:حَمْد': 1,
       'l2:lemma:ٱللَّه': 1,
@@ -88,9 +99,7 @@ describe('Fātiḥah journey', () => {
   });
 
   it('returns no word to check when every lemma of the ayah is known', () => {
-    const known = Object.fromEntries(
-      AYAH_2.tokens.map((t) => [`l2:lemma:${t.lemma}`, 1]),
-    );
+    const known = Object.fromEntries(AYAH_2.tokens.map((t) => [`l2:lemma:${t.lemma}`, 1]));
     expect(session(AYAH_2, known)).toBeNull();
   });
 });

@@ -256,6 +256,8 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         memorization_targets: await one('select * from memorization_targets'),
         word_progress: await one('select * from word_progress order by lemma'),
         lesson_progress: await one('select * from lesson_progress'),
+        learner_ayah_journey: await one('select * from learner_ayah_journey order by verse_key'),
+        learner_slate: await one('select * from learner_slate order by verse_key'),
         badges: await one('select * from badges'),
       };
     });

@@ -25,7 +25,7 @@ import { AlloBoard, AlloLines } from './Allo';
 import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { freshCheckpoint, useLessonProgress } from './lessonProgress';
+import { freshCheckpoint, resumeStep, useLessonProgress } from './lessonProgress';
 
 type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
 
@@ -123,10 +123,9 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
     const saved = freshCheckpoint(useLessonProgress.getState().checkpoints[checkpointKey], signature);
     if (saved) {
       // A step that no longer exists (a check with fewer questions, an ayah too long to read back) resumes at the Malam.
-      const gone =
-        (saved.beat === 'drill' && saved.drillIdx >= questions.length) || (saved.beat === 'readBack' && !readBack);
-      setBeat(gone ? 'unlock' : saved.beat);
-      setDrillIdx(saved.drillIdx);
+      const step = resumeStep(saved, questions.length, Boolean(readBack));
+      setBeat(step.beat);
+      setDrillIdx(step.drillIdx);
       setResults(saved.results);
       setMalamIdx(saved.malamIdx);
     } else if (readOnly) {
@@ -440,7 +439,10 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
 
       {beat === 'done' ? (
         <>
-          {journey && verseKey ? (
+          {journey && verseKey && ayahDone.isError ? (
+            <ErrorCard error={ayahDone.error} onRetry={() => ayahDone.mutate(verseKey)} />
+          ) : null}
+          {journey && verseKey && ayahDone.isSuccess ? (
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.beatLabel, { color: j.goldText, textAlign: 'center' }]}

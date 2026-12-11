@@ -120,6 +120,21 @@ select pg_temp.check((select nickname from public.learners where id = '10000000-
 select pg_temp.check((select count(*) from public.ayah_progress) = 1, 'A''s progress intact');
 select pg_temp.check((select count(*) from public.parental_consents) = 1, 'A sees own consent');
 
+-- The Fatihah journey: in order, and never undone, even by the owner.
+select pg_temp.expect_error(
+  $q$insert into public.learner_ayah_journey (learner_id, verse_key)
+     values ('10000000-0000-0000-0000-000000000001', '1:3')$q$,
+  'A cannot dye ayah 3 before ayah 1');
+insert into public.learner_ayah_journey (learner_id, verse_key) values ('10000000-0000-0000-0000-000000000001', '1:1');
+insert into public.learner_ayah_journey (learner_id, verse_key) values ('10000000-0000-0000-0000-000000000001', '1:2');
+select pg_temp.expect_error(
+  $q$delete from public.learner_ayah_journey where learner_id = '10000000-0000-0000-0000-000000000001'$q$,
+  'A cannot undye the page');
+select pg_temp.expect_error(
+  $q$update public.learner_ayah_journey set verse_key = '1:7' where learner_id = '10000000-0000-0000-0000-000000000001'$q$,
+  'A cannot move a dyed ayah');
+select pg_temp.check((select count(*) from public.learner_ayah_journey) = 2, 'A''s journey intact');
+
 -- Constraints: a self profile must be 18+, a child cannot be 18+.
 select pg_temp.expect_error(
   $q$insert into public.learners (account_id, kind, nickname, age_band, level, goal)

@@ -431,7 +431,11 @@ export function buildAyahSession(opts: {
     ...session,
     beats: {
       ...session.beats,
-      unlockAyah: { verseKey: opts.ayah.verseKey, chapter: opts.ayah.chapter, verse: opts.ayah.verse },
+      unlockAyah: {
+        verseKey: opts.ayah.verseKey,
+        chapter: opts.ayah.chapter,
+        verse: opts.ayah.verse,
+      },
     },
   };
 }

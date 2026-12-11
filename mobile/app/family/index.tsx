@@ -72,7 +72,7 @@ export default function Family() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quranic Arabic Lessons"
-          onPress={() => router.push('/practice/lesson?id=stage1-lesson-1')}
+          onPress={() => router.push('/learn' as never)}
         >
           <Glass style={[styles.soon, { borderColor: j.goldBadge, borderWidth: 1 }]}>
             <Text style={[styles.soonTitle, { color: j.ink }]}>Quranic Arabic Lessons</Text>
