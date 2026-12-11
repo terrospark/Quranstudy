@@ -15,6 +15,7 @@ import {
 } from '../../../ui/swift';
 import { ComprehensionMushafCard } from '../ComprehensionMushafCard';
 import { MushafWordPreview } from '../MushafAyah';
+import { SlateCard } from '../SlateCard';
 import { ReferenceDrawer } from '../ReferenceDrawer';
 
 interface Props {
@@ -99,6 +100,8 @@ export function TeacherFeedSwift({ learnerId }: Props) {
       </VStack>
 
       {/* Hero Next i+1 Session card */}
+      {data?.slate ? <SlateCard learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
+
       {data?.nextTarget ? (
         <SwiftCard>
           <VStack alignment="leading" spacing={10}>

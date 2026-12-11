@@ -12,6 +12,7 @@
  *   - POST /v1/learners/:id/teacher/session/complete
  *   - GET  /v1/learners/:id/teacher/comprehension-page/:page
  *   - POST /v1/learners/:id/teacher/frontier/queue-word
+ *   - POST /v1/learners/:id/teacher/slate
  *
  * Labs (registered only when `labs` is set, never in production until reviewed, ADR 0009):
  *   - GET /v1/teacher/guest-sample, /v1/teacher/arabic-lab, /v1/teacher/pack/:trackId
@@ -429,19 +430,30 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       const ctx = await loadLearnerContext(app, q, id);
       const chapters = focusChaptersFor(ctx);
 
-      const [{ masteryByNode }, queuedRes] = await Promise.all([
+      const [{ masteryByNode }, queuedRes, slateRes] = await Promise.all([
         loadLearnerMasteryMap(q, id, today),
         q.query<{ lemma: string }>(
           'select lemma from learner_queued_words where learner_id = $1 order by queued_at asc',
           [id],
         ),
+        // The oldest ayah written on an earlier day and not yet washed.
+        q.query<{ verse_key: string; written_on: string }>(
+          `select verse_key, to_char(written_on, 'YYYY-MM-DD') as written_on
+             from learner_slate
+            where learner_id = $1 and washed_on is null and written_on < $2::date
+            order by written_on asc, verse_key asc
+            limit 1`,
+          [id, today],
+        ),
       ]);
 
+      const slateRow = slateRes.rows[0];
       return {
         ctx,
         chapters,
         masteryByNode,
         queuedLemmas: queuedRes.rows.map((r) => r.lemma),
+        slate: slateRow ? { verseKey: slateRow.verse_key, writtenOn: slateRow.written_on } : null,
       };
     });
 
@@ -449,7 +461,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       loadFocusTrackAyahs(q, learnerData.chapters),
     );
 
-    const { ctx, chapters, masteryByNode, queuedLemmas } = learnerData;
+    const { ctx, chapters, masteryByNode, queuedLemmas, slate } = learnerData;
     const nextTarget = selectNextFrontierTarget({
       ayahs,
       masteryByNode,
@@ -481,6 +493,8 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       },
       queuedWordCount: queuedLemmas.length,
       nextTarget,
+      /** An ayah to read back from memory, offered and never required. */
+      slate,
     };
   });
 
@@ -706,6 +720,71 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
             total: body.results.length,
             dueOn: sched.due_on,
           };
+        },
+      });
+    });
+
+    return reply.code(outcome.replayed ? 200 : 201).send(outcome.value);
+  });
+
+  /**
+   * The slate (lawḥ, ADR 0009). `write`: the Learner has just read an ayah back in a lesson, so it
+   * goes on their slate (or back on it). `recall`: on a later day they read it back from memory;
+   * a clean reading washes it, any slip keeps it for another day. Nothing here touches Review, and
+   * the slate never blocks a lesson.
+   */
+  app.post('/learners/:id/teacher/slate', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const body = parseInput(
+      app,
+      z.object({
+        request_id: z.uuid(),
+        verseKey: z.string().regex(/^\d{1,3}:\d{1,3}$/),
+        kind: z.enum(['write', 'recall']),
+        clean: z.boolean(),
+      }),
+      req.body,
+    );
+    const [chapter, verse] = body.verseKey.split(':').map(Number) as [number, number];
+    const { rows: exists } = await db.asService((q) =>
+      q.query<{ one: number }>(
+        'select 1 as one from quran_words where chapter = $1 and verse = $2 limit 1',
+        [chapter, verse],
+      ),
+    );
+    if (exists.length === 0) throw app.httpErrors.badRequest('Unknown ayah');
+    const today = nowFn().toISOString().slice(0, 10);
+
+    const outcome = await db.asUser(user.id, async (q) => {
+      await loadLearnerContext(app, q, id);
+      return withReplay({
+        q,
+        learnerId: id,
+        requestId: body.request_id,
+        endpoint: `teacher:slate-${body.kind}`,
+        mutate: async () => {
+          if (body.kind === 'write') {
+            await q.query(
+              `insert into learner_slate (learner_id, verse_key, written_on)
+               values ($1, $2, $3::date)
+               on conflict (learner_id, verse_key) do update set
+                 written_on = excluded.written_on, washed_on = null, recall_attempts = 0`,
+              [id, body.verseKey, today],
+            );
+            return { verseKey: body.verseKey, onSlate: true, washed: false };
+          }
+          const { rows } = await q.query<{ washed_on: string | null }>(
+            `update learner_slate
+                set recall_attempts = recall_attempts + 1,
+                    washed_on = case when $3 then $4::date else washed_on end
+              where learner_id = $1 and verse_key = $2 and washed_on is null
+              returning washed_on`,
+            [id, body.verseKey, body.clean, today],
+          );
+          if (rows.length === 0) throw app.httpErrors.notFound('That ayah is not on the slate');
+          const washed = rows[0]!.washed_on !== null;
+          return { verseKey: body.verseKey, onSlate: !washed, washed };
         },
       });
     });

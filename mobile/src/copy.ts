@@ -504,6 +504,7 @@ const shaped = {
     t("grammarMastered", { n, total }),
   grammarProgress: (i: number, n: number) => t("grammarProgress", { i, n }),
   teacherScore: (correct: number, total: number) => t("teacherScore", { correct, total }),
+  teacherSlips: (count: number) => t("teacherSlips", { count }),
   grammarScore: (c: number, n: number) => t("grammarScore", { c, n }),
   grammarNewlyMastered: (topic: string, n: number) =>
     t("grammarNewlyMastered", { topic, n }),

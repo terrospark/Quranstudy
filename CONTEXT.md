@@ -134,6 +134,14 @@ _Avoid_: Teacher session, lesson (alone), unit
 The set of surahs a Learner's Ayah Lessons are drawn from, such as the Prayer Surahs or Juz Amma. A Learner has one at a time and can change it.
 _Avoid_: Course, path, curriculum
 
+**Read-back**:
+The end of an Ayah Lesson: the app reads the ayah word by word with each word's recitation and meaning, then the Learner gives the meaning of each word in order. A wrong choice is a slip, not a failure.
+_Avoid_: Quiz, test, render-back
+
+**Slate**:
+The ayahs a Learner has read back and not yet recalled cleanly. From the next day the app offers one to read back from memory; a clean reading washes it off. Each Learner has their own slate.
+_Avoid_: Backlog, due list (Review owns due items)
+
 **Ustādh**:
 An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.
 _Avoid_: Tutor, AI teacher, chatbot

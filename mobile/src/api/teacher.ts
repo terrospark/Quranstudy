@@ -49,6 +49,8 @@ export interface TeacherFeedResponse {
   coverage: { knownTokens: number; totalTokens: number; percent: number };
   queuedWordCount: number;
   nextTarget: FrontierTarget | null;
+  /** An ayah written on the Learner's slate on an earlier day, to read back from memory. */
+  slate: { verseKey: string; writtenOn: string } | null;
 }
 
 export interface InductiveSession {
@@ -475,6 +477,38 @@ export function useToggleUstadhOptIn(learnerId: string | null) {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['teacher', 'feed', learnerId] });
+    },
+  });
+}
+
+export interface SlateResult {
+  verseKey: string;
+  onSlate: boolean;
+  washed: boolean;
+}
+
+/**
+ * The slate (ADR 0009). `write` after reading an ayah back in a lesson; `recall` when reading it
+ * back from memory on a later day, where `clean` (no slips) washes it.
+ */
+export function useSlate(learnerId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { verseKey: string; kind: 'write' | 'recall'; clean: boolean }) => {
+      if (!learnerId) throw new Error('No learner selected');
+      const requestId = createRequestId();
+      const path = `/v1/learners/${learnerId}/teacher/slate`;
+      const body = { ...input, request_id: requestId };
+      const washed = input.kind === 'recall' && input.clean;
+      const { result } = await writeOrQueue<SlateResult>(
+        { type: 'teacher_slate', path, method: 'POST', body, learnerId, requestId },
+        () => api<SlateResult>(path, { method: 'POST', body }),
+        { verseKey: input.verseKey, onSlate: !washed, washed },
+      );
+      return result;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['teacher', 'feed'] });
     },
   });
 }

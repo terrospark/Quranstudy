@@ -11,6 +11,7 @@ import { Card } from '../../ui/primitives/Card';
 import { ComprehensionMushafCard } from './ComprehensionMushafCard';
 import { MushafWordPreview } from './MushafAyah';
 import { ReferenceDrawer } from './ReferenceDrawer';
+import { SlateCard } from './SlateCard';
 
 const TRACK_OPTIONS: readonly { id: FocusTrackType; label: () => string }[] = [
   { id: 'prayer_surahs', label: () => copy.teacherTrackPrayer },
@@ -92,6 +93,8 @@ export function TeacherFeed({ learnerId }: Props) {
           </Text>
         </Pressable>
       </View>
+
+      {data?.slate ? <SlateCard learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
 
       {/* Hero Next i+1 Session card */}
       {data?.nextTarget ? (

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
-import { useCompleteTeacherSession, useTeacherSession, type TeacherSessionResult } from '../../api/teacher';
+import { useCompleteTeacherSession, useSlate, useTeacherSession, type TeacherSessionResult } from '../../api/teacher';
 import type { Verse, Word } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -11,10 +11,12 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { buildMeaningQuestion, lessonVerseKeys, mushafWord, quranFoundationGloss, type MeaningQuestion } from './ayahLesson';
+import { buildMeaningQuestion, buildRenderBack, lessonVerseKeys, mushafWord, quranFoundationGloss, type MeaningQuestion } from './ayahLesson';
 import { MushafAyah } from './MushafAyah';
+import { ReadBack } from './ReadBack';
+import { ErrorCard } from '../../ui/ErrorCard';
 
-type Beat = 'encounter' | 'drill' | 'unlock' | 'done';
+type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
 
 /**
  * The Ayah Lesson (ADR 0009). The server chooses which word to teach and in which ayat, and sends
@@ -24,8 +26,10 @@ type Beat = 'encounter' | 'drill' | 'unlock' | 'done';
  *
  * 1. Encounter: the ayat containing the word, read word by word (tap to hear and see a meaning).
  * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words.
- * 3. Read: the whole ayah again, now with the word known.
- * 4. Done: one result per word goes to the one Review queue.
+ * 3. Listen: the Malam reads the whole ayah word by word, each word's own audio and meaning.
+ * 4. Read it back: the Learner gives each word's meaning in order; the ayah goes on their slate.
+ * 5. Done: one result per checked word goes to the one Review queue. Reading back is not graded
+ *    into Review; it only writes the slate.
  */
 export function TeacherSessionScreen() {
   const j = useJariya();
@@ -39,6 +43,10 @@ export function TeacherSessionScreen() {
   const [results, setResults] = useState<{ location: string; correct: boolean }[]>([]);
   const [outcome, setOutcome] = useState<TeacherSessionResult | 'ungraded' | null>(null);
   const [focus, setFocus] = useState<Word | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [malamIdx, setMalamIdx] = useState(-1);
+  const [readBackSlips, setReadBackSlips] = useState<number | null>(null);
+  const slate = useSlate(learnerId);
 
   const verseKeys = useMemo(() => (data ? lessonVerseKeys(data) : []), [data]);
   const verseQueries = useQueries({ queries: verseKeys.map((k) => verseByKeyQuery(k)) });
@@ -61,6 +69,10 @@ export function TeacherSessionScreen() {
         : [],
     [data, versesReady, verses],
   );
+
+  const unlockVerse = data?.beats.unlockAyah ? verses.get(data.beats.unlockAyah.verseKey) : undefined;
+  const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
+  const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
 
   if (isLoading || (data && !versesReady && !versesFailed)) {
     return (
@@ -85,7 +97,7 @@ export function TeacherSessionScreen() {
     );
   }
 
-  const { encounter, unlockAyah } = data.beats;
+  const { encounter } = data.beats;
   const highlight = encounter.ayahs.flatMap((a) => a.highlightLocations);
   const example = data.target.example ? mushafWord(verses, data.target.example.location) : undefined;
   const question = questions[drillIdx];
@@ -105,7 +117,7 @@ export function TeacherSessionScreen() {
     }
     complete.mutate(
       { targetNodeId: data.target.nodeId, verseKey: graded[0]!.location.split(':').slice(0, 2).join(':'), results: graded },
-      { onSuccess: (r) => setOutcome(r) },
+      { onSuccess: (r) => setOutcome(r), onError: () => setFailed(true) },
     );
   };
 
@@ -147,7 +159,7 @@ export function TeacherSessionScreen() {
             ? copy.teacherBeatEncounter
             : beat === 'drill'
               ? copy.teacherBeatDrill
-              : beat === 'unlock'
+              : beat === 'unlock' || beat === 'readBack'
                 ? copy.teacherBeatUnlock
                 : copy.teacherBeatImpact}
         </Text>
@@ -254,33 +266,90 @@ export function TeacherSessionScreen() {
       {beat === 'unlock' ? (
         <>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
-            {copy.teacherReadAyah}
+            {malamWords.length > 0 ? copy.teacherMalamHint : copy.teacherReadAyah}
           </Text>
-          {unlockAyah && verses.get(unlockAyah.verseKey) ? (
+          {unlockVerse ? (
             <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-              <MushafAyah verse={verses.get(unlockAyah.verseKey)!} marked={highlight} onWordPress={hear} />
+              <MushafAyah
+                verse={unlockVerse}
+                marked={malamIdx >= 0 && malamWords[malamIdx] ? [malamWords[malamIdx]!.location] : highlight}
+                onWordPress={hear}
+              />
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
-                {unlockAyah.verseKey}
+                {unlockVerse.verseKey}
               </Text>
             </View>
           ) : null}
           {focusPanel}
-          <Pressable
-            style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-            onPress={() => finish(results)}
-            disabled={complete.isPending}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
-              {copy.stageDone}
-            </Text>
-          </Pressable>
+          {malamIdx + 1 < malamWords.length ? (
+            <Pressable
+              style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+              onPress={() => {
+                const next = malamIdx + 1;
+                setMalamIdx(next);
+                hear(malamWords[next]!);
+              }}
+              testID="malam-next-word"
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+                {copy.teacherNextWord}
+              </Text>
+            </Pressable>
+          ) : readBack ? (
+            <Pressable
+              style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+              onPress={() => {
+                setFocus(null);
+                setBeat('readBack');
+              }}
+              testID="start-read-back"
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+                {copy.teacherReadBack}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+              onPress={() => finish(results)}
+              disabled={complete.isPending}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+                {copy.stageDone}
+              </Text>
+            </Pressable>
+          )}
+        </>
+      ) : null}
+
+      {beat === 'readBack' && unlockVerse && readBack ? (
+        <>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+            {copy.teacherReadBackHint}
+          </Text>
+          <ReadBack
+            verse={unlockVerse}
+            readBack={readBack}
+            onDone={({ slips }) => {
+              setReadBackSlips(slips);
+              slate.mutate({ verseKey: unlockVerse.verseKey, kind: 'write', clean: slips === 0 });
+              finish(results);
+            }}
+          />
         </>
       ) : null}
 
       {beat === 'done' ? (
         <>
           <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-            {outcome === 'ungraded' ? (
+            {readBackSlips !== null ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+                {copy.teacherReadBackDone}
+              </Text>
+            ) : null}
+            {failed ? (
+              <ErrorCard error={complete.error ?? new Error(copy.stageDone)} onRetry={() => { setFailed(false); finish(results); }} />
+            ) : outcome === 'ungraded' ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
                 {copy.teacherNothingGraded}
               </Text>

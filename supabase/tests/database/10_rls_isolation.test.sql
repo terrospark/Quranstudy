@@ -96,6 +96,10 @@ select pg_temp.expect_error(
      values ('10000000-0000-0000-0000-000000000001', 'حَمْد')$q$,
   'B cannot queue words for A''s child');
 select pg_temp.expect_error(
+  $q$insert into public.learner_slate (learner_id, verse_key, written_on)
+     values ('10000000-0000-0000-0000-000000000001', '1:1', '2026-12-11')$q$,
+  'B cannot write on the slate of A''s child');
+select pg_temp.expect_error(
   $q$insert into public.fire_credit_events (learner_id, request_id, source_verse_key, source_action)
      values ('10000000-0000-0000-0000-000000000001', gen_random_uuid(), '1:1', 'ayah_comprehension')$q$,
   'B cannot write FIRe credit events for A''s child');
