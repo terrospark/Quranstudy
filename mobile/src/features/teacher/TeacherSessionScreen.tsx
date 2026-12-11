@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
@@ -37,6 +38,7 @@ const STEPS = 4;
  */
 export function TeacherSessionScreen() {
   const j = useJariya();
+  const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const { data: response, isLoading, isError } = useTeacherSession(learnerId);
   const data = response?.session ?? null;
@@ -161,7 +163,8 @@ export function TeacherSessionScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: j.bg }}
-      contentContainerStyle={styles.content}
+      // Keep the step header and Cancel clear of the status bar and notch.
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 48 }]}
       testID="teacher-session-screen"
     >
       <View style={styles.topBar}>
