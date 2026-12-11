@@ -120,6 +120,7 @@ export interface ReaderSettings {
   setWordLine: (line: WordLine) => void;
   setStudyShow: (show: StudyShow) => void;
   setShowKnownWords: (show: boolean) => void;
+  setComprehensionLens: (show: boolean) => void;
   setRecallMode: (enabled: boolean) => void;
   setRecallHide: (hide: RecallHide) => void;
   setPronounceOnTap: (enabled: boolean) => void;
@@ -339,6 +340,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       setWordLine: (line) => set({ showWordMeanings: line === 'meaning', showTransliteration: line === 'translit' }),
       setStudyShow: (show) => set(studyShowSettings(show)),
       setShowKnownWords: (showKnownWords) => set({ showKnownWords }),
+      setComprehensionLens: (comprehensionLens) => set({ comprehensionLens }),
       setRecallMode: (recallMode) => set({ recallMode }),
       setRecallHide: (recallHide) => set({ recallHide }),
       setPronounceOnTap: (pronounceOnTap) => set({ pronounceOnTap }),

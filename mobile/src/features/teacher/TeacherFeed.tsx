@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
+  useArabicLabPairs,
   useTeacherFeed,
   useUpdateTeacherPrefs,
   type FocusTrackType,
 } from '../../api/teacher';
 import { copy } from '../../copy';
+import { useLanguageCode } from '../../i18n/store';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
@@ -14,6 +16,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
 import { ComprehensionMushafCard } from './ComprehensionMushafCard';
+import { ArabicLabSandbox } from './IrabSwitchboard';
 import { downloadFocusPack, isPackFresh, loadCachedFocusPack } from './offlinePack';
 import { ReferenceDrawer } from './ReferenceDrawer';
 
@@ -40,6 +43,9 @@ interface Props {
 export function TeacherFeed({ learnerId }: Props) {
   const j = useJariya();
   const feed = useTeacherFeed(learnerId);
+  const arabicLab = useArabicLabPairs();
+  const uiLang = useLanguageCode();
+  const labLang: 'en' | 'ar' | 'ha' = uiLang === 'ar' || uiLang === 'ha' ? uiLang : 'en';
   const updatePrefs = useUpdateTeacherPrefs(learnerId);
   const [refOpen, setRefOpen] = useState(false);
   const [packFresh, setPackFresh] = useState(false);
@@ -194,6 +200,13 @@ export function TeacherFeed({ learnerId }: Props) {
       <View style={styles.pad}>
         <ComprehensionMushafCard learnerId={learnerId} pageNumber={1} />
       </View>
+
+      {/* Clearly badged non-Quranic Arabic Lab vowel-flip sandbox */}
+      {arabicLab.data?.pairs[0] ? (
+        <View style={styles.pad}>
+          <ArabicLabSandbox pair={arabicLab.data.pairs[0]} lang={labLang} />
+        </View>
+      ) : null}
 
       {/* Sarf Forge spotlight + Offline Focus Track pack */}
       <View style={styles.actionsRow}>

@@ -101,6 +101,7 @@ export function ReaderSettingsSheet() {
     mushafStyle,
     recallHide,
     showKnownWords,
+    comprehensionLens,
     pronounceOnTap,
     reciterId,
     reciterKind,
@@ -112,6 +113,7 @@ export function ReaderSettingsSheet() {
     setShowTranslation,
     setRecallHide,
     setShowKnownWords,
+    setComprehensionLens,
     setPronounceOnTap,
     setDimWhilePlaying,
     setTajweed,
@@ -552,6 +554,14 @@ export function ReaderSettingsSheet() {
 
       <Group>
         <ToggleRow testID="known-words-switch" label={copy.readerChipKnownWords} value={showKnownWords} onChange={setShowKnownWords} />
+        <Divider />
+        <ToggleRow
+          testID="comprehension-lens-switch"
+          label={copy.teacherComprehensionLens}
+          note={copy.teacherComprehensionLensHint}
+          value={comprehensionLens}
+          onChange={setComprehensionLens}
+        />
         <Divider />
         <ToggleRow testID="tap-to-hear-switch" label={copy.readerChipTapToHear} value={pronounceOnTap} onChange={setPronounceOnTap} />
         <Divider />

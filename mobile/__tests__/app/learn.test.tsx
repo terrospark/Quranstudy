@@ -47,6 +47,7 @@ jest.mock('../../src/api/teacher', () => ({
   useUpdateTeacherPrefs: jest.fn(),
   useComprehensionPage: jest.fn(() => ({ data: { page: 1, words: [] }, isLoading: false, error: null })),
   useGuestTasteSample: jest.fn(() => ({ data: undefined, isLoading: false, error: null })),
+  useArabicLabPairs: jest.fn(() => ({ data: { pairs: [] }, isLoading: false, error: null })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
