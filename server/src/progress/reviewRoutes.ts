@@ -4,6 +4,7 @@ import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { previewWordIntervals, type StoredWordCard } from './fsrs.js';
 import type { GrammarCatalog } from '../grammar/routes.js';
+import { isLearnerVisible } from '../grammar/bank.js';
 import { dueQueueCap } from './workload.js';
 
 /**
@@ -91,7 +92,11 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
       if (includes.has('grammar_item')) {
         // Grammar must never take the Review queue down: on failure, word/vocab rows still return.
         try {
-          grammarIds = [...(await deps.grammar.get()).byId.keys()];
+          // Only items a Learner can be shown: a hidden item has no screen to serve it, so it must
+          // not sit in the due list (or the due count) forever.
+          grammarIds = [...(await deps.grammar.get()).byId.values()]
+            .filter(isLearnerVisible)
+            .map((i) => i.id);
         } catch (err) {
           app.log.warn({ err }, 'grammar catalog unavailable for review queue');
         }

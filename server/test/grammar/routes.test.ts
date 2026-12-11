@@ -151,14 +151,23 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(res.json().rating).toBe('hard');
   });
 
-  it('a clean first-try answer stores good, and the item can be a generated one', async () => {
-    const res = await review('q.word-types.1:1:1', {
+  it('a clean first-try answer stores good', async () => {
+    const res = await review('naat.01', {
       correct_first_try: true,
       used_hint: false,
       request_id: REQ(3),
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ rating: 'good', topic: 'word-types' });
+    expect(res.json()).toMatchObject({ rating: 'good', topic: 'naat' });
+  });
+
+  it('a generated corpus item is hidden, so it cannot be reviewed', async () => {
+    const res = await review('q.word-types.1:1:1', {
+      correct_first_try: true,
+      used_hint: false,
+      request_id: REQ(40),
+    });
+    expect(res.statusCode).toBe(404);
   });
 
   it('rejects a body containing rating', async () => {
@@ -290,7 +299,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       learning: 0,
       mastered: 0,
     });
-    expect(body.items.map((i) => i.item_id).sort()).toEqual(['cases.01', 'cases.02']);
+    expect(body.items.map((i) => i.item_id).sort()).toEqual(['cases.01', 'cases.02', 'naat.01']);
     expect(body.items.find((i) => i.item_id === 'cases.02')?.state).toBe('mastered');
     expect(body.items[0]!.due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

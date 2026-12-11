@@ -41,7 +41,7 @@ export function createGrammarCatalog(
 
 /**
  * Public: topics, Rule Cards and the items a Learner may be shown (see isLearnerVisible). No
- * account needed. Hidden items stay reviewable so a card already queued does not fail.
+ * account needed. Hidden items are neither served, due in Review, nor reviewable.
  */
 export async function grammarPublicRoutes(
   app: FastifyInstance,
@@ -162,7 +162,8 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
     );
     const b = parseInput(app, reviewBody, req.body);
     const item = (await catalog.get()).byId.get(p.itemId);
-    if (!item) throw app.httpErrors.notFound('Unknown grammar item');
+    // A hidden item cannot be answered on any screen, so it cannot start or move a card.
+    if (!item || !isLearnerVisible(item)) throw app.httpErrors.notFound('Unknown grammar item');
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, p.id);
       const today = deps.resolveToday(b.date, (await deps.timezone(q, p.id)) ?? undefined);

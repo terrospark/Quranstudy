@@ -230,7 +230,8 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
           [l],
         );
       });
-      for (const g of GENERATED) await insertGrammar(l, g.id, '2026-11-13');
+      for (const id of ['cases.01', 'cases.02', 'cases.03', 'cases.04'])
+        await insertGrammar(l, id, '2026-11-13', 'cases');
       const res = await call(l, 'GET', '/reviews/due?limit=5&include=grammar_item');
       const due = res.json().due as Array<{ item_type: string }>;
       expect(due).toHaveLength(5);

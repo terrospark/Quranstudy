@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
 import { reviewGrammarItem } from '../../src/grammar/grammarReview.js';
+import { isLearnerVisible, loadGrammarBank } from '../../src/grammar/bank.js';
 
 describe.skipIf(!TEST_DATABASE_URL)('grammar review (Postgres + RLS)', () => {
   let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -128,5 +129,35 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar review (Postgres + RLS)', () => {
       q.query(`select 1 from grammar_progress where learner_id = $1`, [learner]),
     );
     expect(other.rows).toHaveLength(0);
+  });
+  it('a hidden item is never due in Review and cannot be reviewed', async () => {
+    const hidden = loadGrammarBank().items.find((i) => !isLearnerVisible(i));
+    expect(hidden).toBeDefined();
+    await t.db.asService((q) =>
+      q.query(
+        `insert into grammar_progress (learner_id, item_id, topic, state, due_on, reps)
+         values ($1, $2, $3, 'learning', '2026-11-10', 1)`,
+        [learner, hidden!.id, hidden!.topic],
+      ),
+    );
+    const due = await app.inject({
+      method: 'GET',
+      url: `/v1/learners/${learner}/reviews/due?include=grammar_item&date=2026-11-24`,
+      headers: auth(USER_A),
+    });
+    expect(due.statusCode).toBe(200);
+    const keys = (due.json().due as { key: string }[]).map((d) => d.key);
+    expect(keys).not.toContain(hidden!.id);
+    const post = await app.inject({
+      method: 'POST',
+      url: `/v1/learners/${learner}/grammar/items/${hidden!.id}/review`,
+      headers: auth(USER_A),
+      payload: {
+        correct_first_try: true,
+        used_hint: false,
+        request_id: '22222222-2222-4222-8222-222222222222',
+      },
+    });
+    expect(post.statusCode).toBe(404);
   });
 });
