@@ -992,6 +992,9 @@ export const args: Args = {
   reviewAyahTitle: [["Al-Mulk", 3]],
   reviewScore: [[2, 3]],
   teacherSlips: [[0], [2]],
+  teacherWordOf: [[1, 4, "Say"]],
+  teacherStep: [[1, 4]],
+  teacherResume: [[3]],
   teacherScore: [
     [3, 4],
     [1, 1],

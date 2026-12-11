@@ -3965,6 +3965,31 @@
   "teacherSlateHint": "Give the meaning of this ayah, word by word, from memory.",
   "teacherSlateWashed": "Clean. Your slate is washed.",
   "teacherSlateKept": "It stays on your slate for another day.",
+  "teacherMalamNext": "I heard it, next",
+  "teacherWordOf": "Word {n} of {total}: {gloss}",
+  "@teacherWordOf": {
+    "placeholders": {
+      "gloss": {},
+      "n": {},
+      "total": {}
+    }
+  },
+  "teacherStep": "Step {n} of {total}",
+  "@teacherStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "teacherSlateInvite": "Your slate is ready when you are.",
+  "teacherResume": "You were on word {n}.",
+  "@teacherResume": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "teacherSlateWritten": "Written on your slate",
+  "teacherTryAnother": "Not this one. Try another.",
   "teacherOfflineReady": "Offline pack ready",
   "teacherOfflineDownload": "Save Focus Track offline",
   "teacherClassicalTermsToggle": "Show classical Arabic terms",

@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
 import { useCompleteTeacherSession, useSlate, useTeacherSession, type TeacherSessionResult } from '../../api/teacher';
 import type { Verse, Word } from '../../api/types';
@@ -12,11 +12,15 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { buildMeaningQuestion, buildRenderBack, lessonVerseKeys, mushafWord, quranFoundationGloss, type MeaningQuestion } from './ayahLesson';
+import { AlloBoard, AlloLines } from './Allo';
 import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
 
 type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
+
+const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, readBack: 4, done: null };
+const STEPS = 4;
 
 /**
  * The Ayah Lesson (ADR 0009). The server chooses which word to teach and in which ayat, and sends
@@ -73,6 +77,15 @@ export function TeacherSessionScreen() {
   const unlockVerse = data?.beats.unlockAyah ? verses.get(data.beats.unlockAyah.verseKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
+  // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.
+  const malamLines = useMemo(
+    () =>
+      malamWords.flatMap((w, i) => {
+        const gloss = quranFoundationGloss(w);
+        return gloss ? [{ key: w.location, gloss, index: i }] : [];
+      }),
+    [malamWords],
+  );
 
   if (isLoading || (data && !versesReady && !versesFailed)) {
     return (
@@ -136,16 +149,14 @@ export function TeacherSessionScreen() {
     else setBeat('unlock');
   };
 
-  const focusPanel = focus ? (
-    <View style={[styles.focus, { borderColor: j.outline, backgroundColor: j.surface }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.gloss, { color: j.ink }]}>
-        {quranFoundationGloss(focus) ?? '—'}
-      </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
-        {focus.location}
-      </Text>
-    </View>
-  ) : null;
+  // The allo under the book: the meaning of the word just heard, written in the Malam's ink.
+  const focusAllo = (
+    <AlloBoard testID="teacher-focus-allo">
+      <AlloLines lines={[{ key: focus?.location ?? 'blank', text: focus ? quranFoundationGloss(focus) ?? '—' : null, current: !focus }]} />
+    </AlloBoard>
+  );
+
+  const step = STEP[beat];
 
   return (
     <ScrollView
@@ -154,7 +165,7 @@ export function TeacherSessionScreen() {
       testID="teacher-session-screen"
     >
       <View style={styles.topBar}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.beatLabel, { color: j.goldText }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.beatLabel, styles.shrink, { color: j.goldText }]}>
           {beat === 'encounter'
             ? copy.teacherBeatEncounter
             : beat === 'drill'
@@ -163,7 +174,12 @@ export function TeacherSessionScreen() {
                 ? copy.teacherBeatUnlock
                 : copy.teacherBeatImpact}
         </Text>
-        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" accessibilityLabel={copy.cancel}>
+        {step !== null ? (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.step, { color: j.muted }]} testID="teacher-step">
+            {copy.teacherStep(step, STEPS)}
+          </Text>
+        ) : null}
+        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" accessibilityLabel={copy.cancel} hitSlop={12}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted }}>
             {copy.cancel}
           </Text>
@@ -177,6 +193,7 @@ export function TeacherSessionScreen() {
               <MushafAyah
                 verse={{ ...verses.get(data.target.example!.verseKey)!, words: [example] }}
                 size={44}
+                speakGloss
                 onWordPress={hear}
               />
             </View>
@@ -189,14 +206,14 @@ export function TeacherSessionScreen() {
             if (!verse) return null;
             return (
               <View key={a.verseKey} style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-                <MushafAyah verse={verse} marked={highlight} onWordPress={hear} />
+                <MushafAyah verse={verse} marked={highlight} speakGloss onWordPress={hear} />
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
                   {a.verseKey}
                 </Text>
               </View>
             );
           })}
-          {focusPanel}
+          {focusAllo}
           <Pressable
             style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
             onPress={() => {
@@ -273,26 +290,45 @@ export function TeacherSessionScreen() {
               <MushafAyah
                 verse={unlockVerse}
                 marked={malamIdx >= 0 && malamWords[malamIdx] ? [malamWords[malamIdx]!.location] : highlight}
-                onWordPress={hear}
+                onWordPress={(w) => {
+                  // The echo: tapping a word replays its recitation; its meaning is already on the allo.
+                  if (w.audioUrl) void usePlayer.getState().playWord(w.audioUrl);
+                }}
               />
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
                 {unlockVerse.verseKey}
               </Text>
             </View>
           ) : null}
-          {focusPanel}
+          {malamLines.length > 0 ? (
+            <AlloBoard testID="malam-allo">
+              <AlloLines
+                lines={malamLines.map((l) => ({
+                  key: l.key,
+                  text: l.index <= malamIdx ? l.gloss : null,
+                  current: malamIdx >= 0 && malamWords[malamIdx]?.location === l.key,
+                }))}
+              />
+            </AlloBoard>
+          ) : null}
           {malamIdx + 1 < malamWords.length ? (
             <Pressable
               style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
               onPress={() => {
                 const next = malamIdx + 1;
+                const word = malamWords[next]!;
                 setMalamIdx(next);
-                hear(malamWords[next]!);
+                void haptics.select();
+                if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
+                const gloss = quranFoundationGloss(word);
+                // Numbered as the allo numbers its lines: only words with a meaning have one.
+                const line = malamLines.findIndex((l) => l.key === word.location);
+                if (gloss && line >= 0) AccessibilityInfo.announceForAccessibility(copy.teacherWordOf(line + 1, malamLines.length, gloss));
               }}
               testID="malam-next-word"
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
-                {copy.teacherNextWord}
+                {malamIdx < 0 ? copy.teacherNextWord : copy.teacherMalamNext}
               </Text>
             </Pressable>
           ) : readBack ? (
@@ -330,6 +366,7 @@ export function TeacherSessionScreen() {
           <ReadBack
             verse={unlockVerse}
             readBack={readBack}
+            progressKey="lesson"
             onDone={({ slips }) => {
               setReadBackSlips(slips);
               slate.mutate({ verseKey: unlockVerse.verseKey, kind: 'write', clean: slips === 0 });
@@ -341,12 +378,22 @@ export function TeacherSessionScreen() {
 
       {beat === 'done' ? (
         <>
-          <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-            {readBackSlips !== null ? (
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+          {readBackSlips !== null && readBack ? (
+            <View style={styles.written} testID="teacher-slate-written">
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.beatLabel, { color: j.goldText, textAlign: 'center' }]}>
+                {copy.teacherSlateWritten}
+              </Text>
+              <View style={styles.leaning}>
+                <AlloBoard>
+                  <AlloLines lines={readBack.slots.map((sl) => ({ key: sl.location, text: sl.gloss }))} />
+                </AlloBoard>
+              </View>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft, textAlign: 'center' }]}>
                 {copy.teacherReadBackDone}
               </Text>
-            ) : null}
+            </View>
+          ) : null}
+          <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
             {failed ? (
               <ErrorCard error={complete.error ?? new Error(copy.stageDone)} onRetry={() => { setFailed(false); finish(results); }} />
             ) : outcome === 'ungraded' ? (
@@ -379,12 +426,15 @@ export function TeacherSessionScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   content: { padding: 20, gap: 16, paddingBottom: 48 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topBar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  shrink: { flexShrink: 1 },
+  step: { fontSize: 12, textAlign: 'center' },
+  written: { gap: 12 },
+  // The written allo leans back, as a slate is stood against the wall when the lesson is over.
+  leaning: { transform: [{ rotate: '-1.5deg' }], marginHorizontal: 6 },
   beatLabel: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   hint: { fontSize: 15, lineHeight: 22 },
-  focus: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
-  gloss: { fontSize: 17, fontWeight: '600' },
   verseRef: { fontSize: 12, textAlign: 'center' },
   options: { gap: 10 },
   optBtn: { borderWidth: 1.5, borderRadius: 12, padding: 14, gap: 4 },

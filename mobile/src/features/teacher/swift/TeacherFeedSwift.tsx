@@ -100,7 +100,7 @@ export function TeacherFeedSwift({ learnerId }: Props) {
       </VStack>
 
       {/* Hero Next i+1 Session card */}
-      {data?.slate ? <SlateCard learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
+      {data?.slate ? <SlateCard key={data.slate.verseKey} learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
 
       {data?.nextTarget ? (
         <SwiftCard>

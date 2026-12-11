@@ -18,6 +18,7 @@ interface WordProps {
   marked: boolean;
   dimmed: boolean;
   size: number;
+  speakGloss: boolean;
   onPress?: (word: Word) => void;
 }
 
@@ -25,7 +26,7 @@ interface WordProps {
  * One Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph once that page's
  * font is on the phone, and until then its Uthmani text in the KFGQPC Hafs face.
  */
-const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, onPress }: WordProps) {
+const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, speakGloss, onPress }: WordProps) {
   const j = useJariya();
   const glyph = useStudyGlyph(word, MUSHAF);
   const marker = word.charType === 'end';
@@ -49,11 +50,14 @@ const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, onPres
     </RNText>
   );
   if (marker || !onPress) return <View style={styles.cell}>{body}</View>;
-  const gloss = word.translation?.text?.trim();
+  // The meaning is spoken only where the screen shows it; in a check or a read-back it is the answer.
+  const gloss = speakGloss ? word.translation?.text?.trim() : undefined;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={gloss ? `${word.textUthmani}, ${gloss}` : word.textUthmani}
+      accessibilityLanguage="ar"
+      accessibilityState={{ selected: marked }}
       onPress={() => onPress(word)}
       style={[
         styles.cell,
@@ -72,11 +76,13 @@ interface Props {
   /** Draw every other word in the muted ink. */
   dimOthers?: boolean;
   size?: number;
+  /** Let screen readers speak each word's meaning (only where the meaning is not being asked). */
+  speakGloss?: boolean;
   onWordPress?: (word: Word) => void;
 }
 
 /** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
-export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, onWordPress }: Props) {
+export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, speakGloss = false, onWordPress }: Props) {
   return (
     <View style={styles.row} testID={`mushaf-ayah-${verse.verseKey}`}>
       {verse.words.map((w) => {
@@ -88,6 +94,7 @@ export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, o
             marked={isMarked}
             dimmed={dimOthers && !isMarked && w.charType !== 'end'}
             size={size}
+            speakGloss={speakGloss}
             onPress={onWordPress}
           />
         );

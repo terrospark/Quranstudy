@@ -94,7 +94,7 @@ export function TeacherFeed({ learnerId }: Props) {
         </Pressable>
       </View>
 
-      {data?.slate ? <SlateCard learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
+      {data?.slate ? <SlateCard key={data.slate.verseKey} learnerId={learnerId} verseKey={data.slate.verseKey} /> : null}
 
       {/* Hero Next i+1 Session card */}
       {data?.nextTarget ? (
