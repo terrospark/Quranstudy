@@ -1,14 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useCallback } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../platform/confirm';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { haptics } from '../../haptics';
@@ -56,14 +49,14 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       void clearCache();
       return;
     }
-    Alert.alert(
-      'Clear Offline Fonts',
-      'This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Clear', style: 'destructive', onPress: () => void clearCache() },
-      ],
-    );
+    confirmAction({
+      title: 'Clear Offline Fonts',
+      body: 'This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.',
+      cancel: 'Cancel',
+      confirm: 'Clear',
+      destructive: true,
+      onConfirm: () => void clearCache(),
+    });
   }, [clearCache]);
 
   const progressFraction = total > 0 ? Math.min(1, completed / total) : stats.percent / 100;

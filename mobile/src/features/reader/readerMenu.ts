@@ -1,5 +1,6 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { ActionSheetIOS, Platform } from 'react-native';
 import { copy } from '../../copy';
+import { openActionMenu } from '../../ui/ActionMenu';
 
 export interface MenuItem {
   title: string;
@@ -29,7 +30,7 @@ export function readerMenuItems(opts: {
   ];
 }
 
-/** The system action sheet on iOS, an alert elsewhere; both end with Cancel. */
+/** The system action sheet on iOS; elsewhere the app's own list (ui/ActionMenu.tsx). Both end with Cancel. */
 export function showReaderMenu(items: MenuItem[]): void {
   if (Platform.OS === 'ios') {
     ActionSheetIOS.showActionSheetWithOptions(
@@ -38,5 +39,5 @@ export function showReaderMenu(items: MenuItem[]): void {
     );
     return;
   }
-  Alert.alert('', undefined, [...items.map((i) => ({ text: i.title, onPress: i.run })), { text: copy.cancel, style: 'cancel' as const }]);
+  openActionMenu(items);
 }

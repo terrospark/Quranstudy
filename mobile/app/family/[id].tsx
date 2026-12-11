@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../src/platform/confirm';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { GOAL_LABELS, LEVEL_LABELS, useUpdateLearner, useDailyPortionHistory, type Level } from '../../src/api/family';
 import { targetLabel, useTarget } from '../../src/api/hifz';
@@ -127,10 +128,7 @@ export default function ChildPage() {
 
   const askMove = (stage: Level) => {
     if (stage === learner.level || moving) return;
-    Alert.alert(`Move ${name} to ${LEVEL_LABELS[stage]}?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Move', onPress: () => void move(stage) },
-    ]);
+    confirmAction({ title: `Move ${name} to ${LEVEL_LABELS[stage]}?`, cancel: 'Cancel', confirm: 'Move', onConfirm: () => void move(stage) });
   };
 
   const t = target.data?.target ?? null;

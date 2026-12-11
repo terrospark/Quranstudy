@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../platform/confirm';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { exportMyData, useDeleteAccount, useRevokeConsent } from '../../api/account';
@@ -81,10 +82,14 @@ export function AccountSection() {
   };
 
   const confirmWithdraw = () =>
-    Alert.alert(copy.accountWithdrawTitle, copy.accountWithdrawBody, [
-      { text: copy.cancel, style: 'cancel' },
-      { text: copy.accountWithdrawConfirm, style: 'destructive', onPress: () => void doWithdraw() },
-    ]);
+    confirmAction({
+      title: copy.accountWithdrawTitle,
+      body: copy.accountWithdrawBody,
+      cancel: copy.cancel,
+      confirm: copy.accountWithdrawConfirm,
+      destructive: true,
+      onConfirm: () => void doWithdraw(),
+    });
 
   const doDelete = async () => {
     if (deleteFlight.current) return;

@@ -14,6 +14,7 @@ import { AudioPill } from '../AudioPill';
 import { ReaderHeader } from '../ReaderHeader';
 import { readerMenuItems, showReaderMenu } from '../readerMenu';
 import { useReaderSettings } from '../readerSettings';
+import { ActionMenuHost } from '../../../ui/ActionMenu';
 
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
@@ -200,16 +201,19 @@ describe('the reader menu', () => {
     expect(setShow).toHaveBeenCalledWith(true);
   });
 
-  it('uses an alert off iOS, with a Cancel item', () => {
+  it('opens the app\'s own menu off iOS (browser, Android), with a Cancel item', async () => {
     const original = Platform.OS;
-    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
+    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'web' });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const run = jest.fn();
-    showReaderMenu([{ title: 'Playback', run }]);
-    const buttons = alert.mock.calls[0][2]!;
-    expect(buttons.map((b) => b.text)).toEqual(['Playback', 'Cancel']);
-    buttons[0].onPress?.();
-    expect(run).toHaveBeenCalled();
+    await render(wrap(<ActionMenuHost />));
+    await act(async () => showReaderMenu([{ title: 'Playback', run }, { title: 'Settings', run: jest.fn() }]));
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.getByText('Settings')).toBeTruthy();
+    expect(screen.getByText('Cancel')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Playback'));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Settings')).toBeNull();
     alert.mockRestore();
     Object.defineProperty(Platform, 'OS', { configurable: true, value: original, writable: true });
   });
