@@ -20,15 +20,24 @@ export interface TeacherPrefs {
   comprehension_lens_in_reader: boolean;
 }
 
+/** A word in the printed Mushaf, by its Quran Foundation location (chapter:verse:word). */
+export interface MushafWordRef {
+  verseKey: string;
+  location: string;
+}
+
+/**
+ * The next word to teach. Its Arabic and meaning are never sent here: the app shows the
+ * `example` word from Quran Foundation's Mushaf data.
+ */
 export interface FrontierTarget {
   nodeId: string;
-  arabicLabel: string;
+  example: MushafWordRef | null;
   layer: 1 | 2 | 3 | 4;
   nodeType: string;
-  gloss: string | null;
   root: string | null;
   wazn: string | null;
-  reason: 'queued_from_reader' | 'i_plus_1_unlock' | 'layer1_foundation' | 'highest_frequency';
+  reason: 'queued_from_reader' | 'i_plus_1_unlock' | 'highest_frequency';
   unlocksAyahs: string[];
   corpusOccurrences: number;
 }
@@ -38,10 +47,8 @@ export interface TeacherFeedResponse {
   terminologyMode: TerminologyMode;
   focusChapters: number[];
   coverage: { knownTokens: number; totalTokens: number; percent: number };
-  dueCount: number;
   queuedWordCount: number;
   nextTarget: FrontierTarget | null;
-  spotlightRoot: string | null;
 }
 
 export interface InductiveSession {
@@ -51,21 +58,21 @@ export interface InductiveSession {
     encounter: {
       ayahs: Array<{ verseKey: string; chapter: number; verse: number; highlightLocations: string[] }>;
     };
+    /**
+     * Pick the meaning of the word at `location`. The answer and both distractors are Quran
+     * Foundation's word-by-word glosses, read live by the app; drop the drill if any two match.
+     */
     drills: Array<{
       id: string;
-      kind: 'meaning_in_context' | 'clitic_slice' | 'root_identify';
+      kind: 'meaning_in_context';
       verseKey: string;
       location: string;
-      arabic: string;
-      options: string[];
-      answer: number;
+      distractors: MushafWordRef[];
     }>;
     unlockAyah: {
       verseKey: string;
       chapter: number;
       verse: number;
-      knownBeforePercent: number;
-      knownAfterPercent: number;
     } | null;
     impact: {
       corpusOccurrences: number;
@@ -121,7 +128,6 @@ export interface ComprehensionPageWord {
   lemma: string | null;
   root: string | null;
   wazn: string | null;
-  gloss: string | null;
   clitics: Array<{ slot: string; tag: string; arabic: string }>;
   fadingLevel: FadingLevel;
 }
@@ -249,32 +255,38 @@ export function useUpdateTeacherPrefs(learnerId: string | null) {
   });
 }
 
+export interface TeacherSessionResult {
+  targetNodeId: string;
+  passed: boolean;
+  correct: number;
+  total: number;
+  dueOn: string;
+}
+
 export function useCompleteTeacherSession(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       targetNodeId: string;
       verseKey: string;
-      passed: boolean;
-      prerequisiteNodeIds?: string[];
-      sourceAction?: 'ayah_comprehension' | 'sarf_dissect' | 'compressed_review';
+      /** One result per graded occurrence of the target word in this ayah. */
+      results: Array<{ location: string; correct: boolean }>;
     }) => {
       if (!learnerId) throw new Error('No learner selected');
       const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/teacher/session/complete`;
       const body = { ...input, request_id: requestId };
-      const { result } = await writeOrQueue<{
-        targetNodeId: string;
-        dueOn: string;
-        fireCredited: unknown[];
-      }>(
+      const passed = input.results.every((r) => r.correct);
+      const { result } = await writeOrQueue<TeacherSessionResult>(
         { type: 'teacher_session_complete', path, method: 'POST', body, learnerId, requestId },
-        () =>
-          api<{ targetNodeId: string; dueOn: string; fireCredited: unknown[] }>(path, {
-            method: 'POST',
-            body,
-          }),
-        { targetNodeId: input.targetNodeId, dueOn: new Date().toISOString().slice(0, 10), fireCredited: [] },
+        () => api<TeacherSessionResult>(path, { method: 'POST', body }),
+        {
+          targetNodeId: input.targetNodeId,
+          passed,
+          correct: input.results.filter((r) => r.correct).length,
+          total: input.results.length,
+          dueOn: new Date().toISOString().slice(0, 10),
+        },
       );
       return result;
     },

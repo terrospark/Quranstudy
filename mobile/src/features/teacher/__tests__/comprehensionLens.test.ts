@@ -18,9 +18,9 @@ describe('604-page Comprehension Lens & Offline Pack freshness', () => {
     ];
 
     const page = buildComprehensionPage(604, verses as never, [
-      { location: '112:1:1', lemma: 'قَالَ', root: 'قول', wazn: 'فَعَلَ', gloss: 'Say', clitics: [], fadingLevel: 1 },
-      { location: '112:1:2', lemma: 'هُوَ', root: null, wazn: null, gloss: 'He', clitics: [], fadingLevel: 2 },
-      { location: '112:1:3', lemma: 'ٱللَّه', root: 'أله', wazn: null, gloss: 'Allah', clitics: [], fadingLevel: 3 },
+      { location: '112:1:1', lemma: 'قَالَ', root: 'قول', wazn: 'فَعَلَ', clitics: [], fadingLevel: 1 },
+      { location: '112:1:2', lemma: 'هُوَ', root: null, wazn: null, clitics: [], fadingLevel: 2 },
+      { location: '112:1:3', lemma: 'ٱللَّه', root: 'أله', wazn: null, clitics: [], fadingLevel: 3 },
     ]);
 
     expect(page.pageNumber).toBe(604);
@@ -28,6 +28,8 @@ describe('604-page Comprehension Lens & Offline Pack freshness', () => {
     expect(page.knownCount).toBe(2);
     expect(page.hasGlyphs).toBe(true);
     expect(page.lines[0]?.words.map((w) => w.fadingLevel)).toEqual([1, 2, 3, 0]);
+    // Meanings are Quran Foundation's word-by-word glosses, never a stored copy.
+    expect(page.lines[0]?.words.map((w) => w.gloss)).toEqual(['Say', 'He', 'Allah', null]);
   });
 
   it('enforces the 7-day QF Content Sync freshness window (ADR 0007)', () => {

@@ -182,18 +182,18 @@ export const ComprehensionMushafCard = memo(function ComprehensionMushafCard({
 
       {chosen ? (
         <View style={[styles.detail, { borderTopColor: j.outline }]}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detailArabic, { color: j.ink }]}>
-            {chosen.arabic}
-          </Text>
+          {/* The word as the Mushaf prints it: its QCF V2 glyph, or its Uthmani text in the Hafs face. */}
+          <RNText
+            accessibilityLanguage="ar"
+            accessibilityLabel={chosen.arabic}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[quranLtr, styles.detailArabic, { fontFamily: face, color: j.ink }]}
+          >
+            {qcf && chosen.glyph ? chosen.glyph : chosen.text}
+          </RNText>
           {chosen.gloss ? (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detailGloss, { color: j.soft }]}>
               {chosen.gloss}
-            </Text>
-          ) : null}
-          {chosen.clitics.length > 0 ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detailMeta, { color: j.accent }]}>
-              {chosen.clitics.map((c) => c.arabic).join(' + ')}
-              {chosen.lemma ? ` + ${chosen.lemma}` : ''}
             </Text>
           ) : null}
         </View>
@@ -211,7 +211,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row-reverse', justifyContent: 'center', alignItems: 'center' },
   wordBtn: { minHeight: 44, justifyContent: 'center' },
   detail: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 4 },
-  detailArabic: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 50, writingDirection: 'rtl', textAlign: 'right' },
+  detailArabic: { fontSize: 28, lineHeight: 56, textAlign: 'right' },
   detailGloss: { fontSize: 14, lineHeight: 20 },
-  detailMeta: { fontSize: 13, fontWeight: '600' },
 });

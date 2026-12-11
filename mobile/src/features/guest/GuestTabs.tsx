@@ -12,7 +12,6 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { LockedPreview } from './GuestCards';
-import { GuestTasteCard } from '../teacher/GuestTasteCard';
 import { learnPath } from '../lessons/learnPath';
 import { lessonRoute } from '../lessons/LearnPathList';
 import { inMvp } from '../mvp';
@@ -29,7 +28,6 @@ export function GuestPractice({ title }: { title: string }) {
   return (
     <LargeTitle title={title} right={<ProfileButton />} bottomInset={inset}>
       <View style={styles.stack}>
-        <GuestTasteCard />
         <Card style={[styles.tryCard, { borderColor: j.goldBadge, borderWidth: 1 }]}>
           <Text style={[styles.eyebrow, { color: j.goldText }]}>{copy.guestTryEyebrow}</Text>
           <Text style={[styles.tryTitle, { color: j.ink }]}>{copy.guestTryTitle}</Text>

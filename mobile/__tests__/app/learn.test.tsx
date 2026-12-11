@@ -11,7 +11,6 @@ import type { Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { useAuth } from '../../src/state/auth';
 import { useQuranLessonProgress, useQuranLessons } from '../../src/api/quranLessons';
-import { useTeacherFeed, useUpdateTeacherPrefs } from '../../src/api/teacher';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
@@ -28,6 +27,8 @@ jest.mock('../../src/api/queries', () => ({
   useVersesByPage: () => ({ data: undefined, isError: false }),
 }));
 jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => true }));
+// Ayah Lessons have their own tests; here only the lesson path is under test.
+jest.mock('../../src/features/teacher/TeacherFeed', () => ({ TeacherFeed: () => null }));
 jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
@@ -41,13 +42,6 @@ jest.mock('../../src/api/quranLessons', () => ({
   useQuranLessons: jest.fn(),
   useQuranLessonProgress: jest.fn(),
   useUnlockedAyahs: jest.fn(() => ({ data: { unlockedAyahs: [], surahComprehension: [] }, isLoading: false, error: null })),
-}));
-jest.mock('../../src/api/teacher', () => ({
-  useTeacherFeed: jest.fn(),
-  useUpdateTeacherPrefs: jest.fn(),
-  useComprehensionPage: jest.fn(() => ({ data: { page: 1, words: [] }, isLoading: false, error: null })),
-  useGuestTasteSample: jest.fn(() => ({ data: undefined, isLoading: false, error: null })),
-  useArabicLabPairs: jest.fn(() => ({ data: { pairs: [] }, isLoading: false, error: null })),
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -140,71 +134,49 @@ beforeEach(() => {
   (useGrammarProgress as jest.Mock).mockReturnValue(query({ data: { topics: {}, items: {} } }));
   (useQuranLessons as jest.Mock).mockReturnValue(query({ data: curriculum }));
   (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: ['stage1-lesson-1'] } }));
-  (useUpdateTeacherPrefs as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false });
-  (useTeacherFeed as jest.Mock).mockReturnValue(
-    query({
-      data: {
-        prefs: {
-          focus_track_type: 'prayer_surahs',
-          focus_chapter: null,
-          show_classical_terms: false,
-          comprehension_lens_in_reader: false,
-        },
-        terminologyMode: 'progressive',
-        focusChapters: [1, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
-        coverage: { knownTokens: 12, totalTokens: 29, percent: 41 },
-        dueCount: 3,
-        queuedWordCount: 0,
-        nextTarget: {
-          nodeId: 'l2:lemma:رَحِيم',
-          arabicLabel: 'رَحِيم',
-          layer: 2,
-          nodeType: 'lemma',
-          gloss: 'Most Merciful',
-          root: 'رحم',
-          wazn: 'فَعِيل',
-          reason: 'i_plus_1_unlock',
-          unlocksAyahs: ['1:1'],
-          corpusOccurrences: 115,
-        },
-        spotlightRoot: 'رحم',
-      },
-    }),
-  );
 });
 
-describe('Learn tab (Unified Teacher Engine)', () => {
-  it('opens on the unified Teacher Engine feed with Focus Tracks, 604-page Comprehension Lens, and Reference drawer', async () => {
+describe('Learn tab', () => {
+  it('opens on the lit mushaf page under the title Learn, with Words and Grammar as two tiles and the path a tap away', async () => {
     await render(inSafeArea(<Learn />));
     expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByTestId('teacher-feed')).toBeTruthy();
-    expect(screen.getByTestId('comprehension-page-1')).toBeTruthy();
-    expect(screen.getByTestId('teacher-next-card')).toBeTruthy();
-    expect(screen.getByTestId('teacher-sarf-tile')).toBeTruthy();
-    // Reference drawer opens My Lexicon & Grammar Rule Cards.
-    await fireEvent.press(screen.getByTestId('teacher-reference-button'));
-    await fireEvent.press(screen.getByText(copy.teacherReferenceLexicon));
+    expect(screen.getByTestId('lit-page')).toBeTruthy();
+    // The stages live on their own screen now.
+    expect(screen.queryByText('Building')).toBeNull();
+    await fireEvent.press(screen.getByTestId('whole-path'));
+    expect(router.push).toHaveBeenCalledWith('/learn-path');
+    // The Words / Grammar switch is gone: each has its own screen.
+    expect(screen.queryByRole('radio')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` }));
     expect(router.push).toHaveBeenCalledWith('/practice/vocabulary');
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnGrammarTile}, ${copy.learnGrammarTileSub(2)}` }));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar');
+    // Memorization has its own tab.
+    expect(screen.queryByText(copy.memorizeSectionLabel)).toBeNull();
+    expect(screen.queryByTestId('quran-sky')).toBeNull();
   });
 
-  it('opens the live i+1 session and Sarf Forge from the feed', async () => {
+  it('marks the next lesson from progress and opens it', async () => {
     await render(inSafeArea(<Learn />));
-    await fireEvent.press(screen.getByText(copy.teacherStartSession));
-    expect(router.push).toHaveBeenCalledWith('/practice/teacher-session');
-    await fireEvent.press(screen.getByTestId('teacher-sarf-tile'));
-    expect(router.push).toHaveBeenCalledWith('/practice/sarf?root=%D8%B1%D8%AD%D9%85');
+    expect(screen.getByText(new RegExp(`^${copy.lessonNext}, `))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
+    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
   });
 
-  it('shows the unified due Review banner when dueCount > 0', async () => {
+  it('shows a reviews row only when something is due, and no practice card', async () => {
     await render(inSafeArea(<Learn />));
-    await fireEvent.press(screen.getByTestId('teacher-due-banner'));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.reviewAndStrengthen}, ${copy.dueCount(3)}` }));
     expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
+    expect(screen.queryByText(/Today's practice/)).toBeNull();
+    expect(screen.queryByText(/Surah comprehension/i)).toBeNull();
   });
 
-  it('offers a retry when the Teacher feed fails to load', async () => {
-    const failed = query({ data: undefined, error: new Error('network down') });
-    (useTeacherFeed as jest.Mock).mockReturnValue({ ...failed, isError: true });
+  it('keeps the two tiles and offers a retry when lessons fail to load', async () => {
+    const failed = query({ data: undefined });
+    (useQuranLessons as jest.Mock).mockReturnValue({ ...failed, isError: true });
     await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
     expect(failed.refetch).toHaveBeenCalledTimes(1);
   });
@@ -215,12 +187,13 @@ describe('Learn tab (Unified Teacher Engine)', () => {
     expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
   });
 
-  it('shows the interactive Taste of Al-Fatihah guest experience to a guest', async () => {
+  it('shows the guest preview to a guest, with the first lesson read from the course', async () => {
     useAuth.getState().set('out');
     await render(inSafeArea(<Learn />));
     expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByTestId('guest-taste-card')).toBeTruthy();
-    expect(screen.getByText(copy.teacherGuestTitle)).toBeTruthy();
+    // The locked rows are hidden from assistive tech, so the visible offer is the marker.
+    expect(screen.getByText(copy.guestTryTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.guestTryLesson('In the Name & Praise') })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create a free account' })).toBeTruthy();
   });
 });

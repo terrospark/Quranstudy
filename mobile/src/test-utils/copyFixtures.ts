@@ -991,6 +991,10 @@ export const args: Args = {
   knownSummary: [[3, 7]],
   reviewAyahTitle: [["Al-Mulk", 3]],
   reviewScore: [[2, 3]],
+  teacherScore: [
+    [3, 4],
+    [1, 1],
+  ],
   playAyah: [["Al-Mulk, ayah 3"]],
   ayahOfDayMinutes: [[5], [30]],
   tafsirAboutBook: [["Tafsir Ibn Kathir"]],

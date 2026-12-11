@@ -1,13 +1,11 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { useActiveLearnerId, useMe } from '../../api/queries';
-import { useWordGrammar, useWordRoot } from '../../api/roots';
-import { useAyahSyntax, useHausaCognate, useQueueWordToFrontier } from '../../api/teacher';
+import { useActiveLearnerId } from '../../api/queries';
+import { useWordGrammar } from '../../api/roots';
 import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
-import { useLanguageCode } from '../../i18n/store';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { useReaderSettings } from './readerSettings';
@@ -20,8 +18,6 @@ import { Icon } from '../../ui/icons';
 import { Glass } from '../../ui/Glass';
 import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
-import { BalaghahContrastCard, HausaCognateChip } from '../teacher/BalaghahAndCognate';
-import { UstadhSheet } from '../teacher/UstadhSheet';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 import { useUserHighlights } from './userHighlights';
@@ -36,19 +32,15 @@ function AddToPractice({ loc }: { loc: string }) {
   const learnerId = useActiveLearnerId();
   const saved = useVocabWord(learnerId, lemma);
   const start = useStartWord(learnerId);
-  const queueFrontier = useQueueWordToFrontier(learnerId);
   if (!lemma || !learnerId || !saved.data) return null;
-  const inPractice = saved.data.state !== 'new' || start.isSuccess || queueFrontier.isSuccess;
+  const inPractice = saved.data.state !== 'new' || start.isSuccess;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={inPractice ? copy.teacherAddedToFrontier : copy.teacherAddToFrontier}
-      accessibilityState={{ disabled: inPractice || start.isPending || queueFrontier.isPending }}
-      disabled={inPractice || start.isPending || queueFrontier.isPending}
-      onPress={() => {
-        start.mutate({ lemma, example: loc });
-        queueFrontier.mutate({ lemma, sourceLocation: loc });
-      }}
+      accessibilityLabel={inPractice ? copy.inPractice : copy.addToPractice}
+      accessibilityState={{ disabled: inPractice || start.isPending }}
+      disabled={inPractice || start.isPending}
+      onPress={() => start.mutate({ lemma, example: loc })}
       style={[
         sheet.button,
         { alignSelf: 'flex-start' },
@@ -58,7 +50,7 @@ function AddToPractice({ loc }: { loc: string }) {
       ]}
     >
       <Text style={[sheet.buttonText, { color: inPractice ? j.muted : j.buttonInk }]}>
-        {inPractice ? copy.teacherAddedToFrontier : copy.teacherAddToFrontier}
+        {inPractice ? copy.inPractice : copy.addToPractice}
       </Text>
     </Pressable>
   );
@@ -81,17 +73,8 @@ export function WordSheet({ loc }: { loc: string }) {
   const verseKey = `${c}:${v}`;
   const { verse, settled, error, refetch } = useVerse(verseKey);
   const learnerId = useActiveLearnerId();
-  const me = useMe();
-  const activeLearner = me.data?.learners.find((l) => l.id === learnerId) ?? null;
-  const isAdult = activeLearner?.ageBand === '18_plus';
-  const uiLang = useLanguageCode();
-  const tutorLang: 'en' | 'ar' | 'ha' = uiLang === 'ar' || uiLang === 'ha' ? uiLang : 'en';
   const knownWords = useKnownWords(learnerId, Number(c));
   const grammar = useWordGrammar(loc);
-  const wordRoot = useWordRoot(loc);
-  const rootVal = wordRoot.data?.root?.letters ?? null;
-  const hausaCog = useHausaCognate(learnerId, rootVal, uiLang === 'ha' && Boolean(rootVal));
-  const ayahSyntax = useAyahSyntax(learnerId, verseKey);
   const word = verse?.words.find((w) => w.location === loc);
   // The ayah's real words, in order, so the sheet can step to a neighbour without closing.
   const steps = (verse?.words ?? []).filter((w) => w.charType !== 'end');
@@ -242,17 +225,6 @@ export function WordSheet({ loc }: { loc: string }) {
         )}
         <WordGrammarLine location={loc} quiet />
         <WordRootSection location={loc} />
-        <HausaCognateChip cognate={hausaCog.data?.cognate ?? null} isHausaUi={uiLang === 'ha'} />
-        {(ayahSyntax.data?.balaghah ?? []).map((note) => (
-          <BalaghahContrastCard key={note.id} note={note} lang={tutorLang} />
-        ))}
-        <UstadhSheet
-          learnerId={learnerId}
-          isAdult={isAdult}
-          verseKey={verseKey}
-          wordPos={Number(p) || null}
-          lang={tutorLang}
-        />
         <Glass testID="word-actions-card" style={styles.actions}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: j.ink }]}>
             {copy.wordActionsTitle}

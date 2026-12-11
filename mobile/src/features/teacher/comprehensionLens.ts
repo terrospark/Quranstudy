@@ -73,7 +73,8 @@ export function buildComprehensionPage(
         text: uthmanicHafsText(w.textUthmani ?? ''),
         arabic: w.textUthmani ?? '',
         marker,
-        gloss: meta?.gloss ?? w.translation?.text ?? null,
+        // Meaning only from Quran Foundation's word-by-word data, never a stored copy.
+        gloss: w.translation?.text ?? null,
         lemma: meta?.lemma ?? null,
         root: meta?.root ?? null,
         wazn: meta?.wazn ?? null,

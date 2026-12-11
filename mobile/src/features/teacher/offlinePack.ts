@@ -13,7 +13,6 @@ const KEY_PREFIX = 'jariya.teacher.pack.v1.';
 export interface CachedFocusPack {
   trackId: string;
   attribution: string;
-  license: 'CC-BY-4.0';
   chapters: number[];
   syncedAt: string;
   wordCount: number;
@@ -54,7 +53,6 @@ export async function downloadFocusPack(trackId: string): Promise<CachedFocusPac
   const res = await api<{
     trackId: string;
     attribution: string;
-    license: 'CC-BY-4.0';
     chapters: number[];
     words: CachedFocusPack['words'];
   }>(`/v1/teacher/pack/${encodeURIComponent(trackId)}`);

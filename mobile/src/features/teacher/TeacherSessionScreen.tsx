@@ -1,90 +1,147 @@
+import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useActiveLearnerId } from '../../api/queries';
-import { useCompleteTeacherSession, useTeacherSession } from '../../api/teacher';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useActiveLearnerId, verseByKeyQuery } from '../../api/queries';
+import { useCompleteTeacherSession, useTeacherSession, type TeacherSessionResult } from '../../api/teacher';
+import type { Verse, Word } from '../../api/types';
+import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { buildMeaningQuestion, lessonVerseKeys, mushafWord, quranFoundationGloss, type MeaningQuestion } from './ayahLesson';
+import { MushafAyah } from './MushafAyah';
 
-type Beat = 'encounter' | 'drill' | 'unlock' | 'impact';
+type Beat = 'encounter' | 'drill' | 'unlock' | 'done';
 
 /**
- * Inductive 4-Beat Session screen (ADR 0008):
- * 1. Encounter & Notice in authentic Quranic ayahs
- * 2. Interactive meaning-in-context drills
- * 3. Direct i+1 ayah comprehension check
- * 4. Verified corpus impact + FIRe completion
+ * The Ayah Lesson (ADR 0009). The server chooses which word to teach and in which ayat, and sends
+ * only Mushaf references. Every letter, word and ayah drawn here is Quran Foundation's Uthmani text
+ * in the printed Mushaf's own QCF V2 glyphs, every sound is its per-word recitation, and every
+ * meaning is its word-by-word gloss. Nothing is typed, transliterated or re-spelled by the app.
+ *
+ * 1. Encounter: the ayat containing the word, read word by word (tap to hear and see a meaning).
+ * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words.
+ * 3. Read: the whole ayah again, now with the word known.
+ * 4. Done: one result per word goes to the one Review queue.
  */
 export function TeacherSessionScreen() {
   const j = useJariya();
   const learnerId = useActiveLearnerId();
-  const { data, isLoading } = useTeacherSession(learnerId);
+  const { data: response, isLoading, isError } = useTeacherSession(learnerId);
+  const data = response?.session ?? null;
   const complete = useCompleteTeacherSession(learnerId);
   const [beat, setBeat] = useState<Beat>('encounter');
   const [drillIdx, setDrillIdx] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  const [results, setResults] = useState<{ location: string; correct: boolean }[]>([]);
+  const [outcome, setOutcome] = useState<TeacherSessionResult | 'ungraded' | null>(null);
+  const [focus, setFocus] = useState<Word | null>(null);
 
-  const session = data?.session ?? null;
+  const verseKeys = useMemo(() => (data ? lessonVerseKeys(data) : []), [data]);
+  const verseQueries = useQueries({ queries: verseKeys.map((k) => verseByKeyQuery(k)) });
+  const versesReady = verseQueries.length > 0 && verseQueries.every((q) => q.data);
+  const versesFailed = verseQueries.some((q) => q.isError);
+  // The query results array is a new reference every render; rebuild only when data arrives.
+  const arrived = verseQueries.map((q) => q.dataUpdatedAt).join(',');
+  const verses = useMemo(() => {
+    const map = new Map<string, Verse>();
+    for (const q of verseQueries) if (q.data) map.set(q.data.verseKey, q.data);
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrived]);
 
-  if (isLoading) {
+  // Only drills whose word and both distractors have distinct Quran Foundation glosses are asked.
+  const questions = useMemo<MeaningQuestion[]>(
+    () =>
+      data && versesReady
+        ? data.beats.drills.map((d) => buildMeaningQuestion(d, verses)).filter((q): q is MeaningQuestion => q !== null)
+        : [],
+    [data, versesReady, verses],
+  );
+
+  if (isLoading || (data && !versesReady && !versesFailed)) {
     return (
       <View style={[styles.center, { backgroundColor: j.bg }]}>
-        <Text style={{ color: j.soft }}>{copy.teacherNextSession}</Text>
+        <ActivityIndicator color={j.accent} />
       </View>
     );
   }
 
-  if (!session) {
+  if (isError || !data || versesFailed) {
     return (
-      <View style={[styles.center, { backgroundColor: j.bg }]}>
-        <Text style={{ color: j.soft }}>{copy.stageDone}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace('/learn')}
-          style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-        >
-          <Text style={[styles.btnText, { color: j.buttonInk }]}>{copy.done}</Text>
+      <View style={[styles.center, { backgroundColor: j.bg }]} testID="teacher-session-screen">
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft, textAlign: 'center' }}>
+          {copy.stageDone}
+        </Text>
+        <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => router.replace('/learn')}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+            {copy.done}
+          </Text>
         </Pressable>
       </View>
     );
   }
 
-  const drills = session.beats.drills;
-  const activeDrill = drills[drillIdx] ?? null;
+  const { encounter, unlockAyah } = data.beats;
+  const highlight = encounter.ayahs.flatMap((a) => a.highlightLocations);
+  const example = data.target.example ? mushafWord(verses, data.target.example.location) : undefined;
+  const question = questions[drillIdx];
 
-  const finishSession = async () => {
-    const passed = drills.length === 0 || correctCount >= Math.ceil(drills.length / 2);
-    const verseKey =
-      session.beats.unlockAyah?.verseKey ??
-      session.beats.encounter.ayahs[0]?.verseKey ??
-      '1:1';
-    await complete.mutateAsync({
-      targetNodeId: session.target.nodeId,
-      verseKey,
-      passed,
-      sourceAction: 'ayah_comprehension',
-    });
-    setBeat('impact');
+  const hear = (word: Word) => {
+    setFocus(word);
+    void haptics.select();
+    if (word.audioUrl) void usePlayer.getState().playWord(word.audioUrl);
   };
+
+  const finish = (graded: { location: string; correct: boolean }[]) => {
+    setBeat('done');
+    // A lesson with nothing checked is not a pass: nothing is sent and nothing enters Review.
+    if (graded.length === 0) {
+      setOutcome('ungraded');
+      return;
+    }
+    complete.mutate(
+      { targetNodeId: data.target.nodeId, verseKey: graded[0]!.location.split(':').slice(0, 2).join(':'), results: graded },
+      { onSuccess: (r) => setOutcome(r) },
+    );
+  };
+
+  const answer = (idx: number) => {
+    if (!question || picked !== null) return;
+    setPicked(idx);
+    const correct = idx === question.answerIndex;
+    void (correct ? haptics.success() : haptics.tick());
+    setResults((prev) => [...prev, { location: question.location, correct }]);
+  };
+
+  const nextDrill = () => {
+    setPicked(null);
+    setFocus(null);
+    if (drillIdx + 1 < questions.length) setDrillIdx((i) => i + 1);
+    else setBeat('unlock');
+  };
+
+  const focusPanel = focus ? (
+    <View style={[styles.focus, { borderColor: j.outline, backgroundColor: j.surface }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.gloss, { color: j.ink }]}>
+        {quranFoundationGloss(focus) ?? '—'}
+      </Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
+        {focus.location}
+      </Text>
+    </View>
+  ) : null;
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: j.bg }}
+      style={{ backgroundColor: j.bg }}
       contentContainerStyle={styles.content}
       testID="teacher-session-screen"
     >
       <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace('/learn')}
-          style={styles.closeBtn}
-        >
-          <Text style={{ color: j.soft }}>{copy.cancel}</Text>
-        </Pressable>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.beatLabel, { color: j.goldText }]}>
           {beat === 'encounter'
             ? copy.teacherBeatEncounter
@@ -94,149 +151,177 @@ export function TeacherSessionScreen() {
                 ? copy.teacherBeatUnlock
                 : copy.teacherBeatImpact}
         </Text>
+        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" accessibilityLabel={copy.cancel}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted }}>
+            {copy.cancel}
+          </Text>
+        </Pressable>
       </View>
 
       {beat === 'encounter' ? (
-        <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-          <Text
-            accessibilityLanguage="ar"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.targetArabic, { color: j.ink }]}
-          >
-            {session.target.arabicLabel}
-          </Text>
-          {session.target.gloss ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.gloss, { color: j.soft }]}>
-              {session.target.gloss}
-            </Text>
+        <>
+          {example ? (
+            <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
+              <MushafAyah
+                verse={{ ...verses.get(data.target.example!.verseKey)!, words: [example] }}
+                size={44}
+                onWordPress={hear}
+              />
+            </View>
           ) : null}
-          {session.beats.encounter.ayahs.map((a) => (
-            <Text key={a.verseKey} style={[styles.verseRef, { color: j.muted }]}>
-              {a.verseKey}
-            </Text>
-          ))}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+            {copy.teacherTapWordHint}
+          </Text>
+          {encounter.ayahs.map((a) => {
+            const verse = verses.get(a.verseKey);
+            if (!verse) return null;
+            return (
+              <View key={a.verseKey} style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
+                <MushafAyah verse={verse} marked={highlight} onWordPress={hear} />
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
+                  {a.verseKey}
+                </Text>
+              </View>
+            );
+          })}
+          {focusPanel}
           <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              void haptics.select();
-              setBeat(drills.length > 0 ? 'drill' : 'unlock');
-            }}
             style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+            onPress={() => {
+              setFocus(null);
+              if (questions.length > 0) setBeat('drill');
+              else setBeat('unlock');
+            }}
           >
-            <Text style={[styles.btnText, { color: j.buttonInk }]}>{copy.teacherNextSession}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+              {copy.teacherNextSession}
+            </Text>
           </Pressable>
-        </View>
+        </>
       ) : null}
 
-      {beat === 'drill' && activeDrill ? (
-        <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-          <Text
-            accessibilityLanguage="ar"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.targetArabic, { color: j.ink }]}
-          >
-            {activeDrill.arabic}
+      {beat === 'drill' && question ? (
+        <>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+            {copy.teacherPickMeaning}
           </Text>
+          <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
+            <MushafAyah
+              verse={verses.get(question.location.split(':').slice(0, 2).join(':'))!}
+              marked={[question.location]}
+              dimOthers
+              onWordPress={(w) => {
+                // During the check, tapping only plays the sound; the meaning would give the answer away.
+                if (w.audioUrl) void usePlayer.getState().playWord(w.audioUrl);
+              }}
+            />
+          </View>
           <View style={styles.options}>
-            {activeDrill.options.map((opt, idx) => {
-              const isPicked = picked === idx;
-              const isCorrect = idx === activeDrill.answer;
+            {question.options.map((opt, idx) => {
+              const shown = picked !== null;
+              const isAnswer = idx === question.answerIndex;
+              const border = shown && isAnswer ? j.accent : shown && idx === picked ? j.muted : j.outline;
               return (
                 <Pressable
-                  key={`${activeDrill.id}-${idx}`}
+                  key={opt.location}
                   accessibilityRole="button"
-                  disabled={picked !== null}
-                  onPress={() => {
-                    void haptics.tick();
-                    setPicked(idx);
-                    if (isCorrect) setCorrectCount((c) => c + 1);
-                  }}
-                  style={[
-                    styles.optBtn,
-                    {
-                      borderColor: isPicked ? (isCorrect ? j.goldText : j.accent) : j.outline,
-                      backgroundColor: j.surface,
-                    },
-                  ]}
+                  accessibilityState={{ selected: idx === picked, disabled: shown }}
+                  onPress={() => answer(idx)}
+                  style={[styles.optBtn, { borderColor: border, backgroundColor: j.card }]}
                 >
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optText, { color: j.ink }]}>
-                    {opt}
+                    {opt.gloss}
                   </Text>
+                  {shown && (isAnswer || idx === picked) ? (
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: isAnswer ? j.accent : j.muted }}>
+                      {isAnswer ? copy.quizCorrect : copy.quizIncorrect}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}
           </View>
           {picked !== null ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setPicked(null);
-                if (drillIdx + 1 < drills.length) setDrillIdx((i) => i + 1);
-                else setBeat('unlock');
-              }}
-              style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-            >
-              <Text style={[styles.btnText, { color: j.buttonInk }]}>{copy.teacherNextSession}</Text>
+            <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={nextDrill}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+                {copy.teacherNextSession}
+              </Text>
             </Pressable>
           ) : null}
-        </View>
+        </>
       ) : null}
 
       {beat === 'unlock' ? (
-        <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-          {session.beats.unlockAyah ? (
-            <>
-              <Text style={[styles.verseRef, { color: j.goldText }]}>
-                {session.beats.unlockAyah.verseKey} · {session.beats.unlockAyah.knownBeforePercent}% →{' '}
-                {session.beats.unlockAyah.knownAfterPercent}%
+        <>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+            {copy.teacherReadAyah}
+          </Text>
+          {unlockAyah && verses.get(unlockAyah.verseKey) ? (
+            <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
+              <MushafAyah verse={verses.get(unlockAyah.verseKey)!} marked={highlight} onWordPress={hear} />
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.verseRef, { color: j.muted }]}>
+                {unlockAyah.verseKey}
               </Text>
-            </>
+            </View>
           ) : null}
+          {focusPanel}
           <Pressable
-            accessibilityRole="button"
-            disabled={complete.isPending}
-            onPress={() => void finishSession()}
             style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+            onPress={() => finish(results)}
+            disabled={complete.isPending}
           >
-            <Text style={[styles.btnText, { color: j.buttonInk }]}>{copy.done}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+              {copy.stageDone}
+            </Text>
           </Pressable>
-        </View>
+        </>
       ) : null}
 
-      {beat === 'impact' ? (
-        <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
-          {session.beats.impact.corpusOccurrences > 0 ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.impactNum, { color: j.goldText }]}>
-              {session.beats.impact.corpusOccurrences}×
+      {beat === 'done' ? (
+        <>
+          <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
+            {outcome === 'ungraded' ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
+                {copy.teacherNothingGraded}
+              </Text>
+            ) : outcome ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.impactNum, { color: j.ink }]}>
+                {copy.teacherScore(outcome.correct, outcome.total)}
+              </Text>
+            ) : (
+              <ActivityIndicator color={j.accent} />
+            )}
+          </View>
+          <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => router.replace('/learn')}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
+              {copy.done}
             </Text>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace('/learn')}
-            style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-          >
-            <Text style={[styles.btnText, { color: j.buttonInk }]}>{copy.done}</Text>
           </Pressable>
-        </View>
+        </>
       ) : null}
+
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.source, { color: j.muted }]}>
+        {copy.teacherMeaningSource}
+      </Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16 },
-  content: { padding: 20, gap: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
+  content: { padding: 20, gap: 16, paddingBottom: 48 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  closeBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  beatLabel: { fontSize: 13, fontWeight: '700' },
-  card: { borderWidth: 1, borderRadius: 16, padding: 20, gap: 14, alignItems: 'center' },
-  targetArabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 72, writingDirection: 'rtl' },
-  gloss: { fontSize: 16, textAlign: 'center' },
-  verseRef: { fontSize: 14, fontWeight: '600' },
-  options: { width: '100%', gap: 10 },
-  optBtn: { minHeight: 48, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center' },
-  optText: { fontSize: 15, fontWeight: '500' },
-  primaryBtn: { minHeight: 48, borderRadius: 12, paddingHorizontal: 24, justifyContent: 'center', alignItems: 'center', width: '100%' },
-  btnText: { fontSize: 15, fontWeight: '700' },
-  impactNum: { fontSize: 36, fontWeight: '800' },
+  beatLabel: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  hint: { fontSize: 15, lineHeight: 22 },
+  focus: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
+  gloss: { fontSize: 17, fontWeight: '600' },
+  verseRef: { fontSize: 12, textAlign: 'center' },
+  options: { gap: 10 },
+  optBtn: { borderWidth: 1.5, borderRadius: 12, padding: 14, gap: 4 },
+  optText: { fontSize: 16 },
+  primaryBtn: { borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  btnText: { fontSize: 16, fontWeight: '700' },
+  impactNum: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  source: { fontSize: 11, textAlign: 'center', marginTop: 8 },
 });

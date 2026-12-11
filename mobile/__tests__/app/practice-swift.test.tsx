@@ -30,6 +30,8 @@ jest.mock('../../src/api/hifz', () => ({
   useHifzDue: jest.fn(),
   useTarget: jest.fn(),
 }));
+// Ayah Lessons have their own tests; here only the lesson path is under test.
+jest.mock('../../src/features/teacher/swift/TeacherFeedSwift', () => ({ TeacherFeedSwift: () => null }));
 jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),

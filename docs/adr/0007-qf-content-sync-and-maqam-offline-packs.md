@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended_by: 0009-ayah-lessons-from-the-mushaf.md
 supersedes: 0004-offline-reading-within-qf-cache-limit.md
 ---
 

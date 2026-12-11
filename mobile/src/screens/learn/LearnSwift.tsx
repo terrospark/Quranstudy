@@ -1,25 +1,31 @@
 import { Text } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
+import { useGrammarCatalog } from '../../api/grammar';
 import { useActiveLearnerId, useMe } from '../../api/queries';
-import { useTeacherFeed } from '../../api/teacher';
+import { useVocabSummary } from '../../api/vocab';
 import { copy } from '../../copy';
+import { LearnPathListSwift } from '../../features/lessons/swift/LearnPathListSwift';
+import { useLearnPath } from '../../features/lessons/useLearnPath';
 import { TeacherFeedSwift } from '../../features/teacher/swift/TeacherFeedSwift';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, SwiftScreen, ProfileToolbarButton, swiftFont } from '../../ui/swift';
 import { useStartupMark } from '../../ui/startupTiming';
 
-/** The Learn tab as a SwiftUI screen: unified Classical Arabic Teacher Engine feed (ADR 0008). */
+/** The Learn tab as a SwiftUI screen: the whole lesson path, with Words and Grammar one tap away. */
 export function LearnSwift() {
   const j = useJariya();
   const me = useMe();
   const learnerId = useActiveLearnerId();
-  const feed = useTeacherFeed(learnerId);
-  useStartupMark('Learn: teacher feed ready', Boolean(feed.data));
+  const vocab = useVocabSummary(learnerId);
+  const view = useLearnPath();
+  const topics = useGrammarCatalog().data?.topics.length ?? null;
+  useStartupMark('Learn: lesson path ready', view.status === 'ready');
 
   const refresh = async () => {
     haptics.refresh();
-    await Promise.allSettled(learnerId ? [feed.refetch()] : [me.refetch()]);
+    view.retry();
+    await Promise.allSettled(learnerId ? [vocab.refetch()] : [me.refetch()]);
   };
   const trailing = <ProfileToolbarButton />;
 
@@ -42,6 +48,7 @@ export function LearnSwift() {
 
   return (
     <SwiftScreen title={copy.tabLearn} column="narrow" trailing={trailing} onRefresh={refresh} testID="learn-swift">
+      <LearnPathListSwift view={view} topicCount={topics} />
       <TeacherFeedSwift learnerId={learnerId} />
     </SwiftScreen>
   );

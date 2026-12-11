@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended_by: 0009-ayah-lessons-from-the-mushaf.md
 ---
 
 # Classical Arabic Teacher Engine architecture and grounded AI Ustādh boundary

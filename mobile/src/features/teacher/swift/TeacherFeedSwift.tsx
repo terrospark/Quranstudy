@@ -2,26 +2,19 @@ import { router } from 'expo-router';
 import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useState } from 'react';
-import {
-  useArabicLabPairs,
-  useTeacherFeed,
-  useUpdateTeacherPrefs,
-  type FocusTrackType,
-} from '../../../api/teacher';
+import { useTeacherFeed, useUpdateTeacherPrefs, type FocusTrackType } from '../../../api/teacher';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
-import { useLanguageCode } from '../../../i18n/store';
 import { useJariya } from '../../../theme/theme';
 import { useLayout } from '../../../ui/primitives/useLayout';
 import {
   SwiftButton,
   SwiftCard,
-  SwiftError,
   SwiftRNHostView,
   swiftFont,
 } from '../../../ui/swift';
 import { ComprehensionMushafCard } from '../ComprehensionMushafCard';
-import { ArabicLabSandbox } from '../IrabSwitchboard';
+import { MushafWordPreview } from '../MushafAyah';
 import { ReferenceDrawer } from '../ReferenceDrawer';
 
 interface Props {
@@ -42,19 +35,14 @@ export function TeacherFeedSwift({ learnerId }: Props) {
   const j = useJariya();
   const { columnWidth } = useLayout();
   const feed = useTeacherFeed(learnerId);
-  const arabicLab = useArabicLabPairs();
-  const uiLang = useLanguageCode();
-  const labLang: 'en' | 'ar' | 'ha' = uiLang === 'ar' || uiLang === 'ha' ? uiLang : 'en';
   const updatePrefs = useUpdateTeacherPrefs(learnerId);
   const [refOpen, setRefOpen] = useState(false);
 
-  if (feed.error && !feed.data) {
-    return <SwiftError error={feed.error} onRetry={() => void feed.refetch()} />;
-  }
+  // Ayah Lessons sit under the lesson path; if they cannot load, the path stays and this section hides.
+  if (feed.error && !feed.data) return null;
 
   const data = feed.data;
   const activeTrack = data?.prefs.focus_track_type ?? 'prayer_surahs';
-  const isIntuitive = data?.terminologyMode === 'intuitive';
 
   return (
     <VStack alignment="leading" spacing={16}>
@@ -110,27 +98,6 @@ export function TeacherFeedSwift({ learnerId }: Props) {
         </HStack>
       </VStack>
 
-      {/* Unified Review due card (only when due > 0) */}
-      {data && data.dueCount > 0 ? (
-        <SwiftCard
-          label={`${copy.reviewAndStrengthen}, ${copy.dueCount(data.dueCount)}`}
-          onPress={() => {
-            void haptics.select();
-            router.push('/practice/length?mode=review' as never);
-          }}
-        >
-          <HStack>
-            <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>
-              {copy.reviewAndStrengthen}
-            </Text>
-            <Spacer />
-            <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.goldText)]}>
-              {copy.dueCount(data.dueCount)}
-            </Text>
-          </HStack>
-        </SwiftCard>
-      ) : null}
-
       {/* Hero Next i+1 Session card */}
       {data?.nextTarget ? (
         <SwiftCard>
@@ -146,13 +113,10 @@ export function TeacherFeedSwift({ learnerId }: Props) {
                 </Text>
               ) : null}
             </HStack>
-            <Text modifiers={[swiftFont('reading', 30), foregroundStyle(j.ink)]}>
-              {data.nextTarget.arabicLabel}
-            </Text>
-            {data.nextTarget.gloss ? (
-              <Text modifiers={[swiftFont('ui', 15), foregroundStyle(j.soft)]}>
-                {data.nextTarget.gloss}
-              </Text>
+            {data.nextTarget.example ? (
+              <SwiftRNHostView>
+                <MushafWordPreview verseKey={data.nextTarget.example.verseKey} location={data.nextTarget.example.location} />
+              </SwiftRNHostView>
             ) : null}
             {data.nextTarget.corpusOccurrences > 0 ? (
               <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>
@@ -175,27 +139,8 @@ export function TeacherFeedSwift({ learnerId }: Props) {
         <ComprehensionMushafCard learnerId={learnerId} pageNumber={1} initialWidth={columnWidth} />
       </SwiftRNHostView>
 
-      {/* Sarf Forge spotlight + Reference Drawer */}
+      {/* Reference Drawer */}
       <HStack spacing={12}>
-        {data?.spotlightRoot ? (
-          <SwiftCard
-            label={isIntuitive ? copy.teacherSarfForge : copy.teacherSarfForgeClassical}
-            onPress={() => {
-              void haptics.select();
-              router.push(`/practice/sarf?root=${encodeURIComponent(data.spotlightRoot!)}` as never);
-            }}
-          >
-            <VStack alignment="leading" spacing={4}>
-              <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink)]}>
-                {isIntuitive ? copy.teacherSarfForge : copy.teacherSarfForgeClassical}
-              </Text>
-              <Text modifiers={[swiftFont('reading', 20), foregroundStyle(j.goldText)]}>
-                {Array.from(data.spotlightRoot).join(' ')}
-              </Text>
-            </VStack>
-          </SwiftCard>
-        ) : null}
-
         <SwiftCard
           label={copy.teacherReference}
           onPress={() => {
@@ -213,13 +158,6 @@ export function TeacherFeedSwift({ learnerId }: Props) {
           </VStack>
         </SwiftCard>
       </HStack>
-
-      {/* Clearly badged non-Quranic Arabic Lab vowel-flip sandbox */}
-      {arabicLab.data?.pairs[0] ? (
-        <SwiftRNHostView>
-          <ArabicLabSandbox pair={arabicLab.data.pairs[0]} lang={labLang} />
-        </SwiftRNHostView>
-      ) : null}
 
       <ReferenceDrawer visible={refOpen} onClose={() => setRefOpen(false)} />
     </VStack>

@@ -17,7 +17,6 @@ const SAMPLE_AYAHS: FrontierAyah[] = [
     tokens: [
       {
         location: '1:1:1',
-        arabic: 'بِسْمِ',
         gloss: 'In the name',
         lemma: 'ٱسْم',
         root: 'سمو',
@@ -27,7 +26,6 @@ const SAMPLE_AYAHS: FrontierAyah[] = [
       },
       {
         location: '1:1:2',
-        arabic: 'ٱللَّهِ',
         gloss: 'of Allah',
         lemma: 'ٱللَّه',
         root: 'أله',
@@ -37,7 +35,6 @@ const SAMPLE_AYAHS: FrontierAyah[] = [
       },
       {
         location: '1:1:3',
-        arabic: 'ٱلرَّحْمَـٰنِ',
         gloss: 'the Most Gracious',
         lemma: 'رَحْمَٰن',
         root: 'رحم',
@@ -47,7 +44,6 @@ const SAMPLE_AYAHS: FrontierAyah[] = [
       },
       {
         location: '1:1:4',
-        arabic: 'ٱلرَّحِيمِ',
         gloss: 'the Most Merciful',
         lemma: 'رَحِيم',
         root: 'رحم',
@@ -132,7 +128,14 @@ describe('ayahFrontier & i+1 Inductive Session', () => {
     ]);
   });
 
-  it('prioritizes Reader-queued words first, then true i+1 unlock nodes, then Layer 1 foundations', () => {
+  it('follows the Learner into their Hifz and Daily Portion surahs', () => {
+    expect(resolveFocusChapters({ focusTrackType: 'hifz_current', hifzChapter: 67 })).toEqual([67]);
+    expect(
+      resolveFocusChapters({ focusTrackType: 'daily_portion', dailyPortionChapter: 18 }),
+    ).toEqual([18]);
+  });
+
+  it('prioritizes Reader-queued words first, then true i+1 unlock nodes, then frequency', () => {
     const queued = selectNextFrontierTarget({
       ayahs: SAMPLE_AYAHS,
       masteryByNode: new Map(),
@@ -157,20 +160,71 @@ describe('ayahFrontier & i+1 Inductive Session', () => {
       reason: 'i_plus_1_unlock',
       unlocksAyahs: ['1:1'],
       corpusOccurrences: 115,
+      example: { verseKey: '1:1', location: '1:1:4' },
     });
+    expect(iPlus1).not.toHaveProperty('gloss');
+  });
 
-    const freshLearner = selectNextFrontierTarget({
-      ayahs: SAMPLE_AYAHS,
-      masteryByNode: new Map(),
-      nodeMeta: NODE_META,
+  it('does not let a word with no lemma (an attached pronoun) block an i+1 unlock', () => {
+    const ayah: FrontierAyah = {
+      verseKey: '112:1',
+      chapter: 112,
+      verse: 1,
+      tokens: [
+        {
+          location: '112:1:1',
+          gloss: 'Say',
+          lemma: 'قَالَ',
+          root: 'قول',
+          wazn: null,
+          pos: 'V',
+          coreNodeIds: ['l2:lemma:قَالَ'],
+        },
+        {
+          location: '112:1:2',
+          gloss: 'He',
+          lemma: null,
+          root: null,
+          wazn: null,
+          pos: 'PRON',
+          coreNodeIds: [],
+        },
+        {
+          location: '112:1:3',
+          gloss: 'Allah',
+          lemma: 'ٱللَّه',
+          root: 'أله',
+          wazn: null,
+          pos: 'PN',
+          coreNodeIds: ['l2:lemma:ٱللَّه'],
+        },
+        {
+          location: '112:1:4',
+          gloss: '(is) One',
+          lemma: 'أَحَد',
+          root: 'أحد',
+          wazn: null,
+          pos: 'N',
+          coreNodeIds: ['l2:lemma:أَحَد'],
+        },
+      ],
+    };
+    const target = selectNextFrontierTarget({
+      ayahs: [ayah],
+      masteryByNode: new Map([
+        ['l2:lemma:قَالَ', 0.9],
+        ['l2:lemma:ٱللَّه', 0.95],
+      ]),
+      nodeMeta: new Map(),
     });
-    expect(freshLearner).toMatchObject({
-      nodeId: 'l1:clitic:al_det',
-      reason: 'layer1_foundation',
+    expect(target).toMatchObject({
+      nodeId: 'l2:lemma:أَحَد',
+      reason: 'i_plus_1_unlock',
+      unlocksAyahs: ['112:1'],
     });
   });
 
-  it('builds a 4-beat inductive session with real distractors and coverage jump', () => {
+  it('builds a session of Mushaf word references only, with distinct real distractors', () => {
     const mastery = new Map([
       ['l1:clitic:bi_prep', 0.9],
       ['l1:clitic:al_det', 0.9],
@@ -186,17 +240,73 @@ describe('ayahFrontier & i+1 Inductive Session', () => {
     const session = buildInductiveSession({
       target,
       ayahs: SAMPLE_AYAHS,
-      masteryByNode: mastery,
       terminologyMode: 'intuitive',
     });
-    expect(session.beats.encounter.ayahs[0]?.verseKey).toBe('1:1');
-    expect(session.beats.drills[0]?.options[session.beats.drills[0]!.answer]).toBe(
-      'the Most Merciful',
-    );
-    expect(session.beats.unlockAyah?.knownAfterPercent).toBeGreaterThan(
-      session.beats.unlockAyah?.knownBeforePercent ?? 0,
-    );
+    expect(session.beats.encounter.ayahs).toEqual([
+      { verseKey: '1:1', chapter: 1, verse: 1, highlightLocations: ['1:1:4'] },
+    ]);
+    const drill = session.beats.drills[0]!;
+    expect(drill).toMatchObject({ verseKey: '1:1', location: '1:1:4' });
+    expect(drill.distractors).toHaveLength(2);
+    const picked = drill.distractors.map((d) => d.location);
+    expect(new Set(picked).size).toBe(2);
+    expect(picked).not.toContain('1:1:4');
+    for (const loc of picked) expect(['1:1:1', '1:1:2', '1:1:3']).toContain(loc);
+    // The Learner's words and meanings come from Quran Foundation; beats carry references only.
+    expect(JSON.stringify(session.beats)).not.toMatch(/gloss|[\u0600-\u06FF]/u);
+    expect(session.beats.unlockAyah).toEqual({ verseKey: '1:1', chapter: 1, verse: 1 });
     expect(session.beats.impact.corpusOccurrences).toBe(115);
+  });
+
+  it('drops a drill rather than offer two answers that read the same', () => {
+    const sameGloss: FrontierAyah[] = [
+      {
+        verseKey: '9:9',
+        chapter: 9,
+        verse: 9,
+        tokens: [
+          {
+            location: '9:9:1',
+            gloss: 'the Lord',
+            lemma: 'a',
+            root: null,
+            wazn: null,
+            pos: 'N',
+            coreNodeIds: ['l2:lemma:a'],
+          },
+          {
+            location: '9:9:2',
+            gloss: '(the) Lord',
+            lemma: 'b',
+            root: null,
+            wazn: null,
+            pos: 'N',
+            coreNodeIds: ['l2:lemma:b'],
+          },
+          {
+            location: '9:9:3',
+            gloss: 'THE  lord',
+            lemma: 'c',
+            root: null,
+            wazn: null,
+            pos: 'N',
+            coreNodeIds: ['l2:lemma:c'],
+          },
+        ],
+      },
+    ];
+    const target = selectNextFrontierTarget({
+      ayahs: sameGloss,
+      masteryByNode: new Map(),
+      nodeMeta: new Map(),
+      queuedLemmas: ['a'],
+    })!;
+    const session = buildInductiveSession({
+      target,
+      ayahs: sameGloss,
+      terminologyMode: 'intuitive',
+    });
+    expect(session.beats.drills).toEqual([]);
   });
 });
 

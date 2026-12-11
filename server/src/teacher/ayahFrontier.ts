@@ -3,7 +3,11 @@
  *
  * Selects the highest-leverage next Quranic node for a Learner's active Focus Track
  * (default: Prayer Surahs -> Juzu' 'Amma, or Learner's Hifz/Daily Portion/Custom Surah)
- * and builds an authentic 4-Beat Inductive Session with zero invented counts.
+ * and builds an authentic Inductive Session with zero invented counts.
+ *
+ * No Arabic text is carried here. A Learner sees only Quran Foundation's Uthmani Mushaf text
+ * (QCF V2 glyphs), which the app draws itself from each word `location` (ADR 0009). Only lemma
+ * nodes are taught: they are the only nodes the one Review queue schedules (ADR 0002).
  */
 import {
   computeAyahCoverage,
@@ -17,7 +21,7 @@ export const JUZ_AMMA_CHAPTERS = Array.from({ length: 37 }, (_, i) => 78 + i);
 
 export interface FrontierToken {
   location: string;
-  arabic: string;
+  /** Used only to tell answers apart; the Learner sees Quran Foundation's live gloss. */
   gloss: string | null;
   lemma: string | null;
   root: string | null;
@@ -34,15 +38,21 @@ export interface FrontierAyah {
   tokens: FrontierToken[];
 }
 
+/** One word of the Mushaf, drawn by the app from Quran Foundation by its location. */
+export interface MushafWordRef {
+  verseKey: string;
+  location: string;
+}
+
 export interface FrontierTarget {
   nodeId: string;
-  arabicLabel: string;
+  /** The first occurrence of the target in the Focus Track, shown as the Mushaf word. */
+  example: MushafWordRef | null;
   layer: 1 | 2 | 3 | 4;
   nodeType: string;
-  gloss: string | null;
   root: string | null;
   wazn: string | null;
-  reason: 'queued_from_reader' | 'i_plus_1_unlock' | 'layer1_foundation' | 'highest_frequency';
+  reason: 'queued_from_reader' | 'i_plus_1_unlock' | 'highest_frequency';
   unlocksAyahs: string[];
   corpusOccurrences: number;
 }
@@ -59,21 +69,22 @@ export interface InductiveSession {
         highlightLocations: string[];
       }>;
     };
+    /**
+     * Pick the meaning of the word at `location`. The right answer and the two distractors are
+     * Quran Foundation's glosses for those words, which the app reads live; it drops the drill
+     * when any two of them read the same.
+     */
     drills: Array<{
       id: string;
-      kind: 'meaning_in_context' | 'clitic_slice' | 'root_identify';
+      kind: 'meaning_in_context';
       verseKey: string;
       location: string;
-      arabic: string;
-      options: string[];
-      answer: number;
+      distractors: MushafWordRef[];
     }>;
     unlockAyah: {
       verseKey: string;
       chapter: number;
       verse: number;
-      knownBeforePercent: number;
-      knownAfterPercent: number;
     } | null;
     impact: {
       corpusOccurrences: number;
@@ -138,7 +149,7 @@ export function selectNextFrontierTarget(opts: {
 
   const tokenMeta = new Map<
     string,
-    { gloss: string | null; root: string | null; wazn: string | null }
+    { root: string | null; wazn: string | null; example: MushafWordRef }
   >();
   const unknownCounts = new Map<string, number>();
   const unlocksByNode = new Map<string, Set<string>>();
@@ -147,12 +158,19 @@ export function selectNextFrontierTarget(opts: {
     const unknownInAyah = new Set<string>();
     const tokenScores: number[] = [];
 
-    for (const tok of ayah.tokens) {
+    // A word with no lemma (most attached pronouns) has nothing to teach yet, so it neither helps
+    // nor hurts an ayah's coverage; the feed's coverage figure leaves it out the same way.
+    const graded = ayah.tokens.filter((t) => t.coreNodeIds.length > 0);
+    for (const tok of graded) {
       const scores = tok.coreNodeIds.map((nid) => opts.masteryByNode.get(nid) ?? 0);
       tokenScores.push(computeTokenMastery(scores));
       for (const nid of tok.coreNodeIds) {
         if (!tokenMeta.has(nid)) {
-          tokenMeta.set(nid, { gloss: tok.gloss, root: tok.root, wazn: tok.wazn });
+          tokenMeta.set(nid, {
+            root: tok.root,
+            wazn: tok.wazn,
+            example: { verseKey: ayah.verseKey, location: tok.location },
+          });
         }
         if (!isKnown(nid)) {
           unknownInAyah.add(nid);
@@ -164,9 +182,7 @@ export function selectNextFrontierTarget(opts: {
     const baseCoverage = computeAyahCoverage(tokenScores);
     const knownTokenCount = tokenScores.filter((s) => s >= threshold).length;
     const isShortIPlus1 =
-      ayah.tokens.length >= 2 &&
-      ayah.tokens.length <= 3 &&
-      knownTokenCount >= ayah.tokens.length - 1;
+      graded.length >= 2 && graded.length <= 3 && knownTokenCount >= graded.length - 1;
     if (unknownInAyah.size === 1 && (baseCoverage >= 0.5 || isShortIPlus1)) {
       const onlyNode = [...unknownInAyah][0]!;
       let set = unlocksByNode.get(onlyNode);
@@ -183,10 +199,9 @@ export function selectNextFrontierTarget(opts: {
     const tMeta = tokenMeta.get(nodeId);
     return {
       nodeId,
-      arabicLabel: meta?.arabicLabel ?? nodeId.split(':').slice(2).join(':'),
+      example: tMeta?.example ?? null,
       layer: meta?.layer ?? (nodeId.startsWith('l1:') ? 1 : 2),
       nodeType: meta?.nodeType ?? (nodeId.startsWith('l1:') ? 'particle' : 'lemma'),
-      gloss: tMeta?.gloss ?? null,
       root: tMeta?.root ?? null,
       wazn: tMeta?.wazn ?? null,
       reason,
@@ -198,12 +213,8 @@ export function selectNextFrontierTarget(opts: {
   // Priority 1: Learner-queued word from Read tab
   for (const lem of opts.queuedLemmas ?? []) {
     const l2Id = `l2:lemma:${lem}`;
-    const l1Id = `l1:particle:${lem}`;
-    if (!isKnown(l2Id) && (unknownCounts.has(l2Id) || opts.nodeMeta.has(l2Id))) {
+    if (!isKnown(l2Id) && unknownCounts.has(l2Id)) {
       return buildTarget(l2Id, 'queued_from_reader');
-    }
-    if (!isKnown(l1Id) && (unknownCounts.has(l1Id) || opts.nodeMeta.has(l1Id))) {
-      return buildTarget(l1Id, 'queued_from_reader');
     }
   }
 
@@ -220,21 +231,7 @@ export function selectNextFrontierTarget(opts: {
 
   if (unknownCounts.size === 0) return null;
 
-  // Priority 3: Highest-frequency unknown Layer 1 node
-  const layer1Unknowns = [...unknownCounts.entries()].filter(([id]) => {
-    const m = opts.nodeMeta.get(id);
-    return (m?.layer ?? (id.startsWith('l1:') ? 1 : 2)) === 1;
-  });
-  if (layer1Unknowns.length > 0) {
-    layer1Unknowns.sort((a, b) => {
-      const occA = opts.nodeMeta.get(a[0])?.corpusOccurrences ?? a[1];
-      const occB = opts.nodeMeta.get(b[0])?.corpusOccurrences ?? b[1];
-      return occB - occA || a[0].localeCompare(b[0]);
-    });
-    return buildTarget(layer1Unknowns[0]![0], 'layer1_foundation');
-  }
-
-  // Priority 4: Highest-frequency unknown node in Focus Track
+  // Priority 3: Highest-frequency unknown node in Focus Track
   const allUnknowns = [...unknownCounts.entries()].sort((a, b) => {
     const occA = opts.nodeMeta.get(a[0])?.corpusOccurrences ?? a[1];
     const occB = opts.nodeMeta.get(b[0])?.corpusOccurrences ?? b[1];
@@ -243,8 +240,8 @@ export function selectNextFrontierTarget(opts: {
   return buildTarget(allUnknowns[0]![0], 'highest_frequency');
 }
 
-/** Deterministic option shuffle so correct answers are never stuck at index 0. */
-function shuffleWithSeed(items: readonly string[], seed: string): string[] {
+/** Deterministic shuffle, so one ayah always yields the same lesson. */
+function shuffleWithSeed<T>(items: readonly T[], seed: string): T[] {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) {
     h ^= seed.charCodeAt(i);
@@ -263,56 +260,78 @@ function shuffleWithSeed(items: readonly string[], seed: string): string[] {
   return out;
 }
 
-/** Builds a 4-Beat Inductive Session strictly from authentic Quranic ayahs in the Focus Track. */
+/**
+ * How a gloss is compared when telling answers apart: case, brackets and spacing ignored, so
+ * "(of) the worlds" and "the worlds" count as the same answer.
+ */
+export function glossKey(gloss: string | null | undefined): string {
+  return (gloss ?? '')
+    .toLowerCase()
+    .replace(/[()[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Two distractor words for a drill on `tok`: real words of the Focus Track with a different
+ * lemma and a gloss unlike the right one and unlike each other. Words of the same ayah come
+ * first, then the other encounter ayahs, then the rest of the Focus Track.
+ */
+function pickDistractors(
+  tok: FrontierToken,
+  tiers: ReadonlyArray<ReadonlyArray<{ verseKey: string; token: FrontierToken }>>,
+): MushafWordRef[] {
+  const seen = new Set([glossKey(tok.gloss)]);
+  const out: MushafWordRef[] = [];
+  for (const [i, tier] of tiers.entries()) {
+    for (const c of shuffleWithSeed(tier, `${tok.location}:distractor:${i}`)) {
+      if (out.length === 2) return out;
+      const key = glossKey(c.token.gloss);
+      if (!key || !c.token.lemma || c.token.lemma === tok.lemma || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ verseKey: c.verseKey, location: c.token.location });
+    }
+  }
+  return out.length === 2 ? out : [];
+}
+
+/** Builds an Inductive Session strictly from authentic Quranic ayahs in the Focus Track. */
 export function buildInductiveSession(opts: {
   target: FrontierTarget;
   ayahs: readonly FrontierAyah[];
-  masteryByNode: ReadonlyMap<string, number>;
   terminologyMode: TerminologyMode;
 }): InductiveSession {
-  const matchingAyahs = opts.ayahs.filter((a) =>
-    a.tokens.some((t) => t.coreNodeIds.includes(opts.target.nodeId)),
-  );
+  const hasTarget = (t: FrontierToken) => t.coreNodeIds.includes(opts.target.nodeId);
+  const matchingAyahs = opts.ayahs.filter((a) => a.tokens.some(hasTarget));
+  const encounter = matchingAyahs.slice(0, 2);
 
-  const encounterAyahs = matchingAyahs.slice(0, 2).map((a) => ({
+  const encounterAyahs = encounter.map((a) => ({
     verseKey: a.verseKey,
     chapter: a.chapter,
     verse: a.verse,
-    highlightLocations: a.tokens
-      .filter((t) => t.coreNodeIds.includes(opts.target.nodeId))
-      .map((t) => t.location),
+    highlightLocations: a.tokens.filter(hasTarget).map((t) => t.location),
   }));
 
-  // Collect real glosses from Focus Track tokens as authentic distractors (never invented).
-  const distractorGlosses = [
-    ...new Set(
-      opts.ayahs
-        .flatMap((a) => a.tokens)
-        .map((t) => t.gloss?.trim())
-        .filter((g): g is string => Boolean(g) && g !== opts.target.gloss),
-    ),
-  ];
+  const withKey = (list: readonly FrontierAyah[]) =>
+    list.flatMap((a) => a.tokens.map((token) => ({ verseKey: a.verseKey, token })));
 
   const drills: InductiveSession['beats']['drills'] = [];
   for (const a of matchingAyahs.slice(0, 3)) {
-    const tok = a.tokens.find((t) => t.coreNodeIds.includes(opts.target.nodeId));
-    if (!tok) continue;
-    const rightGloss = tok.gloss ?? opts.target.gloss;
-    if (rightGloss && distractorGlosses.length >= 2) {
-      const options = shuffleWithSeed(
-        [rightGloss, distractorGlosses[0]!, distractorGlosses[1]!],
-        `${tok.location}:meaning`,
-      );
-      drills.push({
-        id: `drill:${tok.location}:meaning`,
-        kind: 'meaning_in_context',
-        verseKey: a.verseKey,
-        location: tok.location,
-        arabic: tok.arabic,
-        options,
-        answer: options.indexOf(rightGloss),
-      });
-    }
+    const tok = a.tokens.find(hasTarget);
+    if (!tok || !glossKey(tok.gloss)) continue;
+    const distractors = pickDistractors(tok, [
+      withKey([a]),
+      withKey(encounter.filter((e) => e !== a)),
+      withKey(opts.ayahs),
+    ]);
+    if (distractors.length !== 2) continue;
+    drills.push({
+      id: `drill:${tok.location}:meaning`,
+      kind: 'meaning_in_context',
+      verseKey: a.verseKey,
+      location: tok.location,
+      distractors,
+    });
   }
 
   const unlockCandidate =
@@ -320,34 +339,19 @@ export function buildInductiveSession(opts: {
     matchingAyahs[0] ??
     null;
 
-  let unlockAyah: InductiveSession['beats']['unlockAyah'] = null;
-  if (unlockCandidate) {
-    const beforeScores = unlockCandidate.tokens.map((t) =>
-      computeTokenMastery(t.coreNodeIds.map((nid) => opts.masteryByNode.get(nid) ?? 0)),
-    );
-    const afterScores = unlockCandidate.tokens.map((t) =>
-      computeTokenMastery(
-        t.coreNodeIds.map((nid) =>
-          nid === opts.target.nodeId ? 0.85 : (opts.masteryByNode.get(nid) ?? 0),
-        ),
-      ),
-    );
-    unlockAyah = {
-      verseKey: unlockCandidate.verseKey,
-      chapter: unlockCandidate.chapter,
-      verse: unlockCandidate.verse,
-      knownBeforePercent: Math.round(computeAyahCoverage(beforeScores) * 100),
-      knownAfterPercent: Math.round(computeAyahCoverage(afterScores) * 100),
-    };
-  }
-
   return {
     target: opts.target,
     terminologyMode: opts.terminologyMode,
     beats: {
       encounter: { ayahs: encounterAyahs },
       drills,
-      unlockAyah,
+      unlockAyah: unlockCandidate
+        ? {
+            verseKey: unlockCandidate.verseKey,
+            chapter: unlockCandidate.chapter,
+            verse: unlockCandidate.verse,
+          }
+        : null,
       impact: {
         corpusOccurrences: opts.target.corpusOccurrences,
         unlockedAyahCount: opts.target.unlocksAyahs.length,

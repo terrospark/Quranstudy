@@ -1,0 +1,127 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
+import { useVerseByKey } from '../../api/queries';
+import type { Verse, Word } from '../../api/types';
+import { usePlayer } from '../../audio/player';
+import { withAlpha } from '../../theme/contrast';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
+import { quranLtr } from '../../ui/quranDirection';
+import { useStudyGlyph } from '../reader/studyGlyph';
+import { uthmanicHafsText } from '../reader/uthmanicHafsText';
+
+/** Ayah Lessons always draw the printed Mushaf: Uthmani, no Tajweed colours, QCF V2 page glyphs. */
+const MUSHAF = { script: 'uthmani', tajweed: false, mushafGlyphs: true } as const;
+
+interface WordProps {
+  word: Word;
+  marked: boolean;
+  dimmed: boolean;
+  size: number;
+  onPress?: (word: Word) => void;
+}
+
+/**
+ * One Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph once that page's
+ * font is on the phone, and until then its Uthmani text in the KFGQPC Hafs face.
+ */
+const MushafWord = memo(function MushafWord({ word, marked, dimmed, size, onPress }: WordProps) {
+  const j = useJariya();
+  const glyph = useStudyGlyph(word, MUSHAF);
+  const marker = word.charType === 'end';
+  const text = glyph?.text ?? uthmanicHafsText(word.textUthmani ?? '', marker);
+  const ink = dimmed ? j.muted : j.ink;
+  const body = (
+    <RNText
+      accessibilityLanguage="ar"
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[
+        styles.word,
+        {
+          fontFamily: glyph?.family ?? 'UthmanicHafs',
+          fontSize: size,
+          lineHeight: size * 1.9,
+          color: ink,
+        },
+      ]}
+    >
+      {text}
+    </RNText>
+  );
+  if (marker || !onPress) return <View style={styles.cell}>{body}</View>;
+  const gloss = word.translation?.text?.trim();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gloss ? `${word.textUthmani}, ${gloss}` : word.textUthmani}
+      onPress={() => onPress(word)}
+      style={[
+        styles.cell,
+        marked && { backgroundColor: withAlpha(j.accent, 0.16), borderColor: j.accent },
+      ]}
+    >
+      {body}
+    </Pressable>
+  );
+});
+
+interface Props {
+  verse: Verse;
+  /** Locations ("1:1:3") drawn with a frame, such as the word being taught. */
+  marked?: readonly string[];
+  /** Draw every other word in the muted ink. */
+  dimOthers?: boolean;
+  size?: number;
+  onWordPress?: (word: Word) => void;
+}
+
+/** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
+export function MushafAyah({ verse, marked = [], dimOthers = false, size = 30, onWordPress }: Props) {
+  return (
+    <View style={styles.row} testID={`mushaf-ayah-${verse.verseKey}`}>
+      {verse.words.map((w) => {
+        const isMarked = marked.includes(w.location);
+        return (
+          <MushafWord
+            key={w.location || `${verse.verseKey}:${w.position}`}
+            word={w}
+            marked={isMarked}
+            dimmed={dimOthers && !isMarked && w.charType !== 'end'}
+            size={size}
+            onPress={onWordPress}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4 },
+  cell: { borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 3 },
+  word: { textAlign: 'center' },
+  preview: { alignItems: 'center', gap: 4 },
+  previewGloss: { fontSize: 15, textAlign: 'center' },
+});
+
+/**
+ * One Mushaf word by reference, as printed, with Quran Foundation's meaning under it. Draws
+ * nothing until the ayah has loaded: the app never stands in its own spelling for the Mushaf's.
+ */
+export function MushafWordPreview({ verseKey, location, size = 40 }: { verseKey: string; location: string; size?: number }) {
+  const j = useJariya();
+  const verse = useVerseByKey(verseKey);
+  const word = verse.data?.words.find((w) => w.location === location && w.charType !== 'end');
+  if (!verse.data || !word) return null;
+  const gloss = word.translation?.text?.trim();
+  return (
+    <View style={styles.preview}>
+      <MushafAyah verse={{ ...verse.data, words: [word] }} size={size} onWordPress={(w) => w.audioUrl && void usePlayer.getState().playWord(w.audioUrl)} />
+      {gloss ? (
+        <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.previewGloss, { color: j.soft }]}>
+          {gloss}
+        </RNText>
+      ) : null}
+    </View>
+  );
+}

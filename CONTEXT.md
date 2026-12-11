@@ -126,6 +126,18 @@ _Avoid_: Session (that is the Daily Session), quiz, test
 How far along a Learner is with a Grammar Topic, labelled New, Learning or Mastered like vocabulary and read from the Learner's Review state for its Grammar Items.
 _Avoid_: Score, level
 
+**Ayah Lesson**:
+A lesson built from one real ayah, chosen because it sits just above what the Learner already understands, and taught until they can read it with understanding. Its Arabic is the Quran text exactly as it is read in the reader; nothing in it is invented. It is part of Practice, and what the Learner learns in it joins the one Review queue.
+_Avoid_: Teacher session, lesson (alone), unit
+
+**Focus Track**:
+The set of surahs a Learner's Ayah Lessons are drawn from, such as the Prayer Surahs or Juz Amma. A Learner has one at a time and can change it.
+_Avoid_: Course, path, curriculum
+
+**Ustādh**:
+An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.
+_Avoid_: Tutor, AI teacher, chatbot
+
 **Reading Layout**:
 How the reader presents the Quran: word-by-word, Mushaf or Freeroam. The Learner picks one in reader settings.
 _Avoid_: Reading mode, view
