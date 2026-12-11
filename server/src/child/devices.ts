@@ -1,4 +1,4 @@
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthAdmin } from '../account/routes.js';
 import type { Db } from '../db/db.js';
 
@@ -28,6 +28,7 @@ export async function revokeDevices(
   authAdmin: AuthAdmin,
   scope: { accountId?: string; learnerId?: string; deviceId?: string },
   now: Date,
+  log?: Pick<FastifyBaseLogger, 'warn'>,
 ): Promise<number> {
   const rows = await db.asService(async (q) => {
     const { rows } = await q.query<{ id: string; auth_user_id: string }>(
@@ -48,7 +49,12 @@ export async function revokeDevices(
     }
     return rows;
   });
-  await Promise.allSettled(rows.map((r) => authAdmin.deleteUser(r.auth_user_id)));
+  const results = await Promise.allSettled(rows.map((r) => authAdmin.deleteUser(r.auth_user_id)));
+  // The device is already revoked; a login left behind is only logged, never surfaced to the parent.
+  results.forEach((r, i) => {
+    if (r.status === 'rejected')
+      log?.warn({ err: r.reason, deviceId: rows[i]!.id }, 'could not delete a revoked device login');
+  });
   return rows.length;
 }
 

@@ -51,3 +51,26 @@ export async function signInWithApple(): Promise<AppleSignInResult> {
     return { status: 'failed', message: FAILED };
   }
 }
+
+export type AppleDeletionCode = { status: 'code'; code: string } | { status: 'cancelled' } | { status: 'none' };
+
+/**
+ * Before deleting an account that signs in with Apple, Apple's sheet is shown once more for a
+ * fresh one-time code, so the server can revoke Jariya's Apple access as Apple requires.
+ * 'none' (not an Apple account, no Apple sheet here, or Apple failed) means delete without it;
+ * 'cancelled' means the person closed the sheet, so nothing is deleted.
+ */
+export async function appleCodeForDeletion(): Promise<AppleDeletionCode> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const providers = (data.session?.user.app_metadata?.providers as string[] | undefined) ?? [];
+    const provider = data.session?.user.app_metadata?.provider as string | undefined;
+    if (provider !== 'apple' && !providers.includes('apple')) return { status: 'none' };
+    if (!(await appleSignInAvailable())) return { status: 'none' };
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    return credential.authorizationCode ? { status: 'code', code: credential.authorizationCode } : { status: 'none' };
+  } catch (e) {
+    if ((e as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED') return { status: 'cancelled' };
+    return { status: 'none' };
+  }
+}

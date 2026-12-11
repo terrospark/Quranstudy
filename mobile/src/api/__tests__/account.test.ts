@@ -133,6 +133,19 @@ describe('useDeleteAccount', () => {
     expect(resetSignedOutState).toHaveBeenCalledWith({ accountDeleted: true });
   });
 
+  it('sends the Apple code when there is one', async () => {
+    apiMock.mockResolvedValue(undefined);
+    signOut.mockResolvedValue(undefined);
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync('apple-code');
+    });
+    expect(apiMock).toHaveBeenCalledWith('/v1/me', {
+      method: 'DELETE',
+      body: { apple_authorization_code: 'apple-code' },
+    });
+  });
+
   it('still resolves and resets when signOut rejects', async () => {
     apiMock.mockResolvedValue(undefined);
     signOut.mockRejectedValue(new Error('network'));

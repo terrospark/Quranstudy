@@ -5,6 +5,7 @@ import { createSearchDeps } from './search/index.js';
 import { Db } from './db/db.js';
 import { createSupabaseVerifier } from './auth/verifier.js';
 import { SupabaseAuthAdmin } from './auth/supabaseAdmin.js';
+import { AppleSignInRevoker } from './auth/appleRevoke.js';
 import { LogMailer, SmtpMailer, type Mailer } from './email/mailer.js';
 
 const config = loadConfig();
@@ -33,6 +34,16 @@ if (config.DATABASE_URL && verifyToken && config.SUPABASE_URL && config.SUPABASE
     mailer,
     verifyToken,
     authAdmin: new SupabaseAuthAdmin(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY),
+    ...(config.APPLE_TEAM_ID && config.APPLE_KEY_ID && config.APPLE_PRIVATE_KEY
+      ? {
+          appleRevoker: new AppleSignInRevoker({
+            teamId: config.APPLE_TEAM_ID,
+            keyId: config.APPLE_KEY_ID,
+            privateKey: config.APPLE_PRIVATE_KEY,
+            clientId: config.APPLE_CLIENT_ID,
+          }),
+        }
+      : {}),
     publicBaseUrl: config.PUBLIC_BASE_URL,
     policyVersion: config.PRIVACY_POLICY_VERSION,
   };
@@ -55,6 +66,8 @@ if (db) {
 if (!content) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/content is disabled');
 if (!search) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/search is disabled');
 if (!userData) app.log.warn('Database/Supabase not configured: account routes are disabled');
+if (userData && !userData.appleRevoker)
+  app.log.warn('APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_PRIVATE_KEY not set: Sign in with Apple is not revoked on account deletion');
 app.addHook('onClose', async () => db?.close());
 
 try {

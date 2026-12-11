@@ -5,6 +5,7 @@ import { confirmAction } from '../../platform/confirm';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { exportMyData, useDeleteAccount, useRevokeConsent } from '../../api/account';
+import { appleCodeForDeletion } from '../auth/appleSignIn';
 import { useConsent } from '../../api/family';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
@@ -97,8 +98,11 @@ export function AccountSection() {
     setDeleting(true);
     setDeleteError(null);
     try {
+      const apple = await appleCodeForDeletion();
+      // Closing Apple's sheet means "not now": nothing is deleted.
+      if (apple.status === 'cancelled') return;
       // On success the reset signs out, which swaps this screen for Sign in.
-      await del.mutateAsync();
+      await del.mutateAsync(apple.status === 'code' ? apple.code : undefined);
     } catch (e) {
       setDeleteError(message(e, copy.accountDeleteError));
       void haptics.warn();
