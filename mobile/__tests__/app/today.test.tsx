@@ -439,7 +439,7 @@ describe('Today: one clear next step', () => {
 
   it('lesson card opens the next ayah of Al-Fātiḥah', async () => {
     await render(ui);
-    const card = screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 3, Sit with the Malam' });
+    const card = screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 3, Learn this ayah' });
     expect(card.props.testID).toBe('lesson-card');
     await fireEvent.press(card);
     expect(router.push).toHaveBeenCalledWith('/practice/teacher-session?verseKey=1:3');
@@ -448,7 +448,7 @@ describe('Today: one clear next step', () => {
   it('lesson card names the ayah, and is absent with no ayah left', async () => {
     (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: { verseKey: '1:1', n: 1 } }));
     await render(ui);
-    expect(screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 1, Sit with the Malam' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 1, Learn this ayah' })).toBeTruthy();
     await screen.unmount();
     (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: null }));
     await render(ui);

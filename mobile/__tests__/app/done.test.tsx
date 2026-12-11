@@ -276,7 +276,7 @@ describe('Go further', () => {
     await render(ui);
     expect(screen.getByText('Go further')).toBeTruthy();
     expect(labels()).toEqual([
-      'Sit with the Malam, Continue Al-Fātiḥah · Ayah 1',
+      'Learn this ayah, Continue Al-Fātiḥah · Ayah 1',
       'Recite it from memory, The app listens and follows you',
       'Follow a root, ع و ن appears 11 times in the Quran',
     ]);
@@ -292,7 +292,7 @@ describe('Go further', () => {
       refetch: jest.fn(),
     });
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Sit with the Malam, Continue Al-Fātiḥah · Ayah 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Learn this ayah, Continue Al-Fātiḥah · Ayah 3' }));
     expect(router.dismiss).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/practice/teacher-session?verseKey=1:3');
   });

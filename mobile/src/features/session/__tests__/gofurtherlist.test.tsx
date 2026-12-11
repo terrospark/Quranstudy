@@ -15,7 +15,7 @@ it('lists the lesson, reciting from memory and the root, each with its own actio
   expect(screen.getByTestId('go-further')).toBeTruthy();
   expect(screen.getByRole('header', { name: 'Go further' })).toBeTruthy();
   expect(labels()).toEqual([
-    'Sit with the Malam, Continue Al-Fātiḥah · Ayah 3',
+    'Learn this ayah, Continue Al-Fātiḥah · Ayah 3',
     'Recite it from memory, The app listens and follows you',
     'Follow a root, ع و ن appears 11 times in the Quran',
   ]);

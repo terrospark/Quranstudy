@@ -192,7 +192,7 @@ describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
     expect(screen.getByRole('button', { name: copy.fatihahContinue })).toBeTruthy();
   });
 
-  it('shows a dyed ayah with its meaning and lets the Learner sit with it again; a later ayah has no way in yet', async () => {
+  it('shows a dyed ayah with its meaning and lets the Learner go over it again; a later ayah has no way in yet', async () => {
     await render(inSafeArea(<Learn />));
     await fireEvent.press(screen.getByTestId('knot-1:1'));
     expect(screen.getByText(copy.fatihahAyahOf(1))).toBeTruthy();
