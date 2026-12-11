@@ -453,9 +453,9 @@ export function parseMaqam(text: string): MaqamWord[] {
       verse = Number(locMatch[2]);
       position = Number(locMatch[3]);
     } else {
-      const c = Number(get(row, 'chapter', 'surah', 'sura'));
-      const v = Number(get(row, 'verse', 'ayah', 'aya'));
-      const p = Number(get(row, 'position', 'word', 'word_num', 'token_id'));
+      const c = Number(get(row, 'surah_index', 'chapter', 'surah', 'sura'));
+      const v = Number(get(row, 'verse_index', 'verse', 'ayah', 'aya'));
+      const p = Number(get(row, 'word_index', 'position', 'word', 'word_num', 'token_id'));
       if (
         !Number.isInteger(c) ||
         !Number.isInteger(v) ||
@@ -478,8 +478,8 @@ export function parseMaqam(text: string): MaqamWord[] {
     const waznRaw = get(row, 'pattern', 'wazn');
     const wazn = waznRaw ? (isAscii(waznRaw) ? bwToArabic(waznRaw) : waznRaw) : null;
     const verbForm = normalizeVerbForm(get(row, 'verb_form', 'form'));
-    const uthmaniText = get(row, 'uthmani', 'word_uthmani', 'uthmani_text');
-    const imlaeiText = get(row, 'imlaei', 'diac', 'word_imlaei', 'word');
+    const uthmaniText = get(row, 'tanzil_diac_uthmani', 'uthmani', 'word_uthmani', 'uthmani_text');
+    const imlaeiText = get(row, 'tanzil_diac_imlaay', 'imlaei', 'diac', 'word_imlaei', 'word');
 
     const features: MaqamFeatures = {
       pos,
