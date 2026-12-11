@@ -1,4 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
+import { translationForDisplay } from '../reader/VerseTile';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useVerseByKey } from '../../api/queries';
@@ -99,7 +100,8 @@ function DipCard({ learnerId, verseKey, state }: { learnerId: string; verseKey: 
   const verse = useVerseByKey(verseKey);
   const started = useLessonProgress((s) => Boolean(s.checkpoints[lessonCheckpointKey(learnerId, verseKey)]));
   const n = ayahNumber(verseKey);
-  const translation = verse.data?.translations?.[0]?.text?.trim() || null;
+  // Footnote markers such as `<sup foot_note=1>1</sup>` are left out, as the reader does.
+  const translation = translationForDisplay(verse.data?.translations?.[0]?.text ?? '').trim() || null;
   const open = () => {
     void haptics.select();
     router.push(`/practice/teacher-session?verseKey=${verseKey}` as never);

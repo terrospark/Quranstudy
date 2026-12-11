@@ -27,10 +27,15 @@ jest.mock('../../src/api/queries', () => ({
   useJuzs: jest.fn(),
   useMe: jest.fn(),
   useVersesByPage: () => ({ data: jest.requireActual('../../src/test-utils/page1').page1Verses, isError: false }),
-  useVerseByKey: (key: string) => ({
-    data: jest.requireActual('../../src/test-utils/page1').page1Verses.find((v: { verseKey: string }) => v.verseKey === key),
-    isError: false,
-  }),
+  useVerseByKey: (key: string) => {
+    const v = jest.requireActual('../../src/test-utils/page1').page1Verses.find((x: { verseKey: string }) => x.verseKey === key);
+    // QF translations carry footnote markup; the card must not show it.
+    const text = key === '1:1' ? 'In the name of Allāh,<sup foot_note=312379>1</sup> the Entirely Merciful.' : '';
+    return {
+      data: v && { ...v, translations: text ? [{ id: 1, resourceId: 20, text }] : [] },
+      isError: false,
+    };
+  },
 }));
 jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => 'QCF_P001', useHoldForQcfFont: () => false }));
 jest.mock('../../src/api/teacher', () => ({
@@ -192,6 +197,7 @@ describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
     await fireEvent.press(screen.getByTestId('knot-1:1'));
     expect(screen.getByText(copy.fatihahAyahOf(1))).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.fatihahRevisit })).toBeTruthy();
+    expect(screen.getByTestId('dip-translation').props.children).toBe('In the name of Allāh, the Entirely Merciful.');
     await fireEvent.press(screen.getByTestId('knot-1:6'));
     expect(screen.getByText(copy.fatihahAyahOf(6))).toBeTruthy();
     expect(screen.queryByRole('button', { name: copy.fatihahSit })).toBeNull();
