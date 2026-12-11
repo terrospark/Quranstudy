@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../src/platform/confirm';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import {
   PIN_RE,
@@ -195,10 +196,14 @@ function DevicesCard({ learnerId, name }: { learnerId: string; name: string }) {
               quiet
               disabled={revoke.isPending}
               onPress={() =>
-                Alert.alert(`Sign out ${d.label}?`, `${name} will be signed out on that device straight away.`, [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Sign out', style: 'destructive', onPress: () => revoke.mutate(d.id) },
-                ])
+                confirmAction({
+                  title: `Sign out ${d.label}?`,
+                  body: `${name} will be signed out on that device straight away.`,
+                  cancel: 'Cancel',
+                  confirm: 'Sign out',
+                  destructive: true,
+                  onConfirm: () => revoke.mutate(d.id),
+                })
               }
             />
           </View>

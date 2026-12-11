@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../platform/confirm';
 import { localDate } from '../../api/dates';
 import { useActiveLearnerId, useChapters, useHifzSummary } from '../../api/queries';
 import { copy } from '../../copy';
@@ -140,10 +141,7 @@ export function WeekdayPlanSetup({
   const shown = nights.length > JOURNEY_DAYS ? [...nights.slice(0, JOURNEY_DAYS - 1), finish] : nights;
 
   const confirmRemove = () =>
-    Alert.alert(copy.planRemove, copy.planRemoveBody, [
-      { text: copy.cancel, style: 'cancel' },
-      { text: copy.planRemove, style: 'destructive', onPress: onRemove },
-    ]);
+    confirmAction({ title: copy.planRemove, body: copy.planRemoveBody, cancel: copy.cancel, confirm: copy.planRemove, destructive: true, onConfirm: onRemove });
 
   const dial = Math.min(width - SKY_GUTTER * 2, 320);
   const styles = makeStyles(sky);

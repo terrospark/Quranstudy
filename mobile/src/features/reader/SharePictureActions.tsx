@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../platform/confirm';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -48,10 +49,7 @@ export function SharePictureActions({
     setState(result === 'failed' ? 'failed' : 'idle');
     if (result === 'denied') {
       void haptics.warn();
-      Alert.alert(t.deniedTitle, t.deniedBody, [
-        { text: t.notNow, style: 'cancel' },
-        { text: t.openSettings, onPress: () => void Linking.openSettings() },
-      ]);
+      confirmAction({ title: t.deniedTitle, body: t.deniedBody, cancel: t.notNow, confirm: t.openSettings, onConfirm: () => void Linking.openSettings() });
     }
   };
 

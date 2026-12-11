@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../platform/confirm';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,17 +141,17 @@ function ActiveSession({ learnerId, queue, onLeave, onFinish, banner }: ActiveSe
       onLeave();
       return;
     }
-    Alert.alert(copy.reviewEndTitle, copy.reviewEndBody, [
-      { text: copy.reviewKeepGoing, style: 'cancel' },
-      {
-        text: copy.reviewEnd,
-        style: 'destructive',
-        onPress: () => {
-          dispatch({ type: 'close' });
-          onLeave();
-        },
+    confirmAction({
+      title: copy.reviewEndTitle,
+      body: copy.reviewEndBody,
+      cancel: copy.reviewKeepGoing,
+      confirm: copy.reviewEnd,
+      destructive: true,
+      onConfirm: () => {
+        dispatch({ type: 'close' });
+        onLeave();
       },
-    ]);
+    });
   }, [state.done, onLeave]);
 
   useEffect(() => {

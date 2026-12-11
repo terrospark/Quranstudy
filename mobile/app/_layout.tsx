@@ -25,6 +25,7 @@ import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
 import { WebColumn, useDocumentLanguage } from '../src/platform/WebColumn';
 import { sheetPresentation } from '../src/ui/sheetPresentation';
+import { ActionMenuHost } from '../src/ui/ActionMenu';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
@@ -197,6 +198,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
       </Stack>
       </WebColumn>
+      <ActionMenuHost />
     </View>
   );
 }
