@@ -81,6 +81,13 @@ export function Visit({ stop, learnerId, catalog, onDone, doneLabel }: Props) {
     }
   };
 
+  // A miss teaches too: the word tapped is named by its Quran Foundation meaning.
+  const lastMiss = missed[missed.length - 1];
+  const lastMissGloss =
+    lastMiss === undefined
+      ? undefined
+      : verse.data?.words.find((w) => w.position === lastMiss && w.charType !== 'end')?.translation?.text?.trim();
+
   const showMe = () => setBeat('see');
   const kept = pinned.includes(stop.id);
   const enter = reduceMotion ? undefined : FadeIn.duration(320);
@@ -92,7 +99,7 @@ export function Visit({ stop, learnerId, catalog, onDone, doneLabel }: Props) {
       </Text>
       {fallback ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-          {copy.visitHausaComing}
+          {lang === 'ha' ? copy.visitHausaComing : copy.shownInEnglish}
         </Text>
       ) : null}
 
@@ -135,7 +142,9 @@ export function Visit({ stop, learnerId, catalog, onDone, doneLabel }: Props) {
               maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.small, { color: j.soft }]}
               accessibilityLiveRegion="polite"
+              testID="visit-missed"
             >
+              {lastMissGloss ? `${copy.visitThatMeans} “${lastMissGloss}”. ` : ''}
               {copy.teacherTryAnother}
             </Text>
           ) : null}

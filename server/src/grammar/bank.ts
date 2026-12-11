@@ -163,14 +163,13 @@ export type GrammarItem = z.infer<typeof grammarItemSchema>;
 export type GrammarBank = { version: number; topics: GrammarTopic[]; items: GrammarItem[] };
 
 /**
- * True when a Learner may be shown the item: an invented sentence, or a Quran item asked on the
- * Mushaf. A Quran item with retyped Arabic is kept in the bank (its progress stays valid) but is
- * not served, because Learner-visible Quran text comes only from Quran Foundation.
+ * True when a Learner may be shown the item: a Quran item asked on the Mushaf itself, so its Arabic
+ * is drawn from Quran Foundation. Invented sentences and Quran items with retyped Arabic stay in the
+ * bank (their progress stays valid) but are not served, due in Review or reviewable: the owner chose
+ * to hide them until each has a real-ayah form (ADR 0012).
  */
 export function isLearnerVisible(item: GrammarItem): boolean {
-  if (item.source.kind !== 'quran') return true;
-  if (item.type === 'tap_mushaf') return true;
-  return item.type === 'multiple_choice' && item.mushaf !== undefined;
+  return item.source.kind === 'quran' && isMushafForm(item);
 }
 
 /** True when the item is asked on the Mushaf itself (the ayah drawn from Quran Foundation). */

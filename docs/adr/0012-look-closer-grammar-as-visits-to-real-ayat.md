@@ -24,3 +24,10 @@ Field Marks (ADR 0011) put grammar on the Mushaf, but only inside the Fātiḥah
 - Grammar answers are not yet in the Review screen, which is words-only. Not built.
 - The 47 hidden typed-Quran bank items stay hidden until rewritten as Mushaf-form items.
 - The draft Stops' readings are standard iʿrāb but unreviewed. A scholar must review them before they are graded.
+
+## Amendment (Skeptic round 2)
+
+- `isLearnerVisible` is now true only for Quran items asked on the Mushaf. Invented sentences are kept in the bank but are not served, due in Review or reviewable until each has a real-ayah form. Apps that do not send `forms=mushaf` get no items.
+- Graded at most once per item per Learner per day covers topic and mixed drills as well as Compare. An item counts only once its save succeeds or is queued on the phone, so a rejected save can be graded again.
+- A miss in the find beat names the tapped word by its Quran Foundation meaning. Framed result words have screen-reader labels. The partner frame is drawn in ink, so a custom accent can't make it the same colour as the marked word.
+- The Fātiḥah Stops have Hausa text, which still needs native review. Any other non-English reader is told the text is shown in English for now.

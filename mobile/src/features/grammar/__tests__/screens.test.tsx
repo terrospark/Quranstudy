@@ -21,6 +21,10 @@ import { GrammarHome } from '../GrammarHome';
 import { bareLetters } from '../harakat';
 import { DEFAULT_STUDY, useStudyPrefs } from '../../settings/studyPrefs';
 import { GrammarTopicScreen } from '../GrammarTopicScreen';
+import { useVisits } from '../visitStore';
+
+// Grading is once per item per day on this phone; each test starts with none graded.
+beforeEach(() => useVisits.setState({ graded: {}, pinned: {} }));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useChapters: jest.fn() }));

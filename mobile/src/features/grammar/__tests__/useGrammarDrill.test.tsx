@@ -12,6 +12,11 @@ import { useActiveLearnerId, useChapters } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { waitFor } from '../../../test-utils/waitFor';
 import { useGrammarDrill, type DrillView } from '../useGrammarDrill';
+import { useVisits } from '../visitStore';
+import { localDate } from '../../../api/dates';
+
+// Grading is once per item per day on this phone; each test starts with none graded.
+beforeEach(() => useVisits.setState({ graded: {}, pinned: {} }));
 
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useChapters: jest.fn() }));
 jest.mock('../../../api/grammar', () => ({
@@ -203,6 +208,19 @@ describe('review sending', () => {
     await act(async () => { question(h).pick(1); });
     await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
     expect(question(h)).toMatchObject({ saveFailed: false, savedOffline: true });
+  });
+
+  it('an item already graded today (in a Visit, or saved earlier) is not sent again', async () => {
+    useVisits.getState().markGraded('L1', 'mc1', localDate());
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(1); });
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('a saved answer counts as graded today for this Learner', async () => {
+    const h = await topicDrill();
+    await act(async () => { question(h).pick(1); });
+    await waitFor(() => expect(useVisits.getState().graded['L1:mc1']).toBe(localDate()));
   });
 
   it('two taps in one tick send one review', async () => {

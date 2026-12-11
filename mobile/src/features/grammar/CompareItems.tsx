@@ -11,6 +11,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { MixedText } from './MixedText';
 import { MushafItemCard } from './MushafItem';
 import { gradedToday, useVisits } from './visitStore';
+import { useLanguageCode } from '../../i18n/store';
 
 interface Props {
   items: readonly GrammarItem[];
@@ -28,6 +29,7 @@ interface Props {
  */
 export function CompareItems({ items, learnerId, onDone, doneLabel }: Props) {
   const j = useJariya();
+  const lang = useLanguageCode();
   const review = useReviewGrammarItem(learnerId);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -46,11 +48,14 @@ export function CompareItems({ items, learnerId, onDone, doneLabel }: Props) {
     const day = localDate();
     const store = useVisits.getState();
     if (gradedToday(store.graded, learnerId, item.id, day)) return;
-    store.markGraded(learnerId, item.id, day);
     review.mutate(
       { itemId: item.id, correctFirstTry: i === right, usedHint: false, requestId: createReviewRequestId() },
-      // A save that fails is queued by the outbox; the visit goes on.
-      { onError: () => undefined },
+      {
+        // Saved (or queued on this phone): it counts for today. A rejected save is not marked, so
+        // the item can still be graded later; the visit goes on either way.
+        onSuccess: () => useVisits.getState().markGraded(learnerId, item.id, day),
+        onError: () => undefined,
+      },
     );
   };
 
@@ -67,6 +72,12 @@ export function CompareItems({ items, learnerId, onDone, doneLabel }: Props) {
 
   return (
     <View style={styles.wrap} testID="compare-items">
+      {lang !== 'en' ? (
+        // Bank questions are English only for now.
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]} testID="compare-lang-note">
+          {lang === 'ha' ? copy.visitHausaComing : copy.shownInEnglish}
+        </Text>
+      ) : null}
       <MixedText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
         {item.prompt}
       </MixedText>

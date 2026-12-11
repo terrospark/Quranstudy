@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { useVerseByKey } from '../../api/queries';
@@ -62,19 +63,34 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
     kind === 'marked'
       ? { backgroundColor: withAlpha(j.accent, 0.16), borderColor: j.accent }
       : kind === 'partner'
-        ? { borderColor: j.goldText, borderStyle: 'dotted' as const }
+        ? // Ink, not an accent: a custom accent can make goldText and accent the same colour.
+          { borderColor: j.ink, borderStyle: 'dotted' as const }
         : kind === 'missed'
           ? { borderColor: j.soft, borderStyle: 'dashed' as const }
           : null;
-  if (marker || !onPress) return <View style={[styles.cell, framed]}>{body}</View>;
   // The meaning is spoken only where the screen shows it; in a check or a read-back it is the answer.
   const gloss = speakGloss ? word.translation?.text?.trim() : undefined;
+  const tag =
+    kind === 'marked' ? copy.wordFrameMarked : kind === 'partner' ? copy.wordFramePartner : kind === 'missed' ? copy.wordFrameMissed : undefined;
+  const label = [word.textUthmani, gloss, tag].filter(Boolean).join(', ');
+  // A label that carries English is not read in an Arabic voice.
+  const labelLanguage = gloss || tag ? undefined : 'ar';
+  if (marker) return <View style={[styles.cell, framed]}>{body}</View>;
+  if (!onPress) {
+    // A framed word is a result the screen shows, so a screen reader hears it too.
+    return framed ? (
+      <View accessible accessibilityLabel={label} accessibilityLanguage={labelLanguage} style={[styles.cell, framed]}>
+        {body}
+      </View>
+    ) : (
+      <View style={[styles.cell, framed]}>{body}</View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gloss ? `${word.textUthmani}, ${gloss}` : word.textUthmani}
-      // A label that carries an English meaning is not read in an Arabic voice.
-      accessibilityLanguage={gloss ? undefined : 'ar'}
+      accessibilityLabel={label}
+      accessibilityLanguage={labelLanguage}
       accessibilityState={{ selected: marked }}
       onPress={() => onPress(word)}
       style={[styles.cell, framed]}

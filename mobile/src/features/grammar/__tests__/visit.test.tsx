@@ -26,7 +26,7 @@ jest.mock("../../../api/queries", () => ({
   useVerseByKey: (key: string) => ({
     data: {
       verseKey: key,
-      words: [1, 2, 3].map((p) => ({ position: p, location: `${key}:${p}`, charType: "word" })),
+      words: [1, 2, 3].map((p) => ({ position: p, location: `${key}:${p}`, charType: "word", translation: { text: `gloss ${p}` } })),
     },
     isError: false,
     refetch: jest.fn(),
@@ -114,6 +114,10 @@ describe("stops", () => {
     const s = stopById("idafa-king")!;
     expect(stopText(s, "ha")).toEqual({ text: s.text.en, fallback: true });
     expect(stopText(s, "en").fallback).toBe(false);
+    expect(stopText(s, "ar").fallback).toBe(true);
+    // The Fātiḥah Stops have Hausa text, and 1:5 asks for the worshipping word only.
+    expect(stopText(stopById("fatihah-we")!, "ha").fallback).toBe(false);
+    expect(stopById("fatihah-we")!.answer).toEqual([2]);
   });
 });
 
@@ -127,7 +131,8 @@ describe("Visit", () => {
     expect(screen.getByTestId("marked").props.children).toBe("");
 
     await fireEvent.press(screen.getByTestId("word-1"));
-    expect(screen.getByText(copy.teacherTryAnother)).toBeTruthy();
+    // A miss names the tapped word by its Quran Foundation meaning.
+    expect(screen.getByTestId("visit-missed")).toHaveTextContent(`${copy.visitThatMeans} “gloss 1”. ${copy.teacherTryAnother}`);
     expect(screen.getByTestId("frames").props.children).toContain('"1:6:1":"missed"');
     expect(screen.queryByText(stop.text.en.name)).toBeNull();
 
@@ -198,6 +203,20 @@ describe("CompareItems", () => {
     expect(mockMutate.mock.calls[1][0]).toMatchObject({ itemId: "cases.02", correctFirstTry: true });
     await fireEvent.press(screen.getByTestId("compare-next"));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts an item as graded only once its save succeeds", async () => {
+    await render(<CompareItems items={[tap]} learnerId="L1" onDone={jest.fn()} doneLabel="Finish" />);
+    await fireEvent.press(screen.getByTestId("item-word-2"));
+    expect(gradedToday(useVisits.getState().graded, "L1", "naat.11", localDate())).toBe(false);
+    mockMutate.mock.calls[0][1].onSuccess();
+    expect(gradedToday(useVisits.getState().graded, "L1", "naat.11", localDate())).toBe(true);
+  });
+
+  it("says the questions are in English for a Hausa reader", async () => {
+    mockLang = "ha";
+    await render(<CompareItems items={[tap]} learnerId="L1" onDone={jest.fn()} doneLabel="Finish" />);
+    expect(screen.getByTestId("compare-lang-note")).toHaveTextContent(copy.visitHausaComing);
   });
 
   it("does not grade an item twice on the same day (resume, replay, Grammar after the lesson)", async () => {

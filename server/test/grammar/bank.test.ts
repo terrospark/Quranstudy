@@ -70,10 +70,10 @@ describe('grammar bank', () => {
     expect(bank.items.every(isLearnerVisible)).toBe(true);
   });
 
-  it('hides Quran items with retyped Arabic from Learners, keeps invented ones', () => {
+  it('hides invented sentences and Quran items with retyped Arabic from Learners', () => {
     const items = loadGrammarBank(fixture('valid')).items;
     const byId = new Map(items.map((i) => [i.id, i]));
-    expect(isLearnerVisible(byId.get('cases.01')!)).toBe(true); // invented
+    expect(isLearnerVisible(byId.get('cases.01')!)).toBe(false); // invented
     expect(isLearnerVisible(byId.get('cases.02')!)).toBe(false); // quran tap_word
   });
 
@@ -108,5 +108,17 @@ describe('grammar bank', () => {
     expect(gradeGrammarAnswer({ correctFirstTry: true, usedHint: true })).toBe('hard');
     expect(gradeGrammarAnswer({ correctFirstTry: false, usedHint: false })).toBe('again');
     expect(gradeGrammarAnswer({ correctFirstTry: false, usedHint: true })).toBe('again');
+  });
+});
+
+describe('Fātiḥah item explanations (round-2 Skeptic)', () => {
+  const byId = new Map(loadGrammarBank().items.map((i) => [i.id, i]));
+  it('does not say na- alone means "we" on 1:5', () => {
+    const e = byId.get('verb-tenses.11')!.explanation;
+    expect(e).not.toMatch(/prefix na- \(we\)/);
+    expect(e).toMatch(/present/);
+  });
+  it('calls the path in 1:6 the second object', () => {
+    expect(byId.get('cases.02')!.explanation).toMatch(/second object/);
   });
 });

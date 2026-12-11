@@ -27,6 +27,7 @@ import {
 } from './drill';
 import { sourceCaption, topicRows } from './topics';
 import { onMushaf } from './MushafItem';
+import { gradedToday, useVisits } from './visitStore';
 
 export interface GrammarDrillParams {
   /** A topic drill; absent = mixed practice across the topics the learner has started. */
@@ -303,6 +304,7 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
     const promise = review.mutateAsync({ itemId, correctFirstTry, usedHint, requestId }).then(
       (res) => {
         r.saving = false;
+        if (learnerId) useVisits.getState().markGraded(learnerId, itemId, localDate());
         // Queued offline: it is on this phone and will go up later, so it is saved, not failed.
         update(s.token, (x) => ({
           ...x,
@@ -359,7 +361,12 @@ export function useGrammarDrill({ topicId, onDone }: GrammarDrillParams = {}): D
       // A check. Haptic every time; the server hears only about the first.
       void (after.solved ? haptics.success() : haptics.warn());
       next = { ...next, locked: !isDone(after) };
-      if (before.attempts === 0 && !s.reviews.has(after.item.id)) {
+      // Graded once per item per Learner per day, whether asked here or in a Visit's Compare.
+      const already =
+        learnerId !== undefined &&
+        learnerId !== null &&
+        gradedToday(useVisits.getState().graded, learnerId, after.item.id, localDate());
+      if (before.attempts === 0 && !s.reviews.has(after.item.id) && !already) {
         s.reviews.set(after.item.id, {
           itemId: after.item.id,
           correctFirstTry: after.firstTryCorrect === true,

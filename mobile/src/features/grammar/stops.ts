@@ -65,12 +65,19 @@ export const STOPS: readonly Stop[] = [
         term: 'Nominal sentence · jumla ismiyya',
         rule: 'It starts with a thing and then says something about it. It needs no action word.',
       },
+      ha: {
+        question: 'Wannan ayar game da yabo ce. Taɓa kalmar da ke nufin “dukkan yabo”.',
+        light: 'Ayar ta fara da wani abu, dukkan yabo, sannan ta faɗi wani abu game da shi: na Allah ne.',
+        name: 'Jimla game da wani abu',
+        term: 'Jimlar suna · jumla ismiyya',
+        rule: 'Tana farawa da wani abu, sannan ta faɗi wani abu game da shi. Ba ta buƙatar kalmar aiki.',
+      },
     },
   },
   {
     id: 'fatihah-we',
     verseKey: '1:5',
-    answer: [2, 4],
+    answer: [2],
     topic: 'verb-tenses',
     room: 'fatihah',
     graded: true,
@@ -82,7 +89,14 @@ export const STOPS: readonly Stop[] = [
         light: 'One word holds both the action and who does it: “we worship”.',
         name: 'An action word that says who',
         term: 'Present verb · fiʿl muḍāriʿ',
-        rule: 'A present action word carries who does it at its start. Here the n- at the start means “we”: we worship, we ask for help.',
+        rule: 'A present action word shows who does it by the letter at its start. Here the n- at its start shows “we”: we worship.',
+      },
+      ha: {
+        question: 'Su waye ke yin bauta? Taɓa kalmar da ke faɗin haka.',
+        light: 'Kalma ɗaya tana ɗauke da aikin da kuma masu yinsa: “muna bauta”.',
+        name: 'Kalmar aiki da ke faɗin wa ke yi',
+        term: "Fi'ili na yanzu · fiʿl muḍāriʿ",
+        rule: 'Kalmar aiki ta yanzu tana nuna wa ke yin aikin da harafin farkonta. A nan n- a farkonta yana nuna “mu”: muna bauta.',
       },
     },
   },
@@ -104,6 +118,13 @@ export const STOPS: readonly Stop[] = [
         term: 'Adjective · naʿt',
         rule: 'A describing word comes after the word it describes, and its ending matches that word’s ending.',
       },
+      ha: {
+        question: 'Wace hanya? Taɓa kalmar da ke siffanta ta.',
+        light: '“Madaidaiciya” tana bin bayan “hanya”, da ƙarshe iri ɗaya.',
+        name: 'Kalmar siffa tana bin baya',
+        term: 'Siffa · naʿt',
+        rule: 'Kalmar siffa tana zuwa bayan kalmar da take siffantawa, kuma ƙarshenta yana daidai da na wannan kalmar.',
+      },
     },
   },
 
@@ -119,7 +140,7 @@ export const STOPS: readonly Stop[] = [
     termAr: 'فعل ماضٍ',
     text: {
       en: {
-        question: 'What did your Lord do? Tap the action.',
+        question: 'What did He do? Tap the action.',
         light: '“He created”: the action is already done.',
         name: 'A finished action',
         term: 'Past verb · fiʿl māḍī',
@@ -200,7 +221,7 @@ export const STOPS: readonly Stop[] = [
         light: '“The earth” does the action that comes before it.',
         name: 'The doer',
         term: 'Doer · fāʿil',
-        rule: 'When a sentence starts with an action, the doer comes after it, and its ending is -u.',
+        rule: 'When a sentence starts with an action, the doer comes after it. Its ending is usually -u.',
       },
     },
   },
@@ -220,7 +241,7 @@ export const STOPS: readonly Stop[] = [
         light: '“Its burdens” receive the action.',
         name: 'The one the action is done to',
         term: 'Object · mafʿūl bihi',
-        rule: 'The word that receives the action has the ending -a.',
+        rule: 'The word that receives the action usually ends in -a.',
       },
     },
   },
@@ -242,7 +263,7 @@ export const STOPS: readonly Stop[] = [
         light: '“King” and “of mankind” are joined: the second says whose.',
         name: 'Two nouns joined by “of”',
         term: 'Possession · iḍāfa',
-        rule: 'Two nouns side by side can mean “the first of the second”. The second ends in -i.',
+        rule: 'Two nouns side by side can mean “the first of the second”. The second usually ends in -i.',
       },
     },
   },
@@ -320,7 +341,7 @@ export const STOPS: readonly Stop[] = [
         light: '“A clinging substance”: its double ending says “a”.',
         name: '“A”, not “the”',
         term: 'Indefinite noun · nakira',
-        rule: 'A double ending (-un, -an, -in) shows “a” something. Al- at the start shows “the”.',
+        rule: 'A double ending (-un, -an, -in) usually shows “a” something. Al- at the start shows “the”.',
       },
     },
   },
@@ -342,7 +363,7 @@ export const STOPS: readonly Stop[] = [
         light: '“In” points to the time: the Night.',
         name: 'A little word that points',
         term: 'Preposition · ḥarf jarr',
-        rule: 'A preposition points to a place or a time. The noun after it ends in -i.',
+        rule: 'A preposition ties a noun to the rest of the sentence, here to a time. The noun after it usually ends in -i.',
       },
     },
   },
@@ -362,7 +383,7 @@ export const STOPS: readonly Stop[] = [
         light: '“Indeed” makes what follows firm.',
         name: '“Indeed”',
         term: 'Inna · inna wa akhawātuhā',
-        rule: 'Inna makes a statement firm. The noun right after it ends in -a.',
+        rule: 'Inna makes a statement firm. The noun it governs usually ends in -a.',
       },
     },
   },
@@ -381,6 +402,7 @@ export const stopLocation = (stop: Stop, position: number) => `${stop.verseKey}:
 
 /** The Stop's text in the Learner's language, and whether it fell back to English. */
 export function stopText(stop: Stop, lang: string): { text: StopText; fallback: boolean } {
-  if (lang === 'ha') return stop.text.ha ? { text: stop.text.ha, fallback: false } : { text: stop.text.en, fallback: true };
-  return { text: stop.text.en, fallback: false };
+  if (lang === 'en') return { text: stop.text.en, fallback: false };
+  if (lang === 'ha' && stop.text.ha) return { text: stop.text.ha, fallback: false };
+  return { text: stop.text.en, fallback: true };
 }
