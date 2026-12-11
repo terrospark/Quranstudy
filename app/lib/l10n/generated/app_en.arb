@@ -4008,7 +4008,7 @@
   "teacherUstadhPlaceholder": "Ask why a word has this ending or root…",
   "teacherUstadhSend": "Ask",
   "fatihahPageLabel": "Al-Fātiḥah · the first page of the Mushaf",
-  "fatihahPageHint": "Tap a word for its meaning. Each ayah you understand is dyed into the page.",
+  "fatihahPageHint": "Tap a word for its meaning. Each ayah you understand lights up on the page.",
   "fatihahPageUnavailable": "The page could not load. Check your connection and try again.",
   "fatihahAyahOf": "Ayah {n} of 7",
   "@fatihahAyahOf": {
@@ -4019,7 +4019,7 @@
   "fatihahSit": "Learn this ayah",
   "fatihahContinue": "Continue this ayah",
   "fatihahRevisit": "Go over it again",
-  "fatihahStateDone": "Dyed into your page",
+  "fatihahStateDone": "Lit up on your page",
   "fatihahStateCurrent": "Your next ayah",
   "fatihahStateLater": "Not yet",
   "fatihahAyahLabel": "Ayah {n}. {state}",
@@ -4029,24 +4029,24 @@
       "state": {}
     }
   },
-  "fatihahKnots": "{done} of 7 ayat dyed",
+  "fatihahKnots": "{done} of 7 ayat understood",
   "@fatihahKnots": {
     "placeholders": {
       "done": {}
     }
   },
-  "fatihahAyahSet": "Ayah {n} has set into your page.",
+  "fatihahAyahSet": "Ayah {n} is lit up on your page.",
   "@fatihahAyahSet": {
     "placeholders": {
       "n": {}
     }
   },
-  "fatihahDyedTitle": "The whole page is dyed",
-  "fatihahDyedBody": "Dyed cloth keeps its colour. Read each ayah back from memory now and then, and let Review bring the words back.",
+  "fatihahDyedTitle": "The whole page is lit",
+  "fatihahDyedBody": "Read each ayah back from memory now and then, and let Review bring the words back.",
   "fatihahOpenReview": "Review",
   "fatihahReadOn": "Read on in the Mushaf",
   "fatihahGuestTitle": "Learn Al-Fātiḥah, ayah by ayah",
-  "fatihahGuestBody": "Create a free account and the Malam will teach you each ayah, word by word. Each one you understand is dyed into your page.",
+  "fatihahGuestBody": "Create a free account and the Malam will teach you each ayah, word by word. Each one you understand lights up on your page.",
   "fatihahGuestCta": "Create an account",
   "fatihahNextLesson": "Continue Al-Fātiḥah · Ayah {n}",
   "@fatihahNextLesson": {

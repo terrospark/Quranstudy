@@ -1,12 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text as RNText, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { useVersesByPage } from '../../api/queries';
@@ -22,7 +20,8 @@ import { quranLtr } from '../../ui/quranDirection';
 import { fitQcfPageBox, MUSHAF_WORD_GAP_RATIO, mushafInkPad, mushafInkPadY } from '../reader/mushafLayout';
 import { QCF_INK_OVERHANG_EM } from '../reader/qcfInkOverhang';
 import { useHoldForQcfFont, useQcfPageFont } from '../reader/qcfFont';
-import { buildDyedPage, dyeColors, type DyeColors, type DyedWord, type DyeState } from './dyedPage';
+import { faintAlpha } from '../lessons/litPage';
+import { buildDyedPage, type DyedWord, type DyeState } from './dyedPage';
 
 const MAX_FONT = 30;
 const PAGE_ONE_LINES = 7;
@@ -31,7 +30,7 @@ export const FALLBACK_SCALE = 0.9;
 const FALLBACK_FACE = 'UthmanicHafs';
 const CARD_PAD = 16;
 
-/** The dye rises up each word of a newly understood ayah, in reading order, then settles. */
+/** A newly understood ayah lights up word by word, in reading order, then settles. */
 export const RISE_MS = 700;
 export const RISE_STAGGER_MS = 60;
 export const SETTLE_MS = 1200;
@@ -47,9 +46,9 @@ interface Props {
 }
 
 /**
- * "Shafin Rini": Al-Fātiḥah exactly as the printed Mushaf sets it (KFGQPC QCF V2, page 1). The
- * words are the resist, always in the page's ink and never moved; each understood ayah's ground is
- * dyed indigo. Tap a word for its Quran Foundation meaning.
+ * Al-Fātiḥah exactly as the printed Mushaf sets it (KFGQPC QCF V2, page 1), lit as the Learner
+ * understands it: understood ayat in full ink, the ayah being learned in gold, the rest faint.
+ * Tap a word for its Quran Foundation meaning.
  */
 export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) {
   const j = useJariya();
@@ -63,9 +62,16 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
 
   const page = useMemo(() => (verses.data ? buildDyedPage(verses.data) : null), [verses.data]);
   const surface = useMemo(() => blend(j.card, j.bg), [j.card, j.bg]);
-  const colors = useMemo(
-    () => dyeColors({ ink: j.ink, card: surface, dark: j.dark, highContrast: j.highContrast }),
-    [j.ink, surface, j.dark, j.highContrast],
+  const inks = useMemo<PageInks>(
+    () => ({
+      ink: j.ink,
+      current: j.goldText,
+      // Faint, yet still readable: at least 3:1 against the card.
+      later: withAlpha(j.ink, faintAlpha(j.ink, surface)),
+      marker: j.goldText,
+      selectedBg: withAlpha(j.accent, 0.14),
+    }),
+    [j.ink, j.goldText, j.accent, surface],
   );
 
   const width = Math.max(1, measured ?? (initialWidth ?? screen.width - 40) - CARD_PAD * 2);
@@ -123,7 +129,6 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
   const face = qcf ? family! : FALLBACK_FACE;
   const fontSize = qcf ? fit.fontSize : fit.fontSize * FALLBACK_SCALE;
   const padY = mushafInkPadY(fontSize, qcf ? 'qcf' : FALLBACK_FACE);
-  const selectedRing = withAlpha(j.accent, 0.9);
 
   return (
     <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]} testID="dyed-page">
@@ -153,7 +158,7 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
                     rise={fresh?.has(w.verseKey) ?? false}
                     riseDelay={(order.get(w.key) ?? 0) * RISE_STAGGER_MS}
                     reduceMotion={reduceMotion}
-                    colors={colors}
+                    inks={inks}
                     family={face}
                     glyph={qcf ? w.glyph! : w.text}
                     fontSize={fontSize}
@@ -161,9 +166,7 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
                     padX={mushafInkPad(fontSize, qcf && w.glyph ? QCF_INK_OVERHANG_EM[`1|${w.glyph}`] ?? 0 : 0)}
                     padTop={padY.top}
                     padBottom={padY.bottom}
-                    ink={j.ink}
                     selected={picked === w.key}
-                    selectedRing={selectedRing}
                     onPick={toggle}
                   />
                 ))}
@@ -192,13 +195,22 @@ export function FatihahDyedPage({ states, fresh, onDyed, initialWidth }: Props) 
   );
 }
 
+/** The page's inks, as the old lit page drew them. */
+interface PageInks {
+  ink: string;
+  current: string;
+  later: string;
+  marker: string;
+  selectedBg: string;
+}
+
 interface WordProps {
   word: DyedWord;
   state: DyeState;
   rise: boolean;
   riseDelay: number;
   reduceMotion: boolean;
-  colors: DyeColors;
+  inks: PageInks;
   family: string;
   glyph: string;
   fontSize: number;
@@ -206,19 +218,22 @@ interface WordProps {
   padX: number;
   padTop: number;
   padBottom: number;
-  ink: string;
   selected: boolean;
-  selectedRing: string;
   onPick: (key: string) => void;
 }
 
+/**
+ * One printed word, lit as the old Fātiḥah page did: understood ayat in full ink, the ayah being
+ * learned in gold, ayat still ahead faint. A newly understood ayah lights up word by word, in
+ * reading order (drawn still with reduce motion).
+ */
 const DyedWordView = memo(function DyedWordView({
   word,
   state,
   rise,
   riseDelay,
   reduceMotion,
-  colors,
+  inks,
   family,
   glyph,
   fontSize,
@@ -226,13 +241,32 @@ const DyedWordView = memo(function DyedWordView({
   padX,
   padTop,
   padBottom,
-  ink,
   selected,
-  selectedRing,
   onPick,
 }: WordProps) {
+  const animate = state === 'done' && rise && !reduceMotion;
+  const lit = useSharedValue(animate ? 0 : 1);
+  useEffect(() => {
+    if (animate) {
+      lit.value = 0;
+      lit.value = withDelay(riseDelay, withTiming(1, { duration: RISE_MS }));
+    } else {
+      lit.value = 1;
+    }
+  }, [animate, riseDelay, lit]);
+  const from = inks.later;
+  const to = inks.ink;
+  const lighting = useAnimatedStyle(() => ({ color: interpolateColor(lit.value, [0, 1], [from, to]) }));
+
+  const still = word.marker
+    ? inks.marker
+    : state === 'current'
+      ? inks.current
+      : state === 'later' && !selected
+        ? inks.later
+        : inks.ink;
   const text = (
-    <RNText
+    <Animated.Text
       accessibilityLanguage="ar"
       allowFontScaling={false}
       testID={word.marker ? undefined : `dyed-ink-${word.location}`}
@@ -242,8 +276,7 @@ const DyedWordView = memo(function DyedWordView({
           fontFamily: family,
           fontSize,
           lineHeight: lineBox,
-          // The resist: the Quran text is always in the page's ink, whatever the dye behind it.
-          color: ink,
+          color: still,
           paddingHorizontal: padX,
           marginHorizontal: -padX,
           paddingTop: padTop,
@@ -251,18 +284,15 @@ const DyedWordView = memo(function DyedWordView({
           paddingBottom: padBottom,
           marginBottom: -padBottom,
         },
+        animate && !word.marker ? lighting : null,
       ]}
     >
       {glyph}
-    </RNText>
-  );
-  const ground = (
-    <DyeGround state={state} rise={rise} delay={riseDelay} reduceMotion={reduceMotion} colors={colors} testID={`dye-${word.key}`} />
+    </Animated.Text>
   );
   if (word.marker) {
     return (
       <View style={styles.word} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {ground}
         {text}
       </View>
     );
@@ -274,83 +304,14 @@ const DyedWordView = memo(function DyedWordView({
       accessibilityLabel={[word.arabic, word.gloss].filter(Boolean).join('. ')}
       accessibilityState={{ selected }}
       hitSlop={{ top: 4, bottom: 4 }}
-      style={styles.word}
+      style={[styles.word, selected ? { backgroundColor: inks.selectedBg, borderRadius: 6 } : null]}
       testID={`dyed-word-${word.location}`}
       nativeID={`dyed-${word.key}`}
     >
-      {ground}
       {text}
-      {/* Drawn over the word, not around it, so picking a word never shifts the printed line. */}
-      {selected ? <View pointerEvents="none" style={[styles.ring, { borderColor: selectedRing }]} /> : null}
     </Pressable>
   );
 });
-
-interface GroundProps {
-  state: DyeState;
-  rise: boolean;
-  delay: number;
-  reduceMotion: boolean;
-  colors: DyeColors;
-  testID?: string;
-}
-
-/**
- * The dye behind one word. Done: settled indigo; a newly done ayah rises from the foot of the line
- * as wet green dye and settles to indigo. Current: a faint ground that slowly breathes. Reduce
- * motion: every state is drawn still, at its final colour.
- */
-function DyeGround({ state, rise, delay, reduceMotion, colors, testID }: GroundProps) {
-  const animateRise = state === 'done' && rise && !reduceMotion;
-  const breathe = state === 'current' && !reduceMotion;
-  const height = useSharedValue(animateRise ? 0 : 1);
-  const settle = useSharedValue(animateRise ? 0 : 1);
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    if (animateRise) {
-      height.value = 0;
-      settle.value = 0;
-      height.value = withDelay(delay, withTiming(1, { duration: RISE_MS }));
-      settle.value = withDelay(delay + RISE_MS, withTiming(1, { duration: SETTLE_MS }));
-    } else {
-      height.value = 1;
-      settle.value = 1;
-    }
-  }, [animateRise, delay, height, settle]);
-
-  useEffect(() => {
-    pulse.value = breathe
-      ? withRepeat(withSequence(withTiming(0.55, { duration: 1200 }), withTiming(1, { duration: 1200 })), -1, false)
-      : 1;
-  }, [breathe, pulse]);
-
-  const wet = colors.wet;
-  const done = colors.done;
-  const animated = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(settle.value, [0, 1], [wet, done]),
-    transform: [{ scaleY: height.value }],
-  }));
-  const breathing = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
-  if (state === 'done') {
-    return animateRise ? (
-      <Animated.View pointerEvents="none" testID={testID} style={[styles.ground, styles.fromFoot, animated]} />
-    ) : (
-      <View pointerEvents="none" testID={testID} style={[styles.ground, { backgroundColor: done }]} />
-    );
-  }
-  if (state === 'current') {
-    return (
-      <Animated.View
-        pointerEvents="none"
-        testID={testID}
-        style={[styles.ground, { backgroundColor: colors.current }, breathe ? breathing : null]}
-      />
-    );
-  }
-  return null;
-}
 
 function Skeleton({ lines, lineBox, leading, colour }: { lines: number; lineBox: number; leading: number; colour: string }) {
   const widths = [0.62, 0.64, 0.87, 0.8, 0.98, 0.69, 0.37];
@@ -379,9 +340,6 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   word: { flexShrink: 0 },
-  ring: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2, borderRadius: 4 },
-  ground: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  fromFoot: { transformOrigin: 'bottom' },
   arabic: { textAlign: 'center', writingDirection: 'rtl', includeFontPadding: true },
   failed: { gap: 12, marginTop: 16 },
   unavailable: { fontFamily: font.ui, fontSize: 15, lineHeight: 21, textAlign: 'center' },

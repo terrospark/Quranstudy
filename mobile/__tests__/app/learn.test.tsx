@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -171,6 +172,9 @@ describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
     // Every word of the page is drawn from the Quran Foundation glyphs, in the page's ink.
     expect(screen.getByTestId('dyed-ink-1:1:1')).toBeTruthy();
     expect(screen.getByTestId('dyed-ink-1:7:9')).toBeTruthy();
+    // Lit as the old page was: an understood ayah in full ink, the next in gold, later ones faint.
+    const colour = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).color;
+    expect(new Set([colour('dyed-ink-1:1:1'), colour('dyed-ink-1:3:1'), colour('dyed-ink-1:7:9')]).size).toBe(3);
     expect(screen.getByText(copy.fatihahKnots(2))).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.fatihahAyahLabel(1, copy.fatihahStateDone).replace(/\.\s*$/, '') })).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.fatihahAyahLabel(3, copy.fatihahStateCurrent).replace(/\.\s*$/, '') })).toBeTruthy();
