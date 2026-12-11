@@ -47,7 +47,10 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       .fn<() => Promise<{ rowCount: number; rows: unknown[] }>>()
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ '?column?': 1 }] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] })
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran.stage1-lesson-1' }] });
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ lesson_id: 'quran.stage1-lesson-1' }] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] }) // savepoint lesson_impact
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ total: 5066 }] }) // real quran_roots sum
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] }); // release savepoint lesson_impact
 
     const db = {
       asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
@@ -72,6 +75,79 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
         rootsUnlocked: ['س م و', 'أ ل ه', 'ر ب ب', 'ع ل م'],
         itemsEnrolled: 0,
       },
+    });
+  });
+
+  it('never invents fallback corpusOccurrences when quran_roots is empty or unavailable', async () => {
+    const app = Fastify();
+    await app.register(sensible);
+    app.addHook('onRequest', async (req) => {
+      (req as unknown as { user: { id: string } }).user = { id: 'user-1' };
+    });
+
+    const query = vi.fn(async (sql: string) => {
+      if (/select 1 from learners/i.test(sql)) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (/select lesson_id from lesson_progress/i.test(sql))
+        return { rowCount: 1, rows: [{ lesson_id: 'quran.stage1-lesson-1' }] };
+      if (/from quran_roots/i.test(sql)) return { rowCount: 1, rows: [{ total: 0 }] };
+      return { rowCount: 0, rows: [] };
+    });
+
+    const db = {
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
+        fn({ query }),
+    };
+    await quranLessonsLearnerRoutes(app, { db: db as never, curriculum: loadQuranLessons() });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/learners/00000000-0000-4000-8000-000000000001/quran-lessons/stage1-lesson-1/complete',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().impact.corpusOccurrences).toBe(0);
+  });
+
+  it('computeSurahComprehension queries learning_state (not state) and never marks root-null tokens known automatically', async () => {
+    const app = Fastify();
+    await app.register(sensible);
+    app.addHook('onRequest', async (req) => {
+      (req as unknown as { user: { id: string } }).user = { id: 'user-1' };
+    });
+
+    const capturedSql: string[] = [];
+    const query = vi.fn(async (sql: string) => {
+      capturedSql.push(sql);
+      if (/select 1 from learners/i.test(sql)) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (/select lesson_id from lesson_progress/i.test(sql)) return { rowCount: 0, rows: [] };
+      if (/from quran_words/i.test(sql)) {
+        return {
+          rowCount: 1,
+          rows: [{ chapter: 1, total_tokens: 29, known_tokens: 3 }],
+        };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+
+    const db = {
+      asUser: async (_uid: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
+        fn({ query }),
+    };
+    await quranLessonsLearnerRoutes(app, { db: db as never, curriculum: loadQuranLessons() });
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/learners/00000000-0000-4000-8000-000000000001/quran-lessons/unlocked',
+    });
+    expect(res.statusCode).toBe(200);
+    const compSql = capturedSql.find((s) => /from quran_words/i.test(s)) ?? '';
+    expect(compSql).toContain('learning_state');
+    expect(compSql).not.toMatch(/w\.root\s+is\s+null/i);
+    expect(compSql).not.toMatch(/w\.root\s*=\s*any/i);
+    expect(res.json().surahComprehension[0]).toMatchObject({
+      chapter: 1,
+      knownTokens: 3,
+      totalTokens: 29,
+      percent: 10,
     });
   });
 

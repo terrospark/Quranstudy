@@ -1,9 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { useGrammarCatalog } from '../../api/grammar';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
-import { LearnPathList } from '../../features/lessons/LearnPathList';
-import { useLearnPath } from '../../features/lessons/useLearnPath';
+import { TeacherFeed } from '../../features/teacher/TeacherFeed';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -12,14 +10,12 @@ import { useTabContentInset } from '../../ui/NowPlaying';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 
-/** The Learn tab off iOS: the whole lesson path, with Words and Grammar one tap away. */
+/** The Learn tab off iOS: unified Classical Arabic Teacher Engine feed (ADR 0008). */
 export function LearnNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   const me = useMe();
   const learnerId = useActiveLearnerId();
-  const view = useLearnPath();
-  const topics = useGrammarCatalog().data?.topics.length ?? null;
 
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
@@ -45,7 +41,7 @@ export function LearnNative() {
   return (
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
-        <LearnPathList view={view} topicCount={topics} />
+        <TeacherFeed learnerId={learnerId} />
       </View>
     </LargeTitle>
   );

@@ -18,11 +18,18 @@ Whole-surah recitations with ayah timings are streamed from **mp3quran.net**
 are identified as such in the reciter picker. The recordings remain copyrighted by their
 respective reciters, and removal requests are honored.
 
-## Root and grammar data
-Each word's root and grammatical form come from the **Quranic Arabic Corpus**
-(https://corpus.quran.com), © Kais Dukes, licensed under the GNU General Public License.
-The data is used unmodified. The corpus builds on the verified Uthmani Quran text of the
-**Tanzil Project** (https://tanzil.net).
+## Root, morphology and grammar data
+Morphological, lexical, clitic and root annotations for the 77,429 tokens of the Quran come from the
+**MAQAM Quranic Corpus** (https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus) by Muhammad Saeed,
+Nizar Habash et al. (CAMeL Lab, New York University Abu Dhabi; *ArabicNLP 2026*), licensed under the
+**Creative Commons Attribution 4.0 International License (CC BY 4.0)** for data and the **MIT
+License** for code. Jariya indexes MAQAM features into its learning knowledge graph and attributes
+all derived packs under CC BY 4.0.
+
+Legacy root imports previously referenced the **Quranic Arabic Corpus** (https://corpus.quran.com),
+© Kais Dukes (GNU GPL v3), built on the verified Uthmani Quran text of the **Tanzil Project**
+(https://tanzil.net); server deployments migrating via `server/scripts/import-maqam.ts` replace QAC
+morphology with MAQAM.
 
 ## Fonts
 - **Amiri Quran** by Khaled Hosny and the Amiri Quran Project Authors, SIL Open Font

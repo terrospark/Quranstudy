@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useActiveLearnerId } from '../../api/queries';
 import { useWordGrammar } from '../../api/roots';
+import { useQueueWordToFrontier } from '../../api/teacher';
 import { useKnownWords, useStartWord, useVocabWord } from '../../api/vocab';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
@@ -32,15 +33,19 @@ function AddToPractice({ loc }: { loc: string }) {
   const learnerId = useActiveLearnerId();
   const saved = useVocabWord(learnerId, lemma);
   const start = useStartWord(learnerId);
+  const queueFrontier = useQueueWordToFrontier(learnerId);
   if (!lemma || !learnerId || !saved.data) return null;
-  const inPractice = saved.data.state !== 'new' || start.isSuccess;
+  const inPractice = saved.data.state !== 'new' || start.isSuccess || queueFrontier.isSuccess;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={inPractice ? copy.inPractice : copy.addToPractice}
-      accessibilityState={{ disabled: inPractice || start.isPending }}
-      disabled={inPractice || start.isPending}
-      onPress={() => start.mutate({ lemma, example: loc })}
+      accessibilityLabel={inPractice ? copy.teacherAddedToFrontier : copy.teacherAddToFrontier}
+      accessibilityState={{ disabled: inPractice || start.isPending || queueFrontier.isPending }}
+      disabled={inPractice || start.isPending || queueFrontier.isPending}
+      onPress={() => {
+        start.mutate({ lemma, example: loc });
+        queueFrontier.mutate({ lemma, sourceLocation: loc });
+      }}
       style={[
         sheet.button,
         { alignSelf: 'flex-start' },
@@ -50,7 +55,7 @@ function AddToPractice({ loc }: { loc: string }) {
       ]}
     >
       <Text style={[sheet.buttonText, { color: inPractice ? j.muted : j.buttonInk }]}>
-        {inPractice ? copy.inPractice : copy.addToPractice}
+        {inPractice ? copy.teacherAddedToFrontier : copy.teacherAddToFrontier}
       </Text>
     </Pressable>
   );

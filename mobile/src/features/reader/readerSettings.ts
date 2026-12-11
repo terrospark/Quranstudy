@@ -72,6 +72,8 @@ export interface ReaderSettings {
   showWordMeanings: boolean;
   showTransliteration: boolean;
   showKnownWords: boolean;
+  /** Opt-in off-by-default 4-level Fading Comprehension Lens in the Read tab (ADR 0008). */
+  comprehensionLens: boolean;
   recallMode: boolean;
   /** What Recall covers until a word is tapped: its meaning, or the Arabic itself. */
   recallHide: RecallHide;
@@ -275,6 +277,7 @@ export function mergeReaderSettings(persisted: unknown, current: ReaderSettings)
     showWordMeanings: typeof saved.showWordMeanings === 'boolean' ? saved.showWordMeanings : true,
     showTransliteration: typeof saved.showTransliteration === 'boolean' ? saved.showTransliteration : false,
     showKnownWords: typeof saved.showKnownWords === 'boolean' ? saved.showKnownWords : true,
+    comprehensionLens: saved.comprehensionLens === true,
     recallMode: typeof saved.recallMode === 'boolean' ? saved.recallMode : false,
     recallHide: saved.recallHide === 'arabic' ? 'arabic' : 'meaning',
     pronounceOnTap: typeof saved.pronounceOnTap === 'boolean' ? saved.pronounceOnTap : false,
@@ -303,6 +306,7 @@ export const useReaderSettings = create<ReaderSettings>()(
       showWordMeanings: true,
       showTransliteration: false,
       showKnownWords: true,
+      comprehensionLens: false,
       recallMode: false,
       recallHide: 'meaning',
       pronounceOnTap: false,

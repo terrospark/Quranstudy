@@ -59,6 +59,19 @@ export function useWordPalette(surface: WordSurface, readerStyle: TafsirReadingS
 }
 
 const KNOWN_TINT = 'rgba(16, 163, 107, 0.08)';
+const LENS_LEARNING_TINT = 'rgba(59, 130, 246, 0.10)';
+const LENS_ESTABLISHED_TINT = 'rgba(202, 160, 72, 0.12)';
+
+/**
+ * 4-Level Fading Comprehension Lens tint when opt-in Comprehension Lens is active (ADR 0008):
+ * 0 (unseen) -> subtle neutral, 1 (learning) -> soft lapis tint,
+ * 2 (established) -> warm gold ambient tint, 3 (mastered) -> transparent (pure Mushaf ink).
+ */
+export function comprehensionLensBackground(level: 0 | 1 | 2 | 3): string {
+  if (level === 1) return LENS_LEARNING_TINT;
+  if (level === 2) return LENS_ESTABLISHED_TINT;
+  return 'transparent';
+}
 
 /** A word-by-word cell's fill. The recited (or just tapped) word wins, then a root thread, then a known word. */
 export function tileWordBackground(hl: Highlight, state: { lit: boolean; threadTint: string | null; known: boolean }): string {

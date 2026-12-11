@@ -24,6 +24,9 @@ import { createCorpusItemSource } from './grammar/corpusItems.js';
 import { createGrammarCatalog, grammarPublicRoutes } from './grammar/routes.js';
 import { loadQuranLessons } from './quranLessons/curriculum.js';
 import { quranLessonsLearnerRoutes, quranLessonsPublicRoutes } from './quranLessons/routes.js';
+import { teacherLearnerRoutes, teacherPublicRoutes } from './teacher/routes.js';
+import { createGeminiTutorAdapter, type TutorModelAdapter } from './tutor/provider.js';
+import { tutorRoutes } from './tutor/routes.js';
 import { batchRoutes, internalKey } from './batch/routes.js';
 
 export interface AppDeps {
@@ -46,6 +49,8 @@ export interface AppDeps {
   grammarBank?: GrammarBank;
   /** Source of corpus-generated Grammar Items; defaults to one backed by the roots/user database. */
   grammarCorpus?: { get(): Promise<GrammarItem[]> };
+  /** Optional LLM adapter for adult-only /v1/tutor/* (defaults to GEMINI_API_KEY when set). */
+  tutorAdapter?: TutorModelAdapter | null;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -199,6 +204,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (scope) => quranLessonsPublicRoutes(scope, quranLessons), {
     prefix: '/v1',
   });
+  await app.register(async (scope) => teacherPublicRoutes(scope, { db: corpusDb ?? null }), {
+    prefix: '/v1',
+  });
 
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
@@ -241,6 +249,22 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           db: userData.db,
           curriculum: quranLessons,
           grammar,
+        });
+        await teacherLearnerRoutes(scope, {
+          db: userData.db,
+          now: userData.now,
+        });
+        const geminiKey = process.env.GEMINI_API_KEY;
+        const tutorAdapter =
+          deps.tutorAdapter !== undefined
+            ? deps.tutorAdapter
+            : geminiKey
+              ? createGeminiTutorAdapter({ apiKey: geminiKey })
+              : null;
+        await tutorRoutes(scope, {
+          db: userData.db,
+          adapter: tutorAdapter,
+          now: userData.now,
         });
         await batchRoutes(scope, internal);
       },

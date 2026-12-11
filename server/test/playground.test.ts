@@ -40,4 +40,36 @@ describe('buildPlaygroundQuestions', () => {
       ),
     ).toBe(true);
   });
+
+  it('deterministically shuffles root and POS options so the answer is not stuck at index 0', () => {
+    const sampleWords = Array.from({ length: 12 }, (_, i) => ({
+      location: `1:${i + 1}:1`,
+      arabic: 'رَبِّ',
+      root: 'ربب',
+      lemma: 'رَبّ',
+      gloss: 'Lord',
+      segments: [{ form: 'rab~i', tag: 'N', features: ['STEM', 'POS:N', 'GEN'] }],
+    }));
+    const allRootAnswers: number[] = [];
+    const allPosAnswers: number[] = [];
+    for (const w of sampleWords) {
+      const qs = buildPlaygroundQuestions([w], 1, 2);
+      const again = buildPlaygroundQuestions([w], 1, 2);
+      expect(qs).toEqual(again); // deterministic
+      for (const q of qs) {
+        expect(q.answer).toBeGreaterThanOrEqual(0);
+        expect(q.answer).toBeLessThan(q.options.length);
+        if (q.id.endsWith(':root')) {
+          expect(q.options[q.answer]).toBe('ر ب ب');
+          allRootAnswers.push(q.answer);
+        }
+        if (q.id.endsWith(':pos')) {
+          expect(q.options[q.answer]).toBe('Noun');
+          allPosAnswers.push(q.answer);
+        }
+      }
+    }
+    expect(new Set(allRootAnswers).size).toBeGreaterThan(1);
+    expect(new Set(allPosAnswers).size).toBeGreaterThan(1);
+  });
 });

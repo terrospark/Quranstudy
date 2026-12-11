@@ -89,6 +89,29 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
     expect(due.map((d) => d.item_type)).toEqual(['vocab_record', 'word', 'vocab_record', 'word']);
   });
 
+  it('deduplicates a lemma present in both word_progress and user_vocab_records, preferring user_vocab_records', async () => {
+    await t.db.asService(async (q) => {
+      await q.query('delete from word_progress where learner_id = $1', [learner]);
+      await q.query('delete from user_vocab_records where learner_id = $1', [learner]);
+      await q.query(
+        `insert into word_progress (learner_id, lemma, state, due_on, started_on)
+         values ($1, 'حَمْد', 'learning', '2026-11-17', '2026-11-01')`,
+        [learner],
+      );
+      await q.query(
+        `insert into user_vocab_records (learner_id, lemma, learning_state, next_review_at)
+         values ($1, 'حَمْد', 'developing', '2026-11-18')`,
+        [learner],
+      );
+    });
+    const res = await call(learner, 'GET', '/reviews/due');
+    expect(res.statusCode).toBe(200);
+    const due = res.json().due as Array<{ lemma: string; item_type: string; due_on: string }>;
+    expect(due).toEqual([
+      expect.objectContaining({ lemma: 'حَمْد', item_type: 'vocab_record', due_on: '2026-11-18' }),
+    ]);
+  });
+
   describe('grammar items', () => {
     const insertGrammar = (l: string, id: string, dueOn: string, topic = 'word-types') =>
       t.db.asService((q) =>
