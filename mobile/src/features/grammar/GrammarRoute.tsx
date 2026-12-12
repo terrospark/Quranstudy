@@ -10,6 +10,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { ROUTE, chapterTally, nextChapter, openChapter, waypointLabel, type Waypoint } from './route';
+import { RouteSentenceCard } from './RouteSentence';
 import { useDone } from './routeStore';
 
 /**
@@ -37,6 +38,7 @@ export function GrammarRouteScreen() {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
             {copy.grammarRouteCredit}
           </Text>
+          <RouteSentenceCard next={next} />
           {next ? (
             <Pressable
               testID="route-next"
