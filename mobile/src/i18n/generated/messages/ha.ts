@@ -152,7 +152,7 @@ const messages: Record<string, string> = {
   "learnWordsTile": "Kalmomi",
   "learnWordsTileSub": "Atisaye cikin sauri",
   "learnGrammarTile": "Nahawu",
-  "learnGrammarTileSub": "{n, plural, one {Maudu'i #} other {Maudu'ai #}}",
+  "learnGrammarTileSub": "{n, plural, one {# chapter} other {# chapters}}",
   "grammarHomeTitle": "Nahawu",
   "grammarHomeSub": "{n, plural, one {Maudu'i #} other {Maudu'ai #}}, ƙaramar ƙa'ida ɗaya a kowane lokaci",
   "wordsHeroDue": "{n, plural, one {Kalma # na bita yau} other {Kalmomi # na bita yau}}",

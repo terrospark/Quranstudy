@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useGrammarCatalog } from '../../api/grammar';
+import { CHAPTERS } from '../../features/grammar/chapters';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
 import { useVocabSummary } from '../../api/vocab';
@@ -23,7 +23,6 @@ export function LearnNative() {
   const me = useMe();
   const learnerId = useActiveLearnerId();
   const due = useVocabSummary(learnerId).data?.due ?? 0;
-  const topics = useGrammarCatalog().data?.topics.length ?? null;
 
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
@@ -50,7 +49,7 @@ export function LearnNative() {
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
         {learnerId ? <FatihahLearn key={learnerId} learnerId={learnerId} /> : null}
-        <LearnDoors dueCount={due} topicCount={topics} />
+        <LearnDoors dueCount={due} topicCount={CHAPTERS.length} />
       </View>
     </LargeTitle>
   );

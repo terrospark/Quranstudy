@@ -152,7 +152,7 @@ const messages: Record<string, string> = {
   "learnWordsTile": "Words",
   "learnWordsTileSub": "Quick practice",
   "learnGrammarTile": "Grammar",
-  "learnGrammarTileSub": "{n, plural, one {# topic} other {# topics}}",
+  "learnGrammarTileSub": "{n, plural, one {# chapter} other {# chapters}}",
   "grammarHomeTitle": "Grammar",
   "grammarHomeSub": "{n, plural, one {# topic} other {# topics}}, one small rule at a time",
   "wordsHeroDue": "{n, plural, one {# word due today} other {# words due today}}",

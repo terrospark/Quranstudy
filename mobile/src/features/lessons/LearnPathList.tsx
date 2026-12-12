@@ -28,7 +28,7 @@ function open(route: string) {
 
 interface Props {
   view: LearnPathView;
-  /** How many grammar topics exist, or null while that is not known. */
+  /** How many grammar chapters exist (the Madinah Route), or null while that is not known. */
   topicCount: number | null;
 }
 

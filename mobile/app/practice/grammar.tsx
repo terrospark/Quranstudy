@@ -1,6 +1,6 @@
-import { GrammarHome } from '../../src/features/grammar/GrammarHome';
+import { GrammarRouteScreen } from '../../src/features/grammar/GrammarRoute';
 
-/** Grammar home, React Native on every platform (ADR 0011). */
-export default function GrammarRoute() {
-  return <GrammarHome />;
+/** Grammar is the Madinah Route, Book 1: the course's chapters in order (ADR 0016). */
+export default function GrammarPage() {
+  return <GrammarRouteScreen />;
 }

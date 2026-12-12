@@ -8,8 +8,8 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
-import { RoundBack, leaveGrammar } from './GrammarHome';
-import { ROUTE, chapterTally, openChapter, waypointLabel, type Waypoint } from './route';
+import { RoundBack, leaveGrammar } from './grammarNav';
+import { ROUTE, chapterTally, nextChapter, openChapter, waypointLabel, type Waypoint } from './route';
 import { useDone } from './routeStore';
 
 /**
@@ -22,6 +22,7 @@ export function GrammarRouteScreen() {
   const learnerId = useActiveLearnerId() ?? null;
   const done = useDone(learnerId);
   const tally = chapterTally(done);
+  const next = nextChapter(done);
   return (
     <View style={[styles.screen, { backgroundColor: j.bg }]} testID="grammar-route">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
@@ -36,6 +37,25 @@ export function GrammarRouteScreen() {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
             {copy.grammarRouteCredit}
           </Text>
+          {next ? (
+            <Pressable
+              testID="route-next"
+              accessibilityRole="button"
+              accessibilityLabel={`${copy.grammarRouteContinue}: ${copy.grammarRouteLesson(waypointLabel(next))}, ${next.point}`}
+              onPress={() => openChapter(next)}
+              style={({ pressed }) => [styles.next, { backgroundColor: j.accent }, pressed && styles.pressed]}
+            >
+              <View style={styles.grow}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lesson, { color: j.bg }]}>
+                  {copy.grammarRouteContinue} · {copy.grammarRouteLesson(waypointLabel(next))}
+                </Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.point, { color: j.bg }]}>
+                  {next.point}
+                </Text>
+              </View>
+              <Icon name="chevron" color={j.bg} size={18} />
+            </Pressable>
+          ) : null}
           <Card style={styles.card}>
             {ROUTE.map((w, i) => (
               <ChapterRow key={w.id} waypoint={w} done={done.includes(w.id)} first={i === 0} />
@@ -100,5 +120,6 @@ const styles = StyleSheet.create({
   point: { fontFamily: font.display, fontSize: 16, lineHeight: 22 },
   grow: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.85 },
+  next: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20 },
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

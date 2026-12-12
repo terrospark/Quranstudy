@@ -1,5 +1,7 @@
 ---
 status: accepted
+amended_by:
+  - 0016-grammar-is-the-madinah-route.md
 amends:
   - 0013-the-madinah-route.md
   - 0014-madinah-route-practice-drills.md

@@ -12,7 +12,7 @@ import { Column } from '../../ui/primitives/Column';
 import { useActiveLearnerId } from '../../api/queries';
 import { Icon } from '../../ui/icons';
 import { chapterFor } from './chapters';
-import { RoundBack, leaveGrammar } from './GrammarHome';
+import { RoundBack, leaveGrammar } from './grammarNav';
 import { practiceFor, type Drill } from './practice';
 import { waypointById, waypointLabel } from './route';
 import { useDone, useRoute } from './routeStore';

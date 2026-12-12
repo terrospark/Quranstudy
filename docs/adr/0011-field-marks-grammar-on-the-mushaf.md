@@ -1,6 +1,7 @@
 ---
 status: accepted
 amended_by:
+  - 0016-grammar-is-the-madinah-route.md
   - 0012-look-closer-grammar-as-visits-to-real-ayat.md
 amends:
   - 0010-the-learn-tab-is-the-fatihah-journey.md

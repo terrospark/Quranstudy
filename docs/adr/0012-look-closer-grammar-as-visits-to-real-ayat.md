@@ -3,6 +3,7 @@ status: accepted
 amends:
   - 0011-field-marks-grammar-on-the-mushaf.md
 amended_by:
+  - 0016-grammar-is-the-madinah-route.md
   - 0013-the-madinah-route.md
 ---
 
