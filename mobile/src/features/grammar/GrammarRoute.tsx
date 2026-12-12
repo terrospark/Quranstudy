@@ -13,6 +13,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
 import { MushafAyah, MushafWordPreview } from '../teacher/MushafAyah';
 import { RoundBack, leaveGrammar } from './GrammarHome';
+import { practiceFor } from './practice';
 import { HOME_AYAH, ROUTE, routeTally, waypointLabel, waypointStops, type Waypoint } from './route';
 import { useFound } from './routeStore';
 import { stopById, stopLocation, stopText, type Stop } from './stops';
@@ -153,6 +154,21 @@ function WaypointRow({
           </Pressable>
         );
       })}
+      {practiceFor(waypoint.id).length > 0 ? (
+        <Pressable
+          testID={`route-practice-${waypoint.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${copy.routePracticeOpen}, ${label}`}
+          onPress={() => router.push(`/practice/grammar-practice?wp=${encodeURIComponent(waypoint.id)}`)}
+          style={({ pressed }) => [styles.stopRow, pressed && styles.pressed]}
+        >
+          <Icon name="dumbbell" color={j.accent} size={20} />
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.stopName, styles.grow, { color: j.accent }]}>
+            {copy.routePracticeOpen}
+          </Text>
+          <Icon name="chevron" color={j.soft} size={18} />
+        </Pressable>
+      ) : null}
       {waypoint.kind === 'none' ? <NoneRow text={copy.grammarRouteNone} /> : null}
       {(waypoint.none ?? []).map((part) => (
         <NoneRow key={part} text={`${part}: ${copy.grammarRouteNone}`} />

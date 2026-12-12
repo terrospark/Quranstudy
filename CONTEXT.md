@@ -161,6 +161,8 @@ _Avoid_: Drill, quiz
 **Madinah Route**:
 Book 1 of Dr. V. Abdur Rahim's Madinah Arabic course used only for its lesson order: each lesson is a Waypoint pointing at Stops on real ayat, with honest "no clear Quran example" gaps. Progress is the Stops found. Never a gate (ADR 0013).
 
+**Route Practice**: the drills for one lesson of the Madinah Route. They use the course's kinds of drill in Jariya's own plain-Arabic sentences, always labelled "not from the Quran", and are never graded (ADR 0014).
+
 **Field Book**:
 The words a Learner has found on the Madinah Route, drawn from the Mushaf with Quran Foundation's meaning.
 

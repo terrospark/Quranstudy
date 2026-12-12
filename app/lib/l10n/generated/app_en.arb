@@ -2353,6 +2353,20 @@
     }
   },
   "grammarRouteBack": "Back to the route",
+  "routePractice": "Practice",
+  "routePracticeOpen": "Practise this lesson",
+  "routePracticeNotQuran": "Practice sentence, not from the Quran",
+  "routePracticeRight": "Right.",
+  "routePracticeNext": "Next",
+  "routePracticeDone": "Lesson practised",
+  "routePracticeOf": "{n} of {total}",
+  "@routePracticeOf": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "routePracticeNote": "These drills follow the course's lesson order and kinds of drill. The sentences are Jariya's own.",
   "grammarRouteFoundMark": "Found",
   "grammarRouteNotFound": "Not found yet",
   "grammarRouteComplete": "You have found every lesson that has an example.",

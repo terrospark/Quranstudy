@@ -510,6 +510,7 @@ const shaped = {
   teacherResume: (n: number) => t("teacherResume", { n }),
   grammarRouteFound: (n: number, total: number) => t("grammarRouteFound", { n, total }),
   grammarRouteLesson: (lesson: string) => t("grammarRouteLesson", { lesson }),
+  routePracticeOf: (n: number, total: number) => t("routePracticeOf", { n, total }),
   grammarRouteHomeAyah: (n: number, total: number) => t("grammarRouteHomeAyah", { n, total }),
   fatihahAyahOf: (n: number) => t("fatihahAyahOf", { n }),
   fatihahAyahLabel: (n: number, state: string) => t("fatihahAyahLabel", { n, state }),

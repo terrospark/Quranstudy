@@ -996,6 +996,7 @@ export const args: Args = {
   teacherStep: [[1, 4]],
   grammarRouteFound: [[9, 21]],
   grammarRouteLesson: [['4A']],
+  routePracticeOf: [[1, 3]],
   grammarRouteHomeAyah: [[4, 7]],
   teacherResume: [[3]],
   fatihahAyahOf: [[1], [7]],

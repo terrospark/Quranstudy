@@ -21,7 +21,6 @@ type Lock = Record<string, LockedWord>;
 const LOCK_FILE = path.join(__dirname, 'stopPositions.lock.json');
 const positions = (stop: (typeof STOPS)[number]) => [...stop.answer, ...(stop.partner ?? [])];
 const needed = [...new Set(STOPS.flatMap((s) => positions(s).map((p) => stopLocation(s, p))))].sort();
-const verseKeys = [...new Set(STOPS.map((s) => s.verseKey))];
 /** "wa-ulāika" and "ulāika" are the same word for a Learner hunting it. */
 const bare = (t: string | undefined) => (t ?? '').replace(/^(wa|fa)-/, '');
 /** The same word appears elsewhere in the ayah, and the question singles out the answer. */

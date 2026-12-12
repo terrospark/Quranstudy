@@ -431,7 +431,7 @@ export const ROUTE_STOPS: readonly Stop[] = [
         light: '“Three days”: the number comes first, then the thing counted, in the plural.',
         name: 'Counting',
         term: 'Numbers · al-ʿadad',
-        rule: 'From three to ten, the number comes before the thing counted, the counted word is plural, and with a masculine word like “day” the number ends in -a.',
+        rule: 'From three to ten, the number comes before the thing counted, the counted word is plural, and with a masculine word like “day” the number ends in -ah (ta marbūṭa).',
       },
     },
   },
@@ -447,10 +447,10 @@ export const ROUTE_STOPS: readonly Stop[] = [
     text: {
       en: {
         question: 'Zakariyyā is given a sign: he will not speak to people for how long? Tap the word that means “three”.',
-        light: '“Three nights”: “night” is a feminine word, so “three” here has no -a ending.',
+        light: '“Three nights”: “night” is a feminine word, so “three” here has no -ah (ta marbūṭa) ending.',
         name: 'Counting feminine things',
         term: 'Numbers with a feminine counted word · al-ʿadad',
-        rule: 'From three to ten, the number takes the opposite gender of the thing counted: with a feminine word, the number has no -a ending.',
+        rule: 'From three to ten, the number takes the opposite gender of the thing counted: with a feminine word, the number has no -ah (ta marbūṭa) ending.',
       },
     },
   },
