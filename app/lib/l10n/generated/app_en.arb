@@ -4113,5 +4113,90 @@
     "placeholders": {
       "n": {}
     }
+  },
+  "learnLettersTile": "Letters",
+  "learnLettersTileSub": "Where each one is made",
+  "learnMouldTile": "Roots and moulds",
+  "learnMouldTileSub": "How words are built",
+  "makhrajTitle": "Where each letter lives",
+  "makhrajIntro": "Tap a letter to see where in the mouth or throat it is made.",
+  "makhrajAlsoHere": "Also made here",
+  "makhrajMapLabel": "Side view of the mouth and throat. {letter} is made at: {place}.",
+  "@makhrajMapLabel": {
+    "placeholders": {
+      "letter": {},
+      "place": {}
+    }
+  },
+  "mouldTitle": "Pour a root into a mould",
+  "mouldIntro": "Most Arabic words are a three-letter root poured into a mould. Pick one of each.",
+  "mouldRoot": "Root",
+  "mouldMould": "Mould",
+  "mouldSockets": "Gold sockets hold the root. The others belong to the mould.",
+  "mouldNotQuran": "Plain Arabic for learning. This is not Quran text.",
+  "rootSkyTitle": "Its constellation",
+  "rootSkyLine": "{lit, plural, =0 {It appears in {total} surahs. Read in any of them and its stars light up.} one {It appears in {total} surahs. You have read in # of them.} other {It appears in {total} surahs. You have read in # of them.}}",
+  "@rootSkyLine": {
+    "placeholders": {
+      "lit": {},
+      "total": {}
+    }
+  },
+  "loomTitle": "Your cloth so far",
+  "loomCaption": "Each surah you are memorizing is a strip of cloth. Strong surahs are woven tight. Surahs to revise come loose.",
+  "loomLoose": "{n, plural, one {# surah is coming loose. Revising it weaves it tight again.} other {# surahs are coming loose. Revising them weaves them tight again.}}",
+  "@loomLoose": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "loomFirm": "woven tight",
+  "loomSteady": "holding",
+  "loomRevise": "coming loose",
+  "loomStarted": "just started",
+  "loomStripLabel": "{name}, {memorized} of {total} ayat, {state}",
+  "@loomStripLabel": {
+    "placeholders": {
+      "memorized": {},
+      "name": {},
+      "state": {},
+      "total": {}
+    }
+  },
+  "halqaTitle": "The family circle",
+  "halqaClosed": "The circle is closed",
+  "halqaCount": "{read} of {total}",
+  "@halqaCount": {
+    "placeholders": {
+      "read": {},
+      "total": {}
+    }
+  },
+  "halqaHaveRead": "have read",
+  "halqaAllRead": "Everyone has read today. The whole circle lights up together.",
+  "halqaLabel": "{read} of {total} family members have read today.",
+  "@halqaLabel": {
+    "placeholders": {
+      "read": {},
+      "total": {}
+    }
+  },
+  "halqaBeadRead": "{name}, has read today",
+  "@halqaBeadRead": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "halqaBeadWaiting": "{name}, not yet",
+  "@halqaBeadWaiting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "halqaBeadUnknown": "{name}, not known yet",
+  "@halqaBeadUnknown": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

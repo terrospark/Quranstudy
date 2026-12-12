@@ -83,6 +83,16 @@ const shaped = {
   learnIntro: (stages: number, lessons: number) =>
     t("learnIntro", { stages, lessons }),
   learnGrammarTileSub: (n: number) => t("learnGrammarTileSub", { n }),
+  makhrajMapLabel: (letter: string, place: string) => t("makhrajMapLabel", { letter, place }),
+  rootSkyLine: (lit: number, total: number) => t("rootSkyLine", { lit, total }),
+  loomLoose: (n: number) => t("loomLoose", { n }),
+  loomStripLabel: (name: string, memorized: number, total: number, state: string) =>
+    t("loomStripLabel", { name, memorized, total, state }),
+  halqaCount: (read: number, total: number) => t("halqaCount", { read, total }),
+  halqaLabel: (read: number, total: number) => t("halqaLabel", { read, total }),
+  halqaBeadRead: (name: string) => t("halqaBeadRead", { name }),
+  halqaBeadWaiting: (name: string) => t("halqaBeadWaiting", { name }),
+  halqaBeadUnknown: (name: string) => t("halqaBeadUnknown", { name }),
   grammarHomeSub: (n: number) => t("grammarHomeSub", { n }),
   lessonTeachStep: (n: number, total: number) =>
     t("lessonTeachStep", { n, total }),

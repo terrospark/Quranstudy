@@ -19,6 +19,8 @@ import { LitMushafPage } from './LitMushafPage';
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
 export const WORDS_ROUTE = '/practice/vocabulary';
 export const GRAMMAR_ROUTE = '/practice/grammar';
+export const LETTERS_ROUTE = '/practice/makhraj';
+export const MOULD_ROUTE = '/practice/mould';
 export const REVIEW_ROUTE = '/practice/length?mode=review';
 
 function open(route: string) {
@@ -126,6 +128,10 @@ export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCo
           sub={topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
           route={GRAMMAR_ROUTE}
         />
+      </View>
+      <View style={styles.tiles}>
+        <Tile title={copy.learnLettersTile} sub={copy.learnLettersTileSub} route={LETTERS_ROUTE} />
+        <Tile title={copy.learnMouldTile} sub={copy.learnMouldTileSub} route={MOULD_ROUTE} />
       </View>
     </View>
   );
