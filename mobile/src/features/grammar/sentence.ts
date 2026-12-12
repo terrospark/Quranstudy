@@ -29,35 +29,35 @@ const stage = (from: string, parts: [string, 0 | 1][], english: string, added: s
 });
 
 export const SENTENCE: readonly SentenceStage[] = [
-  stage('b1-01', [['هَذَا', 1], ['كِتَابٌ', 1]], 'This is a book.', 'Pointing at something near'),
-  stage('b1-02', [['ذَلِكَ', 1], ['كِتَابٌ', 0]], 'That is a book.', 'Pointing at something far'),
-  stage('b1-03', [['الْكِتَابُ', 1], ['جَدِيدٌ', 1]], 'The book is new.', 'Al-, the word for “the”'),
-  stage('b1-04a', [['الْكِتَابُ', 0], ['فِي الْبَيْتِ', 1]], 'The book is in the house.', 'The small word “in”'),
-  stage('b1-05', [['كِتَابُ مُحَمَّدٍ', 1], ['فِي الْبَيْتِ', 0]], 'Muhammad’s book is in the house.', 'Joining two nouns'),
-  stage('b1-08', [['كِتَابُ مُحَمَّدٍ', 0], ['عَلَى الْمَكْتَبِ', 1]], 'Muhammad’s book is on the desk.', 'Saying where: “on”'),
+  stage('b1-01', [['هَذَا', 1], ['كِتَابٌ', 1]], 'This is a book.', 'Hādhā (this)'),
+  stage('b1-02', [['ذَلِكَ', 1], ['كِتَابٌ', 0]], 'That is a book.', 'Dhālika (that)'),
+  stage('b1-03', [['الْكِتَابُ', 1], ['جَدِيدٌ', 1]], 'The book is new.', 'Al- (the)'),
+  stage('b1-04a', [['الْكِتَابُ', 0], ['فِي الْبَيْتِ', 1]], 'The book is in the house.', 'Fī (in)'),
+  stage('b1-05', [['كِتَابُ مُحَمَّدٍ', 1], ['فِي الْبَيْتِ', 0]], 'Muhammad’s book is in the house.', 'Muhammad’s book'),
+  stage('b1-08', [['كِتَابُ مُحَمَّدٍ', 0], ['عَلَى الْمَكْتَبِ', 1]], 'Muhammad’s book is on the desk.', 'ʿAlā (on)'),
   stage(
     'b1-09',
     [['كِتَابُ مُحَمَّدٍ', 0], ['الْجَدِيدُ', 1], ['عَلَى الْمَكْتَبِ', 0]],
     'Muhammad’s new book is on the desk.',
-    'A describing word',
+    'Jadīd (new)',
   ),
   stage(
     'b1-11',
     [['كِتَابُهُ', 1], ['الْجَدِيدُ', 0], ['عَلَى الْمَكْتَبِ', 0]],
     'His new book is on the desk.',
-    'The ending that means “his”',
+    '-hu (his)',
   ),
   stage(
     'b1-17',
     [['كُتُبُهُ', 1], ['الْجَدِيدَةُ', 1], ['عَلَى الْمَكْتَبِ', 0]],
     'His new books are on the desk.',
-    'Plurals that change inside the word',
+    'Kutub (books)',
   ),
   stage(
     'b1-19',
     [['عَلَى الْمَكْتَبِ', 0], ['ثَلَاثَةُ كُتُبٍ', 1], ['جَدِيدَةٍ', 0]],
     'There are three new books on the desk.',
-    'Counting from three to ten',
+    'Thalāthah (three)',
   ),
 ];
 
