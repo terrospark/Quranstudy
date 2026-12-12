@@ -31,6 +31,8 @@ interface Props {
   catalog?: readonly GrammarItem[];
   onDone: () => void;
   doneLabel: string;
+  /** Called once when the Learner taps the right word (not on "Show me"). */
+  onFound?: () => void;
 }
 
 /**
@@ -40,7 +42,7 @@ interface Props {
  * A draft Stop is never graded and says so. Nothing in a Visit blocks: "Show me" is always there
  * after two misses, and a miss is never counted.
  */
-export function Visit({ stop, learnerId, catalog, onDone, doneLabel }: Props) {
+export function Visit({ stop, learnerId, catalog, onDone, doneLabel, onFound }: Props) {
   const j = useJariya();
   const { reduceMotion } = useA11y();
   const lang = useLanguageCode();
@@ -74,6 +76,7 @@ export function Visit({ stop, learnerId, catalog, onDone, doneLabel }: Props) {
     if (beat !== 'find') return;
     if (stop.answer.includes(w.position)) {
       void haptics.success();
+      onFound?.();
       setBeat('see');
     } else if (!missed.includes(w.position)) {
       void haptics.tick();

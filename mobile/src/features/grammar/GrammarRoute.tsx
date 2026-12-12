@@ -31,6 +31,7 @@ export function GrammarRouteScreen() {
   const found = useFound(learnerId);
   const tally = routeTally(found);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lang = useLanguageCode();
   return (
     <View style={[styles.screen, { backgroundColor: j.bg }]} testID="grammar-route">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
@@ -45,6 +46,11 @@ export function GrammarRouteScreen() {
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
             {copy.grammarRouteCredit}
           </Text>
+          {lang !== 'en' ? (
+            <Text testID="route-lang-note" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
+              {lang === 'ha' ? copy.visitHausaComing : copy.shownInEnglish}
+            </Text>
+          ) : null}
           <HomeAyah found={found} />
           <Card style={styles.card}>
             {ROUTE.map((w, i) => (

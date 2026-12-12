@@ -21,6 +21,14 @@ type Lock = Record<string, LockedWord>;
 const LOCK_FILE = path.join(__dirname, 'stopPositions.lock.json');
 const positions = (stop: (typeof STOPS)[number]) => [...stop.answer, ...(stop.partner ?? [])];
 const needed = [...new Set(STOPS.flatMap((s) => positions(s).map((p) => stopLocation(s, p))))].sort();
+const verseKeys = [...new Set(STOPS.map((s) => s.verseKey))];
+/** "wa-ulāika" and "ulāika" are the same word for a Learner hunting it. */
+const bare = (t: string | undefined) => (t ?? '').replace(/^(wa|fa)-/, '');
+/** The same word appears elsewhere in the ayah, and the question singles out the answer. */
+const TWINS_ALLOWED: Record<string, readonly number[]> = {
+  // "the name that comes right after the small word ilā": the first ib'rāhīma (10) follows maqāmi.
+  'route-ibrahim': [10],
+};
 
 /** Node's own http: the test setup replaces global fetch with a mock. */
 const getJson = (url: string) =>
@@ -42,7 +50,7 @@ async function refresh(base: string): Promise<Lock> {
     };
     for (const w of body.verse.words) {
       const location = `${verseKey}:${w.position}`;
-      if (needed.includes(location)) lock[location] = { charType: w.char_type_name, transliteration: w.transliteration?.text ?? '' };
+      lock[location] = { charType: w.char_type_name, transliteration: w.transliteration?.text ?? '' };
     }
   }
   return lock;
@@ -75,6 +83,21 @@ describe('Stop positions point at the words we mean', () => {
         const location = stopLocation(stop, p);
         expect({ location, word: lock[location]?.transliteration }).toEqual({ location, word: stop.witness?.[i] });
       });
+    }
+  });
+
+  it('has no second copy of an answer word that would be marked wrong', () => {
+    for (const stop of STOPS) {
+      const answers = new Set(stop.answer.map((p) => bare(lock[stopLocation(stop, p)]?.transliteration)));
+      const twins = Object.entries(lock)
+        .filter(([loc, w]) => {
+          const [s, a, p] = loc.split(':');
+          return `${s}:${a}` === stop.verseKey && w.charType === 'word' && !stop.answer.includes(Number(p));
+        })
+        .filter(([, w]) => answers.has(bare(w.transliteration)))
+        .map(([loc]) => Number(loc.split(':')[2]))
+        .filter((p) => !(TWINS_ALLOWED[stop.id] ?? []).includes(p));
+      expect({ stop: stop.id, twins }).toEqual({ stop: stop.id, twins: [] });
     }
   });
 

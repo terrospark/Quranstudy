@@ -39,10 +39,13 @@ jest.mock('../../teacher/MushafAyah', () => {
 jest.mock('../Visit', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
-    Visit: (p: { onDone: () => void; doneLabel: string }) => (
-      <Pressable testID="visit-done" onPress={p.onDone}>
-        <Text>{p.doneLabel}</Text>
-      </Pressable>
+    Visit: (p: { onDone: () => void; doneLabel: string; onFound?: () => void }) => (
+      <>
+        <Pressable testID="visit-found" onPress={p.onFound} />
+        <Pressable testID="visit-done" onPress={p.onDone}>
+          <Text>{p.doneLabel}</Text>
+        </Pressable>
+      </>
     ),
   };
 });
@@ -117,15 +120,17 @@ describe('the route screen', () => {
 });
 
 describe('a Visit opened from the route', () => {
-  it('counts as found when finished, never from the gallery', async () => {
+  it('counts as found when the word is found, however the Learner leaves; never from the gallery', async () => {
     await render(<GrammarVisitScreen stopId="route-this" onRoute />);
     expect(screen.getByText(copy.grammarRouteBack)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('visit-done'));
-    expect(useRoute.getState().found.L1).toEqual(['route-this']);
+    expect(useRoute.getState().found.L1 ?? []).toEqual([]);
     expect(router.back).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('visit-found'));
+    expect(useRoute.getState().found.L1).toEqual(['route-this']);
 
     await render(<GrammarVisitScreen stopId="route-that" />);
-    await fireEvent.press(screen.getByTestId('visit-done'));
+    await fireEvent.press(screen.getByTestId('visit-found'));
     expect(useRoute.getState().found.L1).toEqual(['route-this']);
   });
 });

@@ -66,7 +66,7 @@ export const ROUTE_STOPS: readonly Stop[] = [
         light: 'Not any book: the Book. The word begins with al-, and that makes it one known thing.',
         name: 'Making a word known',
         term: 'The article · al- (al-taʿrīf)',
-        rule: 'Al- at the front of a noun means “the”. Before some letters its l is not said, and the next letter is doubled instead.',
+        rule: 'Al- at the front of a noun means “the”. Before some letters (not the k here) its l is not said, and the next letter is doubled instead.',
       },
     },
   },
@@ -111,8 +111,8 @@ export const ROUTE_STOPS: readonly Stop[] = [
     ...draft,
     id: 'route-i',
     verseKey: '20:14',
-    answer: [2],
-    witness: ['anā'],
+    answer: [2, 7],
+    witness: ['anā', 'anā'],
     topic: 'word-types',
     termAr: 'ضمير المتكلم',
     text: {
@@ -294,8 +294,8 @@ export const ROUTE_STOPS: readonly Stop[] = [
     ...draft,
     id: 'route-you-f',
     verseKey: '3:42',
-    answer: [7],
-    witness: ["iṣ'ṭafāki"],
+    answer: [7, 9],
+    witness: ["iṣ'ṭafāki", "wa-iṣ'ṭafāki"],
     topic: 'gender',
     termAr: 'ضمير المخاطبة',
     text: {
@@ -330,8 +330,8 @@ export const ROUTE_STOPS: readonly Stop[] = [
     ...draft,
     id: 'route-those',
     verseKey: '2:5',
-    answer: [1],
-    witness: ['ulāika'],
+    answer: [1, 6],
+    witness: ['ulāika', 'wa-ulāika'],
     topic: 'number',
     termAr: 'اسم إشارة للجمع',
     text: {
@@ -372,7 +372,7 @@ export const ROUTE_STOPS: readonly Stop[] = [
     termAr: 'ضمير المتكلمين',
     text: {
       en: {
-        question: 'Who sent down the Reminder? Tap the word that means “We”.',
+        question: 'Who sent down the Reminder? Tap the word that is “We” standing on its own.',
         light: '“Indeed, We sent down the Reminder”: the word “We”, said by Allah of Himself.',
         name: 'A word for “we”',
         term: 'Pronoun “we” · naḥnu',
@@ -402,8 +402,8 @@ export const ROUTE_STOPS: readonly Stop[] = [
     ...draft,
     id: 'route-heavens',
     verseKey: '2:255',
-    answer: [16],
-    witness: ['l-samāwāti'],
+    answer: [16, 43],
+    witness: ['l-samāwāti', 'l-samāwāti'],
     topic: 'number',
     termAr: 'جمع مؤنث سالم',
     text: {
@@ -413,6 +413,25 @@ export const ROUTE_STOPS: readonly Stop[] = [
         name: 'Many, by -āt',
         term: 'Feminine sound plural · jamʿ muʾannath sālim',
         rule: 'Many feminine words become plural with the ending -āt.',
+      },
+    },
+  },
+  {
+    ...draft,
+    id: 'route-three-days',
+    verseKey: '3:41',
+    answer: [11],
+    partner: [12],
+    witness: ['thalāthata'],
+    topic: 'number',
+    termAr: 'العدد',
+    text: {
+      en: {
+        question: 'Zakariyyā asks for a sign. For how long will he not speak to people? Tap the word that means “three”.',
+        light: '“Three days”: the number comes first, then the thing counted, in the plural.',
+        name: 'Counting',
+        term: 'Numbers · al-ʿadad',
+        rule: 'From three to ten, the number comes before the thing counted, the counted word is plural, and with a masculine word like “day” the number ends in -a.',
       },
     },
   },
@@ -428,10 +447,10 @@ export const ROUTE_STOPS: readonly Stop[] = [
     text: {
       en: {
         question: 'Zakariyyā is given a sign: he will not speak to people for how long? Tap the word that means “three”.',
-        light: '“Three nights”: the number comes first, then the thing counted.',
-        name: 'Counting',
-        term: 'Numbers · al-ʿadad',
-        rule: 'From three to ten, the number comes before the thing counted, and the counted word is plural.',
+        light: '“Three nights”: “night” is a feminine word, so “three” here has no -a ending.',
+        name: 'Counting feminine things',
+        term: 'Numbers with a feminine counted word · al-ʿadad',
+        rule: 'From three to ten, the number takes the opposite gender of the thing counted: with a feminine word, the number has no -a ending.',
       },
     },
   },
@@ -464,8 +483,8 @@ export const ROUTE_STOPS: readonly Stop[] = [
     termAr: 'الممنوع من الصرف',
     text: {
       en: {
-        question: 'Allah made a covenant with two prophets. Tap the first name.',
-        light: '“With Ibrāhīm”: after the small word ilā (“to”), a word usually ends in -i, but this name ends in -a.',
+        question: 'Allah made a covenant with two prophets. Tap the name that comes right after the small word ilā.',
+        light: 'After a small word like ilā, a word usually ends in -i, but this name ends in -a.',
         name: 'A name that keeps its -a',
         term: 'Diptote after a preposition · mamnūʿ min al-ṣarf',
         rule: 'After a preposition, these words end in -a instead of -i, unless they have al- or a word joined after them.',

@@ -20,10 +20,9 @@ export function GrammarVisitScreen({ stopId, onRoute = false }: { stopId: string
   const catalog = useGrammarCatalog();
   const stop = stopById(stopId);
   const markFound = useRoute((s) => s.markFound);
-  // On the Madinah Route a finished Visit counts as found (ADR 0013). Never graded.
-  const done = () => {
+  // On the Madinah Route, tapping the right word counts as found, however the Learner leaves (ADR 0013). Never graded.
+  const found = () => {
     if (onRoute && stop && learnerId) markFound(learnerId, stop.id);
-    leaveGrammar();
   };
   return (
     <View style={[styles.screen, { backgroundColor: j.bg }]} testID="grammar-visit">
@@ -36,7 +35,8 @@ export function GrammarVisitScreen({ stopId, onRoute = false }: { stopId: string
               stop={stop}
               learnerId={learnerId ?? null}
               catalog={catalog.data?.items}
-              onDone={done}
+              onDone={leaveGrammar}
+              onFound={found}
               doneLabel={onRoute ? copy.grammarRouteBack : copy.visitDone}
             />
           ) : (

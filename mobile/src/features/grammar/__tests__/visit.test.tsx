@@ -84,6 +84,21 @@ beforeEach(() => {
   useVisits.setState({ graded: {}, pinned: {} });
 });
 
+describe("onFound", () => {
+  it("fires on the right word, not on Show me", async () => {
+    const stop = stopById("route-i")!;
+    const onFound = jest.fn();
+    await render(<Visit stop={{ ...stop, verseKey: "1:1", answer: [3] }} learnerId="L1" onDone={jest.fn()} doneLabel="Done" onFound={onFound} />);
+    await fireEvent.press(screen.getByTestId("word-1"));
+    await fireEvent.press(screen.getByTestId("word-2"));
+    await fireEvent.press(screen.getByTestId("visit-show-me"));
+    expect(onFound).not.toHaveBeenCalled();
+    await render(<Visit stop={{ ...stop, verseKey: "1:1", answer: [2, 3] }} learnerId="L1" onDone={jest.fn()} doneLabel="Done" onFound={onFound} />);
+    await fireEvent.press(screen.getByTestId("word-3"));
+    expect(onFound).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("stops", () => {
   it("hold no Quran Arabic: only verse keys, QF positions and UI-font terms", () => {
     for (const s of STOPS) {
