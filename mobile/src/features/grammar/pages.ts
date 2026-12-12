@@ -1,0 +1,72 @@
+import { chapterFor, type ArEn } from './chapters';
+import { endingFallFor } from './ending';
+import { practiceFor, type Drill } from './practice';
+
+/**
+ * A Route chapter as a book of pages (ADR 0020): one idea per page, turned one at a time.
+ * Order: cover, each paragraph of the explanation, the ending card where the chapter has one,
+ * the word tiles, each example, each practice question, and the closing page with the sentence.
+ */
+export type LessonPage =
+  | { kind: 'cover' }
+  | { kind: 'teach'; text: string; n: number }
+  | { kind: 'ending' }
+  | { kind: 'words'; words: readonly ArEn[] }
+  | { kind: 'example'; example: ArEn; n: number }
+  | { kind: 'drill'; drill: Drill; n: number; of: number }
+  | { kind: 'finish' };
+
+export function lessonPages(waypointId: string): LessonPage[] {
+  const chapter = chapterFor(waypointId);
+  if (!chapter) return [];
+  const drills = practiceFor(waypointId);
+  return [
+    { kind: 'cover' },
+    ...chapter.teach.map((text, n): LessonPage => ({ kind: 'teach', text, n })),
+    ...(endingFallFor(waypointId) ? [{ kind: 'ending' } as const] : []),
+    ...(chapter.words.length > 0 ? [{ kind: 'words', words: chapter.words } as const] : []),
+    ...chapter.examples.map((example, n): LessonPage => ({ kind: 'example', example, n })),
+    ...drills.map((drill, n): LessonPage => ({ kind: 'drill', drill, n, of: drills.length })),
+    { kind: 'finish' },
+  ];
+}
+
+/** A stable id per page, for keys and test ids. */
+export function pageId(p: LessonPage): string {
+  switch (p.kind) {
+    case 'teach':
+      return `teach-${p.n}`;
+    case 'example':
+      return `example-${p.n}`;
+    case 'drill':
+      return `drill-${p.drill.id}`;
+    default:
+      return p.kind;
+  }
+}
+
+/** One run of an explanation: Arabic (set in the Arabic font, in gold) or the English around it. */
+export interface Run {
+  text: string;
+  ar: boolean;
+}
+
+// An Arabic word with its marks, and the spaces and Arabic punctuation inside an Arabic phrase.
+const ARABIC = /[؀-ۿݐ-ݿ]+(?:[\s،؟]+[؀-ۿݐ-ݿ]+)*[،؟]?/gu;
+
+/** Splits an explanation into Arabic and English runs, in order, losing no character. */
+export function splitRuns(text: string): Run[] {
+  const runs: Run[] = [];
+  let at = 0;
+  for (const m of text.matchAll(ARABIC)) {
+    const start = m.index ?? 0;
+    if (start > at) runs.push({ text: text.slice(at, start), ar: false });
+    runs.push({ text: m[0], ar: true });
+    at = start + m[0].length;
+  }
+  if (at < text.length) runs.push({ text: text.slice(at), ar: false });
+  return runs;
+}
+
+/** Where a swipe or a tap on a bead lands: always a real page. */
+export const clampPage = (i: number, count: number) => Math.max(0, Math.min(count - 1, i));

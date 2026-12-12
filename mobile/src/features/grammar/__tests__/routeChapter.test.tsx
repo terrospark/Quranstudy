@@ -3,13 +3,14 @@ import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { CHAPTERS, chapterFor } from '../chapters';
 import { GrammarRouteScreen } from '../GrammarRoute';
+import { lessonPages, pageId } from '../pages';
 import { PRACTICE, practiceFor } from '../practice';
 import { ROUTE, chapterTally, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useRoute } from '../routeStore';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
-jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
@@ -100,20 +101,73 @@ describe('Madinah practice data', () => {
   });
 });
 
-describe('RouteChapterScreen', () => {
-  it('teaches, lists words and examples labelled not Quran, then practises', async () => {
-    const c = chapterFor('b1-02')!;
+/** Opens the page with this id by tapping its bead. */
+async function openPage(waypointId: string, id: string) {
+  const i = lessonPages(waypointId).findIndex((p) => pageId(p) === id);
+  expect(i).toBeGreaterThanOrEqual(0);
+  await fireEvent.press(screen.getByTestId(`bead-${i}`));
+  expect(screen.getByTestId(`lesson-page-${id}`)).toBeTruthy();
+}
+
+describe('RouteChapterScreen, a book of pages', () => {
+  it('opens on the cover, one page at a time, labelled not Quran', async () => {
+    const pages = lessonPages('b1-02');
     await render(<RouteChapterScreen waypointId="b1-02" />);
-    expect(screen.getByTestId('chapter-teach')).toHaveTextContent(c.teach.join(''));
-    expect(screen.getByTestId('chapter-words')).toHaveTextContent(new RegExp(c.words[0].en));
-    expect(screen.getByTestId('chapter-examples')).toHaveTextContent(new RegExp(c.examples[0].en.replace('?', '\\?')));
+    expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
+    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, pages.length));
+    expect(screen.queryByTestId('chapter-teach')).toBeNull();
     expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(copy.chapterNotQuran);
-    expect(screen.queryByTestId('chapter-lang-note')).toBeNull();
+    for (let i = 0; i < pages.length; i++) expect(screen.getByTestId(`bead-${i}`)).toBeTruthy();
   });
 
-  it('says try another on a miss, explains on the right pick, then moves on', async () => {
+  it('turns forward and back with the page buttons, and stops at the ends', async () => {
+    const c = chapterFor('b1-02')!;
+    await render(<RouteChapterScreen waypointId="b1-02" />);
+    expect(screen.getByTestId('page-back').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByTestId('page-next'));
+    expect(screen.getByTestId('lesson-page-teach-0')).toBeTruthy();
+    expect(screen.getByTestId('chapter-teach')).toHaveTextContent(c.teach[0], { exact: false });
+    await fireEvent.press(screen.getByTestId('page-back'));
+    expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
+    await openPage('b1-02', 'finish');
+    expect(screen.queryByTestId('page-next')).toBeNull();
+  });
+
+  it('sets the Arabic inside an explanation apart from the English', async () => {
+    const pages = lessonPages('b1-02');
+    const n = pages.findIndex((p) => p.kind === 'teach' && ARABIC.test(p.text));
+    expect(n).toBeGreaterThan(0);
+    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await fireEvent.press(screen.getByTestId(`bead-${n}`));
+    expect(screen.getAllByTestId('teach-arabic').length).toBeGreaterThan(0);
+  });
+
+  it('turns word tiles over to their meaning and counts them', async () => {
+    const c = chapterFor('b1-02')!;
+    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await openPage('b1-02', 'words');
+    expect(screen.getByTestId('words-turned')).toHaveTextContent(copy.chapterWordsTurned(0, c.words.length));
+    await fireEvent.press(screen.getByTestId('word-tile-0'));
+    expect(screen.getByTestId('word-en-0')).toHaveTextContent(c.words[0].en);
+    expect(screen.getByTestId('word-tile-0').props.accessibilityLabel).toBe(`${c.words[0].ar}, ${c.words[0].en}`);
+    for (let i = 1; i < c.words.length; i++) await fireEvent.press(screen.getByTestId(`word-tile-${i}`));
+    expect(screen.getByTestId('words-turned')).toHaveTextContent(copy.chapterWordsAll);
+  });
+
+  it('shows an example in Arabic first and its meaning on a tap', async () => {
+    const e = chapterFor('b1-02')!.examples[0];
+    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await openPage('b1-02', 'example-0');
+    expect(screen.getByTestId('example-ar')).toHaveTextContent(e.ar);
+    expect(screen.queryByTestId('example-en')).toBeNull();
+    await fireEvent.press(screen.getByTestId('example-show'));
+    expect(screen.getByTestId('example-en')).toHaveTextContent(e.en);
+  });
+
+  it('says try another on a miss, explains on the right pick, then turns to the next page', async () => {
     const [d1, d2] = practiceFor('b1-02');
     await render(<RouteChapterScreen waypointId="b1-02" />);
+    await openPage('b1-02', `drill-${d1.id}`);
     const wrong = d1.options.findIndex((_, i) => i !== d1.answer);
     await fireEvent.press(screen.getByTestId(`drill-option-${wrong}`));
     expect(screen.getByTestId('drill-try')).toBeTruthy();
@@ -124,9 +178,10 @@ describe('RouteChapterScreen', () => {
     expect(screen.getByTestId(`drill-${d2.id}`)).toBeTruthy();
   });
 
-  it('fills the gap, and the last drill marks the chapter done and goes back', async () => {
+  it('fills the gap; after the last question the sentence page marks the chapter done and goes back', async () => {
     const drills = practiceFor('b1-14');
     await render(<RouteChapterScreen waypointId="b1-14" />);
+    await openPage('b1-14', `drill-${drills[0].id}`);
     const d = drills[0];
     expect(screen.getByTestId('drill-sentence')).toHaveTextContent(d.ar!);
     await fireEvent.press(screen.getByTestId(`drill-option-${d.answer}`));
@@ -135,15 +190,21 @@ describe('RouteChapterScreen', () => {
       if (i > 0) await fireEvent.press(screen.getByTestId(`drill-option-${drills[i].answer}`));
       await fireEvent.press(screen.getByTestId('drill-next'));
     }
+    expect(screen.getByTestId('chapter-finish')).toBeTruthy();
+    expect(screen.getByTestId('route-sentence')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chapter-mark-done'));
     expect(useRoute.getState().done.L1).toEqual(['b1-14']);
     expect(router.back).toHaveBeenCalled();
   });
 
   it('can be marked done without practising, and then says so', async () => {
     await render(<RouteChapterScreen waypointId="b1-03" />);
+    await openPage('b1-03', 'finish');
     await fireEvent.press(screen.getByTestId('chapter-mark-done'));
     expect(useRoute.getState().done.L1).toEqual(['b1-03']);
     expect(screen.getByTestId('chapter-done')).toHaveTextContent(copy.chapterIsDone);
+    await fireEvent.press(screen.getByTestId('chapter-back-route'));
+    expect(router.back).toHaveBeenCalledTimes(2);
   });
 
   it('says so for an unknown chapter', async () => {
@@ -167,10 +228,9 @@ describe('GrammarRouteScreen', () => {
 
 describe('the ending-fall card in the chapters', () => {
   it('shows in the chapters on al- and “in”, and nowhere else', async () => {
-    const { unmount } = await render(<RouteChapterScreen waypointId="b1-04a" />);
+    await render(<RouteChapterScreen waypointId="b1-04a" />);
+    await openPage('b1-04a', 'ending');
     expect(screen.getByTestId('ending-fall')).toBeTruthy();
-    await unmount();
-    await render(<RouteChapterScreen waypointId="b1-01" />);
-    expect(screen.queryByTestId('ending-fall')).toBeNull();
+    expect(lessonPages('b1-01').some((p) => p.kind === 'ending')).toBe(false);
   });
 });

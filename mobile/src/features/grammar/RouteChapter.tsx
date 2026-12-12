@@ -1,47 +1,58 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FlipInYLeft, FlipInYRight, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { arabicLineHeight } from '../../theme/arabicLine';
+import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
-import { useActiveLearnerId } from '../../api/queries';
-import { Icon } from '../../ui/icons';
-import { chapterFor } from './chapters';
+import { useReduceMotion } from '../orbits/useSkyMotion';
+import { CoverPage, DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from './ChapterPages';
 import { EndingFall } from './EndingFall';
-import { endingFallFor } from './ending';
 import { RoundBack, leaveGrammar } from './grammarNav';
-import { practiceFor, type Drill } from './practice';
+import { clampPage, lessonPages, pageId, type LessonPage } from './pages';
 import { waypointById, waypointLabel } from './route';
 import { useDone, useRoute } from './routeStore';
 
+/** How far a finger must travel sideways for a swipe to turn the page. */
+const SWIPE = 60;
+
+const KIND: Record<LessonPage['kind'], () => string> = {
+  cover: () => copy.chapterKindCover,
+  teach: () => copy.chapterKindTeach,
+  ending: () => copy.chapterKindEnding,
+  words: () => copy.chapterKindWords,
+  example: () => copy.chapterKindExample,
+  drill: () => copy.chapterKindDrill,
+  finish: () => copy.chapterKindFinish,
+};
+
 /**
- * One chapter of the Madinah Route (ADR 0015): the course's lesson, in the course's order, taught
- * with an explanation, words, examples and practice. All of it is written fresh for Jariya (nothing
- * is copied from the book) and none of it is Quran: the Arabic is set in the Arabic UI font, never
- * the Mushaf font, and labelled "not from the Quran". Nothing is graded or sent to Review; marking a
- * chapter done is the Learner's own choice and never locks anything.
+ * One chapter of the Madinah Route as a little book (ADR 0020, after ADR 0015): one idea per page,
+ * turned by a swipe, the page buttons or the bead string at the top. All of it is written fresh for
+ * Jariya and none of it is Quran: the Arabic is set in the Arabic UI font, never the Mushaf font,
+ * and labelled "not from the Quran". Nothing is graded or sent to Review; marking a chapter done is
+ * the Learner's own choice and never locks anything.
  */
 export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
   const learnerId = useActiveLearnerId() ?? null;
   const done = useDone(learnerId).includes(waypointId);
   const markDone = useRoute((s) => s.markDone);
   const waypoint = waypointById(waypointId);
-  const chapter = chapterFor(waypointId);
-  const drills = practiceFor(waypointId);
-  const [idx, setIdx] = useState(0);
-  const drill = drills[idx];
-  const finish = () => {
-    if (learnerId) markDone(learnerId, waypointId);
-    leaveGrammar();
-  };
-  if (!waypoint || !chapter) {
+  const pages = lessonPages(waypointId);
+  const [at, setAt] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [seen, setSeen] = useState<readonly number[]>([0]);
+
+  if (!waypoint || pages.length === 0) {
     return (
       <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top + 12 }]} testID="route-chapter">
         <Column wide style={styles.content}>
@@ -53,229 +64,207 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
       </View>
     );
   }
+
+  const go = (to: number) => {
+    const next = clampPage(to, pages.length);
+    if (next === at) return;
+    void haptics.select();
+    setDir(next > at ? 1 : -1);
+    setAt(next);
+    if (!seen.includes(next)) setSeen([...seen, next]);
+  };
+  const finish = () => {
+    if (learnerId) markDone(learnerId, waypointId);
+    void haptics.success();
+    leaveGrammar();
+  };
+  const swipe = Gesture.Pan()
+    .activeOffsetX([-20, 20])
+    .failOffsetY([-14, 14])
+    .onEnd((e) => {
+      if (e.translationX < -SWIPE) runOnJS(go)(at + 1);
+      else if (e.translationX > SWIPE) runOnJS(go)(at - 1);
+    });
+
+  const page = pages[at];
+  const last = at === pages.length - 1;
+  const entering = reduce ? undefined : (dir > 0 ? FlipInYRight : FlipInYLeft).duration(420);
+
   return (
-    <View style={[styles.screen, { backgroundColor: j.bg }]} testID="route-chapter">
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
-        <Column wide style={styles.content}>
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top + 8 }]} testID="route-chapter">
+      <Column wide style={styles.top}>
+        <View style={styles.topRow}>
           <RoundBack onPress={leaveGrammar} />
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-            {copy.grammarRouteLesson(waypointLabel(waypoint))}
-          </Text>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-            {waypoint.point}
-          </Text>
-          <Card style={styles.card} testID="chapter-teach">
-            {chapter.teach.map((para) => (
-              <Text key={para} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
-                {para}
-              </Text>
-            ))}
-          </Card>
-          {endingFallFor(waypointId) ? <EndingFall /> : null}
-          {chapter.words.length > 0 ? (
-            <Card style={styles.card} testID="chapter-words">
-              <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
-                {copy.chapterWords}
-              </Text>
-              {chapter.words.map((w, i) => (
-                <View
-                  key={w.ar}
-                  accessible
-                  accessibilityLabel={`${w.ar}, ${w.en}`}
-                  style={[styles.wordRow, i > 0 && { borderTopColor: j.cardBorder, borderTopWidth: StyleSheet.hairlineWidth }]}
-                >
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.wordEn, { color: j.soft }]}>
-                    {w.en}
-                  </Text>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.wordAr, { color: j.ink }]}>
-                    {w.ar}
-                  </Text>
-                </View>
-              ))}
-            </Card>
-          ) : null}
-          {chapter.examples.length > 0 ? (
-            <Card style={styles.card} testID="chapter-examples">
-              <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
-                {copy.chapterExamples}
-              </Text>
-              {chapter.examples.map((e, i) => (
-                <View
-                  key={e.ar}
-                  accessible
-                  accessibilityLabel={`${e.ar}, ${e.en}`}
-                  style={[styles.example, i > 0 && { borderTopColor: j.cardBorder, borderTopWidth: StyleSheet.hairlineWidth }]}
-                >
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
-                    {e.ar}
-                  </Text>
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
-                    {e.en}
-                  </Text>
-                </View>
-              ))}
-            </Card>
-          ) : null}
-          {chapter.words.length + chapter.examples.length > 0 || drills.length > 0 ? (
-            <Text testID="chapter-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
-              {copy.chapterNotQuran}
+          <View style={styles.topText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.small, { color: j.soft }]}>
+              {copy.grammarRouteLesson(waypointLabel(waypoint))}
             </Text>
-          ) : null}
-          {drill ? (
-            <>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
-                {copy.routePractice}
-              </Text>
-              <DrillCard
-                key={drill.id}
-                drill={drill}
-                position={copy.routePracticeOf(idx + 1, drills.length)}
-                last={idx === drills.length - 1}
-                onNext={() => (idx === drills.length - 1 ? finish() : setIdx(idx + 1))}
-              />
-            </>
-          ) : null}
-          {done ? (
-            <View testID="chapter-done" style={styles.doneRow}>
-              <Icon name="check" color={j.accent} size={18} />
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
-                {copy.chapterIsDone}
-              </Text>
-            </View>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.topTitle, { color: j.ink }]}>
+              {waypoint.point}
+            </Text>
+          </View>
+        </View>
+        <Beads pages={pages} at={at} seen={seen} onGo={go} />
+      </Column>
+      <GestureDetector gesture={swipe}>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
+          <Column wide>
+            <Animated.View
+              key={pageId(page)}
+              entering={entering}
+              testID={`lesson-page-${pageId(page)}`}
+              style={[styles.page, { backgroundColor: j.card, borderColor: j.cardBorder, shadowColor: j.ink }]}
+            >
+              <View style={[styles.spine, { backgroundColor: withAlpha(j.gold, 0.55) }]} />
+              {page.kind === 'cover' ? <CoverPage label={waypointLabel(waypoint)} point={waypoint.point} pages={pages.length} /> : null}
+              {page.kind === 'teach' ? <TeachPage text={page.text} n={page.n} /> : null}
+              {page.kind === 'ending' ? <EndingFall /> : null}
+              {page.kind === 'words' ? <WordsPage words={page.words} /> : null}
+              {page.kind === 'example' ? (
+                <ExamplePage example={page.example} n={page.n} of={pages.filter((p) => p.kind === 'example').length} />
+              ) : null}
+              {page.kind === 'drill' ? <DrillPage drill={page.drill} n={page.n} of={page.of} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'finish' ? <FinishPage waypointId={waypointId} done={done} onDone={finish} onBack={leaveGrammar} /> : null}
+            </Animated.View>
+          </Column>
+        </ScrollView>
+      </GestureDetector>
+      <Column wide style={[styles.bottom, { paddingBottom: insets.bottom + 10 }]}>
+        <View style={styles.bar}>
+          <Pressable
+            testID="page-back"
+            accessibilityRole="button"
+            accessibilityLabel={copy.chapterPageBack}
+            accessibilityState={{ disabled: at === 0 }}
+            disabled={at === 0}
+            onPress={() => go(at - 1)}
+            style={({ pressed }) => [styles.round, { borderColor: j.cardBorder, opacity: at === 0 ? 0.35 : 1 }, pressed && styles.pressed]}
+          >
+            <Text maxFontSizeMultiplier={1.2} style={[styles.arrow, { color: j.ink }]}>
+              ‹
+            </Text>
+          </Pressable>
+          <Text
+            testID="page-of"
+            accessibilityLiveRegion="polite"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[styles.small, styles.pageOf, { color: j.soft }]}
+          >
+            {copy.chapterPageOf(at + 1, pages.length)}
+          </Text>
+          {last ? (
+            <View style={styles.round} />
           ) : (
             <Pressable
-              testID="chapter-mark-done"
+              testID="page-next"
               accessibilityRole="button"
-              onPress={finish}
-              style={({ pressed }) => [styles.outline, { borderColor: j.cardBorder }, pressed && styles.pressed]}
+              accessibilityLabel={copy.chapterPageNext}
+              onPress={() => go(at + 1)}
+              style={({ pressed }) => [styles.turn, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.nextText, { color: j.ink }]}>
-                {copy.chapterMarkDone}
+              <Text maxFontSizeMultiplier={1.3} style={[styles.turnText, { color: j.buttonInk }]}>
+                {copy.chapterPageNext} ›
               </Text>
             </Pressable>
           )}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-            {copy.routePracticeNote}
-          </Text>
-        </Column>
-      </ScrollView>
+        </View>
+        <Text testID="chapter-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
+          {copy.chapterNotQuran}
+        </Text>
+      </Column>
     </View>
   );
 }
 
-function DrillCard({ drill, position, last, onNext }: { drill: Drill; position: string; last: boolean; onNext: () => void }) {
+/**
+ * The string of beads at the top: one bead per page, shaped by what the page holds (a diamond for
+ * the cover, a dot for an idea, a square for the words, a ring for a question, a star at the end).
+ * Pages already opened are filled; the open one is gold and larger. Tap a bead to go to its page.
+ */
+function Beads({ pages, at, seen, onGo }: { pages: LessonPage[]; at: number; seen: readonly number[]; onGo: (i: number) => void }) {
   const j = useJariya();
-  const [wrong, setWrong] = useState<readonly number[]>([]);
-  const [right, setRight] = useState(false);
-  const pick = (i: number) => {
-    if (right) return;
-    if (i === drill.answer) {
-      void haptics.success();
-      setRight(true);
-    } else if (!wrong.includes(i)) {
-      setWrong([...wrong, i]);
-    }
-  };
-  // With the gap filled, the sentence reads whole once the right option is chosen.
-  const sentence = drill.ar && right && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
   return (
-    <Card style={styles.card} testID={`drill-${drill.id}`}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-        {position}
-      </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
-        {drill.prompt}
-      </Text>
-      {sentence ? (
-        <View style={styles.sentenceBox}>
-          <Text testID="drill-sentence" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
-            {sentence}
-          </Text>
-        </View>
-      ) : null}
-      <View style={styles.options}>
-        {drill.options.map((o, i) => {
-          const isWrong = wrong.includes(i);
-          const isRight = right && i === drill.answer;
-          return (
-            <Pressable
-              key={o}
-              testID={`drill-option-${i}`}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: right || isWrong, selected: isRight }}
-              accessibilityLabel={isWrong ? `${o}, ${copy.teacherTryAnother}` : isRight ? `${o}, ${copy.routePracticeRight}` : o}
-              onPress={() => pick(i)}
-              style={({ pressed }) => [
-                styles.option,
-                { borderColor: isRight ? j.accent : j.cardBorder, backgroundColor: j.card },
-                isRight && styles.optionRight,
-                isWrong && styles.optionWrong,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[drill.optionsAr ? styles.optionAr : styles.optionEn, { color: isWrong ? j.soft : j.ink }]}
-              >
-                {o}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {wrong.length > 0 && !right ? (
-        <Text testID="drill-try" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-          {copy.teacherTryAnother}
-        </Text>
-      ) : null}
-      {right ? (
-        <>
-          <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
-            {`${copy.routePracticeRight} ${drill.why}`}
-          </Text>
+    <View style={styles.beads}>
+      <View style={[styles.thread, { backgroundColor: withAlpha(j.gold, 0.35) }]} />
+      {pages.map((p, i) => {
+        const on = i === at;
+        const filled = on || seen.includes(i);
+        const size = on ? 16 : 10;
+        const colour = on ? j.gold : filled ? withAlpha(j.gold, 0.6) : j.bg;
+        const ring = p.kind === 'drill';
+        const shape =
+          p.kind === 'cover' || p.kind === 'example'
+            ? { borderRadius: 2, transform: [{ rotate: '45deg' }] }
+            : p.kind === 'words'
+              ? { borderRadius: 3 }
+              : { borderRadius: size };
+        return (
           <Pressable
-            testID="drill-next"
+            key={pageId(p)}
+            testID={`bead-${i}`}
             accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.next, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+            accessibilityLabel={copy.chapterPageGo(i + 1, KIND[p.kind]())}
+            accessibilityState={{ selected: on }}
+            hitSlop={{ top: 14, bottom: 14, left: 2, right: 2 }}
+            onPress={() => onGo(i)}
+            style={styles.beadSlot}
           >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.nextText, { color: j.buttonInk }]}>
-              {last ? copy.chapterMarkDone : copy.routePracticeNext}
-            </Text>
+            {p.kind === 'finish' ? (
+              <Text maxFontSizeMultiplier={1} style={{ fontSize: on ? 20 : 15, lineHeight: 22, color: filled ? j.gold : j.soft }}>
+                ✦
+              </Text>
+            ) : (
+              <View
+                style={[
+                  { width: size, height: size, borderWidth: 1.5, borderColor: on || filled ? j.gold : j.soft },
+                  shape,
+                  { backgroundColor: ring && !on ? j.bg : colour },
+                  ring && { borderWidth: 2.5 },
+                ]}
+              />
+            )}
           </Pressable>
-        </>
-      ) : null}
-    </Card>
+        );
+      })}
+    </View>
   );
 }
 
-const AR = 'NotoKufiArabic-Regular';
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  flex: { flex: 1 },
   content: { gap: 16 },
-  title: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
-  section: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
-  center: { textAlign: 'center' },
-  wordRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  wordEn: { flex: 1, minWidth: 0, fontFamily: font.ui, fontSize: 15, lineHeight: 21 },
-  wordAr: { flexShrink: 1, fontFamily: AR, fontSize: 20, lineHeight: arabicLineHeight(20), writingDirection: 'rtl', textAlign: 'right' },
-  example: { paddingVertical: 8, gap: 2 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', minHeight: 48 },
-  outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  top: { gap: 6 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  topText: { flex: 1, minWidth: 0 },
+  topTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
-  card: { paddingHorizontal: 16, paddingVertical: 16, borderRadius: 24, gap: 12 },
-  prompt: { fontFamily: font.uiSemiBold, fontSize: 17, lineHeight: 24 },
-  sentenceBox: { alignItems: 'center', gap: 4, paddingVertical: 8 },
-  arabic: { fontFamily: AR, fontSize: 24, lineHeight: arabicLineHeight(24), writingDirection: 'rtl', textAlign: 'center' },
+  beads: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
+  thread: { position: 'absolute', left: 8, right: 8, height: 1.5, top: '50%' },
+  beadSlot: { minWidth: 22, height: 30, alignItems: 'center', justifyContent: 'center' },
+  scroll: { paddingVertical: 12, flexGrow: 1 },
+  page: {
+    borderWidth: 1,
+    borderRadius: 26,
+    paddingHorizontal: 20,
+    paddingVertical: 22,
+    paddingLeft: 26,
+    minHeight: 360,
+    overflow: 'hidden',
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
+  bottom: { gap: 6, paddingTop: 6 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  arrow: { fontFamily: font.uiSemiBold, fontSize: 28, lineHeight: 32 },
+  pageOf: { flex: 1, textAlign: 'center' },
+  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' },
+  turnText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   tag: { fontFamily: font.ui, fontSize: 12, lineHeight: 17, textAlign: 'center' },
-  options: { gap: 8 },
-  option: { minHeight: 52, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
-  optionRight: { borderWidth: 2.5 },
-  optionWrong: { borderStyle: 'dashed', opacity: 0.7 },
-  optionAr: { fontFamily: AR, fontSize: 20, lineHeight: arabicLineHeight(20), writingDirection: 'rtl', textAlign: 'right' },
-  optionEn: { fontFamily: font.ui, fontSize: 16, lineHeight: 22 },
-  next: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  nextText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },
 });

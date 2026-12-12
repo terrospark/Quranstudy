@@ -2369,6 +2369,57 @@
   "endingFallKey": "Gold sits above the line for -u. Teal falls below it for -i.",
   "chapterMarkDone": "Mark chapter done",
   "chapterIsDone": "Chapter done",
+  "chapterPageOf": "Page {n} of {total}",
+  "@chapterPageOf": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "chapterPageNext": "Turn the page",
+  "chapterPageBack": "Page back",
+  "chapterPageGo": "Go to page {n}, {kind}",
+  "@chapterPageGo": {
+    "placeholders": {
+      "kind": {},
+      "n": {}
+    }
+  },
+  "chapterCoverHint": "One idea on each page. Swipe, or tap Turn the page.",
+  "chapterCoverPages": "{n} pages",
+  "@chapterCoverPages": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "chapterKindCover": "cover",
+  "chapterKindTeach": "the idea",
+  "chapterKindEnding": "endings",
+  "chapterKindWords": "words",
+  "chapterKindExample": "example",
+  "chapterKindDrill": "question",
+  "chapterKindFinish": "your sentence",
+  "chapterWordsHint": "Read the Arabic, say what it means, then tap the tile to turn it over.",
+  "chapterWordsTurned": "{n} of {total} turned",
+  "@chapterWordsTurned": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "chapterWordsAll": "All turned. Well read.",
+  "chapterExampleHint": "Read it aloud first. Then tap to see the meaning.",
+  "chapterExampleShow": "Show the meaning",
+  "chapterExampleOf": "Example {n} of {total}",
+  "@chapterExampleOf": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "chapterFinishTitle": "Your sentence now",
+  "chapterFinishBody": "This is the sentence you are building on the Route, as it stands after this chapter.",
+  "chapterBackToRoute": "Back to the Route",
   "quizRetry": "Retry",
   "quranLockTitle": "Quran Lock",
   "quranLockUnsupported": "Quran Lock is available on Android",
