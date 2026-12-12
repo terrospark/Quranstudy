@@ -12,7 +12,12 @@
  * Text is English for now. A Stop with no `ha` text shows the English with "Hausa coming".
  */
 
-export type RoomId = 'fatihah' | 'doing' | 'things' | 'little';
+import { ROUTE_STOPS } from './routeStops';
+
+/** The gallery's rooms on Grammar Home. */
+export type GalleryRoom = 'fatihah' | 'doing' | 'things' | 'little';
+/** 'route' holds the Madinah Route's own Stops (ADR 0013); they are reached from the route, not a room. */
+export type RoomId = GalleryRoom | 'route';
 
 export interface StopText {
   /** The Malam's question about the meaning. Answered by tapping a word. */
@@ -42,11 +47,13 @@ export interface Stop {
   /** The grammar term in Arabic, set in the UI font. */
   termAr: string;
   text: { en: StopText; ha?: StopText };
+  /** QF transliteration of each answer word, checked by a test against the live text. */
+  witness?: readonly string[];
 }
 
-export const ROOMS: readonly RoomId[] = ['fatihah', 'doing', 'things', 'little'];
+export const ROOMS: readonly GalleryRoom[] = ['fatihah', 'doing', 'things', 'little'];
 
-export const STOPS: readonly Stop[] = [
+const GALLERY_STOPS: readonly Stop[] = [
   // Room 1: Al-Fātiḥah. Curated: its Compare questions are bank items that were reviewed.
   {
     id: 'fatihah-praise',
@@ -388,6 +395,8 @@ export const STOPS: readonly Stop[] = [
     },
   },
 ];
+
+export const STOPS: readonly Stop[] = [...GALLERY_STOPS, ...ROUTE_STOPS];
 
 export const stopById = (id: string): Stop | undefined => STOPS.find((s) => s.id === id);
 

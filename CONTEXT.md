@@ -158,6 +158,12 @@ _Avoid_: Field Mark, grammar lesson, rule, tip
 Going to a Stop: find the word the Malam asks about, see it lit with its partner framed and the idea named, then Compare (graded items) on a reviewed Stop. The lesson's Look step is a Visit.
 _Avoid_: Drill, quiz
 
+**Madinah Route**:
+Book 1 of Dr. V. Abdur Rahim's Madinah Arabic course used only for its lesson order: each lesson is a Waypoint pointing at Stops on real ayat, with honest "no clear Quran example" gaps. Progress is the Stops found. Never a gate (ADR 0013).
+
+**Field Book**:
+The words a Learner has found on the Madinah Route, drawn from the Mushaf with Quran Foundation's meaning.
+
 **Ustādh**:
 An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.
 _Avoid_: Tutor, AI teacher, chatbot

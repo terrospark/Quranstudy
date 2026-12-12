@@ -103,7 +103,7 @@ describe("stops", () => {
 
   it("have unique ids, a room each, and a lesson Stop only on Al-Fātiḥah", () => {
     expect(new Set(STOPS.map((s) => s.id)).size).toBe(STOPS.length);
-    expect(ROOMS.flatMap(stopsInRoom)).toHaveLength(STOPS.length);
+    expect([...ROOMS.flatMap(stopsInRoom), ...stopsInRoom('route')]).toHaveLength(STOPS.length);
     expect(lessonStopFor("1:6")?.id).toBe("fatihah-straight");
     expect(lessonStopFor("1:1")).toBeUndefined();
     expect(lessonStopFor("96:2")).toBeUndefined();

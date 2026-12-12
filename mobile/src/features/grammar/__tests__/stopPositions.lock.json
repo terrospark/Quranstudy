@@ -1,0 +1,214 @@
+{
+  "103:2:1": {
+    "charType": "word",
+    "transliteration": "inna"
+  },
+  "103:2:2": {
+    "charType": "word",
+    "transliteration": "l-insāna"
+  },
+  "110:2:3": {
+    "charType": "word",
+    "transliteration": "yadkhulūna"
+  },
+  "112:1:2": {
+    "charType": "word",
+    "transliteration": "huwa"
+  },
+  "114:2:1": {
+    "charType": "word",
+    "transliteration": "maliki"
+  },
+  "114:2:2": {
+    "charType": "word",
+    "transliteration": "l-nāsi"
+  },
+  "12:4:4": {
+    "charType": "word",
+    "transliteration": "li-abīhi"
+  },
+  "12:4:5": {
+    "charType": "word",
+    "transliteration": "yāabati"
+  },
+  "15:9:2": {
+    "charType": "word",
+    "transliteration": "naḥnu"
+  },
+  "19:10:11": {
+    "charType": "word",
+    "transliteration": "thalātha"
+  },
+  "19:10:12": {
+    "charType": "word",
+    "transliteration": "layālin"
+  },
+  "1:2:1": {
+    "charType": "word",
+    "transliteration": "al-ḥamdu"
+  },
+  "1:5:2": {
+    "charType": "word",
+    "transliteration": "naʿbudu"
+  },
+  "1:6:2": {
+    "charType": "word",
+    "transliteration": "l-ṣirāṭa"
+  },
+  "1:6:3": {
+    "charType": "word",
+    "transliteration": "l-mus'taqīma"
+  },
+  "20:14:2": {
+    "charType": "word",
+    "transliteration": "anā"
+  },
+  "27:40:20": {
+    "charType": "word",
+    "transliteration": "hādhā"
+  },
+  "2:125:13": {
+    "charType": "word",
+    "transliteration": "ilā"
+  },
+  "2:125:14": {
+    "charType": "word",
+    "transliteration": "ib'rāhīma"
+  },
+  "2:134:1": {
+    "charType": "word",
+    "transliteration": "til'ka"
+  },
+  "2:134:2": {
+    "charType": "word",
+    "transliteration": "ummatun"
+  },
+  "2:22:1": {
+    "charType": "word",
+    "transliteration": "alladhī"
+  },
+  "2:22:2": {
+    "charType": "word",
+    "transliteration": "jaʿala"
+  },
+  "2:24:8": {
+    "charType": "word",
+    "transliteration": "allatī"
+  },
+  "2:255:13": {
+    "charType": "word",
+    "transliteration": "lahu"
+  },
+  "2:255:16": {
+    "charType": "word",
+    "transliteration": "l-samāwāti"
+  },
+  "2:255:32": {
+    "charType": "word",
+    "transliteration": "khalfahum"
+  },
+  "2:25:24": {
+    "charType": "word",
+    "transliteration": "qablu"
+  },
+  "2:2:1": {
+    "charType": "word",
+    "transliteration": "dhālika"
+  },
+  "2:2:2": {
+    "charType": "word",
+    "transliteration": "l-kitābu"
+  },
+  "2:2:5": {
+    "charType": "word",
+    "transliteration": "fīhi"
+  },
+  "2:2:7": {
+    "charType": "word",
+    "transliteration": "lil'muttaqīna"
+  },
+  "2:35:14": {
+    "charType": "word",
+    "transliteration": "hādhihi"
+  },
+  "2:35:15": {
+    "charType": "word",
+    "transliteration": "l-shajarata"
+  },
+  "2:5:1": {
+    "charType": "word",
+    "transliteration": "ulāika"
+  },
+  "2:5:8": {
+    "charType": "word",
+    "transliteration": "l-muf'liḥūna"
+  },
+  "3:36:17": {
+    "charType": "word",
+    "transliteration": "maryama"
+  },
+  "3:42:7": {
+    "charType": "word",
+    "transliteration": "iṣ'ṭafāki"
+  },
+  "87:6:1": {
+    "charType": "word",
+    "transliteration": "sanuq'ri-uka"
+  },
+  "88:12:2": {
+    "charType": "word",
+    "transliteration": "ʿaynun"
+  },
+  "88:12:3": {
+    "charType": "word",
+    "transliteration": "jāriyatun"
+  },
+  "90:8:4": {
+    "charType": "word",
+    "transliteration": "ʿaynayni"
+  },
+  "96:1:1": {
+    "charType": "word",
+    "transliteration": "iq'ra"
+  },
+  "96:2:1": {
+    "charType": "word",
+    "transliteration": "khalaqa"
+  },
+  "96:2:3": {
+    "charType": "word",
+    "transliteration": "min"
+  },
+  "96:2:4": {
+    "charType": "word",
+    "transliteration": "ʿalaqin"
+  },
+  "97:1:3": {
+    "charType": "word",
+    "transliteration": "fī"
+  },
+  "97:1:4": {
+    "charType": "word",
+    "transliteration": "laylati"
+  },
+  "97:3:1": {
+    "charType": "word",
+    "transliteration": "laylatu"
+  },
+  "97:3:3": {
+    "charType": "word",
+    "transliteration": "khayrun"
+  },
+  "99:2:1": {
+    "charType": "word",
+    "transliteration": "wa-akhrajati"
+  },
+  "99:2:2": {
+    "charType": "word",
+    "transliteration": "l-arḍu"
+  },
+  "99:2:3": {
+    "charType": "word",
+    "transliteration": "athqālahā"
+  }
+}

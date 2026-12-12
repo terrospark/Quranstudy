@@ -19,8 +19,10 @@ import { useStudyPrefs } from '../settings/studyPrefs';
 import { useActiveLearnerId } from '../../api/queries';
 import { useLanguageCode } from '../../i18n/store';
 import { arabicLineHeight } from '../../theme/arabicLine';
-import { ROOMS, stopById, stopText, stopsInRoom, type RoomId, type Stop } from './stops';
+import { ROOMS, stopById, stopText, stopsInRoom, type GalleryRoom, type Stop } from './stops';
 import { usePinned } from './visitStore';
+import { nextOnRoute, routeTally, waypointLabel } from './route';
+import { useFound } from './routeStore';
 
 /** Round 44 pt back button, as on the boards. */
 export function RoundBack({ onPress, label = copy.readerBack }: { onPress: () => void; label?: string }) {
@@ -117,7 +119,7 @@ function LevelCard({ testID, title, rows, offset }: { testID: string; title: str
 }
 
 /** A way into a practice mode inside a card: title, one line, chevron. */
-function CardLink({ testID, title, body, onPress, first }: { testID: string; title: string; body: string; onPress: () => void; first: boolean }) {
+export function CardLink({ testID, title, body, onPress, first }: { testID: string; title: string; body: string; onPress: () => void; first: boolean }) {
   const j = useJariya();
   return (
     <Pressable
@@ -156,7 +158,7 @@ function StopRow({ stop, first }: { stop: Stop; first: boolean }) {
   );
 }
 
-const ROOM_TITLE: Record<RoomId, () => string> = {
+const ROOM_TITLE: Record<GalleryRoom, () => string> = {
   fatihah: () => copy.grammarRoomFatihah,
   doing: () => copy.grammarRoomDoing,
   things: () => copy.grammarRoomThings,
@@ -208,6 +210,52 @@ function Labels() {
 }
 
 /** Back to wherever Grammar was opened from; Learn when it was opened cold (a link). */
+/**
+ * The Madinah Route on Grammar Home (ADR 0013): the credit, how far the Learner has come, the next
+ * Stop on the route (a suggestion, never a gate) and the way into the whole route.
+ */
+function RouteCard() {
+  const j = useJariya();
+  const learnerId = useActiveLearnerId();
+  const found = useFound(learnerId ?? null);
+  const tally = routeTally(found);
+  const next = nextOnRoute(found);
+  const lang = useLanguageCode();
+  return (
+    <Card testID="grammar-route-card" style={styles.levelCard}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
+        {copy.grammarRouteTitle}
+      </Text>
+      <Text testID="grammar-route-tally" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.soft }]}>
+        {copy.grammarRouteFound(tally.found, tally.total)}
+      </Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
+        {copy.grammarRouteCredit}
+      </Text>
+      {next ? (
+        <CardLink
+          testID="grammar-route-next"
+          title={copy.grammarRouteContinue}
+          body={`${copy.grammarRouteLesson(waypointLabel(next.waypoint))} · ${stopText(next.stop, lang).text.name}`}
+          onPress={() => router.push(`/practice/grammar-visit?id=${encodeURIComponent(next.stop.id)}&route=1`)}
+          first
+        />
+      ) : (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.ink }]}>
+          {copy.grammarRouteComplete}
+        </Text>
+      )}
+      <CardLink
+        testID="grammar-route-open"
+        title={copy.grammarRouteOpen}
+        body={copy.grammarRouteFieldBook}
+        onPress={() => router.push('/practice/grammar-route' as never)}
+        first={false}
+      />
+    </Card>
+  );
+}
+
 export function leaveGrammar() {
   if (router.canGoBack()) router.back();
   else router.replace('/learn' as never);
@@ -230,6 +278,7 @@ export function GrammarHome() {
         top={<RoundBack onPress={leaveGrammar} />}
       >
         <Column wide style={styles.content}>
+          <RouteCard />
           <Gallery />
           <Labels />
           <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
@@ -315,6 +364,7 @@ const styles = StyleSheet.create({
   nextPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   nextText: { fontFamily: font.uiSemiBold, fontSize: 12 },
   linkRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  credit: { fontFamily: font.ui, fontSize: 13, lineHeight: 19, marginTop: 8, marginBottom: 4 },
   linkBody: { fontFamily: font.ui, fontSize: 14, lineHeight: 20, marginTop: 4 },
   message: { gap: 16, paddingVertical: 16 },
   messageText: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26, textAlign: 'center' },

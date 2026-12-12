@@ -2323,6 +2323,39 @@
   "grammarRoomLittle": "Little words that steer",
   "grammarLabelsTitle": "Your labels",
   "grammarPractiseTitle": "Practise by topic",
+  "grammarRouteTitle": "Madinah Route · Book 1",
+  "grammarRouteCredit": "Follows the lesson order of the Madinah Arabic course by Dr. V. Abdur Rahim. Every example is a real ayah, and the explanations are our own. Not made or endorsed by Dr. Abdur Rahim or the Islamic University of Madinah.",
+  "grammarRouteFound": "{n} of {total} lessons found in the Quran",
+  "@grammarRouteFound": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "grammarRouteContinue": "Next on the route",
+  "grammarRouteOpen": "Open the route",
+  "grammarRouteLesson": "Lesson {lesson}",
+  "@grammarRouteLesson": {
+    "placeholders": {
+      "lesson": {}
+    }
+  },
+  "grammarRouteNone": "No clear Quran example found yet",
+  "grammarRouteReuse": "Look again at",
+  "grammarRouteCheckpoint": "Open your Field Book",
+  "grammarRouteFieldBook": "Field Book",
+  "grammarRouteFieldBookEmpty": "Words you find on the route are kept here.",
+  "grammarRouteHomeAyah": "You can read {n} of {total} words of this ayah",
+  "@grammarRouteHomeAyah": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "grammarRouteBack": "Back to the route",
+  "grammarRouteFoundMark": "Found",
+  "grammarRouteNotFound": "Not found yet",
+  "grammarRouteComplete": "You have found every lesson that has an example.",
   "quizRetry": "Retry",
   "quranLockTitle": "Quran Lock",
   "quranLockUnsupported": "Quran Lock is available on Android",

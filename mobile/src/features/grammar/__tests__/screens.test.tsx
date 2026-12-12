@@ -132,7 +132,7 @@ describe('GrammarHome', () => {
     expect(screen.queryByText(copy.grammarIntermediate)).toBeNull();
     expect(screen.queryByTestId('grammar-topic-t3')).toBeNull();
     // t1 is complete, so t2 is next.
-    expect(screen.getAllByText(new RegExp(`^${copy.grammarNext}`))).toHaveLength(1);
+    expect(screen.getAllByText(new RegExp(`^${copy.grammarNext}$`))).toHaveLength(1);
     expect(screen.getByRole('button', { name: new RegExp(`Topic t2.*${copy.grammarNext}`) })).toBeTruthy();
     expect(screen.getByText(copy.grammarMastered(1, 1))).toBeTruthy();
     expect(screen.queryByText(copy.grammarMastered(0, 0))).toBeNull();
