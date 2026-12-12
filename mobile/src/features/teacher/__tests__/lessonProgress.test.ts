@@ -29,6 +29,10 @@ describe('resumeStep', () => {
     expect(resumeStep(saved({ beat: 'readBack' }), 0, false).beat).toBe('unlock');
     expect(resumeStep(saved({ beat: 'readBack' }), 0, true).beat).toBe('readBack');
   });
+
+  it('a lesson left on the old Look step resumes at the Malam, since that step is gone', () => {
+    expect(resumeStep(saved({ beat: 'look' }), 3, true).beat).toBe('unlock');
+  });
 });
 
 describe('freshCheckpoint', () => {

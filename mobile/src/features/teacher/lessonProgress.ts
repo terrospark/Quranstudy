@@ -15,6 +15,7 @@ export interface ReadBackProgress {
 export interface LessonCheckpoint {
   /** The lesson it was made for (target word and ayah); a different lesson starts afresh. */
   signature: string;
+  /** 'look' only in checkpoints saved before the Look step was removed (ADR 0018). */
   beat: 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look';
   drillIdx: number;
   results: { location: string; correct: boolean }[];
@@ -76,14 +77,15 @@ export function freshCheckpoint(
 /**
  * Where a saved lesson picks up. A check answered before leaving is never asked again (each word
  * is graded once), and a step that no longer exists (a check with fewer questions, an ayah too
- * long to read back) resumes at the Malam.
+ * long to read back, the removed Look step) resumes at the Malam.
  */
 export function resumeStep(
   saved: LessonCheckpoint,
   questionCount: number,
   hasReadBack: boolean,
-): { beat: LessonCheckpoint['beat']; drillIdx: number } {
+): { beat: Exclude<LessonCheckpoint['beat'], 'look'>; drillIdx: number } {
   const next = Math.max(saved.drillIdx, saved.results.length);
-  const gone = (saved.beat === 'drill' && next >= questionCount) || (saved.beat === 'readBack' && !hasReadBack);
-  return { beat: gone ? 'unlock' : saved.beat, drillIdx: Math.min(next, Math.max(0, questionCount - 1)) };
+  const { beat } = saved;
+  const gone = beat === 'look' || (beat === 'drill' && next >= questionCount) || (beat === 'readBack' && !hasReadBack);
+  return { beat: gone ? 'unlock' : beat, drillIdx: Math.min(next, Math.max(0, questionCount - 1)) };
 }

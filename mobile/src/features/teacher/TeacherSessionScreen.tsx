@@ -26,13 +26,10 @@ import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { freshCheckpoint, resumeStep, useLessonProgress } from './lessonProgress';
-import { useGrammarCatalog } from '../../api/grammar';
-import { lessonStopFor } from '../grammar/stops';
-import { Visit } from '../grammar/Visit';
 
-type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look' | 'done';
+type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
 
-const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, readBack: 4, look: 5, done: null };
+const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, readBack: 4, done: null };
 
 /**
  * The Ayah Lesson (ADR 0009). The server chooses which word to teach and in which ayat, and sends
@@ -44,9 +41,7 @@ const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, r
  * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words.
  * 3. Listen: the Malam reads the whole ayah word by word, each word's own audio and meaning.
  * 4. Read it back: the Learner gives each word's meaning in order; the ayah goes on their slate.
- * 5. Look (ADR 0011): on an ayah with a Field Mark, one thing of grammar to notice, asked on the
- *    same Mushaf ayah with curated items; each first answer goes to Review. "Not now" skips it.
- * 6. Done: one result per checked word goes to the one Review queue. Reading back is not graded
+ * 5. Done: one result per checked word goes to the one Review queue. Reading back is not graded
  *    into Review; it only writes the slate.
  *
  * Given `verseKey` (an ayah of Al-Fātiḥah), it is that ayah's lesson in the Fātiḥah journey: the
@@ -107,12 +102,8 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const unlockKey = data?.beats.unlockAyah?.verseKey ?? (readOnly ? verseKey : null);
   const unlockVerse = unlockKey ? verses.get(unlockKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
-  const grammarCatalog = useGrammarCatalog();
-  // Look closer: the ayah's Stop, if it has one. It does not wait on the grammar catalog, so the
-  // step count is known from the start and never jumps.
-  const stop = lessonStopFor(unlockKey);
-  const hasLook = stop !== undefined;
-  const steps = hasLook ? 5 : 4;
+  // Grammar is taught on the Madinah Route only (ADR 0018): the lesson has no Look step.
+  const steps = 4;
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
   // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.
   const malamLines = useMemo(
@@ -247,9 +238,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
               ? copy.teacherBeatDrill
               : beat === 'unlock' || beat === 'readBack'
                 ? copy.teacherBeatUnlock
-                : beat === 'look'
-                  ? copy.teacherBeatLook
-                  : copy.teacherBeatImpact}
+                : copy.teacherBeatImpact}
         </Text>
         {step !== null ? (
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.step, { color: j.muted }]} testID="teacher-step">
@@ -424,7 +413,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
           ) : (
             <Pressable
               style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
-              onPress={() => (hasLook ? setBeat('look') : finish(results))}
+              onPress={() => finish(results)}
               disabled={complete.isPending}
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
@@ -447,22 +436,10 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
             onDone={({ slips }) => {
               setReadBackSlips(slips);
               slate.mutate({ verseKey: unlockVerse.verseKey, kind: 'write', clean: slips === 0 });
-              if (hasLook) setBeat('look');
-              else finish(results);
+              finish(results);
             }}
           />
         </>
-      ) : null}
-
-      {beat === 'look' && stop ? (
-        <Visit
-          key={stop.id}
-          stop={stop}
-          learnerId={learnerId ?? null}
-          catalog={grammarCatalog.data?.items}
-          onDone={() => finish(results)}
-          doneLabel={copy.fieldMarkFinish}
-        />
       ) : null}
 
       {beat === 'done' ? (
