@@ -164,3 +164,13 @@ describe('GrammarRouteScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/practice/grammar-chapter?wp=b1-02');
   });
 });
+
+describe('the ending-fall card in the chapters', () => {
+  it('shows in the chapters on al- and “in”, and nowhere else', async () => {
+    const { unmount } = await render(<RouteChapterScreen waypointId="b1-04a" />);
+    expect(screen.getByTestId('ending-fall')).toBeTruthy();
+    await unmount();
+    await render(<RouteChapterScreen waypointId="b1-01" />);
+    expect(screen.queryByTestId('ending-fall')).toBeNull();
+  });
+});

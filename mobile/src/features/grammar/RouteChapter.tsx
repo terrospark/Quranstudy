@@ -12,6 +12,8 @@ import { Column } from '../../ui/primitives/Column';
 import { useActiveLearnerId } from '../../api/queries';
 import { Icon } from '../../ui/icons';
 import { chapterFor } from './chapters';
+import { EndingFall } from './EndingFall';
+import { endingFallFor } from './ending';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { practiceFor, type Drill } from './practice';
 import { waypointById, waypointLabel } from './route';
@@ -69,6 +71,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               </Text>
             ))}
           </Card>
+          {endingFallFor(waypointId) ? <EndingFall /> : null}
           {chapter.words.length > 0 ? (
             <Card style={styles.card} testID="chapter-words">
               <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
