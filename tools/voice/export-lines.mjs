@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+/**
+ * Collects every Arabic line a Madinah Route lesson can speak and writes lines.json for the voice
+ * notebook (voice_colab.ipynb). Run from the repo root:  node tools/voice/export-lines.mjs
+ *
+ * Each line is keyed by a hash of its exact text, so a clip only needs remaking when its text changes.
+ * Teaching Arabic only: this module never touches Quran text.
+ */
+import { register } from 'node:module';
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+process.removeAllListeners('warning'); // quiet Node's 'reparsing as ES module' note
+register('./hooks.mjs', import.meta.url);
+const here = fileURLToPath(new URL('.', import.meta.url));
+const grammar = new URL('../../mobile/src/features/grammar/', import.meta.url);
+const load = (f) => import(pathToFileURL(fileURLToPath(new URL(f, grammar))).href);
+
+const { CHAPTERS } = await load('chapters.ts');
+const { PRACTICE } = await load('practice.ts');
+const { splitRuns } = await load('pages.ts');
+
+export const keyFor = (text) => createHash('sha1').update(text.normalize('NFC')).digest('hex').slice(0, 16);
+
+const lines = new Map();
+const add = (text, where) => {
+  const t = text.normalize('NFC').trim();
+  // Skip non-Arabic text and suffix fragments such as ـكَ, which cannot be spoken alone.
+  if (!/[؀-ۿ]/.test(t) || t.includes('ـ')) return;
+  const k = keyFor(t);
+  if (!lines.has(k)) lines.set(k, { key: k, text: t, where: [] });
+  lines.get(k).where.push(where);
+};
+
+for (const c of CHAPTERS) {
+  c.teach.forEach((p, i) => splitRuns(p).filter((r) => r.ar).forEach((r) => add(r.text, `${c.id}.teach${i}`)));
+  c.words.forEach((x, i) => add(x.ar, `${c.id}.word${i}`));
+  c.examples.forEach((x, i) => add(x.ar, `${c.id}.example${i}`));
+}
+for (const drills of Object.values(PRACTICE)) {
+  for (const d of drills) {
+    // A gap sentence is spoken whole, with the right answer in the gap.
+    if (d.ar) add(d.optionsAr ? d.ar.replace(/ـ{2,}/, d.options[d.answer]) : d.ar, d.id);
+    if (d.optionsAr) d.options.forEach((o, i) => add(o, `${d.id}.option${i}`));
+  }
+}
+
+const out = [...lines.values()];
+writeFileSync(`${here}/lines.json`, JSON.stringify(out, null, 1) + '\n');
+console.log(`${out.length} lines, ${out.reduce((n, l) => n + l.text.length, 0)} characters -> tools/voice/lines.json`);
