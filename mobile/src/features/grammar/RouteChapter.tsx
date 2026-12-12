@@ -108,7 +108,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
       </Column>
       <GestureDetector gesture={swipe}>
         <ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
-          <Column wide>
+          <Column wide style={styles.flex}>
             <Animated.View
               key={pageId(page)}
               entering={entering}
@@ -251,6 +251,7 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
     paddingLeft: 26,
     minHeight: 360,
+    flexGrow: 1,
     overflow: 'hidden',
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -259,11 +260,11 @@ const styles = StyleSheet.create({
   },
   spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
   bottom: { gap: 6, paddingTop: 6 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   arrow: { fontFamily: font.uiSemiBold, fontSize: 28, lineHeight: 32 },
   pageOf: { flex: 1, textAlign: 'center' },
-  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' },
+  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   turnText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   tag: { fontFamily: font.ui, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   pressed: { opacity: 0.85 },

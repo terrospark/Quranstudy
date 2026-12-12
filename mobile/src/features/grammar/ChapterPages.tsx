@@ -28,9 +28,9 @@ export function CoverPage({ label, point, pages }: { label: string; point: strin
   return (
     <View style={styles.cover}>
       <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(12)} style={styles.medalSlot}>
-        <View style={[styles.medal, { borderColor: j.gold, backgroundColor: withAlpha(j.gold, 0.16) }]}>
+        <View style={[styles.medal, { borderColor: j.gold, backgroundColor: j.bg }]}>
           <View style={styles.medalUpright}>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, { color: j.goldText }]}>
               {label}
             </Text>
           </View>
@@ -65,7 +65,9 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
       >
         {arabicDigits(n + 1)}
       </Text>
+      {/* LRM: a paragraph that opens with an Arabic word must still read left to right. */}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachText, { color: j.ink }]}>
+        {'\u200E'}
         {splitRuns(text).map((r, i) =>
           r.ar ? (
             <Text key={i} testID="teach-arabic" style={[styles.teachAr, { color: j.goldText }]}>
@@ -99,13 +101,13 @@ function WordTile({ word, i, turned, onTurn }: { word: ArEn; i: number; turned: 
       onPress={onTurn}
       style={styles.tileSlot}
     >
-      <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.card, borderColor: j.gold }, front]}>
+      <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.card, borderColor: withAlpha(j.gold, 0.7) }, front]}>
         <Text maxFontSizeMultiplier={1.4} style={[styles.tileAr, { color: j.ink }]}>
           {word.ar}
         </Text>
       </Animated.View>
-      <Animated.View style={[styles.tile, styles.face, { backgroundColor: withAlpha(j.gold, 0.22), borderColor: j.gold }, back]}>
-        <Text testID={turned ? `word-en-${i}` : undefined} maxFontSizeMultiplier={1.4} style={[styles.tileEn, { color: j.ink }]}>
+      <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.bg, borderColor: j.gold }, back]}>
+        <Text testID={turned ? `word-en-${i}` : undefined} maxFontSizeMultiplier={1.4} style={[styles.tileEn, { color: j.goldText }]}>
           {word.en}
         </Text>
       </Animated.View>
@@ -249,18 +251,25 @@ export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; o
               onPress={() => pick(i)}
               style={({ pressed }) => [
                 styles.option,
-                { borderColor: isRight ? j.gold : j.cardBorder, backgroundColor: isRight ? withAlpha(j.gold, 0.2) : j.card },
+                { borderColor: isRight ? j.gold : j.cardBorder, backgroundColor: isRight ? withAlpha(j.gold, 0.1) : j.card },
                 isRight && styles.optionRight,
                 isWrong && styles.optionWrong,
                 pressed && styles.pressed,
               ]}
             >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[drill.optionsAr ? styles.optionAr : styles.optionEn, { color: isWrong ? j.soft : j.ink }]}
-              >
-                {o}
-              </Text>
+              <View style={styles.optionRow}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={[styles.flex, drill.optionsAr ? styles.optionAr : styles.optionEn, { color: isWrong ? j.soft : j.ink }]}
+                >
+                  {o}
+                </Text>
+                {isRight ? (
+                  <View style={[styles.tick, { backgroundColor: j.gold }]}>
+                    <Icon name="check" color={j.bg} size={14} />
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -272,9 +281,22 @@ export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; o
       ) : null}
       {right ? (
         <>
-          <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
-            {`${copy.routePracticeRight} ${drill.why}`}
-          </Text>
+          <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
+            <Icon name="check" color={j.goldText} size={18} />
+            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, { color: j.ink }]}>
+              {'\u200E'}
+              <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text>
+              {splitRuns(drill.why).map((r, k) =>
+                r.ar ? (
+                  <Text key={k} style={[styles.inlineAr, { color: j.goldText }]}>
+                    {r.text}
+                  </Text>
+                ) : (
+                  r.text
+                ),
+              )}
+            </Text>
+          </View>
           <Pressable
             testID="drill-next"
             accessibilityRole="button"
@@ -300,7 +322,7 @@ export function FinishPage({ waypointId, done, onDone, onBack }: { waypointId: s
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, styles.center, { color: j.ink }]}>
         {copy.chapterFinishTitle}
       </Text>
-      <View style={[styles.slate, { borderColor: j.gold, backgroundColor: withAlpha(j.gold, 0.08) }]}>
+      <View style={[styles.slate, { borderColor: j.gold, backgroundColor: j.bg }]}>
         <SentenceLine waypointId={waypointId} />
         <Text testID="finish-english" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.exampleEn, { color: j.ink }]}>
           {s.english}
@@ -353,18 +375,18 @@ const styles = StyleSheet.create({
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   section: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
-  cover: { alignItems: 'center', gap: 16, paddingTop: 12 },
+  cover: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 12 },
   medalSlot: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   medal: { width: 108, height: 108, borderRadius: 18, borderWidth: 3, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   medalUpright: { transform: [{ rotate: '-45deg' }] },
   medalText: { fontFamily: font.display, fontSize: 34, lineHeight: 40 },
   coverTitle: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
-  teach: { minHeight: 220, justifyContent: 'center', paddingTop: 8 },
-  numeral: { position: 'absolute', top: -10, right: 0, fontFamily: AR, fontSize: 140, lineHeight: 190 },
-  teachText: { fontFamily: font.display, fontSize: 21, lineHeight: 34 },
+  teach: { flexGrow: 1, minHeight: 220, justifyContent: 'center', paddingVertical: 8 },
+  numeral: { position: 'absolute', bottom: -18, right: -4, fontFamily: AR, fontSize: 120, lineHeight: 170 },
+  teachText: { fontFamily: font.uiMedium, fontSize: 19, lineHeight: 32, writingDirection: 'ltr', textAlign: 'left' },
   teachAr: { fontFamily: AR, fontSize: 21 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  tileSlot: { width: '47%', minWidth: 140, height: 104 },
+  tileSlot: { width: '47%', minWidth: 0, height: 86 },
   tile: { borderWidth: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', padding: 8 },
   face: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backfaceVisibility: 'hidden' },
   tileAr: { fontFamily: AR, fontSize: 24, lineHeight: arabicLineHeight(24), textAlign: 'center', writingDirection: 'rtl' },
@@ -384,4 +406,10 @@ const styles = StyleSheet.create({
   filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },
+  flex: { flex: 1 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  why: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderWidth: 1, borderRadius: 16, padding: 12 },
+  whyText: { flex: 1, writingDirection: 'ltr', textAlign: 'left' },
+  inlineAr: { fontFamily: AR, fontSize: 17 },
 });

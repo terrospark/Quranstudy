@@ -46,7 +46,7 @@ export function SentenceLine({ waypointId }: { waypointId: string }) {
         <Animated.View
           key={`${s.from}-${i}`}
           entering={reduce || !p.fresh ? undefined : FadeInDown.delay(i * 90).springify()}
-          style={[styles.chip, p.fresh && { backgroundColor: withAlpha(j.gold, 0.28), borderColor: j.gold }]}
+          style={[styles.chip, p.fresh && { backgroundColor: j.bg, borderColor: j.gold }]}
         >
           <Text
             testID={p.fresh ? 'sentence-fresh' : 'sentence-part'}
