@@ -8,22 +8,16 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Column } from '../../ui/primitives/Column';
 import { RoundBack, leaveGrammar } from './GrammarHome';
-import { useRoute } from './routeStore';
 import { stopById } from './stops';
 import { Visit } from './Visit';
 
-/** A Look closer Visit, opened from the Grammar gallery or from the Madinah Route (`onRoute`). */
-export function GrammarVisitScreen({ stopId, onRoute = false }: { stopId: string; onRoute?: boolean }) {
+/** A Look closer Visit, opened from the Grammar gallery. */
+export function GrammarVisitScreen({ stopId }: { stopId: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const catalog = useGrammarCatalog();
   const stop = stopById(stopId);
-  const markFound = useRoute((s) => s.markFound);
-  // On the Madinah Route, tapping the right word counts as found, however the Learner leaves (ADR 0013). Never graded.
-  const found = () => {
-    if (onRoute && stop && learnerId) markFound(learnerId, stop.id);
-  };
   return (
     <View style={[styles.screen, { backgroundColor: j.bg }]} testID="grammar-visit">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
@@ -36,8 +30,7 @@ export function GrammarVisitScreen({ stopId, onRoute = false }: { stopId: string
               learnerId={learnerId ?? null}
               catalog={catalog.data?.items}
               onDone={leaveGrammar}
-              onFound={found}
-              doneLabel={onRoute ? copy.grammarRouteBack : copy.visitDone}
+              doneLabel={copy.visitDone}
             />
           ) : (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.missing, { color: j.soft }]}>

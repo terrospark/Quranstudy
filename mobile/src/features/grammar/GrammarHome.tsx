@@ -21,8 +21,8 @@ import { useLanguageCode } from '../../i18n/store';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { ROOMS, stopById, stopText, stopsInRoom, type GalleryRoom, type Stop } from './stops';
 import { usePinned } from './visitStore';
-import { nextOnRoute, routeTally, waypointLabel } from './route';
-import { useFound } from './routeStore';
+import { chapterTally, nextChapter, openChapter, waypointLabel } from './route';
+import { useDone } from './routeStore';
 
 /** Round 44 pt back button, as on the boards. */
 export function RoundBack({ onPress, label = copy.readerBack }: { onPress: () => void; label?: string }) {
@@ -217,17 +217,16 @@ function Labels() {
 function RouteCard() {
   const j = useJariya();
   const learnerId = useActiveLearnerId();
-  const found = useFound(learnerId ?? null);
-  const tally = routeTally(found);
-  const next = nextOnRoute(found);
-  const lang = useLanguageCode();
+  const done = useDone(learnerId ?? null);
+  const tally = chapterTally(done);
+  const next = nextChapter(done);
   return (
     <Card testID="grammar-route-card" style={styles.levelCard}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
         {copy.grammarRouteTitle}
       </Text>
       <Text testID="grammar-route-tally" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.linkBody, { color: j.soft }]}>
-        {copy.grammarRouteFound(tally.found, tally.total)}
+        {copy.grammarRouteFound(tally.done, tally.total)}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
         {copy.grammarRouteCredit}
@@ -236,8 +235,8 @@ function RouteCard() {
         <CardLink
           testID="grammar-route-next"
           title={copy.grammarRouteContinue}
-          body={`${copy.grammarRouteLesson(waypointLabel(next.waypoint))} · ${stopText(next.stop, lang).text.name}`}
-          onPress={() => router.push(`/practice/grammar-visit?id=${encodeURIComponent(next.stop.id)}&route=1`)}
+          body={`${copy.grammarRouteLesson(waypointLabel(next))} · ${next.point}`}
+          onPress={() => openChapter(next)}
           first
         />
       ) : (
@@ -248,7 +247,7 @@ function RouteCard() {
       <CardLink
         testID="grammar-route-open"
         title={copy.grammarRouteOpen}
-        body={copy.grammarRouteFieldBook}
+        body={copy.grammarRouteOpenBody}
         onPress={() => router.push('/practice/grammar-route' as never)}
         first={false}
       />

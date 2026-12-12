@@ -1,5 +1,7 @@
 ---
 status: accepted
+amended_by:
+  - 0015-madinah-route-as-book-chapters.md
 amends:
   - 0013-the-madinah-route.md
 ---

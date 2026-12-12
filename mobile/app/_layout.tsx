@@ -192,7 +192,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="practice/grammar-topic" />
           <Stack.Screen name="practice/grammar-visit" />
           <Stack.Screen name="practice/grammar-route" />
-          <Stack.Screen name="practice/grammar-practice" />
+          <Stack.Screen name="practice/grammar-chapter" />
           {/* A grammar drill; every answer saves as it goes, and the in-drill close button leaves. */}
           <Stack.Screen name="practice/grammar-drill" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}

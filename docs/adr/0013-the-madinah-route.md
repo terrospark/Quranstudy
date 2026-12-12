@@ -2,6 +2,7 @@
 status: accepted
 amended_by:
   - 0014-madinah-route-practice-drills.md
+  - 0015-madinah-route-as-book-chapters.md
 amends:
   - 0012-look-closer-grammar-as-visits-to-real-ayat.md
 ---

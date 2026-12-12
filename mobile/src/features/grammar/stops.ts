@@ -12,12 +12,10 @@
  * Text is English for now. A Stop with no `ha` text shows the English with "Hausa coming".
  */
 
-import { ROUTE_STOPS } from './routeStops';
 
 /** The gallery's rooms on Grammar Home. */
 export type GalleryRoom = 'fatihah' | 'doing' | 'things' | 'little';
-/** 'route' holds the Madinah Route's own Stops (ADR 0013); they are reached from the route, not a room. */
-export type RoomId = GalleryRoom | 'route';
+export type RoomId = GalleryRoom;
 
 export interface StopText {
   /** The Malam's question about the meaning. Answered by tapping a word. */
@@ -396,7 +394,7 @@ const GALLERY_STOPS: readonly Stop[] = [
   },
 ];
 
-export const STOPS: readonly Stop[] = [...GALLERY_STOPS, ...ROUTE_STOPS];
+export const STOPS: readonly Stop[] = GALLERY_STOPS;
 
 export const stopById = (id: string): Stop | undefined => STOPS.find((s) => s.id === id);
 

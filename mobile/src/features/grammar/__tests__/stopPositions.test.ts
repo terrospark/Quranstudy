@@ -25,8 +25,6 @@ const needed = [...new Set(STOPS.flatMap((s) => positions(s).map((p) => stopLoca
 const bare = (t: string | undefined) => (t ?? '').replace(/^(wa|fa)-/, '');
 /** The same word appears elsewhere in the ayah, and the question singles out the answer. */
 const TWINS_ALLOWED: Record<string, readonly number[]> = {
-  // "the name that comes right after the small word ilā": the first ib'rāhīma (10) follows maqāmi.
-  'route-ibrahim': [10],
 };
 
 /** Node's own http: the test setup replaces global fetch with a mock. */

@@ -1,3 +1,5 @@
+import { ROUTE, waypointById } from './route';
+
 /**
  * Practice drills for the Madinah Route (ADR 0014). They follow the kinds of drill the Madinah
  * course uses (read and understand, fill the gap, change the word) in the same lesson order, but
@@ -172,4 +174,11 @@ export const PRACTICE: Record<string, readonly Drill[]> = Object.fromEntries(
   Object.entries(RAW).map(([wpId, drills]) => [wpId, drills.map((d, i) => placed(d, `${wpId}.${i + 1}`))]),
 );
 
-export const practiceFor = (waypointId: string): readonly Drill[] => PRACTICE[waypointId] ?? [];
+/** The look-back chapter (Lesson 21) asks the first question of each earlier chapter. */
+export const practiceFor = (waypointId: string): readonly Drill[] => {
+  const w = waypointById(waypointId);
+  if (!w?.review) return PRACTICE[waypointId] ?? [];
+  return ROUTE.slice(0, ROUTE.indexOf(w))
+    .map((earlier) => PRACTICE[earlier.id]?.[0])
+    .filter((d): d is Drill => d !== undefined);
+};
