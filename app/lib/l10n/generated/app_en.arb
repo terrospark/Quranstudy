@@ -2420,6 +2420,20 @@
   "chapterFinishTitle": "Your sentence now",
   "chapterFinishBody": "This is the sentence you are building on the Route, as it stands after this chapter.",
   "chapterBackToRoute": "Back to the Route",
+  "voiceListen": "Listen",
+  "voiceAiNote": "The Arabic here is read by an AI voice.",
+  "chapterKindListen": "listening",
+  "listenTitle": "Which one did you hear?",
+  "listenPlay": "Play again",
+  "listenRight": "Yes, that is the one.",
+  "listenTry": "Not that one. Listen again.",
+  "listenOf": "Round {n} of {total}",
+  "@listenOf": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
   "quizRetry": "Retry",
   "quranLockTitle": "Quran Lock",
   "quranLockUnsupported": "Quran Lock is available on Android",

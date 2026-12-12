@@ -1002,6 +1002,7 @@ export const args: Args = {
   chapterCoverPages: [[12]],
   chapterWordsTurned: [[2, 6]],
   chapterExampleOf: [[1, 3]],
+  listenOf: [[1, 3]],
   teacherResume: [[3]],
   fatihahAyahOf: [[1], [7]],
   fatihahAyahLabel: [[3, 'Your next ayah']],

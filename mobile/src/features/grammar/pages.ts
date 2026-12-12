@@ -1,17 +1,19 @@
 import { chapterFor, type ArEn } from './chapters';
 import { endingFallFor } from './ending';
 import { practiceFor, type Drill } from './practice';
+import { listenRounds, type ListenRound } from './voice';
 
 /**
  * A Route chapter as a book of pages (ADR 0020): one idea per page, turned one at a time.
  * Order: cover, each paragraph of the explanation, the ending card where the chapter has one,
- * the word tiles, each example, each practice question, and the closing page with the sentence.
+ * the word tiles, a listening game where the words have voice clips, each example, each practice question, and the closing page with the sentence.
  */
 export type LessonPage =
   | { kind: 'cover' }
   | { kind: 'teach'; text: string; n: number }
   | { kind: 'ending' }
   | { kind: 'words'; words: readonly ArEn[] }
+  | { kind: 'listen'; rounds: readonly ListenRound[] }
   | { kind: 'example'; example: ArEn; n: number }
   | { kind: 'drill'; drill: Drill; n: number; of: number }
   | { kind: 'finish' };
@@ -20,11 +22,13 @@ export function lessonPages(waypointId: string): LessonPage[] {
   const chapter = chapterFor(waypointId);
   if (!chapter) return [];
   const drills = practiceFor(waypointId);
+  const rounds = listenRounds(chapter.words);
   return [
     { kind: 'cover' },
     ...chapter.teach.map((text, n): LessonPage => ({ kind: 'teach', text, n })),
     ...(endingFallFor(waypointId) ? [{ kind: 'ending' } as const] : []),
     ...(chapter.words.length > 0 ? [{ kind: 'words', words: chapter.words } as const] : []),
+    ...(rounds.length > 0 ? [{ kind: 'listen', rounds } as const] : []),
     ...chapter.examples.map((example, n): LessonPage => ({ kind: 'example', example, n })),
     ...drills.map((drill, n): LessonPage => ({ kind: 'drill', drill, n, of: drills.length })),
     { kind: 'finish' },

@@ -1,0 +1,68 @@
+import { CHAPTERS } from '../chapters';
+import { PRACTICE } from '../practice';
+import { splitRuns } from '../pages';
+import { clipFor, drillLine, listenRounds } from '../voice';
+
+describe('clipFor', () => {
+  it('finds a clip by its exact text, ignoring Unicode form and outer spaces', () => {
+    expect(clipFor('هَذَا كِتَابٌ.')).not.toBeNull();
+    expect(clipFor('  هَذَا كِتَابٌ.  '.normalize('NFD'))).toBe(clipFor('هَذَا كِتَابٌ.'));
+  });
+
+  it('stays quiet for text that has no clip, rather than reading something else', () => {
+    expect(clipFor('هَذَا كِتَابٌ عَجِيبٌ.')).toBeNull(); // not a lesson line
+    expect(clipFor('')).toBeNull();
+    expect(clipFor(undefined)).toBeNull();
+  });
+
+  it('has a clip for every word, example and spoken explanation run in the Route', () => {
+    const silent: string[] = [];
+    for (const c of CHAPTERS) {
+      for (const w of [...c.words, ...c.examples]) if (!clipFor(w.ar)) silent.push(w.ar);
+      for (const p of c.teach)
+        for (const r of splitRuns(p)) if (r.ar && !r.text.includes('ـ') && !clipFor(r.text)) silent.push(r.text);
+    }
+    for (const d of Object.values(PRACTICE).flat()) {
+      const line = drillLine(d);
+      if (line && !clipFor(line)) silent.push(line);
+    }
+    expect(silent).toEqual([]);
+  });
+});
+
+describe('drillLine', () => {
+  const base = { id: 'x.1', prompt: '', why: '', answer: 1 };
+  it('fills the gap with the right answer when the options are Arabic', () => {
+    expect(drillLine({ ...base, ar: 'ـــ كِتَابٌ', options: ['ذَلِكَ', 'هَذَا'], optionsAr: true })).toBe('هَذَا كِتَابٌ');
+  });
+  it('reads the sentence as it is when the options are English', () => {
+    expect(drillLine({ ...base, ar: 'هَذَا قَلَمٌ', options: ['a', 'b'], optionsAr: false })).toBe('هَذَا قَلَمٌ');
+  });
+  it('has nothing to read without a sentence', () => {
+    expect(drillLine({ ...base, options: ['a', 'b'], optionsAr: false })).toBeUndefined();
+  });
+});
+
+describe('listenRounds', () => {
+  it('plays a word that is among three different options, at the given answer', () => {
+    for (const c of CHAPTERS) {
+      for (const r of listenRounds(c.words)) {
+        expect(r.options).toHaveLength(3);
+        expect(new Set(r.options.map((o) => o.ar)).size).toBe(3);
+        expect(r.options[r.answer]).toBe(r.word);
+        expect(clipFor(r.word.ar)).not.toBeNull();
+      }
+    }
+  });
+
+  it('gives up to three rounds, moving the answer so it is not always in one place', () => {
+    const rounds = listenRounds(CHAPTERS.find((c) => c.words.length >= 6)!.words);
+    expect(rounds).toHaveLength(3);
+    expect(rounds.map((r) => r.answer)).toEqual([0, 1, 2]);
+    expect(new Set(rounds.map((r) => r.word.ar)).size).toBe(3);
+  });
+
+  it('skips a chapter with fewer than three voiced words', () => {
+    expect(listenRounds([{ ar: 'هَذَا كِتَابٌ.', en: 'x' }])).toEqual([]);
+  });
+});

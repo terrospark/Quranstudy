@@ -516,6 +516,7 @@ const shaped = {
   chapterCoverPages: (n: number) => t("chapterCoverPages", { n }),
   chapterWordsTurned: (n: number, total: number) => t("chapterWordsTurned", { n, total }),
   chapterExampleOf: (n: number, total: number) => t("chapterExampleOf", { n, total }),
+  listenOf: (n: number, total: number) => t("listenOf", { n, total }),
   fatihahAyahOf: (n: number) => t("fatihahAyahOf", { n }),
   fatihahAyahLabel: (n: number, state: string) => t("fatihahAyahLabel", { n, state }),
   fatihahKnots: (done: number) => t("fatihahKnots", { done }),

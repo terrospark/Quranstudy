@@ -8,8 +8,11 @@ import { PRACTICE, practiceFor } from '../practice';
 import { ROUTE, chapterTally, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useRoute } from '../routeStore';
+import { speak } from '../speak';
+import { clipFor } from '../voice';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
+jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({
@@ -116,7 +119,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, pages.length));
     expect(screen.queryByTestId('chapter-teach')).toBeNull();
-    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(copy.chapterNotQuran);
+    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(`${copy.chapterNotQuran} ${copy.voiceAiNote}`);
     for (let i = 0; i < pages.length; i++) expect(screen.getByTestId(`bead-${i}`)).toBeTruthy();
   });
 
@@ -232,5 +235,47 @@ describe('the ending-fall card in the chapters', () => {
     await openPage('b1-04a', 'ending');
     expect(screen.getByTestId('ending-fall')).toBeTruthy();
     expect(lessonPages('b1-01').some((p) => p.kind === 'ending')).toBe(false);
+  });
+});
+
+describe('spoken Arabic in a chapter (ADR 0021)', () => {
+  it('reads a word tile and an example aloud from their own clips', async () => {
+    const c = chapterFor('b1-01')!;
+    await render(<RouteChapterScreen waypointId="b1-01" />);
+    await openPage('b1-01', 'words');
+    await fireEvent.press(screen.getByTestId('word-speak-0'));
+    expect(speak).toHaveBeenLastCalledWith(clipFor(c.words[0].ar));
+    await openPage('b1-01', 'example-0');
+    await fireEvent.press(screen.getByTestId('example-speak'));
+    expect(speak).toHaveBeenLastCalledWith(clipFor(c.examples[0].ar));
+  });
+
+  it('plays a word on the listening page; a wrong pick fades, the right one moves on', async () => {
+    const pages = lessonPages('b1-01');
+    const page = pages.find((p) => p.kind === 'listen');
+    expect(page).toBeTruthy();
+    if (page?.kind !== 'listen') return;
+    await render(<RouteChapterScreen waypointId="b1-01" />);
+    await openPage('b1-01', 'listen');
+    const round = page.rounds[0];
+    expect(speak).toHaveBeenLastCalledWith(clipFor(round.word.ar));
+    (speak as jest.Mock).mockClear();
+    await fireEvent.press(screen.getByTestId('listen-play'));
+    expect(speak).toHaveBeenCalledWith(clipFor(round.word.ar));
+    const wrong = round.answer === 0 ? 1 : 0;
+    await fireEvent.press(screen.getByTestId(`listen-option-${wrong}`));
+    expect(screen.getByTestId('listen-feedback')).toHaveTextContent(copy.listenTry);
+    expect(screen.queryByTestId('listen-next')).toBeNull();
+    await fireEvent.press(screen.getByTestId(`listen-option-${round.answer}`));
+    expect(screen.getByTestId('listen-feedback')).toHaveTextContent(copy.listenRight);
+    await fireEvent.press(screen.getByTestId('listen-next'));
+    expect(screen.getByTestId('chapter-listen')).toHaveTextContent(copy.listenOf(2, page.rounds.length), { exact: false });
+  });
+
+  it('gives every chapter with three voiced words a listening page', () => {
+    for (const c of CHAPTERS) {
+      const voiced = new Set(c.words.map((w) => w.ar).filter((a) => clipFor(a) !== null)).size;
+      expect(lessonPages(c.id).some((p) => p.kind === 'listen')).toBe(voiced >= 3);
+    }
   });
 });

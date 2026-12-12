@@ -3,7 +3,7 @@ import { practiceFor } from '../practice';
 import { clampPage, lessonPages, pageId, splitRuns } from '../pages';
 
 describe('lessonPages', () => {
-  it('turns a chapter into cover, explanation, words, examples, practice, finish', () => {
+  it('turns a chapter into cover, explanation, words, listening, examples, practice, finish', () => {
     const c = chapterFor('b1-02')!;
     const pages = lessonPages('b1-02');
     const kinds = pages.map((p) => p.kind);
@@ -14,7 +14,7 @@ describe('lessonPages', () => {
     expect(kinds.filter((k) => k === 'example')).toHaveLength(c.examples.length);
     expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('b1-02').length);
     expect(kinds).not.toContain('ending');
-    expect(kinds.join(',')).toMatch(/^cover,(teach,)+words,(example,)+(drill,)+finish$/);
+    expect(kinds.join(',')).toMatch(/^cover,(teach,)+words,listen,(example,)+(drill,)+finish$/);
   });
 
   it('adds the ending page only where the chapter has one, after the explanation', () => {

@@ -14,6 +14,7 @@ import { Column } from '../../ui/primitives/Column';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { CoverPage, DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from './ChapterPages';
 import { EndingFall } from './EndingFall';
+import { ListenPage } from './Listen';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { clampPage, lessonPages, pageId, type LessonPage } from './pages';
 import { waypointById, waypointLabel } from './route';
@@ -27,6 +28,7 @@ const KIND: Record<LessonPage['kind'], () => string> = {
   teach: () => copy.chapterKindTeach,
   ending: () => copy.chapterKindEnding,
   words: () => copy.chapterKindWords,
+  listen: () => copy.chapterKindListen,
   example: () => copy.chapterKindExample,
   drill: () => copy.chapterKindDrill,
   finish: () => copy.chapterKindFinish,
@@ -120,6 +122,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               {page.kind === 'teach' ? <TeachPage text={page.text} n={page.n} /> : null}
               {page.kind === 'ending' ? <EndingFall /> : null}
               {page.kind === 'words' ? <WordsPage words={page.words} /> : null}
+              {page.kind === 'listen' ? <ListenPage rounds={page.rounds} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'example' ? (
                 <ExamplePage example={page.example} n={page.n} of={pages.filter((p) => p.kind === 'example').length} />
               ) : null}
@@ -169,7 +172,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
           )}
         </View>
         <Text testID="chapter-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
-          {copy.chapterNotQuran}
+          {`${copy.chapterNotQuran} ${copy.voiceAiNote}`}
         </Text>
       </Column>
     </View>

@@ -15,6 +15,9 @@ import type { Drill } from './practice';
 import { splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
 import { sentenceAt } from './sentence';
+import { SpeakButton } from './Speak';
+import { speak } from './speak';
+import { clipFor, drillLine } from './voice';
 
 export const AR = 'NotoKufiArabic-Regular';
 
@@ -70,7 +73,15 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
         {'\u200E'}
         {splitRuns(text).map((r, i) =>
           r.ar ? (
-            <Text key={i} testID="teach-arabic" style={[styles.teachAr, { color: j.goldText }]}>
+            <Text
+              key={i}
+              testID="teach-arabic"
+              // A voiced Arabic phrase reads itself aloud when tapped.
+              onPress={clipFor(r.text) === null ? undefined : () => speak(clipFor(r.text) as number)}
+              accessibilityRole={clipFor(r.text) === null ? undefined : 'button'}
+              accessibilityHint={clipFor(r.text) === null ? undefined : copy.voiceListen}
+              style={[styles.teachAr, { color: j.goldText }, clipFor(r.text) !== null && styles.voiced]}
+            >
               {r.text}
             </Text>
           ) : (
@@ -111,6 +122,9 @@ function WordTile({ word, i, turned, onTurn }: { word: ArEn; i: number; turned: 
           {word.en}
         </Text>
       </Animated.View>
+      <View style={styles.tileSpeak}>
+        <SpeakButton text={word.ar} testID={`word-speak-${i}`} size={30} />
+      </View>
     </Pressable>
   );
 }
@@ -169,6 +183,9 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
         >
           {example.ar}
         </Text>
+        <View style={styles.speakRow}>
+          <SpeakButton text={example.ar} testID="example-speak" />
+        </View>
         {shown ? (
           <Animated.View entering={reduce ? undefined : FadeInDown.springify()}>
             <Text
@@ -235,6 +252,11 @@ export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; o
           <Text testID="drill-sentence" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
             {sentence}
           </Text>
+          {drill.optionsAr && !right ? null : (
+            <View style={styles.speakRow}>
+              <SpeakButton text={drillLine(drill)} testID="drill-speak" />
+            </View>
+          )}
         </View>
       ) : null}
       <View style={styles.options}>
@@ -387,6 +409,9 @@ const styles = StyleSheet.create({
   teachAr: { fontFamily: AR, fontSize: 21 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   tileSlot: { width: '47%', minWidth: 0, height: 86 },
+  tileSpeak: { position: 'absolute', top: 6, left: 6 },
+  speakRow: { alignItems: 'center' },
+  voiced: { textDecorationLine: 'underline', textDecorationStyle: 'dotted' },
   tile: { borderWidth: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', padding: 8 },
   face: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backfaceVisibility: 'hidden' },
   tileAr: { fontFamily: AR, fontSize: 24, lineHeight: arabicLineHeight(24), textAlign: 'center', writingDirection: 'rtl' },
