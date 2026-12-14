@@ -5,9 +5,11 @@
  *
  * Copies each clip to mobile/assets/voice/<key>.m4a and writes
  * mobile/src/features/grammar/voiceClips.ts, which maps each line's exact text to its clip.
- * Fails if any line in tools/voice/lines.json has no clip, so the app never shows a silent speaker.
+ * Fails if any line in tools/voice/lines.json has no clip, so the app never shows a silent speaker,
+ * and if two different lines share one recording, so a dropped vowel mark is caught here.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,6 +25,21 @@ const manifest = JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8'));
 const lines = JSON.parse(readFileSync(join(root, 'tools/voice/lines.json'), 'utf8'));
 const missing = lines.filter((l) => !manifest.clips[l.key]);
 if (missing.length) throw new Error(`${missing.length} lines have no clip, e.g. ${missing[0].text}`);
+
+// Two lines that read differently must not share one recording: that means the voice ignored a
+// vowel mark (it once made مَنْ and مِنْ the same sound). Trailing punctuation alone may match.
+const words = (t) => t.normalize('NFC').replace(/[.؟!،\s]+$/u, '');
+const heard = new Map();
+const twins = [];
+for (const l of lines) {
+  const sum = createHash('sha1').update(readFileSync(join(tmp, `${l.key}.m4a`))).digest('hex');
+  const first = heard.get(sum);
+  if (first === undefined) heard.set(sum, l.text);
+  else if (words(first) !== words(l.text)) twins.push(`${first} = ${l.text}`);
+}
+if (twins.length) {
+  throw new Error(`${twins.length} pairs of different lines have the very same audio, e.g. ${twins.slice(0, 5).join(' ; ')}`);
+}
 
 const assets = join(root, 'mobile/assets/voice');
 rmSync(assets, { recursive: true, force: true });
