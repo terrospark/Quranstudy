@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Collects every Arabic line a Madinah Route lesson can speak and writes lines.json for the voice
+ * Collects every Arabic line an Arabic Ladder lesson can speak and writes lines.json for the voice
  * notebook (voice_colab.ipynb). Run from the repo root:  node tools/voice/export-lines.mjs
  *
  * Each line is keyed by a hash of its exact text, so a clip only needs remaking when its text changes.

@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 describe('/practice/grammar', () => {
-  it('is the Madinah Route: every chapter listed, no old grammar topics or Stops', async () => {
+  it('is the Arabic Ladder: every chapter listed, no old grammar topics or Stops', async () => {
     await show(<GrammarPage />);
     expect(screen.getByTestId('grammar-route')).toBeTruthy();
     for (const w of ROUTE) expect(screen.getByTestId(`route-${w.id}`)).toBeTruthy();

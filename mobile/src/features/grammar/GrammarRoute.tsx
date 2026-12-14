@@ -13,7 +13,7 @@ import { RouteSentenceCard } from './RouteSentence';
 import { useDone, useRouteLearnerId } from './routeStore';
 
 /**
- * The Madinah Route, Book 1 (ADR 0015): the course's chapters in order. Every chapter is always
+ * The Arabic Ladder (ADR 0015): the course's chapters in order. Every chapter is always
  * open; a done mark is only the Learner's own note.
  */
 export function GrammarRouteScreen() {

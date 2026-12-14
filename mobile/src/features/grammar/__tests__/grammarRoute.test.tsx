@@ -33,7 +33,7 @@ beforeEach(() => {
 describe.each([
   ['native', GrammarRouteScreen],
   ['SwiftUI', GrammarRouteSwift],
-])('Madinah Route (%s)', (_name, Screen) => {
+])('Arabic Ladder (%s)', (_name, Screen) => {
   it('opens on the sentence as it stands at the next chapter', async () => {
     await show(<Screen />);
     expect(english()).toBe('This is a book.');

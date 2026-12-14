@@ -25,7 +25,7 @@ import { useDone } from '../routeStore';
 import { sentenceAt, stopAdds } from '../sentence';
 
 /**
- * The Madinah Route in SwiftUI (ADR 0019): the twin of GrammarRouteScreen, with the same rows,
+ * The Arabic Ladder in SwiftUI (ADR 0019): the twin of GrammarRouteScreen, with the same rows,
  * routes and test ids. The sentence that grows sits on top; the Arabic line is drawn by React
  * Native in a host so its marks never clip.
  */

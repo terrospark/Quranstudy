@@ -1,6 +1,6 @@
 # Lesson voice
 
-Spoken clips for the Arabic in the Madinah Route lessons, in a real teacher's cloned voice
+Spoken clips for the Arabic in the Arabic Ladder lessons, in a real teacher's cloned voice
 (SILMA TTS, run on Google Colab's free GPU). Teaching Arabic only, never Quran.
 
 1. `node tools/voice/export-lines.mjs` writes `lines.json`. It contains every Arabic word, example,

@@ -34,7 +34,7 @@ const KIND: Record<LessonPage['kind'], () => string> = {
 };
 
 /**
- * One chapter of the Madinah Route as a little book (ADR 0020, after ADR 0015): one idea per page,
+ * One chapter of the Arabic Ladder as a little book (ADR 0020, after ADR 0015): one idea per page,
  * turned by a swipe, the page buttons or the bead string at the top. All of it is written fresh for
  * Jariya and none of it is Quran: the Arabic is set in the Arabic UI font, never the Mushaf font,
  * and labelled "not from the Quran". Nothing is graded or sent to Review; marking a chapter done is

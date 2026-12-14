@@ -1,34 +1,58 @@
 import { router } from 'expo-router';
 
 /**
- * The Madinah Route (ADR 0013, ADR 0015): the chapters of Book 1 of Dr. V. Abdur Rahim's Madinah
- * Arabic course, in the course's order. Each lesson is a Waypoint, and each Waypoint opens one
- * chapter (chapters.ts) with an explanation, words, examples and practice, all written fresh for
- * Jariya. Nothing is copied from the book, and nothing on the route is Quran.
+ * The Arabic Ladder (ADR 0022, after ADR 0013 and 0015): one course from reading the script to the
+ * end of the three-book Madinah curriculum. Each chapter is a rung. Level 0 is the Ground (the
+ * script); Levels 1 to 3 follow the lessons of Books 1 to 3 of Dr. V. Abdur Rahim's Madinah Arabic
+ * course, in the course's order. Every rung opens one chapter (chapters.ts) with an explanation,
+ * words, examples and practice, all written fresh for Jariya. Nothing is copied from the books,
+ * and nothing on the ladder is Quran.
  *
- * The route only suggests what comes next. Every chapter is always open.
+ * The ladder only suggests what comes next. Every rung is always open.
  */
+export type LevelId = 0 | 1 | 2 | 3;
+
+/** One rung of the ladder. (Named Waypoint since the ladder was a route; ids start b1- for Level 1.) */
 export interface Waypoint {
   /** Stable id: never renumbered, so progress survives a relabelling. */
   id: string;
-  book: 1;
+  level: LevelId;
   lesson: number;
   part?: 'A' | 'B';
   /** The lesson's point, Jariya's wording. */
   point: string;
-  /** The look-back chapter (Lesson 21): one question from each earlier chapter. */
+  /** A look-back rung: one question from each earlier rung of its level. */
   review?: boolean;
 }
 
-const wp = (lesson: number, point: string, extra: Partial<Waypoint> = {}): Waypoint => ({
-  id: `b1-${String(lesson).padStart(2, '0')}${extra.part ? extra.part.toLowerCase() : ''}`,
-  book: 1,
-  lesson,
-  point,
-  ...extra,
-});
+export interface Level {
+  id: LevelId;
+  /** A teacher of Arabic has read this level's chapters. Until then the level says so. */
+  reviewed: boolean;
+}
 
-export const ROUTE: readonly Waypoint[] = [
+export const LEVELS: readonly Level[] = [
+  { id: 0, reviewed: false },
+  { id: 1, reviewed: false },
+  { id: 2, reviewed: false },
+  { id: 3, reviewed: false },
+];
+
+const PREFIX: Record<LevelId, string> = { 0: 'g', 1: 'b1', 2: 'b2', 3: 'b3' };
+
+const rung =
+  (level: LevelId) =>
+  (lesson: number, point: string, extra: Partial<Waypoint> = {}): Waypoint => ({
+    id: `${PREFIX[level]}-${String(lesson).padStart(2, '0')}${extra.part ? extra.part.toLowerCase() : ''}`,
+    level,
+    lesson,
+    point,
+    ...extra,
+  });
+
+const wp = rung(1);
+
+const LEVEL1: readonly Waypoint[] = [
   wp(1, 'Hādhā (this)'),
   wp(2, 'Dhālika (that) and man (who?)'),
   wp(3, 'Al- (the)'),
@@ -55,12 +79,34 @@ export const ROUTE: readonly Waypoint[] = [
   wp(23, 'Those names after min'),
 ];
 
+/** Every rung that has a chapter, from the ground up. */
+export const ROUTE: readonly Waypoint[] = [...LEVEL1];
+
 /** "4A", "12": the lesson number with its part. */
 export const waypointLabel = (w: Waypoint) => `${w.lesson}${w.part ?? ''}`;
 
 export const waypointById = (id: string) => ROUTE.find((w) => w.id === id);
 
-/** Chapters done and total: every waypoint is a chapter. */
+/** The rungs of one level, in order. Empty while that level's chapters are not written. */
+export const levelRungs = (level: LevelId): readonly Waypoint[] => ROUTE.filter((w) => w.level === level);
+
+/** The levels that have rungs to climb. */
+export const openLevels = (): readonly Level[] => LEVELS.filter((l) => levelRungs(l.id).length > 0);
+
+export function levelTally(level: LevelId, done: readonly string[]) {
+  const rungs = levelRungs(level);
+  return { done: rungs.filter((w) => done.includes(w.id)).length, total: rungs.length };
+}
+
+/** The level the Learner stands on: the level of the next rung, or the last one once all are done. */
+export function levelOf(done: readonly string[]): LevelId {
+  const next = nextChapter(done);
+  if (next) return next.level;
+  const open = openLevels();
+  return open.length > 0 ? open[open.length - 1].id : 1;
+}
+
+/** Chapters done and total: every rung is a chapter. */
 export function chapterTally(done: readonly string[]) {
   return { done: ROUTE.filter((w) => done.includes(w.id)).length, total: ROUTE.length };
 }

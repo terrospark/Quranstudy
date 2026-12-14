@@ -5,7 +5,7 @@ import { CHAPTERS, chapterFor } from '../chapters';
 import { GrammarRouteScreen } from '../GrammarRoute';
 import { lessonPages, pageId } from '../pages';
 import { PRACTICE, practiceFor } from '../practice';
-import { ROUTE, chapterTally, nextChapter } from '../route';
+import { LEVELS, ROUTE, chapterTally, levelRungs, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useLearner } from '../../../state/learner';
 import { useRoute } from '../routeStore';
@@ -35,11 +35,15 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('the Madinah Route chapters', () => {
-  it('follows Book 1 in lesson order with stable, unique ids, one chapter each', () => {
+describe('the Arabic Ladder chapters', () => {
+  it('climbs level by level in lesson order with stable, unique ids, one chapter each', () => {
     expect(new Set(ROUTE.map((w) => w.id)).size).toBe(ROUTE.length);
-    const lessons = ROUTE.map((w) => w.lesson);
-    expect([...lessons].sort((a, b) => a - b)).toEqual(lessons);
+    const levels = ROUTE.map((w) => w.level);
+    expect([...levels].sort((a, b) => a - b)).toEqual(levels);
+    for (const level of LEVELS) {
+      const lessons = levelRungs(level.id).map((w) => w.lesson);
+      expect([...lessons].sort((a, b) => a - b)).toEqual(lessons);
+    }
     expect(CHAPTERS.map((c) => c.id)).toEqual(ROUTE.map((w) => w.id));
     for (const w of ROUTE) expect(chapterFor(w.id)?.teach.length).toBeGreaterThan(0);
   });

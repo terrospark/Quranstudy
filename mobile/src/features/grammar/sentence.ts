@@ -1,8 +1,8 @@
 import { ROUTE } from './route';
 
 /**
- * The sentence that grows (ADR 0019): Book 1 as one Arabic sentence that gets longer as the
- * Learner walks the Madinah Route, from "This is a book" to "There are three new books on the
+ * The sentence that grows (ADR 0019): Level 1 as one Arabic sentence that gets longer as the
+ * Learner walks the Arabic Ladder, from "This is a book" to "There are three new books on the
  * desk". Each stage belongs to the chapter that teaches what it adds; `fresh` marks those words.
  *
  * Plain teaching Arabic written for Jariya, never Quran text and never copied from the book.

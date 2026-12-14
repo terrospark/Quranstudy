@@ -5,7 +5,7 @@ import { useActiveLearnerId } from '../../api/queries';
 import { useLearner } from '../../state/learner';
 
 /**
- * The Madinah Route's progress on this phone, per Learner (ADR 0015): the chapters marked done,
+ * The Arabic Ladder's progress on this phone, per Learner (ADR 0015): the chapters marked done,
  * in the order done. Kept apart from Look closer's store so neither needs a migration.
  */
 interface RouteState {

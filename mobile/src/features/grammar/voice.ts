@@ -3,7 +3,7 @@ import type { Drill } from './practice';
 import { CLIPS } from './voiceClips';
 
 /**
- * Spoken teaching Arabic for the Madinah Route (ADR 0021). Each clip is keyed by the exact text
+ * Spoken teaching Arabic for the Arabic Ladder (ADR 0021). Each clip is keyed by the exact text
  * it reads, so a line whose text changes goes quiet until its clip is remade, instead of
  * speaking the old words. Never Quran text: Quran audio comes only from the recitation engine.
  */
