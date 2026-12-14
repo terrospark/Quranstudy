@@ -1,6 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -11,7 +10,7 @@ import { Column } from '../../ui/primitives/Column';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { ROUTE, chapterTally, nextChapter, openChapter, waypointLabel, type Waypoint } from './route';
 import { RouteSentenceCard } from './RouteSentence';
-import { useDone } from './routeStore';
+import { useDone, useRouteLearnerId } from './routeStore';
 
 /**
  * The Madinah Route, Book 1 (ADR 0015): the course's chapters in order. Every chapter is always
@@ -20,7 +19,7 @@ import { useDone } from './routeStore';
 export function GrammarRouteScreen() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const learnerId = useActiveLearnerId() ?? null;
+  const learnerId = useRouteLearnerId();
   const done = useDone(learnerId);
   const tally = chapterTally(done);
   const next = nextChapter(done);

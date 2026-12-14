@@ -104,28 +104,31 @@ function WordTile({ word, i, turned, onTurn }: { word: ArEn; i: number; turned: 
   const front = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${spin.value}deg` }] }));
   const back = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${spin.value - 180}deg` }] }));
   return (
-    <Pressable
-      testID={`word-tile-${i}`}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: turned }}
-      accessibilityLabel={turned ? `${word.ar}, ${word.en}` : word.ar}
-      onPress={onTurn}
-      style={styles.tileSlot}
-    >
-      <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.card, borderColor: withAlpha(j.gold, 0.7) }, front]}>
-        <Text maxFontSizeMultiplier={1.4} style={[styles.tileAr, { color: j.ink }]}>
-          {word.ar}
-        </Text>
-      </Animated.View>
-      <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.bg, borderColor: j.gold }, back]}>
-        <Text testID={turned ? `word-en-${i}` : undefined} maxFontSizeMultiplier={1.4} style={[styles.tileEn, { color: j.goldText }]}>
-          {word.en}
-        </Text>
-      </Animated.View>
+    <View style={styles.tileSlot}>
+      <Pressable
+        testID={`word-tile-${i}`}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: turned }}
+        accessibilityLabel={turned ? `${word.ar}, ${word.en}` : word.ar}
+        onPress={onTurn}
+        style={styles.tilePress}
+      >
+        <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.card, borderColor: withAlpha(j.gold, 0.7) }, front]}>
+          <Text maxFontSizeMultiplier={1.4} style={[styles.tileAr, { color: j.ink }]}>
+            {word.ar}
+          </Text>
+        </Animated.View>
+        <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.bg, borderColor: j.gold }, back]}>
+          <Text testID={turned ? `word-en-${i}` : undefined} maxFontSizeMultiplier={1.4} style={[styles.tileEn, { color: j.goldText }]}>
+            {word.en}
+          </Text>
+        </Animated.View>
+      </Pressable>
+      {/* Beside the tile, not inside it: a button within a button is not valid on the web. */}
       <View style={styles.tileSpeak}>
-        <SpeakButton text={word.ar} testID={`word-speak-${i}`} size={30} />
+        <SpeakButton text={word.ar} testID={`word-speak-${i}`} size={32} />
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -336,7 +339,20 @@ export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; o
 }
 
 /** The last page: the Route's sentence as it stands after this chapter, and the done mark. */
-export function FinishPage({ waypointId, done, onDone, onBack }: { waypointId: string; done: boolean; onDone: () => void; onBack: () => void }) {
+export function FinishPage({
+  waypointId,
+  done,
+  canMark = true,
+  onDone,
+  onBack,
+}: {
+  waypointId: string;
+  done: boolean;
+  /** False when no Learner is known yet, so there is nobody to keep the mark for. */
+  canMark?: boolean;
+  onDone: () => void;
+  onBack: () => void;
+}) {
   const j = useJariya();
   const s = sentenceAt(waypointId);
   return (
@@ -353,14 +369,16 @@ export function FinishPage({ waypointId, done, onDone, onBack }: { waypointId: s
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
         {copy.chapterFinishBody}
       </Text>
-      {done ? (
+      {done || !canMark ? (
         <>
-          <View testID="chapter-done" style={styles.doneRow}>
-            <Icon name="check" color={j.accent} size={18} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
-              {copy.chapterIsDone}
-            </Text>
-          </View>
+          {done ? (
+            <View testID="chapter-done" style={styles.doneRow}>
+              <Icon name="check" color={j.accent} size={18} />
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
+                {copy.chapterIsDone}
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             testID="chapter-back-route"
             accessibilityRole="button"
@@ -409,7 +427,8 @@ const styles = StyleSheet.create({
   teachAr: { fontFamily: AR, fontSize: 21 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   tileSlot: { width: '47%', minWidth: 0, height: 86 },
-  tileSpeak: { position: 'absolute', top: 6, left: 6 },
+  tilePress: { flex: 1 },
+  tileSpeak: { position: 'absolute', top: 5, left: 5 },
   speakRow: { alignItems: 'center' },
   voiced: { textDecorationLine: 'underline', textDecorationStyle: 'dotted' },
   tile: { borderWidth: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', padding: 8 },

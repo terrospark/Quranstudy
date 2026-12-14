@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FlipInYLeft, FlipInYRight, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
@@ -18,7 +17,7 @@ import { ListenPage } from './Listen';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { clampPage, lessonPages, pageId, type LessonPage } from './pages';
 import { waypointById, waypointLabel } from './route';
-import { useDone, useRoute } from './routeStore';
+import { useDone, useRoute, useRouteLearnerId } from './routeStore';
 
 /** How far a finger must travel sideways for a swipe to turn the page. */
 const SWIPE = 60;
@@ -45,7 +44,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
-  const learnerId = useActiveLearnerId() ?? null;
+  const learnerId = useRouteLearnerId();
   const done = useDone(learnerId).includes(waypointId);
   const markDone = useRoute((s) => s.markDone);
   const waypoint = waypointById(waypointId);
@@ -76,7 +75,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
     if (!seen.includes(next)) setSeen([...seen, next]);
   };
   const finish = () => {
-    if (learnerId) markDone(learnerId, waypointId);
+    if (!learnerId) return;
+    markDone(learnerId, waypointId);
     void haptics.success();
     leaveGrammar();
   };
@@ -101,7 +101,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.small, { color: j.soft }]}>
               {copy.grammarRouteLesson(waypointLabel(waypoint))}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.topTitle, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.topTitle, { color: j.ink }]}>
               {waypoint.point}
             </Text>
           </View>
@@ -127,7 +127,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                 <ExamplePage example={page.example} n={page.n} of={pages.filter((p) => p.kind === 'example').length} />
               ) : null}
               {page.kind === 'drill' ? <DrillPage drill={page.drill} n={page.n} of={page.of} onNext={() => go(at + 1)} /> : null}
-              {page.kind === 'finish' ? <FinishPage waypointId={waypointId} done={done} onDone={finish} onBack={leaveGrammar} /> : null}
+              {page.kind === 'finish' ? <FinishPage waypointId={waypointId} done={done} canMark={learnerId !== null} onDone={finish} onBack={leaveGrammar} /> : null}
             </Animated.View>
           </Column>
         </ScrollView>
@@ -151,6 +151,9 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
             testID="page-of"
             accessibilityLiveRegion="polite"
             maxFontSizeMultiplier={MAX_FONT_SCALE}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
             style={[styles.small, styles.pageOf, { color: j.soft }]}
           >
             {copy.chapterPageOf(at + 1, pages.length)}
@@ -208,7 +211,7 @@ function Beads({ pages, at, seen, onGo }: { pages: LessonPage[]; at: number; see
             accessibilityRole="button"
             accessibilityLabel={copy.chapterPageGo(i + 1, KIND[p.kind]())}
             accessibilityState={{ selected: on }}
-            hitSlop={{ top: 14, bottom: 14, left: 2, right: 2 }}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             onPress={() => onGo(i)}
             style={styles.beadSlot}
           >
@@ -245,7 +248,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   beads: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   thread: { position: 'absolute', left: 8, right: 8, height: 1.5, top: '50%' },
-  beadSlot: { minWidth: 22, height: 30, alignItems: 'center', justifyContent: 'center' },
+  beadSlot: { minWidth: 24, height: 44, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingVertical: 12, flexGrow: 1 },
   page: {
     borderWidth: 1,
@@ -267,7 +270,7 @@ const styles = StyleSheet.create({
   round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   arrow: { fontFamily: font.uiSemiBold, fontSize: 28, lineHeight: 32 },
   pageOf: { flex: 1, textAlign: 'center' },
-  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   turnText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   tag: { fontFamily: font.ui, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   pressed: { opacity: 0.85 },

@@ -86,6 +86,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('قَدِيمٌ', 'old'),
       w('بَارِدٌ', 'cold'),
       w('الْمَاءُ', 'the water'),
+      w('الْبَحْرُ', 'the sea'),
     ],
     examples: [
       w('الْبَحْرُ كَبِيرٌ.', 'The sea is big.'),
@@ -128,6 +129,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('الْمَدِينَةُ', 'the city'),
       w('الْهِنْدُ', 'India'),
       w('الصِّينُ', 'China'),
+      w('الْيَمَنُ', 'Yemen'),
     ],
     examples: [
       w('مِنْ أَيْنَ أَنْتَ؟ أَنَا مِنَ الْهِنْدِ.', 'Where are you from? I am from India.'),
@@ -263,7 +265,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'b1-11',
     teach: [
       'Small endings say whose: ـي “my”, ـكَ “your”, ـهُ “his”, ـهَا “her”. قَلَمِي “my pen”, بَيْتُهُ “his house”.',
-      'An action going on now starts with يَـ (ya-): يَكْتُبُ “he writes”, يَقْرَأُ “he reads”.',
+      'An action going on now starts with يَـ (ya-): يَكْتُبُ “he writes”, يَقْرَأُ “he reads”, يَذْهَبُ إِلَى “he goes to”.',
       'The doer ends in -u, and the thing the action is done to ends in -a: يَقْرَأُ الْوَلَدُ الْكِتَابَ, “The boy reads the book.”',
     ],
     words: [
@@ -274,6 +276,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('يَكْتُبُ', 'he writes'),
       w('يَقْرَأُ', 'he reads'),
       w('يَذْهَبُ', 'he goes'),
+      w('إِلَى', 'to'),
     ],
     examples: [
       w('يَقْرَأُ الْمُدَرِّسُ الْكِتَابَ.', 'The teacher reads the book.'),
@@ -348,6 +351,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('بَعْدَ', 'after'),
       w('الصَّلَاةُ', 'the prayer'),
       w('الدَّرْسُ', 'the lesson'),
+      w('الْفَجْرُ', 'the dawn'),
       w('أَنْتُنَّ', 'you (many women)'),
       w('هُنَّ', 'they (women)'),
     ],
@@ -387,6 +391,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('أَقْلَامٌ', 'pens'),
       w('رِجَالٌ', 'men'),
       w('أَوْلَادٌ', 'boys, children'),
+      w('طُلَّابٌ', 'students'),
       w('مَسَاجِدُ', 'mosques'),
     ],
     examples: [
@@ -432,7 +437,7 @@ export const CHAPTERS: readonly Chapter[] = [
     examples: [
       w('عِنْدِي ثَلَاثَةُ أَقْلَامٍ.', 'I have three pens.'),
       w('فِي الْبَيْتِ خَمْسَةُ أَوْلَادٍ.', 'There are five boys in the house.'),
-      w('فِي الْمَدِينَةِ عَشَرَةُ مَسَاجِدَ.', 'There are ten mosques in the city.'),
+      w('فِي الْمَدِينَةِ عَشَرَةُ بُيُوتٍ.', 'There are ten houses in the city.'),
     ],
   },
   {
@@ -447,6 +452,7 @@ export const CHAPTERS: readonly Chapter[] = [
       w('خَمْسُ', 'five (with feminine)'),
       w('عَشْرُ', 'ten (with feminine)'),
       w('بَنَاتٌ', 'girls'),
+      w('أَخَوَاتٌ', 'sisters'),
     ],
     examples: [
       w('فِي الْمَدْرَسَةِ خَمْسُ مُدَرِّسَاتٍ.', 'There are five women teachers in the school.'),
@@ -464,7 +470,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'b1-22',
     teach: [
       'Some words never take the -n ending. Many names do this: أَحْمَدُ, عُمَرُ, فَاطِمَةُ, مَكَّةُ. So do some plurals, such as مَسَاجِدُ.',
-      'Women’s names ending in ة, and most names of places, are like this.',
+      'Women’s names, men’s names that end in ة, and many names of places are like this.',
     ],
     words: [
       w('أَحْمَدُ', 'Ahmad'),

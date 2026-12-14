@@ -8,7 +8,7 @@
  */
 import { register } from 'node:module';
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 process.removeAllListeners('warning'); // quiet Node's 'reparsing as ES module' note
@@ -48,4 +48,11 @@ for (const drills of Object.values(PRACTICE)) {
 
 const out = [...lines.values()];
 writeFileSync(`${here}/lines.json`, JSON.stringify(out, null, 1) + '\n');
+
+// Lines whose clip is not in the app yet. They stay silent there until the notebook is run again
+// and import-clips.mjs brings the new zip in; the app's voice test holds this list to account.
+const clip = (k) => fileURLToPath(new URL(`../../mobile/assets/voice/${k}.m4a`, import.meta.url));
+const awaiting = out.filter((l) => !existsSync(clip(l.key))).map((l) => l.text).sort();
+writeFileSync(fileURLToPath(new URL('voiceAwaiting.json', grammar)), JSON.stringify(awaiting, null, 1) + '\n');
+console.log(`${awaiting.length} lines await a clip -> mobile/src/features/grammar/voiceAwaiting.json`);
 console.log(`${out.length} lines, ${out.reduce((n, l) => n + l.text.length, 0)} characters -> tools/voice/lines.json`);

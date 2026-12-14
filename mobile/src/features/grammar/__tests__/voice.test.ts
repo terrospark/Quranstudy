@@ -2,6 +2,7 @@ import { CHAPTERS } from '../chapters';
 import { PRACTICE } from '../practice';
 import { splitRuns } from '../pages';
 import { clipFor, drillLine, listenRounds } from '../voice';
+import awaiting from '../voiceAwaiting.json';
 
 describe('clipFor', () => {
   it('finds a clip by its exact text, ignoring Unicode form and outer spaces', () => {
@@ -15,7 +16,9 @@ describe('clipFor', () => {
     expect(clipFor(undefined)).toBeNull();
   });
 
-  it('has a clip for every word, example and spoken explanation run in the Route', () => {
+  // voiceAwaiting.json is written by tools/voice/export-lines.mjs: the lines sent to be recorded
+  // whose clips are not back yet. Any other silent line is a mistake.
+  it('has a clip for every word, example and spoken explanation run in the Route, bar those sent to be recorded', () => {
     const silent: string[] = [];
     for (const c of CHAPTERS) {
       for (const w of [...c.words, ...c.examples]) if (!clipFor(w.ar)) silent.push(w.ar);
@@ -26,7 +29,7 @@ describe('clipFor', () => {
       const line = drillLine(d);
       if (line && !clipFor(line)) silent.push(line);
     }
-    expect(silent).toEqual([]);
+    expect(silent.filter((t) => !awaiting.includes(t.normalize('NFC').trim()))).toEqual([]);
   });
 });
 

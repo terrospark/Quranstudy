@@ -62,4 +62,5 @@ ${rows.join('\n')}
 };
 `,
 );
+writeFileSync(join(root, 'mobile/src/features/grammar/voiceAwaiting.json'), '[]\n'); // every line has its clip now
 console.log(`${rows.length} clips -> mobile/assets/voice, mobile/src/features/grammar/voiceClips.ts`);

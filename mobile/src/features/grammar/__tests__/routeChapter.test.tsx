@@ -7,6 +7,7 @@ import { lessonPages, pageId } from '../pages';
 import { PRACTICE, practiceFor } from '../practice';
 import { ROUTE, chapterTally, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
+import { useLearner } from '../../../state/learner';
 import { useRoute } from '../routeStore';
 import { speak } from '../speak';
 import { clipFor } from '../voice';
@@ -17,8 +18,10 @@ jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: je
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
-  useActiveLearnerId: () => 'L1',
+  useActiveLearnerId: () => mockActive.id,
 }));
+/** The Learner the server knows of; null stands for no signal and nothing cached. */
+const mockActive: { id: string | null } = { id: 'L1' };
 
 /** Quran-only marks: small high letters, waqf signs, the end-of-ayah sign, Uthmani alif forms. */
 const QURAN_ONLY = /[\u06D6-\u06ED\u0670\u0671]/;
@@ -26,6 +29,8 @@ const QURAN_ONLY = /[\u06D6-\u06ED\u0670\u0671]/;
 const ARABIC = /[؀-ۿ]/;
 
 beforeEach(() => {
+  mockActive.id = 'L1';
+  useLearner.setState({ learnerId: null });
   useRoute.setState({ done: {} });
   jest.clearAllMocks();
 });
@@ -198,6 +203,27 @@ describe('RouteChapterScreen, a book of pages', () => {
     await fireEvent.press(screen.getByTestId('chapter-mark-done'));
     expect(useRoute.getState().done.L1).toEqual(['b1-14']);
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('keeps a chapter finished offline for the Learner last chosen on this phone', async () => {
+    mockActive.id = null;
+    useLearner.setState({ learnerId: 'L7' });
+    const pages = lessonPages('b1-01');
+    await render(<RouteChapterScreen waypointId="b1-01" />);
+    await fireEvent.press(screen.getByTestId(`bead-${pages.length - 1}`));
+    await fireEvent.press(screen.getByTestId('chapter-mark-done'));
+    expect(useRoute.getState().done).toEqual({ L7: ['b1-01'] });
+  });
+
+  it('offers no done mark when no Learner is known, only the way back', async () => {
+    mockActive.id = null;
+    const pages = lessonPages('b1-01');
+    await render(<RouteChapterScreen waypointId="b1-01" />);
+    await fireEvent.press(screen.getByTestId(`bead-${pages.length - 1}`));
+    expect(screen.queryByTestId('chapter-mark-done')).toBeNull();
+    expect(screen.queryByTestId('chapter-done')).toBeNull();
+    await fireEvent.press(screen.getByTestId('chapter-back-route'));
+    expect(useRoute.getState().done).toEqual({});
   });
 
   it('can be marked done without practising, and then says so', async () => {
