@@ -84,7 +84,7 @@ function SearchResultRow({ hit, rank, translationId, chapterName }: SearchResult
       {!!cleanTranslation && (
         <AccessibleText style={[styles.match, { color: j.ink }]}>{cleanTranslation}</AccessibleText>
       )}
-      {!cleanTranslation && verseQuery.isLoading && (
+      {!cleanTranslation && !rawMatch && verseQuery.isLoading && (
         <AccessibleText style={[styles.match, { color: j.soft }]}>Loading translation…</AccessibleText>
       )}
       {!cleanTranslation && !verseQuery.isLoading && !rawMatch && (

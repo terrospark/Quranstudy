@@ -64,7 +64,7 @@ export function ReaderToolbar({ chapter, visibleVerse, collapsed, onExpand }: Pr
           style={[styles.centre, { backgroundColor: j.buttonFill }]}
         >
           <Icon name="sound" color={j.buttonInk} size={20} />
-          <Text allowFontScaling={false} style={[styles.centreCaption, { color: j.buttonInk }]}>
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.centreCaption, { color: j.buttonInk }]}>
             {copy.listen}
           </Text>
         </Pressable>
@@ -80,7 +80,7 @@ function Item({ icon, label, caption, color, onPress }: { icon: IconName; label:
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.item}>
       <Icon name={icon} color={color} size={19} />
-      <Text allowFontScaling={false} numberOfLines={1} style={[styles.caption, { color }]}>
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.caption, { color }]}>
         {caption}
       </Text>
     </Pressable>
@@ -92,10 +92,10 @@ const styles = StyleSheet.create({
   error: { alignSelf: 'stretch' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6 },
   item: { minWidth: 50, height: 48, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
-  caption: { fontFamily: 'Inter-Medium', fontSize: 10, lineHeight: 12 },
+  caption: { fontFamily: 'Inter-Medium', fontSize: 12, lineHeight: 14 },
   collapsed: { width: 52, height: 52 },
   collapsedButton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   up: { transform: [{ rotate: '-90deg' }] },
   centre: { width: 54, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  centreCaption: { fontFamily: 'Inter-SemiBold', fontSize: 9.5, lineHeight: 11 },
+  centreCaption: { fontFamily: 'Inter-SemiBold', fontSize: 12, lineHeight: 14 },
 });

@@ -8,15 +8,17 @@
  * - wrapped lines, joined to the paragraph or list item above them;
  * - `<!-- ... -->` comment lines, skipped (single-line only).
  *
- * Inline: `**bold**` and `` `code` `` markers are stripped to plain text; links stay as typed.
+ * Inline: `**bold**` and `` `code` `` markers are stripped to plain text; a `[label](url)` link
+ * reads as `label (url)`.
  * Anything else (### and deeper headings, numbered lists, tables, images, emphasis with `_`/`*`,
  * block quotes, code fences) is not interpreted and renders as plain paragraph text.
  */
 export type Block =
   | { kind: 'h1' | 'h2' | 'p' | 'li'; text: string };
 
-/** Strips the inline markers we do not render (bold, code). Links stay as plain text. */
-const plain = (s: string) => s.replace(/\*\*/g, '').replace(/`/g, '');
+/** Strips the inline markers we do not render (bold, code) and writes a link as its label and address. */
+const plain = (s: string) =>
+  s.replace(/\*\*/g, '').replace(/`/g, '').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1 ($2)');
 
 /**
  * Parses the small Markdown subset of the legal texts: `#`/`##` headings, `- ` list items

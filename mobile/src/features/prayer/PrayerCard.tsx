@@ -8,7 +8,7 @@ import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { usePrayerData } from './usePrayerData';
-import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
+import { formatPrayerTime, prayerTimeParts, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 import { PrayerBackdrop } from './PrayerBackdrop';
@@ -68,6 +68,7 @@ export function PrayerCard() {
         {PRAYER_NAMES.map((name: PrayerName) => {
           const next = prayer.nextPrayer === name;
           const time = formatPrayerTime(prayer.times[name]);
+          const { clock, period } = prayerTimeParts(prayer.times[name]);
           return (
             <View
               key={name}
@@ -77,8 +78,11 @@ export function PrayerCard() {
             >
               <Text numberOfLines={1} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText]}>{name}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: next ? colours.activeTime : colours.time }]}>
-                {time}
+                {clock}
               </Text>
+              {!!period && (
+                <Text numberOfLines={1} style={[styles.period, { color: next ? colours.activeName : colours.name }]}>{period}</Text>
+              )}
             </View>
           );
         })}
@@ -112,6 +116,7 @@ const styles = StyleSheet.create({
   prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 2, gap: 4 },
   prayerName: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 15, fontVariant: ['tabular-nums'] },
+  period: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 14, marginTop: -3 },
   activeText: { fontFamily: 'Inter-SemiBold' },
   night: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   nightText: { fontFamily: 'Inter-Regular', fontSize: 12, flexShrink: 1 },

@@ -47,7 +47,7 @@ export function MixedText({ style, children, ...rest }: Props) {
     <Text {...rest} style={[flat, styles.ltr, { lineHeight }]}>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <Text key={i} {...arabicA11y} style={[styles.arabic, { fontSize: size, color: flat.color }]}>
+          <Text key={i} {...arabicA11y} style={[styles.arabic, { fontSize: size, lineHeight, color: flat.color }]}>
             {part}
           </Text>
         ) : (

@@ -357,6 +357,14 @@ export function formatPrayerTime(time: Date, locale = 'en'): string {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(time);
 }
 
+/** A prayer time split into its clock and its AM/PM mark, so a narrow tile can stack them and never cut the time short. */
+export function prayerTimeParts(time: Date, locale = 'en'): { clock: string; period: string } {
+  const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).formatToParts(time);
+  const period = parts.find((part) => part.type === 'dayPeriod')?.value ?? '';
+  const clock = parts.filter((part) => part.type !== 'dayPeriod').map((part) => part.value).join('').trim();
+  return { clock, period };
+}
+
 export function getZonedDateParts(date: Date, timeZone: string): { year: number; month: number; day: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,

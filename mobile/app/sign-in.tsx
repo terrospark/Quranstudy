@@ -296,9 +296,14 @@ export default function SignIn() {
                   setError(null);
                   setStep('email');
                 }}
-                style={[styles.button, { borderWidth: 1, borderColor: j.outline, opacity: busy ? 0.6 : 1 }]}
+                style={[
+                  styles.button,
+                  // With no Apple button above it, this is the screen's one main action, so it is filled.
+                  appleOffered ? { borderWidth: 1, borderColor: j.outline } : { backgroundColor: j.buttonFill },
+                  { opacity: busy ? 0.6 : 1 },
+                ]}
               >
-                <Text style={[styles.buttonText, { color: j.ink }]}>{signInText.continueWithEmail}</Text>
+                <Text style={[styles.buttonText, { color: appleOffered ? j.ink : j.buttonInk }]}>{signInText.continueWithEmail}</Text>
               </Pressable>
             </>
           ) : isVerify ? (

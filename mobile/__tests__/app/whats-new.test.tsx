@@ -10,7 +10,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 it('lists the four sections, newest first, with their first item', async () => {
   await renderRouter({ 'account/whats-new': WhatsNew }, { initialUrl: '/account/whats-new' });
-  expect(WHATS_NEW.map((s) => s.title)).toEqual(['The native layer', 'New look: Sand', 'Daily session', 'Root words']);
+  expect(WHATS_NEW.map((s) => s.title)).toEqual(['At home on your phone', 'New look: Sand', 'Daily session', 'Root words']);
   for (const section of WHATS_NEW) {
     expect(screen.getByText(section.title)).toBeTruthy();
     expect(section.items.length).toBeGreaterThanOrEqual(3);

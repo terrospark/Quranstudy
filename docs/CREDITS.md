@@ -1,7 +1,6 @@
 # Credits
 
-Shown in the app under **profile button → About & credits**. Keep this file and
-`app/lib/features/info/info_screens.dart` in sync.
+<!-- Shown in the app under profile button → About & credits. Keep this file and app/lib/features/info/info_screens.dart in sync. -->
 
 ## Quran content
 Quran text, translations, tafsir, Quran Foundation recitation audio and word-by-word data are
