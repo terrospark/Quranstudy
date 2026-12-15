@@ -186,7 +186,7 @@ it('clears the cache, player and per-user state on sign-out', async () => {
       .getQueryCache()
       .getAll()
       .filter((q) => q.state.data !== undefined && !PUBLIC.includes(String(q.queryKey[0])));
-    expect(kept).toHaveLength(0);
+    expect(kept.map((q) => q.queryKey.join('/'))).toEqual([]);
   });
   expect(stop).toHaveBeenCalled();
   expect(useLearner.getState().learnerId).toBeNull();

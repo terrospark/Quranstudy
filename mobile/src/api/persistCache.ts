@@ -4,6 +4,7 @@ import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import type { PersistedClient, Persister, PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import * as Updates from 'expo-updates';
 import { dateInTimeZone } from './dates';
+import quranMeta from './quranMeta.json';
 import type { DailyPortionState } from './types';
 
 /**
@@ -35,11 +36,26 @@ export function isSaved(key: QueryKey): boolean {
   if (typeof head !== 'string') return false;
   // Root of the Day, not the root catalogue.
   if (head === 'roots') return second === 'day';
+  // The Al-Fatihah journey and the teacher's feed feed Today's cards; lessons and sessions are not kept.
+  if (head === 'teacher') return second === 'journey' || second === 'feed';
   return SAVED.has(head);
 }
 
 /** A week: past that, a cold start loads afresh. */
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * An answer nothing on screen is using is dropped from memory after five minutes by default, and
+ * the copy on the phone is rewritten from memory, so it was lost there too: a screen opened once
+ * and left would load afresh at the next launch. Saved answers stay in memory as long as they
+ * may stay on the phone.
+ */
+export function keepSavedAnswers(qc: QueryClient): void {
+  for (const head of SAVED) qc.setQueryDefaults([head], { gcTime: MAX_AGE_MS });
+  qc.setQueryDefaults(['roots', 'day'], { gcTime: MAX_AGE_MS });
+  qc.setQueryDefaults(['teacher', 'journey'], { gcTime: MAX_AGE_MS });
+  qc.setQueryDefaults(['teacher', 'feed'], { gcTime: MAX_AGE_MS });
+}
 
 /**
  * A reciter's list of ayah audio for one surah (file addresses and word timings, not the audio).
@@ -101,10 +117,12 @@ const CACHE_SCHEMA = 1;
 
 /**
  * Each app update starts with an empty cache, so a new release never reads answers parsed by an
- * older one. A dev build (no update id) keeps its cache across reloads.
+ * older one. A development run keeps its cache across reloads.
  */
 export function cacheBuster(): string {
-  return `${CACHE_SCHEMA}:${Updates.runtimeVersion ?? ''}:${Updates.updateId ?? 'embedded'}`;
+  // Expo Go hands every launch a new update id, which emptied the cache each time it opened.
+  const update = __DEV__ ? 'dev' : (Updates.updateId ?? 'embedded');
+  return `${CACHE_SCHEMA}:${Updates.runtimeVersion ?? ''}:${update}`;
 }
 
 export const STORAGE_KEY = 'jariya.query-cache';
@@ -128,17 +146,55 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   dehydrateOptions: { shouldDehydrateQuery },
 };
 
+const VERSE_COUNTS: number[] = (quranMeta as { chapters: { verses_count: number }[] }).chapters.map((c) => c.verses_count);
+
+/** The ayah after `key`, wrapping from the end of the Quran to 1:1 (as the server's nextPosition). */
+function nextKey(key: string): string | null {
+  const [surah, verse] = key.split(':').map(Number);
+  const count = VERSE_COUNTS[surah - 1];
+  if (!count || !(verse >= 1 && verse <= count)) return null;
+  if (verse < count) return `${surah}:${verse + 1}`;
+  return surah < VERSE_COUNTS.length ? `${surah + 1}:1` : '1:1';
+}
+
 /**
- * A saved Daily Portion from an earlier day would show yesterday's ticks until the refetch lands:
- * drop it, and let Today wait for the real one. Runs once the saved cache is restored.
+ * A saved Daily Portion from an earlier day, as the server will answer for `date`: no ayah ticked
+ * yet. An unfinished portion carries over unchanged; a finished one moves on by the same number
+ * of ayat. Null when that cannot be worked out here (a finished portion counted in pages).
+ */
+export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState | null {
+  const today = { date, amountDone: 0, completed: false };
+  const p = state.portion;
+  if (!p) return state.portionError ? null : { ...state, today };
+  if (!state.today.completed) return { ...state, today, portion: { ...p, done: [], remaining: p.total } };
+  if (state.settings?.unit !== 'ayahs') return null;
+  const keys: string[] = [];
+  let cur = nextKey(p.to);
+  for (let i = 0; i < Math.max(1, Math.floor(state.settings.amount)); i++) {
+    if (!cur) return null;
+    keys.push(cur);
+    cur = nextKey(cur);
+  }
+  const portion = { from: keys[0], to: keys[keys.length - 1], keys, total: keys.length, done: [], remaining: keys.length };
+  return { ...state, today, portion };
+}
+
+/**
+ * A saved Daily Portion from an earlier day would show yesterday's ticks until the refetch lands.
+ * Today opens on the new day's portion instead, worked out here; the server's answer replaces it.
+ * Where it cannot be worked out the saved one is dropped and Today waits. Runs once the saved
+ * cache is restored.
  */
 export function dropPastDays(qc: QueryClient, now: Date = new Date()): void {
   for (const q of qc.getQueryCache().findAll({ queryKey: ['daily-portion'] })) {
     const state = q.state.data as DailyPortionState | undefined;
     if (!state) continue;
-    if (state.today?.date !== dateInTimeZone(state.settings?.timezone, now)) {
-      qc.removeQueries({ queryKey: q.queryKey, exact: true });
-    }
+    const date = dateInTimeZone(state.settings?.timezone, now);
+    if (state.today?.date === date) continue;
+    const next = state.today ? portionForNewDay(state, date) : null;
+    // The old save time is kept, so the query still counts as stale and refetches at once.
+    if (next) qc.setQueryData(q.queryKey, next, { updatedAt: q.state.dataUpdatedAt });
+    else qc.removeQueries({ queryKey: q.queryKey, exact: true });
   }
 }
 

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
-import { AUDIO_LISTS_MAX_CHARS, dropPastDays, forgetSavedCache, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
+import { AUDIO_LISTS_MAX_CHARS, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
 import type { DailyPortionState } from '../types';
 
 // jest.setup.ts swaps the persister for a no-op; this file checks the real one.
@@ -18,6 +18,12 @@ beforeEach(async () => {
 });
 
 describe('isSaved', () => {
+  it('saves the journey and the teacher feed, not a teaching session', () => {
+    expect(isSaved(['teacher', 'journey', 'L1'])).toBe(true);
+    expect(isSaved(['teacher', 'feed', 'L1'])).toBe(true);
+    expect(isSaved(['teacher', 'session', 'L1', 'auto'])).toBe(false);
+  });
+
   it('keeps what the tabs show at launch', () => {
     for (const key of [['me'], ['chapters'], ['juzs'], ['daily-portion', 'L1'], ['reading-stats', 'L1'], ['hifz', 'L1'], ['hifz-summary', 'L1'], ['verse-range', 67, 2, 3, 20], ['roots', 'day', 2, '2026-12-06']]) {
       expect(isSaved(key)).toBe(true);
@@ -59,24 +65,73 @@ describe('the saved cache', () => {
 
 describe('dropPastDays', () => {
   const now = new Date('2026-12-06T12:00:00Z');
+  const saved = (over: Record<string, unknown>) =>
+    ({
+      settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
+      today: { date: '2026-12-05', amountDone: 2, completed: false },
+      streak: { current: 4, longest: 9, graceAvailable: true, graceUsedOn: null },
+      portion: { from: '2:284', to: '2:286', keys: ['2:284', '2:285', '2:286'], total: 3, done: ['2:284', '2:285'], remaining: 1 },
+      portionError: null,
+      ...over,
+    }) as unknown as DailyPortionState;
 
-  it("drops a saved Daily Portion from an earlier day and keeps today's", () => {
+  it("leaves today's saved Daily Portion alone", () => {
     const qc = new QueryClient();
-    qc.setQueryData(['daily-portion', 'old'], portion('2026-12-05', 'UTC'));
-    qc.setQueryData(['daily-portion', 'today'], portion('2026-12-06', 'UTC'));
-    qc.setQueryData(['daily-portion-history', 'old', 7], [{ date: '2026-12-05', amount: 1 }]);
+    const today = saved({ today: { date: '2026-12-06', amountDone: 2, completed: false } });
+    qc.setQueryData(['daily-portion', 'L1'], today);
+    qc.setQueryData(['daily-portion-history', 'L1', 7], [{ date: '2026-12-05', amount: 1 }]);
     dropPastDays(qc, now);
-    expect(qc.getQueryData(['daily-portion', 'old'])).toBeUndefined();
-    expect(qc.getQueryData(['daily-portion', 'today'])).toBeDefined();
-    expect(qc.getQueryData(['daily-portion-history', 'old', 7])).toBeDefined();
+    expect(qc.getQueryData(['daily-portion', 'L1'])).toBe(today);
+    expect(qc.getQueryData(['daily-portion-history', 'L1', 7])).toBeDefined();
+  });
+
+  it('carries an unfinished portion into the new day with no ayah ticked', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['daily-portion', 'L1'], saved({}), { updatedAt: 1000 });
+    dropPastDays(qc, now);
+    const next = qc.getQueryData<DailyPortionState>(['daily-portion', 'L1']);
+    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false });
+    expect(next?.portion).toEqual({ from: '2:284', to: '2:286', keys: ['2:284', '2:285', '2:286'], total: 3, done: [], remaining: 3 });
+    // Still as old as the save, so it is refetched at once.
+    expect(qc.getQueryState(['daily-portion', 'L1'])?.dataUpdatedAt).toBe(1000);
+  });
+
+  it('moves a finished ayah portion on, across the end of a surah', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['daily-portion', 'L1'], saved({ today: { date: '2026-12-05', amountDone: 3, completed: true } }));
+    dropPastDays(qc, now);
+    expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'L1'])?.portion).toEqual({
+      from: '3:1', to: '3:3', keys: ['3:1', '3:2', '3:3'], total: 3, done: [], remaining: 3,
+    });
+  });
+
+  it('wraps from the last ayah of the Quran to the first', () => {
+    const state = saved({
+      today: { date: '2026-12-05', amountDone: 3, completed: true },
+      portion: { from: '114:4', to: '114:6', keys: ['114:4', '114:5', '114:6'], total: 3, done: [], remaining: 0 },
+    });
+    expect(portionForNewDay(state, '2026-12-06')?.portion?.keys).toEqual(['1:1', '1:2', '1:3']);
+  });
+
+  it('drops a finished portion counted in pages: the next pages are not known here', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['daily-portion', 'L1'], saved({
+      settings: { unit: 'pages', amount: 1, reminderTime: null, timezone: 'UTC' },
+      today: { date: '2026-12-05', amountDone: 1, completed: true },
+    }));
+    dropPastDays(qc, now);
+    expect(qc.getQueryData(['daily-portion', 'L1'])).toBeUndefined();
   });
 
   it("reads the day in the learner's time zone", () => {
     const qc = new QueryClient();
     // 12:00 UTC is already the 7th in Auckland.
-    qc.setQueryData(['daily-portion', 'L1'], portion('2026-12-06', 'Pacific/Auckland'));
+    qc.setQueryData(['daily-portion', 'L1'], saved({
+      settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'Pacific/Auckland' },
+      today: { date: '2026-12-06', amountDone: 2, completed: false },
+    }));
     dropPastDays(qc, now);
-    expect(qc.getQueryData(['daily-portion', 'L1'])).toBeUndefined();
+    expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'L1'])?.today).toEqual({ date: '2026-12-07', amountDone: 0, completed: false });
   });
 });
 
@@ -138,5 +193,23 @@ describe('recitation lists', () => {
       keepRecentAudioLists(given, now);
       expect(given.clientState.queries).toHaveLength(8);
     });
+  });
+});
+
+describe('keepSavedAnswers', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps a saved answer in memory after its screen has gone, and lets others go', async () => {
+    jest.useFakeTimers();
+    const qc = new QueryClient();
+    keepSavedAnswers(qc);
+    await qc.prefetchQuery({ queryKey: ['quran-lessons'], queryFn: () => ['a'] });
+    await qc.prefetchQuery({ queryKey: ['roots', 'day', '2026-01-01'], queryFn: () => 'r' });
+    await qc.prefetchQuery({ queryKey: ['verses', 2], queryFn: () => ['v'] });
+    jest.advanceTimersByTime(6 * 60 * 1000);
+    expect(qc.getQueryData(['quran-lessons'])).toEqual(['a']);
+    expect(qc.getQueryData(['roots', 'day', '2026-01-01'])).toBe('r');
+    expect(qc.getQueryData(['verses', 2])).toBeUndefined();
+    qc.clear();
   });
 });

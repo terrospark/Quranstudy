@@ -27,6 +27,7 @@ import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
+import { useWhenSeenOrIdle } from '../../src/ui/useGrowingCount';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { readerSwiftUI } from '../../src/ui/swift/readerLook';
 import { haptics } from '../../src/haptics';
@@ -79,7 +80,8 @@ export function ReadNative() {
   const j = useJariya();
   const [tab, setTab] = useState<Tab>(() => useStudyPrefs.getState().readTab);
   const contentInset = useTabContentInset();
-  const ready = useFirstFocus();
+  // Built ahead once the app is idle after launch (as ReadSwift does), so the first tap does not wait on 114 rows.
+  const ready = useWhenSeenOrIdle(useFirstFocus(), 300);
   const activeId = useActiveLearnerId();
   const chapters = useChapters();
   const juzs = useJuzs();
