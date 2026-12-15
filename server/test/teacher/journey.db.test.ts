@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -116,6 +116,37 @@ describe.skipIf(!TEST_DATABASE_URL)('Fātiḥah journey (Postgres + RLS)', () =>
     expect(after.current).toBe('1:2');
     expect(after.ayahs[0].state).toBe('done');
     expect(typeof after.ayahs[0].completedAt).toBe('string');
+  });
+
+  it('keeps the launch reads to a few trips to the database', async () => {
+    const trips = async (path: string) => {
+      const url = `/v1/learners/${learnerId}${path}`;
+      // Once before counting, so the shared Focus Track content is already in memory.
+      await app.inject({ method: 'GET', url, headers: auth(USER_A) });
+      const sent: string[] = [];
+      const real = pg.Client.prototype.query;
+      const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+        this: pg.Client,
+        ...args: unknown[]
+      ) {
+        const first = args[0] as string | { text: string };
+        sent.push(typeof first === 'string' ? first : first.text);
+        return (real as (...a: unknown[]) => unknown).apply(this, args);
+      } as never);
+      const res = await app.inject({ method: 'GET', url, headers: auth(USER_A) });
+      spy.mockRestore();
+      expect(res.statusCode).toBe(200);
+      return sent.length;
+    };
+    // The child-device check, open as the caller, the reads together, commit.
+    expect({
+      journey: await trips('/teacher/journey'),
+      feed: await trips('/teacher/feed'),
+      vocab: await trips('/vocab/summary'),
+      hifz: await trips('/hifz/due'),
+      // One more: the learner's time zone decides which day's reviews are due.
+      reviews: await trips('/reviews/due'),
+    }).toEqual({ journey: 4, feed: 4, vocab: 4, hifz: 4, reviews: 5 });
   });
 
   it('hides the journey from another account', async () => {

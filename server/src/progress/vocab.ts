@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
 import type { WordState } from './ladder.js';
@@ -99,16 +99,23 @@ export async function vocabRoutes(
     const { lemmas, totalOccurrences } = await lemmaData();
     const total = lemmas.length;
     return db.asUser(user.id, async (q) => {
-      await ownLearner(q, p.id);
-      const { rows } = await q.query<{ mastered: number; learning: number; due: number }>(
+      const who = literal(p.id);
+      // The ownership check, the counts and the Learner's words in one trip.
+      const [own, counts, words] = await readTogether(q, [
+        `select 1 from learners where id = ${who}`,
         `select count(*) filter (where state = 'mastered')::int as mastered,
                 count(*) filter (where state = 'learning')::int as learning,
-                count(*) filter (where due_on <= $2::date)::int as due
-           from word_progress where learner_id = $1`,
-        [p.id, today],
-      );
-      const { mastered, learning, due } = rows[0]!;
-      const progress = await progressOf(q, p.id);
+                count(*) filter (where due_on <= ${literal(today)}::date)::int as due
+           from word_progress where learner_id = ${who}`,
+        `select lemma, state, streak, to_char(due_on, 'YYYY-MM-DD') as due_on from word_progress where learner_id = ${who}`,
+      ]);
+      if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const { mastered, learning, due } = counts!.rows[0] as {
+        mastered: number;
+        learning: number;
+        due: number;
+      };
+      const progress = new Map((words!.rows as Progress[]).map((r) => [r.lemma, r]));
       const coverage = lemmas.reduce(
         (totals, lemma) => {
           const state = progress.get(lemma.lemma)?.state;

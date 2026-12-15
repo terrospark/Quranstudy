@@ -7,6 +7,20 @@ import {
   teacherPublicRoutes,
 } from '../../src/teacher/routes.js';
 
+/**
+ * The real database answers several statements sent together with one result each (readTogether).
+ * This gives a fake `query` the same manners: it is asked each statement in turn.
+ */
+function together<Q extends (sql: string, ...rest: never[]) => Promise<unknown>>(query: Q): Q {
+  return (async (sql: string, ...rest: never[]) => {
+    const parts = typeof sql === 'string' ? sql.split(';\n') : [sql];
+    if (parts.length === 1) return query(sql, ...rest);
+    const answers = [];
+    for (const part of parts) answers.push(await query(part, ...rest));
+    return answers;
+  }) as unknown as Q;
+}
+
 function makeAuthApp() {
   const app = Fastify();
   app.addHook('onRequest', async (req) => {
@@ -179,8 +193,9 @@ describe('teacherLearnerRoutes', () => {
     await teacherLearnerRoutes(app, {
       db: {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
-          fn({ query }),
-        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+          fn({ query: together(query) }),
+        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) =>
+          fn({ query: together(query) }),
       } as never,
       now: () => new Date('2026-12-11T10:00:00Z'),
     });
@@ -228,7 +243,7 @@ describe('teacherLearnerRoutes', () => {
     await teacherLearnerRoutes(app, {
       db: {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
-          fn({ query }),
+          fn({ query: together(query) }),
       } as never,
     });
 
@@ -307,8 +322,9 @@ describe('teacherLearnerRoutes', () => {
     await teacherLearnerRoutes(app, {
       db: {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
-          fn({ query }),
-        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+          fn({ query: together(query) }),
+        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) =>
+          fn({ query: together(query) }),
       } as never,
       now: () => new Date('2026-12-11T10:00:00Z'),
     });
@@ -344,8 +360,9 @@ describe('teacherLearnerRoutes', () => {
       });
       const db = {
         asUser: async (_u: string, fn: (q: { query: typeof query }) => Promise<unknown>) =>
-          fn({ query }),
-        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+          fn({ query: together(query) }),
+        asService: async (fn: (q: { query: typeof query }) => Promise<unknown>) =>
+          fn({ query: together(query) }),
       };
       return { query, writes, db };
     }

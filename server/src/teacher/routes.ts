@@ -20,7 +20,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import {
   currentSchedulerVersion,
@@ -212,46 +212,49 @@ export async function teacherPublicRoutes(app: FastifyInstance, deps: TeacherPub
   });
 }
 
-async function loadLearnerContext(app: FastifyInstance, q: Queryable, learnerId: string) {
-  const { rows } = await q.query<{ id: string; age_band: string }>(
-    'select id, age_band from learners where id = $1',
-    [learnerId],
-  );
+/**
+ * Who the Learner is to the teacher. Its four reads, and any `extra` statements the caller has for
+ * the same Learner, go to the database in one trip; `extra` holds the results of those, in order.
+ */
+async function loadLearnerContext(
+  app: FastifyInstance,
+  q: Queryable,
+  learnerId: string,
+  extra: readonly string[] = [],
+) {
+  const who = literal(learnerId);
+  const [learnerRes, prefRes, hifzRes, portionRes, ...extraRes] = await readTogether(q, [
+    `select id, age_band from learners where id = ${who}`,
+    `select focus_track_type, focus_chapter, show_classical_terms, comprehension_lens_in_reader
+       from learner_teacher_prefs
+      where learner_id = ${who}`,
+    // The surah of the Hifz Focus Track: the one the Learner is memorizing now (an ayah in
+    // `learning`, most recently touched), else the last one they worked on.
+    `select chapter from ayah_progress
+      where learner_id = ${who}
+      order by (status = 'learning') desc, updated_at desc
+      limit 1`,
+    // The surah of the Daily Portion Focus Track: where the Learner's reading position is.
+    `select position from daily_portion_settings where learner_id = ${who}`,
+    ...extra,
+  ]);
+  const rows = learnerRes!.rows as { id: string; age_band: string }[];
   if (!rows[0]) throw app.httpErrors.notFound('Profile not found');
 
-  const { rows: prefRows } = await q.query<{
+  const prefRows = prefRes!.rows as {
     focus_track_type: FocusTrackType;
     focus_chapter: number | null;
     show_classical_terms: boolean;
     comprehension_lens_in_reader: boolean;
-  }>(
-    `select focus_track_type, focus_chapter, show_classical_terms, comprehension_lens_in_reader
-       from learner_teacher_prefs
-      where learner_id = $1`,
-    [learnerId],
-  );
-
+  }[];
   const prefs = prefRows[0] ?? {
     focus_track_type: 'prayer_surahs' as FocusTrackType,
     focus_chapter: null,
     show_classical_terms: false,
     comprehension_lens_in_reader: false,
   };
-
-  // The surah of the Hifz Focus Track: the one the Learner is memorizing now (an ayah in
-  // `learning`, most recently touched), else the last one they worked on.
-  const { rows: hifzRows } = await q.query<{ chapter: number }>(
-    `select chapter from ayah_progress
-      where learner_id = $1
-      order by (status = 'learning') desc, updated_at desc
-      limit 1`,
-    [learnerId],
-  );
-  // The surah of the Daily Portion Focus Track: where the Learner's reading position is.
-  const { rows: portionRows } = await q.query<{ position: string | null }>(
-    'select position from daily_portion_settings where learner_id = $1',
-    [learnerId],
-  );
+  const hifzRows = hifzRes!.rows as { chapter: number }[];
+  const portionRows = portionRes!.rows as { position: string | null }[];
   const portionChapter = Number(portionRows[0]?.position?.split(':')[0] ?? NaN);
 
   return {
@@ -260,6 +263,7 @@ async function loadLearnerContext(app: FastifyInstance, q: Queryable, learnerId:
     prefs,
     hifzChapter: hifzRows[0]?.chapter ?? null,
     dailyPortionChapter: Number.isInteger(portionChapter) ? portionChapter : null,
+    extra: extraRes,
   };
 }
 
@@ -285,31 +289,36 @@ async function loadLearnerMasteryMap(
   masteryByNode: Map<string, number>;
   cardsByNode: Map<string, StoredWordCard & { learningState?: string }>;
 }> {
+  const { rows } = await q.query(masterySql(literal(learnerId)));
+  return masteryFromRows(rows as MasteryRow[], today);
+}
+
+interface MasteryRow {
+  lemma: string;
+  learning_state: string;
+  stability: number | null;
+  difficulty: number | null;
+  fsrs_state: number | null;
+  scheduled_days: number | null;
+  reps: number;
+  lapses: number;
+  last_reviewed_at: string | null;
+  last_reviewed_on: string | null;
+  due_on: string | null;
+}
+
+/** The Learner's word cards; `who` is the learner id as an escaped literal. */
+const masterySql = (who: string) =>
+  `select lemma, learning_state, stability, difficulty, fsrs_state, scheduled_days,
+          reps, lapses, last_reviewed_at,
+          to_char(last_reviewed_on, 'YYYY-MM-DD') as last_reviewed_on,
+          to_char(next_review_at, 'YYYY-MM-DD') as due_on
+     from user_vocab_records
+    where learner_id = ${who}`;
+
+function masteryFromRows(vocabRows: readonly MasteryRow[], today: string) {
   const masteryByNode = new Map<string, number>();
   const cardsByNode = new Map<string, StoredWordCard & { learningState?: string }>();
-
-  const { rows: vocabRows } = await q.query<{
-    lemma: string;
-    learning_state: string;
-    stability: number | null;
-    difficulty: number | null;
-    fsrs_state: number | null;
-    scheduled_days: number | null;
-    reps: number;
-    lapses: number;
-    last_reviewed_at: string | null;
-    last_reviewed_on: string | null;
-    due_on: string | null;
-  }>(
-    `select lemma, learning_state, stability, difficulty, fsrs_state, scheduled_days,
-            reps, lapses, last_reviewed_at,
-            to_char(last_reviewed_on, 'YYYY-MM-DD') as last_reviewed_on,
-            to_char(next_review_at, 'YYYY-MM-DD') as due_on
-       from user_vocab_records
-      where learner_id = $1`,
-    [learnerId],
-  );
-
   for (const r of vocabRows) {
     const card: StoredWordCard & { learningState?: string } = {
       stability: r.stability === null ? null : Number(r.stability),
@@ -428,6 +437,26 @@ async function loadFocusTrackAyahs(
   return { ayahs: [...byVerse.values()], nodeMeta };
 }
 
+type FocusTrack = Awaited<ReturnType<typeof loadFocusTrackAyahs>>;
+const FOCUS_TRACK_TTL_MS = 10 * 60_000;
+const focusTracks = new WeakMap<Db, Map<string, { at: number; track: FocusTrack }>>();
+
+/**
+ * A Focus Track's words and their nodes are the Quran corpus: the same for every Learner and
+ * changed only by an import. Kept in memory for ten minutes, so the feed and a session do not
+ * read a whole surah from the database on every request. An empty answer is not kept.
+ */
+async function focusTrackAyahs(db: Db, chapters: readonly number[]): Promise<FocusTrack> {
+  let kept = focusTracks.get(db);
+  if (!kept) focusTracks.set(db, (kept = new Map()));
+  const key = chapters.join(',');
+  const hit = kept.get(key);
+  if (hit && Date.now() - hit.at < FOCUS_TRACK_TTL_MS) return hit.track;
+  const track = await db.asService((q) => loadFocusTrackAyahs(q, chapters));
+  if (track.ayahs.length > 0) kept.set(key, { at: Date.now(), track });
+  return track;
+}
+
 export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLearnerDeps) {
   const { db } = deps;
   const nowFn = deps.now ?? (() => new Date());
@@ -439,25 +468,25 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     const today = nowFn().toISOString().slice(0, 10);
 
     const learnerData = await db.asUser(user.id, async (q) => {
-      const ctx = await loadLearnerContext(app, q, id);
-      const chapters = focusChaptersFor(ctx);
-
-      const [{ masteryByNode }, queuedRes, slateRes] = await Promise.all([
-        loadLearnerMasteryMap(q, id, today),
-        q.query<{ lemma: string }>(
-          'select lemma from learner_queued_words where learner_id = $1 order by queued_at asc',
-          [id],
-        ),
+      const who = literal(id);
+      // Everything the feed reads about the Learner, in one trip to the database.
+      const ctx = await loadLearnerContext(app, q, id, [
+        masterySql(who),
+        `select lemma from learner_queued_words where learner_id = ${who} order by queued_at asc`,
         // The oldest ayah written on an earlier day and not yet washed.
-        q.query<{ verse_key: string; written_on: string }>(
-          `select verse_key, to_char(written_on, 'YYYY-MM-DD') as written_on
-             from learner_slate
-            where learner_id = $1 and washed_on is null and written_on < $2::date
-            order by written_on asc, verse_key asc
-            limit 1`,
-          [id, today],
-        ),
+        `select verse_key, to_char(written_on, 'YYYY-MM-DD') as written_on
+           from learner_slate
+          where learner_id = ${who} and washed_on is null and written_on < ${literal(today)}::date
+          order by written_on asc, verse_key asc
+          limit 1`,
       ]);
+      const chapters = focusChaptersFor(ctx);
+      const [masteryRes, queuedRes, slateRes] = ctx.extra as unknown as [
+        { rows: MasteryRow[] },
+        { rows: { lemma: string }[] },
+        { rows: { verse_key: string; written_on: string }[] },
+      ];
+      const { masteryByNode } = masteryFromRows(masteryRes.rows, today);
 
       const slateRow = slateRes.rows[0];
       return {
@@ -469,9 +498,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       };
     });
 
-    const { ayahs, nodeMeta } = await db.asService((q) =>
-      loadFocusTrackAyahs(q, learnerData.chapters),
-    );
+    const { ayahs, nodeMeta } = await focusTrackAyahs(db, learnerData.chapters);
 
     const { ctx, chapters, masteryByNode, queuedLemmas, slate } = learnerData;
     const nextTarget = selectNextFrontierTarget({
@@ -635,9 +662,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       };
     });
 
-    const { ayahs, nodeMeta } = await db.asService((q) =>
-      loadFocusTrackAyahs(q, learnerData.chapters),
-    );
+    const { ayahs, nodeMeta } = await focusTrackAyahs(db, learnerData.chapters);
 
     const target = selectNextFrontierTarget({
       ayahs,
@@ -850,11 +875,14 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     return db.asUser(user.id, async (q) => {
-      await loadLearnerContext(app, q, id);
-      const { rows } = await q.query<{ verse_key: string; completed_at: Date }>(
-        'select verse_key, completed_at from learner_ayah_journey where learner_id = $1',
-        [id],
-      );
+      const who = literal(id);
+      // The ownership check and the journey rows in one trip.
+      const [own, journey] = await readTogether(q, [
+        `select 1 from learners where id = ${who}`,
+        `select verse_key, completed_at from learner_ayah_journey where learner_id = ${who}`,
+      ]);
+      if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const rows = journey!.rows as { verse_key: string; completed_at: Date }[];
       const doneAt = new Map(rows.map((r) => [r.verse_key, r.completed_at.toISOString()]));
       const { ayahs, current } = journeyStates(new Set(doneAt.keys()));
       return {

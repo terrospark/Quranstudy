@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { previewWordIntervals, type StoredWordCard } from './fsrs.js';
 import type { GrammarCatalog } from '../grammar/routes.js';
@@ -80,8 +80,14 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
       req.query,
     );
     return db.asUser(user.id, async (q) => {
-      await deps.ownLearner(q, id);
-      const tz = await deps.timezone(q, id);
+      // The ownership check and the Learner's time zone in one trip; the queue needs the date.
+      const who = literal(id);
+      const [own, zone] = await readTogether(q, [
+        `select 1 from learners where id = ${who}`,
+        `select timezone from daily_portion_settings where learner_id = ${who}`,
+      ]);
+      if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const tz = (zone!.rows[0] as { timezone: string } | undefined)?.timezone;
       const today = deps.resolveToday(qs.date, tz ?? undefined);
       // The visible queue is capped by the configurable daily review maximum (:317, :345).
       const cap = dueQueueCap(qs.limit);
