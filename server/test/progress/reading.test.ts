@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
@@ -109,6 +110,31 @@ describe.skipIf(!TEST_DATABASE_URL)('reading stats and time (Postgres + RLS)', (
     const b = await call(id, 'POST', '/reading/time', { seconds: 90, date: D1 });
     expect(b.json().seconds).toBe(180);
     expect((await call(id, 'GET', '/reading/stats')).json().seconds).toBe(180);
+  });
+
+  it('reads the stats and the profile in four trips to the database each', async () => {
+    const id = await newLearner();
+    const trips = async (run: () => Promise<{ statusCode: number }>) => {
+      const sent: string[] = [];
+      const real = pg.Client.prototype.query;
+      const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+        this: pg.Client,
+        ...args: unknown[]
+      ) {
+        const first = args[0] as string | { text: string };
+        sent.push(typeof first === 'string' ? first : first.text);
+        return (real as (...a: unknown[]) => unknown).apply(this, args);
+      } as never);
+      const res = await run();
+      spy.mockRestore();
+      expect(res.statusCode).toBe(200);
+      return sent.length;
+    };
+    // The child-device check, open as the caller, the reads together, commit.
+    expect(await trips(() => call(id, 'GET', '/reading/stats'))).toBe(4);
+    expect(
+      await trips(() => app.inject({ method: 'GET', url: '/v1/me', headers: auth(USER_A) })),
+    ).toBe(4);
   });
 
   it('rejects out-of-range seconds', async () => {

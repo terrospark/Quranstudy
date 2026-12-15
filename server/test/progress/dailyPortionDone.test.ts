@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import pg from 'pg';
 import type { FastifyInstance } from 'fastify';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
@@ -86,6 +87,29 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion and per-ayah done (Postgres +
   }
   const done = (id: string, key: string, date = D1) =>
     call(id, 'POST', '/daily-portion/done', { verse_key: key, date });
+
+  it('reading the daily portion costs four trips to the database once the streak is stored', async () => {
+    const id = await withDailyPortion('ayahs', 5);
+    await done(id, '1:1');
+    await call(id, 'GET', `/daily-portion?date=${D1}`);
+    const sent: string[] = [];
+    const real = pg.Client.prototype.query;
+    const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+      this: pg.Client,
+      ...args: unknown[]
+    ) {
+      const first = args[0] as string | { text: string };
+      sent.push(typeof first === 'string' ? first : first.text);
+      return (real as (...a: unknown[]) => unknown).apply(this, args);
+    } as never);
+    const res = await call(id, 'GET', `/daily-portion?date=${D1}`);
+    spy.mockRestore();
+    expect(res.json().portion.done).toEqual(['1:1']);
+    // The child-device check (one read, no transaction), then: open as the caller, one read, commit.
+    expect(sent).toHaveLength(4);
+    expect(sent[0]).toMatch(/from child_devices/);
+    expect(sent[1]).toMatch(/^begin; select set_config/);
+  });
 
   it("daily portion with ayahs unit returns today's portion from position", async () => {
     const id = await withDailyPortion('ayahs', 5);

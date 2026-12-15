@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db } from '../db/db.js';
+import type { QueryResult } from 'pg';
+import { literal, readTogether, type Db } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
 import { revokeDevices } from '../child/devices.js';
@@ -169,21 +170,16 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
       };
     }
     const { account, learners, consent } = await db.asUser(user.id, async (q) => {
-      const accountRes = await q.query(
-        'select id, display_name, locale, role, created_at from accounts where id = $1',
-        [user.id],
-      );
-      const learnersRes = await q.query(
+      const me = literal(user.id);
+      const [accountRes, learnersRes, consentRes] = (await readTogether(q, [
+        `select id, display_name, locale, role, created_at from accounts where id = ${me}`,
         `select ${LEARNER_COLUMNS} from learners order by kind desc, created_at`,
-      );
-      const consentRes = await q.query<{
-        confirmed_at: Date | null;
-        revoked_at: Date | null;
-        expires_at: Date;
-      }>(
-        'select confirmed_at, revoked_at, expires_at from parental_consents where account_id = $1',
-        [user.id],
-      );
+        `select confirmed_at, revoked_at, expires_at from parental_consents where account_id = ${me}`,
+      ])) as [
+        QueryResult,
+        QueryResult,
+        QueryResult<{ confirmed_at: Date | null; revoked_at: Date | null; expires_at: Date }>,
+      ];
       return {
         account: accountRes.rows[0] ?? null,
         learners: learnersRes.rows,
