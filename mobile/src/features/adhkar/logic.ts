@@ -1,0 +1,80 @@
+/** Pure rules for Ḥiṣn al-Muslim: which chapter to suggest, which items to show, how a tap counter steps. */
+import type { PrayerName, PrayerTimesByName } from '../prayer/times';
+import { HISN } from './hisn.generated';
+import type { AdhkarSlot, HisnChapter, HisnItem, PrayerSlot } from './types';
+
+/** How long after a prayer starts the Today card suggests the after-salah adhkar. */
+export const AFTER_SALAH_MS = 15 * 60_000;
+export const CH_AFTER_SALAH = 25,
+  CH_MORNING_EVENING = 27,
+  CH_SLEEP = 28; // hisnmuslim ids
+
+export type SuggestionKind = 'afterSalah' | 'morning' | 'evening' | 'sleep' | 'last' | 'book';
+export interface Suggestion {
+  kind: SuggestionKind;
+  chapterId: number | null;
+  slot: AdhkarSlot | null;
+}
+
+const PRAYERS: PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+export function chapterById(id: number): HisnChapter | undefined {
+  return HISN.find((c) => c.id === id);
+}
+
+/**
+ * What the Today card offers at `now`. The first 15 minutes of each prayer win; then morning
+ * [Fajr, Dhuhr), evening [Asr, Isha), sleep from Isha through to Fajr, and between Dhuhr and Asr
+ * the last opened chapter, else the whole book. Without prayer times: last chapter or the book.
+ */
+export function suggestAdhkar(times: PrayerTimesByName | null, now: Date, lastOpened: number | null): Suggestion {
+  if (times) {
+    const t = now.getTime();
+    for (const name of PRAYERS) {
+      const start = times[name].getTime();
+      if (t >= start && t < start + AFTER_SALAH_MS) {
+        return { kind: 'afterSalah', chapterId: CH_AFTER_SALAH, slot: name.toLowerCase() as PrayerSlot };
+      }
+    }
+    const at = (name: PrayerName) => times[name].getTime();
+    if (t >= at('Fajr') && t < at('Dhuhr')) return { kind: 'morning', chapterId: CH_MORNING_EVENING, slot: 'morning' };
+    if (t >= at('Asr') && t < at('Isha')) return { kind: 'evening', chapterId: CH_MORNING_EVENING, slot: 'evening' };
+    if (t >= at('Isha') || t < at('Fajr')) return { kind: 'sleep', chapterId: CH_SLEEP, slot: null };
+  }
+  if (lastOpened != null && chapterById(lastOpened)) return { kind: 'last', chapterId: lastOpened, slot: null };
+  return { kind: 'book', chapterId: null, slot: null };
+}
+
+/** The items to show for `slot`; chapter 27's morning-/evening-only items drop out in the other slot. */
+export function visibleItems(ch: HisnChapter, slot: AdhkarSlot | null): HisnItem[] {
+  if (slot !== 'morning' && slot !== 'evening') return ch.items;
+  return ch.items.filter((i) => !i.slots || i.slots.includes(slot));
+}
+
+/** The counted steps of an item: the slot's own count if the book gives one, else its default. */
+export function stepsFor(item: HisnItem, slot: AdhkarSlot | null): number[] {
+  const count = (slot && item.countBySlot?.[slot]) || item.count;
+  return Array.isArray(count) ? count : [count];
+}
+
+export interface CounterState {
+  step: number; // 1-based
+  steps: number;
+  inStep: number;
+  stepTarget: number;
+  done: boolean;
+}
+
+/** Where `taps` leave a counter with these steps; taps past the total stay at done. */
+export function counterState(steps: number[], taps: number): CounterState {
+  const total = steps.reduce((a, b) => a + b, 0);
+  let left = Math.min(Math.max(taps, 0), total);
+  const done = left >= total;
+  let step = 0;
+  while (!done && left >= steps[step]!) left -= steps[step++]!;
+  if (done) {
+    step = steps.length - 1;
+    left = steps[step]!;
+  }
+  return { step: step + 1, steps: steps.length, inStep: left, stepTarget: steps[step]!, done };
+}
