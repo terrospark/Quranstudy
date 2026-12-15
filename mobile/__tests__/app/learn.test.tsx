@@ -225,11 +225,16 @@ describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
     expect(router.push).toHaveBeenCalledWith('/reader/2');
   });
 
-  it('keeps Review and the Words and Grammar doors', async () => {
+  it('keeps Review and the Words door, and shows the Arabic Ladder in place of the Grammar tile', async () => {
     await render(inSafeArea(<Learn />));
     expect(screen.getByText(copy.dueCount(3))).toBeTruthy();
     expect(screen.getByText(copy.learnWordsTile)).toBeTruthy();
-    expect(screen.getByText(copy.learnGrammarTile)).toBeTruthy();
+    expect(screen.queryByText(copy.learnGrammarTile)).toBeNull();
+    expect(screen.getByTestId('ladder-home')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('route-next'));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar-chapter?wp=g-01');
+    await fireEvent.press(screen.getByTestId('ladder-level-head-1'));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar');
   });
 
   it('offers a retry when the journey fails to load', async () => {

@@ -7,6 +7,8 @@ type Player = ReturnType<ExpoAudio['createAudioPlayer']>;
 
 let player: Player | null = null;
 let modeSet = false;
+let playing: number | null = null;
+const warmed = new Set<number>();
 
 function expoAudio(): ExpoAudio | null {
   try {
@@ -33,24 +35,55 @@ export function speak(clip: number): void {
           modeSet = false;
         });
     }
-    if (player) {
+    if (!player) {
+      player = audio.createAudioPlayer(clip);
+    } else if (clip === playing) {
+      // The same line again: already loaded, so only wind it back.
+      player.pause();
+      void player.seekTo(0);
+    } else {
       player.pause();
       player.replace(clip);
-    } else {
-      player = audio.createAudioPlayer(clip);
     }
-    void player.seekTo(0);
+    playing = clip;
     player.play();
   } catch {
     // A clip that cannot play is a silent tap, never a crash in the middle of a lesson.
   }
 }
 
-/** Stops the line being read, when the lesson closes or the page turns. */
-export function stopSpeaking(): void {
+/**
+ * Loads a clip before it is asked for, so the tap that plays it does not wait for the file.
+ * Called by whatever draws a speaker; each clip is loaded once until the lesson closes.
+ */
+export function warm(clip: number): void {
+  if (warmed.has(clip)) return;
+  const audio = expoAudio();
+  if (!audio) return;
+  warmed.add(clip);
+  try {
+    void audio.preload(clip).catch(() => {
+      warmed.delete(clip);
+    });
+  } catch {
+    warmed.delete(clip);
+  }
+}
+
+/** Stops the line being read. When the lesson closes (`close`), also lets go of the loaded clips. */
+export function stopSpeaking(close = false): void {
   try {
     player?.pause();
   } catch {
     // Nothing to stop.
+  }
+  if (!close || warmed.size === 0) return;
+  warmed.clear();
+  try {
+    void expoAudio()
+      ?.clearAllPreloadedSources()
+      .catch(() => {});
+  } catch {
+    // Nothing loaded to let go of.
   }
 }

@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import { CHAPTERS } from '../../features/grammar/chapters';
 import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
 import { useVocabSummary } from '../../api/vocab';
+import { LadderHome } from '../../features/grammar/ladder/LadderHome';
 import { FatihahLearn } from '../../features/fatihah/FatihahLearn';
 import { LearnDoors } from '../../features/lessons/LearnPathList';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -14,8 +15,8 @@ import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 
 /**
- * The Learn tab, on every platform: Al-Fātiḥah dyed into its page ayah by ayah with the Malam
- * (ADR 0010), then Review and the doors to word and grammar practice.
+ * The Learn tab, on every platform: the Arabic Ladder first (ADR 0022), then Al-Fātiḥah dyed into
+ * its page ayah by ayah with the Malam (ADR 0010), Review and the door to word practice.
  */
 export function LearnNative() {
   const j = useJariya();
@@ -48,8 +49,12 @@ export function LearnNative() {
   return (
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
+        <LadderHome />
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.also, { color: j.ink }]}>
+          {copy.learnAlsoTitle}
+        </Text>
         {learnerId ? <FatihahLearn key={learnerId} learnerId={learnerId} /> : null}
-        <LearnDoors dueCount={due} topicCount={CHAPTERS.length} />
+        <LearnDoors dueCount={due} topicCount={null} />
       </View>
     </LargeTitle>
   );
@@ -57,6 +62,7 @@ export function LearnNative() {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
+  also: { fontFamily: font.display, fontSize: 22, lineHeight: 28, paddingHorizontal: 20, paddingTop: 8 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   empty: { marginHorizontal: 20, padding: 20 },
 });

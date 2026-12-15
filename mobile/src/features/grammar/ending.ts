@@ -41,10 +41,10 @@ export function endingFor({ before, known }: { before: BeforeId; known: boolean 
     marks: known ? 1 : 2,
     sound,
     why: fell
-      ? `A small word like “${b.en.toLowerCase()}” pulls the ending down, from -u to -i.`
+      ? `A small word like “${b.en.toLowerCase()}” pulls the ending mark down, from above the last letter to below it.`
       : known
-        ? 'Al- means “the”. It takes away the -n, so one mark is left.'
-        : 'Two marks are the extra -n sound. That is the “a” in “a house”.',
+        ? 'The word for “the” takes away the second mark, so one mark is left.'
+        : 'The mark is written twice. That is the “a” in “a house”.',
   };
 }
 

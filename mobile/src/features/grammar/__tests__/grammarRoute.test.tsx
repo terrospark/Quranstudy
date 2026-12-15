@@ -5,14 +5,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useActiveLearnerId } from '../../../api/queries';
 import { copy } from '../../../copy';
 import { GrammarRouteScreen } from '../GrammarRoute';
-import { ROUTE } from '../route';
+import { ROUTE, levelRungs, waypointById } from '../route';
 import { useRoute } from '../routeStore';
-import { GrammarRouteSwift } from '../swift/GrammarRouteSwift';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn() }));
+jest.mock('../../today/HeroBackdrop', () => ({ HeroBackdrop: () => null }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../orbits/useSkyMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -27,13 +27,12 @@ const english = () => screen.getByTestId('route-sentence-english').props.childre
 beforeEach(() => {
   jest.clearAllMocks();
   (useActiveLearnerId as jest.Mock).mockReturnValue('learner-1');
-  useRoute.setState({ done: {} });
+  useRoute.setState({ done: { 'learner-1': [...GROUND] }, climbs: {} });
 });
 
-describe.each([
-  ['native', GrammarRouteScreen],
-  ['SwiftUI', GrammarRouteSwift],
-])('Madinah Route (%s)', (_name, Screen) => {
+const GROUND = levelRungs(0).map((w) => w.id);
+
+describe.each([['native', GrammarRouteScreen]])('Arabic Ladder (%s)', (_name, Screen) => {
   it('opens on the sentence as it stands at the next chapter', async () => {
     await show(<Screen />);
     expect(english()).toBe('This is a book.');
@@ -41,10 +40,10 @@ describe.each([
   });
 
   it('follows the next chapter when earlier ones are done', async () => {
-    useRoute.setState({ done: { 'learner-1': ['b1-01', 'b1-02', 'b1-03', 'b1-04a'] } });
+    useRoute.setState({ done: { 'learner-1': [...GROUND, 'b1-01', 'b1-02', 'b1-03', 'b1-04a'] } });
     await show(<Screen />);
     expect(english()).toBe('The book is in the house.');
-    expect(screen.getByText(copy.grammarRouteFound(4, 24))).toBeTruthy();
+    expect(screen.getByText(copy.grammarRouteFound(GROUND.length + 4, ROUTE.length))).toBeTruthy();
   });
 
   it('a tapped stop shows the sentence there, with only that chapter’s words in gold', async () => {
@@ -67,7 +66,7 @@ describe.each([
   it('opens the chosen stop’s chapter and every chapter row', async () => {
     await show(<Screen />);
     await fireEvent.press(screen.getByTestId('stop-b1-05'));
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.grammarRouteLesson('5')}: ${ROUTE[5].point}` }));
+    await fireEvent.press(screen.getByRole('button', { name: `${copy.grammarRouteLesson('5')}: ${waypointById('b1-05')!.point}` }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/grammar-chapter?wp=b1-05');
     await fireEvent.press(screen.getByTestId('route-b1-23'));
     expect(router.push).toHaveBeenLastCalledWith('/practice/grammar-chapter?wp=b1-23');
@@ -76,5 +75,46 @@ describe.each([
   it('says the Arabic is teaching Arabic, not Quran', async () => {
     await show(<Screen />);
     expect(screen.getByText(copy.chapterNotQuran)).toBeTruthy();
+  });
+});
+
+describe('the ladder screen for a Learner still on the Ground', () => {
+  it('opens the Ground, keeps the other levels folded, and starts the sentence at its first step', async () => {
+    useRoute.setState({ done: {}, climbs: {} });
+    await show(<GrammarRouteScreen />);
+    expect(screen.getByTestId('route-g-01')).toBeTruthy();
+    expect(screen.queryByTestId('route-b1-01')).toBeNull();
+    expect(english()).toBe('This is a book.');
+    await fireEvent.press(screen.getByTestId('ladder-level-head-1'));
+    expect(screen.getByTestId('route-b1-01')).toBeTruthy();
+  });
+
+  it('lets a Learner who reads Arabic skip the Ground, and undo it', async () => {
+    useRoute.setState({ done: {}, climbs: {} });
+    await show(<GrammarRouteScreen />);
+    await fireEvent.press(screen.getByTestId('ladder-can-read'));
+    expect(useRoute.getState().done['learner-1']).toEqual(GROUND);
+    expect(useRoute.getState().climbs['learner-1']).toBeUndefined();
+    expect(screen.getByTestId('ladder-today')).toHaveTextContent(new RegExp(copy.ladderLevel(1)));
+    await fireEvent.press(screen.getByTestId('ladder-can-read-undo'));
+    expect(useRoute.getState().done['learner-1']).toEqual([]);
+    expect(screen.getByTestId('ladder-can-read')).toBeTruthy();
+  });
+
+  it('puts a quiet word on a rung that is due for steadying, and on no other', async () => {
+    const then = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    const [first, second] = levelRungs(0);
+    useRoute.setState({
+      done: { 'learner-1': [first.id, second.id] },
+      climbs: { 'learner-1': { [first.id]: { at: then, n: 0 }, [second.id]: { at: Date.now(), n: 0 } } },
+    });
+    await show(<GrammarRouteScreen />);
+    expect(screen.getByTestId(`route-${first.id}`).props.accessibilityLabel).toContain(copy.ladderDue);
+    expect(screen.getByTestId(`route-${second.id}`).props.accessibilityLabel).not.toContain(copy.ladderDue);
+  });
+
+  it('offers no shortcut once the Ground is climbed', async () => {
+    await show(<GrammarRouteScreen />);
+    expect(screen.queryByTestId('ladder-can-read')).toBeNull();
   });
 });

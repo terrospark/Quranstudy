@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Collects every Arabic line a Madinah Route lesson can speak and writes lines.json for the voice
+ * Collects every Arabic line an Arabic Ladder lesson can speak and writes lines.json for the voice
  * notebook (voice_colab.ipynb). Run from the repo root:  node tools/voice/export-lines.mjs
  *
  * Each line is keyed by a hash of its exact text, so a clip only needs remaking when its text changes.
@@ -46,7 +46,22 @@ for (const drills of Object.values(PRACTICE)) {
   }
 }
 
-const out = [...lines.values()];
+// A letter the lessons only name ("the ن falls away") carries no vowel, so there is nothing to
+// read as written. The voice says its name instead; the clip is still keyed by the text shown.
+const LETTER_NAMES = {
+  ة: 'تَاءٌ مَرْبُوطَةٌ.',
+  ال: 'أَلْ',
+  ن: 'نُونٌ.',
+  ت: 'تَاءٌ.',
+  و: 'وَاوٌ.',
+  ي: 'يَاءٌ.',
+  س: 'سِينٌ.',
+};
+const out = [...lines.values()].map((l) => {
+  if (/[\u064b-\u0652]/.test(l.text)) return l;
+  if (!LETTER_NAMES[l.text]) throw new Error(`${l.text} (${l.where[0]}) has no vowel mark and no name in LETTER_NAMES`);
+  return { ...l, say: LETTER_NAMES[l.text] };
+});
 writeFileSync(`${here}/lines.json`, JSON.stringify(out, null, 1) + '\n');
 
 // Lines whose clip is not in the app yet. They stay silent there until the notebook is run again

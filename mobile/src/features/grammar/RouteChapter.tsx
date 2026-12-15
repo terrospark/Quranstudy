@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FlipInYLeft, FlipInYRight, runOnJS } from 'react-native-reanimated';
@@ -16,6 +16,7 @@ import { EndingFall } from './EndingFall';
 import { ListenPage } from './Listen';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { clampPage, lessonPages, pageId, type LessonPage } from './pages';
+import { stopSpeaking } from './speak';
 import { waypointById, waypointLabel } from './route';
 import { useDone, useRoute, useRouteLearnerId } from './routeStore';
 
@@ -34,7 +35,7 @@ const KIND: Record<LessonPage['kind'], () => string> = {
 };
 
 /**
- * One chapter of the Madinah Route as a little book (ADR 0020, after ADR 0015): one idea per page,
+ * One chapter of the Arabic Ladder as a little book (ADR 0020, after ADR 0015): one idea per page,
  * turned by a swipe, the page buttons or the bead string at the top. All of it is written fresh for
  * Jariya and none of it is Quran: the Arabic is set in the Arabic UI font, never the Mushaf font,
  * and labelled "not from the Quran". Nothing is graded or sent to Review; marking a chapter done is
@@ -48,6 +49,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const done = useDone(learnerId).includes(waypointId);
   const markDone = useRoute((s) => s.markDone);
   const waypoint = waypointById(waypointId);
+  // Leaving the lesson stops the voice and lets go of the clips loaded for it.
+  useEffect(() => () => stopSpeaking(true), []);
   const pages = lessonPages(waypointId);
   const [at, setAt] = useState(0);
   const [dir, setDir] = useState(1);
@@ -175,7 +178,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
           )}
         </View>
         <Text testID="chapter-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
-          {`${copy.chapterNotQuran} ${copy.voiceAiNote}`}
+          {`${copy.chapterNotQuran}. ${copy.voiceAiNote}`}
         </Text>
       </Column>
     </View>
@@ -246,9 +249,10 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
-  beads: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
+  // One row, however many pages: the beads share the width, so the thread always runs through them.
+  beads: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   thread: { position: 'absolute', left: 8, right: 8, height: 1.5, top: '50%' },
-  beadSlot: { minWidth: 24, height: 44, alignItems: 'center', justifyContent: 'center' },
+  beadSlot: { flex: 1, minWidth: 0, maxWidth: 28, height: 44, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingVertical: 12, flexGrow: 1 },
   page: {
     borderWidth: 1,

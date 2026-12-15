@@ -102,7 +102,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const unlockKey = data?.beats.unlockAyah?.verseKey ?? (readOnly ? verseKey : null);
   const unlockVerse = unlockKey ? verses.get(unlockKey) : undefined;
   const readBack = useMemo(() => (unlockVerse ? buildRenderBack(unlockVerse) : null), [unlockVerse]);
-  // Grammar is taught on the Madinah Route only (ADR 0018): the lesson has no Look step.
+  // Grammar is taught on the Arabic Ladder only (ADR 0018): the lesson has no Look step.
   const steps = 4;
   const malamWords = useMemo(() => (unlockVerse ? unlockVerse.words.filter((w) => w.charType !== 'end') : []), [unlockVerse]);
   // The Malam's fassara on the allo: one line per word that has a Quran Foundation meaning.

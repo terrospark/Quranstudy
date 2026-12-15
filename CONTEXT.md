@@ -158,10 +158,24 @@ _Avoid_: Field Mark, grammar lesson, rule, tip
 Going to a Stop: find the word the Malam asks about, see it lit with its partner framed and the idea named, then Compare (graded items) on a reviewed Stop. The lesson's Look step is a Visit.
 _Avoid_: Drill, quiz
 
-**Madinah Route**:
-Book 1 of Dr. V. Abdur Rahim's Madinah Arabic course used for its lesson order: each lesson is a Chapter written fresh by Jariya (explanation, words, examples, Route Practice) in plain Arabic labelled not Quran. Progress is the chapters marked done. Never a gate (ADR 0013, 0015).
+**Arabic Ladder**:
+The one course that takes a Learner from reading the script to the end of the three-book Madinah curriculum. Levels 1 to 3 use Books 1 to 3 of Dr. V. Abdur Rahim's Madinah Arabic course for their lesson order only; every Rung is written fresh by Jariya in plain Arabic labelled not Quran. Never a gate: every Rung is always open (ADR 0013, 0015, 0022).
+_Avoid_: Madinah Route, Madinah Book, grammar course
 
-**Route Practice**: the drills for one lesson of the Madinah Route. They use the course's kinds of drill in Jariya's own plain-Arabic sentences, always labelled "not from the Quran", and are never graded (ADR 0014).
+**Rung**:
+One chapter of the Arabic Ladder: an explanation, words, examples and Ladder Practice on one point. The interface calls it a "step" with its number ("Step 12"). Progress is the Rungs climbed, kept on the phone per Learner.
+_Avoid_: Waypoint (the code's older name), lesson, unit
+
+**Level**:
+A stretch of the Arabic Ladder: the Ground (reading the script), then Level 1, 2 and 3 (the order of Books 1, 2 and 3). A Level a teacher of Arabic has not yet read says so.
+_Avoid_: Book 1, Book 2, Book 3
+
+**Ladder Practice**: the drills for one Rung of the Arabic Ladder. They use the course's kinds of drill in Jariya's own plain-Arabic sentences, always labelled "not from the Quran", and are never graded (ADR 0014).
+_Avoid_: Route Practice
+
+**Steadying**:
+Meeting a Rung again after climbing it: a short mixed set of questions from Rungs that are due, 1, 3, 7 and 21 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
+_Avoid_: Review (that is the server queue), revision, streak
 
 **Ustādh**:
 An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.

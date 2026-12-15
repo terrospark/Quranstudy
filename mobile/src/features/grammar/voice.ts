@@ -3,13 +3,25 @@ import type { Drill } from './practice';
 import { CLIPS } from './voiceClips';
 
 /**
- * Spoken teaching Arabic for the Madinah Route (ADR 0021). Each clip is keyed by the exact text
+ * Spoken teaching Arabic for the Arabic Ladder (ADR 0021). Each clip is keyed by the exact text
  * it reads, so a line whose text changes goes quiet until its clip is remade, instead of
  * speaking the old words. Never Quran text: Quran audio comes only from the recitation engine.
  */
 export function clipFor(text: string | null | undefined): number | null {
   if (!text) return null;
-  return CLIPS[text.normalize('NFC').trim()] ?? null;
+  const key = text.normalize('NFC').trim();
+  if (isLoneLetters(key)) return null;
+  return CLIPS[key] ?? null;
+}
+
+/**
+ * True for a letter on its own, or a few letters set apart, with or without their marks. The voice
+ * cannot say a single letter truly, so these stay silent until a person records them; their clips
+ * are kept, and taking this check away brings them back.
+ */
+export function isLoneLetters(text: string): boolean {
+  const words = text.split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => w.replace(/[\u0640\u064b-\u0652\u0670]/g, '').length === 1);
 }
 
 /** The line a drill speaks: a gap sentence is read whole, with the right answer in the gap. */
