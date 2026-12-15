@@ -97,31 +97,39 @@ describe('useAdhkar', () => {
 });
 
 describe('dropOldProgress', () => {
-  it('keeps only keys starting with today', () => {
+  it('keeps keys of today and yesterday (the night before Fajr counts for yesterday), drops older ones', () => {
     const progress = {
+      '2026-12-13:28': { 1: 1 },
       '2026-12-14:27:evening': { 1: 3 },
       '2026-12-15:27:morning': { 1: 2 },
       '2026-12-15:40': { 9: 1 },
       '2026-12-150:1': { 1: 1 },
+      '2026-12-140:1': { 1: 1 },
     };
     expect(dropOldProgress(progress, '2026-12-15')).toEqual({
+      '2026-12-14:27:evening': { 1: 3 },
       '2026-12-15:27:morning': { 1: 2 },
       '2026-12-15:40': { 9: 1 },
     });
   });
+
+  it('finds yesterday across a month and a year', () => {
+    const progress = { '2026-12-31:28': { 1: 1 }, '2026-12-30:28': { 1: 1 } };
+    expect(dropOldProgress(progress, '2027-01-01')).toEqual({ '2026-12-31:28': { 1: 1 } });
+  });
 });
 
 describe('rehydrate', () => {
-  it('drops yesterday’s progress but keeps favourites, lastOpened and showTranslit', async () => {
+  it('drops progress older than yesterday but keeps favourites, lastOpened and showTranslit', async () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
     await rehydrateFrom({
       favourites: [3, 9],
       lastOpened: 27,
       showTranslit: false,
-      progress: { '2026-12-14:27:evening': { 1: 3 }, '2026-12-15:27:morning': { 1: 2 } },
+      progress: { '2026-12-13:27:evening': { 1: 1 }, '2026-12-14:27:evening': { 1: 3 }, '2026-12-15:27:morning': { 1: 2 } },
     });
     const s = useAdhkar.getState();
-    expect(s.progress).toEqual({ '2026-12-15:27:morning': { 1: 2 } });
+    expect(s.progress).toEqual({ '2026-12-14:27:evening': { 1: 3 }, '2026-12-15:27:morning': { 1: 2 } });
     expect(s.favourites).toEqual([3, 9]);
     expect(s.lastOpened).toBe(27);
     expect(s.showTranslit).toBe(false);

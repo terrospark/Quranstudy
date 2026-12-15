@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -226,6 +227,27 @@ describe('the day begins at Fajr', () => {
     await render(<AdhkarCard />);
     expect(screen.getByText('Before sleep done')).toBeTruthy();
   });
+});
+
+it('a cold start at 00:30 still reads Before sleep (finished at 22:00) as done', async () => {
+  const sleep = visibleItems(chapterById(28)!, null);
+  const key = progressKey('2026-12-15', 28, null);
+  const done = Object.fromEntries(sleep.map((i) => [i.id, total(stepsFor(i, null))]));
+  const tomorrow = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
+  jest.useFakeTimers({ now: tomorrow(0, 30), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+  try {
+    // Clear memory first: a setState persists, so it must not overwrite what storage holds.
+    useAdhkar.setState({ progress: {} });
+    await AsyncStorage.setItem('jariya.adhkar', JSON.stringify({ state: { progress: { [key]: done } }, version: 1 }));
+    await useAdhkar.persist.rehydrate();
+    expect(useAdhkar.getState().progress[key]).toEqual(done);
+    const times16 = { Fajr: tomorrow(5, 31), Dhuhr: tomorrow(12, 15), Asr: tomorrow(15), Maghrib: tomorrow(17, 40), Isha: tomorrow(19, 10) };
+    mockPrayer = () => ({ times: times16, now: tomorrow(0, 30) });
+    await render(<AdhkarCard />);
+    expect(screen.getByText('Before sleep done')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('the SwiftUI card opens the whole book on a long press', async () => {

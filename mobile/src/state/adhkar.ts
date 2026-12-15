@@ -38,10 +38,15 @@ function cleanTaps(v: unknown): number {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 }
 
-/** Progress only matters for today: keep keys that start with `today:`. */
+/**
+ * Progress only matters for today and yesterday: the adhkar day begins at Fajr (`adhkarDay`), so
+ * before Fajr the night still counts for yesterday. Keep keys that start with `today:` or
+ * `yesterday:` (the colon makes the match exact), and drop the rest.
+ */
 export function dropOldProgress(progress: Progress, today: string): Progress {
-  const prefix = `${today}:`;
-  return Object.fromEntries(Object.entries(progress).filter(([key]) => key.startsWith(prefix)));
+  const [y, m, d] = today.split('-').map(Number);
+  const prefixes = [`${today}:`, `${localDay(new Date(y!, m! - 1, d! - 1))}:`];
+  return Object.fromEntries(Object.entries(progress).filter(([key]) => prefixes.some((p) => key.startsWith(p))));
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -89,7 +94,7 @@ export const useAdhkar = create<AdhkarState>()(
       name: 'jariya.adhkar',
       storage: createJSONStorage(() => AsyncStorage),
       version: 1,
-      // Storage is untrusted: rebuild each field, drop yesterday's progress.
+      // Storage is untrusted: rebuild each field, drop progress older than yesterday.
       merge: (persisted, current) => {
         const p = isObject(persisted) ? persisted : {};
         return {
