@@ -39,6 +39,17 @@ source disagree with the book's own words in 21 items: 14 take the book's stated
   "thirty-three times"), that count is used (`mobile/scripts/hisn/count-overrides.json`, each with
   the source words it rests on). Where the words are ambiguous the stored count stays and the reason
   is written down (`count-reviewed.json`). The build fails on a stated count that is in neither file.
+- The book's words also decide when an item is shown (`mobile/scripts/hisn/item-slots.json`, each
+  with the Arabic it rests on). In the morning and evening chapter, three items are for the morning
+  only and one for the evening only. In the after-salah chapter, the ten tahlils are for Fajr and
+  Maghrib and the last du'a is for Fajr. Opened with no time of day, a chapter shows every item.
+- A transliteration the source got wrong is not shown (`translit-dropped.json`, with the reason):
+  35:4 holds the English of 35:3, and 27:3 transliterates the evening wording under the morning
+  Arabic. The build fails if the source's field changes, so the entry gets rechecked.
+- The source writes ʿayn as `AA`. The build writes `ʿ`, and gives a Companion's name its capital
+  back (ʿAishah, ʿUmar, Al-ʿAs).
+- In 25:5 the note on how often to recite the three surahs is moved above them. The source gives
+  that note in English only, so it is the one text part with no Arabic.
 - No audio this round.
 
 ## Consequences

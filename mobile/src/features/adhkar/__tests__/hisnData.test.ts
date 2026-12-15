@@ -44,7 +44,8 @@ describe('bundled Hisn al-Muslim', () => {
       const all = p.ar + p.en + (p.translit ?? '');
       expect(all).not.toMatch(/[﴿﴾]/);
       expect(all).not.toMatch(/[\u0000-\u001F\u007F\uFEFF]/);
-      expect(p.ar).not.toBe('');
+      // A part is the book's Arabic, or (once, in 25:5) a note the source gives in English alone.
+      expect(p.ar.trim() || p.en.trim()).not.toBe('');
       expect(p.translit ?? '').not.toContain('AA');
       expect(p.en).not.toContain('AA');
     }
@@ -124,7 +125,41 @@ describe('bundled Hisn al-Muslim', () => {
     expect(c27.filter((it) => it.slots?.join() === 'morning')).toHaveLength(3);
     expect(at(27, 23).slots).toEqual(['evening']);
     expect(at(27, 19).slots).toEqual(['morning']);
-    expect(HISN.filter((c) => c.id !== 27).flatMap((c) => c.items).some((it) => it.slots)).toBe(false);
+  });
+
+  it('marks the after-salah items the book ties to Fajr and Maghrib, and nothing else', () => {
+    expect(at(25, 7).slots).toEqual(['fajr', 'maghrib']);
+    expect(at(25, 8).slots).toEqual(['fajr']);
+    const slotted = HISN.flatMap((c) => c.items.flatMap((it, i) => (it.slots ? [`${c.id}:${i + 1}`] : [])));
+    expect(slotted.sort()).toEqual(['25:7', '25:8', '27:19', '27:20', '27:21', '27:23'].sort());
+    for (const it of items) for (const s of it.slots ?? []) expect(SLOTS).toContain(s);
+  });
+
+  it('never shows an English meaning as a transliteration', () => {
+    const fold = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+    const meanings = new Set(textParts.map((p) => fold(p.en)).filter((s) => s.length > 20));
+    for (const p of textParts) if (p.translit) expect(meanings.has(fold(p.translit))).toBe(false);
+    // 35:4's source "transliteration" is the meaning of 35:3; 27:3's transliterates the evening
+    // wording under the morning Arabic. Neither is shown (translit-dropped.json).
+    expect(at(35, 4).parts).toEqual([expect.objectContaining({ kind: 'text', translit: null })]);
+    expect(at(27, 3).parts).toEqual([expect.objectContaining({ kind: 'text', translit: null })]);
+    expect(at(35, 3).parts).toEqual([expect.objectContaining({ translit: expect.stringContaining('La ilaha illa anta') })]);
+  });
+
+  it('writes the Companions’ names with a capital after ʿayn', () => {
+    const english = textParts.map((p) => p.en).join('\n');
+    // (A word like rakʿas keeps its lower case: only a name that begins with ʿayn is capitalised.)
+    expect(english).not.toMatch(/(^|[^A-Za-z])ʿ(abdullah|umar|aishah|abbas|arafah|amr|as)\b/m);
+    expect(english).not.toMatch(/Aa\.?ishah/);
+    for (const name of ['ʿAbdullah', 'ʿUmar', 'ʿAishah', 'ʿAbbas', 'ʿArafah', 'ʿAmr', 'Al-ʿAs', 'Kaʿbah', 'Saʿd']) expect(english).toContain(name);
+  });
+
+  it('puts the note on how often to recite the three surahs before them', () => {
+    const p = at(25, 5).parts;
+    expect(p[0]).toEqual({ kind: 'text', ar: '', en: expect.stringContaining('thrice after the Fajr and Maghrib prayers'), translit: null });
+    expect(p.at(-1)).toEqual({ kind: 'text', ar: expect.stringMatching(/صَلاَةٍ/), en: '', translit: null });
+    // No other text part is without its Arabic.
+    expect(textParts.filter((t) => !t.ar.trim())).toHaveLength(1);
   });
 
   it('applies the count overrides', () => {

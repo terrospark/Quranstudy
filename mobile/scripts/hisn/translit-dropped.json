@@ -1,0 +1,12 @@
+[
+  {
+    "item": 125,
+    "startsWith": "(None has the right to be worshipped except You.",
+    "why": "35:4: the source's transliteration field holds the English meaning of the du'a before it (35:3), not the sound of this one."
+  },
+  {
+    "item": 77,
+    "startsWith": "Asbahna wa-asbahal-mulku lillah",
+    "why": "27:3: the Arabic is the morning wording (هَذَا الْيَوْمِ) but the source transliterates the evening wording (hathihil-laylah), then pastes an English translation into the same field and swaps morning and evening in its closing note."
+  }
+]

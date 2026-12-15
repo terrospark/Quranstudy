@@ -88,8 +88,28 @@ describe('visibleItems', () => {
     expect(visibleItems(ch, null)).toEqual(ch.items);
   });
 
-  it('a prayer slot does not hide anything', () => {
-    expect(visibleItems(ch, 'fajr')).toEqual(ch.items);
+  describe('after salah (chapter 25)', () => {
+    const after = chapterById(25)!;
+    const [tahlilTen, askAfterFajr] = [after.items[6]!, after.items[7]!];
+
+    it('keeps the ten tahlils for Fajr and Maghrib, as the book says', () => {
+      expect(tahlilTen.slots).toEqual(['fajr', 'maghrib']);
+      for (const slot of ['fajr', 'maghrib'] as const) expect(visibleItems(after, slot)).toContain(tahlilTen);
+      for (const slot of ['dhuhr', 'asr', 'isha'] as const) expect(visibleItems(after, slot)).not.toContain(tahlilTen);
+    });
+
+    it('keeps the du’a said after the Fajr salam for Fajr', () => {
+      expect(askAfterFajr.slots).toEqual(['fajr']);
+      expect(visibleItems(after, 'fajr')).toContain(askAfterFajr);
+      for (const slot of ['dhuhr', 'asr', 'maghrib', 'isha'] as const) expect(visibleItems(after, slot)).not.toContain(askAfterFajr);
+    });
+
+    it('shows everything else after every prayer, and the whole chapter without a slot', () => {
+      expect(visibleItems(after, 'fajr')).toEqual(after.items);
+      expect(visibleItems(after, 'dhuhr')).toEqual(after.items.slice(0, 6));
+      expect(visibleItems(after, 'maghrib')).toEqual(after.items.slice(0, 7));
+      expect(visibleItems(after, null)).toEqual(after.items);
+    });
   });
 });
 

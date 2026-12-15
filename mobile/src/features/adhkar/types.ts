@@ -26,7 +26,7 @@ export interface HisnItem {
   id: number; // hisnmuslim item ID
   count: HisnCount;
   countBySlot?: Partial<Record<AdhkarSlot, HisnCount>>; // 25:5 → { fajr: 3, maghrib: 3 }
-  slots?: ('morning' | 'evening')[]; // only for chapter 27's morning-/evening-only items
+  slots?: AdhkarSlot[]; // shown only in these slots: 27's morning-/evening-only items, 25's Fajr/Maghrib ones
   parts: HisnPart[];
 }
 

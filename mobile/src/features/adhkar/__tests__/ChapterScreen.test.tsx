@@ -383,14 +383,16 @@ describe('the page', () => {
 
   it('never draws an empty meaning or transliteration line, and keeps the parts in book order', async () => {
     doneUpTo(25, null, 4);
-    await open({ id: '25' }); // 25:5: al-Ikhlas, al-Falaq, an-Nas (each after its basmala), then a note
+    await open({ id: '25' }); // 25:5: a note, then al-Ikhlas, al-Falaq, an-Nas (each after its basmala), then the book's closing line
     const item = chapterById(25)!.items[4]!;
     const notes = item.parts.filter((p) => p.kind === 'text' && p.en.trim() !== '');
     expect(screen.getAllByTestId('dhikr-meaning')).toHaveLength(notes.length);
     expect(screen.queryAllByTestId('dhikr-translit')).toHaveLength(0);
-    const order = screen.getAllByTestId(/^(dhikr-arabic|quran-part)$/).map((e) => e.props.testID);
+    const order = screen.getAllByTestId(/^(dhikr-text-part|quran-part)$/).map((e) => e.props.testID);
     const drawn = item.parts.filter((p) => p.kind !== 'basmala');
-    expect(order).toEqual(drawn.map((p) => (p.kind === 'text' ? 'dhikr-arabic' : 'quran-part')));
+    expect(order).toEqual(drawn.map((p) => (p.kind === 'text' ? 'dhikr-text-part' : 'quran-part')));
+    // The note has no Arabic of its own, so only the closing line is drawn in the du'a face.
+    expect(screen.getAllByTestId('dhikr-arabic')).toHaveLength(item.parts.filter((p) => p.kind === 'text' && p.ar.trim() !== '').length);
     // Each surah's basmala is drawn as Mushaf inside that surah's own frame, never as du'a text.
     const panels = screen.getAllByTestId('quran-part');
     ['112:1', '113:1', '114:1'].forEach((key, i) => {

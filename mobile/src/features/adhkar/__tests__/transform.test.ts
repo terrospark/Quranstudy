@@ -142,7 +142,21 @@ describe('arabicCountHints', () => {
 
 describe('fixAyn', () => {
   it('writes the source’s AA as ʿ in English', () => {
-    expect(fixAyn('AAaishah went round the KaAAbah, two rakAAah')).toBe('ʿaishah went round the Kaʿbah, two rakʿah');
+    expect(fixAyn('AAaishah went round the KaAAbah, two rakAAah')).toBe('ʿAishah went round the Kaʿbah, two rakʿah');
+  });
+
+  it('keeps the capital of a name that begins with ʿayn', () => {
+    expect(fixAyn('AAabdullah Ibn AAumar and AAamr Ibn Al-AAas; Ibn AAabbas at AAarafah')).toBe(
+      'ʿAbdullah Ibn ʿUmar and ʿAmr Ibn Al-ʿAs; Ibn ʿAbbas at ʿArafah',
+    );
+  });
+
+  it('leaves a transliterated word that begins with ʿayn in lower case', () => {
+    expect(fixAyn('hayya AAalas-salah, AAabduhu, AAamalan')).toBe('hayya ʿalas-salah, ʿabduhu, ʿamalan');
+  });
+
+  it('spells ʿAishah one way', () => {
+    expect(fixAyn("Aaishah said; 'Aa.ishah said")).toBe('ʿAishah said; ʿAishah said');
   });
 });
 

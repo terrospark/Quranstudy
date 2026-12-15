@@ -37,17 +37,11 @@ type TextPart = Extract<HisnPart, { kind: 'text' }>;
 type QuranPart = Extract<HisnPart, { kind: 'quran' }>;
 type ReadPart = Extract<HisnPart, { kind: 'read' }>;
 
-/**
- * Chapter 27's morning-only and evening-only items, by position in the chapter. 19 is morning-only
- * because its Arabic says so: (مائةَ مرَّةٍ إذا أصبحَ).
- */
-const SLOT_POSITIONS: Record<number, ('morning' | 'evening')[]> = {
-  19: ['morning'],
-  20: ['morning'],
-  21: ['morning'],
-  23: ['evening'],
-};
-const SLOTTED_CHAPTER = 27;
+/** An item the book ties to certain times, with the Arabic words that say so (item-slots.json). */
+type Slotted = { item: number; slots: AdhkarSlot[]; because: string };
+/** An item whose source transliteration is wrong and is not shown (translit-dropped.json). */
+type Dropped = { item: number; startsWith: string; why: string };
+const ALL_SLOTS: AdhkarSlot[] = ['morning', 'evening', 'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 const errors: string[] = [];
 const fail = (msg: string) => errors.push(msg);
@@ -137,6 +131,10 @@ chapterSources.forEach((c, i) => {
 const quranMap = readJson<Record<string, HisnPart[]>>('quran-map.json');
 const overrides = readJson<Override[]>('count-overrides.json');
 const reviewed = readJson<Reviewed[]>('count-reviewed.json');
+const slotted = readJson<Slotted[]>('item-slots.json');
+const dropped = readJson<Dropped[]>('translit-dropped.json');
+const slotsById = new Map(slotted.map((s) => [s.item, s.slots]));
+const droppedIds = new Set(dropped.map((d) => d.item));
 const overrideById = new Map(overrides.map((o) => [o.item, o]));
 const reviewedIds = new Set(reviewed.map((r) => r.item));
 const mappedById = new Map<number, HisnPart[]>();
@@ -164,12 +162,26 @@ for (const o of overrides) {
     fail(`override for ${o.item}: "because" is not in the item's source text: ${o.because}`);
 }
 
+for (const s of slotted) {
+  const src = sources.get(s.item);
+  if (!src) fail(`item-slots.json names unknown item ${s.item}`);
+  else if (!src.ar.includes(s.because)) fail(`slots for ${s.item}: "because" is not in the item's Arabic: ${s.because}`);
+  if (!s.slots.length || s.slots.some((x) => !ALL_SLOTS.includes(x))) fail(`slots for ${s.item}: unknown slot in ${s.slots.join(',')}`);
+}
+for (const d of dropped) {
+  const src = sources.get(d.item);
+  if (!src) fail(`translit-dropped.json names unknown item ${d.item}`);
+  // If the source is ever corrected, the dropped transliteration must be looked at again.
+  else if (!src.translit.startsWith(d.startsWith)) fail(`translit of ${d.item} no longer starts "${d.startsWith}": recheck translit-dropped.json`);
+  if (mappedById.has(d.item)) fail(`translit-dropped.json: ${d.item} is a mapped item; drop its transliteration in quran-map.json`);
+}
+
 // ---- build ----
 const textPart = (s: Source): TextPart => ({
   kind: 'text',
   ar: stripWrappingQuotes(s.ar),
   en: fixAyn(stripWrappingQuotes(s.en)),
-  translit: fixTranslit(stripWrappingQuotes(s.translit)),
+  translit: droppedIds.has(s.id) ? null : fixTranslit(stripWrappingQuotes(s.translit)),
 });
 
 /**
@@ -195,7 +207,7 @@ const chapters: HisnChapter[] = chapterSources.map((c) => ({
       ? mapped.map((p) => (p.kind === 'text' ? cutTextPart(p) : p))
       : [textPart(s)];
     const o = overrideById.get(s.id);
-    const slots = c.id === SLOTTED_CHAPTER ? SLOT_POSITIONS[s.position] : undefined;
+    const slots = slotsById.get(s.id);
     return {
       id: s.id,
       count: o ? o.count : s.repeat,

@@ -71,3 +71,28 @@ describe('a dhikr that recites surahs', () => {
     expect(screen.queryByTestId('quran-part')).toBeNull();
   });
 });
+
+describe('a part the book gives no Arabic for', () => {
+  const item: HisnItem = {
+    id: 2,
+    count: 1,
+    parts: [
+      { kind: 'text', ar: '', en: 'A note on how often to recite.', translit: null },
+      { kind: 'quran', chapter: 112, from: 1, to: 4 },
+      { kind: 'text', ar: 'نص', en: '', translit: null },
+    ],
+  };
+
+  it('shows the note alone, with no empty Arabic line', async () => {
+    await render(page(item));
+    expect(screen.getAllByTestId('dhikr-arabic')).toHaveLength(1);
+    expect(screen.getAllByTestId('dhikr-meaning')).toHaveLength(1);
+    expect(screen.getByText('A note on how often to recite.')).toBeTruthy();
+  });
+
+  it('draws nothing for it when the meaning is hidden', async () => {
+    await render(<DhikrPage item={item} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning={false} />);
+    expect(screen.getAllByTestId('dhikr-text-part')).toHaveLength(1);
+    expect(screen.queryByTestId('dhikr-meaning')).toBeNull();
+  });
+});

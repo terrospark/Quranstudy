@@ -18,9 +18,20 @@ export function fixTranslit(s: string | null): string | null {
   return fixAyn(s);
 }
 
-/** The source writes ʿayn as `AA` in transliteration and in names in the English (AAaishah, KaAAbah). */
+/** Names the source begins with ʿayn; written `AAumar`, they would lose their capital to the ʿ. */
+const AYN_NAMES = ['abdullah', 'umar', 'aishah', 'abbas', 'arafah', 'amr', 'as'];
+const AYN_NAME = new RegExp(`\\bAA(${AYN_NAMES.join('|')})\\b`, 'g');
+
+/**
+ * The source writes ʿayn as `AA` in transliteration and in names in the English (AAaishah, KaAAbah).
+ * A name keeps its capital (ʿAishah, Al-ʿAs); a transliterated word stays as it is (ʿala). The two
+ * places that spell ʿAishah another way (Aaishah, 'Aa.ishah) are brought into line.
+ */
 export function fixAyn(s: string): string {
-  return s.replace(/AA/g, 'ʿ');
+  return s
+    .replace(/'Aa\.ishah\b|\bAaishah\b/g, 'AAaishah')
+    .replace(AYN_NAME, (_, name: string) => `ʿ${name.charAt(0).toUpperCase()}${name.slice(1)}`)
+    .replace(/AA/g, 'ʿ');
 }
 
 /**

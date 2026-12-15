@@ -61,9 +61,13 @@ export function adhkarDay(now: Date, times: PrayerTimesByName | null): string {
   return localDay(now);
 }
 
-/** The items to show for `slot`; chapter 27's morning-/evening-only items drop out in the other slot. */
+/**
+ * The items to show for `slot`: an item the book ties to certain times (chapter 27's morning-only
+ * and evening-only ones, chapter 25's Fajr and Maghrib ones) drops out at the others. No slot
+ * shows the whole chapter.
+ */
 export function visibleItems(ch: HisnChapter, slot: AdhkarSlot | null): HisnItem[] {
-  if (slot !== 'morning' && slot !== 'evening') return ch.items;
+  if (!slot) return ch.items;
   return ch.items.filter((i) => !i.slots || i.slots.includes(slot));
 }
 

@@ -84,23 +84,28 @@ function Part({ part, basmala, showTranslit, showMeaning }: { part: HisnPart; ba
 
 /**
  * The book's Arabic, then under a thin rule its transliteration and English meaning. A line the book
- * leaves empty (the ta'awwudh before Ayat al-Kursi has no meaning of its own here) is not drawn at all.
+ * leaves empty is not drawn at all: the ta'awwudh before Ayat al-Kursi has no meaning of its own
+ * here, and the English note before the three surahs (25:5) has no Arabic of its own.
  */
 function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean }) {
   const j = useJariya();
   const sound = showTranslit ? (translit ?? '').trim() : '';
   const meaning = showMeaning ? en.trim() : '';
+  const arabic = ar.trim();
+  if (!arabic && !sound && !meaning) return null;
   return (
-    <View style={styles.part}>
-      <Text
-        testID="dhikr-arabic"
-        accessibilityLanguage="ar"
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[styles.arabic, { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
-      >
-        {ar}
-      </Text>
-      {sound || meaning ? <OrnamentDivider size={10} /> : null}
+    <View testID="dhikr-text-part" style={styles.part}>
+      {arabic ? (
+        <Text
+          testID="dhikr-arabic"
+          accessibilityLanguage="ar"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={[styles.arabic, { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
+        >
+          {arabic}
+        </Text>
+      ) : null}
+      {arabic && (sound || meaning) ? <OrnamentDivider size={10} /> : null}
       {sound ? (
         <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
           {sound}

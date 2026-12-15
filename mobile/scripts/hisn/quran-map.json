@@ -134,6 +134,12 @@
   ],
   "25:70": [
     {
+      "kind": "text",
+      "ar": "",
+      "en": "The following three Soorahs should be recited once after Zuhr, 'Asr and 'Ishaa prayers and thrice after the Fajr and Maghrib prayers.",
+      "translit": null
+    },
+    {
       "kind": "basmala"
     },
     {
@@ -163,7 +169,7 @@
     {
       "kind": "text",
       "ar": "بَعْدَ كُلِّ صَلاَةٍ.",
-      "en": "The following three Soorahs should be recited once after Zuhr, 'Asr and 'Ishaa prayers and thrice after the Fajr and Maghrib prayers.",
+      "en": "",
       "translit": null
     }
   ],
