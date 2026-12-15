@@ -8,7 +8,7 @@ import { type as font } from '../../theme/type';
 import { Glass } from '../Glass';
 import { Icon, type IconName } from '../icons';
 import { useLayout } from '../primitives/useLayout';
-import { TAB_ITEMS, FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabItems';
+import { SEARCH_TAB, TAB_ITEMS, FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabItems';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 const ICON = 22;
@@ -58,7 +58,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
     >
       <View accessibilityRole="tablist" testID="floating-tab-row" style={styles.row}>
         <Glass kind="chrome" strength="bar" radius={FLOATING_BAR_HEIGHT / 2} testID="floating-tab-pill" style={styles.pill}>
-          {TAB_ITEMS.map((t) => {
+          {[...TAB_ITEMS, SEARCH_TAB].map((t) => {
             const selected = t.name === current;
             const color = selected ? j.tabActiveInk : j.ink;
             return (
@@ -67,6 +67,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
                 accessibilityRole="tab"
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected }}
+                testID={`floating-tab-${t.name}`}
                 onPress={() => press(t.name)}
                 style={styles.tab}
               >
@@ -94,8 +95,11 @@ const styles = StyleSheet.create({
   root: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { flex: 1, height: FLOATING_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD },
+  // Icon, gap and label are sized to fit the capsule at the largest text setting (floatingtabbar.test), so they stay off the scale.
+  // eslint-disable-next-line jariya/design-scale
   tab: { flex: 1, minWidth: 0, minHeight: INDICATOR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4, paddingHorizontal: 2 },
   // start/end, so nothing on the capsule is pinned to a physical side.
   indicator: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: INDICATOR_HEIGHT / 2 },
+  // eslint-disable-next-line jariya/design-scale
   label: { fontFamily: font.uiSemiBold, fontSize: 11, alignSelf: 'stretch', textAlign: 'center' },
 });

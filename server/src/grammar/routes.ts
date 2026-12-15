@@ -3,9 +3,14 @@ import { z } from 'zod';
 import type { Db, Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from '../progress/dates.js';
-import { gradeGrammarAnswer, type GrammarBank, type GrammarItem } from './bank.js';
+import {
+  gradeGrammarAnswer,
+  isLearnerVisible,
+  isMushafForm,
+  type GrammarBank,
+  type GrammarItem,
+} from './bank.js';
 import { reviewGrammarItem } from './grammarReview.js';
-import { buildPlaygroundQuestions, type PlaygroundWordRow } from './playground.js';
 
 export type GrammarCatalog = {
   get(): Promise<{ bank: GrammarBank; byId: Map<string, GrammarItem> }>;
@@ -34,45 +39,26 @@ export function createGrammarCatalog(
   };
 }
 
-/** Public: the whole bank (topics, Rule Cards and items). No account needed. */
-export async function grammarPublicRoutes(
-  app: FastifyInstance,
-  catalog: GrammarCatalog,
-  corpusDb?: Db,
-) {
-  app.get('/grammar', async (_req, reply) => {
-    void reply.header('cache-control', 'public, max-age=3600');
-    const { bank } = await catalog.get();
-    return { version: bank.version, topics: bank.topics, items: bank.items };
-  });
-
-  app.get('/grammar/playground', async (req, reply) => {
-    if (!corpusDb) {
-      return reply.status(503).send({
-        error: { code: 'roots_unavailable', message: 'Corpus morphology is not configured' },
-      });
-    }
-    const { chapter, verse } = parseInput(
+/**
+ * Public: topics, Rule Cards and the items a Learner may be shown (see isLearnerVisible). No
+ * account needed. Hidden items are neither served, due in Review, nor reviewable.
+ */
+export async function grammarPublicRoutes(app: FastifyInstance, catalog: GrammarCatalog) {
+  app.get('/grammar', async (req, reply) => {
+    // Items asked on the Mushaf go only to apps that draw the ayah from Quran Foundation
+    // (`forms=mushaf`); an older app would show their question with no ayah under it.
+    const { forms } = parseInput(
       app,
-      z.object({
-        chapter: z.coerce.number().int().min(1).max(114),
-        verse: z.coerce.number().int().min(1).max(286),
-      }),
+      z.object({ forms: z.string().max(80).optional() }),
       req.query,
     );
-    const rows = await corpusDb.asService((q) =>
-      q.query<PlaygroundWordRow>(
-        `select location, coalesce(lemma, gloss, pos) as arabic, root, lemma, gloss, segments
-       from quran_words
-       where chapter = $1 and verse = $2
-       order by position asc`,
-        [chapter, verse],
-      ),
-    );
+    const mushaf = (forms ?? '').split(',').includes('mushaf');
+    void reply.header('cache-control', 'public, max-age=3600');
+    const { bank } = await catalog.get();
     return {
-      chapter,
-      verse,
-      questions: buildPlaygroundQuestions(rows.rows, chapter, verse),
+      version: bank.version,
+      topics: bank.topics,
+      items: bank.items.filter((i) => isLearnerVisible(i) && (mushaf || !isMushafForm(i))),
     };
   });
 }
@@ -114,10 +100,15 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
            from grammar_progress where learner_id = $1 order by item_id`,
         [id],
       );
-      // Cards for items that left the catalog are ignored.
-      const cards = rows.filter((r) => byId.has(r.item_id));
+      // Cards for items that left the catalog, or are no longer shown to Learners, are ignored.
+      const cards = rows.filter((r) => {
+        const item = byId.get(r.item_id);
+        return item !== undefined && isLearnerVisible(item);
+      });
       const total = new Map<string, number>();
-      for (const item of bank.items) total.set(item.topic, (total.get(item.topic) ?? 0) + 1);
+      for (const item of bank.items.filter(isLearnerVisible)) {
+        total.set(item.topic, (total.get(item.topic) ?? 0) + 1);
+      }
       const learning = new Map<string, number>();
       const mastered = new Map<string, number>();
       for (const c of cards) {
@@ -145,7 +136,8 @@ export async function grammarLearnerRoutes(app: FastifyInstance, deps: GrammarLe
     );
     const b = parseInput(app, reviewBody, req.body);
     const item = (await catalog.get()).byId.get(p.itemId);
-    if (!item) throw app.httpErrors.notFound('Unknown grammar item');
+    // A hidden item cannot be answered on any screen, so it cannot start or move a card.
+    if (!item || !isLearnerVisible(item)) throw app.httpErrors.notFound('Unknown grammar item');
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, p.id);
       const today = deps.resolveToday(b.date, (await deps.timezone(q, p.id)) ?? undefined);

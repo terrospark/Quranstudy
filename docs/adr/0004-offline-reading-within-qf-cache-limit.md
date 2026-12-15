@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0007-qf-content-sync-and-maqam-offline-packs.md
 ---
 
 # Offline reading stays inside Quran Foundation's 7-day cache limit

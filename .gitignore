@@ -42,3 +42,6 @@ server/data/mushaf/
 .scratch/
 __pycache__/
 .pytest_cache/
+
+# Raw voice sample and Colab downloads (the app clips live in mobile/assets/voice)
+tools/voice/voice/

@@ -50,7 +50,7 @@ export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Prop
         {copy.goFurther}
       </Text>
       {lesson
-        ? row('lesson', lesson.first ? doneText.firstLesson : doneText.nextLesson, doneText.lessonLine(lesson.title, lesson.minutes), onLesson)
+        ? row('lesson', copy.fatihahSit, copy.fatihahNextLesson(lesson.n), onLesson)
         : null}
       {row('recite', doneText.recite, doneText.reciteLine, onRecite)}
       {root

@@ -7,6 +7,7 @@ import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { Icon } from './icons';
 import { MAX_FONT_SCALE } from '../theme/type';
+import { radius } from '../theme/scale';
 
 interface Props {
   /**
@@ -49,6 +50,6 @@ export function ProfileButton({ look = 'initial' }: Props) {
 
 const styles = StyleSheet.create({
   circle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  plain: { borderRadius: 22, borderWidth: 1 },
+  plain: { borderRadius: radius.pill, borderWidth: 1 },
   initial: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
 });

@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
+import { text } from '../theme/scale';
 
 /** The card on its own, for screens that draw their own system title. */
 export function ComingSoonCard() {
@@ -15,5 +16,5 @@ export function ComingSoonCard() {
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 20 },
-  text: { fontFamily: 'Inter-Regular', fontSize: 16 },
+  text: { fontFamily: 'Inter-Regular', ...text.body },
 });

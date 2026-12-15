@@ -263,20 +263,20 @@ it('shows an ErrorCard when /me failed with no data', async () => {
 });
 
 describe('Go further', () => {
-  const lesson = { id: 'stage1-lesson-1', title: 'In the Name & Praise', minutes: 4, first: true };
+  const lesson = { verseKey: '1:1', n: 1 };
   const labels = () =>
     within(screen.getByTestId('go-further'))
       .getAllByRole('button')
       .map((b) => b.props.accessibilityLabel);
 
-  it('offers the first lesson, reciting from memory and a root, in that order', async () => {
+  it('offers the next ayah, reciting from memory and a root, in that order', async () => {
     (useTodayCards as jest.Mock).mockReturnValue({ stats: null, lesson, reviewDue: 0, refetch: jest.fn() });
     (useRootOfTheDay as jest.Mock).mockReturnValue({ data: { letters: 'عون', meaning: ['help'], words: [] } });
     (useRoot as jest.Mock).mockReturnValue({ data: { letters: 'عون', occurrences: 11, meaning: [], forms: [] } });
     await render(ui);
     expect(screen.getByText('Go further')).toBeTruthy();
     expect(labels()).toEqual([
-      'Take your first lesson, In the Name & Praise, 4 minutes',
+      'Learn this ayah, Continue Al-Fātiḥah · Ayah 1',
       'Recite it from memory, The app listens and follows you',
       'Follow a root, ع و ن appears 11 times in the Quran',
     ]);
@@ -284,17 +284,17 @@ describe('Go further', () => {
     expect(useRoot).toHaveBeenLastCalledWith('عون');
   });
 
-  it('the lesson row opens that lesson', async () => {
+  it('the lesson row opens the lesson for that ayah', async () => {
     (useTodayCards as jest.Mock).mockReturnValue({
       stats: null,
-      lesson: { id: 'stage1-lesson-2', title: 'The Opening Du’a', minutes: 8, first: false },
+      lesson: { verseKey: '1:3', n: 3 },
       reviewDue: 0,
       refetch: jest.fn(),
     });
     await render(ui);
-    await fireEvent.press(screen.getByRole('button', { name: 'Take your next lesson, The Opening Du’a, 8 minutes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Learn this ayah, Continue Al-Fātiḥah · Ayah 3' }));
     expect(router.dismiss).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+    expect(router.push).toHaveBeenCalledWith('/practice/teacher-session?verseKey=1:3');
   });
 
   it('the recite row opens the Memorize tab', async () => {

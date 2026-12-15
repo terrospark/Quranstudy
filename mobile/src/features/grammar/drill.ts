@@ -123,6 +123,7 @@ export function initialDrillState(items: GrammarItem[], random: () => number): D
 function optionCount(item: GrammarItem): number {
   switch (item.type) {
     case 'tap_word': return item.words.length;
+    case 'tap_mushaf': return item.wordCount;
     case 'build_sentence': return 0;
     default: return item.options.length;
   }

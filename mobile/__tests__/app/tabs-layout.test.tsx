@@ -87,7 +87,7 @@ beforeEach(() => {
   });
 });
 
-it("shows four tabs and hides Journey and Search", async () => {
+it("shows five tabs, Search last with the search role, and hides Journey", async () => {
   await renderRouter(routes, { initialUrl: "/today" });
   const { props, triggers } = await tabs();
   const shown = triggers.filter((t) => !t.props.hidden);
@@ -96,15 +96,16 @@ it("shows four tabs and hides Journey and Search", async () => {
     "read",
     "learn",
     "memorize",
+    "search",
   ]);
   expect(
     triggers.filter((t) => t.props.hidden).map((t) => t.props.name),
-  ).toEqual(["journey", "search"]);
-  expect(triggers.some((t) => t.props.role === "search")).toBe(false);
+  ).toEqual(["journey"]);
+  expect(triggers.filter((t) => t.props.role === "search").map((t) => t.props.name)).toEqual(["search"]);
   expect(
     shown.map((t) => part(t, NativeTabs.Trigger.Label)?.props.children),
-  ).toEqual(["Today", "Read", "Learn", "Memorize"]);
-  expect(shown.map((t) => part(t, NativeTabs.Trigger.Icon)?.props)).toEqual([
+  ).toEqual(["Today", "Read", "Learn", "Memorize", "Search"]);
+  expect(shown.slice(0, 4).map((t) => part(t, NativeTabs.Trigger.Icon)?.props)).toEqual([
     { sf: { default: "sun.max", selected: "sun.max.fill" }, md: "light_mode" },
     { sf: { default: "book", selected: "book.fill" }, md: "menu_book" },
     {
@@ -116,8 +117,8 @@ it("shows four tabs and hides Journey and Search", async () => {
       md: "mic",
     },
   ]);
-  // Nothing is playing, so the tabs stay put while the page scrolls.
-  expect(props.minimizeBehavior).toBe("never");
+  // The tabs shrink on scroll down even when nothing is playing.
+  expect(props.minimizeBehavior).toBe("onScrollDown");
 });
 
 it("uses the system bar on iOS with Liquid Glass", async () => {
@@ -153,13 +154,13 @@ it("uses the floating bar, solid, when glass is reduced on iOS 26", async () => 
 it.each([
   ["/journey", "Journey screen"],
   ["/search", "Search screen"],
-])("an Android phone still opens %s from a link, though it has no tab", async (url, text) => {
+])("an Android phone opens %s from a link", async (url, text) => {
   Platform.OS = "android";
   await renderRouter(routes, { initialUrl: url });
   expect(await screen.findByText(text)).toBeTruthy();
 });
 
-it.each(["/journey", "/search"])("the system bar opens Today for a link to %s, without crashing", async (url) => {
+it.each(["/journey"])("the system bar opens Today for a link to %s, without crashing", async (url) => {
   await renderRouter(routes, { initialUrl: url });
   expect(await screen.findByText("Today screen")).toBeTruthy();
 });
@@ -167,7 +168,7 @@ it.each(["/journey", "/search"])("the system bar opens Today for a link to %s, w
 it.each([
   ["/journey", "Journey screen"],
   ["/search", "Search screen"],
-])("a tablet still opens %s from a link, though it has no tab", async (url, text) => {
+])("a tablet opens %s from a link", async (url, text) => {
   mockWidth = 1194;
   await renderRouter(routes, { initialUrl: url });
   expect(await screen.findByText(text)).toBeTruthy();
@@ -256,7 +257,7 @@ describe("on a tablet", () => {
     expect(screen).toHavePathname("/learn");
     expect(
       screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel),
-    ).toEqual(["Today", "Read", "Learn", "Memorize"]);
+    ).toEqual(["Today", "Read", "Learn", "Memorize", "Search"]);
   });
 
   it("floats the now-playing pill above the tablet bar, with or without Liquid Glass", async () => {

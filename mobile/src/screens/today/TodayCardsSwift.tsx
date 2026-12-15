@@ -3,7 +3,7 @@ import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, foregroundStyle, frame, lineLimit, minimumScaleFactor } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { copy } from '../../copy';
-import { lessonLine } from '../../features/today/NextLessonCard';
+import { lessonLine, lessonRoute } from '../../features/today/NextLessonCard';
 import { statTiles } from '../../features/today/statTiles';
 import type { NextUp } from '../../features/today/useNextUp';
 import type { TodayLesson, TodayStats } from '../../features/today/useTodayCards';
@@ -53,19 +53,19 @@ function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone:
   );
 }
 
-/** The next lesson in the course; tapping it opens that lesson. */
+/** The Learner's next ayah of Al-Fātiḥah; tapping it opens that ayah's lesson with the Malam. */
 export function NextLessonSwift({ lesson }: { lesson: TodayLesson }) {
   const line = lessonLine(lesson);
   return (
     <SwiftCard
       testID="lesson-card"
-      label={`${line}, ${lesson.title}`}
+      label={`${line}, ${copy.fatihahSit}`}
       onPress={() => {
         void haptics.select();
-        router.push(`/practice/lesson?id=${lesson.id}` as never);
+        router.push(lessonRoute(lesson) as never);
       }}
     >
-      <RowContent symbol="point.topleft.down.to.point.bottomright.curvepath" tone="gold" subtitle={line} title={lesson.title} />
+      <RowContent symbol="point.topleft.down.to.point.bottomright.curvepath" tone="gold" subtitle={line} title={copy.fatihahSit} />
     </SwiftCard>
   );
 }

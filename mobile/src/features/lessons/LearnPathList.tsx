@@ -28,7 +28,7 @@ function open(route: string) {
 
 interface Props {
   view: LearnPathView;
-  /** How many grammar topics exist, or null while that is not known. */
+  /** How many grammar chapters exist (the Arabic Ladder), or null while that is not known. */
   topicCount: number | null;
 }
 
@@ -97,6 +97,39 @@ export function LearnPathList({ view, topicCount }: Props) {
           </Card>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** Review (when something is due) and the doors to word and grammar practice, without the course. */
+/** `topicCount` null leaves the Grammar tile out: the Learn tab shows the Arabic Ladder itself. */
+export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCount: number | null }) {
+  const j = useJariya();
+  return (
+    <View style={styles.doors}>
+      {dueCount > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${copy.reviewAndStrengthen}, ${copy.dueCount(dueCount)}`}
+          onPress={() => open(REVIEW_ROUTE)}
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Card style={styles.review}>
+            <Text style={[styles.rowTitle, { color: j.ink }]}>{copy.reviewAndStrengthen}</Text>
+            <Text style={[styles.due, { color: j.accent }]}>{copy.dueCount(dueCount)}</Text>
+          </Card>
+        </Pressable>
+      ) : null}
+      <View style={styles.tiles}>
+        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+        {topicCount === null ? null : (
+          <Tile
+            title={copy.learnGrammarTile}
+            sub={topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
+            route={GRAMMAR_ROUTE}
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -279,6 +312,7 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
+  doors: { gap: 16, paddingHorizontal: 20 },
   intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1 },

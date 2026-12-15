@@ -12,8 +12,8 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../audio/player', () => ({
   usePlayer: { getState: () => ({ playWord: jest.fn() }) },
 }));
-jest.mock('../useVerse', () => ({
-  useVerse: () => ({
+jest.mock('../useVerse', () => {
+  const lookup = () => ({
     verse: {
       words: [
         {
@@ -29,8 +29,9 @@ jest.mock('../useVerse', () => ({
     settled: true,
     error: null,
     refetch: jest.fn(),
-  }),
-}));
+  });
+  return { useVerse: lookup, useVerseAlone: lookup };
+});
 jest.mock('../../../api/roots', () => ({
   useRoot: jest.fn(() => ({ data: undefined })),
   useWordRoot: jest.fn(),

@@ -1,3 +1,4 @@
+import { arabicLineHeight } from '../../theme/arabicLine';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { GrammarItem } from '../../api/grammar';
@@ -11,6 +12,7 @@ import { Icon } from '../../ui/icons';
 import { quranLtr } from '../../ui/quranDirection';
 import { Card } from '../../ui/primitives/Card';
 import { MixedText } from './MixedText';
+import { MushafItemCard } from './MushafItem';
 import { spacedRoot, type DrillView, type OptionMark } from './useGrammarDrill';
 
 export type QuestionView = Extract<DrillView, { phase: 'question' }>;
@@ -288,12 +290,29 @@ export function RootCard({ word, caption }: { word: string; caption: string | nu
 function Body({ v, item }: { v: QuestionView; item: GrammarItem }) {
   switch (item.type) {
     case 'multiple_choice':
+      if (item.mushaf) {
+        return (
+          <>
+            <MushafItemCard item={item} caption={v.caption} marked={[item.mushaf.marked]} />
+            <Options v={v} />
+          </>
+        );
+      }
       return (
         <>
           {item.arabic ? <SentenceCard arabic={item.arabic} caption={v.caption} /> : <Caption caption={v.caption} />}
           <Options v={v} />
         </>
       );
+    case 'tap_mushaf': {
+      // The words are the answers: the right one is framed once it is shown, the picked one as well.
+      const a = v.question.answer;
+      const marked =
+        v.wasRight || v.revealed ? [item.answer + 1]
+        : v.answered && a.kind === 'choice' && a.picked !== null ? [a.picked + 1]
+        : [];
+      return <MushafItemCard item={item} caption={v.caption} marked={marked} onPick={v.pick} locked={v.answered} />;
+    }
     case 'choose_ending':
       return (
         <>
@@ -357,7 +376,7 @@ const styles = StyleSheet.create({
   optionArabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 24,
-    lineHeight: 36,
+    lineHeight: arabicLineHeight(24),
     includeFontPadding: false,
     textAlignVertical: 'center',
     writingDirection: 'rtl',
@@ -375,7 +394,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 36, includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
+  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
   rootCard: { alignItems: 'center' },
   rootWord: { fontFamily: 'AmiriQuran', fontSize: 40, lineHeight: 80, writingDirection: 'rtl', textAlign: 'center' },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },

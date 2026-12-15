@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useRoot } from '../../api/roots';
@@ -28,7 +29,7 @@ export function RootLettersBox({ letters }: { letters: string }) {
   const j = useJariya();
   return (
     <View style={[styles.box, { backgroundColor: j.tintFill }]}>
-      <Text accessibilityLanguage="ar" numberOfLines={1} style={[styles.letters, { color: j.tintInk }]}>{letters}</Text>
+      <QuranText accessibilityLanguage="ar" numberOfLines={1} style={[styles.letters, { color: j.tintInk }]}>{letters}</QuranText>
     </View>
   );
 }

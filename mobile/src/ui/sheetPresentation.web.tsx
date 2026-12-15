@@ -4,6 +4,7 @@ import { copy } from '../copy';
 import type { Jariya } from '../theme/palettes';
 import { useJariya } from '../theme/theme';
 import { Icon } from './icons';
+import { radius } from '../theme/scale';
 
 /**
  * Web: a form sheet can't be swiped away in a browser, so it opens as a page with a Close button.
@@ -42,5 +43,5 @@ function SheetCloseBar() {
 
 const styles = StyleSheet.create({
   bar: { height: 52, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
-  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

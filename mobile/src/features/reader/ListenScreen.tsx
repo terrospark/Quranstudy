@@ -1,3 +1,4 @@
+import { QURAN_FAMILY, quranText } from '../../ui/QuranText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -80,10 +81,13 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
   // always in Listen's own gold.
   const glowing = useReaderSettings((s) => s.highlightStyle) === 'glow';
   const glow = { color: j.ink, textShadowColor: j.gold, textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } };
-  const face = arabicFace(script);
+  // Uthmani is drawn in the Mushaf's own face, so Listen looks like the page it is read from.
+  const face = script === 'uthmani' ? { ...arabicFace(script), family: QURAN_FAMILY } : arabicFace(script);
   const said = useSaidWord(verse.verseKey, true);
   const size = 30 * face.sizeFactor;
-  const meaning = verse.translations?.[0]?.text?.replace(/<[^>]+>/g, '') ?? '';
+  // Footnote markers such as `<sup foot_note=1>1</sup>` are left out, number and all, as the reader does.
+  const meaning = verse.translations?.[0]?.text?.replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, '').replace(/<[^>]+>/g, '').trim() ?? '';
+  const inkPad = Math.ceil(size * 0.4);
   return (
     <ScrollView style={styles.stage} contentContainerStyle={styles.stageContent} showsVerticalScrollIndicator={false}>
       {/* A reciter followed ayah by ayah has no word to light, so the whole ayah is outlined. */}
@@ -108,11 +112,13 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
                   maxFontSizeMultiplier={1.2}
                   style={[
                     { fontFamily: face.family, fontSize: size, lineHeight: size * Math.max(face.lineRatio, 2.1), color: j.ink, writingDirection: 'rtl' },
+                    // iOS cuts a word's ink at its own box; the pad (cancelled by the margin) keeps tall marks whole.
+                    { paddingVertical: inkPad, marginVertical: -inkPad },
                     glowing && glowInkBox(glowInkPad(glow)),
                     on && glowing && glow,
                   ]}
                 >
-                  {wordText(w, script)}
+                  {script === 'uthmani' ? quranText(wordText(w, script)) : wordText(w, script)}
                 </Text>
               </View>
             );
@@ -490,7 +496,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: 12 },
   card: { flex: 1, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   stage: { flex: 1 },
-  stageContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 16, paddingHorizontal: 14, gap: 14 },
+  stageContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 24, paddingHorizontal: 14, gap: 14 },
   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 2 },
   boxed: { borderWidth: 1.5, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 8 },
   word: { paddingHorizontal: 3, borderRadius: 10 },

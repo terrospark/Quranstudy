@@ -16,11 +16,13 @@
     "id": "cases.02",
     "topic": "cases",
     "type": "multiple_choice",
-    "prompt": "What case is the word ٱلصِّرَٰطَ in this verse?",
-    "arabic": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ",
+    "prompt": "What case is the marked word in this ayah?",
+    "mushaf": {
+      "marked": 2
+    },
     "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
     "answer": 1,
-    "explanation": "ٱلصِّرَٰطَ is the thing the action lands on (guide us to what?), so it is the object and is mansūb, with a fatha.",
+    "explanation": "The marked word is what we ask to be guided to (guide us to what?). Guide takes two objects here: us, joined to the verb, and the path. So the path is the second object and is mansūb, with a fatha.",
     "source": {
       "kind": "quran",
       "chapter": 1,
@@ -120,11 +122,13 @@
     "id": "cases.10",
     "topic": "cases",
     "type": "multiple_choice",
-    "prompt": "What case is the word ٱلْحَمْدُ?",
-    "arabic": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
+    "prompt": "What case is the marked word?",
+    "mushaf": {
+      "marked": 1
+    },
     "options": ["marfū' (ends in a damma)", "mansūb (ends in a fatha)", "majrūr (ends in a kasra)"],
     "answer": 0,
-    "explanation": "ٱلْحَمْدُ is the main subject of the sentence, so it is marfū' and ends in a damma.",
+    "explanation": "The marked word is the main subject of the sentence, so it is marfū' and ends in a damma.",
     "source": {
       "kind": "quran",
       "chapter": 1,

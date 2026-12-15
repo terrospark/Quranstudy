@@ -7,6 +7,7 @@ import { SfSymbol } from '../native/Symbol';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { size, space } from '../../theme/scale';
 
 type Props = {
   icon: IconName;
@@ -77,11 +78,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    gap: 14,
+    gap: space.md,
   },
   icon: { width: 24, alignItems: 'center' },
   text: { flex: 1 },
   label: { fontFamily: font.ui, fontSize: 17 },
-  sub: { fontFamily: font.ui, fontSize: 14, marginTop: 2 },
+  sub: { fontFamily: font.ui, fontSize: size.subhead, marginTop: space.hair },
   divider: { position: 'absolute', left: 54, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
 });

@@ -8,6 +8,7 @@ import { type as font } from '../theme/type';
 import { Card } from './primitives/Card';
 import { SfSymbol } from './native/Symbol';
 import { MAX_FONT_SCALE } from '../theme/type';
+import { space, text } from '../theme/scale';
 
 /** A titled paper card of rows with a short hairline between them. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -87,10 +88,10 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   title: { fontFamily: font.uiMedium, fontSize: 13, marginHorizontal: 24 },
   card: { marginHorizontal: 20 },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: 54 },
-  row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 24 + space.md },
+  row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: space.md },
   icon: { width: 24, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
   label: { fontFamily: font.ui, fontSize: 17 },
-  hint: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
+  hint: { fontFamily: font.ui, ...text.subhead },
 });

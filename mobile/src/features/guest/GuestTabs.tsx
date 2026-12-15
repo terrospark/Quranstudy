@@ -14,10 +14,9 @@ import { Card } from '../../ui/primitives/Card';
 import { LockedPreview } from './GuestCards';
 import { learnPath } from '../lessons/learnPath';
 import { lessonRoute } from '../lessons/LearnPathList';
-import { inMvp } from '../mvp';
 
 /**
- * Practice for guests: try the first lesson (and the Playground, when it is in the MVP) freely, then
+ * Practice for guests: try the first lesson freely, then
  * create an account to keep progress. The lesson's title and length come from the course itself.
  */
 export function GuestPractice({ title }: { title: string }) {
@@ -32,9 +31,7 @@ export function GuestPractice({ title }: { title: string }) {
           <Text style={[styles.eyebrow, { color: j.goldText }]}>{copy.guestTryEyebrow}</Text>
           <Text style={[styles.tryTitle, { color: j.ink }]}>{copy.guestTryTitle}</Text>
           <Text style={[styles.tryBody, { color: j.soft }]}>
-            {inMvp('playground')
-              ? copy.guestTryBodyPlayground
-              : copy.guestTryBody}
+            {copy.guestTryBody}
           </Text>
           <View style={styles.tryButtons}>
             {first ? (
@@ -52,16 +49,6 @@ export function GuestPractice({ title }: { title: string }) {
             ) : null}
             {first?.minutes ? (
               <Text style={[styles.minutes, { color: j.soft }]}>{copy.lessonMinutes(first.minutes)}</Text>
-            ) : null}
-            {inMvp('playground') ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy.guestOpenPlayground}
-                onPress={() => router.push('/practice/playground')}
-                style={[styles.secondaryBtn, { borderColor: j.outline, backgroundColor: j.surface }]}
-              >
-                <Text style={[styles.secondaryBtnText, { color: j.ink }]}>{copy.guestOpenPlayground}</Text>
-              </Pressable>
             ) : null}
           </View>
         </Card>

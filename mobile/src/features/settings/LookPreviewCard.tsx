@@ -1,3 +1,5 @@
+import { QuranText } from '../../ui/QuranText';
+import { useSampleAyat } from '../reader/useSampleAyat';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -7,8 +9,6 @@ import { Glass } from '../../ui/Glass';
 import { HeroBackdrop } from '../today/HeroBackdrop';
 import { heroColours } from '../today/heroColours';
 
-const SAMPLE = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-
 /**
  * A small picture of the app in the look being chosen: the page, a hero card with its pattern,
  * a button and a glass chip. Render it inside LookPreview so it draws the draft, not the saved look.
@@ -17,6 +17,7 @@ const SAMPLE = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّ�
 export function LookPreviewCard() {
   const j = useJariya();
   const c = heroColours(j);
+  const { ayah } = useSampleAyat();
   return (
     <View
       testID="look-preview"
@@ -28,9 +29,9 @@ export function LookPreviewCard() {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: c.ink }]}>
           {copy.todayPortion}
         </Text>
-        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
-          {SAMPLE}
-        </Text>
+        <QuranText accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
+          {ayah(1)}
+        </QuranText>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: c.ink }]}>
           {copy.previewSampleTitle}
         </Text>

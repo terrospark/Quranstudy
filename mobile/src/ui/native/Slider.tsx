@@ -6,6 +6,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { size } from '../../theme/scale';
 
 type Props = {
   label: string;
@@ -82,6 +83,6 @@ export function Slider(props: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  glyph: { fontFamily: font.uiMedium, fontSize: 24 },
+  glyph: { fontFamily: font.uiMedium, fontSize: size.title2 },
   value: { fontFamily: font.uiMedium, fontSize: 17 },
 });

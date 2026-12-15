@@ -1,3 +1,5 @@
+import { QuranText } from '../../ui/QuranText';
+import { useSampleAyat } from '../reader/useSampleAyat';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
@@ -14,13 +16,6 @@ import { MATCH_APP_PAPER, useMushafStyle, type MushafPaperId, type MushafStyleId
 import { APPEARANCES, FAMILIES } from './options';
 import { PillSegments, SettingsItemRow } from './SettingsParts';
 import { settingsText } from './settingsText';
-
-/** Three lines of Al-Fatihah: enough page to judge the paper and ink. */
-const SAMPLE_LINES = [
-  'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-  'مَٰلِكِ يَوْمِ ٱلدِّينِ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
-  'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ',
-];
 
 const glassChoices = (): { value: GlassLevel; label: string }[] => [
   { value: 'minimal', label: settingsText.glassSolid },
@@ -40,6 +35,9 @@ const paperChoices = (): { value: MushafPaperId; label: string }[] => [
 function PagePreview({ paper }: { paper: MushafPaperId }) {
   const j = useJariya();
   const s = useMushafStyle(paper);
+  const { ayah } = useSampleAyat();
+  // Three lines of Al-Fatihah, read from the reader's verses: enough page to judge the paper and ink.
+  const lines = [`${ayah(2)} ${ayah(3)}`, `${ayah(4)} ${ayah(5)}`, ayah(6)];
   return (
     <View
       testID="settings-look-preview"
@@ -47,9 +45,9 @@ function PagePreview({ paper }: { paper: MushafPaperId }) {
       accessibilityLabel={settingsText.lookPreview}
       style={[styles.preview, { backgroundColor: s.page, borderColor: j.cardBorder }]}
     >
-      {SAMPLE_LINES.map((line) => (
-        <Text
-          key={line}
+      {lines.map((line, i) => (
+        <QuranText
+          key={i}
           accessible={false}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -57,7 +55,7 @@ function PagePreview({ paper }: { paper: MushafPaperId }) {
           style={[styles.line, { color: s.ink }]}
         >
           {line}
-        </Text>
+        </QuranText>
       ))}
       <Glass kind="chrome" strength="bar" radius={22} style={styles.dock}>
         {[settingsText.dockPages, settingsText.dockMeaning, settingsText.dockText, settingsText.dockListen].map((label) => (

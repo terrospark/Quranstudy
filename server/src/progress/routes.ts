@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { addDays, isValidDate, localToday } from './dates.js';
 import { withReplay } from './replay.js';
@@ -656,15 +656,18 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const r = parseInput(app, z.object({ date: localDate.optional() }), req.query);
     const today = resolveToday(r.date, undefined);
     return db.asUser(user.id, async (q) => {
-      await ownLearner(q, id);
-      const { rows } = await q.query(
+      const who = literal(id);
+      // The ownership check and the due ayat in one trip.
+      const [own, due] = await readTogether(q, [
+        `select 1 from learners where id = ${who}`,
         `select verse_key, chapter, juz, box, to_char(next_review_on, 'YYYY-MM-DD') as next_review_on
            from ayah_progress
-          where learner_id = $1 and status = 'memorized' and next_review_on <= $2
+          where learner_id = ${who} and status = 'memorized' and next_review_on <= ${literal(today)}::date
           order by next_review_on, chapter, split_part(verse_key, ':', 2)::int
           limit 200`,
-        [id, today],
-      );
+      ]);
+      if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const rows = due!.rows;
       return { date: today, due: rows };
     });
   });

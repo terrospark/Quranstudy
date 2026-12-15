@@ -89,6 +89,29 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
     expect(due.map((d) => d.item_type)).toEqual(['vocab_record', 'word', 'vocab_record', 'word']);
   });
 
+  it('deduplicates a lemma present in both word_progress and user_vocab_records, preferring user_vocab_records', async () => {
+    await t.db.asService(async (q) => {
+      await q.query('delete from word_progress where learner_id = $1', [learner]);
+      await q.query('delete from user_vocab_records where learner_id = $1', [learner]);
+      await q.query(
+        `insert into word_progress (learner_id, lemma, state, due_on, started_on)
+         values ($1, 'حَمْد', 'learning', '2026-11-17', '2026-11-01')`,
+        [learner],
+      );
+      await q.query(
+        `insert into user_vocab_records (learner_id, lemma, learning_state, next_review_at)
+         values ($1, 'حَمْد', 'developing', '2026-11-18')`,
+        [learner],
+      );
+    });
+    const res = await call(learner, 'GET', '/reviews/due');
+    expect(res.statusCode).toBe(200);
+    const due = res.json().due as Array<{ lemma: string; item_type: string; due_on: string }>;
+    expect(due).toEqual([
+      expect.objectContaining({ lemma: 'حَمْد', item_type: 'vocab_record', due_on: '2026-11-18' }),
+    ]);
+  });
+
   describe('grammar items', () => {
     const insertGrammar = (l: string, id: string, dueOn: string, topic = 'word-types') =>
       t.db.asService((q) =>
@@ -110,7 +133,7 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
 
     it('includes due grammar items with item_type grammar_item and topic', async () => {
       const gl = await newLearner('Grammar');
-      await insertGrammar(gl, 'cases.01', '2026-11-18', 'cases');
+      await insertGrammar(gl, 'cases.10', '2026-11-18', 'cases');
       await insertGrammar(gl, 'q.word-types.1:1:1', '2026-11-30');
       await t.db.asService((q) =>
         q.query(
@@ -125,7 +148,7 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
       expect(due).toHaveLength(2); // future-dated grammar card is not due
       expect(due[0]).toMatchObject({
         item_type: 'grammar_item',
-        key: 'cases.01',
+        key: 'cases.10',
         lemma: null,
         example: null,
         topic: 'cases',
@@ -144,15 +167,15 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
           [l],
         ),
       );
-      await insertGrammar(l, 'cases.01', '2026-11-10', 'cases');
+      await insertGrammar(l, 'cases.10', '2026-11-10', 'cases');
       const keys = async (qs: string) =>
         ((await call(l, 'GET', `/reviews/due${qs}`)).json().due as Array<{ key: string }>).map(
           (d) => d.key,
         );
       expect(await keys('')).toEqual(['عِلْم']);
       expect(await keys('?include=other')).toEqual(['عِلْم']);
-      expect(await keys('?include=grammar_item')).toEqual(['cases.01', 'عِلْم']);
-      expect(await keys('?include=other,grammar_item')).toEqual(['cases.01', 'عِلْم']);
+      expect(await keys('?include=grammar_item')).toEqual(['cases.10', 'عِلْم']);
+      expect(await keys('?include=other,grammar_item')).toEqual(['cases.10', 'عِلْم']);
     });
 
     it('does not count grammar toward the cap without the opt-in', async () => {
@@ -174,7 +197,7 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
 
     it('does not consult the grammar catalog without the opt-in', async () => {
       const l = await newLearner('NoCatalog');
-      await insertGrammar(l, 'cases.01', '2026-11-10', 'cases');
+      await insertGrammar(l, 'cases.10', '2026-11-10', 'cases');
       let calls = 0;
       const spy = await buildUserDataApp(t.db, {
         now: () => clock,
@@ -207,7 +230,8 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
           [l],
         );
       });
-      for (const g of GENERATED) await insertGrammar(l, g.id, '2026-11-13');
+      for (const id of ['cases.10', 'cases.02', 'naat.11', 'word-types.13'])
+        await insertGrammar(l, id, '2026-11-13', 'cases');
       const res = await call(l, 'GET', '/reviews/due?limit=5&include=grammar_item');
       const due = res.json().due as Array<{ item_type: string }>;
       expect(due).toHaveLength(5);
@@ -233,7 +257,7 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
           [l],
         ),
       );
-      await insertGrammar(l, 'cases.01', '2026-11-10', 'cases');
+      await insertGrammar(l, 'cases.10', '2026-11-10', 'cases');
       const broken = await buildUserDataApp(t.db, {
         now: () => clock,
         meta: null,
@@ -243,7 +267,7 @@ describe.skipIf(!TEST_DATABASE_URL)('unified review queue (Postgres + RLS)', () 
           },
         },
       });
-      // cases.01 is hand-authored, so catalog.get() itself throws via the corpus source
+      // cases.10 is hand-authored, so catalog.get() itself throws via the corpus source
       const res = await broken.app.inject({
         method: 'GET',
         url: `/v1/learners/${l}/reviews/due?include=grammar_item`,

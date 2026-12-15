@@ -1,3 +1,4 @@
+import { quranText } from '../../src/ui/QuranText';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -30,7 +31,10 @@ jest.mock('../../src/api/roots', () => ({
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
 }));
 jest.mock('../../src/features/session/rootPick', () => ({ useSessionRoot: jest.fn() }));
-jest.mock('../../src/features/reader/useVerse', () => ({ useVerse: jest.fn() }));
+jest.mock('../../src/features/reader/useVerse', () => {
+  const useVerse = jest.fn();
+  return { useVerse, useVerseAlone: useVerse };
+});
 jest.mock('../../src/ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),
   useGlassOn: () => true,
@@ -88,8 +92,8 @@ describe('root step', () => {
   it('shows the ayah with the word tinted, its root, meaning and form; See all opens the root page', async () => {
     start(['root', 'reflect']);
     await render(wrap(<RootStep />));
-    expect(StyleSheet.flatten(screen.getByText('ٱلْحَمْدُ').props.style).backgroundColor).toBe(hl.word);
-    expect(StyleSheet.flatten(screen.getByText('تَبَـٰرَكَ').props.style)?.backgroundColor).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByText(quranText('ٱلْحَمْدُ')).props.style).backgroundColor).toBe(hl.word);
+    expect(StyleSheet.flatten(screen.getByText(quranText('تَبَـٰرَكَ')).props.style)?.backgroundColor).toBeUndefined();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.rootMeaning(['praiseworthy', 'praise']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();

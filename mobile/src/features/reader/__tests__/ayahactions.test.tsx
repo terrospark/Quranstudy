@@ -106,16 +106,6 @@ describe('AyahActions', () => {
     expect(screen.getByText(copy.ayahRef('Al-Fatihah', 1))).toBeTruthy();
   });
 
-  it('Practice Ayah in Playground is absent outside the MVP gate and present inside it', async () => {
-    const first = await render(<AyahActions verseKey="1:1" />);
-    expect(screen.queryByText(copy.practiceInPlayground)).toBeNull();
-    await first.unmount();
-    (inMvp as jest.Mock).mockImplementation((k: string) => k === 'playground');
-    await render(<AyahActions verseKey="1:1" />);
-    await fireEvent.press(screen.getByText(copy.practiceInPlayground));
-    expect(router.push).toHaveBeenCalledWith('/practice/playground?chapter=1&verse=1&start=quiz');
-  });
-
   it('opens with the four-button quick row (Save, Copy, Share, Note), each at least 60 pt, then the other actions in order, each 48 pt high', async () => {
     await render(<AyahActions verseKey="1:1" />);
     const quick = [copy.saveAyah, copy.copyAyah, copy.shareAyah, copy.noteAdd];

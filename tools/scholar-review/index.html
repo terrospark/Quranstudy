@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jariya Scholar Review Workbench</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; }
+      header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+      .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+      .arabic { font-size: 26px; direction: rtl; text-align: right; line-height: 2.2; color: #f8fafc; }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+      input, select, button, textarea { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+      button.primary { background: #2563eb; border-color: #2563eb; font-weight: 600; cursor: pointer; }
+      button.approve { background: #15803d; border-color: #15803d; font-weight: 600; cursor: pointer; }
+      .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #334155; }
+      .badge.ok { background: #166534; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 style="margin: 0">Jariya Scholar Review Workbench</h1>
+        <p style="margin: 4px 0 0; color: #94a3b8">
+          Clean-room curation for Layer 3 <em>iʿrāb</em> fragments, Layer 4 <em>balāghah</em> notes, and Hausa cognates.
+        </p>
+      </div>
+      <div class="row">
+        <input id="reviewerId" placeholder="Reviewer ID (e.g. ustadh-ahmad)" />
+        <input id="fileInput" type="file" accept=".json" />
+        <button id="exportBtn" class="primary">Export Signed JSON</button>
+      </div>
+    </header>
+    <main id="list"></main>
+    <script src="./app.js"></script>
+  </body>
+</html>

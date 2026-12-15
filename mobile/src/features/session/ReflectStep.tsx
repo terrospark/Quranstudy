@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -41,7 +42,7 @@ export function ReflectStep() {
   } else if (reflection.status === 'ready') {
     body = (
       <Card testID="session-reflection-card" style={styles.reflectionCard}>
-        <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</Text>
+        <QuranText accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</QuranText>
         {reflection.translation.length > 0 && (
           <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
         )}

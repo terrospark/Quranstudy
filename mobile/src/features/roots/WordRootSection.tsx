@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from 'expo-router';
@@ -30,7 +31,7 @@ export function WordRootSection({ location }: { location: string }) {
     <View testID="word-root-card" style={[styles.card, { backgroundColor: j.goldFaint }]}>
       <View style={styles.rootRow}>
         <Text style={[sheet.rowText, styles.count, { color: j.ink }]}>{copy.countTimes(occurrences)}</Text>
-        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</Text>
+        <QuranText accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{letters.split('').join(' ')}</QuranText>
       </View>
       {meaning.length > 0 && (
         <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(meaning)}</Text>
@@ -57,9 +58,9 @@ export function WordRootSection({ location }: { location: string }) {
                 accessible
                 accessibilityLabel={`${s.lemma}, ${s.meaning}`}
               >
-                <Text accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>
+                <QuranText accessibilityLanguage="ar" style={[styles.relatedArabic, { color: j.ink }]}>
                   {s.lemma}
-                </Text>
+                </QuranText>
                 <Text style={[sheet.rowText, styles.relatedMeaning, { color: j.ink }]}>
                   {s.meaning}
                 </Text>

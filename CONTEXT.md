@@ -126,6 +126,61 @@ _Avoid_: Session (that is the Daily Session), quiz, test
 How far along a Learner is with a Grammar Topic, labelled New, Learning or Mastered like vocabulary and read from the Learner's Review state for its Grammar Items.
 _Avoid_: Score, level
 
+**Ayah Lesson**:
+A lesson built from one real ayah, chosen because it sits just above what the Learner already understands, and taught until they can read it with understanding. Its Arabic is the Quran text exactly as it is read in the reader; nothing in it is invented. It is part of Practice, and what the Learner learns in it joins the one Review queue.
+_Avoid_: Teacher session, lesson (alone), unit
+
+**Focus Track**:
+The set of surahs a Learner's Ayah Lessons are drawn from, such as the Prayer Surahs or Juz Amma. A Learner has one at a time and can change it.
+_Avoid_: Course, path, curriculum
+
+**Read-back**:
+The end of an Ayah Lesson: the app reads the ayah word by word with each word's recitation and meaning, then the Learner gives the meaning of each word in order. A wrong choice is a slip, not a failure.
+_Avoid_: Quiz, test, render-back
+
+**Slate**:
+The ayahs a Learner has read back and not yet recalled cleanly. From the next day the app offers one to read back from memory; a clean reading washes it off. Each Learner has their own slate.
+_Avoid_: Backlog, due list (Review owns due items)
+
+**Fātiḥah Journey**:
+The Learn tab's one course: the seven ayat of Al-Fātiḥah taken as Ayah Lessons, in order, 1:1 to 1:7. An ayah is done once the Learner has sat through its lesson and read it back; it is never undone.
+_Avoid_: Course, path, stage, level
+
+**Dyed Page**:
+Page 1 of the Mushaf as the Learn tab shows it: the printed words never change colour or move, and the ground behind each done ayah is dyed indigo. The ayah being learned has a faint ground; later ayat are plain.
+_Avoid_: Progress bar, map, lit page
+
+**Stop**:
+One grammar idea met in one real ayah, named by verse key and QF word positions. Only Stops whose readings a scholar reviewed are graded (now 1:2, 1:5, 1:6); the others are drafts and say so. Replaces the Field Mark.
+_Avoid_: Field Mark, grammar lesson, rule, tip
+
+**Visit**:
+Going to a Stop: find the word the Malam asks about, see it lit with its partner framed and the idea named, then Compare (graded items) on a reviewed Stop. The lesson's Look step is a Visit.
+_Avoid_: Drill, quiz
+
+**Arabic Ladder**:
+The one course that takes a Learner from reading the script to the end of the three-book Madinah curriculum. Levels 1 to 3 use Books 1 to 3 of Dr. V. Abdur Rahim's Madinah Arabic course for their lesson order only; every Rung is written fresh by Jariya in plain Arabic labelled not Quran. Never a gate: every Rung is always open (ADR 0013, 0015, 0022).
+_Avoid_: Madinah Route, Madinah Book, grammar course
+
+**Rung**:
+One chapter of the Arabic Ladder: an explanation, words, examples and Ladder Practice on one point. The interface calls it a "step" with its number ("Step 12"). Progress is the Rungs climbed, kept on the phone per Learner.
+_Avoid_: Waypoint (the code's older name), lesson, unit
+
+**Level**:
+A stretch of the Arabic Ladder: the Ground (reading the script), then Level 1, 2 and 3 (the order of Books 1, 2 and 3). A Level a teacher of Arabic has not yet read says so.
+_Avoid_: Book 1, Book 2, Book 3
+
+**Ladder Practice**: the drills for one Rung of the Arabic Ladder. They use the course's kinds of drill in Jariya's own plain-Arabic sentences, always labelled "not from the Quran", and are never graded (ADR 0014).
+_Avoid_: Route Practice
+
+**Steadying**:
+Meeting a Rung again after climbing it: a short mixed set of questions from Rungs that are due, 1, 3, 7 and 21 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
+_Avoid_: Review (that is the server queue), revision, streak
+
+**Ustādh**:
+An optional helper for adult Learners that answers questions about the Arabic of an ayah only from checked sources, and says so when it cannot. Children never see it.
+_Avoid_: Tutor, AI teacher, chatbot
+
 **Reading Layout**:
 How the reader presents the Quran: word-by-word, Mushaf or Freeroam. The Learner picks one in reader settings.
 _Avoid_: Reading mode, view

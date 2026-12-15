@@ -1,7 +1,6 @@
 # Credits
 
-Shown in the app under **profile button → About & credits**. Keep this file and
-`app/lib/features/info/info_screens.dart` in sync.
+<!-- Shown in the app under profile button → About & credits. Keep this file and app/lib/features/info/info_screens.dart in sync. -->
 
 ## Quran content
 Quran text, translations, tafsir, Quran Foundation recitation audio and word-by-word data are
@@ -18,11 +17,16 @@ Whole-surah recitations with ayah timings are streamed from **mp3quran.net**
 are identified as such in the reciter picker. The recordings remain copyrighted by their
 respective reciters, and removal requests are honored.
 
-## Root and grammar data
+## Root, morphology and grammar data
 Each word's root and grammatical form come from the **Quranic Arabic Corpus**
 (https://corpus.quran.com), © Kais Dukes, licensed under the GNU General Public License.
 The data is used unmodified. The corpus builds on the verified Uthmani Quran text of the
 **Tanzil Project** (https://tanzil.net).
+
+Where a server has imported it, morphology also comes from the **MAQAM Quranic Corpus**
+(https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus) by Muhammad Saeed, Nizar Habash et al.
+(CAMeL Lab, New York University Abu Dhabi), licensed under the **Creative Commons Attribution 4.0
+International License (CC BY 4.0)**.
 
 ## Fonts
 - **Amiri Quran** by Khaled Hosny and the Amiri Quran Project Authors, SIL Open Font

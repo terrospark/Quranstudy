@@ -2,7 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
-import { loadGrammarBank, type GrammarItem } from '../../src/grammar/bank.js';
+import {
+  isLearnerVisible,
+  isMushafForm,
+  loadGrammarBank,
+  type GrammarItem,
+} from '../../src/grammar/bank.js';
 import { createGrammarCatalog } from '../../src/grammar/routes.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, USER_A, USER_B } from '../helpers/userDataApp.js';
@@ -28,25 +33,55 @@ describe('GET /v1/grammar (public)', () => {
       grammarCorpus: corpus(items),
     });
 
-  it('returns 13 topics and hand items with an empty corpus source', async () => {
+  it('returns 13 topics and the Learner-visible hand items with an empty corpus source', async () => {
     const app = await build([]);
-    const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
+    const res = await app.inject({ method: 'GET', url: '/v1/grammar?forms=mushaf' });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=3600');
     const body = res.json();
     expect(body.version).toBe(loadGrammarBank().version);
     expect(body.topics).toHaveLength(13);
     const ids = body.items.map((i: { id: string }) => i.id);
-    expect(ids).toEqual(loadGrammarBank().items.map((i) => i.id));
-    expect(ids).toEqual(expect.arrayContaining(['cases.01', 'cases.02']));
+    expect(ids).toEqual(
+      loadGrammarBank()
+        .items.filter(isLearnerVisible)
+        .map((i) => i.id),
+    );
+    expect(ids).toEqual(expect.arrayContaining(['cases.02', 'naat.11']));
+    // Invented sentences are hidden until each has a real-ayah form (ADR 0012).
+    expect(ids).not.toContain('cases.01');
+    // No served Quran item carries retyped Arabic: it is drawn on the Mushaf instead.
+    for (const item of body.items as GrammarItem[]) {
+      if (item.source.kind === 'quran') expect(item).not.toHaveProperty('arabic');
+    }
     await app.close();
   });
 
-  it('includes generated items', async () => {
+  it('keeps items asked on the Mushaf from apps that cannot draw the ayah', async () => {
+    const app = await build([]);
+    const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
+    const items = res.json().items as GrammarItem[];
+    // Every item a Learner may see is asked on the Mushaf, so an older app gets none.
+    expect(items.filter(isMushafForm)).toEqual([]);
+    expect(items).toEqual([]);
+    await app.close();
+  });
+
+  it('has no Playground route', async () => {
+    const app = await build([]);
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/grammar/playground?chapter=1&verse=2',
+    });
+    expect(res.statusCode).toBe(404);
+    await app.close();
+  });
+
+  it('does not serve generated items that retype Quran words', async () => {
     const app = await build([GENERATED]);
     const res = await app.inject({ method: 'GET', url: '/v1/grammar' });
     const ids = res.json().items.map((i: { id: string }) => i.id);
-    expect(ids).toEqual([...loadGrammarBank().items.map((i) => i.id), 'q.word-types.1:1:1']);
+    expect(ids).not.toContain('q.word-types.1:1:1');
     await app.close();
   });
 
@@ -116,7 +151,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     });
 
   it('review with correct_first_try=false stores rating again', async () => {
-    const res = await review('cases.01', {
+    const res = await review('cases.10', {
       correct_first_try: false,
       used_hint: false,
       request_id: REQ(1),
@@ -124,7 +159,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
       item_type: 'grammar_item',
-      key: 'cases.01',
+      key: 'cases.10',
       topic: 'cases',
       rating: 'again',
       state: 'learning',
@@ -143,18 +178,27 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(res.json().rating).toBe('hard');
   });
 
-  it('a clean first-try answer stores good, and the item can be a generated one', async () => {
-    const res = await review('q.word-types.1:1:1', {
+  it('a clean first-try answer stores good', async () => {
+    const res = await review('naat.11', {
       correct_first_try: true,
       used_hint: false,
       request_id: REQ(3),
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ rating: 'good', topic: 'word-types' });
+    expect(res.json()).toMatchObject({ rating: 'good', topic: 'naat' });
+  });
+
+  it('a generated corpus item is hidden, so it cannot be reviewed', async () => {
+    const res = await review('q.word-types.1:1:1', {
+      correct_first_try: true,
+      used_hint: false,
+      request_id: REQ(40),
+    });
+    expect(res.statusCode).toBe(404);
   });
 
   it('rejects a body containing rating', async () => {
-    const res = await review('cases.01', {
+    const res = await review('cases.10', {
       correct_first_try: true,
       used_hint: false,
       request_id: REQ(4),
@@ -165,11 +209,11 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
 
   it('rejects a missing request_id and a bad date', async () => {
     expect(
-      (await review('cases.01', { correct_first_try: true, used_hint: false })).statusCode,
+      (await review('cases.10', { correct_first_try: true, used_hint: false })).statusCode,
     ).toBe(400);
     expect(
       (
-        await review('cases.01', {
+        await review('cases.10', {
           correct_first_try: true,
           used_hint: false,
           request_id: REQ(5),
@@ -191,7 +235,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
 
   it('USER_B -> 404 on USER_A learner', async () => {
     const res = await review(
-      'cases.01',
+      'cases.10',
       { correct_first_try: true, used_hint: false, request_id: REQ(7) },
       USER_B,
     );
@@ -209,13 +253,13 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
 
   it('same request_id twice -> identical body, reviewed once', async () => {
     const payload = { correct_first_try: true, used_hint: false, request_id: REQ(8) };
-    const first = await review('cases.01', payload);
-    const second = await review('cases.01', payload);
+    const first = await review('cases.10', payload);
+    const second = await review('cases.10', payload);
     expect(second.statusCode).toBe(200);
     expect(second.json()).toEqual(first.json());
     const { reps } = first.json() as { reps: number };
     const { rows } = await t.db.asService((q) =>
-      q.query(`select reps from grammar_progress where learner_id = $1 and item_id = 'cases.01'`, [
+      q.query(`select reps from grammar_progress where learner_id = $1 and item_id = 'cases.10'`, [
         learner,
       ]),
     );
@@ -224,7 +268,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
 
   it('a request_id already used for another item -> 409', async () => {
     const payload = { correct_first_try: true, used_hint: false, request_id: REQ(9) };
-    expect((await review('cases.01', payload)).statusCode).toBe(200);
+    expect((await review('cases.10', payload)).statusCode).toBe(200);
     const res = await review('cases.02', payload);
     expect(res.statusCode).toBe(409);
     expect(res.json().error.message).toBe('request_id already used for another item');
@@ -234,11 +278,11 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     await t.db.asService((q) =>
       q.query(
         `insert into progress_review_events (learner_id, item_type, item_key, request_id, result)
-         values ($1, 'word', 'cases.01', $2, '{"item_type":"word","key":"cases.01"}'::jsonb)`,
+         values ($1, 'word', 'cases.10', $2, '{"item_type":"word","key":"cases.10"}'::jsonb)`,
         [learner, REQ(10)],
       ),
     );
-    const res = await review('cases.01', {
+    const res = await review('cases.10', {
       correct_first_try: true,
       used_hint: false,
       request_id: REQ(10),
@@ -261,7 +305,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       items: { item_id: string; state: string; due_on: string }[];
     };
     const countTopic = (topic: string) =>
-      loadGrammarBank().items.filter((i) => i.topic === topic).length;
+      loadGrammarBank().items.filter((i) => i.topic === topic && isLearnerVisible(i)).length;
     expect(body.topics.map((x) => x.topic)).toHaveLength(13);
     expect(body.topics.find((x) => x.topic === 'cases')).toEqual({
       topic: 'cases',
@@ -272,7 +316,8 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
     expect(body.topics.find((x) => x.topic === 'word-types')).toEqual({
       topic: 'word-types',
       new: countTopic('word-types'),
-      learning: 1,
+      // The generated item's card stays stored but is not counted: it is not shown to Learners.
+      learning: 0,
       mastered: 0,
     });
     expect(body.topics.find((x) => x.topic === 'gender')).toEqual({
@@ -281,11 +326,7 @@ describe.skipIf(!TEST_DATABASE_URL)('grammar learner routes (Postgres + RLS)', (
       learning: 0,
       mastered: 0,
     });
-    expect(body.items.map((i) => i.item_id).sort()).toEqual([
-      'cases.01',
-      'cases.02',
-      'q.word-types.1:1:1',
-    ]);
+    expect(body.items.map((i) => i.item_id).sort()).toEqual(['cases.02', 'cases.10', 'naat.11']);
     expect(body.items.find((i) => i.item_id === 'cases.02')?.state).toBe('mastered');
     expect(body.items[0]!.due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

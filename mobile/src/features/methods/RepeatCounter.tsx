@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -74,7 +75,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses, failed }: 
         ) : visible ? (
           <View style={styles.verses}>
             {stepVerses.map((v) => (
-              <Text
+              <QuranText
                 key={v.verseKey}
                 accessibilityLanguage="ar"
                 style={[
@@ -83,7 +84,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses, failed }: 
                 ]}
               >
                 {v.textUthmani}
-              </Text>
+              </QuranText>
             ))}
           </View>
         ) : (

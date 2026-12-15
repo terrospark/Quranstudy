@@ -4,10 +4,10 @@ import { haptics } from '../../haptics';
 import { TodayRow } from './TodayRow';
 import type { TodayLesson } from './useTodayCards';
 
-export const lessonLine = (lesson: TodayLesson) =>
-  lesson.first ? copy.firstLessonCard(lesson.minutes) : copy.nextLessonCard(lesson.minutes);
+export const lessonLine = (lesson: TodayLesson) => copy.fatihahNextLesson(lesson.n);
+export const lessonRoute = (lesson: TodayLesson) => `/practice/teacher-session?verseKey=${lesson.verseKey}`;
 
-/** The next lesson in the course; tapping it opens that lesson. */
+/** The Learner's next ayah of Al-Fātiḥah; tapping it opens that ayah's lesson with the Malam. */
 export function NextLessonCard({ lesson }: { lesson: TodayLesson }) {
   const line = lessonLine(lesson);
   return (
@@ -16,11 +16,11 @@ export function NextLessonCard({ lesson }: { lesson: TodayLesson }) {
       icon="journey"
       tone="gold"
       subtitle={line}
-      title={lesson.title}
-      label={`${line}, ${lesson.title}`}
+      title={copy.fatihahSit}
+      label={`${line}, ${copy.fatihahSit}`}
       onPress={() => {
         void haptics.select();
-        router.push(`/practice/lesson?id=${lesson.id}` as never);
+        router.push(lessonRoute(lesson) as never);
       }}
     />
   );

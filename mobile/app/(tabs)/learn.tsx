@@ -1,13 +1,24 @@
 import { copy } from '../../src/copy';
-import { GuestPractice } from '../../src/features/guest/GuestTabs';
+import { FatihahGuest } from '../../src/features/fatihah/FatihahLearn';
 import { LearnNative } from '../../src/screens/learn/LearnNative';
-import { LearnSwift } from '../../src/screens/learn/LearnSwift';
 import { useIsGuest } from '../../src/state/auth';
-import { swiftUIScreens } from '../../src/ui/swift/available';
+import { LargeTitle } from '../../src/ui/LargeTitle';
+import { useTabContentInset } from '../../src/ui/NowPlaying';
 
-/** Lessons, word practice and grammar. SwiftUI on iOS; the React Native screen everywhere else. */
+/**
+ * The Learn tab: Al-Fātiḥah, taught ayah by ayah (ADR 0010). The same React Native screen on every
+ * platform, since the dyed Mushaf page is drawn with Reanimated. A guest sees the page undyed.
+ */
 export default function Learn() {
   const guest = useIsGuest();
-  if (guest) return <GuestPractice title={copy.tabLearn} />;
-  return swiftUIScreens() ? <LearnSwift /> : <LearnNative />;
+  return guest ? <GuestLearn /> : <LearnNative />;
+}
+
+function GuestLearn() {
+  const contentInset = useTabContentInset();
+  return (
+    <LargeTitle title={copy.tabLearn} bottomInset={contentInset}>
+      <FatihahGuest />
+    </LargeTitle>
+  );
 }

@@ -97,13 +97,13 @@ export function PrayerCardSwift() {
               modifiers={[
                 padding({ horizontal: 2, vertical: 10 }),
                 frame({ maxWidth: Infinity }),
-                background(next ? colours.activeTile : colours.tile),
-                cornerRadius(14),
+                // Only the next prayer is filled; the rest sit straight on the card.
+                ...(next ? [background(colours.activeTile), cornerRadius(14)] : []),
                 accessibilityElement('ignore'),
                 accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`),
               ]}
             >
-              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1)]}>{name}</Text>
+              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.8)]}>{name}</Text>
               <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75), monospacedDigit()]}>
                 {time}
               </Text>
@@ -112,13 +112,14 @@ export function PrayerCardSwift() {
         })}
       </HStack>
       {night.length ? (
-        <HStack spacing={6} alignment="center" modifiers={[padding({ top: 4 })]}>
+        <HStack spacing={6} alignment="top" modifiers={[padding({ top: 4 })]}>
           {night.flatMap(([label, time], i) => [
             ...(i > 0 ? [<Spacer key={`gap-${label}`} />] : []),
-            <HStack key={label} spacing={4} alignment="center">
+            // Label over time, so neither is cut short on a narrow phone.
+            <VStack key={label} spacing={0} alignment={(['leading', 'center', 'trailing'] as const)[i]}>
               <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{label}</Text>
-              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), lineLimit(1)]}>{formatPrayerTime(time)}</Text>
-            </HStack>,
+              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), lineLimit(1), monospacedDigit()]}>{formatPrayerTime(time)}</Text>
+            </VStack>,
           ])}
         </HStack>
       ) : null}

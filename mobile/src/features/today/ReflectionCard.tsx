@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
@@ -33,7 +34,7 @@ export function ReflectionCard() {
         <View style={[styles.dot, { backgroundColor: j.accent }]} />
       </View>
       <View style={[styles.arabicBox, { backgroundColor: withAlpha(j.accent, 0.05), borderColor: withAlpha(j.accent, 0.14) }]}>
-        <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{arabic}</Text>
+        <QuranText accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{arabic}</QuranText>
       </View>
       {translation.length > 0 && (
         <View style={[styles.quoteBlock, { borderLeftColor: withAlpha(j.accent, 0.5) }]}>

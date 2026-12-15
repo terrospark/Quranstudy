@@ -68,12 +68,11 @@
   {
     "id": "nominal-sentence.06",
     "topic": "nominal-sentence",
-    "type": "multiple_choice",
-    "prompt": "Which word is the mubtada'?",
-    "arabic": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
-    "options": ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ"],
+    "type": "tap_mushaf",
+    "prompt": "Tap the mubtada' (the word the sentence is about).",
+    "wordCount": 4,
     "answer": 0,
-    "explanation": "The sentence starts with the noun ٱلْحَمْدُ (the praise), so it is the mubtada' and ends in a damma.",
+    "explanation": "The sentence starts with a noun, the first word, so it is the mubtada' and ends in a damma.",
     "source": {
       "kind": "quran",
       "chapter": 1,

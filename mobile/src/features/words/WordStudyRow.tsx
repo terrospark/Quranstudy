@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,7 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
 import { useReaderSettings } from '../reader/readerSettings';
-import { useVerse } from '../reader/useVerse';
+import { useVerseAlone } from '../reader/useVerse';
 import { translationForDisplay } from '../reader/VerseTile';
 
 /**
@@ -19,7 +20,7 @@ export const WordStudyRow = memo(function WordStudyRow({ occurrence }: { occurre
   const j = useJariya();
   const hl = verseHighlight(j);
   const verseKey = `${occurrence.chapter}:${occurrence.verse}`;
-  const { verse, error, refetch } = useVerse(verseKey);
+  const { verse, error, refetch } = useVerseAlone(verseKey);
   const translationId = useReaderSettings((s) => s.translationId);
   const picked = verse?.translations.find((t) => t.resourceId === translationId) ?? verse?.translations[0];
   const translation = picked ? translationForDisplay(picked.text) : occurrence.translation;
@@ -36,7 +37,7 @@ export const WordStudyRow = memo(function WordStudyRow({ occurrence }: { occurre
     >
       <View style={styles.top}>
         <Text style={[styles.key, { color: j.muted }]}>{verseKey}</Text>
-        <Text accessibilityLanguage="ar" style={[styles.word, { color: j.ink, backgroundColor: hl.word }]}>{occurrence.word}</Text>
+        <QuranText accessibilityLanguage="ar" style={[styles.word, { color: j.ink, backgroundColor: hl.word }]}>{occurrence.word}</QuranText>
       </View>
       {occurrence.gloss ? <Text style={[styles.gloss, { color: j.ink }]}>{occurrence.gloss}</Text> : null}
       {failed ? (

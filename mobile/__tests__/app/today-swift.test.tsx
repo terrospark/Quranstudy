@@ -62,7 +62,7 @@ jest.mock('../../src/api/hifz', () => ({ useHifzDue: jest.fn() }));
 jest.mock('../../src/features/today/useTodayCards', () => ({ useTodayCards: jest.fn(), FIRST_LESSON_ID: 'stage1-lesson-1' }));
 const cards = (over: object = {}) => ({
   stats: { streak: 5, ayatRead: 84, week: 35, unit: 'ayahs' },
-  lesson: { id: 'stage1-lesson-2', title: 'The Opening Du\u2019a', minutes: 8, first: false },
+  lesson: { verseKey: '1:3', n: 3 },
   reviewDue: 3,
   refetch: jest.fn().mockResolvedValue(undefined),
   ...over,
@@ -406,18 +406,18 @@ describe('Today: one clear next step', () => {
     expect(screen.queryByRole('button', { name: 'Open Qibla compass' })).toBeNull();
   });
 
-  it('lesson card opens that lesson', async () => {
+  it('lesson card opens the next ayah of Al-Fātiḥah', async () => {
     await render(ui);
-    const card = screen.getByRole('button', { name: 'Next lesson, 8 minutes, The Opening Du\u2019a' });
+    const card = screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 3, Learn this ayah' });
     expect(card.props.testID).toBe('lesson-card');
     await fireEvent.press(card);
-    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
+    expect(router.push).toHaveBeenCalledWith('/practice/teacher-session?verseKey=1:3');
   });
 
-  it('lesson card says "Your first lesson" before any lesson is done, and is absent with no lesson', async () => {
-    (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: { id: 'stage1-lesson-1', title: 'Allah', minutes: 5, first: true } }));
+  it('lesson card names the ayah, and is absent with no ayah left', async () => {
+    (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: { verseKey: '1:1', n: 1 } }));
     await render(ui);
-    expect(screen.getByRole('button', { name: 'Your first lesson, 5 minutes, Allah' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue Al-Fātiḥah · Ayah 1, Learn this ayah' })).toBeTruthy();
     await screen.unmount();
     (useTodayCards as jest.Mock).mockReturnValue(cards({ lesson: null }));
     await render(ui);

@@ -20,6 +20,7 @@ import { useLiquidGlass } from './native/liquidGlass';
 import { useLayout } from './primitives/useLayout';
 import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabs/tabItems';
 import { MAX_FONT_SCALE } from '../theme/type';
+import { space } from '../theme/scale';
 
 const HEIGHT = 56;
 const GAP = 8;
@@ -148,7 +149,7 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
   );
 }
 
-const row = { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6 } as const;
+const row = { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.sm } as const;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: SIDE, right: SIDE },

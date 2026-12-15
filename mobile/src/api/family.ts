@@ -205,6 +205,8 @@ const shiftDays = (d: Date, n: number) => {
 /** Drops every cached query of one learner (used when the learner no longer exists). */
 export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
   for (const k of LEARNER_KEYS) qc.removeQueries({ queryKey: [k, learnerId] });
+  // Saved on the phone for launch (persistCache), so they must go with the learner too.
+  for (const k of ['journey', 'feed']) qc.removeQueries({ queryKey: ['teacher', k, learnerId] });
 }
 
 interface HistoryRow {

@@ -1,20 +1,18 @@
 import { renderHook } from '@testing-library/react-native';
 import { useFamilyWeek } from '../../../api/family';
 import { useHifzDue } from '../../../api/hifz';
-import { useQuranLessonProgress } from '../../../api/quranLessons';
 import { useReadingStats } from '../../../api/reading';
 import type { DailyPortionState } from '../../../api/types';
 import { useIsGuest } from '../../../state/auth';
 import { useThemeSettings } from '../../../theme/settings';
-import { usePracticeLessons } from '../../lessons/usePracticeLessons';
+import { useFatihahJourney } from '../../../api/teacher';
 import { useTodayCards } from '../useTodayCards';
 
 jest.mock('../../../api/family', () => ({ useFamilyWeek: jest.fn() }));
 jest.mock('../../../api/hifz', () => ({ useHifzDue: jest.fn() }));
-jest.mock('../../../api/quranLessons', () => ({ useQuranLessonProgress: jest.fn() }));
+jest.mock('../../../api/teacher', () => ({ useFatihahJourney: jest.fn() }));
 jest.mock('../../../api/reading', () => ({ useReadingStats: jest.fn() }));
 jest.mock('../../../state/auth', () => ({ useIsGuest: jest.fn() }));
-jest.mock('../../lessons/usePracticeLessons', () => ({ usePracticeLessons: jest.fn() }));
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -34,33 +32,25 @@ function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
 
 const stats = (ayatRead: number | undefined) =>
   (useReadingStats as jest.Mock).mockReturnValue({ data: ayatRead === undefined ? undefined : { ayatRead, points: null, seconds: 0, chapters: 0 } });
-const lessons = (over: object) =>
-  (usePracticeLessons as jest.Mock).mockReturnValue({ loading: false, allComplete: false, nextLesson: null, ...over });
-const lesson = (id: string) => ({ id, title: 'The Opening words', estimatedMinutes: 6 });
+const journey = (current: string | null | undefined) =>
+  (useFatihahJourney as jest.Mock).mockReturnValue({ data: current === undefined ? undefined : { surah: 1, ayahs: [], current } });
 
 beforeEach(() => {
   useThemeSettings.setState({ showStats: true });
   (useIsGuest as jest.Mock).mockReturnValue(false);
   (useFamilyWeek as jest.Mock).mockReturnValue({ data: { l1: 35 } });
   (useHifzDue as jest.Mock).mockReturnValue({ data: [] });
-  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: { completedIds: ['stage1-lesson-1'] } });
   stats(84);
-  lessons({ nextLesson: lesson('stage1-lesson-2') });
+  journey('1:2');
 });
 
-it('no lesson for a signed-in learner until their lesson progress is known', async () => {
-  // Progress still loading, failed, or waiting on the learner: the course outline alone would say "first lesson".
-  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: undefined });
-  lessons({ nextLesson: lesson('stage1-lesson-1') });
+it('no lesson until the journey is known, and none for a guest', async () => {
+  journey(undefined);
   expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
-  expect((await renderHook(() => useTodayCards(null, undefined))).result.current.lesson).toBeNull();
-});
-
-it('a guest has no progress to wait for and is offered the first lesson', async () => {
   (useIsGuest as jest.Mock).mockReturnValue(true);
-  (useQuranLessonProgress as jest.Mock).mockReturnValue({ data: undefined });
-  lessons({ nextLesson: lesson('stage1-lesson-1') });
-  expect((await renderHook(() => useTodayCards(null, undefined))).result.current.lesson?.first).toBe(true);
+  journey('1:1');
+  expect((await renderHook(() => useTodayCards(null, undefined))).result.current.lesson).toBeNull();
+  expect(useFatihahJourney).toHaveBeenLastCalledWith(null);
 });
 
 it('this week is unknown, not zero, until the history has loaded', async () => {
@@ -91,23 +81,10 @@ it('stats carry streak, ayat read and this week', async () => {
   expect(result.current.stats).toEqual({ streak: 12, ayatRead: 84, week: 35, unit: 'ayahs' });
 });
 
-it('no lesson when all are complete or lessons failed', async () => {
-  lessons({ allComplete: true, nextLesson: lesson('stage4-lesson-3') });
+it('the lesson is the next ayah of Al-Fātiḥah, and none once all seven are done', async () => {
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toEqual({ verseKey: '1:2', n: 2 });
+  journey(null);
   expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
-  lessons({ loading: true, nextLesson: null });
-  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
-});
-
-it('marks the very first lesson', async () => {
-  lessons({ nextLesson: lesson('stage1-lesson-1') });
-  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toEqual({
-    id: 'stage1-lesson-1',
-    title: 'The Opening words',
-    minutes: 6,
-    first: true,
-  });
-  lessons({ nextLesson: lesson('stage1-lesson-2') });
-  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson?.first).toBe(false);
 });
 
 it('review due count comes from hifz due', async () => {

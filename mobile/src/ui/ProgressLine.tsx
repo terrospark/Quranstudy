@@ -5,6 +5,7 @@ import { copy } from '../copy';
 import { PROGRESS_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { useA11y } from './a11y';
+import { radius } from '../theme/scale';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -48,9 +49,11 @@ export function ProgressLine({ value, marker }: { value: number /* 0..1 */; mark
   );
 }
 
+const MARKER = 10;
+
 const styles = StyleSheet.create({
   // The marker is wider than the track, so a marker track does not clip.
-  track: { height: 3, borderRadius: 1.5 },
-  fill: { height: 3, borderRadius: 1.5 },
-  marker: { position: 'absolute', top: -3.5, width: 10, height: 10, borderRadius: 5, marginLeft: -5 },
+  track: { height: 3, borderRadius: 2 },
+  fill: { height: 3, borderRadius: 2 },
+  marker: { position: 'absolute', top: -3.5, width: MARKER, height: MARKER, borderRadius: radius.pill, marginLeft: -MARKER / 2 },
 });

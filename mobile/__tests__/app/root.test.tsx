@@ -42,9 +42,13 @@ jest.mock('../../src/api/vocab', () => ({
     isSuccess: false,
   })),
 }));
-jest.mock('../../src/features/reader/useVerse', () => ({
-  useVerse: jest.fn(),
-}));
+jest.mock('../../src/features/reader/useVerse', () => {
+  const useVerse = jest.fn();
+  return {
+    useVerse,
+    useVerseAlone: useVerse,
+  };
+});
 jest.mock('../../src/ui/a11y', () => ({
   useA11y: () => ({ reduceMotion: false, reduceTransparency: false }),
   useGlassOn: () => true,

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "cases.02",
+    "topic": "cases",
+    "prompt": "Tap the subject.",
+    "explanation": "The first word.",
+    "source": {
+      "kind": "invented"
+    },
+    "type": "tap_mushaf",
+    "wordCount": 4,
+    "answer": 0
+  }
+]

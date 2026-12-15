@@ -12,7 +12,7 @@ import { useJariya } from '../../src/theme/theme';
 import { useLiquidGlass } from '../../src/ui/native/liquidGlass';
 import { NowPlaying, NowPlayingAccessory } from '../../src/ui/NowPlaying';
 import { useLayout } from '../../src/ui/primitives/useLayout';
-import { HIDDEN_TABS, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
+import { HIDDEN_TABS, SEARCH_TAB, TAB_ITEMS } from '../../src/ui/tabs/tabItems';
 import { FloatingTabBar } from '../../src/ui/tabs/FloatingTabBar';
 
 /**
@@ -59,12 +59,12 @@ export default function TabsLayout() {
           tabBar={(props) => <FloatingTabBar {...props} />}
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: j.bg } }}
         >
-          {TAB_ITEMS.map((t) => (
+          {[...TAB_ITEMS, SEARCH_TAB].map((t) => (
             <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
           ))}
           {/*
-            Journey and Search are left out of the MVP. They stay routes here, and the bar draws only
-            TAB_ITEMS, so a link still opens them. (`href: null` would drop the route, as `hidden` does below.)
+            Journey is left out of the MVP. It stays a route here, and the bar does not draw it,
+            so a link still opens it. (`href: null` would drop the route, as `hidden` does below.)
           */}
           {HIDDEN_TABS.map((n) => (
             <Tabs.Screen key={n} name={n} />
@@ -78,8 +78,8 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <NativeTabs
-        // The tabs stay put while reading a page; they only shrink to make room for the player.
-        minimizeBehavior={playing ? 'onScrollDown' : 'never'}
+        // The tabs shrink on scroll down and come back on scroll up, playing or not.
+        minimizeBehavior="onScrollDown"
         tintColor={j.ink}
         labelStyle={{ fontWeight: '500', color: j.ink }}
         indicatorColor={j.tabActive}
@@ -92,6 +92,11 @@ export default function TabsLayout() {
             <NativeTabs.Trigger.Label>{t.label}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
         ))}
+        <NativeTabs.Trigger name={SEARCH_TAB.name} role="search">
+          {/* No sf: iOS keeps the role's own glyph; Android needs both of these. */}
+          <NativeTabs.Trigger.Icon md={SEARCH_TAB.md} />
+          <NativeTabs.Trigger.Label>{SEARCH_TAB.label}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         {/* Left out of the MVP. The system bar drops a hidden route, so a link to one opens Today. */}
         {HIDDEN_TABS.map((n) => (
           <NativeTabs.Trigger key={n} name={n} hidden />

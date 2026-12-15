@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,7 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
-import { useVerse } from '../reader/useVerse';
+import { useVerseAlone } from '../reader/useVerse';
 import { rootText } from './rootText';
 
 /** Translation text can carry footnote markup such as `<sup foot_note=1>1</sup>`; hide it (as the reader does). */
@@ -24,7 +25,7 @@ interface Props {
 /** One ayah of the root as a flat card: where it is, the ayah with the root's words marked, its meaning. */
 export const RootAyahCard = memo(function RootAyahCard({ verseKey, place, locations }: Props) {
   const j = useJariya();
-  const { verse, error, refetch } = useVerse(verseKey);
+  const { verse, error, refetch } = useVerseAlone(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const marked = useMemo(() => new Set(locations), [locations]);
   const failed = !verse && !!error;
@@ -49,7 +50,7 @@ export const RootAyahCard = memo(function RootAyahCard({ verseKey, place, locati
             {verse.words
               .filter((w) => w.charType === 'word')
               .map((w) => (
-                <Text
+                <QuranText
                   key={w.location}
                   accessibilityLanguage="ar"
                   style={[
@@ -59,7 +60,7 @@ export const RootAyahCard = memo(function RootAyahCard({ verseKey, place, locati
                   ]}
                 >
                   {w.textUthmani}
-                </Text>
+                </QuranText>
               ))}
           </View>
           {meaning ? <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text> : null}

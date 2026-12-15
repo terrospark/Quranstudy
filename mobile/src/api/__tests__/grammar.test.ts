@@ -52,14 +52,21 @@ const mc = { ...base, id: 'nouns.01', type: 'multiple_choice', arabic: 'ذَهَ
 const tap = { ...base, id: 'nouns.02', type: 'tap_word', words: ['a', 'b'], answer: 1 };
 const ending = { ...base, id: 'nouns.03', type: 'choose_ending', arabic: 'الْكِتَابُ ____', options: ['a', 'b'], answer: 0 };
 const build = { ...base, id: 'nouns.04', type: 'build_sentence', english: 'The boy', tokens: ['a', 'b', 'c'] };
-const root = { ...base, id: 'q.nouns.1:5:2', type: 'find_root', word: 'نَعْبُدُ', options: ['عبد', 'نعب'], answer: 0, source: { kind: 'quran', chapter: 1, verse: 5 } };
+const root = { ...base, id: 'nouns.05', type: 'find_root', word: 'كَتَبَ', options: ['كتب', 'تبك'], answer: 0 };
+const fatihah = { kind: 'quran', chapter: 1, verse: 5 };
+const onMushafMc = { ...base, id: 'nouns.06', type: 'multiple_choice', mushaf: { marked: 2 }, options: ['a', 'b'], answer: 1, source: fatihah };
+const tapMushaf = { ...base, id: 'nouns.07', type: 'tap_mushaf', wordCount: 4, answer: 1, source: fatihah };
 
 describe('parseGrammarCatalog', () => {
   it('parses every item type and indexes items by id', () => {
-    const c = parseGrammarCatalog({ version: 3, topics: [topic('nouns', 'beginner', 1)], items: [mc, tap, ending, build, root] });
+    const c = parseGrammarCatalog({ version: 3, topics: [topic('nouns', 'beginner', 1)], items: [mc, tap, ending, build, root, onMushafMc, tapMushaf] });
     expect(c.version).toBe(3);
-    expect(c.items.map((i) => i.type)).toEqual(['multiple_choice', 'tap_word', 'choose_ending', 'build_sentence', 'find_root']);
-    expect(c.byId.get('q.nouns.1:5:2')).toEqual(root);
+    expect(c.items.map((i) => i.type)).toEqual([
+      'multiple_choice', 'tap_word', 'choose_ending', 'build_sentence', 'find_root', 'multiple_choice', 'tap_mushaf',
+    ]);
+    expect(c.byId.get('nouns.05')).toEqual(root);
+    expect(c.byId.get('nouns.06')).toEqual(onMushafMc);
+    expect(c.byId.get('nouns.07')).toEqual(tapMushaf);
     expect(c.byId.get('nouns.01')).toEqual(mc);
     expect(c.topics[0]).toEqual(topic('nouns', 'beginner', 1));
   });
@@ -145,7 +152,7 @@ describe('hooks', () => {
     apiMock.mockResolvedValueOnce({ version: 2, topics: [topic('nouns', 'beginner', 1)], items: [mc] });
     const { result } = await renderHook(() => useGrammarCatalog(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiMock).toHaveBeenCalledWith('/v1/grammar', expect.anything());
+    expect(apiMock).toHaveBeenCalledWith('/v1/grammar?forms=mushaf', expect.anything());
     expect(result.current.data?.items).toHaveLength(1);
     expect(qc.getQueryCache().find({ queryKey: grammarCatalogKey })?.observers[0]?.options.staleTime).toBe(3_600_000);
   });
@@ -190,7 +197,15 @@ describe('hooks', () => {
     });
   });
 
-  it('keeps every topic and item of the real server bank', () => {
+  it('drops a Quran item with retyped Arabic: Quran words come only from the Mushaf', () => {
+    const typed = { ...mc, id: 'nouns.08', source: fatihah };
+    const typedRoot = { ...root, id: 'q.nouns.1:5:2', source: fatihah };
+    const tapOutOfRange = { ...tapMushaf, id: 'nouns.09', answer: 4 };
+    const c = parseGrammarCatalog({ version: 1, topics: [topic('nouns', 'beginner', 1)], items: [typed, typedRoot, tapOutOfRange, tapMushaf] });
+    expect(c.items.map((i) => i.id)).toEqual(['nouns.07']);
+  });
+
+  it('keeps every topic and Learner-visible item of the real server bank', () => {
     const dir = join(__dirname, '../../../../server/content/grammar');
     const { version, topics } = JSON.parse(readFileSync(join(dir, 'topics.json'), 'utf8'));
     const items = readdirSync(join(dir, 'items'))
@@ -198,9 +213,16 @@ describe('hooks', () => {
       .sort()
       .flatMap((f) => JSON.parse(readFileSync(join(dir, 'items', f), 'utf8')) as unknown[]);
     expect(items.length).toBeGreaterThan(0);
-    const catalog = parseGrammarCatalog({ version, topics, items });
+    // The server serves invented items and Quran items drawn on the Mushaf (isLearnerVisible).
+    const visible = (items as { source: { kind: string }; type: string; mushaf?: unknown }[]).filter(
+      (i) => i.source.kind !== 'quran' || i.type === 'tap_mushaf' || (i.type === 'multiple_choice' && i.mushaf),
+    );
+    const catalog = parseGrammarCatalog({ version, topics, items: visible });
     expect(catalog.topics).toHaveLength(topics.length);
-    expect(catalog.items).toHaveLength(items.length);
-    expect(catalog.byId.size).toBe(items.length);
+    expect(catalog.items).toHaveLength(visible.length);
+    expect(catalog.byId.size).toBe(visible.length);
+    expect(catalog.items.filter((i) => i.source.kind === 'quran').map((i) => i.id).sort()).toEqual([
+      'cases.02', 'cases.10', 'naat.11', 'nominal-sentence.06', 'verb-tenses.11', 'word-types.13',
+    ]);
   });
 });

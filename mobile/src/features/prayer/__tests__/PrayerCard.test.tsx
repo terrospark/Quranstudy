@@ -60,15 +60,15 @@ it('the title opens the prayer settings', async () => {
   expect(router.navigate).toHaveBeenCalledWith('/settings');
 });
 
-it('tints every prayer and fills the next one, as the board draws them', async () => {
+it('fills only the next prayer; the others sit straight on the card', async () => {
   await render(<PrayerCard />);
   const j = palette('lapis', false);
   const next = screen.getByLabelText(/^Asr, next prayer/);
   expect(StyleSheet.flatten(next.props.style).backgroundColor).toBe(j.buttonFill);
   expect(StyleSheet.flatten(screen.getByText('Asr').props.style).color).toBe(j.buttonInk);
   const current = screen.getByLabelText(/^Dhuhr, /);
-  expect(StyleSheet.flatten(current.props.style).backgroundColor).toBe(j.tintFill);
-  expect(contrastRatio(StyleSheet.flatten(screen.getByText('Fajr').props.style).color, j.tintFill)).toBeGreaterThanOrEqual(4.5);
+  expect(StyleSheet.flatten(current.props.style).backgroundColor).toBeUndefined();
+  expect(contrastRatio(StyleSheet.flatten(screen.getByText('Fajr').props.style).color, j.card)).toBeGreaterThanOrEqual(4.5);
 });
 
 it('Qibla link opens the Qibla screen', async () => {

@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -48,7 +49,7 @@ export function RootStep() {
         <View style={[styles.card, { borderColor: j.outline }]}>
           <RootAyahRow location={root.location} verseKey={root.verseKey ?? ''} />
         </View>
-        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</Text>
+        <QuranText accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>{info.letters.split('').join(' ')}</QuranText>
         {info.meaning.length > 0 && (
           <Text style={[sheet.rowText, { color: j.ink }]}>{copy.rootMeaning(info.meaning)}</Text>
         )}

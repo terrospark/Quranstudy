@@ -3,6 +3,7 @@ import { AccessibleText as Text } from './AccessibleText';
 import { useJariya } from '../theme/theme';
 import { Icon, type IconName } from './icons';
 import { type as font } from '../theme/type';
+import { radius, space, text } from '../theme/scale';
 
 interface Props {
   title: string;
@@ -30,9 +31,9 @@ export function EmptyState({ title, message, actionLabel, onAction, icon = 'spar
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'flex-start', gap: 10, padding: 20 },
-  title: { fontFamily: font.uiMedium, fontSize: 17, lineHeight: 24 },
-  message: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
-  button: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, paddingHorizontal: 20, marginTop: 4 },
+  card: { alignItems: 'flex-start', gap: space.md, padding: space.xl },
+  title: { fontFamily: font.uiMedium, ...text.body },
+  message: { fontFamily: font.ui, ...text.subhead },
+  button: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: 20, marginTop: 4 },
   buttonText: { fontFamily: font.uiMedium, fontSize: 15 },
 });

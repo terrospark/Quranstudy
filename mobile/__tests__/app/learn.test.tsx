@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +12,8 @@ import type { Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { useAuth } from '../../src/state/auth';
 import { useQuranLessonProgress, useQuranLessons } from '../../src/api/quranLessons';
+import { useFatihahJourney, type JourneyAyahState } from '../../src/api/teacher';
+import { useLessonProgress } from '../../src/features/teacher/lessonProgress';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
 jest.mock('expo-router', () => ({
@@ -24,9 +27,23 @@ jest.mock('../../src/api/queries', () => ({
   useHifzSummary: jest.fn(() => ({ data: undefined, error: null, isLoading: false })),
   useJuzs: jest.fn(),
   useMe: jest.fn(),
-  useVersesByPage: () => ({ data: undefined, isError: false }),
+  useVersesByPage: () => ({ data: jest.requireActual('../../src/test-utils/page1').page1Verses, isError: false }),
+  useVerseByKey: (key: string) => {
+    const v = jest.requireActual('../../src/test-utils/page1').page1Verses.find((x: { verseKey: string }) => x.verseKey === key);
+    // QF translations carry footnote markup; the card must not show it.
+    const text = key === '1:1' ? 'In the name of Allāh,<sup foot_note=312379>1</sup> the Entirely Merciful.' : '';
+    return {
+      data: v && { ...v, translations: text ? [{ id: 1, resourceId: 20, text }] : [] },
+      isError: false,
+    };
+  },
 }));
-jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => true }));
+jest.mock('../../src/features/reader/qcfFont', () => ({ useQcfPageFont: () => 'QCF_P001', useHoldForQcfFont: () => false }));
+jest.mock('../../src/api/teacher', () => ({
+  ...jest.requireActual('../../src/api/teacher'),
+  useFatihahJourney: jest.fn(),
+  useTeacherFeed: jest.fn(() => ({ data: { slate: null } })),
+}));
 jest.mock('../../src/api/vocab', () => ({
   ...jest.requireActual('../../src/api/vocab'),
   useVocabSummary: jest.fn(),
@@ -132,67 +149,117 @@ beforeEach(() => {
   (useGrammarProgress as jest.Mock).mockReturnValue(query({ data: { topics: {}, items: {} } }));
   (useQuranLessons as jest.Mock).mockReturnValue(query({ data: curriculum }));
   (useQuranLessonProgress as jest.Mock).mockReturnValue(query({ data: { completedIds: ['stage1-lesson-1'] } }));
+  (useFatihahJourney as jest.Mock).mockReturnValue(query({ data: journeyAt(2) }));
+  useLessonProgress.setState({ checkpoints: {}, readBacks: {} });
 });
 
-describe('Learn tab', () => {
-  it('opens on the lit mushaf page under the title Learn, with Words and Grammar as two tiles and the path a tap away', async () => {
+/** A journey with `done` ayat understood; the next is current, the rest later. */
+function journeyAt(done: number) {
+  const keys = ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7'];
+  const ayahs = keys.map((verseKey, i) => ({
+    verseKey,
+    state: (i < done ? 'done' : i === done ? 'current' : 'later') as JourneyAyahState,
+    completedAt: i < done ? '2026-12-11T10:00:00Z' : null,
+  }));
+  return { surah: 1, ayahs, current: done < 7 ? keys[done] : null };
+}
+
+describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
+  it('shows the real first page of the Mushaf, the seven knots and the next ayah, with no old course', async () => {
     await render(inSafeArea(<Learn />));
-    expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByTestId('lit-page')).toBeTruthy();
-    // The stages live on their own screen now.
-    expect(screen.queryByText('Building')).toBeNull();
-    await fireEvent.press(screen.getByTestId('whole-path'));
-    expect(router.push).toHaveBeenCalledWith('/learn-path');
-    // The Words / Grammar switch is gone: each has its own screen.
-    expect(screen.queryByRole('radio')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` }));
-    expect(router.push).toHaveBeenCalledWith('/practice/vocabulary');
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.learnGrammarTile}, ${copy.learnGrammarTileSub(2)}` }));
+    expect(screen.getByText(copy.tabLearn)).toBeTruthy();
+    expect(screen.getByTestId('dyed-page')).toBeTruthy();
+    // Every word of the page is drawn from the Quran Foundation glyphs, in the page's ink.
+    expect(screen.getByTestId('dyed-ink-1:1:1')).toBeTruthy();
+    expect(screen.getByTestId('dyed-ink-1:7:9')).toBeTruthy();
+    // Lit as the old page was: an understood ayah in full ink, the next in gold, later ones faint.
+    const colour = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).color;
+    expect(new Set([colour('dyed-ink-1:1:1'), colour('dyed-ink-1:3:1'), colour('dyed-ink-1:7:9')]).size).toBe(3);
+    expect(screen.getByText(copy.fatihahKnots(2))).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.fatihahAyahLabel(1, copy.fatihahStateDone).replace(/\.\s*$/, '') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.fatihahAyahLabel(3, copy.fatihahStateCurrent).replace(/\.\s*$/, '') })).toBeTruthy();
+    expect(screen.getByText(copy.fatihahAyahOf(3))).toBeTruthy();
+    expect(screen.queryByTestId('lit-page')).toBeNull();
+    expect(screen.queryByText('Foundations')).toBeNull();
+  });
+
+  it('opens the current ayah with the Malam, and says Continue once it is under way', async () => {
+    const view = await render(inSafeArea(<Learn />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.fatihahSit }));
+    expect(router.push).toHaveBeenCalledWith('/practice/teacher-session?verseKey=1:3');
+    await act(async () => {
+      useLessonProgress.setState({
+        checkpoints: { 'l1:1:3': { signature: 's', beat: 'drill', drillIdx: 1, results: [], malamIdx: 0, savedAt: Date.now() } },
+      } as never);
+    });
+    await view.rerender(inSafeArea(<Learn />));
+    expect(screen.getByRole('button', { name: copy.fatihahContinue })).toBeTruthy();
+  });
+
+  it('shows a dyed ayah with its meaning and lets the Learner go over it again; a later ayah has no way in yet', async () => {
+    await render(inSafeArea(<Learn />));
+    await fireEvent.press(screen.getByTestId('knot-1:1'));
+    expect(screen.getByText(copy.fatihahAyahOf(1))).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.fatihahRevisit })).toBeTruthy();
+    expect(screen.getByTestId('dip-translation').props.children).toBe('In the name of Allāh, the Entirely Merciful.');
+    await fireEvent.press(screen.getByTestId('knot-1:6'));
+    expect(screen.getByText(copy.fatihahAyahOf(6))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.fatihahSit })).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.fatihahRevisit })).toBeNull();
+  });
+
+  it('a tapped word shows its Quran Foundation meaning', async () => {
+    await render(inSafeArea(<Learn />));
+    await fireEvent.press(screen.getByTestId('dyed-word-1:1:1'));
+    expect(screen.getByTestId('dyed-gloss').props.children).toBe(
+      jest.requireActual('../../src/test-utils/page1').page1Verses[0].words[0].translation.text,
+    );
+  });
+
+  it('after the seventh ayah offers Review and the next page, not a new lesson', async () => {
+    (useFatihahJourney as jest.Mock).mockReturnValue(query({ data: journeyAt(7) }));
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByTestId('dyed-cloth')).toBeTruthy();
+    expect(screen.getByText(copy.fatihahKnots(7))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.fatihahReadOn }));
+    expect(router.push).toHaveBeenCalledWith('/reader/2');
+  });
+
+  it('keeps Review and the Words door, and shows the Arabic Ladder in place of the Grammar tile', async () => {
+    await render(inSafeArea(<Learn />));
+    expect(screen.getByText(copy.dueCount(3))).toBeTruthy();
+    expect(screen.getByText(copy.learnWordsTile)).toBeTruthy();
+    expect(screen.queryByText(copy.learnGrammarTile)).toBeNull();
+    expect(screen.getByTestId('ladder-home')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('route-next'));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar-chapter?wp=g-01');
+    await fireEvent.press(screen.getByTestId('ladder-level-head-1'));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar');
-    // Memorization has its own tab.
-    expect(screen.queryByText(copy.memorizeSectionLabel)).toBeNull();
-    expect(screen.queryByTestId('quran-sky')).toBeNull();
   });
 
-  it('marks the next lesson from progress and opens it', async () => {
+  it('offers a retry when the journey fails to load', async () => {
+    const refetch = jest.fn().mockResolvedValue(undefined);
+    (useFatihahJourney as jest.Mock).mockReturnValue({ ...query({ error: new Error('x') }), isError: true, refetch });
     await render(inSafeArea(<Learn />));
-    expect(screen.getByText(new RegExp(`^${copy.lessonNext}, `))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
-    expect(router.push).toHaveBeenCalledWith('/practice/lesson?id=stage1-lesson-2');
-  });
-
-  it('shows a reviews row only when something is due, and no practice card', async () => {
-    await render(inSafeArea(<Learn />));
-    await fireEvent.press(screen.getByRole('button', { name: `${copy.reviewAndStrengthen}, ${copy.dueCount(3)}` }));
-    expect(router.push).toHaveBeenCalledWith('/practice/length?mode=review');
-    expect(screen.queryByText(/Today's practice/)).toBeNull();
-    expect(screen.queryByText(/Surah comprehension/i)).toBeNull();
-  });
-
-  it('keeps the two tiles and offers a retry when lessons fail to load', async () => {
-    const failed = query({ data: undefined });
-    (useQuranLessons as jest.Mock).mockReturnValue({ ...failed, isError: true });
-    await render(inSafeArea(<Learn />));
-    expect(screen.getByText(copy.learnNoLessons)).toBeTruthy();
-    expect(screen.getByRole('button', { name: `${copy.learnWordsTile}, ${copy.learnWordsTileSub}` })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
-    expect(failed.refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalled();
   });
 
-  it('asks an account with no learner to add a profile, in the app language', async () => {
+  it('asks an account with no learner to add a profile', async () => {
     (useActiveLearnerId as jest.Mock).mockReturnValue(null);
     await render(inSafeArea(<Learn />));
     expect(screen.getByText(copy.learnAddProfile)).toBeTruthy();
   });
 
-  it('shows the guest preview to a guest, with the first lesson read from the course', async () => {
+  it('shows a guest the same page undyed, with a way to sign up', async () => {
     useAuth.getState().set('out');
     await render(inSafeArea(<Learn />));
-    expect(screen.getByRole('header', { name: 'Learn' })).toBeTruthy();
-    // The locked rows are hidden from assistive tech, so the visible offer is the marker.
-    expect(screen.getByText(copy.guestTryTitle)).toBeTruthy();
-    expect(screen.getByRole('button', { name: copy.guestTryLesson('In the Name & Praise') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Create a free account' })).toBeTruthy();
+    expect(screen.getByTestId('dyed-page')).toBeTruthy();
+    expect(screen.queryByTestId('ayah-knots')).toBeNull();
+    expect(screen.queryByTestId('dye-1:1:1:word')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.fatihahGuestCta }));
+    expect(router.push).toHaveBeenCalledWith('/sign-in');
+    expect(useFatihahJourney).not.toHaveBeenCalled();
   });
 });
 

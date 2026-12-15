@@ -144,7 +144,7 @@ it('Reveal fires the reveal haptic and shows static text and the translation; Pl
   for (const prop of ['opacity', 'transform', 'transitionProperty', 'transitionDuration']) {
     expect(style[prop]).toBeUndefined();
   }
-  expect(style.fontFamily).toBe('AmiriQuran');
+  expect(style.fontFamily).toBe('UthmanicHafs');
   expect(screen.getByText('Meaning 1')).toBeTruthy();
   await waitFor(() => expect(screen.getByRole('button', { name: playLabel }).props.accessibilityState?.disabled).toBeFalsy());
   await press(playLabel);
@@ -291,8 +291,10 @@ it('gives the revealed Arabic its line height and the answers a full touch targe
   await press(copy.reveal);
   await waitFor(() => expect(screen.getByText('ARABIC-1')).toBeTruthy());
   const arabic = screen.getByText('ARABIC-1');
-  const a = StyleSheet.flatten(arabic.props.style) as { fontSize: number; lineHeight: number };
-  expect(a.lineHeight / a.fontSize).toBeGreaterThanOrEqual(2.25);
+  const a = StyleSheet.flatten(arabic.props.style) as { fontSize: number; lineHeight: number; paddingTop: number; paddingBottom: number };
+  // The Mushaf face: a 2× line, plus room above and below for the marks of the first and last lines.
+  expect(a.lineHeight / a.fontSize).toBeGreaterThanOrEqual(2);
+  expect((a.lineHeight + a.paddingTop + a.paddingBottom) / a.fontSize).toBeGreaterThanOrEqual(2.25);
   expect(arabic.props.accessibilityLanguage).toBe('ar');
   for (const name of [copy.reviewStruggled, copy.reviewRemembered, playLabel]) {
     const b = StyleSheet.flatten(screen.getByRole('button', { name }).props.style) as { minHeight?: number };

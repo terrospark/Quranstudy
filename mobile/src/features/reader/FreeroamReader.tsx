@@ -41,7 +41,7 @@ const HEADER_ESTIMATE = 64;
 const RETURN_ABOVE_BAR = 96;
 /** How far past the header or bar the tapped ayah may drift before its card lets go. */
 const CARD_LEAVE_SLACK = 24;
-const RETURN_ABOVE_COMPACT = 64;
+const RETURN_ABOVE_COMPACT = 84;
 /** The compact header capsule's height plus its gap, under the status bar. */
 const COMPACT_HEADER = 48;
 const VIEWABILITY = { itemVisiblePercentThreshold: 10 } as const;
@@ -304,6 +304,9 @@ export function FreeroamReader({
     viewBottom: windowHeight - bottom,
     openedChapter: chapter,
     reduceMotion,
+    zoom,
+    width,
+    tajweed,
   });
   useEffect(() => {
     checkRecitedRef.current = checkRecitedInView;

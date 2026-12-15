@@ -1,3 +1,4 @@
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
   ayahArabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 26,
-    lineHeight: 44,
+    lineHeight: arabicLineHeight(26),
     textAlign: 'center',
     writingDirection: 'rtl',
   },

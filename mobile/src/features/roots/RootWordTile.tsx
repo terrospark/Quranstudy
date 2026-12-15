@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -32,7 +33,7 @@ export const RootWordTile = memo(function RootWordTile({ index, arabic, meaning,
       ]}
     >
       {arabic ? (
-        <Text
+        <QuranText
           accessibilityLanguage="ar"
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -40,7 +41,7 @@ export const RootWordTile = memo(function RootWordTile({ index, arabic, meaning,
           style={[styles.arabic, { color: ink }]}
         >
           {arabic}
-        </Text>
+        </QuranText>
       ) : null}
       {meaning ? <Text style={[styles.meaning, { color: ink }]}>{meaning}</Text> : null}
       {place ? <Text style={[styles.place, { color: ink }]}>{place}</Text> : null}

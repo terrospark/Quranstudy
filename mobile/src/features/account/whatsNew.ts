@@ -1,20 +1,20 @@
 /** Release notes shown under Settings → What's new, newest first. Plain sentences, no dates. */
 export const WHATS_NEW: readonly { title: string; items: readonly string[] }[] = [
   {
-    title: 'The native layer',
+    title: 'At home on your phone',
     items: [
-      'The tab bar is the system’s: Liquid Glass on iOS 26, with the round Search button.',
-      'While a surah plays, the mini player rides inside the bar.',
-      'Segmented controls and icons are the system’s on iOS.',
-      'On iPad the bar sits at the bottom, where it belongs.',
+      'On iPhone the tab bar, buttons and icons now match the rest of your phone.',
+      'While a surah plays, a small player sits in the tab bar.',
+      'Search has its own round button beside the tabs.',
+      'On iPad the tab bar sits at the bottom.',
     ],
   },
   {
     title: 'New look: Sand',
     items: [
       'Warm cream and brown, with gold and teal accents, in light and dark.',
-      'Four tabs: Today, Read, Practice and Settings, plus Search.',
-      'Family now opens from Settings.',
+      'Four tabs: Today, Read, Learn and Memorize, plus Search.',
+      'Settings opens from the button at the top of Today, and Family is inside Settings.',
       'New fonts for titles, the interface and reading text.',
     ],
   },

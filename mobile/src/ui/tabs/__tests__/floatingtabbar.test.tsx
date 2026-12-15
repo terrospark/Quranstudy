@@ -47,11 +47,11 @@ beforeEach(() => {
 });
 
 describe('FloatingTabBar', () => {
-  it('draws four tabs and no search button when search is hidden', async () => {
-    expect(HIDDEN_TABS).toContain('search');
+  it('draws five tabs, Search last, and Journey stays hidden', async () => {
+    expect(HIDDEN_TABS).toEqual(['journey']);
     await render(bar(props(0)));
-    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Learn', 'Memorize']);
-    expect(screen.queryByTestId('floating-tab-search')).toBeNull();
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Learn', 'Memorize', 'Search']);
+    expect(screen.getByTestId('floating-tab-search')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe('FloatingTabBar', () => {
     const row = screen.getByTestId('floating-tab-row');
     expect(row.props.accessibilityRole).toBe('tablist');
     expect(row.props.accessible).toBeUndefined();
-    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityState.selected)).toEqual([false, false, true, false]);
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityState.selected)).toEqual([false, false, true, false, false]);
   });
 
   it('keeps each label on one line at font scale 2 on a 320 pt screen', async () => {
@@ -112,10 +112,9 @@ describe('FloatingTabBar', () => {
     const p = props(1);
     await render(bar(p));
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(4);
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Learn', 'Memorize']);
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, true, false, false]);
-    expect(screen.queryByTestId('floating-tab-search')).toBeNull();
+    expect(tabs).toHaveLength(5);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Read', 'Learn', 'Memorize', 'Search']);
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, true, false, false, false]);
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Memorize' }));
     expect(p.emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'memorize-k', canPreventDefault: true });
@@ -140,7 +139,7 @@ describe('FloatingTabBar', () => {
     expect(screen.getByTestId(`symbol-${TAB_ITEMS[1].sfSelected}`)).toBeTruthy();
     expect(screen.getByTestId(`symbol-${TAB_ITEMS[0].sf}`)).toBeTruthy();
     expect(screen.queryByTestId(`symbol-${TAB_ITEMS[0].sfSelected}`)).toBeNull();
-    expect(screen.queryByTestId('symbol-magnifyingglass')).toBeNull();
+    expect(screen.getByTestId('symbol-magnifyingglass')).toBeTruthy();
   });
 
   it('sits above the bottom inset, is the bar height, and keeps contrast in both modes', async () => {
@@ -191,6 +190,6 @@ describe('FloatingTabBar', () => {
     Platform.OS = 'android';
     await render(bar(props(0)));
     expect(screen.queryByTestId(`symbol-${TAB_ITEMS[0].sfSelected}`)).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(TAB_ITEMS.length);
+    expect(screen.getAllByRole('tab')).toHaveLength(TAB_ITEMS.length + 1);
   });
 });

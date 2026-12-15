@@ -45,38 +45,6 @@ const GOAL_SURAHS: { chapter: number; name: string; arabicName: string; fallback
     { chapter: 18, name: 'Al-Kahf', arabicName: 'الكهف', fallbackTokens: 1583 },
   ];
 
-const FALLBACK_ROOT_OCCURRENCES: Record<string, number> = {
-  سمو: 381,
-  أله: 2851,
-  ربب: 980,
-  حمد: 68,
-  علم: 854,
-  وقي: 258,
-  كتب: 319,
-  ريب: 36,
-  هدي: 316,
-  قول: 1722,
-  أحد: 85,
-  عبد: 275,
-  عون: 11,
-  أمن: 879,
-  أنس: 97,
-  خسر: 65,
-  ملك: 206,
-  يوم: 405,
-  دين: 101,
-  صرط: 45,
-  قوم: 660,
-  رحم: 339,
-  نزل: 293,
-  ليل: 92,
-  قدر: 132,
-  عمل: 360,
-  صلح: 180,
-  عوذ: 17,
-  فلق: 4,
-};
-
 function extractLessonRoots(lesson: QuranLesson): string[] {
   const roots = new Set<string>();
   for (const t of lesson.teach) {
@@ -113,14 +81,8 @@ async function computeLessonImpact(
       corpusOccurrences = 0;
     }
   }
-  if (corpusOccurrences === 0) {
-    for (const r of bareRoots) {
-      corpusOccurrences += FALLBACK_ROOT_OCCURRENCES[r] ?? 120;
-    }
-    if (corpusOccurrences === 0) {
-      corpusOccurrences = lesson.teach.length * 450;
-    }
-  }
+  // Never invent occurrence counts when the verified quran_roots table has no rows;
+  // clients hide the occurrences tile when corpusOccurrences === 0.
   return {
     corpusOccurrences,
     rootsUnlocked: spacedRoots,
@@ -135,10 +97,6 @@ async function computeSurahComprehension(
   completed: ReadonlySet<string>,
 ): Promise<SurahComprehension[]> {
   const completedLessons = curriculum.lessons.filter((l) => completed.has(l.id));
-  const lessonRoots = new Set<string>();
-  for (const l of completedLessons) {
-    for (const r of extractLessonRoots(l)) lessonRoots.add(r);
-  }
   const chapters = GOAL_SURAHS.map((s) => s.chapter);
   try {
     const { rows } = await q.query<{
@@ -148,20 +106,24 @@ async function computeSurahComprehension(
     }>(
       `with learner_lemmas as (
          select lemma from user_vocab_records
-         where learner_id = $1 and state in ('learning', 'mastered')
+         where learner_id = $1
+           and learning_state in ('learning', 'developing', 'established', 'mastered')
+         union
+         select lemma from word_progress
+         where learner_id = $1
+           and state in ('learning', 'mastered')
        )
        select
          w.chapter,
          count(*)::int as total_tokens,
          count(*) filter (
-           where w.root is null
-              or w.root = any($2::text[])
-              or w.lemma in (select lemma from learner_lemmas)
+           where w.lemma is not null
+             and w.lemma in (select lemma from learner_lemmas)
          )::int as known_tokens
        from quran_words w
-       where w.chapter = any($3::int[])
+       where w.chapter = any($2::int[])
        group by w.chapter`,
-      [learnerId, [...lessonRoots], chapters],
+      [learnerId, chapters],
     );
     if (rows && rows.length > 0) {
       const byChapter = new Map(rows.map((r) => [r.chapter, r]));

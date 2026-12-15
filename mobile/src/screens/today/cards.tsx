@@ -1,3 +1,4 @@
+import { quranStyle, quranText } from '../../ui/QuranText';
 import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { AccessibleText as RNText } from '../../ui/AccessibleText';
@@ -51,9 +52,10 @@ export function ReflectionSwift() {
         <Spacer />
         <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>QUR’AN</Text>
       </HStack>
+      {/* The host view clips at its edges; the padding keeps tall marks on the first line and tails on the last inside it. */}
       <RNHostView matchContents={{ vertical: true }}>
-        <RNText accessibilityLanguage="ar" style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {arabic}
+        <RNText accessibilityLanguage="ar" style={{ ...quranStyle(26), textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
+          {quranText(arabic)}
         </RNText>
       </RNHostView>
       {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18, translation), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}

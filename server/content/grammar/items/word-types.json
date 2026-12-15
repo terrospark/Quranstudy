@@ -158,11 +158,13 @@
     "id": "word-types.13",
     "topic": "word-types",
     "type": "multiple_choice",
-    "prompt": "In this verse, what kind of word is نَعْبُدُ (we worship)?",
-    "arabic": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+    "prompt": "In this ayah, what kind of word is the marked word?",
+    "mushaf": {
+      "marked": 2
+    },
     "options": ["Noun (ism)", "Verb (fi'l)", "Particle (harf)"],
     "answer": 1,
-    "explanation": "نَعْبُدُ (we worship) tells an action, so it is a verb (fi'l).",
+    "explanation": "The marked word tells an action, so it is a verb (fi'l).",
     "source": {
       "kind": "quran",
       "chapter": 1,

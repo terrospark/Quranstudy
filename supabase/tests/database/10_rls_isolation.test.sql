@@ -87,6 +87,26 @@ select pg_temp.expect_error(
   $q$insert into public.daily_portion_ayah_done (learner_id, local_date, verse_key)
      values ('10000000-0000-0000-0000-000000000001', '2026-11-08', '1:1')$q$,
   'B cannot record done ayahs for A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.learner_teacher_prefs (learner_id, focus_track_type)
+     values ('10000000-0000-0000-0000-000000000001', 'juz_amma')$q$,
+  'B cannot modify teacher prefs for A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.learner_queued_words (learner_id, lemma)
+     values ('10000000-0000-0000-0000-000000000001', 'حَمْد')$q$,
+  'B cannot queue words for A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.learner_slate (learner_id, verse_key, written_on)
+     values ('10000000-0000-0000-0000-000000000001', '1:1', '2026-12-11')$q$,
+  'B cannot write on the slate of A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.learner_ayah_journey (learner_id, verse_key)
+     values ('10000000-0000-0000-0000-000000000001', '1:1')$q$,
+  'B cannot dye the Fatihah page of A''s child');
+select pg_temp.expect_error(
+  $q$insert into public.fire_credit_events (learner_id, request_id, source_verse_key, source_action)
+     values ('10000000-0000-0000-0000-000000000001', gen_random_uuid(), '1:1', 'ayah_comprehension')$q$,
+  'B cannot write FIRe credit events for A''s child');
 update public.learners set nickname = 'hacked' where id = '10000000-0000-0000-0000-000000000001';
 delete from public.ayah_progress where learner_id = '10000000-0000-0000-0000-000000000001';
 
@@ -100,11 +120,45 @@ select pg_temp.check((select nickname from public.learners where id = '10000000-
 select pg_temp.check((select count(*) from public.ayah_progress) = 1, 'A''s progress intact');
 select pg_temp.check((select count(*) from public.parental_consents) = 1, 'A sees own consent');
 
+-- The Fatihah journey: in order, and never undone, even by the owner.
+select pg_temp.expect_error(
+  $q$insert into public.learner_ayah_journey (learner_id, verse_key)
+     values ('10000000-0000-0000-0000-000000000001', '1:3')$q$,
+  'A cannot dye ayah 3 before ayah 1');
+insert into public.learner_ayah_journey (learner_id, verse_key) values ('10000000-0000-0000-0000-000000000001', '1:1');
+insert into public.learner_ayah_journey (learner_id, verse_key) values ('10000000-0000-0000-0000-000000000001', '1:2');
+select pg_temp.expect_error(
+  $q$delete from public.learner_ayah_journey where learner_id = '10000000-0000-0000-0000-000000000001'$q$,
+  'A cannot undye the page');
+select pg_temp.expect_error(
+  $q$update public.learner_ayah_journey set verse_key = '1:7' where learner_id = '10000000-0000-0000-0000-000000000001'$q$,
+  'A cannot move a dyed ayah');
+select pg_temp.check((select count(*) from public.learner_ayah_journey) = 2, 'A''s journey intact');
+
 -- Constraints: a self profile must be 18+, a child cannot be 18+.
 select pg_temp.expect_error(
   $q$insert into public.learners (account_id, kind, nickname, age_band, level, goal)
      values ('00000000-0000-0000-0000-00000000000a', 'child', 'Grown', '18_plus', 'cannot_read', 'learn_to_read')$q$,
   'child profile cannot be 18+');
+
+-- Reference knowledge-graph tables are service-role only: authenticated clients cannot write or read them.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect_error(
+  $q$insert into public.knowledge_nodes (id, layer, node_type, arabic_label, child_label_key, classical_label_key)
+     values ('l1:clitic:bi', 1, 'clitic', 'بِـ', 'cliticBiChild', 'cliticBiClassical')$q$,
+  'authenticated user cannot write knowledge_nodes');
+select pg_temp.expect_error(
+  $q$select count(*) from public.knowledge_nodes$q$,
+  'authenticated user cannot read service-role knowledge_nodes');
+select pg_temp.expect_error(
+  $q$insert into public.quran_fragments (id, verse_key, chapter, verse, start_pos, end_pos, fragment_type, scholar_reviewed)
+     values ('f1', '1:1', 1, 1, 1, 2, 'idafah', true)$q$,
+  'authenticated user cannot write quran_fragments');
+reset role;
+select pg_temp.expect_error(
+  $q$insert into public.quran_fragments (id, verse_key, chapter, verse, start_pos, end_pos, fragment_type, scholar_reviewed, reviewer_id)
+     values ('f-bad', '1:1', 1, 1, 1, 2, 'idafah', true, null)$q$,
+  'scholar_reviewed = true requires non-null reviewer_id');
 
 -- Revoking consent deletes child profiles and their progress.
 reset role;

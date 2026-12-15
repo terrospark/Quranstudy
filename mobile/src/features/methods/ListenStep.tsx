@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
@@ -72,7 +73,7 @@ export function ListenStep({ step, chapter, onNext }: ListenStepProps) {
       <Text style={[styles.title, { color: j.soft }]}>{copy.methodListen}</Text>
       <ScrollView contentContainerStyle={styles.verses}>
         {shown.map((v) => (
-          <Text
+          <QuranText
             key={v.verseKey}
             accessibilityLanguage="ar"
             style={[
@@ -85,7 +86,7 @@ export function ListenStep({ step, chapter, onNext }: ListenStepProps) {
             ]}
           >
             {v.textUthmani}
-          </Text>
+          </QuranText>
         ))}
       </ScrollView>
       <View style={styles.controls}>

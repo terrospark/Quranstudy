@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { previewWordIntervals, type StoredWordCard } from './fsrs.js';
 import type { GrammarCatalog } from '../grammar/routes.js';
+import { isLearnerVisible } from '../grammar/bank.js';
 import { dueQueueCap } from './workload.js';
 
 /**
@@ -79,8 +80,14 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
       req.query,
     );
     return db.asUser(user.id, async (q) => {
-      await deps.ownLearner(q, id);
-      const tz = await deps.timezone(q, id);
+      // The ownership check and the Learner's time zone in one trip; the queue needs the date.
+      const who = literal(id);
+      const [own, zone] = await readTogether(q, [
+        `select 1 from learners where id = ${who}`,
+        `select timezone from daily_portion_settings where learner_id = ${who}`,
+      ]);
+      if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const tz = (zone!.rows[0] as { timezone: string } | undefined)?.timezone;
       const today = deps.resolveToday(qs.date, tz ?? undefined);
       // The visible queue is capped by the configurable daily review maximum (:317, :345).
       const cap = dueQueueCap(qs.limit);
@@ -91,7 +98,11 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
       if (includes.has('grammar_item')) {
         // Grammar must never take the Review queue down: on failure, word/vocab rows still return.
         try {
-          grammarIds = [...(await deps.grammar.get()).byId.keys()];
+          // Only items a Learner can be shown: a hidden item has no screen to serve it, so it must
+          // not sit in the due list (or the due count) forever.
+          grammarIds = [...(await deps.grammar.get()).byId.values()]
+            .filter(isLearnerVisible)
+            .map((i) => i.id);
         } catch (err) {
           app.log.warn({ err }, 'grammar catalog unavailable for review queue');
         }
@@ -104,8 +115,13 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
              select lemma, example, null::text as topic, due_on, 'word_progress' as source,
                     stability, difficulty, fsrs_state, scheduled_days, reps, lapses,
                     last_reviewed_at, last_reviewed_on
-               from word_progress
-              where learner_id = $1 and due_on <= $2::date
+               from word_progress wp
+              where wp.learner_id = $1
+                and wp.due_on <= $2::date
+                and not exists (
+                  select 1 from user_vocab_records u
+                   where u.learner_id = wp.learner_id and u.lemma = wp.lemma
+                )
              union all
              select lemma, example, null::text as topic, next_review_at as due_on,
                     'user_vocab_records' as source,
@@ -125,20 +141,22 @@ export async function reviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps) 
           limit $3`,
         [id, today, cap, grammarIds],
       );
+      const formattedDue = rows.map((row) => ({
+        item_type: itemType(row.source),
+        key: row.lemma,
+        lemma: row.source === 'grammar_progress' ? null : row.lemma,
+        example: row.example,
+        topic: row.topic,
+        due_on: row.due_on,
+        stability: row.stability === null ? null : Number(row.stability),
+        difficulty: row.difficulty === null ? null : Number(row.difficulty),
+        nextIntervals: previewWordIntervals(asCard(row), today),
+      }));
+
       return {
         date: today,
         limit: cap,
-        due: rows.map((row) => ({
-          item_type: itemType(row.source),
-          key: row.lemma,
-          lemma: row.source === 'grammar_progress' ? null : row.lemma,
-          example: row.example,
-          topic: row.topic,
-          due_on: row.due_on,
-          stability: row.stability === null ? null : Number(row.stability),
-          difficulty: row.difficulty === null ? null : Number(row.difficulty),
-          nextIntervals: previewWordIntervals(asCard(row), today),
-        })),
+        due: formattedDue,
       };
     });
   });

@@ -1,3 +1,4 @@
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { confirmAction } from '../../platform/confirm';
@@ -396,7 +397,7 @@ const makeStyles = (sky: SkyPalette) =>
     arabic: {
       fontFamily: 'AmiriQuran',
       fontSize: 40,
-      lineHeight: 64,
+      lineHeight: arabicLineHeight(40),
       color: sky.gold,
       textAlign: 'center',
       writingDirection: 'rtl',
