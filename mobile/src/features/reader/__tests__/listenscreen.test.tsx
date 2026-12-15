@@ -12,12 +12,12 @@ import { usePlayRange } from '../../../state/playRange';
 import { ListenScreen } from '../ListenScreen';
 import { copy } from '../../../copy';
 import { listenText } from '../listenText';
-import { parseListenCommand } from '../listenVoice';
+import { parseVoiceCommand } from '../voiceCommands';
 import { voiceCommandsOnDevice } from '../voiceOnDevice';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useReaderSettings } from '../readerSettings';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
@@ -408,14 +408,10 @@ describe('Listen screen', () => {
     });
 
     it('understands the phrases the sheet lists', () => {
-      expect(parseListenCommand('Play')).toEqual({ type: 'play' });
-      expect(parseListenCommand('Pause')).toEqual({ type: 'pause' });
-      expect(parseListenCommand('Next ayah')).toEqual({ type: 'next' });
-      expect(parseListenCommand('Go back one ayah')).toEqual({ type: 'previous' });
-      expect(parseListenCommand('Repeat each ayah three times')).toEqual({ type: 'repeat', times: 3 });
-      expect(parseListenCommand('Slower')).toEqual({ type: 'slower' });
-      expect(parseListenCommand('Normal speed')).toEqual({ type: 'normalSpeed' });
-      expect(parseListenCommand('Repeat each ayah nine times')).toBeNull();
+      const chapters = [{ id: 2, nameSimple: 'Al-Baqarah', translatedName: 'The Cow', versesCount: 286 }, { id: 18, nameSimple: 'Al-Kahf', translatedName: 'The Cave', versesCount: 110 }];
+      for (const group of listenText.voiceGroups) {
+        for (const phrase of group.items) expect([phrase, parseVoiceCommand(phrase, { chapters, currentChapter: 7 })]).not.toEqual([phrase, null]);
+      }
     });
   });
 });

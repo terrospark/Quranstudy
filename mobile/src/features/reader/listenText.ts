@@ -3,7 +3,7 @@ import { t } from '../../i18n/store';
 /**
  * Wording for the Listen screen and its voice commands. The words live in shared/strings
  * (listenScreen.*); read at render time. The command phrases in `voiceGroups` stay in English on
- * purpose: they are what the English-only parser in listenVoice.ts understands.
+ * purpose: they are what the English-only parser in voiceCommands.ts understands.
  */
 export const listenText = {
   get back() { return t('listenScreen.back'); },
@@ -32,6 +32,7 @@ export const listenText = {
     return [
       { name: t('listenScreen.voiceGroupPlaying'), items: ['Play', 'Pause', 'Next ayah', 'Go back one ayah'] },
       { name: t('listenScreen.voiceGroupMemorising'), items: ['Repeat each ayah three times', 'Slower', 'Normal speed'] },
+      { name: t('listenScreen.voiceGroupGoing'), items: ['Surah Al-Kahf', 'Ayah 255 of Al-Baqarah', 'Juz 30', 'Page 50', 'Search for mercy'] },
     ];
   },
   saidPlaying: (key: string) => t('listenScreen.saidPlaying', { key }),
@@ -40,4 +41,18 @@ export const listenText = {
   saidRepeat: (n: number) => t('listenScreen.saidRepeat', { n }),
   saidSpeed: (rate: number) => t('listenScreen.saidSpeed', { rate }),
   get saidNormalSpeed() { return t('listenScreen.saidNormalSpeed'); },
+  get voiceNoPrefs() { return t('listenScreen.voiceNoPrefs'); },
+  get voiceNoStep() { return t('listenScreen.voiceNoStep'); },
+  understoodSurah: (name: string) => t('listenScreen.understoodSurah', { name }),
+  understoodJuz: (n: number) => t('targetJuz', { n }),
+  understoodPage: (n: number) => t('listenScreen.understoodPage', { n }),
+  understoodSearch: (query: string) => t('listenScreen.understoodSearch', { query }),
+  get understoodPlay() { return t('listenScreen.understoodPlay'); },
+  get understoodPause() { return t('listenScreen.understoodPause'); },
+  get understoodNext() { return t('listenScreen.understoodNext'); },
+  get understoodPrevious() { return t('listenScreen.understoodPrevious'); },
+  understoodRepeat: (n: number) => t('listenScreen.understoodRepeat', { n }),
+  get understoodSlower() { return t('listenScreen.understoodSlower'); },
+  get understoodFaster() { return t('listenScreen.understoodFaster'); },
+  get understoodNormalSpeed() { return t('listenScreen.understoodNormalSpeed'); },
 };
