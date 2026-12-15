@@ -3058,6 +3058,37 @@
       "n": {}
     }
   },
+  "journeyOfTotal": "of {total, number} ayat",
+  "@journeyOfTotal": {
+    "placeholders": {
+      "total": {}
+    }
+  },
+  "journeyHeroSpoken": "{n, number} of {total, number} ayat memorized",
+  "@journeyHeroSpoken": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "journeyFactSurahs": "{n, plural, one {surah complete} other {surahs complete}}",
+  "@journeyFactSurahs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "journeyFactJuz": "{n, plural, one {juz complete} other {juz complete}}",
+  "@journeyFactJuz": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "journeyFactLearning": "{n, plural, one {ayah being learned} other {ayat being learned}}",
+  "@journeyFactLearning": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "skyEyebrowProfile": "Memorize",
   "voiceTitle": "Voice commands",
   "voiceMenuHint": "Navigate the Quran by speaking",
