@@ -138,6 +138,18 @@ describe('warmAudio', () => {
     expect(mockPreload).toHaveBeenCalledTimes(2);
   });
 
+  it('loads a warmed file from the network when its buffered copy cannot be handed over', async () => {
+    const engine = createExpoEngine();
+    warmAudio('https://audio.example/h1.mp3');
+    // Expo Go on iOS throws when it hands a preloaded file to the player.
+    mockPlayer.replace.mockImplementationOnce(() => {
+      throw new Error('handover failed');
+    });
+    await expect(engine.load('https://audio.example/h1.mp3')).resolves.toBeUndefined();
+    expect(mockPlayer.replace).toHaveBeenCalledTimes(2);
+    expect(mockPlayer.replace).toHaveBeenLastCalledWith({ uri: 'https://audio.example/h1.mp3' });
+  });
+
   it('tries again after a failed warm-up', async () => {
     mockPreload.mockRejectedValueOnce(new Error('offline'));
     warmAudio('https://audio.example/f1.mp3');

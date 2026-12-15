@@ -116,8 +116,14 @@ export function createExpoEngine(): AudioEngine {
     async load(url) {
       // Pause before replacing, otherwise the previous source can replay.
       player.pause();
-      // A file warmed by warmAudio is picked up here by its URL.
-      player.replace({ uri: url });
+      // A file warmed by warmAudio is picked up here by its URL. Handing that copy over can throw
+      // (Expo Go on iOS does, for every warmed ayah file); the native side has let go of it by then,
+      // so asking again loads the file from the network. Without this the next ayah never started.
+      try {
+        player.replace({ uri: url });
+      } catch {
+        player.replace({ uri: url });
+      }
       if (warmed !== null && warmed !== url) {
         unwarm(audio, warmed);
         warmed = null;
