@@ -1,0 +1,7 @@
+# The default rules, plus one exemption.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Voice clip ids: each \"key\" in the list of lesson lines is a hash of the line's text, not a secret."
+paths = ['''^tools/voice/lines\.json$''']
