@@ -2285,6 +2285,8 @@
     "quranError": "تعذّر تحميل هذه الآية",
     "favouriteAdd": "أضف إلى المفضّلة",
     "favouriteRemove": "أزل من المفضّلة",
-    "ofN": "{n} من {total}"
+    "ofN": "{n} من {total}",
+    "noMatches": "لا يوجد باب مطابق.",
+    "chapterRow": "{n}. {title}، {items}"
   }
 }

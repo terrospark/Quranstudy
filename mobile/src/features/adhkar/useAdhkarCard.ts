@@ -8,7 +8,7 @@ import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
 import type { PrayerName, PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
-import { adhkarDay, chapterById, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
+import { adhkarDay, chapterById, chapterTitleEn, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
 
 export interface AdhkarCardState {
   /** "Morning adhkar · 4 of 26", "Morning adhkar done", or "132 chapters" for the whole book. */
@@ -57,9 +57,7 @@ function nameOf(s: Suggestion, ar: boolean): string {
     default: {
       const ch = s.chapterId != null ? chapterById(s.chapterId) : undefined;
       if (!ch) return '';
-      if (ar) return ch.titleAr;
-      // The source writes English titles in lower case ("supplications for when you wake up").
-      return ch.titleEn.charAt(0).toLocaleUpperCase('en') + ch.titleEn.slice(1);
+      return ar ? ch.titleAr : chapterTitleEn(ch);
     }
   }
 }

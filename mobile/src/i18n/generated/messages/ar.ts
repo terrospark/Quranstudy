@@ -2199,7 +2199,9 @@ const messages: Record<string, string> = {
   "adhkar.quranError": "تعذّر تحميل هذه الآية",
   "adhkar.favouriteAdd": "أضف إلى المفضّلة",
   "adhkar.favouriteRemove": "أزل من المفضّلة",
-  "adhkar.ofN": "{n} من {total}"
+  "adhkar.ofN": "{n} من {total}",
+  "adhkar.noMatches": "لا يوجد باب مطابق.",
+  "adhkar.chapterRow": "{n}. {title}، {items}"
 };
 
 export default messages;

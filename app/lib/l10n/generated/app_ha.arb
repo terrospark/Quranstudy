@@ -2199,5 +2199,7 @@
   "adhkar_quranError": "An kasa loda wannan ayar",
   "adhkar_favouriteAdd": "Ƙara cikin waɗanda aka fi so",
   "adhkar_favouriteRemove": "Cire daga waɗanda aka fi so",
-  "adhkar_ofN": "{n} daga {total}"
+  "adhkar_ofN": "{n} daga {total}",
+  "adhkar_noMatches": "Babu babi da ya dace.",
+  "adhkar_chapterRow": "{n}. {title}, {items}"
 }

@@ -4414,7 +4414,7 @@
       "name": {}
     }
   },
-  "adhkar_chapters": "{n} chapters",
+  "adhkar_chapters": "{n, plural, one {# chapter} other {# chapters}}",
   "@adhkar_chapters": {
     "placeholders": {
       "n": {}
@@ -4472,6 +4472,15 @@
     "placeholders": {
       "n": {},
       "total": {}
+    }
+  },
+  "adhkar_noMatches": "No chapter matches.",
+  "adhkar_chapterRow": "{n}. {title}, {items}",
+  "@adhkar_chapterRow": {
+    "placeholders": {
+      "items": {},
+      "n": {},
+      "title": {}
     }
   }
 }

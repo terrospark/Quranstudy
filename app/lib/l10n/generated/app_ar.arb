@@ -2199,5 +2199,7 @@
   "adhkar_quranError": "تعذّر تحميل هذه الآية",
   "adhkar_favouriteAdd": "أضف إلى المفضّلة",
   "adhkar_favouriteRemove": "أزل من المفضّلة",
-  "adhkar_ofN": "{n} من {total}"
+  "adhkar_ofN": "{n} من {total}",
+  "adhkar_noMatches": "لا يوجد باب مطابق.",
+  "adhkar_chapterRow": "{n}. {title}، {items}"
 }

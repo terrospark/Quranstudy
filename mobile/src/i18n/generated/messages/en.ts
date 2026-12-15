@@ -2213,7 +2213,7 @@ const messages: Record<string, string> = {
   "adhkar.sleep": "Before sleep",
   "adhkar.progress": "{done} of {total}",
   "adhkar.slotDone": "{name} done",
-  "adhkar.chapters": "{n} chapters",
+  "adhkar.chapters": "{n, plural, one {# chapter} other {# chapters}}",
   "adhkar.search": "Search chapters",
   "adhkar.favourites": "Favourites",
   "adhkar.items": "{n, plural, one {# dhikr} other {# adhkar}}",
@@ -2230,7 +2230,9 @@ const messages: Record<string, string> = {
   "adhkar.quranError": "Couldn't load this ayah",
   "adhkar.favouriteAdd": "Add to favourites",
   "adhkar.favouriteRemove": "Remove from favourites",
-  "adhkar.ofN": "{n} of {total}"
+  "adhkar.ofN": "{n} of {total}",
+  "adhkar.noMatches": "No chapter matches.",
+  "adhkar.chapterRow": "{n}. {title}, {items}"
 };
 
 export default messages;

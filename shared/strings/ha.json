@@ -2285,6 +2285,8 @@
     "quranError": "An kasa loda wannan ayar",
     "favouriteAdd": "Ƙara cikin waɗanda aka fi so",
     "favouriteRemove": "Cire daga waɗanda aka fi so",
-    "ofN": "{n} daga {total}"
+    "ofN": "{n} daga {total}",
+    "noMatches": "Babu babi da ya dace.",
+    "chapterRow": "{n}. {title}, {items}"
   }
 }

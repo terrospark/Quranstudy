@@ -1,0 +1,111 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import BookScreen from '../../../../app/adhkar/index';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import { useAdhkar } from '../../../state/adhkar';
+import { HISN } from '../hisn.generated';
+import { chapterById, chapterTitleEn } from '../logic';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() } }));
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+const Book = () => (
+  <SafeAreaProvider initialMetrics={metrics}>
+    <BookScreen />
+  </SafeAreaProvider>
+);
+
+const first = HISN[0]!;
+const sleep = chapterById(28)!;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null });
+  useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+});
+
+it('shows the book title and every chapter, with no Favourites section when there are none', async () => {
+  await render(<Book />);
+  expect(screen.getAllByText('Fortress of the Muslim').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Favourites')).toBeNull();
+  expect(screen.getByText('132 chapters')).toBeTruthy();
+  expect(screen.getByTestId(`adhkar-row-all-${first.id}`)).toBeTruthy();
+});
+
+it('a row shows the book number, English title, Arabic title in the lesson face, and how many adhkar', async () => {
+  await render(<Book />);
+  const row = within(screen.getByTestId(`adhkar-row-all-${first.id}`));
+  expect(row.getByText('1')).toBeTruthy(); // its place in the book, not the hisnmuslim id
+  expect(row.getByText(chapterTitleEn(first))).toBeTruthy();
+  const ar = StyleSheet.flatten(row.getByText(first.titleAr).props.style);
+  expect(ar.fontFamily).toBe('ScheherazadeNew');
+  expect(ar.lineHeight).toBeGreaterThanOrEqual(Math.ceil(ar.fontSize * 2.04));
+  const n = first.items.length;
+  expect(row.getByText(n === 1 ? '1 dhikr' : `${n} adhkar`)).toBeTruthy();
+});
+
+it('shows Favourites first, in book order, then all chapters', async () => {
+  useAdhkar.setState({ favourites: [28, 1] });
+  await render(<Book />);
+  expect(screen.getByText('Favourites')).toBeTruthy();
+  expect(screen.getByText('132 chapters')).toBeTruthy();
+  const favRows = screen.getAllByTestId(/^adhkar-row-fav-/).map((r) => r.props.testID);
+  expect(favRows).toEqual(['adhkar-row-fav-1', 'adhkar-row-fav-28']);
+  // The favourite's row keeps its place in the book.
+  expect(within(screen.getByTestId('adhkar-row-fav-28')).getByText(String(HISN.indexOf(sleep) + 1))).toBeTruthy();
+  expect(screen.getByTestId(`adhkar-row-all-${first.id}`)).toBeTruthy();
+});
+
+it('tapping a row opens the chapter with no slot', async () => {
+  await render(<Book />);
+  await fireEvent.press(screen.getByLabelText(new RegExp(`^1\\. ${chapterTitleEn(first)}`)));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: String(first.id) } });
+});
+
+it('the star adds and removes a favourite', async () => {
+  await render(<Book />);
+  const row = within(screen.getByTestId(`adhkar-row-all-${first.id}`));
+  await fireEvent.press(row.getByLabelText('Add to favourites'));
+  expect(useAdhkar.getState().favourites).toEqual([first.id]);
+  expect(screen.getByText('Favourites')).toBeTruthy();
+  await fireEvent.press(within(screen.getByTestId(`adhkar-row-all-${first.id}`)).getByLabelText('Remove from favourites'));
+  expect(useAdhkar.getState().favourites).toEqual([]);
+});
+
+it('search narrows the list, hides Favourites, and can be cleared', async () => {
+  useAdhkar.setState({ favourites: [1] });
+  await render(<Book />);
+  const field = screen.getByLabelText('Search chapters');
+  await fireEvent.changeText(field, 'sleep');
+  expect(screen.queryByText('Favourites')).toBeNull();
+  expect(screen.getByTestId('adhkar-row-all-28')).toBeTruthy();
+  expect(screen.queryByTestId(`adhkar-row-all-${first.id}`)).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Clear the search'));
+  expect(screen.getByLabelText('Search chapters').props.value).toBe('');
+  expect(screen.getByText('Favourites')).toBeTruthy();
+});
+
+it('says so when no chapter matches', async () => {
+  await render(<Book />);
+  await fireEvent.changeText(screen.getByLabelText('Search chapters'), 'zzqx');
+  expect(screen.getByText('No chapter matches.')).toBeTruthy();
+  expect(screen.queryByTestId(/^adhkar-row-/)).toBeNull();
+});
+
+it('finds a chapter by its Arabic title typed without harakat', async () => {
+  await render(<Book />);
+  await fireEvent.changeText(screen.getByLabelText('Search chapters'), 'اذكار النوم');
+  expect(screen.getByTestId('adhkar-row-all-28')).toBeTruthy();
+});
+
+it('in the Arabic interface a row leads with the Arabic title', async () => {
+  useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+  await render(<Book />);
+  const row = screen.getByTestId(`adhkar-row-all-${first.id}`);
+  const label: string = within(row).getByRole('button', { name: new RegExp(first.titleAr) }).props.accessibilityLabel;
+  expect(label.startsWith(`1. ${first.titleAr}`)).toBe(true);
+  const texts = within(row).getAllByText(/.+/).map((t) => t.props.children);
+  expect(texts.indexOf(first.titleAr)).toBeLessThan(texts.indexOf(chapterTitleEn(first)));
+});

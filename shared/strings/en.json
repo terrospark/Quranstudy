@@ -2299,7 +2299,7 @@
     "sleep": "Before sleep",
     "progress": "{done} of {total}",
     "slotDone": "{name} done",
-    "chapters": "{n} chapters",
+    "chapters": "{n, plural, one {# chapter} other {# chapters}}",
     "search": "Search chapters",
     "favourites": "Favourites",
     "items": "{n, plural, one {# dhikr} other {# adhkar}}",
@@ -2316,6 +2316,8 @@
     "quranError": "Couldn't load this ayah",
     "favouriteAdd": "Add to favourites",
     "favouriteRemove": "Remove from favourites",
-    "ofN": "{n} of {total}"
+    "ofN": "{n} of {total}",
+    "noMatches": "No chapter matches.",
+    "chapterRow": "{n}. {title}, {items}"
   }
 }

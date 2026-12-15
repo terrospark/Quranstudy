@@ -602,6 +602,13 @@ const shaped = {
       favouriteAdd: t("adhkar.favouriteAdd"),
       favouriteRemove: t("adhkar.favouriteRemove"),
       ofN: (n: number, total: number) => t("adhkar.ofN", { n, total }),
+      noMatches: t("adhkar.noMatches"),
+      /** A row of the book read aloud: its place in the book, its title, how many adhkar. */
+      chapterRow: (n: number, title: string, items: string) =>
+        t("adhkar.chapterRow", { n, title, items }),
+      /** The shared "Back" and "Clear the search", so they read the same as the reader's. */
+      back: t("readerBack"),
+      clearSearch: t("readTab.clearFind"),
     };
   },
 };

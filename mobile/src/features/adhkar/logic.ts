@@ -23,6 +23,11 @@ export function chapterById(id: number): HisnChapter | undefined {
   return HISN.find((c) => c.id === id);
 }
 
+/** A chapter's English title with a capital first letter: the source writes some in lower case ("supplications for when you wake up"). */
+export function chapterTitleEn(ch: HisnChapter): string {
+  return ch.titleEn.charAt(0).toLocaleUpperCase('en') + ch.titleEn.slice(1);
+}
+
 /**
  * What the Today card offers at `now`. The first 15 minutes of each prayer win; then morning
  * [Fajr, Dhuhr), evening [Asr, Isha), sleep from Isha through to Fajr, and between Dhuhr and Asr

@@ -2199,7 +2199,9 @@ const messages: Record<string, string> = {
   "adhkar.quranError": "An kasa loda wannan ayar",
   "adhkar.favouriteAdd": "Ƙara cikin waɗanda aka fi so",
   "adhkar.favouriteRemove": "Cire daga waɗanda aka fi so",
-  "adhkar.ofN": "{n} daga {total}"
+  "adhkar.ofN": "{n} daga {total}",
+  "adhkar.noMatches": "Babu babi da ya dace.",
+  "adhkar.chapterRow": "{n}. {title}, {items}"
 };
 
 export default messages;

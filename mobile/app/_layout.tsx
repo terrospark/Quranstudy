@@ -139,6 +139,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="prayer/qibla" />
         <Stack.Screen name="root/[letters]" />
+        {/* Ḥiṣn al-Muslim's book of chapters; guests can read it too. */}
+        <Stack.Screen name="adhkar/index" />
         {/* Guests can try Lesson 1 before signing up. */}
         <Stack.Screen name="practice/lesson" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Protected guard={!!session}>
