@@ -7,6 +7,8 @@ export const reciterText = {
   get readingForYou() { return t('reciterList.readingForYou'); },
   get playingSample() { return t('reciterList.playingSample'); },
   get ready() { return t('reciterList.ready'); },
+  get loadingSample() { return t('reciterList.loadingSample'); },
+  get sampleFailed() { return t('reciterList.sampleFailed'); },
   get stopSample() { return t('reciterList.stopSample'); },
   hearSample: (name: string) => t('reciterList.hearSample', { name }),
   stopSampleOf: (name: string) => t('reciterList.stopSampleOf', { name }),

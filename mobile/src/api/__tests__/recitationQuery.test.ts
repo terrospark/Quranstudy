@@ -1,7 +1,13 @@
 import { api } from '../client';
+import { useDownloads } from '../../audio/downloads/store';
+import { refKey } from '../../audio/downloads/manifest';
 import { recitationQuery } from '../recitationQuery';
 
 jest.mock('../client', () => ({ api: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 describe('recitationQuery', () => {
   beforeEach(() => jest.mocked(api).mockReset());
@@ -124,6 +130,40 @@ describe('recitationQuery', () => {
       });
       const query = recitationQuery(7, 2);
       await expect(query.queryFn({ signal: undefined } as Parameters<typeof query.queryFn>[0])).rejects.toThrow('page 2 down');
+    });
+  });
+
+  describe('downloaded surahs', () => {
+    const ref = { source: 'mp3quran' as const, id: 5, kind: 'chapter' as const };
+    const list = [{ verseKey: '2:1', url: 'https://server.mp3quran.net/ajm/002.mp3', segments: [], startMs: 0, endMs: 900 }];
+    const saved = (syncedAt: number) =>
+      useDownloads.setState({
+        manifests: { [refKey(ref)]: { ref, surahs: { 2: { chapter: 2, list, files: [list[0].url], bytes: 9, syncedAt } } } },
+      });
+    afterEach(() => useDownloads.setState({ manifests: {} }));
+
+    it('plays a downloaded surah from its saved ayah list without asking the server', async () => {
+      saved(Date.now());
+      const query = recitationQuery(5, 2, 'chapter', 'mp3quran');
+      await expect(query.queryFn({ signal: undefined } as Parameters<typeof query.queryFn>[0])).resolves.toEqual(list);
+      expect(api).not.toHaveBeenCalled();
+    });
+
+    it('checks the saved list again on every use, so a cached copy cannot outlive 7 days', () => {
+      saved(Date.now());
+      const query = recitationQuery(5, 2, 'chapter', 'mp3quran');
+      const staleTime = query.staleTime as (q: { state: { data: unknown } }) => number;
+      expect(staleTime({ state: { data: list } })).toBe(0);
+      expect(staleTime({ state: { data: [{ ...list[0], url: 'https://elsewhere/002.mp3' }] } })).toBe(Infinity);
+      expect(staleTime({ state: { data: undefined } })).toBe(Infinity);
+    });
+
+    it('asks the server again once the saved list is more than 7 days old', async () => {
+      saved(Date.now() - 8 * 24 * 60 * 60 * 1000);
+      jest.mocked(api).mockResolvedValue({ audio_file: { audio_url: list[0].url, timestamps: [] } });
+      const query = recitationQuery(5, 2, 'chapter', 'mp3quran');
+      await query.queryFn({ signal: undefined } as Parameters<typeof query.queryFn>[0]);
+      expect(api).toHaveBeenCalled();
     });
   });
 });

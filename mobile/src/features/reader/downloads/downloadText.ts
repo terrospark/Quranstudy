@@ -1,0 +1,30 @@
+import { t } from '../../../i18n/store';
+
+/** Wording for offline reciter downloads. The words live in shared/strings (reciterDownloads.*). */
+export const downloadText = {
+  get downloadSurah() { return t('reciterDownloads.downloadSurah'); },
+  downloading: (percent: number) => t('reciterDownloads.downloading', { percent }),
+  downloadingOf: (done: string, total: string) => t('reciterDownloads.downloadingOf', { done, total }),
+  onPhone: (size: string) => t('reciterDownloads.onPhone', { size }),
+  get remove() { return t('reciterDownloads.remove'); },
+  get removeSurahLabel() { return t('reciterDownloads.removeSurahLabel'); },
+  get waitingWifi() { return t('reciterDownloads.waitingWifi'); },
+  get waitingOffline() { return t('reciterDownloads.waitingOffline'); },
+  get failed() { return t('reciterDownloads.failed'); },
+  get stale() { return t('reciterDownloads.stale'); },
+  get reciterNone() { return t('reciterDownloads.reciterNone'); },
+  reciterSome: (count: number, size: string) => t('reciterDownloads.reciterSome', { count, size }),
+  get downloadAll() { return t('reciterDownloads.downloadAll'); },
+  get removeAll() { return t('reciterDownloads.removeAll'); },
+  get cancel() { return t('reciterDownloads.cancel'); },
+  get allowCellular() { return t('reciterDownloads.allowCellular'); },
+  get cellularHint() { return t('reciterDownloads.cellularHint'); },
+  mapLabel: (count: number) => t('reciterDownloads.mapLabel', { count }),
+  sizeMb: (mb: number) => t('reciterDownloads.sizeMb', { mb }),
+  sizeGb: (gb: number) => t('reciterDownloads.sizeGb', { gb }),
+  get keptForBasmala() { return t('reciterDownloads.keptForBasmala'); },
+  reciterFailed: (count: number) => t('reciterDownloads.reciterFailed', { count }),
+  removeAllAsk: (size: string) => t('reciterDownloads.removeAllAsk', { size }),
+  get removeAllYes() { return t('reciterDownloads.removeAllYes'); },
+  get removeAllKeep() { return t('reciterDownloads.removeAllKeep'); },
+};
