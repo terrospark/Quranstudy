@@ -11,14 +11,14 @@ import { useAyahSelection } from './ayahSelection';
 import { MotionChooser, PagePanel, ReaderDock, ReaderDockSwift, ReaderRail, ReadingOptionsSheet } from './dock';
 import type { AutoScrollSpeed, DockMotion } from './dock/types';
 import { listenText } from './listenText';
-import { parseListenCommand } from './listenVoice';
 import { MeaningRibbon } from './MeaningRibbon';
 import { MATCH_APP_PAPER, MUSHAF_PAPER_IDS, MUSHAF_STYLES, matchAppStyle } from './mushafStyles';
 import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
 import { ReaderTips } from './ReaderTips';
 import { usePlayAction } from './usePlayAction';
-import { VoiceCommandSheet, voiceCommandsReady } from './VoiceCommandSheet';
+import { voiceCommandsReady } from './VoiceCommandSheet';
+import { VoiceCommands, type VoiceScreen } from './VoiceCommands';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Roughly the dock's height with its margins, for laying things out above it before it measures. */
@@ -169,17 +169,31 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     />
   ) : null;
 
-  const runVoice = (transcript: string): string | null => {
-    const said = parseListenCommand(transcript);
-    if (said?.type === 'play') {
+  const voiceScreen: VoiceScreen = {
+    chapter,
+    play: () => {
+      if (disabled) return listenText.voiceMissedBody;
       if (!playing) play();
       return null;
-    }
-    if (said?.type === 'pause') {
+    },
+    pause: () => {
       if (playing) usePlayer.getState().pause();
       return null;
-    }
-    return listenText.voiceMissedBody;
+    },
+    step: (by, last) => {
+      // While reciting, "next ayah" moves the recitation; otherwise it moves the page.
+      const player = usePlayer.getState();
+      const reciting = playing && player.chapter === chapter && player.verseKey;
+      const from = reciting ? Number(player.verseKey!.split(':')[1]) : visibleVerse() ?? 1;
+      const to = from + by;
+      if (to < 1 || (last !== undefined && to > last)) return listenText.voiceNoStep;
+      if (reciting && onFromHere) {
+        onFromHere(`${chapter}:${to}`);
+        return null;
+      }
+      router.replace(`/reader/${chapter}?verse=${to}` as never);
+      return null;
+    },
   };
 
   const dockProps = {
@@ -267,7 +281,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
         onStart={() => changeMushafMotion(chooserMotion)}
       />
       {voiceOpen ? (
-        <VoiceCommandSheet autoStart groups={listenText.voiceGroups} onClose={() => setVoiceOpen(false)} onCommand={runVoice} />
+        <VoiceCommands screen={voiceScreen} groups={listenText.voiceGroups} onClose={() => setVoiceOpen(false)} />
       ) : null}
     </>
   );

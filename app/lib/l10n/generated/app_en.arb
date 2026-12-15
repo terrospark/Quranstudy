@@ -3504,7 +3504,7 @@
   "listenScreen_voicePrompt": "Say what you want to do. Here are some things you can say.",
   "listenScreen_voiceDoing": "Doing that now.",
   "listenScreen_voiceMissed": "Sorry, I did not catch that",
-  "listenScreen_voiceMissedBody": "Nothing was changed. Try a short phrase such as “Play” or “Next ayah”.",
+  "listenScreen_voiceMissedBody": "Nothing was changed. Try a short phrase such as “Play”, “Next ayah” or “Surah Al-Kahf”.",
   "listenScreen_voiceDenied": "The microphone is turned off",
   "listenScreen_voiceDeniedBody": "Jariya needs the microphone to hear commands. Turn it on in your phone's Settings, under Jariya. Your voice is only used for the command and is not kept.",
   "listenScreen_voiceGroupPlaying": "Playing",
@@ -3529,6 +3529,40 @@
     }
   },
   "listenScreen_saidNormalSpeed": "Speed is back to normal",
+  "listenScreen_understoodSurah": "Surah {name}",
+  "@listenScreen_understoodSurah": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "listenScreen_understoodPage": "Page {n}",
+  "@listenScreen_understoodPage": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "listenScreen_understoodSearch": "Search for “{query}”",
+  "@listenScreen_understoodSearch": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "listenScreen_understoodPlay": "Play",
+  "listenScreen_understoodPause": "Pause",
+  "listenScreen_understoodNext": "Next ayah",
+  "listenScreen_understoodPrevious": "Previous ayah",
+  "listenScreen_understoodRepeat": "Repeat each ayah {n, plural, one {# time} other {# times}}",
+  "@listenScreen_understoodRepeat": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "listenScreen_understoodSlower": "Slower",
+  "listenScreen_understoodFaster": "Faster",
+  "listenScreen_understoodNormalSpeed": "Normal speed",
+  "listenScreen_voiceGroupGoing": "Going places",
+  "listenScreen_voiceNoPrefs": "Sign in as a learner to change repeat and speed.",
+  "listenScreen_voiceNoStep": "There is no ayah that way.",
   "reciterList_title": "Reciters",
   "reciterList_tapToSwitch": "Tap a name to switch",
   "reciterList_readingForYou": "Reading for you now",

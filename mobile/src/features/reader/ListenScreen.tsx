@@ -16,7 +16,6 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
 import { listenText } from './listenText';
-import { parseListenCommand } from './listenVoice';
 import { glowInkBox, glowInkPad } from './glowText';
 import { withAlpha } from '../../theme/contrast';
 import { pageRangeOf, stopAtOf } from './pageRange';
@@ -26,7 +25,8 @@ import { arabicFace, wordText } from './script';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { RANGES, RATES, REPEAT_AYAH, SLEEP_TIMER_OPTIONS, usePlaybackSheet } from './usePlaybackSheet';
 import { quranLtr } from '../../ui/quranDirection';
-import { VoiceCommandSheet, voiceCommandsReady } from './VoiceCommandSheet';
+import { voiceCommandsReady } from './VoiceCommandSheet';
+import { VoiceCommands, type VoiceScreen } from './VoiceCommands';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 const SPEEDS = RATES.map((r) => r.value);
@@ -217,36 +217,35 @@ export function ListenScreen() {
   // Repeat and speed are saved per learner, so a guest cannot change them here.
   const off = !sheet.canSetPrefs;
 
-  /** Does what was said, and returns null; or returns the line that says nothing was changed. */
-  const runVoice = (transcript: string): string | null => {
-    const said = parseListenCommand(transcript);
-    const missed = listenText.voiceMissedBody;
-    if (!said || !verses || !verse) return missed;
-    if (said.type === 'play') {
-      if (sheet.primaryDisabled) return missed;
+  // Repeat, speed and places are shared with the reader; playing and moving are this screen's.
+  const voiceScreen: VoiceScreen = {
+    chapter,
+    play: () => {
+      if (!verse || sheet.primaryDisabled) return listenText.voiceMissedBody;
       if (!playing) sheet.press();
       setNote(listenText.saidPlaying(verse.verseKey));
-    } else if (said.type === 'pause') {
+      return null;
+    },
+    pause: () => {
       if (playing) usePlayer.getState().pause();
       setNote(listenText.saidPaused);
-    } else if (said.type === 'next' || said.type === 'previous') {
-      const to = said.type === 'next' ? at + 1 : at - 1;
-      if (to < 0 || to >= count) return missed;
+      return null;
+    },
+    step: (by) => {
+      const to = at + by;
+      if (!verses || to < 0 || to >= count) return listenText.voiceNoStep;
       jump(to);
       setNote(listenText.saidAyah(verses[to].verseKey));
-    } else if (said.type === 'repeat') {
-      if (off || !REPEAT_AYAH.some((r) => r.value === said.times)) return missed;
-      sheet.choosePrefs({ repeatAyah: said.times as typeof repeat });
-      setNote(listenText.saidRepeat(said.times));
-    } else {
-      if (off || !sheet.canSetRate) return missed;
-      const slower = SPEEDS.filter((s) => s < rate).sort((a, b) => b - a)[0];
-      const to = said.type === 'normalSpeed' ? SPEEDS.find((s) => s === 1) : slower;
-      if (to === undefined) return missed;
-      sheet.choosePrefs({ rate: to });
-      setNote(said.type === 'normalSpeed' ? listenText.saidNormalSpeed : listenText.saidSpeed(to));
-    }
-    return null;
+      return null;
+    },
+    goToAyah: (number) => {
+      const to = verses ? verses.findIndex((v) => v.verseNumber === number) : -1;
+      if (!verses || to < 0) return listenText.voiceNoStep;
+      jump(to);
+      setNote(listenText.saidAyah(verses[to].verseKey));
+      return null;
+    },
+    onDone: setNote,
   };
 
   const small = (label: string, text: string, on: boolean, onPress: () => void, testID: string) => (
@@ -475,11 +474,10 @@ export function ListenScreen() {
         </View>
       ) : null}
       {voiceOpen ? (
-        <VoiceCommandSheet
-          autoStart
-          groups={off ? listenText.voiceGroups.slice(0, 1) : listenText.voiceGroups}
+        <VoiceCommands
+          screen={voiceScreen}
+          groups={off ? listenText.voiceGroups.filter((_, i) => i !== 1) : listenText.voiceGroups}
           onClose={() => setVoiceOpen(false)}
-          onCommand={runVoice}
         />
       ) : null}
     </View>
