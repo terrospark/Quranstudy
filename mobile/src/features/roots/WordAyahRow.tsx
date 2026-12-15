@@ -1,3 +1,5 @@
+import { QuranText } from '../../ui/QuranText';
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,7 +9,7 @@ import { Glass } from '../../ui/Glass';
 import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
-import { useVerse } from '../reader/useVerse';
+import { useVerseAlone } from '../reader/useVerse';
 
 interface Props {
   verseKey: string;
@@ -18,7 +20,7 @@ interface Props {
 /** A lemma occurrence card that shares the reader's cached verse and static word highlighting. */
 export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, accessibilityLabel }: Props) {
   const j = useJariya();
-  const { verse, error, refetch } = useVerse(verseKey);
+  const { verse, error, refetch } = useVerseAlone(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const highlight = verseHighlight(j);
   const matches = useMemo(() => new Set(locations), [locations]);
@@ -44,7 +46,7 @@ export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, acce
             {verse.words
               .filter((word) => word.charType === 'word')
               .map((word) => (
-                <Text
+                <QuranText
                   key={word.location}
                   accessibilityLanguage="ar"
                   style={[
@@ -54,7 +56,7 @@ export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, acce
                   ]}
                 >
                   {word.textUthmani}
-                </Text>
+                </QuranText>
               ))}
           </View>
         ) : (
@@ -73,7 +75,7 @@ const styles = StyleSheet.create({
   refPill: { minHeight: 28, alignSelf: 'flex-start', justifyContent: 'center', borderRadius: 14, paddingHorizontal: 10 },
   reference: { fontFamily: 'Inter-Medium', fontSize: 13 },
   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
-  word: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 40, borderRadius: 8, paddingHorizontal: 2, writingDirection: 'rtl' },
+  word: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), borderRadius: 8, paddingHorizontal: 2, writingDirection: 'rtl' },
   failed: { fontFamily: 'Inter-Regular', fontSize: 14 },
   loading: { minHeight: 44, justifyContent: 'center' },
 });

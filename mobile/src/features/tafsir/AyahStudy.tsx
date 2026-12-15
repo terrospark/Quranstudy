@@ -1,3 +1,4 @@
+import { arabicLineHeight } from '../../theme/arabicLine';
 import { router } from 'expo-router';
 import { openAyahWords, openWord } from '../reader/ayahActions';
 import { memo, useState } from 'react';
@@ -582,7 +583,7 @@ const styles = StyleSheet.create({
   morphLemmaArabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: arabicLineHeight(14),
   },
   particlesCard: {
     borderRadius: 14,

@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
@@ -61,7 +62,7 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 
   const header = (
     <View style={styles.title}>
-      <Text accessibilityRole="header" accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{lemma}</Text>
+      <QuranText accessibilityRole="header" accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>{lemma}</QuranText>
       {total > 0 && <Text style={[styles.counts, { color: j.muted }]}>{copy.wordOccurrencesLabel(total)}</Text>}
     </View>
   );

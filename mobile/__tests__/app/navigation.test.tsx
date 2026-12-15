@@ -171,19 +171,18 @@ describe('four-tab navigation', () => {
     expect(rootStack(r)).toEqual(['settings', 'family/index']);
   });
 
-  it('the /search deep link lands on Today under the system tab bar, where Search is left out of the MVP', async () => {
+  it('the /search deep link opens the Search tab under the system tab bar', async () => {
     const glass = jest.requireMock('expo-glass-effect').isLiquidGlassAvailable as jest.Mock;
     glass.mockReturnValue(true);
     try {
       await renderRouter(routes, { initialUrl: '/search' });
-      await until(() => screen.getByText('Today screen'));
-      expect(screen.queryByText('Search for a word, phrase, or surah name.')).toBeNull();
+      await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     } finally {
       glass.mockReturnValue(false);
     }
   });
 
-  it('the /search deep link still opens Search on a phone with the floating bar, though it has no tab', async () => {
+  it('the /search deep link opens Search on a phone with the floating bar', async () => {
     const r = await renderRouter(routes, { initialUrl: '/search' });
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
     expect(screen).toHavePathname('/search');
@@ -192,7 +191,7 @@ describe('four-tab navigation', () => {
     expect(StyleSheet.flatten(screen.getByTestId('search-scroll').props.contentContainerStyle).paddingBottom).toBe(116);
   });
 
-  it('the /search deep link still opens Search on a tablet, though it has no tab', async () => {
+  it('the /search deep link opens Search on a tablet', async () => {
     mockWidth = 1194;
     const r = await renderRouter(routes, { initialUrl: '/search' });
     await until(() => screen.getByText('Search for a word, phrase, or surah name.'));
@@ -229,7 +228,7 @@ describe('four-tab navigation', () => {
       return { learners: [{ id: 'l1', kind: 'self', displayName: 'Omar', ageBand: '18_plus', level: 'reads_fluently' }] };
     });
     usePlayer.setState({ chapter: 0, playing: false });
-    mockWidth = 1194; // Search has no tab; a tablet's tab bar still opens it from a link.
+    mockWidth = 1194; // A tablet's tab bar opens Search from a link.
 
     await renderRouter(routes, { initialUrl: '/search?q=mercy' });
     await until(() => screen.getByText(translation));

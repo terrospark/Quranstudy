@@ -6,6 +6,7 @@ import { useJariya } from '../theme/theme';
 import { type as font } from '../theme/type';
 import { Icon } from './icons';
 import { type TipId, useTips } from '../state/tips';
+import { radius, space, text } from '../theme/scale';
 
 /** One tip, or a short walk of several: the card then counts its steps and offers Next. */
 const CONTENT: Record<TipId, () => string[]> = {
@@ -59,12 +60,12 @@ export function Tip({ id, hidden = false }: { id: TipId; hidden?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
+  card: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.control, paddingHorizontal: space.lg, paddingVertical: 8 },
   body: { flex: 1, gap: 4 },
-  text: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
+  text: { fontFamily: font.ui, ...text.subhead },
   stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 },
   count: { fontFamily: font.ui, fontSize: 12 },
-  next: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 6 },
+  next: { minHeight: 28, justifyContent: 'center', paddingHorizontal: space.sm },
   nextText: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

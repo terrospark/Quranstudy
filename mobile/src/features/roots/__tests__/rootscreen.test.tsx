@@ -1,3 +1,4 @@
+import { quranText } from '../../../ui/QuranText';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -27,7 +28,7 @@ jest.mock('../../../api/queries', () => ({
   localDate: () => '2026-01-01',
 }));
 jest.mock('../../reader/useVerse', () => ({
-  useVerse: (verseKey: string) => ({
+  useVerseAlone: (verseKey: string) => ({
     verse: {
       verseKey,
       words: [
@@ -157,7 +158,7 @@ describe('RootScreen', () => {
     expect(screen.getByText('Meaning of 2:2')).toBeTruthy();
     const marked = StyleSheet.flatten(screen.getByText('ذَٰلِكَ').props.style);
     expect(marked.backgroundColor).toBe(lapis.goldFaint);
-    expect(StyleSheet.flatten(screen.getByText('ٱلْكِتَٰبُ').props.style).backgroundColor).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByText(quranText('ٱلْكِتَٰبُ')).props.style).backgroundColor).toBeUndefined();
     expect(screen.queryByText('٢')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Al-Baqarah 2:2, Meaning of 2:2' }));
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=2');

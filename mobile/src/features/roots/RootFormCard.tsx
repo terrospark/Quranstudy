@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -57,9 +58,9 @@ export function RootFormCard({ form, onLayout }: Props) {
       <Glass style={styles.card}>
         <View style={styles.heading}>
           {form.lemma ? (
-            <Text accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>
+            <QuranText accessibilityLanguage="ar" style={[styles.lemma, { color: j.ink }]}>
               {form.lemma}
-            </Text>
+            </QuranText>
           ) : null}
           <View style={[styles.countBadge, { backgroundColor: j.goldFaint }]}>
             <Text style={[styles.count, { color: j.ink }]}>{copy.countTimes(form.count)}</Text>

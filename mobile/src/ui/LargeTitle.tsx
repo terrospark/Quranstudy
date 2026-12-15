@@ -16,6 +16,7 @@ import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { RippleLoader } from './ripple/RippleLoader';
 import { MAX_FONT_SCALE } from '../theme/type';
+import { size } from '../theme/scale';
 
 const COLLAPSE_Y = 52;
 const BAR_HEIGHT = 44;
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   loader: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   barPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  small: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
+  small: { fontFamily: 'Fraunces-SemiBold', fontSize: size.body },
   pinned: { paddingHorizontal: 20, paddingVertical: 8 },
   pinnedCollapsed: { position: 'absolute', left: 0, right: 0 },
 });

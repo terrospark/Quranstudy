@@ -38,7 +38,7 @@ import { detailOf, isPicked, recordingName, shownRecording, timingOf } from '../
 import { reciterText } from '../reciterText';
 import type { Reciter } from '../../../api/types';
 
-const arabicFont = (size: number) => font({ family: 'AmiriQuran-Regular', size });
+const arabicFont = (size: number) => font({ family: 'NotoKufiArabic-Regular', size });
 const selectedTrait = (on: boolean) => (on ? [accessibilityAddTraits(['isSelected'])] : []);
 
 /**
@@ -125,7 +125,7 @@ export function ReciterSheetSwift() {
           <Text modifiers={[swiftFont('uiSemiBold', 15, p.name), foregroundStyle(j.ink), lineLimit(1)]}>{p.name}</Text>
           <HStack spacing={8} alignment="center">
             {p.arabic ? (
-              <Text modifiers={[arabicFont(14), foregroundStyle(j.muted), lineLimit(1), accessibilityHidden(true)]}>{p.arabic}</Text>
+              <Text modifiers={[arabicFont(12), foregroundStyle(j.muted), lineLimit(1), accessibilityHidden(true)]}>{p.arabic}</Text>
             ) : null}
             <Text modifiers={[swiftFont('ui', 12, under), foregroundStyle(j.muted), lineLimit(1)]}>{under}</Text>
           </HStack>
@@ -201,7 +201,7 @@ export function ReciterSheetSwift() {
             </HStack>
             <VStack alignment="leading" spacing={0} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
               {arabicCurrent ? (
-                <Text modifiers={[arabicFont(25), foregroundStyle(j.accent), lineLimit(1), accessibilityHidden(true)]}>{arabicCurrent}</Text>
+                <Text modifiers={[arabicFont(17), foregroundStyle(j.accent), lineLimit(1), accessibilityHidden(true)]}>{arabicCurrent}</Text>
               ) : null}
               <Text modifiers={[swiftFont('uiSemiBold', 16, current.name), foregroundStyle(j.ink), lineLimit(1)]}>{current.name}</Text>
               <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), padding({ top: 2 })]}>{heroDetail(current)}</Text>

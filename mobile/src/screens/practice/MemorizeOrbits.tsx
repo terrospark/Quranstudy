@@ -249,8 +249,7 @@ export function MemorizeOrbits() {
   // Small enough that today's session and its button show above the tab bar without scrolling.
   const skySize = Math.min(width - 16, 400, Math.round(height * 0.4));
   const frame = (body: React.ReactNode) => (
-    <View style={styles.root} testID="memorize-orbits">
-      <SkyTint prayer={prayer.currentPrayer} height={height} sky={sky} />
+    <View collapsable={false} style={styles.root} testID="memorize-orbits">
       {/* "automatic" lets iOS add the system tab bar's height at the bottom (useTabContentInset is 0 then) and
           the status bar's at the top, which is why the top padding leaves it out on iOS. */}
       <ScrollView
@@ -261,6 +260,11 @@ export function MemorizeOrbits() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        {/* The sky sits inside the scroll view, not beside it: iOS only shrinks the tab bar for a scroll view
+            that is the screen's first native child, and a sibling drawn behind (even by zIndex) takes that place. */}
+        <View pointerEvents="none" style={[styles.skyBehind, { top: -insets.top, height: height + insets.top }]}>
+          <SkyTint prayer={prayer.currentPrayer} height={height + insets.top} sky={sky} />
+        </View>
         <View style={styles.header}>
           <View>
             <Text style={styles.eyebrow} accessibilityRole="header">
@@ -414,6 +418,7 @@ type Styles = ReturnType<typeof makeStyles>;
 const makeStyles = (sky: SkyPalette) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: sky.base },
+    skyBehind: { position: 'absolute', left: 0, right: 0 },
     header: {
       flexDirection: "row",
       justifyContent: "space-between",

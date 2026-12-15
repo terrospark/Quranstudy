@@ -11,6 +11,8 @@ import Welcome from '../../app/welcome';
 import { usePortionChoice } from '../../src/features/onboarding/portionChoice';
 import { useThemeSettings } from '../../src/theme/settings';
 
+// Previews read Al-Fatihah from the reader's verses; these tests have no server, so the lines are empty.
+jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '', words: () => '' }) }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

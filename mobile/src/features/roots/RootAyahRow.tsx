@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,7 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
-import { useVerse } from '../reader/useVerse';
+import { useVerseAlone } from '../reader/useVerse';
 
 interface Props {
   /** All matching words in this ayah, each 'chapter:verse:position'. */
@@ -31,7 +32,7 @@ export const RootAyahRow = memo(function RootAyahRow({
   accessibilityLabel: providedAccessibilityLabel,
 }: Props) {
   const j = useJariya();
-  const { verse, error, refetch } = useVerse(verseKey);
+  const { verse, error, refetch } = useVerseAlone(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
   const hl = verseHighlight(j);
   const locations = useMemo(() => providedLocations ?? (location ? [location] : []), [location, providedLocations]);
@@ -59,7 +60,7 @@ export const RootAyahRow = memo(function RootAyahRow({
           {verse.words
             .filter((w) => w.charType === 'word')
             .map((w) => (
-              <Text
+              <QuranText
                 key={w.location}
                 accessibilityLanguage="ar"
                 style={[
@@ -69,7 +70,7 @@ export const RootAyahRow = memo(function RootAyahRow({
                 ]}
               >
                 {w.textUthmani}
-              </Text>
+              </QuranText>
             ))}
         </View>
       ) : (

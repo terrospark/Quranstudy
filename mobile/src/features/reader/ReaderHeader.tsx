@@ -13,7 +13,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
-import { MAX_FONT_SCALE, numeric } from '../../theme/type';
+import { MAX_FONT_SCALE, numeric, type as font } from '../../theme/type';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 export const HEADER_HEIGHT = 44;
@@ -57,7 +57,8 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
   // Below 360 pt the row has no room for the toggle; it moves into the More menu.
-  const roomy = useContentDimensions().width >= MEANINGS_MIN_WIDTH;
+  // The portion badge takes the room the surah name needs, so on a phone Meanings then moves into More.
+  const roomy = useContentDimensions().width >= (portion ? MEANINGS_WITH_PORTION_MIN_WIDTH : MEANINGS_MIN_WIDTH);
   const iconColor = j.soft;
   const borderColor = j.outline;
 
@@ -84,10 +85,10 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
           accessibilityRole="button"
           accessibilityLabel={copy.chipLabel(name)}
           onPress={() => router.push('/reader/map')}
-          style={[styles.chip, { borderColor }]}
+          style={styles.chip}
         >
-          <View style={styles.chipStack}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: ink }]}>
+          <View style={[styles.chipStack, mushafSubtitle ? styles.chipStackTall : null, { borderColor }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.chipText, { color: ink }]}>
               {`${name} ▾`}
             </Text>
             {mushafSubtitle && (
@@ -132,6 +133,8 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
 
 /** The narrowest window whose header still fits the Meanings toggle beside the tafsir and More buttons. */
 export const MEANINGS_MIN_WIDTH = 360;
+/** The same, when today's portion badge is also in the row: below this the surah name was cut to "Fussil…". */
+export const MEANINGS_WITH_PORTION_MIN_WIDTH = 440;
 
 /** "2/5" as a spoken sentence. */
 export const portionLabel = (portion: string): string => {
@@ -139,10 +142,15 @@ export const portionLabel = (portion: string): string => {
   return copy.readerPortionProgress(done, total);
 };
 
+/** The surah chip, the Meanings toggle and the portion badge share one pill height and one text size. */
+const PILL_HEIGHT = 34;
+const PILL_FONT = 14;
+
 const styles = StyleSheet.create({
+  // The touch target stays 44 pt; the pill drawn inside it is PILL_HEIGHT, the same as the surah chip's.
   meanings: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
-  meaningsPill: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  meaningsText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
+  meaningsPill: { height: PILL_HEIGHT, borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 14, justifyContent: 'center' },
+  meaningsText: { fontFamily: font.uiSemiBold, fontSize: PILL_FONT },
   header: {
     position: 'absolute',
     top: 0,
@@ -161,10 +169,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  portion: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' },
-  portionText: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
-  chip: { flex: 1, minHeight: 44, minWidth: 0, borderWidth: 1, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
-  chipText: { fontFamily: 'Inter-SemiBold', fontSize: 15, textAlign: 'center' },
-  chipStack: { alignItems: 'center', justifyContent: 'center', gap: 1 },
-  chipSub: { fontFamily: 'Inter-Regular', fontSize: 11, textAlign: 'center', ...numeric },
+  portion: { borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 10, height: PILL_HEIGHT, justifyContent: 'center' },
+  portionText: { fontFamily: font.uiSemiBold, fontSize: 12 },
+  // The chip is a 44 pt touch target holding a PILL_HEIGHT outline, so it leaves a gap above the mode switch.
+  chip: { flex: 1, minHeight: 44, minWidth: 0, paddingHorizontal: 2, justifyContent: 'center' },
+  chipText: { fontFamily: font.uiSemiBold, fontSize: PILL_FONT, textAlign: 'center' },
+  chipStack: { height: PILL_HEIGHT, borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  // Two lines (surah and page) on the Mushaf need the row's full height.
+  chipStackTall: { height: 42, borderRadius: 21 },
+  chipSub: { fontFamily: font.ui, fontSize: 11, textAlign: 'center', ...numeric },
 });

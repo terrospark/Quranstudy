@@ -15,7 +15,7 @@ jest.mock('../../../api/roots', () => ({
   isRootsUnavailable: () => false,
 }));
 jest.mock('../../reader/useVerse', () => ({
-  useVerse: (key: string) => ({
+  useVerseAlone: (key: string) => ({
     verse: { verseKey: key, translations: [{ resourceId: 20, text: `Translation of ${key}<sup>1</sup>` }] },
     settled: true,
     error: null,

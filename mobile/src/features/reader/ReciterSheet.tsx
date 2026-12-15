@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   heroMain: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heroPlay: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   heroNames: { flex: 1, minWidth: 0 },
-  heroArabic: { fontFamily: 'AmiriQuran', fontSize: 25, lineHeight: 38, textAlign: 'left', writingDirection: 'rtl', ...quranLtr },
+  heroArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 17, lineHeight: 30, textAlign: 'left', writingDirection: 'rtl', ...quranLtr },
   heroName: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   heroDetail: { marginTop: 2 },
   segments: { flexDirection: 'row', height: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 3 },
@@ -473,6 +473,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   under: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   underText: { flexShrink: 1 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 14, lineHeight: 24, writingDirection: 'rtl', flexShrink: 1, ...quranLtr },
+  arabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12, lineHeight: 22, writingDirection: 'rtl', flexShrink: 1, ...quranLtr },
   rights: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
 });

@@ -38,6 +38,11 @@ const REFLOW_BASE_FONT = 22;
 const REFLOW_LINE_RATIO = 1.9;
 /** Gap between words on a line that is not stretched to the column. */
 const REFLOW_GAP_RATIO = 0.28;
+/**
+ * The widest a gap may be stretched to fill the column. Zoomed in, a line holds two or three words and
+ * stretching it left a hole between them; past this the line is centred with gaps of this size instead.
+ */
+const REFLOW_MAX_GAP_RATIO = 0.7;
 
 export interface FreeroamPageProps {
   pageNumber: number;
@@ -285,6 +290,27 @@ export function reflowedSegments(page: MushafPage, family: string, fontSize: num
   return segments;
 }
 
+/**
+ * The ayahs on each line of a page as it is drawn at this zoom and width, top to bottom: the reflowed lines,
+ * which are not the printed ones. For finding how far down its page an ayah is.
+ */
+export function reflowedLineKeys(page: MushafPage, script: Script, zoom: number, width: number, tajweed: boolean): string[][] {
+  const segments = reflowedSegments(page, mushafFace(script).family, reflowFontSize(zoom, REFLOW_BASE_FONT), width - 2 * REFLOW_SIDE_PAD, tajweed);
+  return segments.flatMap((segment) => segment.lines.map((line) => line.map((token) => token.verseKey)));
+}
+
+/**
+ * The gap between the words of one reflowed line. A line stretched to the column shares its spare width
+ * between its words; when that would open gaps wider than REFLOW_MAX_GAP_RATIO (or the line is one word)
+ * it is `loose`: centred, with gaps of that size.
+ */
+export function reflowLineGap(spare: number, words: number, fontSize: number, justify: boolean): { gap: number; loose: boolean } {
+  if (!justify) return { gap: fontSize * REFLOW_GAP_RATIO, loose: false };
+  const most = fontSize * REFLOW_MAX_GAP_RATIO;
+  const stretched = words > 1 ? Math.max(0, spare / (words - 1)) : Infinity;
+  return stretched > most ? { gap: most, loose: true } : { gap: stretched, loose: false };
+}
+
 function ReflowedPage({
   page,
   byChapter,
@@ -353,7 +379,7 @@ function ReflowedPage({
               const key = lineIndex++;
               // The space between words, so a lit ayah can be painted across it as one band.
               const spare = columnWidth - line.reduce((sum, token) => sum + tokenAdvance(token, face.family, fontSize, tajweed), 0);
-              const gap = justify && line.length > 1 ? Math.max(0, spare / (line.length - 1)) : fontSize * REFLOW_GAP_RATIO;
+              const { gap, loose } = reflowLineGap(spare, line.length, fontSize, justify);
               return (
                 <View
                   key={`${page.pageNumber}-${key}`}
@@ -361,9 +387,9 @@ function ReflowedPage({
                   style={[
                     styles.line,
                     {
-                      justifyContent: justify ? 'space-between' : 'center',
+                      justifyContent: justify && !loose ? 'space-between' : 'center',
                       minHeight: fontSize * REFLOW_LINE_RATIO,
-                      gap: justify ? 0 : fontSize * REFLOW_GAP_RATIO,
+                      gap: justify && !loose ? 0 : gap,
                       // Each reflowed line sits on a faint rule, like ruled paper.
                       borderBottomColor: style.rule,
                     },

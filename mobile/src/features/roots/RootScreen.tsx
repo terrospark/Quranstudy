@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -152,9 +153,9 @@ export function RootScreen({ letters }: { letters: string }) {
                 key={`${letter}-${index}`}
                 style={[styles.letterTile, { backgroundColor: withAlpha(heroInk, 0.12), borderColor: withAlpha(heroInk, 0.28) }]}
               >
-                <Text maxFontSizeMultiplier={1.3} style={[styles.letter, { color: heroInk }]}>
+                <QuranText maxFontSizeMultiplier={1.3} style={[styles.letter, { color: heroInk }]}>
                   {letter}
-                </Text>
+                </QuranText>
               </View>
             ))}
           </View>

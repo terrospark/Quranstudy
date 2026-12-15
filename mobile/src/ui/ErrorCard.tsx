@@ -5,6 +5,7 @@ import type { ApiError } from '../api/client';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { copy } from '../copy';
+import { radius, size, space, text } from '../theme/scale';
 
 /** The "no connection" mark from the States board: a wifi fan struck through. */
 function OfflineMark({ color }: { color: string }) {
@@ -43,13 +44,13 @@ export function ErrorCard({ error, onRetry, message }: { error: ApiError | Error
 
 const styles = StyleSheet.create({
   card: { paddingVertical: 24, paddingHorizontal: 20, gap: 16, marginHorizontal: 20, alignItems: 'center' },
-  mark: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  message: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  mark: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  message: { fontFamily: 'Inter-Medium', ...text.body, textAlign: 'center' },
   button: {
     minHeight: 50,
-    paddingHorizontal: 28,
-    borderRadius: 25,
+    paddingHorizontal: space.xxl,
+    borderRadius: radius.pill,
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: size.body, textAlign: 'center' },
 });

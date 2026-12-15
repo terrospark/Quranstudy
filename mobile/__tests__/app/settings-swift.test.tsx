@@ -11,6 +11,8 @@ import { useThemeSettings } from '../../src/theme/settings';
 import { settingsText } from '../../src/features/settings/settingsText';
 import Constants from 'expo-constants';
 
+// Previews read Al-Fatihah from the reader's verses; these tests have no server, so the lines are empty.
+jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '', words: () => '' }) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({

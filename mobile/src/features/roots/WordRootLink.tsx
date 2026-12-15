@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
@@ -29,9 +30,9 @@ export function WordRootLink({ location }: { location: string }) {
         style={styles.button}
       >
         <Text style={[styles.label, { color: j.muted }]}>Root</Text>
-        <Text accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>
+        <QuranText accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>
           {letters.split('').join('  ')}
-        </Text>
+        </QuranText>
         <Text style={[styles.count, { color: j.soft }]}>{forms} {forms === 1 ? 'word' : 'words'}</Text>
         <Text style={[styles.chevron, { color: j.accent }]}>›</Text>
       </Pressable>

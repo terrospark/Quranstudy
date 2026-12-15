@@ -1,3 +1,4 @@
+import { QuranText } from '../../ui/QuranText';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -81,7 +82,7 @@ function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: st
   const translation = verse.data.translations[0]?.text;
   return (
     <View style={styles.revealed}>
-      <Text
+      <QuranText
         accessibilityLanguage="ar"
         style={[
           styles.arabic,
@@ -89,7 +90,7 @@ function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: st
         ]}
       >
         {verse.data.textUthmani}
-      </Text>
+      </QuranText>
       {translation ? (
         <Text style={[styles.translation, { color: j.soft }]}>{translationForDisplay(translation)}</Text>
       ) : null}

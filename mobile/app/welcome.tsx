@@ -1,3 +1,4 @@
+import { useSampleAyat } from '../src/features/reader/useSampleAyat';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -29,11 +30,11 @@ const audiences = (): { id: Audience; label: string; hint: string }[] => [
   { id: 'both', label: copy.welcomeAudienceBoth, hint: copy.welcomeAudienceBothHint },
 ];
 
-/** Three samples, from letters on their own to a whole ayah, so people choose by what they can read. */
-const levels = (): { id: ArabicLevel; sample: string; label: string; hint: string }[] => [
+/** Three samples, from letters on their own to a whole ayah, so people choose by what they can read. The ayah words come from the reader's verses. */
+const levels = (some: string, fluent: string): { id: ArabicLevel; sample: string; label: string; hint: string }[] => [
   { id: 'beginner', sample: 'ب  س  م', label: copy.welcomeLevelBeginner, hint: copy.welcomeLevelBeginnerHint },
-  { id: 'some', sample: 'بِسْمِ ٱللَّهِ', label: copy.welcomeLevelSome, hint: copy.welcomeLevelSomeHint },
-  { id: 'fluent', sample: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ', label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
+  { id: 'some', sample: some, label: copy.welcomeLevelSome, hint: copy.welcomeLevelSomeHint },
+  { id: 'fluent', sample: fluent, label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
 ];
 
 type Step = 'who' | 'level' | 'look' | 'portion' | 'start';
@@ -45,6 +46,7 @@ type Step = 'who' | 'level' | 'look' | 'portion' | 'start';
 export default function Welcome() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const sample = useSampleAyat();
   const signedIn = useSignedIn();
   // Family setup is left out of the MVP: without it the app is for the person holding it.
   const askWho = inMvp('family');
@@ -149,7 +151,7 @@ export default function Welcome() {
             <Text style={[styles.subtitle, { color: j.soft }]}>
               {audience === 'both' ? copy.welcomeLevelBodyBoth : copy.welcomeLevelBody}
             </Text>
-            {levels().map((l) => (
+            {levels(sample.words(1, 2), sample.ayah(2)).map((l) => (
               <Choice key={l.id} label={l.label} hint={l.hint} sample={l.sample} onPress={() => pickLevel(l.id)} />
             ))}
             {askWho && (

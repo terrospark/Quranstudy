@@ -3,6 +3,7 @@ import { AccessibleText as Text } from './AccessibleText';
 import { haptics } from '../haptics';
 import { useJariya } from '../theme/theme';
 import { MAX_FONT_SCALE } from '../theme/type';
+import { radius, size, space } from '../theme/scale';
 
 interface Props<T extends string> {
   label: string;
@@ -57,11 +58,11 @@ export function Segmented<T extends string>({ label, hideLabel, options, value, 
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  label: { fontFamily: 'Inter-Medium', fontSize: 14 },
-  track: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 3, gap: 3 },
+  label: { fontFamily: 'Inter-Medium', fontSize: size.footnote },
+  track: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.control, padding: space.xs, gap: space.xs },
   trackGrid: { flexWrap: 'wrap' },
-  segment: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segment: { flex: 1, minHeight: 44, borderRadius: radius.control - space.xs, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
   // Two per row: basis just under half so the 3pt gap fits.
   segmentGrid: { flexBasis: '48%', flexGrow: 1 },
-  text: { fontFamily: 'Inter-SemiBold', fontSize: 14, textAlign: 'center' },
+  text: { fontFamily: 'Inter-SemiBold', fontSize: size.subhead, textAlign: 'center' },
 });

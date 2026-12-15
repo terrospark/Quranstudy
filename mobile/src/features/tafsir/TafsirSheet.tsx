@@ -64,6 +64,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   const recitationPlaying = usePlayer((state) => state.playing);
   const translationId = useReaderSettings((s) => s.translationId);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [headHeight, setHeadHeight] = useState(HEAD_HEIGHT);
   const blockPositions = useRef(new Map<number, number>());
   const readingAreaTop = useRef(0);
   const speechSession = useRef(0);
@@ -134,7 +135,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       const paragraph = speechQueue.current[speechIndex.current]!;
       setHighlightedBlock(paragraph.blockIndex);
       const y = readingAreaTop.current + (blockPositions.current.get(paragraph.blockIndex) ?? paragraph.blockIndex * 80);
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true });
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 72 - (fullScreen || wide ? 0 : headHeight)), animated: true });
       Speech.speak(paragraph.text, {
         ...(reading.language === 'en' ? {} : { language: reading.language }),
         onDone: () => {
@@ -383,16 +384,24 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     </View>
   );
 
+  // On a phone the text fills the sheet and scrolls under the header, with the header's height as its top
+  // padding. iOS sizes a sheet's scroll view to the whole sheet whatever the layout says, so text stacked
+  // below the header was drawn from the sheet's top and its first rows (the tip, the book, the reading time)
+  // sat behind the header. The scroll view must stay after the header: as the first child the sheet drew blank.
+  const overHead = showHead && !wide;
+
   const body = (
     <ScrollView
       ref={scrollRef}
       testID="tafsir-scroll"
-      style={styles.flex}
+      style={overHead ? StyleSheet.absoluteFill : styles.flex}
       contentContainerStyle={[
         wide ? styles.bodyWide : styles.body,
         { paddingBottom: barBottom + 100 },
         fullScreen && { paddingTop: Math.max(56, insets.top + 50) },
+        overHead && { paddingTop: headHeight + 16 },
       ]}
+      scrollIndicatorInsets={overHead ? { top: headHeight } : undefined}
     >
       <View style={wide ? styles.column : styles.stack}>
         <Tip id="tafsir" hidden={panel !== null || fullScreen} />
@@ -578,9 +587,26 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
     </Surface>
   );
 
+  const progress = (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.progressTrack, { backgroundColor: c.edge }, showHead && !wide && styles.progressUnderHeader]}
+    >
+      <View
+        testID="tafsir-progress"
+        style={[styles.progressFill, { width: `${hasText ? Math.round(((partIndex + 1) / parts.length) * 100) : 0}%`, backgroundColor: c.accent }]}
+      />
+    </View>
+  );
+
   const main = (
     <View style={styles.flex}>
-      {showHead && !wide && header}
+      {overHead && (
+        <View style={styles.headOver} onLayout={(event) => setHeadHeight(Math.ceil(event.nativeEvent.layout.height))}>
+          {header}
+        </View>
+      )}
       {showHead && wide && (
         <View style={[styles.controlsWide, { paddingTop: Math.max(20, insets.top + 6) }]}>
           {picker}
@@ -589,16 +615,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
           {fullButton}
         </View>
       )}
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.progressTrack, { backgroundColor: c.edge }, showHead && !wide && styles.progressUnderHeader]}
-      >
-        <View
-          testID="tafsir-progress"
-          style={[styles.progressFill, { width: `${hasText ? Math.round(((partIndex + 1) / parts.length) * 100) : 0}%`, backgroundColor: c.accent }]}
-        />
-      </View>
+      {progress}
       {body}
       {fullScreen && (
         <Surface c={c} radius={22} style={[styles.leave, { top: wide ? Math.max(16, insets.top + 6) : Math.max(50, insets.top + 6), right: wide ? 20 : 12 }]}>
@@ -667,7 +684,11 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   return content;
 }
 
+/** The phone header before it is measured: its button row and the book picker. */
+const HEAD_HEIGHT = 118;
+
 const styles = StyleSheet.create({
+  headOver: { zIndex: 2 },
   flex: { flex: 1, minHeight: 0 },
   root: { flex: 1 },
   rootWide: { flexDirection: 'row' },

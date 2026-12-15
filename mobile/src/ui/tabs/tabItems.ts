@@ -25,8 +25,11 @@ export const TAB_ITEMS: readonly TabItem[] = [
   { name: 'memorize', get label() { return copy.tabMemorize; }, sf: 'mic', sfSelected: 'mic.fill', md: 'mic', icon: 'mic' },
 ];
 
+/** Search, the last tab. On the system bar it takes the search role, which iOS draws as its own round button. */
+export const SEARCH_TAB = { name: 'search', get label() { return copy.search; }, sf: 'magnifyingglass', sfSelected: 'magnifyingglass', md: 'search', icon: 'search' } as const;
+
 /** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
-export const HIDDEN_TABS: readonly ('journey' | 'search')[] = ['journey', 'search'];
+export const HIDDEN_TABS: readonly 'journey'[] = ['journey'];
 
 /** The prototype's bar: 68 high, so each tab gets a 52-high capsule with 8 around it. */
 export const FLOATING_BAR_HEIGHT = 68;

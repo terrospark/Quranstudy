@@ -1,3 +1,4 @@
+import { useSampleAyat } from './useSampleAyat';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -8,14 +9,10 @@ import { MUSHAF_PAPER_IDS, useMushafStyle, type MushafPaperId, type MushafStyle,
 import { useReaderSettings } from './readerSettings';
 import { quranLtr } from '../../ui/quranDirection';
 
-const SAMPLE_LINES = [
-  'وَاتَّقُوا الَّذِي خَلَقَكُمْ',
-  'وَالَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ',
-  'الَّذِي جَعَلَ لَكُمُ الْأَرْضَ فِرَاشًا',
-];
-
 /** A miniature of the printed page: banner, basmala, three lines and an ayah medallion. */
 function Thumbnail({ s }: { s: MushafStyle }) {
+  // The opening of Al-Fatihah, read from the reader's verses; nothing here is typed.
+  const { ayah } = useSampleAyat();
   return (
     <View
       style={[
@@ -39,14 +36,14 @@ function Thumbnail({ s }: { s: MushafStyle }) {
             }}
             accessibilityLanguage="ar"
           >
-            سُورَةُ البقرة
+            سُورَةُ الفاتحة
           </Text>
         </View>
       </View>
       <Text accessibilityLanguage="ar" style={[styles.thumbBasmala, { color: s.ink }]}>
-        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+        {ayah(1)}
       </Text>
-      {SAMPLE_LINES.map((line, i) => (
+      {[ayah(2), ayah(3), ayah(4)].map((line, i) => (
         <View key={i} style={styles.thumbLine}>
           <Text accessibilityLanguage="ar" style={[styles.thumbText, { color: s.ink }]}>{line}</Text>
           {i === 1 && (

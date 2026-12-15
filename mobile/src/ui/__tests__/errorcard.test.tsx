@@ -12,9 +12,9 @@ describe('ErrorCard', () => {
     const onRetry = jest.fn();
     const screen = await render(<ErrorCard error={new Error('boom')} message="Couldn't load the ayat." onRetry={onRetry} />);
     const mark = StyleSheet.flatten(screen.getByTestId('error-card-mark', { includeHiddenElements: true }).props.style);
-    expect(mark).toMatchObject({ width: 56, height: 56, borderRadius: 28 });
+    expect(mark).toMatchObject({ width: 56, height: 56, borderRadius: 999 });
     const text = StyleSheet.flatten(screen.getByText("Couldn't load the ayat.").props.style);
-    expect(text).toMatchObject({ fontSize: 16, textAlign: 'center' });
+    expect(text).toMatchObject({ fontSize: 17, textAlign: 'center' });
     const button = screen.getByRole('button', { name: 'Try again' });
     expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 50 });
     await fireEvent.press(button, { stopPropagation: jest.fn() });

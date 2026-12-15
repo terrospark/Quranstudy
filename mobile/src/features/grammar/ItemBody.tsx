@@ -1,3 +1,4 @@
+import { arabicLineHeight } from '../../theme/arabicLine';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { GrammarItem } from '../../api/grammar';
@@ -375,7 +376,7 @@ const styles = StyleSheet.create({
   optionArabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 24,
-    lineHeight: 36,
+    lineHeight: arabicLineHeight(24),
     includeFontPadding: false,
     textAlignVertical: 'center',
     writingDirection: 'rtl',
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 36, includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
+  chipText: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: arabicLineHeight(24), includeFontPadding: false, textAlignVertical: 'center', writingDirection: 'rtl', textAlign: 'center' },
   rootCard: { alignItems: 'center' },
   rootWord: { fontFamily: 'AmiriQuran', fontSize: 40, lineHeight: 80, writingDirection: 'rtl', textAlign: 'center' },
   smallLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },

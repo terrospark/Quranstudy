@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
@@ -21,6 +21,8 @@ import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } f
  */
 export function PrayerCard() {
   const j = useJariya();
+  // Five tiles on a phone under 350 wide leave no room for "Maghrib" at 12, and the web cannot shrink text to fit.
+  const narrow = useWindowDimensions().width < 350;
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
@@ -74,9 +76,10 @@ export function PrayerCard() {
               key={name}
               accessible
               accessibilityLabel={next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`}
-              style={[styles.prayer, { backgroundColor: next ? colours.activeTile : colours.tile }]}
+              // Only the next prayer is filled; the rest sit straight on the card.
+              style={[styles.prayer, next && { backgroundColor: colours.activeTile }]}
             >
-              <Text numberOfLines={1} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText]}>{name}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText, narrow && styles.prayerNameNarrow]}>{name}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: next ? colours.activeTime : colours.time }]}>
                 {clock}
               </Text>
@@ -90,17 +93,21 @@ export function PrayerCard() {
 
       {night.length ? (
         <View testID="prayer-sunnah-strip" style={styles.night}>
-          {night.map(([label, time]) => (
-            <Text key={label} numberOfLines={1} style={[styles.nightText, { color: j.muted }]}>
-              {`${label} `}
-              <Text style={[styles.nightTime, { color: j.ink }]}>{formatPrayerTime(time)}</Text>
-            </Text>
+          {night.map(([label, time], i) => (
+            // Label over time, so neither is cut short on a narrow phone.
+            <View key={label} accessible accessibilityLabel={`${label}, ${formatPrayerTime(time)}`} style={[styles.nightItem, NIGHT_ALIGN[i]]}>
+              <Text style={[styles.nightText, { color: j.muted }]}>{label}</Text>
+              <Text style={[styles.nightText, styles.nightTime, { color: j.ink }]}>{formatPrayerTime(time)}</Text>
+            </View>
           ))}
         </View>
       ) : null}
     </Card>
   );
 }
+
+/** The three night times sit left, centre and right, under the first, third and fifth prayer. */
+const NIGHT_ALIGN = [{ alignItems: 'flex-start' }, { alignItems: 'center' }, { alignItems: 'flex-end' }] as const;
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 16, gap: 12 },
@@ -112,13 +119,15 @@ const styles = StyleSheet.create({
   qiblaText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  prayers: { flexDirection: 'row', gap: 6 },
-  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 2, gap: 4 },
+  prayers: { flexDirection: 'row', gap: 4 },
+  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, gap: 4 },
   prayerName: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15 },
+  prayerNameNarrow: { fontSize: 11, letterSpacing: -0.2 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 15, fontVariant: ['tabular-nums'] },
   period: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 14, marginTop: -3 },
   activeText: { fontFamily: 'Inter-SemiBold' },
-  night: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-  nightText: { fontFamily: 'Inter-Regular', fontSize: 12, flexShrink: 1 },
-  nightTime: { fontFamily: 'Inter-SemiBold' },
+  night: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  nightItem: { flexShrink: 1 },
+  nightText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16 },
+  nightTime: { fontFamily: 'Inter-SemiBold', fontVariant: ['tabular-nums'] },
 });

@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { EightPointStar } from '../features/grammar/EightPointStar';
 import { withAlpha } from '../theme/contrast';
 import { useJariya } from '../theme/theme';
+import { space } from '../theme/scale';
 
 /**
  * Illuminated-manuscript divider: fine gold hairlines flanking a Rub el Hizb eight-point star.
@@ -29,7 +30,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: space.md,
     paddingVertical: 4,
   },
   wing: {

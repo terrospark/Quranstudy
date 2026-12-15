@@ -1,11 +1,12 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SearchBarCommands } from 'react-native-screens';
 import { useChapters, useQuranSearch, useVerseByKey } from '../../../src/api/queries';
 import type { QuranSearchHit } from '../../../src/api/types';
 import { useReaderSettings } from '../../../src/features/reader/readerSettings';
 import { translationForDisplay } from '../../../src/features/reader/VerseTile';
+import { highlightParts, markedWords, queryWords } from '../../../src/features/search/highlight';
 import { haptics } from '../../../src/haptics';
 import { withAlpha } from '../../../src/theme/contrast';
 import { useJariya } from '../../../src/theme/theme';
@@ -38,9 +39,27 @@ interface SearchResultRowProps {
   rank: number;
   translationId: number;
   chapterName: string;
+  query: string;
 }
 
-function SearchResultRow({ hit, rank, translationId, chapterName }: SearchResultRowProps) {
+/** Text with the searched words marked. Whole words only, so Arabic words are never split. */
+function Marked({ text, terms, fill }: { text: string; terms: string[]; fill: string }) {
+  return (
+    <>
+      {highlightParts(text, terms).map((part, index) =>
+        part.hit ? (
+          <Text key={index} style={{ backgroundColor: fill }}>
+            {part.text}
+          </Text>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
+function SearchResultRow({ hit, rank, translationId, chapterName, query }: SearchResultRowProps) {
   const j = useJariya();
   const location = verseLocation(hit.key);
   const verseQuery = useVerseByKey(location ? hit.key : '', translationId);
@@ -50,6 +69,9 @@ function SearchResultRow({ hit, rank, translationId, chapterName }: SearchResult
   const rawMatch = hit.name && hit.name !== arabic ? translationForDisplay(hit.name) : '';
   const translation = verseQuery.data?.translations.find((item) => item.resourceId === translationId);
   const cleanTranslation = translation ? translationForDisplay(translation.text) : '';
+  // The service marks its matches in the snippet; what the Learner typed covers Arabic and unmarked results.
+  const terms = [...new Set([...markedWords(hit.name), ...queryWords(query)])];
+  const fill = j.goldFaint;
   const reference = `${chapterName} · ${location.chapter}:${location.verse}`;
 
   return (
@@ -78,11 +100,13 @@ function SearchResultRow({ hit, rank, translationId, chapterName }: SearchResult
       </View>
       {!!arabic && (
         <AccessibleText {...arabicA11y} style={[styles.arabic, { color: j.ink }]}>
-          {arabic}
+          <Marked text={arabic} terms={terms} fill={fill} />
         </AccessibleText>
       )}
       {!!cleanTranslation && (
-        <AccessibleText style={[styles.match, { color: j.ink }]}>{cleanTranslation}</AccessibleText>
+        <AccessibleText style={[styles.match, { color: j.ink }]}>
+          <Marked text={cleanTranslation} terms={terms} fill={fill} />
+        </AccessibleText>
       )}
       {!cleanTranslation && !rawMatch && verseQuery.isLoading && (
         <AccessibleText style={[styles.match, { color: j.soft }]}>Loading translation…</AccessibleText>
@@ -93,7 +117,9 @@ function SearchResultRow({ hit, rank, translationId, chapterName }: SearchResult
         </AccessibleText>
       )}
       {!!rawMatch && !cleanTranslation && (
-        <AccessibleText style={[styles.match, { color: j.ink }]}>{rawMatch}</AccessibleText>
+        <AccessibleText style={[styles.match, { color: j.ink }]}>
+          <Marked text={rawMatch} terms={terms} fill={fill} />
+        </AccessibleText>
       )}
     </Pressable>
   );
@@ -226,6 +252,7 @@ export default function Search() {
                   hit={hit}
                   rank={((page - 1) * 30) + index + 1}
                   translationId={translationId}
+                  query={query}
                   chapterName={chapterNames.get(location.chapter) ?? `Surah ${location.chapter}`}
                 />
               );

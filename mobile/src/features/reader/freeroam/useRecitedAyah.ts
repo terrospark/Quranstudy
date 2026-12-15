@@ -5,6 +5,8 @@ import { useFollowPause } from '../followPause';
 import { mushafEdition, pageForLocation } from '../mushafEditions';
 import { groupMushafPages } from '../mushafPages';
 import type { Script } from '../readerSettings';
+import { reflowedLineKeys } from './FreeroamPage';
+import { isFixedPage } from './zoom';
 
 /** Where a page sits in the list, as the list measured it. */
 type Layout = { y: number; height: number; isHeightMeasured?: boolean };
@@ -32,6 +34,13 @@ interface Options {
    * the way there meanwhile.
    */
   openedChapter?: number;
+  /**
+   * The zoom and width the pages are drawn at. Zoomed in, a page's text is reflowed into more lines than the
+   * printed page has, and the Recited ayah is found among those; without these the printed lines are used.
+   */
+  zoom?: number;
+  width?: number;
+  tajweed?: boolean;
 }
 
 /** How far a line's top is down its page, from 0 to 1; reading the fraction of lines before it. */
@@ -43,7 +52,7 @@ export function lineFraction(lineIndex: number, lineCount: number): number {
  * The Recited ayah, whichever surah it is in, and the page following it: when it moves out of view
  * the list scrolls to bring it back, unless the Learner has scrolled in the last few seconds.
  */
-export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom, reduceMotion, openedChapter }: Options) {
+export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom, reduceMotion, openedChapter, zoom, width, tajweed = false }: Options) {
   const recited = useRecitedVerseKey();
   const followArmed = useRef(openedChapter === undefined);
   const edition = mushafEdition(script);
@@ -56,20 +65,36 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
   const [away, setAway] = useState<'up' | 'down' | null>(null);
 
   // Grouping a page into lines is not free, and the in-view check runs as the page scrolls: do it once.
-  const lines = useMemo(
-    () => groupMushafPages(data ?? [], script).find((entry) => entry.pageNumber === page)?.lines ?? [],
-    [data, script, page],
-  );
+  // Each entry is one line as drawn, holding the ayahs on it.
+  const lines = useMemo((): readonly (readonly string[])[] => {
+    const entry = groupMushafPages(data ?? [], script).find((candidate) => candidate.pageNumber === page);
+    if (!entry) return [];
+    if (zoom !== undefined && width !== undefined && !isFixedPage(zoom)) return reflowedLineKeys(entry, script, zoom, width, tajweed);
+    return entry.lines.map((line) => line.verseKeys);
+  }, [data, script, page, zoom, width, tajweed]);
 
-  /** Where the Recited ayah's line starts, in scroll offset, or null when its page is not measured. */
-  const recitedTop = useCallback((): number | null => {
+  /** Where the Recited ayah's first line starts and its last line ends, in scroll offset; null when its page is not measured. */
+  const recitedSpan = useCallback((): { top: number; bottom: number } | null => {
     const list = listRef.current;
     if (!recited || !page || !list || typeof list.getLayout !== 'function') return null;
     const layout = list.getLayout(page - 1);
     if (!layout) return null;
-    const lineIndex = lines.findIndex((line) => line.verseKeys.includes(recited));
-    return (list.getFirstItemOffset?.() ?? 0) + layout.y + lineFraction(Math.max(0, lineIndex), lines.length) * layout.height;
+    const first = Math.max(0, lines.findIndex((line) => line.includes(recited)));
+    let last = first;
+    for (let i = lines.length - 1; i > first; i -= 1) {
+      if (lines[i]!.includes(recited)) {
+        last = i;
+        break;
+      }
+    }
+    const pageTop = (list.getFirstItemOffset?.() ?? 0) + layout.y;
+    return {
+      top: pageTop + lineFraction(first, lines.length) * layout.height,
+      bottom: pageTop + lineFraction(last + 1, lines.length) * layout.height,
+    };
   }, [recited, page, lines, listRef]);
+
+  const recitedTop = useCallback((): number | null => recitedSpan()?.top ?? null, [recitedSpan]);
 
   /** The middle of the Recited ayah's first line, in scroll offset, for the Translation card to open beside. */
   const recitedMiddle = useCallback((): number | null => {
@@ -105,11 +130,13 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
       // Its page is not laid out, so it is far away: tell the direction from the page on screen.
       const first = listRef.current?.getFirstVisibleIndex?.() ?? -1;
       next = first < 0 ? null : page - 1 < first ? 'up' : 'down';
-    } else if (top < shownTop - 40) next = 'up';
+    }
+    // Away only once none of it shows: a long ayah whose first line has scrolled off is still on screen.
+    else if ((recitedSpan()?.bottom ?? top) < shownTop + 40) next = 'up';
     else if (top > shownBottom - 40) next = 'down';
     else next = null;
     setAway((current) => (current === next ? current : next));
-  }, [recited, page, recitedTop, offsetRef, viewTop, viewBottom, listRef]);
+  }, [recited, page, recitedTop, recitedSpan, offsetRef, viewTop, viewBottom, listRef]);
 
   useEffect(() => {
     if (!recited || !page) return;
