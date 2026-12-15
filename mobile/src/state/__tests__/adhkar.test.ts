@@ -1,0 +1,167 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dropOldProgress, localDay, progressKey, useAdhkar } from '../adhkar';
+
+const INITIAL = useAdhkar.getInitialState();
+
+async function rehydrateFrom(state: unknown, version = 1): Promise<void> {
+  await AsyncStorage.setItem('jariya.adhkar', JSON.stringify({ state, version }));
+  await useAdhkar.persist.rehydrate();
+}
+
+beforeEach(async () => {
+  jest.useRealTimers();
+  await AsyncStorage.clear();
+  useAdhkar.setState(INITIAL, true);
+});
+
+afterEach(() => jest.useRealTimers());
+
+describe('localDay and progressKey', () => {
+  it('formats the device-local date', () => {
+    expect(localDay(new Date(2026, 11, 5, 9, 0))).toBe('2026-12-05');
+  });
+
+  it('uses local time, not UTC, near midnight', () => {
+    expect(localDay(new Date(2026, 11, 15, 23, 59, 59))).toBe('2026-12-15');
+    expect(localDay(new Date(2026, 11, 16, 0, 0, 1))).toBe('2026-12-16');
+    expect(localDay(new Date(2026, 0, 1, 0, 0, 0))).toBe('2026-01-01');
+  });
+
+  it('formats keys with and without a slot', () => {
+    expect(progressKey('2026-12-15', 27, 'morning')).toBe('2026-12-15:27:morning');
+    expect(progressKey('2026-12-15', 40, null)).toBe('2026-12-15:40');
+  });
+});
+
+describe('useAdhkar', () => {
+  it('starts with showTranslit on and nothing else', () => {
+    const s = useAdhkar.getState();
+    expect(s.showTranslit).toBe(true);
+    expect(s.favourites).toEqual([]);
+    expect(s.lastOpened).toBeNull();
+    expect(s.progress).toEqual({});
+  });
+
+  it('counts taps per item', () => {
+    const { tap } = useAdhkar.getState();
+    tap('2026-12-15:27:morning', 5);
+    tap('2026-12-15:27:morning', 5);
+    tap('2026-12-15:27:morning', 6);
+    expect(useAdhkar.getState().progress['2026-12-15:27:morning']).toEqual({ 5: 2, 6: 1 });
+  });
+
+  it('resetChapter clears only that key', () => {
+    const { tap, resetChapter } = useAdhkar.getState();
+    tap('2026-12-15:27:morning', 5);
+    tap('2026-12-15:27:evening', 5);
+    resetChapter('2026-12-15:27:morning');
+    const p = useAdhkar.getState().progress;
+    expect(p['2026-12-15:27:morning']).toBeUndefined();
+    expect(p['2026-12-15:27:evening']).toEqual({ 5: 1 });
+  });
+
+  it('toggles favourites on then off', () => {
+    const { toggleFavourite } = useAdhkar.getState();
+    toggleFavourite(12);
+    toggleFavourite(40);
+    expect(useAdhkar.getState().favourites).toEqual([12, 40]);
+    toggleFavourite(12);
+    expect(useAdhkar.getState().favourites).toEqual([40]);
+  });
+
+  it('opened records the last chapter', () => {
+    useAdhkar.getState().opened(40);
+    expect(useAdhkar.getState().lastOpened).toBe(40);
+  });
+
+  it('setShowTranslit stores the choice', () => {
+    useAdhkar.getState().setShowTranslit(false);
+    expect(useAdhkar.getState().showTranslit).toBe(false);
+  });
+
+  it('key is fixed for the session', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 23, 59, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    const key = progressKey(localDay(new Date()), 27, 'evening'); // computed once on mount
+    useAdhkar.getState().tap(key, 1);
+    jest.setSystemTime(new Date(2026, 11, 16, 0, 1, 0));
+    expect(localDay(new Date())).toBe('2026-12-16');
+    useAdhkar.getState().tap(key, 1);
+    expect(useAdhkar.getState().progress).toEqual({ '2026-12-15:27:evening': { 1: 2 } });
+  });
+
+  it('tap recovers from a non-numeric stored count', () => {
+    useAdhkar.setState({ progress: { k: { 1: Number.NaN as number } } });
+    useAdhkar.getState().tap('k', 1);
+    expect(useAdhkar.getState().progress.k).toEqual({ 1: 1 });
+  });
+});
+
+describe('dropOldProgress', () => {
+  it('keeps only keys starting with today', () => {
+    const progress = {
+      '2026-12-14:27:evening': { 1: 3 },
+      '2026-12-15:27:morning': { 1: 2 },
+      '2026-12-15:40': { 9: 1 },
+      '2026-12-150:1': { 1: 1 },
+    };
+    expect(dropOldProgress(progress, '2026-12-15')).toEqual({
+      '2026-12-15:27:morning': { 1: 2 },
+      '2026-12-15:40': { 9: 1 },
+    });
+  });
+});
+
+describe('rehydrate', () => {
+  it('drops yesterday’s progress but keeps favourites, lastOpened and showTranslit', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    await rehydrateFrom({
+      favourites: [3, 9],
+      lastOpened: 27,
+      showTranslit: false,
+      progress: { '2026-12-14:27:evening': { 1: 3 }, '2026-12-15:27:morning': { 1: 2 } },
+    });
+    const s = useAdhkar.getState();
+    expect(s.progress).toEqual({ '2026-12-15:27:morning': { 1: 2 } });
+    expect(s.favourites).toEqual([3, 9]);
+    expect(s.lastOpened).toBe(27);
+    expect(s.showTranslit).toBe(false);
+  });
+
+  it('persists to AsyncStorage under jariya.adhkar', async () => {
+    useAdhkar.getState().toggleFavourite(7);
+    await new Promise<void>((r) => setTimeout(r, 0));
+    const raw = JSON.parse((await AsyncStorage.getItem('jariya.adhkar')) as string);
+    expect(raw.version).toBe(1);
+    expect(raw.state.favourites).toEqual([7]);
+  });
+
+  it('never leaks a corrupted tap count', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    const k = '2026-12-15:27:morning';
+    await rehydrateFrom({
+      progress: { [k]: { 1: 'abc', 2: null, 3: -4, 4: 2.7, 5: 3, 6: 1e999, 7: {} } },
+    });
+    const taps = useAdhkar.getState().progress[k]!;
+    for (const v of Object.values(taps)) {
+      expect(Number.isInteger(v) && v >= 0).toBe(true);
+    }
+    expect(taps[3]).toBe(0);
+    expect(taps[4]).toBe(2);
+    expect(taps[5]).toBe(3);
+  });
+
+  it('survives wholly corrupted shapes', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    await rehydrateFrom({
+      favourites: 'x',
+      lastOpened: 'y',
+      showTranslit: 'nope',
+      progress: { '2026-12-15:27': 'bad', '2026-12-15:28': [1, 2] },
+    });
+    const s = useAdhkar.getState();
+    expect(s.favourites).toEqual([]);
+    expect(s.lastOpened).toBeNull();
+    expect(s.showTranslit).toBe(true);
+    expect(s.progress).toEqual({});
+  });
+});
