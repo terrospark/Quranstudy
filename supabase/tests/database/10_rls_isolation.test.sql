@@ -154,6 +154,25 @@ select pg_temp.expect_error(
   $q$insert into public.quran_fragments (id, verse_key, chapter, verse, start_pos, end_pos, fragment_type, scholar_reviewed)
      values ('f1', '1:1', 1, 1, 1, 2, 'idafah', true)$q$,
   'authenticated user cannot write quran_fragments');
+-- Tables the server alone uses are refused outright, to a signed-in account and to a visitor.
+select pg_temp.expect_error($q$select count(*) from public.parent_pins$q$, 'account cannot read parent_pins');
+select pg_temp.expect_error($q$select count(*) from public.child_credentials$q$, 'account cannot read child_credentials');
+select pg_temp.expect_error($q$select count(*) from public.child_devices$q$, 'account cannot read child_devices');
+select pg_temp.expect_error($q$select count(*) from public.child_pairings$q$, 'account cannot read child_pairings');
+select pg_temp.expect_error($q$select count(*) from public.child_login_attempts$q$, 'account cannot read child_login_attempts');
+select pg_temp.expect_error($q$select count(*) from public.quran_lock_settings$q$, 'account cannot read quran_lock_settings');
+select pg_temp.expect_error($q$select count(*) from public.quran_lock_overrides$q$, 'account cannot read quran_lock_overrides');
+select pg_temp.expect_error($q$select count(*) from public.quran_lock_tamper$q$, 'account cannot read quran_lock_tamper');
+select pg_temp.expect_error($q$select count(*) from public.quran_words$q$, 'account cannot read quran_words directly');
+select pg_temp.expect_error($q$select count(*) from public.quran_lemmas$q$, 'account cannot read quran_lemmas directly');
+select pg_temp.expect_error($q$select count(*) from public.quran_roots$q$, 'account cannot read quran_roots directly');
+select pg_temp.expect_error($q$select count(*) from public.algorithm_versions$q$, 'account cannot read algorithm_versions');
+select pg_temp.expect_error($q$delete from public.parent_pins$q$, 'account cannot delete parent_pins');
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.expect_error($q$select count(*) from public.parent_pins$q$, 'visitor cannot read parent_pins');
+select pg_temp.expect_error($q$select count(*) from public.child_devices$q$, 'visitor cannot read child_devices');
+select pg_temp.expect_error($q$select count(*) from public.quran_words$q$, 'visitor cannot read quran_words directly');
 reset role;
 select pg_temp.expect_error(
   $q$insert into public.quran_fragments (id, verse_key, chapter, verse, start_pos, end_pos, fragment_type, scholar_reviewed, reviewer_id)
