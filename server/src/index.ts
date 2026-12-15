@@ -67,7 +67,9 @@ if (!content) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/content i
 if (!search) app.log.warn('QF_CLIENT_ID/QF_CLIENT_SECRET not set: /v1/search is disabled');
 if (!userData) app.log.warn('Database/Supabase not configured: account routes are disabled');
 if (userData && !userData.appleRevoker)
-  app.log.warn('APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_PRIVATE_KEY not set: Sign in with Apple is not revoked on account deletion');
+  app.log.warn(
+    'APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_PRIVATE_KEY not set: Sign in with Apple is not revoked on account deletion',
+  );
 app.addHook('onClose', async () => db?.close());
 
 try {

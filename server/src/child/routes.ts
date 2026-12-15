@@ -150,7 +150,13 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
   app.delete('/devices/:id', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, z.object({ id: uuid }), req.params);
-    const n = await revokeDevices(db, deps.authAdmin, { accountId: user.id, deviceId: id }, now(), req.log);
+    const n = await revokeDevices(
+      db,
+      deps.authAdmin,
+      { accountId: user.id, deviceId: id },
+      now(),
+      req.log,
+    );
     if (n === 0)
       return reply.status(404).send({ error: { code: 'not_found', message: 'Device not found' } });
     return reply.status(204).send();
