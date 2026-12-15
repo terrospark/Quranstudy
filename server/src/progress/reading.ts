@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Queryable } from '../db/db.js';
+import type { QueryResult } from 'pg';
+import { literal, readTogether, type Db, type Queryable } from '../db/db.js';
 import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
 import { withReplay } from './replay.js';
@@ -32,18 +33,6 @@ type ChapterRow = { chapter: number; read: number; last_verse: number; last_date
 export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps) {
   const { db, meta } = deps;
 
-  /** Distinct ayat read, per surah, as ayah numbers: what the points are counted from. */
-  async function readVerses(q: Queryable, id: string): Promise<Map<number, number[]>> {
-    const { rows } = await q.query<{ chapter: number; verse: number }>(
-      `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
-         from daily_portion_ayah_done where learner_id = $1`,
-      [id],
-    );
-    const byChapter = new Map<number, number[]>();
-    for (const r of rows) byChapter.set(r.chapter, [...(byChapter.get(r.chapter) ?? []), r.verse]);
-    return byChapter;
-  }
-
   /**
    * 10 points per Arabic letter of each ayah read. Runs after the transaction has closed, so slow
    * content-API calls never hold a pooled connection, and fetches a few surahs at a time.
@@ -71,21 +60,31 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const base = await db.asUser(user.id, async (q) => {
-      await deps.ownLearner(q, id);
-      const { rows: chapters } = await q.query<ChapterRow>(
+      const l = literal(id);
+      const [own, chapters, time, verses] = (await readTogether(q, [
+        `select 1 from learners where id = ${l}`,
         `select split_part(verse_key, ':', 1)::int as chapter,
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from daily_portion_ayah_done where learner_id = $1
+           from daily_portion_ayah_done where learner_id = ${l}
           group by 1 order by max(local_date) desc, 1`,
-        [id],
-      );
-      const { rows: time } = await q.query<{ seconds: number }>(
-        `select coalesce(sum(seconds), 0)::int as seconds from reading_time where learner_id = $1`,
-        [id],
-      );
-      return { chapters, seconds: time[0]?.seconds ?? 0, verses: await readVerses(q, id) };
+        `select coalesce(sum(seconds), 0)::int as seconds from reading_time where learner_id = ${l}`,
+        `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
+           from daily_portion_ayah_done where learner_id = ${l}`,
+      ])) as [
+        QueryResult,
+        QueryResult<ChapterRow>,
+        QueryResult<{ seconds: number }>,
+        QueryResult<{ chapter: number; verse: number }>,
+      ];
+      // RLS hides other accounts' learners, as deps.ownLearner checks.
+      if (own.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
+      const byChapter = new Map<number, number[]>();
+      for (const r of verses.rows) {
+        byChapter.set(r.chapter, [...(byChapter.get(r.chapter) ?? []), r.verse]);
+      }
+      return { chapters: chapters.rows, seconds: time.rows[0]?.seconds ?? 0, verses: byChapter };
     });
     return {
       ayat_read: base.chapters.reduce((n, c) => n + c.read, 0),

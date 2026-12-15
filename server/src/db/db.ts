@@ -2,6 +2,22 @@ import pg from 'pg';
 
 export type Queryable = Pick<pg.PoolClient, 'query'>;
 
+/** A value written into SQL text as an escaped literal, for readTogether. */
+export const literal = (value: string): string => pg.escapeLiteral(value);
+
+/**
+ * Several reads in one trip to the database, answered in order. Each trip costs the same however
+ * little it asks, so a route's independent reads go together. Statements sent together take no
+ * parameters: write values in with `literal`.
+ */
+export async function readTogether(
+  q: Queryable,
+  statements: readonly string[],
+): Promise<pg.QueryResult[]> {
+  const result = (await q.query(statements.join(';\n'))) as unknown;
+  return Array.isArray(result) ? (result as pg.QueryResult[]) : [result as pg.QueryResult];
+}
+
 /**
  * Postgres access with two modes:
  *  - asUser: runs as the `authenticated` role with the user's id in `request.jwt.claims`,
@@ -26,17 +42,26 @@ export class Db {
   }
 
   async asUser<T>(userId: string, fn: (q: Queryable) => Promise<T>): Promise<T> {
-    return this.tx(async (client) => {
-      await client.query(
-        `select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`,
-        [JSON.stringify({ sub: userId, role: 'authenticated' })],
-      );
-      return fn(client);
-    });
+    // One statement opens the transaction and sets the caller, saving a round trip to the
+    // database on every request. A multi-statement query takes no parameters, so the claims
+    // are written in as an escaped literal.
+    const claims = pg.escapeLiteral(JSON.stringify({ sub: userId, role: 'authenticated' }));
+    return this.tx(
+      fn,
+      `begin; select set_config('request.jwt.claims', ${claims}, true), set_config('role', 'authenticated', true)`,
+    );
   }
 
   async asService<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
     return this.tx(fn);
+  }
+
+  /**
+   * One read as the connection's own role (bypasses RLS, like asService), with no transaction
+   * around it: a single statement is already atomic, and this costs one trip instead of three.
+   */
+  async readAsService<R extends pg.QueryResultRow>(text: string, values: unknown[]): Promise<R[]> {
+    return (await this.pool.query<R>(text, values)).rows;
   }
 
   async ping(): Promise<void> {
@@ -47,10 +72,10 @@ export class Db {
     await this.pool.end();
   }
 
-  private async tx<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  private async tx<T>(fn: (client: pg.PoolClient) => Promise<T>, open = 'begin'): Promise<T> {
     const client = await this.pool.connect();
     try {
-      await client.query('begin');
+      await client.query(open);
       const result = await fn(client);
       // After a failed statement Postgres answers COMMIT with ROLLBACK instead of an error, so
       // a caught query error would otherwise lose every write while the request succeeds.
