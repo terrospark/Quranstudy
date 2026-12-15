@@ -8,6 +8,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { SfSymbol } from '../../ui/native/Symbol';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
+import { Icon, type IconName } from '../../ui/icons';
 import type { LearnLesson, LearnStage } from './learnPath';
 import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
@@ -104,33 +105,74 @@ export function LearnPathList({ view, topicCount }: Props) {
 /** Review (when something is due) and the doors to word and grammar practice, without the course. */
 /** `topicCount` null leaves the Grammar tile out: the Learn tab shows the Arabic Ladder itself. */
 export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCount: number | null }) {
-  const j = useJariya();
   return (
     <View style={styles.doors}>
       {dueCount > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${copy.reviewAndStrengthen}, ${copy.dueCount(dueCount)}`}
-          onPress={() => open(REVIEW_ROUTE)}
-          style={({ pressed }) => [pressed && styles.pressed]}
-        >
-          <Card style={styles.review}>
-            <Text style={[styles.rowTitle, { color: j.ink }]}>{copy.reviewAndStrengthen}</Text>
-            <Text style={[styles.due, { color: j.accent }]}>{copy.dueCount(dueCount)}</Text>
-          </Card>
-        </Pressable>
+        <Door
+          testID="door-review"
+          icon="star"
+          title={copy.reviewAndStrengthen}
+          sub={copy.dueCount(dueCount)}
+          accent
+          route={REVIEW_ROUTE}
+        />
       ) : null}
-      <View style={styles.tiles}>
-        <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
-        {topicCount === null ? null : (
-          <Tile
-            title={copy.learnGrammarTile}
-            sub={topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
-            route={GRAMMAR_ROUTE}
-          />
-        )}
-      </View>
+      <Door testID="door-words" icon="sparkle" title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+      {topicCount === null ? null : (
+        <Door
+          testID="door-grammar"
+          icon="book"
+          title={copy.learnGrammarTile}
+          sub={topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
+          route={GRAMMAR_ROUTE}
+        />
+      )}
     </View>
+  );
+}
+
+/** One door to practice: an icon in a soft disc, its name, and one line under it. Review carries its count in gold. */
+function Door({
+  testID,
+  icon,
+  title,
+  sub,
+  accent = false,
+  route,
+}: {
+  testID: string;
+  icon: IconName;
+  title: string;
+  sub: string | null;
+  accent?: boolean;
+  route: string;
+}) {
+  const j = useJariya();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={sub ? `${title}, ${sub}` : title}
+      onPress={() => open(route)}
+      style={({ pressed }) => [styles.door, pressed && styles.pressed]}
+    >
+      <Card style={styles.doorCard}>
+        <View style={[styles.doorIcon, { backgroundColor: accent ? j.goldFaint : j.tintFill }]}>
+          <Icon name={icon} color={accent ? j.goldText : j.tintInk} size={18} />
+        </View>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tileTitle, { color: j.ink }]}>
+          {title}
+        </Text>
+        {sub ? (
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[accent ? styles.due : styles.tileSub, { color: accent ? j.goldText : j.soft }]}
+          >
+            {sub}
+          </Text>
+        ) : null}
+      </Card>
+    </Pressable>
   );
 }
 
@@ -312,7 +354,10 @@ function LessonRow({ lesson }: { lesson: LearnLesson }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
-  doors: { gap: 16, paddingHorizontal: 20 },
+  doors: { flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
+  door: { flex: 1 },
+  doorCard: { flex: 1, borderRadius: 24, padding: 16, gap: 4 },
+  doorIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1 },
