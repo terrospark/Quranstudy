@@ -7,12 +7,12 @@ import { copy } from '../../../copy';
 import { GrammarRouteScreen } from '../GrammarRoute';
 import { ROUTE } from '../route';
 import { useRoute } from '../routeStore';
-import { GrammarRouteSwift } from '../swift/GrammarRouteSwift';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn() }));
+jest.mock('../../today/HeroBackdrop', () => ({ HeroBackdrop: () => null }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../orbits/useSkyMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -27,13 +27,10 @@ const english = () => screen.getByTestId('route-sentence-english').props.childre
 beforeEach(() => {
   jest.clearAllMocks();
   (useActiveLearnerId as jest.Mock).mockReturnValue('learner-1');
-  useRoute.setState({ done: {} });
+  useRoute.setState({ done: {}, climbs: {} });
 });
 
-describe.each([
-  ['native', GrammarRouteScreen],
-  ['SwiftUI', GrammarRouteSwift],
-])('Arabic Ladder (%s)', (_name, Screen) => {
+describe.each([['native', GrammarRouteScreen]])('Arabic Ladder (%s)', (_name, Screen) => {
   it('opens on the sentence as it stands at the next chapter', async () => {
     await show(<Screen />);
     expect(english()).toBe('This is a book.');

@@ -2360,6 +2360,84 @@
   "grammarSentenceAdds": "Adds to your sentence",
   "grammarSentenceAdded": "Added here",
   "grammarSentenceStops": "Steps that add to the sentence",
+  "ladderLevel": "{level, select, 0 {The Ground} other {Level {level}}}",
+  "@ladderLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "ladderLevelAbout": "{level, select, 0 {Reading and saying the Arabic script} 1 {First sentences: this, that, whose, where} 2 {Verbs, and longer sentences} 3 {The whole verb, and reading on your own} other {}}",
+  "@ladderLevelAbout": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "ladderToday": "Your next step",
+  "ladderFirst": "Start here",
+  "ladderClimb": "Climb",
+  "ladderTop": "You are at the top of the ladder.",
+  "ladderTopBody": "Every step is climbed. Any step can be opened again.",
+  "ladderLevelTally": "{n} of {total}",
+  "@ladderLevelTally": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "ladderWhole": "See the whole ladder",
+  "ladderComing": "Being written",
+  "ladderNotReviewed": "This level has not yet been checked by a teacher of Arabic. If something looks wrong, tell us.",
+  "ladderSteady": "{n, plural, one {Steady # step first} other {Steady # steps first}}",
+  "@ladderSteady": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "ladderSteadyBody": "Steps you climbed before come back for a few questions, so they hold.",
+  "ladderSay": "What you can say now",
+  "ladderStepsLeft": "{n, plural, one {# step left on this level} other {# steps left on this level}}",
+  "@ladderStepsLeft": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "ladderShowLevel": "Show the steps of {level}",
+  "@ladderShowLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "ladderHideLevel": "Hide the steps of {level}",
+  "@ladderHideLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "ladderFind": "Not a beginner? Find your step",
+  "ladderNoLearner": "Choose who is learning to keep your place on the ladder.",
+  "steadyTitle": "Steadying",
+  "steadyDone": "Steadied.",
+  "steadyDoneBody": "{n, plural, one {# step holds.} other {# steps hold.}} They will come back later, further apart each time.",
+  "@steadyDoneBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "steadyAgain": "{n, plural, one {# step will come back tomorrow for another look.} other {# steps will come back tomorrow for another look.}}",
+  "@steadyAgain": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "steadyNothing": "Nothing needs steadying today.",
+  "steadyBack": "Back to the ladder",
+  "steadyFrom": "From {step}",
+  "@steadyFrom": {
+    "placeholders": {
+      "step": {}
+    }
+  },
+  "learnAlsoTitle": "Also on this tab",
   "chapterWords": "Words",
   "chapterExamples": "Examples",
   "chapterNotQuran": "Arabic for learning the language, not from the Quran",

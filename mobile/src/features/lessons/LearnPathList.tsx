@@ -102,6 +102,7 @@ export function LearnPathList({ view, topicCount }: Props) {
 }
 
 /** Review (when something is due) and the doors to word and grammar practice, without the course. */
+/** `topicCount` null leaves the Grammar tile out: the Learn tab shows the Arabic Ladder itself. */
 export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCount: number | null }) {
   const j = useJariya();
   return (
@@ -121,11 +122,13 @@ export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCo
       ) : null}
       <View style={styles.tiles}>
         <Tile title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
-        <Tile
-          title={copy.learnGrammarTile}
-          sub={topicCount && topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
-          route={GRAMMAR_ROUTE}
-        />
+        {topicCount === null ? null : (
+          <Tile
+            title={copy.learnGrammarTile}
+            sub={topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
+            route={GRAMMAR_ROUTE}
+          />
+        )}
       </View>
     </View>
   );

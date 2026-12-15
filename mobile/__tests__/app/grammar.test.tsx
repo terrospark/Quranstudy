@@ -35,7 +35,7 @@ describe('/practice/grammar', () => {
   it('offers the first chapter not done as the next one', async () => {
     useRoute.setState({ done: { L1: [ROUTE[0].id] } });
     await show(<GrammarPage />);
-    expect(screen.getByTestId('route-next')).toHaveTextContent(new RegExp(ROUTE[1].point.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    expect(screen.getByTestId('ladder-today')).toHaveTextContent(new RegExp(ROUTE[1].point.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     await fireEvent.press(screen.getByTestId('route-next'));
     expect(router.push).toHaveBeenCalledWith(`/practice/grammar-chapter?wp=${ROUTE[1].id}`);
   });

@@ -38,3 +38,10 @@ cannot yet read the script had nowhere to start, and nothing brought a finished 
   every line vowelled, every spoken line with a clip or on the awaiting list.
 - New Arabic lines are silent until the owner reruns the voice notebook (0021).
 - The Learn tab now leads with the ladder; Al-Fātiḥah (0010) stays on the tab as its own card.
+
+## One ladder screen on every platform
+
+The ladder screen (`/practice/grammar`) had a SwiftUI twin for iOS. It is removed: the ladder is
+drawn by one React Native screen everywhere. The twin could not be run or tested where the ladder
+was built, and two screens for one ladder drift apart. A SwiftUI ladder can come back once it can
+be tested on a device.
