@@ -13,10 +13,11 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const STEADY_CAP = 5;
 export const STEADY_QUESTIONS = 5;
 
-/** When a rung next falls due, or null once it rests. */
-export function dueAt(climb: { at: number; n: number }): number | null {
+/** When a rung next falls due, or null once it rests. A rung missed last time is due the next day. */
+export function dueAt(climb: { at: number; n: number; again?: boolean }): number | null {
   const days = STEADY_DAYS[climb.n];
-  return days === undefined ? null : climb.at + days * DAY_MS;
+  if (days === undefined) return null;
+  return climb.at + (climb.again ? 1 : days) * DAY_MS;
 }
 
 /**

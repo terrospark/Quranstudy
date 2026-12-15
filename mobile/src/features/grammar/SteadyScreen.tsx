@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -10,7 +10,7 @@ import { DrillPage } from './ChapterPages';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { waypointById, waypointLabel } from './route';
 import { useClimbs, useRoute, useRouteLearnerId } from './routeStore';
-import { dayOf, dueRungs, steadyQuestions } from './steady';
+import { dayOf, dueRungs, steadyQuestions, type SteadyQuestion } from './steady';
 
 /**
  * Steadying (ADR 0022): rungs climbed before come back after 1, 3, 7 and 21 days for a few mixed
@@ -23,18 +23,25 @@ export function SteadyScreen() {
   const learnerId = useRouteLearnerId();
   const climbs = useClimbs(learnerId);
   const steadied = useRoute((s) => s.steadied);
-  // The set is fixed when the screen opens, so steadying a rung does not reshuffle the questions.
-  const [questions] = useState(() => {
-    const start = Date.now();
-    return steadyQuestions(dueRungs(climbs, start), dayOf(start));
-  });
+  const [read, setRead] = useState(() => useRoute.persist.hasHydrated());
+  useEffect(() => useRoute.persist.onFinishHydration(() => setRead(true)), []);
+  // The set is fixed once, when the saved ladder has been read and the Learner is known, so
+  // steadying a rung does not reshuffle the questions and a cold start does not show "nothing".
+  const [set, setSet] = useState<readonly SteadyQuestion[] | null>(null);
+  if (set === null && read && learnerId) setSet(dueQuestions(climbs));
+  const questions = set ?? NO_QUESTIONS;
+  const waiting = set === null && (!read || learnerId !== null);
   const [at, setAt] = useState(0);
   const missed = useRef(new Set<string>());
   const [held, setHeld] = useState<number | null>(null);
+  const finished = useRef(false);
 
   const rungs = [...new Set(questions.map((q) => q.rungId))];
   const next = () => {
     if (at + 1 < questions.length) return setAt(at + 1);
+    // A second press before the screen redraws must not steady the rungs twice.
+    if (finished.current) return;
+    finished.current = true;
     if (learnerId) for (const id of rungs) steadied(learnerId, id, !missed.current.has(id));
     setHeld(rungs.length - missed.current.size);
   };
@@ -51,7 +58,7 @@ export function SteadyScreen() {
       </Column>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}>
         <Column wide style={styles.content}>
-          {questions.length === 0 ? (
+          {waiting ? null : questions.length === 0 ? (
             <Done title={copy.steadyNothing} />
           ) : held !== null ? (
             <Done
@@ -78,6 +85,14 @@ export function SteadyScreen() {
       </ScrollView>
     </View>
   );
+}
+
+const NO_QUESTIONS: readonly SteadyQuestion[] = [];
+
+/** The questions for the rungs due at this moment. */
+function dueQuestions(climbs: Parameters<typeof dueRungs>[0]): readonly SteadyQuestion[] {
+  const start = Date.now();
+  return steadyQuestions(dueRungs(climbs, start), dayOf(start));
 }
 
 function Done({ title, lines = [] }: { title: string; lines?: readonly (string | null)[] }) {

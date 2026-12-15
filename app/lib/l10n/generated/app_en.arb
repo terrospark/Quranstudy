@@ -2395,12 +2395,8 @@
   },
   "ladderSteadyBody": "Steps you climbed before come back for a few questions, so they hold.",
   "ladderSay": "What you can say now",
-  "ladderStepsLeft": "{n, plural, one {# step left on this level} other {# steps left on this level}}",
-  "@ladderStepsLeft": {
-    "placeholders": {
-      "n": {}
-    }
-  },
+  "ladderDue": "To steady",
+  "ladderHere": "You are here",
   "ladderShowLevel": "Show the steps of {level}",
   "@ladderShowLevel": {
     "placeholders": {

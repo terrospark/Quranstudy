@@ -6,6 +6,7 @@ import { LadderHome } from '../../features/grammar/ladder/LadderHome';
 import { FatihahLearn } from '../../features/fatihah/FatihahLearn';
 import { LearnDoors } from '../../features/lessons/LearnPathList';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -49,7 +50,7 @@ export function LearnNative() {
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
         <LadderHome />
-        <Text accessibilityRole="header" style={[styles.also, { color: j.ink }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.also, { color: j.ink }]}>
           {copy.learnAlsoTitle}
         </Text>
         {learnerId ? <FatihahLearn key={learnerId} learnerId={learnerId} /> : null}
@@ -61,7 +62,7 @@ export function LearnNative() {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8 },
-  also: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 28, paddingHorizontal: 20, paddingTop: 8 },
+  also: { fontFamily: font.display, fontSize: 22, lineHeight: 28, paddingHorizontal: 20, paddingTop: 8 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   empty: { marginHorizontal: 20, padding: 20 },
 });

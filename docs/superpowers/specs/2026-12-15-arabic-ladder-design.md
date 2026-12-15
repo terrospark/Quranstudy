@@ -51,7 +51,7 @@ Code identifiers (`route.ts`, `ROUTE`, `useRoute`, the `/practice/grammar` path,
 
 ### The Ground (start here)
 
-Short rungs teaching the script with sound: letters in families by shape, the three short vowels, sukūn, shaddah, tanwīn, long vowels, joining, the sun and moon letters. Same chapter player; drills are "which one do you hear" and "which sound is this". A Learner who can already read skips it with one tap ("I can read Arabic"), which marks The Ground done.
+Short rungs teaching the script with sound: letters in families by shape, the three short vowels, sukūn, shaddah, tanwīn, long vowels, joining. The sun and moon letters are named in the last Ground rung and taught where the course teaches them, in Level 1. Same chapter player; the drills ask which sound a written form has, and each rung's words are heard in its listening page once their voice clips are recorded. A Learner who can already read skips it with one tap ("I can read Arabic"), which marks The Ground done.
 
 ### Find your rung
 
@@ -59,7 +59,7 @@ A short check a Learner can take from the ladder screen: one question from every
 
 ### Steadying
 
-`routeStore` version 2 keeps, per Learner and rung, when it was last climbed or steadied and how many times (`{ at, n }`). A rung is due when `now >= at + [1, 3, 7, 21][n]` days; after four it rests. Migration: rungs done under version 1 start at `n: 0`, due at once in small numbers (at most five a day, oldest first). A steadying session is five questions drawn from the due rungs, mixed; a right answer everywhere moves each rung one interval on, a miss keeps that rung at its interval. The ladder shows a due rung with a quiet mark; nothing turns red.
+`routeStore` version 2 keeps, per Learner and rung, when it was last climbed or steadied and how many times (`{ at, n }`). A rung is due when `now >= at + [1, 3, 7, 21][n]` days; after four it rests. Migration: rungs done under version 1 start at `n: 0` with their first wait beginning at the update, so they fall due a day later; a session takes at most five rungs, the longest overdue first. A steadying session is five questions drawn from the due rungs, mixed; a right answer everywhere moves each rung one interval on, a miss brings that rung back the next day and keeps the interval it had reached. The ladder shows a due rung with a quiet word beside its step number ("To steady"); nothing turns red.
 
 ### Learn tab
 
@@ -75,7 +75,7 @@ The old `/practice/grammar` screen becomes the full ladder (all levels), reached
 ### Content rules, checked by tests
 
 - No word used in an example or drill before the rung that teaches it (existing test, extended to all levels).
-- Every drill has exactly one right answer among its options; options are distinct after removing marks.
+- Every drill has exactly one right answer among its options; options are distinct as written (many differ only in their vowel marks, on purpose: the marks are what is being taught).
 - Every Arabic line is fully vowelled (a test counts unmarked letters).
 - Every spoken line has a clip or is listed in `voiceAwaiting.json`.
 - Rung ids unique and in order; every rung has a chapter and at least five drills (The Ground: at least four).

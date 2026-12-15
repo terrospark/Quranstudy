@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { useLearner } from '../../../state/learner';
@@ -75,8 +75,53 @@ describe('the Steadying screen', () => {
     expect(screen.getByText(copy.steadyAgain(1))).toBeTruthy();
     const climbs = useRoute.getState().climbs.L1;
     expect(climbs['b1-01'].n).toBe(1);
-    expect(climbs['b1-02']).toEqual({ at: NOW, n: 0 });
+    expect(climbs['b1-02']).toEqual({ at: NOW, n: 0, again: true });
     expect(dueRungs(climbs, NOW + DAY_MS)).toEqual(['b1-02']);
+  });
+
+  it('brings a missed rung back tomorrow even when it had reached the longest wait', async () => {
+    useRoute.setState({ done: { L1: ['b1-01'] }, climbs: { L1: { 'b1-01': { at: NOW - 30 * DAY_MS, n: 3 } } } });
+    await render(<SteadyScreen />);
+    await answerAll(['b1-01'], ['b1-01']);
+    expect(screen.getByText(copy.steadyAgain(1))).toBeTruthy();
+    const climbs = useRoute.getState().climbs.L1;
+    expect(climbs['b1-01']).toEqual({ at: NOW, n: 3, again: true });
+    expect(dueRungs(climbs, NOW + DAY_MS)).toEqual(['b1-01']);
+  });
+
+  it('steadies each rung once when the last button is pressed twice before the screen redraws', async () => {
+    climbed(['b1-01']);
+    await render(<SteadyScreen />);
+    const questions = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
+    for (const q of questions.slice(0, -1)) {
+      await fireEvent.press(screen.getByTestId(`drill-option-${q.drill.answer}`));
+      await fireEvent.press(screen.getByTestId('drill-next'));
+    }
+    await fireEvent.press(screen.getByTestId(`drill-option-${questions[questions.length - 1].drill.answer}`));
+    const last = screen.getByTestId('drill-next');
+    await act(async () => {
+      fireEvent.press(last);
+      fireEvent.press(last);
+    });
+    expect(useRoute.getState().climbs.L1['b1-01']).toEqual({ at: NOW, n: 1 });
+  });
+
+  it('waits for the saved ladder to be read before deciding nothing is due', async () => {
+    climbed(['b1-01']);
+    let finish: () => void = () => {};
+    const has = jest.spyOn(useRoute.persist, 'hasHydrated').mockReturnValue(false);
+    const on = jest.spyOn(useRoute.persist, 'onFinishHydration').mockImplementation((fn) => {
+      finish = () => fn(useRoute.getState());
+      return () => {};
+    });
+    await render(<SteadyScreen />);
+    expect(screen.queryByText(copy.steadyNothing)).toBeNull();
+    expect(screen.queryByTestId('drill-next')).toBeNull();
+    await act(async () => finish());
+    const [first] = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
+    expect(screen.getByTestId(`drill-${first.drill.id}`)).toBeTruthy();
+    has.mockRestore();
+    on.mockRestore();
   });
 
   it('records nothing and does not crash when no Learner is known', async () => {

@@ -10,18 +10,19 @@ import { useRoute } from '../routeStore';
 
 /**
  * "I can already read Arabic": marks the Ground as climbed in one tap, for a Learner who does not
- * need the script. The rungs stay open and are not sent for steadying. It can be undone at once.
+ * need the script. The rungs stay open and are not sent for steadying. It can be undone at once,
+ * by the Learner who did it: the undo is never shown to another Learner on the same phone.
  */
 export function CanRead({ learnerId, done }: { learnerId: string | null; done: readonly string[] }) {
   const j = useJariya();
   const skip = useRoute((s) => s.skip);
   const unmark = useRoute((s) => s.unmark);
-  const [skipped, setSkipped] = useState<readonly string[] | null>(null);
+  const [skipped, setSkipped] = useState<{ learnerId: string; ids: readonly string[] } | null>(null);
   const left = levelRungs(0)
     .map((w) => w.id)
     .filter((id) => !done.includes(id));
   if (!learnerId) return null;
-  if (skipped)
+  if (skipped && skipped.learnerId === learnerId)
     return (
       <View style={styles.row} testID="ladder-can-read-done">
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
@@ -32,7 +33,7 @@ export function CanRead({ learnerId, done }: { learnerId: string | null; done: r
           accessibilityRole="button"
           onPress={() => {
             void haptics.select();
-            unmark(learnerId, skipped);
+            unmark(learnerId, skipped.ids);
             setSkipped(null);
           }}
           style={({ pressed }) => [styles.press, pressed && styles.pressed]}
@@ -51,7 +52,7 @@ export function CanRead({ learnerId, done }: { learnerId: string | null; done: r
       onPress={() => {
         void haptics.select();
         skip(learnerId, left);
-        setSkipped(left);
+        setSkipped({ learnerId, ids: left });
       }}
       style={({ pressed }) => [styles.press, pressed && styles.pressed]}
     >

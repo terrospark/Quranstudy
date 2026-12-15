@@ -514,7 +514,6 @@ const shaped = {
   ladderLevelAbout: (level: number) => t("ladderLevelAbout", { level }),
   ladderLevelTally: (n: number, total: number) => t("ladderLevelTally", { n, total }),
   ladderSteady: (n: number) => t("ladderSteady", { n }),
-  ladderStepsLeft: (n: number) => t("ladderStepsLeft", { n }),
   ladderShowLevel: (level: string) => t("ladderShowLevel", { level }),
   ladderHideLevel: (level: string) => t("ladderHideLevel", { level }),
   steadyDoneBody: (n: number) => t("steadyDoneBody", { n }),

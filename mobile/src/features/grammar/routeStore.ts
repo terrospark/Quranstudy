@@ -15,6 +15,8 @@ export interface Climb {
   at: number;
   /** Steadyings passed, 0 to STEADY_DAYS.length. */
   n: number;
+  /** The last steadying missed: the rung comes back the next day, whatever wait it had reached. */
+  again?: boolean;
 }
 
 export type Climbs = Record<string, Climb>;
@@ -27,7 +29,7 @@ interface RouteState {
   skip: (learnerId: string, waypointIds: readonly string[]) => void;
   /** Takes the done mark off again (the Ground's "I can read Arabic" can be undone). */
   unmark: (learnerId: string, waypointIds: readonly string[]) => void;
-  /** A steadying of one rung: right moves it to the next, longer wait; a miss keeps the wait it had. */
+  /** A steadying of one rung: right moves it to the next, longer wait; a miss brings it back the next day and keeps the wait it had reached. */
   steadied: (learnerId: string, waypointId: string, right: boolean, now?: number) => void;
 }
 
@@ -79,8 +81,8 @@ export const useRoute = create<RouteState>()(
         set((s) => {
           const was = s.climbs[learnerId]?.[waypointId];
           if (!was) return s;
-          const n = right ? Math.min(was.n + 1, STEADY_DAYS.length) : was.n;
-          return { climbs: { ...s.climbs, [learnerId]: { ...s.climbs[learnerId], [waypointId]: { at: now, n } } } };
+          const next: Climb = right ? { at: now, n: Math.min(was.n + 1, STEADY_DAYS.length) } : { at: now, n: was.n, again: true };
+          return { climbs: { ...s.climbs, [learnerId]: { ...s.climbs[learnerId], [waypointId]: next } } };
         }),
     }),
     {

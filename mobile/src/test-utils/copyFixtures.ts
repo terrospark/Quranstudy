@@ -1000,7 +1000,6 @@ export const args: Args = {
   ladderLevelAbout: [[0], [1], [2], [3]],
   ladderLevelTally: [[9, 24]],
   ladderSteady: [[1], [3]],
-  ladderStepsLeft: [[1], [12]],
   ladderShowLevel: [['Level 2']],
   ladderHideLevel: [['Level 2']],
   steadyDoneBody: [[1], [4]],

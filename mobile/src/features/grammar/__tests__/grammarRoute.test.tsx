@@ -101,6 +101,18 @@ describe('the ladder screen for a Learner still on the Ground', () => {
     expect(screen.getByTestId('ladder-can-read')).toBeTruthy();
   });
 
+  it('puts a quiet word on a rung that is due for steadying, and on no other', async () => {
+    const then = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    const [first, second] = levelRungs(0);
+    useRoute.setState({
+      done: { 'learner-1': [first.id, second.id] },
+      climbs: { 'learner-1': { [first.id]: { at: then, n: 0 }, [second.id]: { at: Date.now(), n: 0 } } },
+    });
+    await show(<GrammarRouteScreen />);
+    expect(screen.getByTestId(`route-${first.id}`).props.accessibilityLabel).toContain(copy.ladderDue);
+    expect(screen.getByTestId(`route-${second.id}`).props.accessibilityLabel).not.toContain(copy.ladderDue);
+  });
+
   it('offers no shortcut once the Ground is climbed', async () => {
     await show(<GrammarRouteScreen />);
     expect(screen.queryByTestId('ladder-can-read')).toBeNull();

@@ -57,10 +57,26 @@ describe('the store', () => {
     expect(dueRungs(useRoute.getState().climbs.L1, T0 + 4 * DAY_MS)).toEqual([ids[0]]);
   });
 
-  it('keeps the wait after a miss, from today', () => {
+  it('brings a missed rung back the next day whatever wait it had reached, and keeps that wait', () => {
+    for (const n of [0, 1, 2, 3]) {
+      useRoute.setState({ done: { L1: [ids[0]] }, climbs: { L1: { [ids[0]]: { at: T0, n } } } });
+      const missedAt = T0 + 30 * DAY_MS;
+      useRoute.getState().steadied('L1', ids[0], false, missedAt);
+      const climbs = useRoute.getState().climbs.L1;
+      expect(climbs[ids[0]]).toEqual({ at: missedAt, n, again: true });
+      expect(dueRungs(climbs, missedAt + DAY_MS - 1)).toEqual([]);
+      expect(dueRungs(climbs, missedAt + DAY_MS)).toEqual([ids[0]]);
+    }
+  });
+
+  it('after a miss, a right answer moves the rung on from the wait it had reached', () => {
     useRoute.setState({ done: { L1: [ids[0]] }, climbs: { L1: { [ids[0]]: { at: T0, n: 2 } } } });
     useRoute.getState().steadied('L1', ids[0], false, T0 + 7 * DAY_MS);
-    expect(useRoute.getState().climbs.L1[ids[0]]).toEqual({ at: T0 + 7 * DAY_MS, n: 2 });
+    useRoute.getState().steadied('L1', ids[0], true, T0 + 8 * DAY_MS);
+    const climbs = useRoute.getState().climbs.L1;
+    expect(climbs[ids[0]]).toEqual({ at: T0 + 8 * DAY_MS, n: 3 });
+    expect(dueRungs(climbs, T0 + 28 * DAY_MS)).toEqual([]);
+    expect(dueRungs(climbs, T0 + 29 * DAY_MS)).toEqual([ids[0]]);
   });
 
   it('rests a rung after four steadyings', () => {

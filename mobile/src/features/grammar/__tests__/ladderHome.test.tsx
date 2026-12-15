@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { useActiveLearnerId } from '../../../api/queries';
 import { copy } from '../../../copy';
@@ -94,5 +95,55 @@ describe('the ladder on the Learn tab', () => {
     expect(screen.getByTestId('ladder-no-learner')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('route-next'));
     expect(router.push).toHaveBeenCalledWith(`/practice/grammar-chapter?wp=${ROUTE[0].id}`);
+  });
+
+  it('reads the time again when the app comes back, so a rung climbed yesterday falls due', async () => {
+    const listeners: ((state: string) => void)[] = [];
+    // Set by hand and put back by hand: the app's own mock must be left as it was for other tests.
+    const original = AppState.addEventListener;
+    AppState.addEventListener = ((_: string, fn: (state: string) => void) => {
+      listeners.push(fn);
+      return { remove: jest.fn() };
+    }) as never;
+    const now = jest.spyOn(Date, 'now');
+    const t0 = 1_800_000_000_000;
+    now.mockReturnValue(t0);
+    useRoute.setState({ done: { L1: ['b1-01'] }, climbs: { L1: { 'b1-01': { at: t0, n: 0 } } } });
+    await render(<LadderHome />);
+    expect(screen.queryByTestId('ladder-steady')).toBeNull();
+    now.mockReturnValue(t0 + DAY_MS + 1);
+    await act(async () => listeners.forEach((fn) => fn('background')));
+    expect(screen.queryByTestId('ladder-steady')).toBeNull();
+    await act(async () => listeners.forEach((fn) => fn('active')));
+    expect(screen.getByTestId('ladder-steady')).toBeTruthy();
+    now.mockRestore();
+    AppState.addEventListener = original;
+  });
+
+  it('never shows one Learner the undo of another, so it cannot take their Ground away', async () => {
+    const ground = levelRungs(0).map((w) => w.id);
+    const t0 = 1_800_000_000_000;
+    useRoute.setState({ done: { L2: ground }, climbs: { L2: Object.fromEntries(ground.map((id) => [id, { at: t0, n: 0 }])) } });
+    await render(<LadderHome />);
+    await fireEvent.press(screen.getByTestId('ladder-can-read'));
+    expect(useRoute.getState().done.L1).toEqual(ground);
+    expect(screen.getByTestId('ladder-can-read-undo')).toBeTruthy();
+    (useActiveLearnerId as jest.Mock).mockReturnValue('L2');
+    await screen.rerender(<LadderHome />);
+    expect(screen.queryByTestId('ladder-can-read-undo')).toBeNull();
+    expect(useRoute.getState().done.L2).toEqual(ground);
+    expect(Object.keys(useRoute.getState().climbs.L2)).toEqual(ground);
+    // Back with the first Learner, their own undo is still there and works.
+    (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
+    await screen.rerender(<LadderHome />);
+    await fireEvent.press(screen.getByTestId('ladder-can-read-undo'));
+    expect(useRoute.getState().done.L1).toEqual([]);
+    expect(useRoute.getState().done.L2).toEqual(ground);
+  });
+
+  it('says which level the Learner is on to a screen reader, not only with a dot', async () => {
+    await render(<LadderHome />);
+    expect(screen.getByTestId('ladder-level-head-0').props.accessibilityLabel).toContain(copy.ladderHere);
+    expect(screen.getByTestId('ladder-level-head-1').props.accessibilityLabel).not.toContain(copy.ladderHere);
   });
 });

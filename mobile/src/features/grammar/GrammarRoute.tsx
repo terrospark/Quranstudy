@@ -23,7 +23,7 @@ import { RouteSentenceCard } from './RouteSentence';
 export function GrammarRouteScreen() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const { learnerId, done, plan, level } = useLadder();
+  const { learnerId, done, dueAll, plan, level } = useLadder();
   const [open, setOpen] = useState<readonly LevelId[]>([level]);
   const tally = chapterTally(done);
   const toggle = (id: LevelId) => setOpen((now) => (now.includes(id) ? now.filter((l) => l !== id) : [...now, id]));
@@ -56,6 +56,7 @@ export function GrammarRouteScreen() {
                   key={l.id}
                   level={l}
                   done={done}
+                  due={dueAll}
                   here={l.id === level}
                   open={shown}
                   onPress={() => toggle(l.id)}

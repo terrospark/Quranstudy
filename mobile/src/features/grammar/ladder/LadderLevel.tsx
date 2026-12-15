@@ -10,6 +10,8 @@ import { levelRungs, openChapter, waypointLabel, type Level, type Waypoint } fro
 interface Props {
   level: Level;
   done: readonly string[];
+  /** Rungs due for Steadying: each carries a quiet word. */
+  due?: readonly string[];
   /** The Learner's own level: its name is marked. */
   here: boolean;
   /** Rungs listed under the heading. */
@@ -23,7 +25,9 @@ interface Props {
  * One level of the ladder: its name, what it is about, how far up it the Learner is, and (open)
  * its rungs between two rails. A level whose chapters are not written says so and lists nothing.
  */
-export function LadderLevel({ level, done, here, open, onPress, pressLabel }: Props) {
+const NONE: readonly string[] = [];
+
+export function LadderLevel({ level, done, due = NONE, here, open, onPress, pressLabel }: Props) {
   const j = useJariya();
   const rungs = levelRungs(level.id);
   const climbed = rungs.filter((w) => done.includes(w.id)).length;
@@ -35,7 +39,7 @@ export function LadderLevel({ level, done, here, open, onPress, pressLabel }: Pr
       <Pressable
         testID={`ladder-level-head-${level.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${copy.ladderLevelAbout(level.id)}, ${tally}. ${pressLabel}`}
+        accessibilityLabel={`${name}, ${here ? `${copy.ladderHere}, ` : ''}${copy.ladderLevelAbout(level.id)}, ${tally}. ${pressLabel}`}
         accessibilityState={{ expanded: open }}
         onPress={onPress}
         style={({ pressed }) => [styles.head, pressed && styles.pressed]}
@@ -73,7 +77,7 @@ export function LadderLevel({ level, done, here, open, onPress, pressLabel }: Pr
             </Text>
           ) : null}
           {rungs.map((w, i) => (
-            <RungRow key={w.id} rung={w} done={done.includes(w.id)} first={i === 0} last={i === rungs.length - 1} />
+            <RungRow key={w.id} rung={w} done={done.includes(w.id)} due={due.includes(w.id)} first={i === 0} last={i === rungs.length - 1} />
           ))}
         </View>
       ) : null}
@@ -98,21 +102,21 @@ function RailMark({ done, first, last }: { done: boolean; first: boolean; last: 
   );
 }
 
-function RungRow({ rung, done, first, last }: { rung: Waypoint; done: boolean; first: boolean; last: boolean }) {
+function RungRow({ rung, done, due, first, last }: { rung: Waypoint; done: boolean; due: boolean; first: boolean; last: boolean }) {
   const j = useJariya();
   const label = copy.grammarRouteLesson(waypointLabel(rung));
   return (
     <Pressable
       testID={`route-${rung.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${rung.point}, ${done ? copy.grammarRouteFoundMark : copy.grammarRouteNotFound}`}
+      accessibilityLabel={`${label}, ${rung.point}, ${done ? copy.grammarRouteFoundMark : copy.grammarRouteNotFound}${due ? `, ${copy.ladderDue}` : ''}`}
       onPress={() => openChapter(rung)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <RailMark done={done} first={first} last={last} />
       <View style={styles.rowText}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lesson, { color: j.soft }]}>
-          {label}
+          {due ? `${label} · ${copy.ladderDue}` : label}
         </Text>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.point, { color: j.ink }]}>
           {rung.point}

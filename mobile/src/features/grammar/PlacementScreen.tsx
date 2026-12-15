@@ -64,7 +64,7 @@ export function PlacementScreen() {
               drill={q.drill}
               n={answers.length}
               of={questions.length}
-              onFirst={setFirst}
+              onFirst={(right) => setFirst((was) => was ?? right)}
               onNext={() => {
                 setAnswers([...answers, first ?? true]);
                 setFirst(null);

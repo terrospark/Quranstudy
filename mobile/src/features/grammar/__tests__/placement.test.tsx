@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { useLearner } from '../../../state/learner';
@@ -42,11 +42,23 @@ describe('placement questions', () => {
   it('places at the group of the second miss, and takes one miss as a slip', () => {
     expect(placedAt([])).toBeNull();
     expect(placedAt([false])).toBeNull();
-    expect(placedAt([false, false])).toBe(QS[1].startId);
     expect(placedAt([true, false, true, false])).toBe(QS[3].startId);
     expect(placedAt([true, true, false, true, false, false])).toBe(QS[4].startId);
     expect(placedAt(QS.map(() => true))).toBeNull();
     expect(placedAt(QS.map((_, i) => i !== 2))).toBeNull();
+  });
+
+  it('places at the first of two misses in a row: nothing above it was shown to be known', () => {
+    expect(placedAt([false, false])).toBe(QS[0].startId);
+    expect(placedAt([true, true, false, false])).toBe(QS[2].startId);
+    expect(rungsBelow(placedAt([false, false]), [])).toEqual([]);
+  });
+
+  it('places at the last group when the only miss is the last question', () => {
+    const last = QS.length - 1;
+    expect(placedAt(QS.map((_, i) => i !== last))).toBe(QS[last].startId);
+    // Not yet at the end: a single miss is still only a slip.
+    expect(placedAt(QS.slice(0, -1).map((_, i) => i !== last - 1))).toBeNull();
   });
 
   it('is over at two misses or when every question is answered', () => {
@@ -88,8 +100,9 @@ describe('the Find your step screen', () => {
     await answer(0, true);
     await answer(1, true);
     await answer(2, false);
-    await answer(3, false);
-    const rung = waypointById(QS[3].startId)!;
+    await answer(3, true);
+    await answer(4, false);
+    const rung = waypointById(QS[4].startId)!;
     expect(screen.getByTestId('placement-rung')).toHaveTextContent(new RegExp(rung.point.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     const below = order.slice(0, order.indexOf(rung.id));
     expect(screen.getByText(copy.placeBelow(below.length))).toBeTruthy();
@@ -117,7 +130,27 @@ describe('the Find your step screen', () => {
     await fireEvent.press(screen.getByTestId('placement-begin'));
     await answer(0, false);
     await answer(1, false);
-    expect(placedAt([false, false])).toBe(QS[1].startId);
+    expect(screen.getByTestId('placement-rung')).toHaveTextContent(new RegExp(waypointById(order[0])!.point.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    expect(screen.getByText(copy.placeFirst)).toBeTruthy();
+    expect(screen.queryByTestId('placement-accept')).toBeNull();
+    expect(useRoute.getState().done.L1).toBeUndefined();
+  });
+
+  it('counts a question as missed when a wrong pick came first, however fast the right one follows', async () => {
+    await render(<PlacementScreen />);
+    await fireEvent.press(screen.getByTestId('placement-begin'));
+    for (const i of [0, 1]) {
+      const { drill } = QS[i];
+      const wrong = screen.getByTestId(`drill-option-${(drill.answer + 1) % drill.options.length}`);
+      const right = screen.getByTestId(`drill-option-${drill.answer}`);
+      // Both presses land before the screen redraws.
+      await act(async () => {
+        fireEvent.press(wrong);
+        fireEvent.press(right);
+      });
+      if (!screen.queryByTestId('drill-next')) await fireEvent.press(screen.getByTestId(`drill-option-${drill.answer}`));
+      await fireEvent.press(screen.getByTestId('drill-next'));
+    }
     expect(screen.getByTestId('placement-result')).toBeTruthy();
   });
 

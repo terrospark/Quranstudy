@@ -37,15 +37,22 @@ export function placementOver(answers: readonly boolean[], total: number = place
 }
 
 /**
- * Where the answers place a Learner: the first rung of the group of the second miss. One miss is
- * taken as a slip. `null` when fewer than two were missed: nothing on the ladder is left to place at.
+ * Where the answers place a Learner: the first rung of the group of the second miss, or of the
+ * first when the two came one after the other (then nothing above the first was shown to be
+ * known). One miss with right answers after it is taken as a slip; a single miss on the very last
+ * question places there, as nothing after it could show it was a slip. `null` when nothing on the
+ * ladder is left to place at.
  */
 export function placedAt(answers: readonly boolean[]): string | null {
   const questions = placementQuestions();
   let misses = 0;
-  for (let i = 0; i < answers.length && i < questions.length; i++) {
-    if (!answers[i] && ++misses === PLACEMENT_MISSES) return questions[i].startId;
+  const upTo = Math.min(answers.length, questions.length);
+  for (let i = 0; i < upTo; i++) {
+    if (answers[i]) continue;
+    if (++misses === PLACEMENT_MISSES) return questions[i > 0 && !answers[i - 1] ? i - 1 : i].startId;
   }
+  const last = questions.length - 1;
+  if (misses === 1 && answers.length >= questions.length && !answers[last]) return questions[last].startId;
   return null;
 }
 
