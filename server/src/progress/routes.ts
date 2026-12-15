@@ -42,6 +42,11 @@ type DailyPortionSettings = {
   position: string | null;
 };
 
+/** One day's row as the single-query read returns it. */
+type DayRead = { d: string; amount_done: number; completed: boolean; portion_from: string | null };
+/** What the views would otherwise ask the database for, when a caller has it already. */
+type PortionRead = { day: DayRead | undefined; done: string[] };
+
 type DayPortion = { from: string; to: string; keys: string[]; pages: string[][] | null };
 
 const learnerParams = z.object({ id: z.uuid() });
@@ -108,6 +113,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       rows.map((r) => r.d),
       today,
     );
+    await saveStreak(q, learnerId, streak);
+    return streak;
+  }
+
+  async function saveStreak(q: Queryable, learnerId: string, streak: Streak): Promise<void> {
     await q.query(
       `insert into streaks (learner_id, current_length, longest_length, last_completed_date, grace_used_on, updated_at)
        values ($1, $2, $3, $4, $5, now())
@@ -115,7 +125,6 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
          last_completed_date = $4, grace_used_on = $5, updated_at = now()`,
       [learnerId, streak.current, streak.longest, streak.lastCompleted, streak.graceUsedOn],
     );
-    return streak;
   }
 
   /** The learner's local "today": from the client if plausible, else from their time zone. */
@@ -182,11 +191,64 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const { id } = parseInput(app, learnerParams, req.params);
     const q0 = parseInput(app, z.object({ date: localDate.optional() }), req.query);
     return db.asUser(user.id, async (q) => {
-      await ownLearner(q, id);
-      const settings = await dailyPortionSettings(q, id);
-      const today = resolveToday(q0.date, settings?.timezone);
-      const streak = await recomputeStreak(q, id, today);
-      return dailyPortionView(q, id, settings, today, streak);
+      // Today opens with this at every launch, so it reads everything in one statement rather
+      // than one per table: each statement is a round trip to the database. "Today" depends on
+      // the settings' time zone, so the days around now are fetched and the right one picked here.
+      const at = now();
+      const { rows } = await q.query<{
+        own: boolean;
+        settings: DailyPortionSettings | null;
+        completed: string[];
+        days: DayRead[];
+        done: { d: string; k: string }[];
+        streak: {
+          current: number;
+          longest: number;
+          last: string | null;
+          grace: string | null;
+        } | null;
+      }>(
+        `select
+           exists(select 1 from learners where id = $1) as own,
+           (select row_to_json(s) from (
+              select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
+                     start_position, position
+                from daily_portion_settings where learner_id = $1) s) as settings,
+           (select coalesce(json_agg(to_char(local_date, 'YYYY-MM-DD') order by local_date), '[]'::json)
+              from daily_portion_days where learner_id = $1 and completed) as completed,
+           (select coalesce(json_agg(json_build_object(
+                     'd', to_char(local_date, 'YYYY-MM-DD'), 'amount_done', amount_done,
+                     'completed', completed, 'portion_from', portion_from)), '[]'::json)
+              from daily_portion_days where learner_id = $1 and local_date between $2 and $3) as days,
+           (select coalesce(json_agg(json_build_object(
+                     'd', to_char(local_date, 'YYYY-MM-DD'), 'k', verse_key)), '[]'::json)
+              from daily_portion_ayah_done where learner_id = $1 and local_date between $2 and $3) as done,
+           (select json_build_object(
+                     'current', current_length, 'longest', longest_length,
+                     'last', to_char(last_completed_date, 'YYYY-MM-DD'),
+                     'grace', to_char(grace_used_on, 'YYYY-MM-DD'))
+              from streaks where learner_id = $1) as streak`,
+        [id, addDays(localToday('UTC', at), -4), addDays(localToday('UTC', at), 4)],
+      );
+      const r = rows[0]!;
+      if (!r.own) throw app.httpErrors.notFound('Profile not found');
+      const today = resolveToday(q0.date, r.settings?.timezone);
+      const streak = computeStreak(r.completed, today);
+      const saved = r.streak;
+      // The stored streak is rewritten only when it has changed, not on every read.
+      if (
+        !saved ||
+        saved.current !== streak.current ||
+        saved.longest !== streak.longest ||
+        saved.last !== streak.lastCompleted ||
+        saved.grace !== streak.graceUsedOn
+      ) {
+        await saveStreak(q, id, streak);
+      }
+      return dailyPortionView(q, id, r.settings, today, streak, {
+        day: r.days.find((x) => x.d === today),
+        done: r.done.filter((x) => x.d === today).map((x) => x.k),
+      });
     });
   });
 
@@ -197,18 +259,25 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     settings: DailyPortionSettings | null,
     today: string,
     streak: Streak,
+    read?: PortionRead,
   ) {
-    const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
-      `select amount_done, completed from daily_portion_days where learner_id = $1 and local_date = $2`,
-      [id, today],
-    );
+    const rows: { amount_done: number; completed: boolean }[] = read
+      ? read.day
+        ? [read.day]
+        : []
+      : (
+          await q.query<{ amount_done: number; completed: boolean }>(
+            `select amount_done, completed from daily_portion_days where learner_id = $1 and local_date = $2`,
+            [id, today],
+          )
+        ).rows;
     let portion: Awaited<ReturnType<typeof portionView>> | null = null;
     let portion_error: 'content_unavailable' | undefined;
     if (settings && settings.unit !== 'minutes') {
       try {
-        const dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
+        const dp = meta ? await dayPortion(q, id, settings, today, meta, read) : null;
         if (!dp) portion_error = 'content_unavailable';
-        else portion = await portionView(q, id, today, dp);
+        else portion = await portionView(q, id, today, dp, read?.done);
       } catch (err) {
         app.log.warn({ err }, 'daily portion unavailable');
         portion_error = 'content_unavailable';
@@ -227,13 +296,23 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     };
   }
 
-  async function portionView(q: Queryable, id: string, today: string, dp: DayPortion) {
-    const { rows } = await q.query<{ verse_key: string }>(
-      `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
-      [id, today],
+  async function portionView(
+    q: Queryable,
+    id: string,
+    today: string,
+    dp: DayPortion,
+    doneKeys?: string[],
+  ) {
+    const ticked = new Set(
+      doneKeys ??
+        (
+          await q.query<{ verse_key: string }>(
+            `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
+            [id, today],
+          )
+        ).rows.map((r) => r.verse_key),
     );
-    const inPortion = new Set(dp.keys);
-    const done = dp.keys.filter((k) => rows.some((r) => r.verse_key === k) && inPortion.has(k));
+    const done = dp.keys.filter((k) => ticked.has(k));
     return {
       from: dp.from,
       to: dp.to,
@@ -254,14 +333,19 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     s: DailyPortionSettings,
     date: string,
     m: QuranMeta,
+    read?: PortionRead,
   ): Promise<DayPortion | null> {
     if (s.unit === 'minutes') return null;
     const counts = await m.verseCounts();
-    const { rows } = await q.query<{ portion_from: string | null }>(
-      `select portion_from from daily_portion_days where learner_id = $1 and local_date = $2`,
-      [id, date],
-    );
-    const start = await resolveStart(rows[0]?.portion_from ?? s.position ?? s.start_position, m);
+    const anchored = read
+      ? (read.day?.portion_from ?? null)
+      : ((
+          await q.query<{ portion_from: string | null }>(
+            `select portion_from from daily_portion_days where learner_id = $1 and local_date = $2`,
+            [id, date],
+          )
+        ).rows[0]?.portion_from ?? null);
+    const start = await resolveStart(anchored ?? s.position ?? s.start_position, m);
     if (s.unit === 'ayahs') {
       const p = ayahPortion(start, s.amount, counts);
       return { ...p, pages: null };

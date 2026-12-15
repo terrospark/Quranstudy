@@ -53,7 +53,10 @@ export async function revokeDevices(
   // The device is already revoked; a login left behind is only logged, never surfaced to the parent.
   results.forEach((r, i) => {
     if (r.status === 'rejected')
-      log?.warn({ err: r.reason, deviceId: rows[i]!.id }, 'could not delete a revoked device login');
+      log?.warn(
+        { err: r.reason, deviceId: rows[i]!.id },
+        'could not delete a revoked device login',
+      );
   });
   return rows.length;
 }
@@ -85,20 +88,18 @@ export function childGuard(db: Db, now: () => Date) {
   return async (req: FastifyRequest, reply: FastifyReply) => {
     req.child = null;
     if (!req.user) return;
-    const device = await db.asService(async (q) => {
-      const { rows } = await q.query<{
-        id: string;
-        learner_id: string | null;
-        parent_account_id: string | null;
-        revoked_at: Date | null;
-        last_seen_at: Date | null;
-      }>(
-        `select id, learner_id, parent_account_id, revoked_at, last_seen_at
-           from child_devices where auth_user_id = $1`,
-        [req.user!.id],
-      );
-      return rows[0] ?? null;
-    });
+    // Runs before every signed-in request, so it is a single read with no transaction.
+    const [device = null] = await db.readAsService<{
+      id: string;
+      learner_id: string | null;
+      parent_account_id: string | null;
+      revoked_at: Date | null;
+      last_seen_at: Date | null;
+    }>(
+      `select id, learner_id, parent_account_id, revoked_at, last_seen_at
+         from child_devices where auth_user_id = $1`,
+      [req.user.id],
+    );
     if (!device) return; // an ordinary account
     if (device.revoked_at || !device.learner_id || !device.parent_account_id)
       return unauthorized(reply, 'This device was signed out');
