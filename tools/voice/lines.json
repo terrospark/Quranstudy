@@ -18,6 +18,7 @@
   "where": [
    "g-01.teach2",
    "g-01.word1",
+   "b3-23.teach0",
    "g-01.2.option1",
    "g-01.4.option0"
   ]
@@ -265,7 +266,11 @@
   "text": "فَ",
   "where": [
    "g-04.teach0",
-   "g-04.word0"
+   "g-04.word0",
+   "b3-13.teach1",
+   "b3-14.teach1",
+   "b3-15.teach2",
+   "b3-23.teach3"
   ]
  },
  {
@@ -323,6 +328,12 @@
    "g-04.teach2",
    "g-04.word6",
    "g-08.teach2",
+   "b3-02.teach0",
+   "b3-13.teach1",
+   "b3-25.teach5",
+   "b3-27.teach3",
+   "b3-31.teach2",
+   "b3-31.teach3",
    "g-04.5"
   ]
  },
@@ -374,6 +385,8 @@
    "g-05.example0",
    "g-06.teach2",
    "b2-05.word1",
+   "b3-04.teach0",
+   "b3-04.teach1",
    "g-05.1"
   ]
  },
@@ -393,6 +406,7 @@
    "g-10.teach0",
    "g-10.example0",
    "b2-17.word3",
+   "b3-16.teach1",
    "g-05.2.option1",
    "g-05.3.option0"
   ]
@@ -407,6 +421,7 @@
    "b2-04.word0",
    "b2-08.teach1",
    "b2-08.word0",
+   "b3-04.teach0",
    "g-05.2.option0",
    "b2-10.4.option2",
    "b2-21.5.option1"
@@ -420,6 +435,8 @@
    "g-05.example2",
    "b1-08.teach1",
    "b1-08.word4",
+   "b3-04.teach0",
+   "b3-17.teach0",
    "g-05.2.option2",
    "g-05.3.option2"
   ]
@@ -430,8 +447,11 @@
   "where": [
    "g-05.word4",
    "b2-04.word1",
+   "b3-06.teach0",
+   "b3-17.teach0",
    "g-05.3.option1",
-   "g-05.5"
+   "g-05.5",
+   "b3-11.4.option0"
   ]
  },
  {
@@ -440,6 +460,11 @@
   "where": [
    "g-05.word5",
    "b2-05.word0",
+   "b3-03.teach0",
+   "b3-04.teach1",
+   "b3-07.teach1",
+   "b3-07.teach3",
+   "b3-22.teach0",
    "g-05.4"
   ]
  },
@@ -450,6 +475,7 @@
    "g-06.teach0",
    "g-06.word0",
    "b2-02.teach0",
+   "b3-04.teach3",
    "g-06.1",
    "g-06.2.option1"
   ]
@@ -470,6 +496,7 @@
    "g-06.teach2",
    "g-06.word6",
    "g-06.example2",
+   "b3-03.word2",
    "g-06.4"
   ]
  },
@@ -479,7 +506,8 @@
   "where": [
    "g-06.word2",
    "g-06.example0",
-   "b2-06.word3"
+   "b2-06.word3",
+   "b3-18.teach1"
   ]
  },
  {
@@ -520,6 +548,9 @@
    "b1-18.teach0",
    "b1-23.teach0",
    "b2-03.teach0",
+   "b3-02.teach2",
+   "b3-26.teach3",
+   "b3-30.teach1",
    "g-07.1",
    "b1-05.3.option1",
    "b1-08.2.option2",
@@ -534,6 +565,7 @@
    "g-07.word1",
    "b1-18.teach1",
    "b1-18.word3",
+   "b3-15.teach4",
    "g-07.2.option1"
   ]
  },
@@ -542,7 +574,9 @@
   "text": "هَلْ",
   "where": [
    "g-07.teach1",
-   "g-07.word2"
+   "g-07.word2",
+   "b3-02.teach2",
+   "b3-02.word0"
   ]
  },
  {
@@ -565,6 +599,7 @@
    "g-07.word4",
    "b1-04b.teach0",
    "b1-04b.word1",
+   "b3-27.teach0",
    "g-07.4",
    "b1-04b.3.option1",
    "b1-12.1.option1",
@@ -629,6 +664,7 @@
    "b2-06.word0",
    "b2-27.teach0",
    "b2-27.teach1",
+   "b3-05.teach0",
    "g-08.1"
   ]
  },
@@ -644,6 +680,9 @@
    "b2-15.teach0",
    "b2-22.teach1",
    "b2-23.teach3",
+   "b3-13.teach2",
+   "b3-21.teach4",
+   "b3-29.teach2",
    "b1-01.4.option1"
   ]
  },
@@ -692,6 +731,7 @@
    "g-08.word7",
    "b2-02.teach0",
    "b2-02.word0",
+   "b3-04.teach3",
    "g-08.4",
    "b2-02.2.option0",
    "b2-07.4.option0"
@@ -714,6 +754,7 @@
    "b2-07.word1",
    "b2-25.teach0",
    "b2-25.teach2",
+   "b3-10.teach1",
    "b2-07.4.option1"
   ]
  },
@@ -819,7 +860,8 @@
    "b1-18.teach0",
    "g-09.1",
    "b1-06.5.option1",
-   "b1-17.1.option2"
+   "b1-17.1.option2",
+   "b3-08.5.option1"
   ]
  },
  {
@@ -836,7 +878,8 @@
   "where": [
    "g-09.word2",
    "b1-01.word7",
-   "b1-17.3.option0"
+   "b1-17.3.option0",
+   "b3-17.4.option0"
   ]
  },
  {
@@ -854,7 +897,8 @@
   "text": "قَلَمٍ",
   "where": [
    "g-09.example1",
-   "g-09.2"
+   "g-09.2",
+   "b3-17.4.option1"
   ]
  },
  {
@@ -873,6 +917,8 @@
    "g-10.teach0",
    "g-10.word0",
    "g-10.example1",
+   "b3-16.teach1",
+   "b3-16.word0",
    "g-10.1"
   ]
  },
@@ -882,8 +928,10 @@
   "where": [
    "g-10.teach1",
    "g-10.word1",
+   "b3-16.teach1",
    "g-10.3",
-   "b1-13.1.option1"
+   "b1-13.1.option1",
+   "b3-10.1.option1"
   ]
  },
  {
@@ -933,6 +981,7 @@
    "b1-01.teach0",
    "b1-01.word0",
    "b1-07.teach1",
+   "b3-08.teach0",
    "b1-02.2.option1",
    "b1-06.1.option0",
    "b1-06.3.option1",
@@ -973,6 +1022,9 @@
    "b2-04.teach2",
    "b2-09.teach2",
    "b2-16.teach1",
+   "b3-04.teach3",
+   "b3-15.teach1",
+   "b3-24.teach3",
    "b1-01.4.option2",
    "b1-02.4.option1",
    "b2-01.5.option1"
@@ -1039,6 +1091,7 @@
   "where": [
    "b1-02.teach1",
    "b1-02.word1",
+   "b3-15.teach1",
    "b1-02.4.option0",
    "b1-04a.4.option2"
   ]
@@ -1128,7 +1181,9 @@
   "where": [
    "b1-03.teach0",
    "b1-03.1.option0",
-   "b1-03.2.option1"
+   "b1-03.2.option1",
+   "b3-08.5.option0",
+   "b3-11.5.option2"
   ]
  },
  {
@@ -1146,6 +1201,7 @@
   "where": [
    "b1-03.teach2",
    "b1-09.teach1",
+   "b3-11.teach0",
    "b1-09.1.option1"
   ]
  },
@@ -1237,11 +1293,14 @@
   "where": [
    "b1-04a.teach0",
    "b1-04a.word0",
+   "b3-08.teach0",
+   "b3-27.teach0",
    "b1-04b.1.option0",
    "b1-04b.3.option0",
    "b1-13.4.option0",
    "b1-14.1.option0",
-   "b1-15.4.option2"
+   "b1-15.4.option2",
+   "b3-27.3.option0"
   ]
  },
  {
@@ -1281,7 +1340,10 @@
   "key": "3a912f352ac72c56",
   "text": "الْمُدَرِّسُ",
   "where": [
-   "b1-04a.word3"
+   "b1-04a.word3",
+   "b3-01.5.option1",
+   "b3-22.5.option2",
+   "b3-32.3.option1"
   ]
  },
  {
@@ -1325,6 +1387,7 @@
   "where": [
    "b1-04b.teach0",
    "b1-04b.word0",
+   "b3-27.teach0",
    "b1-04b.1.option1",
    "b1-04b.3.option2",
    "b1-13.4.option1",
@@ -1433,7 +1496,9 @@
   "key": "deb53ab6c662b066",
   "text": "مِفْتَاحٌ",
   "where": [
-   "b1-05.word2"
+   "b1-05.word2",
+   "b3-07.teach1",
+   "b3-07.teach3"
   ]
  },
  {
@@ -1482,7 +1547,10 @@
    "b1-16.teach0",
    "b1-19.teach1",
    "b1-20.teach0",
-   "b1-22.teach1"
+   "b1-22.teach1",
+   "b3-04.teach2",
+   "b3-06.teach2",
+   "b3-14.teach2"
   ]
  },
  {
@@ -1559,7 +1627,10 @@
   "text": "مَدْرَسَةٌ",
   "where": [
    "b1-06.word4",
-   "b1-06.5.option2"
+   "b3-06.teach2",
+   "b3-14.teach2",
+   "b1-06.5.option2",
+   "b3-07.2.option1"
   ]
  },
  {
@@ -1700,7 +1771,9 @@
   "key": "6c768cbb0fb78ee3",
   "text": "جَلَسَ الْوَلَدُ",
   "where": [
-   "b1-08.teach1"
+   "b1-08.teach1",
+   "b3-18.teach0",
+   "b3-18.5.option1"
   ]
  },
  {
@@ -1861,7 +1934,8 @@
   "text": "عِنْدَ",
   "where": [
    "b1-10.teach1",
-   "b1-10.word4"
+   "b1-10.word4",
+   "b3-02.teach3"
   ]
  },
  {
@@ -1891,14 +1965,17 @@
   "key": "06311bcbf342d4dc",
   "text": "بِلَالٌ",
   "where": [
-   "b1-10.word6"
+   "b1-10.word6",
+   "b3-34.4.option0"
   ]
  },
  {
   "key": "9b3049b931404483",
   "text": "زَيْدٌ",
   "where": [
-   "b1-10.word7"
+   "b1-10.word7",
+   "b3-32.1.option0",
+   "b3-32.4.option1"
   ]
  },
  {
@@ -2098,7 +2175,8 @@
   "key": "0640fde1e376c959",
   "text": "مُسْلِمٌ",
   "where": [
-   "b1-13.teach0"
+   "b1-13.teach0",
+   "b3-17.teach2"
   ]
  },
  {
@@ -2143,6 +2221,7 @@
   "text": "مُدَرِّسُونَ",
   "where": [
    "b1-13.word1",
+   "b3-09.teach0",
    "b1-13.1.option2"
   ]
  },
@@ -2173,6 +2252,7 @@
   "where": [
    "b1-14.teach0",
    "b1-14.word0",
+   "b3-20.teach3",
    "b1-14.1.option1",
    "b1-14.3.option1"
   ]
@@ -2228,6 +2308,8 @@
   "where": [
    "b1-15.teach0",
    "b1-15.word0",
+   "b3-12.teach3",
+   "b3-24.teach3",
    "b1-15.2.option0"
   ]
  },
@@ -2237,6 +2319,8 @@
   "where": [
    "b1-15.teach0",
    "b1-15.word1",
+   "b3-12.teach3",
+   "b3-24.teach3",
    "b1-15.2.option1"
   ]
  },
@@ -2277,7 +2361,8 @@
   "text": "الدَّرْسُ",
   "where": [
    "b1-15.word3",
-   "b2-05.3.option2"
+   "b2-05.3.option2",
+   "b3-21.3.option0"
   ]
  },
  {
@@ -2438,7 +2523,9 @@
   "where": [
    "b1-17.word6",
    "b1-22.teach0",
-   "b1-22.4.option0"
+   "b3-34.teach3",
+   "b1-22.4.option0",
+   "b3-34.2.option1"
   ]
  },
  {
@@ -2495,7 +2582,8 @@
   "text": "بَابَانِ",
   "where": [
    "b1-18.word1",
-   "b1-18.1.option0"
+   "b1-18.1.option0",
+   "b3-09.1.option2"
   ]
  },
  {
@@ -2503,6 +2591,7 @@
   "text": "بِنْتَانِ",
   "where": [
    "b1-18.word2",
+   "b3-09.teach0",
    "b1-18.2"
   ]
  },
@@ -2719,7 +2808,10 @@
   "where": [
    "b1-22.teach0",
    "b1-22.word0",
-   "b1-22.1.option1"
+   "b3-01.teach1",
+   "b3-34.teach1",
+   "b1-22.1.option1",
+   "b3-34.4.option1"
   ]
  },
  {
@@ -2727,7 +2819,8 @@
   "text": "عُمَرُ",
   "where": [
    "b1-22.teach0",
-   "b1-22.word1"
+   "b1-22.word1",
+   "b3-34.teach1"
   ]
  },
  {
@@ -2744,7 +2837,9 @@
   "text": "مَكَّةُ",
   "where": [
    "b1-22.teach0",
-   "b1-22.word3"
+   "b1-22.word3",
+   "b3-14.teach2",
+   "b3-34.teach1"
   ]
  },
  {
@@ -2781,7 +2876,9 @@
   "text": "فِي الْمَسَاجِدِ",
   "where": [
    "b1-23.teach1",
-   "b1-23.2.option1"
+   "b3-34.teach4",
+   "b1-23.2.option1",
+   "b3-34.3"
   ]
  },
  {
@@ -2797,7 +2894,8 @@
   "text": "مَعَ",
   "where": [
    "b1-23.word2",
-   "b2-25.teach3"
+   "b2-25.teach3",
+   "b3-01.teach2"
   ]
  },
  {
@@ -2836,6 +2934,8 @@
    "b2-01.word0",
    "b2-03.teach2",
    "b2-06.teach2",
+   "b3-19.teach3",
+   "b3-21.teach3",
    "b2-06.3.option0",
    "b2-06.4.option0",
    "b2-17.4.option2"
@@ -2940,6 +3040,7 @@
   "text": "مَرِيضٌ",
   "where": [
    "b2-01.word5",
+   "b3-26.teach4",
    "b2-25.1.option2"
   ]
  },
@@ -3080,7 +3181,8 @@
   "text": "أَفْعَلُ",
   "where": [
    "b2-03.teach0",
-   "b2-16.teach2"
+   "b2-16.teach2",
+   "b3-34.teach2"
   ]
  },
  {
@@ -3088,7 +3190,8 @@
   "text": "أَكْبَرُ",
   "where": [
    "b2-03.teach0",
-   "b2-03.word0"
+   "b2-03.word0",
+   "b3-34.teach2"
   ]
  },
  {
@@ -3269,7 +3372,8 @@
   "key": "53e5842634232e02",
   "text": "دَخَلَ",
   "where": [
-   "b2-04.word2"
+   "b2-04.word2",
+   "b3-06.teach0"
   ]
  },
  {
@@ -3284,6 +3388,7 @@
   "text": "أَمْسِ",
   "where": [
    "b2-04.word6",
+   "b3-12.teach0",
    "b2-29.5.option1"
   ]
  },
@@ -3319,7 +3424,9 @@
   "key": "0f3dd02098f3a554",
   "text": "فَتَحَ الْوَلَدُ الْبَابَ",
   "where": [
-   "b2-05.teach0"
+   "b2-05.teach0",
+   "b3-18.teach0",
+   "b3-18.5.option0"
   ]
  },
  {
@@ -3334,7 +3441,9 @@
   "text": "سَأَلْتُهُ",
   "where": [
    "b2-05.teach2",
-   "b2-05.4"
+   "b3-27.teach0",
+   "b2-05.4",
+   "b3-27.3.option2"
   ]
  },
  {
@@ -3384,7 +3493,8 @@
   "key": "644349424133c7b2",
   "text": "الرِّسَالَةُ",
   "where": [
-   "b2-05.word8"
+   "b2-05.word8",
+   "b3-03.2.option0"
   ]
  },
  {
@@ -3679,14 +3789,16 @@
   "text": "سَأَلَنِي",
   "where": [
    "b2-09.teach1",
-   "b2-09.word0"
+   "b2-09.word0",
+   "b3-03.teach3"
   ]
  },
  {
   "key": "b95c0fe722999d69",
   "text": "أَفْعَلَ",
   "where": [
-   "b2-09.teach2"
+   "b2-09.teach2",
+   "b3-17.teach0"
   ]
  },
  {
@@ -3774,6 +3886,8 @@
   "where": [
    "b2-10.teach0",
    "b2-10.word0",
+   "b3-03.teach2",
+   "b3-33.teach1",
    "b2-10.2.option0",
    "b2-11.2.option0",
    "b2-30.3.option2"
@@ -3785,6 +3899,7 @@
   "where": [
    "b2-10.teach0",
    "b2-10.word1",
+   "b3-06.teach1",
    "b2-10.3.option2"
   ]
  },
@@ -4016,6 +4131,7 @@
   "text": "غَدًا",
   "where": [
    "b2-11.word8",
+   "b3-12.teach0",
    "b2-12.3.option2",
    "b2-29.3.option0"
   ]
@@ -4101,7 +4217,8 @@
   "text": "الْيَوْمَ",
   "where": [
    "b2-12.teach1",
-   "b2-12.word4"
+   "b2-12.word4",
+   "b3-12.teach0"
   ]
  },
  {
@@ -4109,7 +4226,8 @@
   "text": "كُلَّ يَوْمٍ",
   "where": [
    "b2-12.teach1",
-   "b2-12.word5"
+   "b2-12.word5",
+   "b3-12.teach1"
   ]
  },
  {
@@ -4199,6 +4317,7 @@
   "where": [
    "b2-14.teach0",
    "b2-14.word0",
+   "b3-33.teach1",
    "b2-14.2.option2"
   ]
  },
@@ -4206,7 +4325,8 @@
   "key": "e3c3d990249ace72",
   "text": "تَجْلِسُ",
   "where": [
-   "b2-14.teach0"
+   "b2-14.teach0",
+   "b3-14.2.option2"
   ]
  },
  {
@@ -4295,7 +4415,12 @@
    "b2-14.teach2",
    "b2-18.teach3",
    "b2-31.teach1",
-   "b2-31.teach3"
+   "b2-31.teach3",
+   "b3-01.teach3",
+   "b3-02.teach2",
+   "b3-05.teach2",
+   "b3-08.teach0",
+   "b3-34.teach4"
   ]
  },
  {
@@ -4324,7 +4449,8 @@
   "key": "deec1e91d5227b0b",
   "text": "جَوْعَانُ",
   "where": [
-   "b2-14.word8"
+   "b2-14.word8",
+   "b3-34.teach2"
   ]
  },
  {
@@ -4384,7 +4510,11 @@
    "b2-19.teach2",
    "b2-21.teach1",
    "b2-24.teach2",
-   "b2-29.teach1"
+   "b2-29.teach1",
+   "b3-09.teach0",
+   "b3-33.teach0",
+   "b3-33.teach2",
+   "b3-33.teach2"
   ]
  },
  {
@@ -4456,7 +4586,8 @@
   "key": "cc7d2511fa463243",
   "text": "هُنَا",
   "where": [
-   "b2-15.word6"
+   "b2-15.word6",
+   "b3-12.teach0"
   ]
  },
  {
@@ -4537,7 +4668,8 @@
   "text": "أَحْمَرُ",
   "where": [
    "b2-16.teach2",
-   "b2-16.word3"
+   "b2-16.word3",
+   "b3-34.teach2"
   ]
  },
  {
@@ -4545,7 +4677,8 @@
   "text": "حَمْرَاءُ",
   "where": [
    "b2-16.teach2",
-   "b2-16.word4"
+   "b2-16.word4",
+   "b3-34.teach2"
   ]
  },
  {
@@ -4636,6 +4769,10 @@
    "b2-19.teach0",
    "b2-22.teach1",
    "b2-26.teach2",
+   "b3-10.teach0",
+   "b3-24.teach2",
+   "b3-24.teach3",
+   "b3-25.teach4",
    "b2-17.4.option0"
   ]
  },
@@ -4689,7 +4826,8 @@
   "key": "df96c73f87f46ecd",
   "text": "يَدْرُسُ",
   "where": [
-   "b2-17.word4"
+   "b2-17.word4",
+   "b3-16.1.option2"
   ]
  },
  {
@@ -4746,7 +4884,8 @@
   "key": "e6d7c3eff4bd523d",
   "text": "أَذْهَبَ",
   "where": [
-   "b2-18.teach0"
+   "b2-18.teach0",
+   "b3-15.1.option2"
   ]
  },
  {
@@ -4871,7 +5010,12 @@
    "b2-19.teach0",
    "b2-19.teach1",
    "b2-19.word0",
-   "b2-22.teach1"
+   "b2-22.teach1",
+   "b3-15.teach2",
+   "b3-25.teach4",
+   "b3-18.4.option2",
+   "b3-25.4.option1",
+   "b3-25.5.option0"
   ]
  },
  {
@@ -4912,7 +5056,8 @@
   "key": "3557af65d49c3138",
   "text": "رَجَعَ",
   "where": [
-   "b2-19.word2"
+   "b2-19.word2",
+   "b3-24.4.option0"
   ]
  },
  {
@@ -4920,7 +5065,8 @@
   "text": "يَرْجِعُ",
   "where": [
    "b2-19.word3",
-   "b2-19.4.option0"
+   "b2-19.4.option0",
+   "b3-24.4.option2"
   ]
  },
  {
@@ -5040,7 +5186,9 @@
    "b2-21.word0",
    "b2-22.teach1",
    "b2-27.teach1",
-   "b2-28.teach1"
+   "b2-28.teach1",
+   "b3-18.4.option0",
+   "b3-25.4.option0"
   ]
  },
  {
@@ -5316,7 +5464,8 @@
   "key": "63b22592a06929c9",
   "text": "عِشْرُونَ كِتَابًا",
   "where": [
-   "b2-24.teach1"
+   "b2-24.teach1",
+   "b3-30.teach0"
   ]
  },
  {
@@ -5547,7 +5696,8 @@
   "text": "و",
   "where": [
    "b2-26.teach0",
-   "b2-26.teach0"
+   "b2-26.teach0",
+   "b3-06.teach1"
   ]
  },
  {
@@ -5674,7 +5824,8 @@
   "where": [
    "b2-27.teach0",
    "b2-27.teach1",
-   "b2-27.word3"
+   "b2-27.word3",
+   "b3-05.teach0"
   ]
  },
  {
@@ -5807,7 +5958,8 @@
   "text": "دَعَا",
   "where": [
    "b2-28.teach0",
-   "b2-28.word0"
+   "b2-28.word0",
+   "b3-05.teach3"
   ]
  },
  {
@@ -5840,7 +5992,8 @@
   "text": "مَشَى",
   "where": [
    "b2-28.teach0",
-   "b2-28.word4"
+   "b2-28.word4",
+   "b3-05.teach2"
   ]
  },
  {
@@ -5856,7 +6009,8 @@
   "text": "نَسِيَ",
   "where": [
    "b2-28.teach0",
-   "b2-28.word6"
+   "b2-28.word6",
+   "b3-05.teach3"
   ]
  },
  {
@@ -5901,7 +6055,10 @@
   "text": "رَأَى",
   "where": [
    "b2-28.teach2",
-   "b2-28.word9"
+   "b2-28.word9",
+   "b3-07.teach2",
+   "b3-18.teach1",
+   "b3-24.teach1"
   ]
  },
  {
@@ -6240,7 +6397,9 @@
   "key": "10a9e9bd54f113f9",
   "text": "مُجْتَهِدٌ",
   "where": [
-   "b2-31.word0"
+   "b2-31.word0",
+   "b3-23.teach2",
+   "b3-23.5.option1"
   ]
  },
  {
@@ -6297,6 +6456,3805 @@
   "text": "الطَّالِبَاتُ الْمُجْتَهِدَاتُ فِي الْمَكْتَبَةِ.",
   "where": [
    "b2-31.example3"
+  ]
+ },
+ {
+  "key": "e5de802a0b9d01ad",
+  "text": "زَيْنَبُ",
+  "where": [
+   "b3-01.teach1",
+   "b3-01.word3",
+   "b3-34.teach1"
+  ]
+ },
+ {
+  "key": "a632927b1fa408ee",
+  "text": "مَعَ أَحْمَدَ",
+  "where": [
+   "b3-01.teach1"
+  ]
+ },
+ {
+  "key": "a9ee105fc2d2fc6a",
+  "text": "الْفَتَى",
+  "where": [
+   "b3-01.teach2",
+   "b3-01.word0",
+   "b3-01.5.option2"
+  ]
+ },
+ {
+  "key": "f9025892e5db8194",
+  "text": "ي",
+  "where": [
+   "b3-01.teach3",
+   "b3-01.teach3",
+   "b3-05.teach2"
+  ]
+ },
+ {
+  "key": "4f386d88c6f100bd",
+  "text": "الْقَاضِي",
+  "where": [
+   "b3-01.teach3",
+   "b3-01.word1",
+   "b3-01.5.option0"
+  ]
+ },
+ {
+  "key": "e29505dcd28c8ace",
+  "text": "رَأَيْتُ الْقَاضِيَ",
+  "where": [
+   "b3-01.teach3",
+   "b3-01.1"
+  ]
+ },
+ {
+  "key": "db4024fc681b4681",
+  "text": "قَاضٍ",
+  "where": [
+   "b3-01.teach3",
+   "b3-01.word2",
+   "b3-05.teach2",
+   "b3-01.2.option2"
+  ]
+ },
+ {
+  "key": "c14f534295c4208c",
+  "text": "رَأَيْتُ قَاضِيًا",
+  "where": [
+   "b3-01.teach3"
+  ]
+ },
+ {
+  "key": "b6aa38e303e15282",
+  "text": "ذَهَبَ الْفَتَى إِلَى السُّوقِ.",
+  "where": [
+   "b3-01.example0"
+  ]
+ },
+ {
+  "key": "3fe928f6540bcd48",
+  "text": "رَأَيْتُ الْفَتَى فِي الْمَسْجِدِ.",
+  "where": [
+   "b3-01.example1"
+  ]
+ },
+ {
+  "key": "78b089fb26cf1a24",
+  "text": "رَأَيْتُ الْقَاضِيَ أَمْسِ.",
+  "where": [
+   "b3-01.example2"
+  ]
+ },
+ {
+  "key": "87b3ba1f232d44fe",
+  "text": "ذَهَبْتُ مَعَ أَحْمَدَ إِلَى مَكَّةَ.",
+  "where": [
+   "b3-01.example3"
+  ]
+ },
+ {
+  "key": "9bb752ca86462835",
+  "text": "دَخَلْتُ الْمَسْجِدَ وَالْمُدَرِّسُ يَقْرَأُ",
+  "where": [
+   "b3-02.teach0"
+  ]
+ },
+ {
+  "key": "bd309c571c2829c7",
+  "text": "رَحِمَهُ اللَّهُ",
+  "where": [
+   "b3-02.teach1",
+   "b3-02.word1",
+   "b3-02.2"
+  ]
+ },
+ {
+  "key": "30b206dde3cfa55a",
+  "text": "هَلْ مِنْ سُؤَالٍ؟",
+  "where": [
+   "b3-02.teach2",
+   "b3-02.example2",
+   "b3-02.3"
+  ]
+ },
+ {
+  "key": "0423ff671e6d8011",
+  "text": "لَدَى",
+  "where": [
+   "b3-02.teach3",
+   "b3-02.word3"
+  ]
+ },
+ {
+  "key": "5f61231a22d900ab",
+  "text": "لَدَيْ",
+  "where": [
+   "b3-02.teach3"
+  ]
+ },
+ {
+  "key": "7486d55a37a123c0",
+  "text": "لَدَيْكَ",
+  "where": [
+   "b3-02.teach3",
+   "b3-02.word4"
+  ]
+ },
+ {
+  "key": "ae22ad648dafa7f2",
+  "text": "سُؤَالٌ",
+  "where": [
+   "b3-02.word2",
+   "b3-02.3.option1"
+  ]
+ },
+ {
+  "key": "19b711ebc5b427bc",
+  "text": "دَخَلْتُ الْمَسْجِدَ وَالْمُدَرِّسُ يَقْرَأُ.",
+  "where": [
+   "b3-02.example0"
+  ]
+ },
+ {
+  "key": "2e99066b6da70fc0",
+  "text": "رَجَعَ أَبِي وَأَنَا أَكْتُبُ الدَّرْسَ.",
+  "where": [
+   "b3-02.example1"
+  ]
+ },
+ {
+  "key": "c6215ab3ce7f346e",
+  "text": "هَلْ لَدَيْكَ قَلَمٌ؟",
+  "where": [
+   "b3-02.example3"
+  ]
+ },
+ {
+  "key": "ecbd259639292531",
+  "text": "فُتِحَ",
+  "where": [
+   "b3-03.teach0",
+   "b3-03.word0"
+  ]
+ },
+ {
+  "key": "d9723cb98c555cca",
+  "text": "فُتِحَ الْبَابُ",
+  "where": [
+   "b3-03.teach1",
+   "b3-03.1"
+  ]
+ },
+ {
+  "key": "f44f345f79e79f12",
+  "text": "كُتِبَتِ الرِّسَالَةُ",
+  "where": [
+   "b3-03.teach1",
+   "b3-03.2"
+  ]
+ },
+ {
+  "key": "d58525a77962c4fe",
+  "text": "يَفْتَحُ",
+  "where": [
+   "b3-03.teach2"
+  ]
+ },
+ {
+  "key": "bb3e3d59d97ad5dc",
+  "text": "يُفْتَحُ",
+  "where": [
+   "b3-03.teach2",
+   "b3-03.word1"
+  ]
+ },
+ {
+  "key": "4c75e03e563bcf64",
+  "text": "يُكْتَبُ",
+  "where": [
+   "b3-03.teach2",
+   "b3-03.word3"
+  ]
+ },
+ {
+  "key": "29b276d8b85962cb",
+  "text": "سُئِلْتُ",
+  "where": [
+   "b3-03.teach3",
+   "b3-03.word5",
+   "b3-03.4.option1"
+  ]
+ },
+ {
+  "key": "2f1a9a3961319bbf",
+  "text": "وُلِدَ",
+  "where": [
+   "b3-03.teach3",
+   "b3-03.word6"
+  ]
+ },
+ {
+  "key": "cac8557fc1a0e07e",
+  "text": "هِنْدِيٌّ",
+  "where": [
+   "b3-03.teach4",
+   "b3-03.word7"
+  ]
+ },
+ {
+  "key": "aeb008192106c6b7",
+  "text": "يَمَنِيٌّ",
+  "where": [
+   "b3-03.teach4",
+   "b3-03.word8"
+  ]
+ },
+ {
+  "key": "4e5d9cd0902ebc37",
+  "text": "سُئِلَ",
+  "where": [
+   "b3-03.word4",
+   "b3-03.4.option0"
+  ]
+ },
+ {
+  "key": "153a83b5c6ab5a47",
+  "text": "فُتِحَ الْبَابُ.",
+  "where": [
+   "b3-03.example0"
+  ]
+ },
+ {
+  "key": "b6db3ceab80031ef",
+  "text": "كُتِبَتِ الرِّسَالَةُ أَمْسِ.",
+  "where": [
+   "b3-03.example1"
+  ]
+ },
+ {
+  "key": "a8db335aea25acbc",
+  "text": "يُفْتَحُ الْمَسْجِدُ قَبْلَ الْفَجْرِ.",
+  "where": [
+   "b3-03.example2"
+  ]
+ },
+ {
+  "key": "9a46e24e10429d43",
+  "text": "وُلِدْتُ فِي الْمَدِينَةِ.",
+  "where": [
+   "b3-03.example3"
+  ]
+ },
+ {
+  "key": "82cd739ec851f836",
+  "text": "فَاعِلٌ",
+  "where": [
+   "b3-04.teach0"
+  ]
+ },
+ {
+  "key": "c4de9789ace7624a",
+  "text": "كَاتِبٌ",
+  "where": [
+   "b3-04.teach0",
+   "b3-04.word0",
+   "b1-17.1.option0"
+  ]
+ },
+ {
+  "key": "d2b7e8c6cd7ce9f3",
+  "text": "جَالِسٌ",
+  "where": [
+   "b3-04.teach0",
+   "b3-04.word1",
+   "b3-06.3.option1",
+   "b3-28.4.option2"
+  ]
+ },
+ {
+  "key": "bb9c334d78b7f25d",
+  "text": "ذَاهِبٌ",
+  "where": [
+   "b3-04.teach0",
+   "b3-04.word2",
+   "b3-15.1.option0"
+  ]
+ },
+ {
+  "key": "5efc2be1aabf4d56",
+  "text": "مَفْعُولٌ",
+  "where": [
+   "b3-04.teach1"
+  ]
+ },
+ {
+  "key": "7f05755b044cf79c",
+  "text": "مَكْتُوبٌ",
+  "where": [
+   "b3-04.teach1",
+   "b3-04.word3"
+  ]
+ },
+ {
+  "key": "e62a6814ef19d877",
+  "text": "مَفْتُوحٌ",
+  "where": [
+   "b3-04.teach1",
+   "b3-04.word4",
+   "b3-07.teach3"
+  ]
+ },
+ {
+  "key": "b149e9a65302d313",
+  "text": "كَسَرَ",
+  "where": [
+   "b3-04.teach1",
+   "b3-04.word5",
+   "b3-18.teach2",
+   "b3-22.teach0",
+   "b3-22.2.option2"
+  ]
+ },
+ {
+  "key": "984755d22faa80ff",
+  "text": "مَكْسُورٌ",
+  "where": [
+   "b3-04.teach1",
+   "b3-04.word6"
+  ]
+ },
+ {
+  "key": "8aa8a0a6586c3f63",
+  "text": "جَالِسَةٌ",
+  "where": [
+   "b3-04.teach2"
+  ]
+ },
+ {
+  "key": "d3c7afcaf7f59a74",
+  "text": "مَفْتُوحَةٌ",
+  "where": [
+   "b3-04.teach2"
+  ]
+ },
+ {
+  "key": "b5ad98c845b42b00",
+  "text": "مَا أَنَا بِطَبِيبٍ",
+  "where": [
+   "b3-04.teach3"
+  ]
+ },
+ {
+  "key": "930ed2dc6e1f2221",
+  "text": "دَاخِلٌ",
+  "where": [
+   "b3-04.word7",
+   "b3-04.1.option0"
+  ]
+ },
+ {
+  "key": "901484420609a3d1",
+  "text": "مَفْهُومٌ",
+  "where": [
+   "b3-04.word8",
+   "b3-04.2.option2"
+  ]
+ },
+ {
+  "key": "82b4e5e1d6b2cadc",
+  "text": "الْوَلَدُ جَالِسٌ أَمَامَ الْمُدَرِّسِ.",
+  "where": [
+   "b3-04.example0"
+  ]
+ },
+ {
+  "key": "c1303668c61ff654",
+  "text": "الْبَابُ مَفْتُوحٌ.",
+  "where": [
+   "b3-04.example1"
+  ]
+ },
+ {
+  "key": "9c4f38b8857df5e6",
+  "text": "هَذَا الْقَلَمُ مَكْسُورٌ.",
+  "where": [
+   "b3-04.example2"
+  ]
+ },
+ {
+  "key": "6dc6227d2c611997",
+  "text": "مَا أَنَا بِطَبِيبٍ.",
+  "where": [
+   "b3-04.example3"
+  ]
+ },
+ {
+  "key": "22e6a1188686c8b5",
+  "text": "قِيلَ",
+  "where": [
+   "b3-05.teach0",
+   "b3-05.word0"
+  ]
+ },
+ {
+  "key": "a7ef3344bfd0ec06",
+  "text": "بِيعَ",
+  "where": [
+   "b3-05.teach0",
+   "b3-05.word2",
+   "b3-05.1.option2"
+  ]
+ },
+ {
+  "key": "e1b4d1d7aaf77e18",
+  "text": "يُقَالُ",
+  "where": [
+   "b3-05.teach0",
+   "b3-05.word1"
+  ]
+ },
+ {
+  "key": "69898ecd6a8edab2",
+  "text": "يُبَاعُ",
+  "where": [
+   "b3-05.teach0",
+   "b3-05.word3"
+  ]
+ },
+ {
+  "key": "f5ecce1fd0d65ee1",
+  "text": "قَائِلٌ",
+  "where": [
+   "b3-05.teach1",
+   "b3-05.word4"
+  ]
+ },
+ {
+  "key": "e7cf2c7f44d32c8b",
+  "text": "بَائِعٌ",
+  "where": [
+   "b3-05.teach1",
+   "b3-05.word5"
+  ]
+ },
+ {
+  "key": "0518d39b21ebf1ca",
+  "text": "نَائِمٌ",
+  "where": [
+   "b3-05.teach1",
+   "b3-05.word6",
+   "b3-05.3.option0"
+  ]
+ },
+ {
+  "key": "2aa4720a361bf862",
+  "text": "مَاشٍ",
+  "where": [
+   "b3-05.teach2",
+   "b3-05.word7"
+  ]
+ },
+ {
+  "key": "e3bc7c5566938546",
+  "text": "الْمَاشِي",
+  "where": [
+   "b3-05.teach2"
+  ]
+ },
+ {
+  "key": "17b48b44c6a5f495",
+  "text": "مَدْعُوٌّ",
+  "where": [
+   "b3-05.teach3",
+   "b3-05.word8"
+  ]
+ },
+ {
+  "key": "365e891cddae5b23",
+  "text": "مَنْسِيٌّ",
+  "where": [
+   "b3-05.teach3",
+   "b3-05.word9"
+  ]
+ },
+ {
+  "key": "8c1a1637ba2362a2",
+  "text": "بِيعَتِ السَّيَّارَةُ أَمْسِ.",
+  "where": [
+   "b3-05.example0"
+  ]
+ },
+ {
+  "key": "e1f23cd13cb0315f",
+  "text": "يُقَالُ إِنَّ الدَّرْسَ صَعْبٌ.",
+  "where": [
+   "b3-05.example1"
+  ]
+ },
+ {
+  "key": "7e3186e8eeda1c73",
+  "text": "الْوَلَدُ نَائِمٌ فِي غُرْفَتِهِ.",
+  "where": [
+   "b3-05.example2"
+  ]
+ },
+ {
+  "key": "de7e695d06beafa9",
+  "text": "أَنَا مَدْعُوٌّ إِلَى بَيْتِ الْمُدِيرِ.",
+  "where": [
+   "b3-05.example3"
+  ]
+ },
+ {
+  "key": "d1cf9553ef31a380",
+  "text": "مَفْعَلٌ",
+  "where": [
+   "b3-06.teach0"
+  ]
+ },
+ {
+  "key": "7faabb4cf843b9d0",
+  "text": "لَعِبَ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word0"
+  ]
+ },
+ {
+  "key": "b3fbc4554a8db84f",
+  "text": "مَلْعَبٌ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word1",
+   "b3-06.1.option1"
+  ]
+ },
+ {
+  "key": "3b7abd297fc58668",
+  "text": "طَبَخَ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word2"
+  ]
+ },
+ {
+  "key": "491e9b098c05acc5",
+  "text": "مَطْبَخٌ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word3"
+  ]
+ },
+ {
+  "key": "7511e737fb776bc9",
+  "text": "مَدْخَلٌ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word4"
+  ]
+ },
+ {
+  "key": "1bdb1b43e77bce71",
+  "text": "مَخْرَجٌ",
+  "where": [
+   "b3-06.teach0",
+   "b3-06.word5",
+   "b3-06.2.option0"
+  ]
+ },
+ {
+  "key": "68d0778c1034f86e",
+  "text": "مَفْعِلٌ",
+  "where": [
+   "b3-06.teach1"
+  ]
+ },
+ {
+  "key": "3f8c6f3f4280f610",
+  "text": "مَجْلِسٌ",
+  "where": [
+   "b3-06.teach1",
+   "b3-06.word6",
+   "b3-06.3.option2"
+  ]
+ },
+ {
+  "key": "906374609e26fe5d",
+  "text": "يَنْزِلُ",
+  "where": [
+   "b3-06.teach1"
+  ]
+ },
+ {
+  "key": "78fcd60aa02e2954",
+  "text": "مَنْزِلٌ",
+  "where": [
+   "b3-06.teach1",
+   "b3-06.word7"
+  ]
+ },
+ {
+  "key": "839da92c6a46063e",
+  "text": "مَوْقِفٌ",
+  "where": [
+   "b3-06.teach1",
+   "b3-06.word8"
+  ]
+ },
+ {
+  "key": "f5e111bd990d06c3",
+  "text": "مَسْجِدٌ",
+  "where": [
+   "b3-06.teach2",
+   "b1-06.5.option0"
+  ]
+ },
+ {
+  "key": "6a1c3aa47b161f1e",
+  "text": "مَشْرِقٌ",
+  "where": [
+   "b3-06.teach2",
+   "b3-06.word9"
+  ]
+ },
+ {
+  "key": "28b28ad42c936239",
+  "text": "مَغْرِبٌ",
+  "where": [
+   "b3-06.teach2",
+   "b3-06.word10"
+  ]
+ },
+ {
+  "key": "93620b1195f59057",
+  "text": "مَكْتَبَةٌ",
+  "where": [
+   "b3-06.teach2",
+   "b3-07.2.option0"
+  ]
+ },
+ {
+  "key": "9af62f574d284ece",
+  "text": "يَلْعَبُ",
+  "where": [
+   "b3-06.teach3"
+  ]
+ },
+ {
+  "key": "7eb26db23784e285",
+  "text": "الْأَوْلَادُ فِي الْمَلْعَبِ.",
+  "where": [
+   "b3-06.example0"
+  ]
+ },
+ {
+  "key": "ceb7e07b0a70c723",
+  "text": "أُمِّي فِي الْمَطْبَخِ.",
+  "where": [
+   "b3-06.example1"
+  ]
+ },
+ {
+  "key": "373830903cc2f7c9",
+  "text": "أَيْنَ مَدْخَلُ الْمَدْرَسَةِ؟",
+  "where": [
+   "b3-06.example2"
+  ]
+ },
+ {
+  "key": "11ac35cba0a20703",
+  "text": "السَّيَّارَةُ فِي الْمَوْقِفِ.",
+  "where": [
+   "b3-06.example3"
+  ]
+ },
+ {
+  "key": "0816ef7baae7f7f2",
+  "text": "مِفْعَلٌ",
+  "where": [
+   "b3-07.teach0"
+  ]
+ },
+ {
+  "key": "a26bfd0eff52451c",
+  "text": "مِفْعَالٌ",
+  "where": [
+   "b3-07.teach0"
+  ]
+ },
+ {
+  "key": "48eec1820c4eb2bd",
+  "text": "مِفْعَلَةٌ",
+  "where": [
+   "b3-07.teach0"
+  ]
+ },
+ {
+  "key": "0ae60b9711b31397",
+  "text": "نَشَرَ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word0"
+  ]
+ },
+ {
+  "key": "03aaa728fe4bb266",
+  "text": "مِنْشَارٌ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word1",
+   "b3-07.1.option0"
+  ]
+ },
+ {
+  "key": "6259c7c7d9029095",
+  "text": "كَنَسَ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word2"
+  ]
+ },
+ {
+  "key": "6225f4e060c06414",
+  "text": "مِكْنَسَةٌ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word3",
+   "b3-07.2.option2"
+  ]
+ },
+ {
+  "key": "8f9935c5a99e9e48",
+  "text": "صَعِدَ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word4"
+  ]
+ },
+ {
+  "key": "31814282414c4c3e",
+  "text": "مِصْعَدٌ",
+  "where": [
+   "b3-07.teach1",
+   "b3-07.word5",
+   "b3-07.4"
+  ]
+ },
+ {
+  "key": "468cdb439055f2b4",
+  "text": "مِرْآةٌ",
+  "where": [
+   "b3-07.teach2",
+   "b3-07.word6"
+  ]
+ },
+ {
+  "key": "d0033dbc4d5fb2ff",
+  "text": "مِيزَانٌ",
+  "where": [
+   "b3-07.teach2",
+   "b3-07.word8"
+  ]
+ },
+ {
+  "key": "00d2edb7abb4d0bd",
+  "text": "وَزَنَ",
+  "where": [
+   "b3-07.teach2",
+   "b3-07.word7"
+  ]
+ },
+ {
+  "key": "e513af99d50411ef",
+  "text": "فَاتِحٌ",
+  "where": [
+   "b3-07.teach3"
+  ]
+ },
+ {
+  "key": "75afc96ad913d50c",
+  "text": "أَيْنَ الْمِكْنَسَةُ؟",
+  "where": [
+   "b3-07.example0"
+  ]
+ },
+ {
+  "key": "56093392bbb978f4",
+  "text": "فِي الْغُرْفَةِ مِرْآةٌ كَبِيرَةٌ.",
+  "where": [
+   "b3-07.example1"
+  ]
+ },
+ {
+  "key": "6b24a280f6de9c24",
+  "text": "هَذَا الْمِصْعَدُ جَدِيدٌ.",
+  "where": [
+   "b3-07.example2"
+  ]
+ },
+ {
+  "key": "bf661380a07d853e",
+  "text": "عِنْدَ التَّاجِرِ مِيزَانٌ.",
+  "where": [
+   "b3-07.example3"
+  ]
+ },
+ {
+  "key": "23bcbbd4366d43f0",
+  "text": "كِتَابُ الْمُدَرِّسِ",
+  "where": [
+   "b3-08.teach0",
+   "b1-05.2.option0"
+  ]
+ },
+ {
+  "key": "d1d017a00513773b",
+  "text": "يَا وَلَدُ",
+  "where": [
+   "b3-08.teach1",
+   "b3-08.1.option2"
+  ]
+ },
+ {
+  "key": "f23042829def8bd4",
+  "text": "يَا رَجُلًا",
+  "where": [
+   "b3-08.teach1"
+  ]
+ },
+ {
+  "key": "57a0f8ee9cce71b8",
+  "text": "تَعَالَ",
+  "where": [
+   "b3-08.teach2",
+   "b3-08.word0",
+   "b3-08.4.option0"
+  ]
+ },
+ {
+  "key": "f161ca1057a48966",
+  "text": "تَعَالَيْ",
+  "where": [
+   "b3-08.teach2",
+   "b3-08.word1",
+   "b3-08.4.option2"
+  ]
+ },
+ {
+  "key": "ad4f4bbc8eb2b7a9",
+  "text": "تَعَالَوْا",
+  "where": [
+   "b3-08.teach2",
+   "b3-08.word2",
+   "b3-08.4.option1"
+  ]
+ },
+ {
+  "key": "205992205162bbe8",
+  "text": "أَعْطِنِي",
+  "where": [
+   "b3-08.teach3",
+   "b3-08.word3"
+  ]
+ },
+ {
+  "key": "002142f4cca3d340",
+  "text": "أَعْطِهِ",
+  "where": [
+   "b3-08.teach3",
+   "b3-08.word4"
+  ]
+ },
+ {
+  "key": "b023107390234b6d",
+  "text": "أَعْطِنِي الْقَلَمَ",
+  "where": [
+   "b3-08.teach3"
+  ]
+ },
+ {
+  "key": "7a8a902d52b6358f",
+  "text": "تَعَالَ يَا وَلَدُ.",
+  "where": [
+   "b3-08.example0"
+  ]
+ },
+ {
+  "key": "a78b38578ff4ac4c",
+  "text": "تَعَالَوْا إِلَى الْمَسْجِدِ.",
+  "where": [
+   "b3-08.example1"
+  ]
+ },
+ {
+  "key": "b228ade95f32c0bc",
+  "text": "أَعْطِنِي ذَلِكَ الْكِتَابَ.",
+  "where": [
+   "b3-08.example2"
+  ]
+ },
+ {
+  "key": "a47cc4b851cea89c",
+  "text": "أَعْطِهِ الْمِفْتَاحَ.",
+  "where": [
+   "b3-08.example3"
+  ]
+ },
+ {
+  "key": "90889bd3f52e6759",
+  "text": "بِنْتَا بِلَالٍ",
+  "where": [
+   "b3-09.teach0",
+   "b3-09.word0"
+  ]
+ },
+ {
+  "key": "3f1e0ac833e5dd00",
+  "text": "مُدَرِّسُو الْمَدْرَسَةِ",
+  "where": [
+   "b3-09.teach0",
+   "b3-09.word1"
+  ]
+ },
+ {
+  "key": "ccd14531b10f783a",
+  "text": "رَأَيْتُ بِنْتَيْ بِلَالٍ",
+  "where": [
+   "b3-09.teach1"
+  ]
+ },
+ {
+  "key": "ed036bbe4ae22027",
+  "text": "مَعَ مُدَرِّسِي الْمَدْرَسَةِ",
+  "where": [
+   "b3-09.teach1"
+  ]
+ },
+ {
+  "key": "302f5d6da39c4c02",
+  "text": "كِلَا",
+  "where": [
+   "b3-09.teach2",
+   "b3-09.word2",
+   "b3-09.4.option2"
+  ]
+ },
+ {
+  "key": "0c4e78e33f39329d",
+  "text": "كِلْتَا",
+  "where": [
+   "b3-09.teach2",
+   "b3-09.word3",
+   "b3-09.4.option1"
+  ]
+ },
+ {
+  "key": "e8a5c2d2f019ff42",
+  "text": "كِلَا الطَّالِبَيْنِ مُجْتَهِدٌ",
+  "where": [
+   "b3-09.teach2"
+  ]
+ },
+ {
+  "key": "2ca28b47cd450b93",
+  "text": "هَا هُوَ ذَا",
+  "where": [
+   "b3-09.teach3",
+   "b3-09.word4"
+  ]
+ },
+ {
+  "key": "6ed3d981ab87f300",
+  "text": "هَا أَنَا ذَا",
+  "where": [
+   "b3-09.teach3",
+   "b3-09.word5",
+   "b3-09.5"
+  ]
+ },
+ {
+  "key": "807b70d26c4fa135",
+  "text": "بِنْتَا بِلَالٍ فِي الْمَدْرَسَةِ.",
+  "where": [
+   "b3-09.example0"
+  ]
+ },
+ {
+  "key": "9149e1a122a36eed",
+  "text": "خَرَجَ مُدَرِّسُو الْمَدْرَسَةِ.",
+  "where": [
+   "b3-09.example1"
+  ]
+ },
+ {
+  "key": "8969a4f90fd75bfc",
+  "text": "كِلَا الطَّالِبَيْنِ مُجْتَهِدٌ.",
+  "where": [
+   "b3-09.example2"
+  ]
+ },
+ {
+  "key": "d543026daf55972f",
+  "text": "أَيْنَ بِلَالٌ؟ هَا هُوَ ذَا.",
+  "where": [
+   "b3-09.example3"
+  ]
+ },
+ {
+  "key": "b7f3a488137b0d1e",
+  "text": "أَنْ تَقْرَأَ خَيْرٌ لَكَ",
+  "where": [
+   "b3-10.teach0"
+  ]
+ },
+ {
+  "key": "7b27e314157742b8",
+  "text": "صَارَ",
+  "where": [
+   "b3-10.teach1",
+   "b3-10.word2"
+  ]
+ },
+ {
+  "key": "bf492cf183207ab9",
+  "text": "صَارَ الْوَلَدُ رَجُلًا",
+  "where": [
+   "b3-10.teach1"
+  ]
+ },
+ {
+  "key": "161735a9f6418878",
+  "text": "أَخَذَ",
+  "where": [
+   "b3-10.teach2",
+   "b3-10.word4"
+  ]
+ },
+ {
+  "key": "f77e95363e174e41",
+  "text": "جَعَلَ",
+  "where": [
+   "b3-10.teach2",
+   "b3-10.word5"
+  ]
+ },
+ {
+  "key": "cc1f590ce7305ec3",
+  "text": "أَخَذَ الطَّالِبُ يَكْتُبُ",
+  "where": [
+   "b3-10.teach2"
+  ]
+ },
+ {
+  "key": "426addbfd3f0f972",
+  "text": "خَيْرٌ",
+  "where": [
+   "b3-10.word0"
+  ]
+ },
+ {
+  "key": "661e9e3879a73c88",
+  "text": "لَكَ",
+  "where": [
+   "b3-10.word1"
+  ]
+ },
+ {
+  "key": "c4f425cf8f6c0595",
+  "text": "يَصِيرُ",
+  "where": [
+   "b3-10.word3"
+  ]
+ },
+ {
+  "key": "d8f15bc602514f91",
+  "text": "أَنْ تَقْرَأَ خَيْرٌ لَكَ.",
+  "where": [
+   "b3-10.example0"
+  ]
+ },
+ {
+  "key": "e00ae67efa66f0ff",
+  "text": "صَارَ الْوَلَدُ رَجُلًا.",
+  "where": [
+   "b3-10.example1"
+  ]
+ },
+ {
+  "key": "dcc183abdfbbe82d",
+  "text": "صَارَ الْمَاءُ بَارِدًا.",
+  "where": [
+   "b3-10.example2"
+  ]
+ },
+ {
+  "key": "bcf95a06be27c77a",
+  "text": "أَخَذَ الطَّالِبُ يَكْتُبُ.",
+  "where": [
+   "b3-10.example3"
+  ]
+ },
+ {
+  "key": "9cea4ba62340940c",
+  "text": "الْكِتَابُ عَلَى الْمَكْتَبِ",
+  "where": [
+   "b3-11.teach1",
+   "b1-08.3"
+  ]
+ },
+ {
+  "key": "c46f04461a317db5",
+  "text": "بِلَالٌ أَبُوهُ طَبِيبٌ",
+  "where": [
+   "b3-11.teach1"
+  ]
+ },
+ {
+  "key": "264b02a210ade2c7",
+  "text": "فِي الْغُرْفَةِ رَجُلٌ",
+  "where": [
+   "b3-11.teach2"
+  ]
+ },
+ {
+  "key": "a82b36fe003bbff2",
+  "text": "لِي أَخٌ",
+  "where": [
+   "b3-11.teach2"
+  ]
+ },
+ {
+  "key": "2d007bd2657b5103",
+  "text": "لَهُ بَيْتٌ",
+  "where": [
+   "b3-11.teach2"
+  ]
+ },
+ {
+  "key": "c80a41a48fb6e277",
+  "text": "فَوْقَ",
+  "where": [
+   "b3-11.teach3",
+   "b3-11.word2"
+  ]
+ },
+ {
+  "key": "ac9970b05c68eae9",
+  "text": "لِي",
+  "where": [
+   "b3-11.word0"
+  ]
+ },
+ {
+  "key": "f4843dc0bfb3e1db",
+  "text": "لَهُ",
+  "where": [
+   "b3-11.word1"
+  ]
+ },
+ {
+  "key": "45550cfc3955ca96",
+  "text": "فِي الْغُرْفَةِ رَجُلٌ.",
+  "where": [
+   "b3-11.example0"
+  ]
+ },
+ {
+  "key": "aedf316fd2adc04a",
+  "text": "لِي أَخٌ وَأُخْتٌ.",
+  "where": [
+   "b3-11.example1"
+  ]
+ },
+ {
+  "key": "b27d5d05853bf9a3",
+  "text": "بِلَالٌ أَبُوهُ طَبِيبٌ.",
+  "where": [
+   "b3-11.example2"
+  ]
+ },
+ {
+  "key": "811b2493c37b2ec1",
+  "text": "الْقَمَرُ فَوْقَ الْجَبَلِ.",
+  "where": [
+   "b3-11.example3"
+  ]
+ },
+ {
+  "key": "cd48bec4ceaffbd6",
+  "text": "لَيْلًا",
+  "where": [
+   "b3-12.teach0",
+   "b3-12.word0",
+   "b3-12.5.option0"
+  ]
+ },
+ {
+  "key": "c6dd14dc375236dc",
+  "text": "أَمَامَ الْبَيْتِ",
+  "where": [
+   "b3-12.teach0"
+  ]
+ },
+ {
+  "key": "01dee79830a56cf6",
+  "text": "كُلَّ",
+  "where": [
+   "b3-12.teach1",
+   "b3-12.1.option1"
+  ]
+ },
+ {
+  "key": "2f2a510f9ef63cb0",
+  "text": "نِصْفَ",
+  "where": [
+   "b3-12.teach1"
+  ]
+ },
+ {
+  "key": "50dcad68349771a9",
+  "text": "نِصْفَ سَاعَةٍ",
+  "where": [
+   "b3-12.teach1"
+  ]
+ },
+ {
+  "key": "6781b6314a583caa",
+  "text": "لَوْ",
+  "where": [
+   "b3-12.teach2",
+   "b3-12.word3"
+  ]
+ },
+ {
+  "key": "63f68fdfe76ca299",
+  "text": "لَوْ دَرَسْتَ لَفَهِمْتَ",
+  "where": [
+   "b3-12.teach2"
+  ]
+ },
+ {
+  "key": "50b29f3dcef7bf49",
+  "text": "مِنْ قَبْلُ",
+  "where": [
+   "b3-12.teach3",
+   "b3-12.word4"
+  ]
+ },
+ {
+  "key": "9d1026a3e737b751",
+  "text": "مِنْ بَعْدُ",
+  "where": [
+   "b3-12.teach3",
+   "b3-12.word5"
+  ]
+ },
+ {
+  "key": "3ccf41481b1e87ac",
+  "text": "نِصْفٌ",
+  "where": [
+   "b3-12.word1"
+  ]
+ },
+ {
+  "key": "ac9b3059e0fcfc6b",
+  "text": "سَاعَةٌ",
+  "where": [
+   "b3-12.word2"
+  ]
+ },
+ {
+  "key": "142e6d1f10dbb389",
+  "text": "يَرْجِعُ أَبِي لَيْلًا.",
+  "where": [
+   "b3-12.example0"
+  ]
+ },
+ {
+  "key": "ba24ee13abfe1551",
+  "text": "جَلَسْتُ فِي الْمَكْتَبَةِ نِصْفَ سَاعَةٍ.",
+  "where": [
+   "b3-12.example1"
+  ]
+ },
+ {
+  "key": "19554e9e26e4a9ce",
+  "text": "لَوْ دَرَسْتَ لَفَهِمْتَ الدَّرْسَ.",
+  "where": [
+   "b3-12.example2"
+  ]
+ },
+ {
+  "key": "fc9d4f6677f1f7a5",
+  "text": "مَا رَأَيْتُهُ مِنْ قَبْلُ.",
+  "where": [
+   "b3-12.example3"
+  ]
+ },
+ {
+  "key": "019d2dfe51ca3fec",
+  "text": "لِيَكْتُبْ",
+  "where": [
+   "b3-13.teach0",
+   "b3-13.word0"
+  ]
+ },
+ {
+  "key": "cf69a0c3523738cd",
+  "text": "لِنَذْهَبْ",
+  "where": [
+   "b3-13.teach0",
+   "b3-13.word1"
+  ]
+ },
+ {
+  "key": "fc9329d45bf82653",
+  "text": "فَلْيَكْتُبْ",
+  "where": [
+   "b3-13.teach1",
+   "b3-13.word2"
+  ]
+ },
+ {
+  "key": "ef0e74395a990f30",
+  "text": "لَا يَخْرُجْ أَحَدٌ",
+  "where": [
+   "b3-13.teach2"
+  ]
+ },
+ {
+  "key": "24827a8a251036ec",
+  "text": "اُدْرُسْ تَفْهَمْ",
+  "where": [
+   "b3-13.teach3"
+  ]
+ },
+ {
+  "key": "078607acbfd610d2",
+  "text": "أَرِنِي",
+  "where": [
+   "b3-13.teach4",
+   "b3-13.word4"
+  ]
+ },
+ {
+  "key": "9926aaf5bdf0af60",
+  "text": "أَحَدٌ",
+  "where": [
+   "b3-13.word3"
+  ]
+ },
+ {
+  "key": "02306467d361fac2",
+  "text": "لِيَكْتُبْ كُلُّ طَالِبٍ اسْمَهُ.",
+  "where": [
+   "b3-13.example0"
+  ]
+ },
+ {
+  "key": "978ea846fdb04ba3",
+  "text": "لِنَذْهَبْ إِلَى الْمَسْجِدِ.",
+  "where": [
+   "b3-13.example1"
+  ]
+ },
+ {
+  "key": "f6bb7eb46826d687",
+  "text": "لَا يَخْرُجْ أَحَدٌ مِنَ الْفَصْلِ.",
+  "where": [
+   "b3-13.example2"
+  ]
+ },
+ {
+  "key": "ffd75370dc5213f9",
+  "text": "أَرِنِي كِتَابَكَ.",
+  "where": [
+   "b3-13.example3"
+  ]
+ },
+ {
+  "key": "8b0ee13179bfa15a",
+  "text": "إِذَا",
+  "where": [
+   "b3-14.teach0",
+   "b3-14.word0",
+   "b3-23.teach3"
+  ]
+ },
+ {
+  "key": "3093bd48bf3509cc",
+  "text": "إِذَا رَجَعَ أَبِي سَأَلْتُهُ",
+  "where": [
+   "b3-14.teach0"
+  ]
+ },
+ {
+  "key": "c2cc27150ee72a39",
+  "text": "إِذَا رَأَيْتَ بِلَالًا فَاسْأَلْهُ",
+  "where": [
+   "b3-14.teach1"
+  ]
+ },
+ {
+  "key": "666a304c575a6ee2",
+  "text": "مَكِّيٌّ",
+  "where": [
+   "b3-14.teach2",
+   "b3-14.word1",
+   "b3-14.4.option2"
+  ]
+ },
+ {
+  "key": "57c1fe99841f8871",
+  "text": "مَدْرَسِيٌّ",
+  "where": [
+   "b3-14.teach2",
+   "b3-14.word2"
+  ]
+ },
+ {
+  "key": "108c402799b24af6",
+  "text": "إِذَا رَجَعَ أَبِي سَأَلْتُهُ.",
+  "where": [
+   "b3-14.example0"
+  ]
+ },
+ {
+  "key": "ba511e0debb1c855",
+  "text": "إِذَا رَأَيْتَ بِلَالًا فَاسْأَلْهُ.",
+  "where": [
+   "b3-14.example1"
+  ]
+ },
+ {
+  "key": "92e5efe31504dfdf",
+  "text": "إِذَا دَخَلْتَ الْمَسْجِدَ فَاجْلِسْ.",
+  "where": [
+   "b3-14.example2"
+  ]
+ },
+ {
+  "key": "eeabb10dc6d3969a",
+  "text": "هَذَا الرَّجُلُ مَكِّيٌّ.",
+  "where": [
+   "b3-14.example3"
+  ]
+ },
+ {
+  "key": "8cef176c5e1ff0bd",
+  "text": "إِنْ",
+  "where": [
+   "b3-15.teach0",
+   "b3-15.teach0",
+   "b3-15.word0"
+  ]
+ },
+ {
+  "key": "829f8e20f853510a",
+  "text": "إِنْ تَدْرُسْ تَفْهَمْ",
+  "where": [
+   "b3-15.teach0"
+  ]
+ },
+ {
+  "key": "c7d7cb8280b63978",
+  "text": "مَتَى",
+  "where": [
+   "b3-15.teach1",
+   "b3-15.word1"
+  ]
+ },
+ {
+  "key": "ed27a6f443cf76a9",
+  "text": "أَيْنَمَا",
+  "where": [
+   "b3-15.teach1",
+   "b3-15.word2"
+  ]
+ },
+ {
+  "key": "b83d940bb1a777db",
+  "text": "مَنْ يَدْرُسْ يَفْهَمْ",
+  "where": [
+   "b3-15.teach1"
+  ]
+ },
+ {
+  "key": "bb9dc0780257b52f",
+  "text": "إِنْ رَأَيْتَهُ فَاسْأَلْهُ",
+  "where": [
+   "b3-15.teach2",
+   "b3-15.5.option0"
+  ]
+ },
+ {
+  "key": "3eb8a960231f13d8",
+  "text": "حَتَّى",
+  "where": [
+   "b3-15.teach3",
+   "b3-15.word3"
+  ]
+ },
+ {
+  "key": "267df5f9bfbce06e",
+  "text": "لَا تَخْرُجْ حَتَّى يَرْجِعَ أَبُوكَ",
+  "where": [
+   "b3-15.teach3"
+  ]
+ },
+ {
+  "key": "b55e6540919a982f",
+  "text": "كَمْ كِتَابٍ عِنْدَكَ",
+  "where": [
+   "b3-15.teach4"
+  ]
+ },
+ {
+  "key": "f26e543b8f7d27c4",
+  "text": "كَمْ كِتَابًا عِنْدَكَ؟",
+  "where": [
+   "b3-15.teach4"
+  ]
+ },
+ {
+  "key": "9cd00f62d738ce67",
+  "text": "إِنْ تَدْرُسْ تَفْهَمْ.",
+  "where": [
+   "b3-15.example0"
+  ]
+ },
+ {
+  "key": "938ac26514857257",
+  "text": "مَنْ يَدْرُسْ يَفْهَمْ.",
+  "where": [
+   "b3-15.example1"
+  ]
+ },
+ {
+  "key": "1e3bb5bb4077a0b9",
+  "text": "أَيْنَمَا تَذْهَبْ أَذْهَبْ مَعَكَ.",
+  "where": [
+   "b3-15.example2"
+  ]
+ },
+ {
+  "key": "7c2c7a0025cee0f2",
+  "text": "لَا تَخْرُجْ حَتَّى يَرْجِعَ أَبُوكَ.",
+  "where": [
+   "b3-15.example3"
+  ]
+ },
+ {
+  "key": "03604d0ad3e18465",
+  "text": "فَعَّلَ",
+  "where": [
+   "b3-16.teach1"
+  ]
+ },
+ {
+  "key": "05fdada1a547e625",
+  "text": "يُدَرِّسُ",
+  "where": [
+   "b3-16.teach2",
+   "b3-16.word1",
+   "b3-16.1.option0"
+  ]
+ },
+ {
+  "key": "394271602d30791a",
+  "text": "دَرِّسْ",
+  "where": [
+   "b3-16.teach2"
+  ]
+ },
+ {
+  "key": "1228ca44369bb101",
+  "text": "تَفْعِيلٌ",
+  "where": [
+   "b3-16.teach2"
+  ]
+ },
+ {
+  "key": "a42035added10265",
+  "text": "تَدْرِيسٌ",
+  "where": [
+   "b3-16.teach2",
+   "b3-16.word2"
+  ]
+ },
+ {
+  "key": "e422106350471a26",
+  "text": "عَلَّمَ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word3",
+   "b3-20.teach0"
+  ]
+ },
+ {
+  "key": "b8c8edcd489b6c96",
+  "text": "يُعَلِّمُ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word4",
+   "b3-20.2.option0"
+  ]
+ },
+ {
+  "key": "9eec1d93937e37e8",
+  "text": "تَعْلِيمٌ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word5",
+   "b3-16.3.option1",
+   "b3-20.4.option0"
+  ]
+ },
+ {
+  "key": "d3c46805be2aa6be",
+  "text": "مُعَلِّمٌ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word6",
+   "b3-16.3.option2",
+   "b3-20.4.option1"
+  ]
+ },
+ {
+  "key": "b42e3ec99a7031c7",
+  "text": "كَلَّمَ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word7",
+   "b3-20.teach0"
+  ]
+ },
+ {
+  "key": "0475b5063920b57c",
+  "text": "يُكَلِّمُ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word8"
+  ]
+ },
+ {
+  "key": "388afb561840f0ae",
+  "text": "كَلِّمْ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.4.option0"
+  ]
+ },
+ {
+  "key": "50a614afcdd73825",
+  "text": "سَجَّلَ",
+  "where": [
+   "b3-16.teach3",
+   "b3-16.word9"
+  ]
+ },
+ {
+  "key": "f6ad3d45e7099919",
+  "text": "يُدَرِّسُ أَبِي الْعَرَبِيَّةَ.",
+  "where": [
+   "b3-16.example0"
+  ]
+ },
+ {
+  "key": "66b39eeb7e80d5fe",
+  "text": "عَلَّمَنِي أَبِي الْعَرَبِيَّةَ.",
+  "where": [
+   "b3-16.example1"
+  ]
+ },
+ {
+  "key": "b9a7df013aacb54f",
+  "text": "كَلَّمْتُ الْمُدِيرَ أَمْسِ.",
+  "where": [
+   "b3-16.example2"
+  ]
+ },
+ {
+  "key": "db073496595561c9",
+  "text": "سَجَّلَ الْمُدَرِّسُ الدَّرْسَ.",
+  "where": [
+   "b3-16.example3"
+  ]
+ },
+ {
+  "key": "fbf553a1c703c41f",
+  "text": "أَخْرَجَ",
+  "where": [
+   "b3-17.teach0",
+   "b3-17.word0"
+  ]
+ },
+ {
+  "key": "d00955501c7718de",
+  "text": "نَزَلَ",
+  "where": [
+   "b3-17.teach0",
+   "b3-17.word3",
+   "b3-18.teach1"
+  ]
+ },
+ {
+  "key": "91626b5a6debe64f",
+  "text": "أَنْزَلَ",
+  "where": [
+   "b3-17.teach0",
+   "b3-17.word4",
+   "b3-18.teach1"
+  ]
+ },
+ {
+  "key": "153aadfdb32561c0",
+  "text": "أَجْلَسَ",
+  "where": [
+   "b3-17.teach0",
+   "b3-17.word5"
+  ]
+ },
+ {
+  "key": "b0e82d39cd857069",
+  "text": "يُخْرِجُ",
+  "where": [
+   "b3-17.teach1",
+   "b3-17.word1",
+   "b3-17.2.option1",
+   "b3-17.3.option2"
+  ]
+ },
+ {
+  "key": "3c8d7f256e31030c",
+  "text": "أَخْرِجْ",
+  "where": [
+   "b3-17.teach1",
+   "b3-17.word2",
+   "b3-17.3.option0"
+  ]
+ },
+ {
+  "key": "25b48300d78df44e",
+  "text": "إِفْعَالٌ",
+  "where": [
+   "b3-17.teach1"
+  ]
+ },
+ {
+  "key": "04284ff056f54770",
+  "text": "إِخْرَاجٌ",
+  "where": [
+   "b3-17.teach1"
+  ]
+ },
+ {
+  "key": "5d46b719604d34cc",
+  "text": "أَسْلَمَ",
+  "where": [
+   "b3-17.teach2",
+   "b3-17.word6"
+  ]
+ },
+ {
+  "key": "ce590e7a3911ade5",
+  "text": "الْإِسْلَامُ",
+  "where": [
+   "b3-17.teach2",
+   "b3-17.word7"
+  ]
+ },
+ {
+  "key": "7c703a4b0b82008c",
+  "text": "أَعْطَى",
+  "where": [
+   "b3-17.teach3",
+   "b3-17.word8"
+  ]
+ },
+ {
+  "key": "3fabadc4e89fa265",
+  "text": "يُعْطِي",
+  "where": [
+   "b3-17.teach3",
+   "b3-17.word9"
+  ]
+ },
+ {
+  "key": "31bab39276ec4be1",
+  "text": "أَعْطَيْتُ الْوَلَدَ كِتَابًا",
+  "where": [
+   "b3-17.teach3"
+  ]
+ },
+ {
+  "key": "3389fe58a862a459",
+  "text": "أَعْطَيْتُ",
+  "where": [
+   "b3-17.word10"
+  ]
+ },
+ {
+  "key": "20bbc4e9a7c520f8",
+  "text": "أَخْرَجَ الطَّالِبُ كِتَابَهُ.",
+  "where": [
+   "b3-17.example0"
+  ]
+ },
+ {
+  "key": "30f1260ec36df6cb",
+  "text": "أَجْلَسَ الْمُدَرِّسُ الْوَلَدَ أَمَامَهُ.",
+  "where": [
+   "b3-17.example1"
+  ]
+ },
+ {
+  "key": "2442c69c36f3705f",
+  "text": "أَسْلَمَ الرَّجُلُ.",
+  "where": [
+   "b3-17.example2"
+  ]
+ },
+ {
+  "key": "0dbe66c89fb6d678",
+  "text": "أَعْطَيْتُ الْوَلَدَ كِتَابًا.",
+  "where": [
+   "b3-17.example3"
+  ]
+ },
+ {
+  "key": "7e5f1c810b6be4b4",
+  "text": "نَزَّلَ",
+  "where": [
+   "b3-18.teach1",
+   "b3-18.word0"
+  ]
+ },
+ {
+  "key": "ab784bb7589833f7",
+  "text": "أَسْمَعَ",
+  "where": [
+   "b3-18.teach1",
+   "b3-18.word1"
+  ]
+ },
+ {
+  "key": "da6eb2084a475fff",
+  "text": "أَرَى",
+  "where": [
+   "b3-18.teach1",
+   "b3-18.word2"
+  ]
+ },
+ {
+  "key": "f0847037c8ccc68a",
+  "text": "يُرِي",
+  "where": [
+   "b3-18.teach1",
+   "b3-18.word3"
+  ]
+ },
+ {
+  "key": "e3bda585bb64704a",
+  "text": "كَسَّرَ",
+  "where": [
+   "b3-18.teach2",
+   "b3-18.word4",
+   "b3-18.2.option0"
+  ]
+ },
+ {
+  "key": "ba0da6ff3965ff09",
+  "text": "إِيَّاكَ وَ",
+  "where": [
+   "b3-18.teach3",
+   "b3-18.word5"
+  ]
+ },
+ {
+  "key": "883a5eca8107961e",
+  "text": "إِيَّاكَ وَالنَّارَ",
+  "where": [
+   "b3-18.teach3",
+   "b3-18.3"
+  ]
+ },
+ {
+  "key": "0e9097a0b96d71cc",
+  "text": "وَاللَّهِ",
+  "where": [
+   "b3-18.teach4",
+   "b3-18.word7"
+  ]
+ },
+ {
+  "key": "eca908c0f4eef360",
+  "text": "لَقَدْ",
+  "where": [
+   "b3-18.teach4",
+   "b3-18.word8",
+   "b3-18.4.option1"
+  ]
+ },
+ {
+  "key": "eef05ea7d75129b3",
+  "text": "وَاللَّهِ لَقَدْ رَأَيْتُهُ",
+  "where": [
+   "b3-18.teach4"
+  ]
+ },
+ {
+  "key": "e1d639190327dc8a",
+  "text": "النَّارُ",
+  "where": [
+   "b3-18.word6"
+  ]
+ },
+ {
+  "key": "a7ea21b07a1b90e3",
+  "text": "أَرَى الْمُدَرِّسُ الطُّلَّابَ كِتَابًا جَدِيدًا.",
+  "where": [
+   "b3-18.example0"
+  ]
+ },
+ {
+  "key": "10362c6cffb1c8ba",
+  "text": "كَسَّرَ الْوَلَدُ الْأَقْلَامَ.",
+  "where": [
+   "b3-18.example1"
+  ]
+ },
+ {
+  "key": "be4d908fd2bfdc66",
+  "text": "إِيَّاكَ وَالنَّارَ.",
+  "where": [
+   "b3-18.example2"
+  ]
+ },
+ {
+  "key": "30b259135d6b222b",
+  "text": "وَاللَّهِ لَقَدْ رَأَيْتُهُ.",
+  "where": [
+   "b3-18.example3"
+  ]
+ },
+ {
+  "key": "3db63b494e1c84b2",
+  "text": "فَاعَلَ",
+  "where": [
+   "b3-19.teach0",
+   "b3-21.teach0"
+  ]
+ },
+ {
+  "key": "bfc38ace3e0f5937",
+  "text": "سَاعَدَ",
+  "where": [
+   "b3-19.teach0",
+   "b3-19.word0"
+  ]
+ },
+ {
+  "key": "c5cd170a24d7b3f3",
+  "text": "قَابَلَ",
+  "where": [
+   "b3-19.teach0",
+   "b3-19.word4"
+  ]
+ },
+ {
+  "key": "97153b5c2c85dcd7",
+  "text": "سَافَرَ",
+  "where": [
+   "b3-19.teach0",
+   "b3-19.word5"
+  ]
+ },
+ {
+  "key": "06d28a9f54fe376a",
+  "text": "حَاوَلَ",
+  "where": [
+   "b3-19.teach0",
+   "b3-19.word7"
+  ]
+ },
+ {
+  "key": "c6f0c3a0cc7b235b",
+  "text": "يُسَاعِدُ",
+  "where": [
+   "b3-19.teach1",
+   "b3-19.word1",
+   "b3-19.2.option2"
+  ]
+ },
+ {
+  "key": "85afc808dce06da6",
+  "text": "سَاعِدْ",
+  "where": [
+   "b3-19.teach1",
+   "b3-19.word2"
+  ]
+ },
+ {
+  "key": "20c0697176ca4371",
+  "text": "مُسَاعَدَةٌ",
+  "where": [
+   "b3-19.teach1",
+   "b3-19.word3"
+  ]
+ },
+ {
+  "key": "51b9d386687ecc3b",
+  "text": "قَدْ",
+  "where": [
+   "b3-19.teach2",
+   "b3-19.word8",
+   "b3-25.teach5",
+   "b3-25.5.option2"
+  ]
+ },
+ {
+  "key": "faa90d2f0538a0af",
+  "text": "قَدْ رَجَعَ",
+  "where": [
+   "b3-19.teach2"
+  ]
+ },
+ {
+  "key": "5ee09f1ecca00034",
+  "text": "قَدْ يَرْجِعُ",
+  "where": [
+   "b3-19.teach2"
+  ]
+ },
+ {
+  "key": "8fadf1fc22ff5c06",
+  "text": "إِنَّ بَيْتَكَ لَجَمِيلٌ",
+  "where": [
+   "b3-19.teach3"
+  ]
+ },
+ {
+  "key": "efad992240b64f40",
+  "text": "يُسَافِرُ",
+  "where": [
+   "b3-19.word6"
+  ]
+ },
+ {
+  "key": "e6e8a19dc3205164",
+  "text": "سَاعَدْتُ أَبِي فِي الْبَيْتِ.",
+  "where": [
+   "b3-19.example0"
+  ]
+ },
+ {
+  "key": "67e4b40ab65a83ed",
+  "text": "يُسَافِرُ الْمُدِيرُ غَدًا إِلَى مَكَّةَ.",
+  "where": [
+   "b3-19.example1"
+  ]
+ },
+ {
+  "key": "3525d22cb0605ad8",
+  "text": "قَدْ رَجَعَ أَبِي.",
+  "where": [
+   "b3-19.example2"
+  ]
+ },
+ {
+  "key": "fee3b4ceee71ddb2",
+  "text": "إِنَّ بَيْتَكَ لَجَمِيلٌ.",
+  "where": [
+   "b3-19.example3"
+  ]
+ },
+ {
+  "key": "61b5d5e87f4f6f4c",
+  "text": "تَفَعَّلَ",
+  "where": [
+   "b3-20.teach0"
+  ]
+ },
+ {
+  "key": "51a0d82501b84c45",
+  "text": "تَعَلَّمَ",
+  "where": [
+   "b3-20.teach0",
+   "b3-20.word0"
+  ]
+ },
+ {
+  "key": "e6b8adda15a44f43",
+  "text": "تَكَلَّمَ",
+  "where": [
+   "b3-20.teach0",
+   "b3-20.word3"
+  ]
+ },
+ {
+  "key": "8ffe7ac55ba2b692",
+  "text": "يَتَعَلَّمُ",
+  "where": [
+   "b3-20.teach1",
+   "b3-20.word1",
+   "b3-20.2.option1"
+  ]
+ },
+ {
+  "key": "3ee3cd5a4da4b350",
+  "text": "يَتَكَلَّمُ",
+  "where": [
+   "b3-20.teach1",
+   "b3-20.word4"
+  ]
+ },
+ {
+  "key": "b6acd6756a15ce58",
+  "text": "تَعَلَّمْ",
+  "where": [
+   "b3-20.teach1"
+  ]
+ },
+ {
+  "key": "c940ccb5a7f6e937",
+  "text": "تَعَلُّمٌ",
+  "where": [
+   "b3-20.teach1",
+   "b3-20.word2",
+   "b3-20.4.option2"
+  ]
+ },
+ {
+  "key": "df9dd09db04a119a",
+  "text": "تَزَوَّجَ",
+  "where": [
+   "b3-20.teach2",
+   "b3-20.word5"
+  ]
+ },
+ {
+  "key": "4ba3daeb84a76070",
+  "text": "تَذَكَّرَ",
+  "where": [
+   "b3-20.teach2",
+   "b3-20.word6"
+  ]
+ },
+ {
+  "key": "83d94d9b5da59a91",
+  "text": "نَحْنُ الطُّلَّابَ",
+  "where": [
+   "b3-20.teach3"
+  ]
+ },
+ {
+  "key": "0dcdb8349b597e7a",
+  "text": "تَعَلَّمْتُ الْعَرَبِيَّةَ فِي الْمَدِينَةِ.",
+  "where": [
+   "b3-20.example0"
+  ]
+ },
+ {
+  "key": "3494c4ec63cf882f",
+  "text": "يَتَكَلَّمُ الْمُدَرِّسُ مَعَ الطُّلَّابِ.",
+  "where": [
+   "b3-20.example1"
+  ]
+ },
+ {
+  "key": "7d385e8c4408d7e6",
+  "text": "تَزَوَّجَ أَخِي أَمْسِ.",
+  "where": [
+   "b3-20.example2"
+  ]
+ },
+ {
+  "key": "014ff79d531485da",
+  "text": "نَحْنُ الطُّلَّابَ نَدْرُسُ كُلَّ يَوْمٍ.",
+  "where": [
+   "b3-20.example3"
+  ]
+ },
+ {
+  "key": "19cd9cd0fba56081",
+  "text": "تَفَاعَلَ",
+  "where": [
+   "b3-21.teach0"
+  ]
+ },
+ {
+  "key": "7d6623ebff4fe327",
+  "text": "تَعَاوَنَ الطُّلَّابُ",
+  "where": [
+   "b3-21.teach0"
+  ]
+ },
+ {
+  "key": "40d676200f4e0980",
+  "text": "تَسَاءَلَ الطُّلَّابُ",
+  "where": [
+   "b3-21.teach0"
+  ]
+ },
+ {
+  "key": "4f16f37875eb3ea9",
+  "text": "تَمَارَضَ",
+  "where": [
+   "b3-21.teach1",
+   "b3-21.word4",
+   "b3-21.5.option0"
+  ]
+ },
+ {
+  "key": "21b409fbdf24c630",
+  "text": "تَنَاوَمَ",
+  "where": [
+   "b3-21.teach1",
+   "b3-21.word5"
+  ]
+ },
+ {
+  "key": "8fdeb7d8d0462071",
+  "text": "يَتَعَاوَنُ",
+  "where": [
+   "b3-21.teach2",
+   "b3-21.word1"
+  ]
+ },
+ {
+  "key": "1f32dd423d178fbb",
+  "text": "تَعَاوُنٌ",
+  "where": [
+   "b3-21.teach2",
+   "b3-21.word2"
+  ]
+ },
+ {
+  "key": "5bce7c86144c5713",
+  "text": "لَيْتَ",
+  "where": [
+   "b3-21.teach3",
+   "b3-21.word6"
+  ]
+ },
+ {
+  "key": "5d6a83a2550ec7b5",
+  "text": "لَيْتَ الدَّرْسَ سَهْلٌ",
+  "where": [
+   "b3-21.teach3",
+   "b3-21.3"
+  ]
+ },
+ {
+  "key": "4f25dfea60db6190",
+  "text": "لَا كِتَابَ عِنْدِي",
+  "where": [
+   "b3-21.teach4"
+  ]
+ },
+ {
+  "key": "d389f033a1f79d04",
+  "text": "تَعَاوَنَ",
+  "where": [
+   "b3-21.word0"
+  ]
+ },
+ {
+  "key": "510295ccab09ca88",
+  "text": "تَسَاءَلَ",
+  "where": [
+   "b3-21.word3"
+  ]
+ },
+ {
+  "key": "a46ace1706b1775b",
+  "text": "تَعَاوَنَ الطُّلَّابُ.",
+  "where": [
+   "b3-21.example0"
+  ]
+ },
+ {
+  "key": "99e7fe661dfdb7e8",
+  "text": "تَمَارَضَ الْوَلَدُ.",
+  "where": [
+   "b3-21.example1"
+  ]
+ },
+ {
+  "key": "1e063cd64e9577ea",
+  "text": "لَيْتَ أَبِي مَعَنَا.",
+  "where": [
+   "b3-21.example2"
+  ]
+ },
+ {
+  "key": "ae398288acdf868a",
+  "text": "لَا كِتَابَ عِنْدِي.",
+  "where": [
+   "b3-21.example3"
+  ]
+ },
+ {
+  "key": "3aaf146835f9ba36",
+  "text": "اِنْفَعَلَ",
+  "where": [
+   "b3-22.teach0"
+  ]
+ },
+ {
+  "key": "02625a7c733c314c",
+  "text": "اِنْكَسَرَ",
+  "where": [
+   "b3-22.teach0",
+   "b3-22.word0",
+   "b3-22.2.option0"
+  ]
+ },
+ {
+  "key": "d7cd16020f070926",
+  "text": "اِنْفَتَحَ",
+  "where": [
+   "b3-22.teach0",
+   "b3-22.word2"
+  ]
+ },
+ {
+  "key": "41f4b21a026a7d9d",
+  "text": "قَطَعَ",
+  "where": [
+   "b3-22.teach0",
+   "b3-22.word4"
+  ]
+ },
+ {
+  "key": "0eb635f69dcd3b78",
+  "text": "اِنْقَطَعَ",
+  "where": [
+   "b3-22.teach0",
+   "b3-22.word5"
+  ]
+ },
+ {
+  "key": "187ff3cde4ae74f2",
+  "text": "يَنْكَسِرُ",
+  "where": [
+   "b3-22.teach1",
+   "b3-22.word1",
+   "b3-22.2.option1"
+  ]
+ },
+ {
+  "key": "492acb5c39740f19",
+  "text": "يَنْفَتِحُ",
+  "where": [
+   "b3-22.teach1",
+   "b3-22.word3",
+   "b3-22.3.option1"
+  ]
+ },
+ {
+  "key": "62b9b71e03eb8fb9",
+  "text": "اِنْكِسَارٌ",
+  "where": [
+   "b3-22.teach1"
+  ]
+ },
+ {
+  "key": "57171e7138a40949",
+  "text": "لَوْلَا",
+  "where": [
+   "b3-22.teach2",
+   "b3-22.word6"
+  ]
+ },
+ {
+  "key": "d6bc62a1cbce73c3",
+  "text": "لَوْلَا الْمُدَرِّسُ مَا فَهِمْتُ الدَّرْسَ",
+  "where": [
+   "b3-22.teach2"
+  ]
+ },
+ {
+  "key": "11ef622af8fd0605",
+  "text": "اِنْكَسَرَ الْقَلَمُ.",
+  "where": [
+   "b3-22.example0"
+  ]
+ },
+ {
+  "key": "19f57e281d64e63d",
+  "text": "اِنْفَتَحَ الْبَابُ.",
+  "where": [
+   "b3-22.example1"
+  ]
+ },
+ {
+  "key": "9980951572d459be",
+  "text": "اِنْقَطَعَ الْمَاءُ.",
+  "where": [
+   "b3-22.example2"
+  ]
+ },
+ {
+  "key": "c248b29351bf3b41",
+  "text": "لَوْلَا الْمُدَرِّسُ مَا فَهِمْتُ الدَّرْسَ.",
+  "where": [
+   "b3-22.example3"
+  ]
+ },
+ {
+  "key": "8a271f025f771c61",
+  "text": "اِ",
+  "where": [
+   "b3-23.teach0"
+  ]
+ },
+ {
+  "key": "f4fdadff71b7ee59",
+  "text": "اِفْتَعَلَ",
+  "where": [
+   "b3-23.teach0"
+  ]
+ },
+ {
+  "key": "90185fffea739f3a",
+  "text": "اِنْتَظَرَ",
+  "where": [
+   "b3-23.teach0",
+   "b3-23.word0"
+  ]
+ },
+ {
+  "key": "3632c46750e0a39a",
+  "text": "اِجْتَمَعَ",
+  "where": [
+   "b3-23.teach0",
+   "b3-23.word3"
+  ]
+ },
+ {
+  "key": "3c6d8a3bc0f984c2",
+  "text": "اِسْتَمَعَ",
+  "where": [
+   "b3-23.teach0",
+   "b3-23.word5",
+   "b3-25.teach0"
+  ]
+ },
+ {
+  "key": "a1bcff69670b547a",
+  "text": "اِبْتَسَمَ",
+  "where": [
+   "b3-23.teach0",
+   "b3-23.word7"
+  ]
+ },
+ {
+  "key": "e271493befd5fe5c",
+  "text": "يَنْتَظِرُ",
+  "where": [
+   "b3-23.teach1",
+   "b3-23.word1",
+   "b3-23.2.option1"
+  ]
+ },
+ {
+  "key": "ffc3c19b24505dce",
+  "text": "يَجْتَمِعُ",
+  "where": [
+   "b3-23.teach1",
+   "b3-23.word4"
+  ]
+ },
+ {
+  "key": "e4337efdae06edf0",
+  "text": "يَسْتَمِعُ",
+  "where": [
+   "b3-23.teach1",
+   "b3-23.word6"
+  ]
+ },
+ {
+  "key": "d4bb4d7b8665fa37",
+  "text": "اِنْتَظِرْ",
+  "where": [
+   "b3-23.teach1",
+   "b3-23.word2"
+  ]
+ },
+ {
+  "key": "06ead823dfa52e5e",
+  "text": "اِنْتِظَارٌ",
+  "where": [
+   "b3-23.teach1"
+  ]
+ },
+ {
+  "key": "64c1ddedc3ee6bfd",
+  "text": "اِجْتَهَدَ",
+  "where": [
+   "b3-23.teach2",
+   "b3-23.word8"
+  ]
+ },
+ {
+  "key": "b58f87854357b5cd",
+  "text": "خَرَجْتُ فَإِذَا الْمُدِيرُ أَمَامَ الْبَابِ",
+  "where": [
+   "b3-23.teach3"
+  ]
+ },
+ {
+  "key": "ce390013157d3f07",
+  "text": "اِنْتَظَرْتُ الْمُدِيرَ سَاعَةً.",
+  "where": [
+   "b3-23.example0"
+  ]
+ },
+ {
+  "key": "50f808bc832db40f",
+  "text": "يَجْتَمِعُ الطُّلَّابُ فِي الْمَسْجِدِ.",
+  "where": [
+   "b3-23.example1"
+  ]
+ },
+ {
+  "key": "b2082793a4b1ca46",
+  "text": "اِسْتَمَعَ الطُّلَّابُ إِلَى الدَّرْسِ.",
+  "where": [
+   "b3-23.example2"
+  ]
+ },
+ {
+  "key": "65e60ac76476aedf",
+  "text": "خَرَجْتُ فَإِذَا الْمُدِيرُ أَمَامَ الْبَابِ.",
+  "where": [
+   "b3-23.example3"
+  ]
+ },
+ {
+  "key": "397c65251d2cc06a",
+  "text": "اِحْمَرَّ",
+  "where": [
+   "b3-24.teach0",
+   "b3-24.word0"
+  ]
+ },
+ {
+  "key": "b9b7c5907ee74a90",
+  "text": "اِسْوَدَّ",
+  "where": [
+   "b3-24.teach0",
+   "b3-24.word2"
+  ]
+ },
+ {
+  "key": "84f794bb9c7b9dc7",
+  "text": "اِبْيَضَّ",
+  "where": [
+   "b3-24.teach0",
+   "b3-24.word3"
+  ]
+ },
+ {
+  "key": "1120171e0f237837",
+  "text": "يَحْمَرُّ",
+  "where": [
+   "b3-24.teach0",
+   "b3-24.word1",
+   "b3-24.2.option0"
+  ]
+ },
+ {
+  "key": "c6a9589782885c31",
+  "text": "أَرَى الدَّرْسَ سَهْلًا",
+  "where": [
+   "b3-24.teach1"
+  ]
+ },
+ {
+  "key": "9103a0b30271ddb1",
+  "text": "عَسَى",
+  "where": [
+   "b3-24.teach2",
+   "b3-24.word5"
+  ]
+ },
+ {
+  "key": "7b1b7dc870225a13",
+  "text": "عَسَى أَنْ يَرْجِعَ أَبِي غَدًا",
+  "where": [
+   "b3-24.teach2"
+  ]
+ },
+ {
+  "key": "d09ebfffd4e38f94",
+  "text": "بَعْدَ مَا دَخَلَ الْمُدَرِّسُ",
+  "where": [
+   "b3-24.teach3"
+  ]
+ },
+ {
+  "key": "70f666626278543b",
+  "text": "قَبْلَ أَنْ يَدْخُلَ",
+  "where": [
+   "b3-24.teach3"
+  ]
+ },
+ {
+  "key": "22e84e03bdcbdcae",
+  "text": "وَجْهٌ",
+  "where": [
+   "b3-24.word4"
+  ]
+ },
+ {
+  "key": "30e56be29083f945",
+  "text": "بَعْدَ مَا",
+  "where": [
+   "b3-24.word6"
+  ]
+ },
+ {
+  "key": "c05f770780a60c67",
+  "text": "اِحْمَرَّ وَجْهُ الْوَلَدِ.",
+  "where": [
+   "b3-24.example0"
+  ]
+ },
+ {
+  "key": "3e6ef1d130f39e34",
+  "text": "أَرَى الدَّرْسَ سَهْلًا.",
+  "where": [
+   "b3-24.example1"
+  ]
+ },
+ {
+  "key": "9b8e006b29218232",
+  "text": "عَسَى أَنْ يَرْجِعَ أَبِي غَدًا.",
+  "where": [
+   "b3-24.example2"
+  ]
+ },
+ {
+  "key": "b8361c0785f6723b",
+  "text": "جَلَسَ الطُّلَّابُ بَعْدَ مَا دَخَلَ الْمُدَرِّسُ.",
+  "where": [
+   "b3-24.example3"
+  ]
+ },
+ {
+  "key": "75d654aa2a586870",
+  "text": "اِسْتَفْعَلَ",
+  "where": [
+   "b3-25.teach0"
+  ]
+ },
+ {
+  "key": "5680f119fb4551d3",
+  "text": "اِسْتَغْفَرَ",
+  "where": [
+   "b3-25.teach0",
+   "b3-25.word0"
+  ]
+ },
+ {
+  "key": "d5474f571aea3f30",
+  "text": "اِسْتَيْقَظَ",
+  "where": [
+   "b3-25.teach0",
+   "b3-25.word4"
+  ]
+ },
+ {
+  "key": "499cc95fd8e42581",
+  "text": "س",
+  "where": [
+   "b3-25.teach0"
+  ]
+ },
+ {
+  "key": "3edd230f67efb020",
+  "text": "يَسْتَغْفِرُ",
+  "where": [
+   "b3-25.teach1",
+   "b3-25.word1"
+  ]
+ },
+ {
+  "key": "0f88e7fb5aa0cade",
+  "text": "اِسْتَغْفِرْ",
+  "where": [
+   "b3-25.teach1",
+   "b3-25.word2"
+  ]
+ },
+ {
+  "key": "ec99cae04c3258c0",
+  "text": "اِسْتِغْفَارٌ",
+  "where": [
+   "b3-25.teach1",
+   "b3-25.word3"
+  ]
+ },
+ {
+  "key": "a4b40cbd06080b60",
+  "text": "مُسْتَشْفًى",
+  "where": [
+   "b3-25.teach2",
+   "b3-25.word6"
+  ]
+ },
+ {
+  "key": "dd57ff54a3bb55c2",
+  "text": "كَيْ",
+  "where": [
+   "b3-25.teach3",
+   "b3-25.teach4",
+   "b3-25.word7",
+   "b3-25.4.option2",
+   "b3-25.5.option1"
+  ]
+ },
+ {
+  "key": "4e9e46d3bb69f82f",
+  "text": "لِكَيْ",
+  "where": [
+   "b3-25.teach3",
+   "b3-25.word8"
+  ]
+ },
+ {
+  "key": "856b10172f866bd5",
+  "text": "أَدْرُسُ كَيْ أَفْهَمَ",
+  "where": [
+   "b3-25.teach3"
+  ]
+ },
+ {
+  "key": "26666ff2d49b7576",
+  "text": "إِذَنْ",
+  "where": [
+   "b3-25.teach4",
+   "b3-25.teach4",
+   "b3-25.word9"
+  ]
+ },
+ {
+  "key": "84c9c7129f21f77b",
+  "text": "إِذَنْ تَفْهَمَ",
+  "where": [
+   "b3-25.teach4"
+  ]
+ },
+ {
+  "key": "a210ae932f804ae0",
+  "text": "دَخَلْتُ الْفَصْلَ وَقَدْ خَرَجَ الطُّلَّابُ",
+  "where": [
+   "b3-25.teach5"
+  ]
+ },
+ {
+  "key": "cbf279e6cd0c6b03",
+  "text": "يَسْتَيْقِظُ",
+  "where": [
+   "b3-25.word5",
+   "b3-25.2.option2"
+  ]
+ },
+ {
+  "key": "dd6946abd1f38704",
+  "text": "اِسْتَيْقَظْتُ قَبْلَ الْفَجْرِ.",
+  "where": [
+   "b3-25.example0"
+  ]
+ },
+ {
+  "key": "c6c6c12af4b64100",
+  "text": "الطَّبِيبُ فِي الْمُسْتَشْفَى.",
+  "where": [
+   "b3-25.example1"
+  ]
+ },
+ {
+  "key": "3f2141e7aabb2b38",
+  "text": "أَدْرُسُ كَيْ أَفْهَمَ.",
+  "where": [
+   "b3-25.example2"
+  ]
+ },
+ {
+  "key": "fffa08ee716d194d",
+  "text": "دَخَلْتُ الْفَصْلَ وَقَدْ خَرَجَ الطُّلَّابُ.",
+  "where": [
+   "b3-25.example3"
+  ]
+ },
+ {
+  "key": "6528e0f12905a971",
+  "text": "فَعْلَلَ",
+  "where": [
+   "b3-26.teach0"
+  ]
+ },
+ {
+  "key": "485f96e48fc670c3",
+  "text": "تَرْجَمَ",
+  "where": [
+   "b3-26.teach0",
+   "b3-26.word0"
+  ]
+ },
+ {
+  "key": "45e2fc23babb1653",
+  "text": "يُتَرْجِمُ",
+  "where": [
+   "b3-26.teach0",
+   "b3-26.word1",
+   "b3-26.1.option2"
+  ]
+ },
+ {
+  "key": "e7406074fa683133",
+  "text": "تَرْجَمَةٌ",
+  "where": [
+   "b3-26.teach0",
+   "b3-26.word2",
+   "b3-26.2.option2"
+  ]
+ },
+ {
+  "key": "e082d9b41a18721a",
+  "text": "مُتَرْجِمٌ",
+  "where": [
+   "b3-26.teach0",
+   "b3-26.word3",
+   "b3-26.2.option1"
+  ]
+ },
+ {
+  "key": "a67bf055299fb64c",
+  "text": "اِطْمَأَنَّ",
+  "where": [
+   "b3-26.teach1",
+   "b3-26.word4"
+  ]
+ },
+ {
+  "key": "90d2fe885770dd59",
+  "text": "يَطْمَئِنُّ",
+  "where": [
+   "b3-26.teach1",
+   "b3-26.word5"
+  ]
+ },
+ {
+  "key": "a74042d422e7812a",
+  "text": "بِلَالٌ هُوَ الْمُدِيرُ",
+  "where": [
+   "b3-26.teach2"
+  ]
+ },
+ {
+  "key": "5186a5bdc5bc6836",
+  "text": "أَكَلْتُ مِنَ الطَّعَامِ",
+  "where": [
+   "b3-26.teach3"
+  ]
+ },
+ {
+  "key": "a023e58f26625a5f",
+  "text": "مِنَ الطُّلَّابِ مَنْ لَا يَفْهَمُ",
+  "where": [
+   "b3-26.teach3"
+  ]
+ },
+ {
+  "key": "3973706c953693b7",
+  "text": "مَرْضَى",
+  "where": [
+   "b3-26.teach4",
+   "b3-26.word6",
+   "b3-26.5.option1"
+  ]
+ },
+ {
+  "key": "b3dae3126d9f6e21",
+  "text": "تَرْجَمَ الْمُدَرِّسُ الرِّسَالَةَ.",
+  "where": [
+   "b3-26.example0"
+  ]
+ },
+ {
+  "key": "230a589c7a32d450",
+  "text": "بِلَالٌ هُوَ الْمُدِيرُ.",
+  "where": [
+   "b3-26.example1"
+  ]
+ },
+ {
+  "key": "55d2d4d9d8028e9e",
+  "text": "أَكَلْتُ مِنَ الطَّعَامِ.",
+  "where": [
+   "b3-26.example2"
+  ]
+ },
+ {
+  "key": "00d07d17cb32c953",
+  "text": "الْمَرْضَى فِي الْمُسْتَشْفَى.",
+  "where": [
+   "b3-26.example3"
+  ]
+ },
+ {
+  "key": "c0d097c2fb62076e",
+  "text": "كِتَابُهُ",
+  "where": [
+   "b3-27.teach0",
+   "b1-11.1"
+  ]
+ },
+ {
+  "key": "5e5313acf29c5ccc",
+  "text": "إِيَّا",
+  "where": [
+   "b3-27.teach1"
+  ]
+ },
+ {
+  "key": "0475a960e3fbbb3a",
+  "text": "إِيَّاهُ",
+  "where": [
+   "b3-27.teach1",
+   "b3-27.word0",
+   "b3-27.3.option1"
+  ]
+ },
+ {
+  "key": "94979d3cbd447012",
+  "text": "إِيَّاهَا",
+  "where": [
+   "b3-27.teach1",
+   "b3-27.word1",
+   "b3-27.2.option0"
+  ]
+ },
+ {
+  "key": "33bd299448d9a64e",
+  "text": "إِيَّاكَ",
+  "where": [
+   "b3-27.teach1",
+   "b3-27.word2",
+   "b3-27.5.option2"
+  ]
+ },
+ {
+  "key": "36b1c48369d94c58",
+  "text": "إِيَّايَ",
+  "where": [
+   "b3-27.teach1",
+   "b3-27.word3",
+   "b3-27.5.option0"
+  ]
+ },
+ {
+  "key": "8d312f5d22049e45",
+  "text": "إِيَّانَا",
+  "where": [
+   "b3-27.teach1",
+   "b3-27.word4",
+   "b3-27.5.option1"
+  ]
+ },
+ {
+  "key": "d54461c43537b315",
+  "text": "إِيَّاكَ أَسْأَلُ",
+  "where": [
+   "b3-27.teach2",
+   "b3-27.1"
+  ]
+ },
+ {
+  "key": "dc100bffbd025df2",
+  "text": "رَأَيْتُكَ وَإِيَّاهُ",
+  "where": [
+   "b3-27.teach3"
+  ]
+ },
+ {
+  "key": "caa347854c4b7c64",
+  "text": "أَعْطَيْتُكَ إِيَّاهُ",
+  "where": [
+   "b3-27.teach4",
+   "b3-27.4"
+  ]
+ },
+ {
+  "key": "2457388286e87532",
+  "text": "أَعْطَيْتُكَ",
+  "where": [
+   "b3-27.word5"
+  ]
+ },
+ {
+  "key": "5eacc21e12956560",
+  "text": "إِيَّاكَ أَسْأَلُ.",
+  "where": [
+   "b3-27.example0"
+  ]
+ },
+ {
+  "key": "6266e5ba2acad0ca",
+  "text": "رَأَيْتُكَ وَإِيَّاهُ فِي السُّوقِ.",
+  "where": [
+   "b3-27.example1"
+  ]
+ },
+ {
+  "key": "5916a364f606f98b",
+  "text": "أَيْنَ الْكِتَابُ؟ أَعْطَيْتُكَ إِيَّاهُ.",
+  "where": [
+   "b3-27.example2"
+  ]
+ },
+ {
+  "key": "cc0fb0dcbabf4f8a",
+  "text": "فَهِمْتُ الدَّرْسَ فَهْمًا",
+  "where": [
+   "b3-28.teach0",
+   "b3-28.1"
+  ]
+ },
+ {
+  "key": "42914a8be43d7e74",
+  "text": "فَهِمْتُ الدَّرْسَ فَهْمًا جَيِّدًا",
+  "where": [
+   "b3-28.teach1"
+  ]
+ },
+ {
+  "key": "7fd4367d2ca3e713",
+  "text": "مَرَّةٌ",
+  "where": [
+   "b3-28.teach2",
+   "b3-28.word2"
+  ]
+ },
+ {
+  "key": "76c6c50cc29f9e7a",
+  "text": "قَرَأْتُ الْكِتَابَ مَرَّتَيْنِ",
+  "where": [
+   "b3-28.teach2"
+  ]
+ },
+ {
+  "key": "85934d9777f8d630",
+  "text": "شُكْرًا",
+  "where": [
+   "b3-28.teach3",
+   "b3-28.word4"
+  ]
+ },
+ {
+  "key": "67bbe951de85d399",
+  "text": "صَبْرًا",
+  "where": [
+   "b3-28.teach3",
+   "b3-28.word5"
+  ]
+ },
+ {
+  "key": "97bc49d92c66ffc5",
+  "text": "فَعْلَةٌ",
+  "where": [
+   "b3-28.teach4"
+  ]
+ },
+ {
+  "key": "be61a244e63a1a51",
+  "text": "جَلْسَةٌ",
+  "where": [
+   "b3-28.teach4",
+   "b3-28.word6",
+   "b3-28.4.option0"
+  ]
+ },
+ {
+  "key": "5bfac9161ff1a1ea",
+  "text": "فِعْلَةٌ",
+  "where": [
+   "b3-28.teach4"
+  ]
+ },
+ {
+  "key": "546890d724838433",
+  "text": "جِلْسَةٌ",
+  "where": [
+   "b3-28.teach4",
+   "b3-28.word7",
+   "b3-28.4.option1"
+  ]
+ },
+ {
+  "key": "cde82004c1abb783",
+  "text": "فَهْمٌ",
+  "where": [
+   "b3-28.word0",
+   "b3-28.1.option1"
+  ]
+ },
+ {
+  "key": "a34e9925d4d36df3",
+  "text": "جَيِّدٌ",
+  "where": [
+   "b3-28.word1"
+  ]
+ },
+ {
+  "key": "68ca5708465f0a2e",
+  "text": "مَرَّتَيْنِ",
+  "where": [
+   "b3-28.word3"
+  ]
+ },
+ {
+  "key": "909277d3e191c8d2",
+  "text": "فَهِمْتُ الدَّرْسَ فَهْمًا جَيِّدًا.",
+  "where": [
+   "b3-28.example0"
+  ]
+ },
+ {
+  "key": "411e1bb8d9e5a133",
+  "text": "قَرَأْتُ الْكِتَابَ مَرَّتَيْنِ.",
+  "where": [
+   "b3-28.example1"
+  ]
+ },
+ {
+  "key": "11440a8099362a1c",
+  "text": "جَلَسْتُ جَلْسَةً.",
+  "where": [
+   "b3-28.example2"
+  ]
+ },
+ {
+  "key": "b83dd094103ecac5",
+  "text": "شُكْرًا يَا أَخِي.",
+  "where": [
+   "b3-28.example3"
+  ]
+ },
+ {
+  "key": "ec07d49fdb11a35a",
+  "text": "لَمْ أَخْرُجْ خَوْفًا مِنَ الْمَطَرِ",
+  "where": [
+   "b3-29.teach0",
+   "b3-29.1"
+  ]
+ },
+ {
+  "key": "e2e39cf782d99183",
+  "text": "هَلَّا",
+  "where": [
+   "b3-29.teach1",
+   "b3-29.word6"
+  ]
+ },
+ {
+  "key": "39bee030a1349423",
+  "text": "هَلَّا تَدْرُسُ",
+  "where": [
+   "b3-29.teach1"
+  ]
+ },
+ {
+  "key": "f4f89692bad02fce",
+  "text": "هَلَّا سَأَلْتَ الْمُدَرِّسَ",
+  "where": [
+   "b3-29.teach1"
+  ]
+ },
+ {
+  "key": "7891136b6d8d89c5",
+  "text": "خَرَجَ بِلَالٌ لَا زَيْدٌ",
+  "where": [
+   "b3-29.teach2"
+  ]
+ },
+ {
+  "key": "f6f7700084c362e4",
+  "text": "خَوْفٌ",
+  "where": [
+   "b3-29.word0",
+   "b3-29.1.option0"
+  ]
+ },
+ {
+  "key": "542c46fabfbd7435",
+  "text": "خَوْفًا مِنْ",
+  "where": [
+   "b3-29.word1"
+  ]
+ },
+ {
+  "key": "077e3397150b154a",
+  "text": "حُبٌّ",
+  "where": [
+   "b3-29.word2"
+  ]
+ },
+ {
+  "key": "f24d29042308019e",
+  "text": "حُبًّا لِ",
+  "where": [
+   "b3-29.word3"
+  ]
+ },
+ {
+  "key": "61816fa86803efb5",
+  "text": "الْمَطَرُ",
+  "where": [
+   "b3-29.word4"
+  ]
+ },
+ {
+  "key": "24df75f9ae8d30c9",
+  "text": "الْقُرْآنُ",
+  "where": [
+   "b3-29.word5"
+  ]
+ },
+ {
+  "key": "1fa463987736cd8f",
+  "text": "لَمْ أَخْرُجْ خَوْفًا مِنَ الْمَطَرِ.",
+  "where": [
+   "b3-29.example0"
+  ]
+ },
+ {
+  "key": "ca60b7ddb260ff15",
+  "text": "أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لِلْقُرْآنِ.",
+  "where": [
+   "b3-29.example1"
+  ]
+ },
+ {
+  "key": "990a1aa9d914d8d0",
+  "text": "هَلَّا سَأَلْتَ الْمُدَرِّسَ!",
+  "where": [
+   "b3-29.example2"
+  ]
+ },
+ {
+  "key": "88adfa9b94bca510",
+  "text": "خَرَجَ بِلَالٌ لَا زَيْدٌ.",
+  "where": [
+   "b3-29.example3"
+  ]
+ },
+ {
+  "key": "c5fbb347a9850f61",
+  "text": "اِشْتَرَيْتُ لِتْرًا حَلِيبًا",
+  "where": [
+   "b3-30.teach1",
+   "b3-30.1"
+  ]
+ },
+ {
+  "key": "646218fe0eb160aa",
+  "text": "لِتْرًا مِنَ الْحَلِيبِ",
+  "where": [
+   "b3-30.teach1",
+   "b3-30.3.option2"
+  ]
+ },
+ {
+  "key": "4d96334cce80e95f",
+  "text": "أَنَا أَكْبَرُ مِنْكَ سِنًّا",
+  "where": [
+   "b3-30.teach2"
+  ]
+ },
+ {
+  "key": "293e064343e17e52",
+  "text": "أَجْمِلْ بِهَذَا الْبَيْتِ",
+  "where": [
+   "b3-30.teach3"
+  ]
+ },
+ {
+  "key": "04b7eae1a4b4ee28",
+  "text": "مَا أَجْمَلَ هَذَا الْبَيْتَ",
+  "where": [
+   "b3-30.teach3"
+  ]
+ },
+ {
+  "key": "6ddddded1974d70a",
+  "text": "اِشْتَرَى",
+  "where": [
+   "b3-30.word0"
+  ]
+ },
+ {
+  "key": "e31a414afa141be6",
+  "text": "اِشْتَرَيْتُ",
+  "where": [
+   "b3-30.word1"
+  ]
+ },
+ {
+  "key": "1784d679bb68473c",
+  "text": "لِتْرٌ",
+  "where": [
+   "b3-30.word2"
+  ]
+ },
+ {
+  "key": "cec65657778e1cda",
+  "text": "مِتْرٌ",
+  "where": [
+   "b3-30.word3"
+  ]
+ },
+ {
+  "key": "f9a794056d463087",
+  "text": "حَلِيبٌ",
+  "where": [
+   "b3-30.word4",
+   "b3-30.1.option2"
+  ]
+ },
+ {
+  "key": "a23dee609bf43955",
+  "text": "سِنٌّ",
+  "where": [
+   "b3-30.word5"
+  ]
+ },
+ {
+  "key": "fdb18b058c8a0803",
+  "text": "خَطٌّ",
+  "where": [
+   "b3-30.word6",
+   "b3-30.5.option1"
+  ]
+ },
+ {
+  "key": "83dabcb73b941c93",
+  "text": "أَحْسَنُ",
+  "where": [
+   "b3-30.word7"
+  ]
+ },
+ {
+  "key": "0faa0203b0fad5d1",
+  "text": "مِنِّي",
+  "where": [
+   "b3-30.word8"
+  ]
+ },
+ {
+  "key": "d0425c2f066616de",
+  "text": "أَجْمِلْ بِ",
+  "where": [
+   "b3-30.word9"
+  ]
+ },
+ {
+  "key": "dbc4085b6363308e",
+  "text": "اِشْتَرَيْتُ لِتْرًا حَلِيبًا.",
+  "where": [
+   "b3-30.example0"
+  ]
+ },
+ {
+  "key": "54079f9f0b31c2ed",
+  "text": "أَنَا أَكْبَرُ مِنْكَ سِنًّا.",
+  "where": [
+   "b3-30.example1"
+  ]
+ },
+ {
+  "key": "3033f423c23ce370",
+  "text": "بِلَالٌ أَحْسَنُ مِنِّي خَطًّا.",
+  "where": [
+   "b3-30.example2"
+  ]
+ },
+ {
+  "key": "87e002bd4b2e4da4",
+  "text": "أَجْمِلْ بِهَذَا الْبَيْتِ!",
+  "where": [
+   "b3-30.example3"
+  ]
+ },
+ {
+  "key": "602fa47d0e965466",
+  "text": "كَيْفَ",
+  "where": [
+   "b3-31.teach0",
+   "b3-31.word0"
+  ]
+ },
+ {
+  "key": "522bb9df29b5440f",
+  "text": "رَجَعَ الْوَلَدُ ضَاحِكًا",
+  "where": [
+   "b3-31.teach0"
+  ]
+ },
+ {
+  "key": "b80ba3903ef1948e",
+  "text": "رَجَعَتِ الْبِنْتُ ضَاحِكَةً",
+  "where": [
+   "b3-31.teach1",
+   "b3-31.2"
+  ]
+ },
+ {
+  "key": "2ebea4c80d2794c7",
+  "text": "رَجَعَ الطُّلَّابُ ضَاحِكِينَ",
+  "where": [
+   "b3-31.teach1"
+  ]
+ },
+ {
+  "key": "19e2ac171efcfa51",
+  "text": "رَجَعَ الْوَلَدُ وَهُوَ يَضْحَكُ",
+  "where": [
+   "b3-31.teach2"
+  ]
+ },
+ {
+  "key": "6ffaab6649945b11",
+  "text": "جَلَسْتُ أَقْرَأُ",
+  "where": [
+   "b3-31.teach3"
+  ]
+ },
+ {
+  "key": "583b5de7cea7e54e",
+  "text": "ضَاحِكٌ",
+  "where": [
+   "b3-31.word1",
+   "b3-31.1.option1"
+  ]
+ },
+ {
+  "key": "d726f293eb2b1993",
+  "text": "ضَاحِكِينَ",
+  "where": [
+   "b3-31.word2",
+   "b3-31.2.option1"
+  ]
+ },
+ {
+  "key": "be1496c262776252",
+  "text": "مَاشِيًا",
+  "where": [
+   "b3-31.word3"
+  ]
+ },
+ {
+  "key": "471299f4e582a239",
+  "text": "كَيْفَ رَجَعَ الْوَلَدُ؟ رَجَعَ ضَاحِكًا.",
+  "where": [
+   "b3-31.example0"
+  ]
+ },
+ {
+  "key": "cccda460c86e7f3a",
+  "text": "ذَهَبْتُ إِلَى الْمَسْجِدِ مَاشِيًا.",
+  "where": [
+   "b3-31.example1"
+  ]
+ },
+ {
+  "key": "ed941abe71dc5d86",
+  "text": "تَعَلَّمْتُ الْعَرَبِيَّةَ وَأَنَا صَغِيرٌ.",
+  "where": [
+   "b3-31.example2"
+  ]
+ },
+ {
+  "key": "11b7844476a7a5ce",
+  "text": "جَلَسْتُ أَقْرَأُ.",
+  "where": [
+   "b3-31.example3"
+  ]
+ },
+ {
+  "key": "33a07b8d2b81cba7",
+  "text": "إِلَّا",
+  "where": [
+   "b3-32.teach0",
+   "b3-32.teach2",
+   "b3-32.teach3",
+   "b3-32.word0"
+  ]
+ },
+ {
+  "key": "53c947531e66f12b",
+  "text": "خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا",
+  "where": [
+   "b3-32.teach0"
+  ]
+ },
+ {
+  "key": "a096fefc0f60024b",
+  "text": "مَا خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا",
+  "where": [
+   "b3-32.teach1"
+  ]
+ },
+ {
+  "key": "10c94fe967f06077",
+  "text": "إِلَّا بِلَالٌ",
+  "where": [
+   "b3-32.teach1"
+  ]
+ },
+ {
+  "key": "f0cb0670edbc40b1",
+  "text": "مَا خَرَجَ إِلَّا بِلَالٌ",
+  "where": [
+   "b3-32.teach2"
+  ]
+ },
+ {
+  "key": "f8ead043f139ec6f",
+  "text": "مَا رَأَيْتُ إِلَّا بِلَالًا",
+  "where": [
+   "b3-32.teach2"
+  ]
+ },
+ {
+  "key": "c702a6c2bdfb3791",
+  "text": "غَيْرُ",
+  "where": [
+   "b3-32.teach3",
+   "b3-32.teach3",
+   "b3-32.word1"
+  ]
+ },
+ {
+  "key": "1c32eef0fae3ff1d",
+  "text": "سِوَى",
+  "where": [
+   "b3-32.teach3",
+   "b3-32.word2"
+  ]
+ },
+ {
+  "key": "f606b58ed1f57b43",
+  "text": "خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ",
+  "where": [
+   "b3-32.teach3"
+  ]
+ },
+ {
+  "key": "f5cdf37ad656a5a3",
+  "text": "أَلَا",
+  "where": [
+   "b3-32.teach4",
+   "b3-32.word3"
+  ]
+ },
+ {
+  "key": "4e9582a4f85d9ce5",
+  "text": "أَلَا إِنَّ الدَّرْسَ سَهْلٌ",
+  "where": [
+   "b3-32.teach4"
+  ]
+ },
+ {
+  "key": "4b184a6460a9137a",
+  "text": "خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا.",
+  "where": [
+   "b3-32.example0"
+  ]
+ },
+ {
+  "key": "0990d2fd2d980a96",
+  "text": "مَا خَرَجَ إِلَّا بِلَالٌ.",
+  "where": [
+   "b3-32.example1"
+  ]
+ },
+ {
+  "key": "874f573354fadbfc",
+  "text": "مَا رَأَيْتُ إِلَّا بِلَالًا.",
+  "where": [
+   "b3-32.example2"
+  ]
+ },
+ {
+  "key": "ba5b534f49bba6e9",
+  "text": "خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ.",
+  "where": [
+   "b3-32.example3"
+  ]
+ },
+ {
+  "key": "7a58b6efb2164d7c",
+  "text": "يَكْتُبَنَّ",
+  "where": [
+   "b3-33.teach1",
+   "b3-33.word0"
+  ]
+ },
+ {
+  "key": "1d21d122f52a6578",
+  "text": "اُكْتُبَنَّ",
+  "where": [
+   "b3-33.teach1",
+   "b3-33.word1"
+  ]
+ },
+ {
+  "key": "ddff4f063c53e9a0",
+  "text": "تَكْتُبُونَ",
+  "where": [
+   "b3-33.teach2",
+   "b2-15.3.option1"
+  ]
+ },
+ {
+  "key": "c16be54e6a01d136",
+  "text": "تَكْتُبُنَّ",
+  "where": [
+   "b3-33.teach2",
+   "b3-33.word2"
+  ]
+ },
+ {
+  "key": "f79ce4ce3cd81c97",
+  "text": "وَاللَّهِ لَأَدْرُسَنَّ",
+  "where": [
+   "b3-33.teach3"
+  ]
+ },
+ {
+  "key": "379eff9bbef64ff6",
+  "text": "بَلْ",
+  "where": [
+   "b3-33.teach4",
+   "b3-33.word4"
+  ]
+ },
+ {
+  "key": "d1386437222d7ac4",
+  "text": "بَلْ هُوَ نَائِمٌ",
+  "where": [
+   "b3-33.teach4"
+  ]
+ },
+ {
+  "key": "69b9cd282da8da0c",
+  "text": "لَأَدْرُسَنَّ",
+  "where": [
+   "b3-33.word3"
+  ]
+ },
+ {
+  "key": "d0ded15772164af4",
+  "text": "وَاللَّهِ لَأَدْرُسَنَّ الْعَرَبِيَّةَ.",
+  "where": [
+   "b3-33.example0"
+  ]
+ },
+ {
+  "key": "0a3a119f1016777f",
+  "text": "لَا تَخْرُجَنَّ مِنَ الْبَيْتِ.",
+  "where": [
+   "b3-33.example1"
+  ]
+ },
+ {
+  "key": "4f86e7eff25b300b",
+  "text": "لَيْسَ بِلَالٌ بِمَرِيضٍ، بَلْ هُوَ نَائِمٌ.",
+  "where": [
+   "b3-33.example2"
+  ]
+ },
+ {
+  "key": "1e101ecfbbee6587",
+  "text": "إِبْرَاهِيمُ",
+  "where": [
+   "b3-34.teach1",
+   "b3-34.word0"
+  ]
+ },
+ {
+  "key": "3bc9682f95aadc23",
+  "text": "عُثْمَانُ",
+  "where": [
+   "b3-34.teach1",
+   "b3-34.word1",
+   "b3-34.4.option2"
+  ]
+ },
+ {
+  "key": "59cd0ca89bf372c8",
+  "text": "مَفَاتِيحُ",
+  "where": [
+   "b3-34.teach3",
+   "b3-34.word2"
+  ]
+ },
+ {
+  "key": "c8a5e8e0b2f33bb7",
+  "text": "فِي مَسَاجِدَ كَثِيرَةٍ",
+  "where": [
+   "b3-34.teach4",
+   "b3-34.2"
+  ]
+ },
+ {
+  "key": "7b62647fc12bde9c",
+  "text": "فِي مَسَاجِدِ الْمَدِينَةِ",
+  "where": [
+   "b3-34.teach4"
+  ]
+ },
+ {
+  "key": "aadecc09418ab153",
+  "text": "كَثِيرٌ",
+  "where": [
+   "b3-34.word3"
+  ]
+ },
+ {
+  "key": "14d0ea3bd82bf67a",
+  "text": "هَذَا كِتَابُ أَحْمَدَ.",
+  "where": [
+   "b3-34.example0"
+  ]
+ },
+ {
+  "key": "779fa5cfe154b048",
+  "text": "جَلَسْتُ فِي مَسَاجِدَ كَثِيرَةٍ.",
+  "where": [
+   "b3-34.example1"
+  ]
+ },
+ {
+  "key": "4cf164fed1eca86d",
+  "text": "الطُّلَّابُ فِي مَسَاجِدِ الْمَدِينَةِ.",
+  "where": [
+   "b3-34.example2"
+  ]
+ },
+ {
+  "key": "1044a36e23659ab6",
+  "text": "كَتَبْتُ بِقَلَمٍ أَحْمَرَ.",
+  "where": [
+   "b3-34.example3"
   ]
  },
  {
@@ -6560,13 +10518,6 @@
   ]
  },
  {
-  "key": "23bcbbd4366d43f0",
-  "text": "كِتَابُ الْمُدَرِّسِ",
-  "where": [
-   "b1-05.2.option0"
-  ]
- },
- {
   "key": "f90ab93486507f8d",
   "text": "الْكِتَابُ الْمُدَرِّسِ",
   "where": [
@@ -6616,13 +10567,6 @@
   ]
  },
  {
-  "key": "f5e111bd990d06c3",
-  "text": "مَسْجِدٌ",
-  "where": [
-   "b1-06.5.option0"
-  ]
- },
- {
   "key": "5740de4e4a404f90",
   "text": "تِلْكَ الْمَدِينَةُ كَبِيرَةٌ",
   "where": [
@@ -6655,13 +10599,6 @@
   "text": "الْقَلَمُ تَحْتَ الْكِتَابِ",
   "where": [
    "b1-08.2"
-  ]
- },
- {
-  "key": "9cea4ba62340940c",
-  "text": "الْكِتَابُ عَلَى الْمَكْتَبِ",
-  "where": [
-   "b1-08.3"
   ]
  },
  {
@@ -6805,13 +10742,6 @@
   ]
  },
  {
-  "key": "c0d097c2fb62076e",
-  "text": "كِتَابُهُ",
-  "where": [
-   "b1-11.1"
-  ]
- },
- {
   "key": "2713ae32fadce3e9",
   "text": "هَذَا بَيْتٌ. فِيهِ رَجُلٌ",
   "where": [
@@ -6948,7 +10878,8 @@
   "key": "f8be8941465c116c",
   "text": "مُدَرِّسِي",
   "where": [
-   "b1-14.5.option1"
+   "b1-14.5.option1",
+   "b3-09.2.option0"
   ]
  },
  {
@@ -7026,13 +10957,6 @@
   "text": "الطَّالِبَاتُ فِي الْمَدْرَسَةِ",
   "where": [
    "b1-16.5"
-  ]
- },
- {
-  "key": "c4de9789ace7624a",
-  "text": "كَاتِبٌ",
-  "where": [
-   "b1-17.1.option0"
   ]
  },
  {
@@ -7425,21 +11349,24 @@
   "key": "87b64648f7a35e07",
   "text": "الْمِفْتَاحُ",
   "where": [
-   "b2-03.4.option0"
+   "b2-03.4.option0",
+   "b3-08.3.option1"
   ]
  },
  {
   "key": "78184dba88985e42",
   "text": "الْمِفْتَاحِ",
   "where": [
-   "b2-03.4.option1"
+   "b2-03.4.option1",
+   "b3-08.3.option2"
   ]
  },
  {
   "key": "e007676a3075cad0",
   "text": "الْمِفْتَاحَ",
   "where": [
-   "b2-03.4.option2"
+   "b2-03.4.option2",
+   "b3-08.3.option0"
   ]
  },
  {
@@ -7481,7 +11408,8 @@
   "key": "746afb111f1f35da",
   "text": "الطُّلَّابُ خَرَجُوا",
   "where": [
-   "b2-04.3.option2"
+   "b2-04.3.option2",
+   "b3-11.4"
   ]
  },
  {
@@ -7516,7 +11444,8 @@
   "key": "a20baeedd98dc3e9",
   "text": "خَرَجُوا",
   "where": [
-   "b2-04.5.option2"
+   "b2-04.5.option2",
+   "b3-11.4.option2"
   ]
  },
  {
@@ -7558,14 +11487,16 @@
   "key": "b5fc4cf61fe562f7",
   "text": "الدَّرْسِ",
   "where": [
-   "b2-05.3.option0"
+   "b2-05.3.option0",
+   "b3-21.3.option1"
   ]
  },
  {
   "key": "aef80507743a12ad",
   "text": "الدَّرْسَ",
   "where": [
-   "b2-05.3.option1"
+   "b2-05.3.option1",
+   "b3-21.3.option2"
   ]
  },
  {
@@ -7991,13 +11922,6 @@
   ]
  },
  {
-  "key": "ddff4f063c53e9a0",
-  "text": "تَكْتُبُونَ",
-  "where": [
-   "b2-15.3.option1"
-  ]
- },
- {
   "key": "5a760e480c30721d",
   "text": "تَكْتُبْ",
   "where": [
@@ -8157,7 +12081,8 @@
   "text": "يَخْرُجُ",
   "where": [
    "b2-18.1.option1",
-   "b2-21.2.option2"
+   "b2-21.2.option2",
+   "b3-17.2.option2"
   ]
  },
  {
@@ -8784,7 +12709,8 @@
   "key": "a668390989673867",
   "text": "خَرَجَا",
   "where": [
-   "b2-30.2.option2"
+   "b2-30.2.option2",
+   "b3-11.4.option1"
   ]
  },
  {
@@ -8918,6 +12844,1847 @@
   "text": "طَالِبَاتٌ مُجْتَهِدٌ",
   "where": [
    "b2-31.5.option2"
+  ]
+ },
+ {
+  "key": "8b7b355180cd1788",
+  "text": "الْقَاضِيَ",
+  "where": [
+   "b3-01.1.option0"
+  ]
+ },
+ {
+  "key": "6b75523cd1d66c19",
+  "text": "الْقَاضِيُ",
+  "where": [
+   "b3-01.1.option1"
+  ]
+ },
+ {
+  "key": "7c7fd68ebdc65cc2",
+  "text": "الْقَاضِيِ",
+  "where": [
+   "b3-01.1.option2"
+  ]
+ },
+ {
+  "key": "bd56ef28bd317c8f",
+  "text": "قَاضِيٌ",
+  "where": [
+   "b3-01.2.option0"
+  ]
+ },
+ {
+  "key": "0bffa0d72b354219",
+  "text": "قَاضِيُ",
+  "where": [
+   "b3-01.2.option1"
+  ]
+ },
+ {
+  "key": "941a2efd98de634d",
+  "text": "ذَهَبْتُ مَعَ أَحْمَدَ",
+  "where": [
+   "b3-01.3"
+  ]
+ },
+ {
+  "key": "f283d609c0c77689",
+  "text": "أَحْمَدٍ",
+  "where": [
+   "b3-01.3.option0"
+  ]
+ },
+ {
+  "key": "e6147abab1d49ef5",
+  "text": "أَحْمَدَ",
+  "where": [
+   "b3-01.3.option1"
+  ]
+ },
+ {
+  "key": "41125aa12a315476",
+  "text": "أَحْمَدِ",
+  "where": [
+   "b3-01.3.option2"
+  ]
+ },
+ {
+  "key": "c341a5f3605f06b1",
+  "text": "سَأَلَ الْفَتَى الْقَاضِيَ",
+  "where": [
+   "b3-01.4"
+  ]
+ },
+ {
+  "key": "1d59143357ab1c52",
+  "text": "دَخَلْتُ الْفَصْلَ وَالطُّلَّابُ يَكْتُبُونَ",
+  "where": [
+   "b3-02.1"
+  ]
+ },
+ {
+  "key": "fc70792ad417621c",
+  "text": "سُؤَالٍ",
+  "where": [
+   "b3-02.3.option0"
+  ]
+ },
+ {
+  "key": "7b5e4fec692e8230",
+  "text": "السُّؤَالِ",
+  "where": [
+   "b3-02.3.option2"
+  ]
+ },
+ {
+  "key": "57ab43f239771184",
+  "text": "هَلْ لَدَيْكَ سَيَّارَةٌ؟",
+  "where": [
+   "b3-02.4"
+  ]
+ },
+ {
+  "key": "dd787d15f55d542e",
+  "text": "خَرَجَ لِيَضْحَكَ",
+  "where": [
+   "b3-02.5.option0"
+  ]
+ },
+ {
+  "key": "00bb0d4aff5b3aac",
+  "text": "خَرَجَ وَهُوَ يَضْحَكُ",
+  "where": [
+   "b3-02.5.option1"
+  ]
+ },
+ {
+  "key": "6ef94608aada4daa",
+  "text": "خَرَجَ وَضَحِكَ",
+  "where": [
+   "b3-02.5.option2"
+  ]
+ },
+ {
+  "key": "b073e3b684ed7505",
+  "text": "الرِّسَالَةَ",
+  "where": [
+   "b3-03.2.option1"
+  ]
+ },
+ {
+  "key": "634c678b914ecc7c",
+  "text": "الرِّسَالَةِ",
+  "where": [
+   "b3-03.2.option2"
+  ]
+ },
+ {
+  "key": "3f15c1271d022a43",
+  "text": "يَشْرِبُ",
+  "where": [
+   "b3-03.3.option0"
+  ]
+ },
+ {
+  "key": "bedcf0e4bf15d61e",
+  "text": "يُشْرِبُ",
+  "where": [
+   "b3-03.3.option1"
+  ]
+ },
+ {
+  "key": "280d9ad53f0d80ff",
+  "text": "يُشْرَبُ",
+  "where": [
+   "b3-03.3.option2"
+  ]
+ },
+ {
+  "key": "4dda34c0a7707d71",
+  "text": "سَأَلْتُ",
+  "where": [
+   "b3-03.4.option2"
+  ]
+ },
+ {
+  "key": "abb2e4226913943d",
+  "text": "وُلِدَ أَبِي فِي مَكَّةَ",
+  "where": [
+   "b3-03.5"
+  ]
+ },
+ {
+  "key": "51d61600124dfa25",
+  "text": "مَدْخُولٌ",
+  "where": [
+   "b3-04.1.option1"
+  ]
+ },
+ {
+  "key": "f3207be53d59c80b",
+  "text": "دَخِيلٌ",
+  "where": [
+   "b3-04.1.option2"
+  ]
+ },
+ {
+  "key": "966e47d6f78dc1f1",
+  "text": "فَاهِمٌ",
+  "where": [
+   "b3-04.2.option0"
+  ]
+ },
+ {
+  "key": "48fe46d0e91b9289",
+  "text": "مُفْهِمٌ",
+  "where": [
+   "b3-04.2.option1"
+  ]
+ },
+ {
+  "key": "47c5ffdef8f19d3f",
+  "text": "الْبَابُ مَفْتُوحٌ",
+  "where": [
+   "b3-04.3"
+  ]
+ },
+ {
+  "key": "68c1b9eea96461e4",
+  "text": "مَا أَنَا بِتَاجِرٍ",
+  "where": [
+   "b3-04.4"
+  ]
+ },
+ {
+  "key": "cf216aa953e8be43",
+  "text": "الْبِنْتُ ذَاهِبٌ إِلَى الْمَدْرَسَةِ",
+  "where": [
+   "b3-04.5.option0"
+  ]
+ },
+ {
+  "key": "63c86eb2b913fff3",
+  "text": "الْبِنْتُ مَذْهُوبَةٌ إِلَى الْمَدْرَسَةِ",
+  "where": [
+   "b3-04.5.option1"
+  ]
+ },
+ {
+  "key": "d6cc8ab9805cc367",
+  "text": "الْبِنْتُ ذَاهِبَةٌ إِلَى الْمَدْرَسَةِ",
+  "where": [
+   "b3-04.5.option2"
+  ]
+ },
+ {
+  "key": "e4b8e0e0455c34e0",
+  "text": "بَيَعَ",
+  "where": [
+   "b3-05.1.option0"
+  ]
+ },
+ {
+  "key": "d562a61c9bf26576",
+  "text": "بُيِعَ",
+  "where": [
+   "b3-05.1.option1"
+  ]
+ },
+ {
+  "key": "16a8941e7a0a8e25",
+  "text": "يُقَالُ إِنَّهُ مَرِيضٌ",
+  "where": [
+   "b3-05.2"
+  ]
+ },
+ {
+  "key": "4e64ea446c75a15a",
+  "text": "نَاوِمٌ",
+  "where": [
+   "b3-05.3.option1"
+  ]
+ },
+ {
+  "key": "668c335363895765",
+  "text": "نَامٌ",
+  "where": [
+   "b3-05.3.option2"
+  ]
+ },
+ {
+  "key": "8cf96bcd6d2638ed",
+  "text": "هُوَ مَدْعُوٌّ",
+  "where": [
+   "b3-05.4"
+  ]
+ },
+ {
+  "key": "bd1f31064a015cb6",
+  "text": "رَجُلٌ مَمْشِيٌّ",
+  "where": [
+   "b3-05.5.option0"
+  ]
+ },
+ {
+  "key": "ff2ffaf70a537dd9",
+  "text": "رَجُلٌ مَاشٍ",
+  "where": [
+   "b3-05.5.option1"
+  ]
+ },
+ {
+  "key": "a62f2ccae3c8a847",
+  "text": "رَجُلٌ مَاشِيٌ",
+  "where": [
+   "b3-05.5.option2"
+  ]
+ },
+ {
+  "key": "414c3b95acaf5c85",
+  "text": "لَاعِبٌ",
+  "where": [
+   "b3-06.1.option0"
+  ]
+ },
+ {
+  "key": "923f895d88232561",
+  "text": "مِلْعَبٌ",
+  "where": [
+   "b3-06.1.option2"
+  ]
+ },
+ {
+  "key": "8e4d084a2aee58bd",
+  "text": "مَخْرِجٌ",
+  "where": [
+   "b3-06.2.option1"
+  ]
+ },
+ {
+  "key": "bf1d090826199b05",
+  "text": "مَخْرُوجٌ",
+  "where": [
+   "b3-06.2.option2"
+  ]
+ },
+ {
+  "key": "db29d29ac360412f",
+  "text": "مَجْلَسٌ",
+  "where": [
+   "b3-06.3.option0"
+  ]
+ },
+ {
+  "key": "585bd570fe75c6f7",
+  "text": "أَبِي فِي الْمَنْزِلِ",
+  "where": [
+   "b3-06.4"
+  ]
+ },
+ {
+  "key": "ed335d47e1d7b181",
+  "text": "يَلْعَبُ الْأَوْلَادُ فِي الْمَلْعَبِ",
+  "where": [
+   "b3-06.5"
+  ]
+ },
+ {
+  "key": "d04a111a7df30f76",
+  "text": "مَنْشَرٌ",
+  "where": [
+   "b3-07.1.option1"
+  ]
+ },
+ {
+  "key": "47c539780529ced4",
+  "text": "نَاشِرٌ",
+  "where": [
+   "b3-07.1.option2"
+  ]
+ },
+ {
+  "key": "59ad0a4536db810a",
+  "text": "هَذِهِ مِرْآةٌ جَمِيلَةٌ",
+  "where": [
+   "b3-07.3"
+  ]
+ },
+ {
+  "key": "35bec42846c3fb05",
+  "text": "مَفْتُوحٌ، فَاتِحٌ، مِفْتَاحٌ",
+  "where": [
+   "b3-07.5.option0"
+  ]
+ },
+ {
+  "key": "0f7b03c09999fa32",
+  "text": "فَاتِحٌ، مِفْتَاحٌ، مَفْتُوحٌ",
+  "where": [
+   "b3-07.5.option1"
+  ]
+ },
+ {
+  "key": "8072510cc4e5d8bf",
+  "text": "مِفْتَاحٌ، فَاتِحٌ، مَفْتُوحٌ",
+  "where": [
+   "b3-07.5.option2"
+  ]
+ },
+ {
+  "key": "3ad09b2155072455",
+  "text": "يَا وَلَدًا",
+  "where": [
+   "b3-08.1.option0"
+  ]
+ },
+ {
+  "key": "5b7de267bb61dc72",
+  "text": "يَا الْوَلَدُ",
+  "where": [
+   "b3-08.1.option1"
+  ]
+ },
+ {
+  "key": "f346250bad4e6a81",
+  "text": "تَعَالَوْا يَا أَوْلَادُ",
+  "where": [
+   "b3-08.2"
+  ]
+ },
+ {
+  "key": "6a07ba699a21c9af",
+  "text": "أَعْطِنِي الْمِفْتَاحَ",
+  "where": [
+   "b3-08.3"
+  ]
+ },
+ {
+  "key": "319244ccb1d694b5",
+  "text": "كِتَابُكَ",
+  "where": [
+   "b3-08.5.option2"
+  ]
+ },
+ {
+  "key": "a5e2edc1fc55ed11",
+  "text": "بَابَا الْبَيْتِ",
+  "where": [
+   "b3-09.1"
+  ]
+ },
+ {
+  "key": "6fe46173ca88110a",
+  "text": "بَابَيْنِ",
+  "where": [
+   "b3-09.1.option0"
+  ]
+ },
+ {
+  "key": "1e67836e2ef6a6c4",
+  "text": "بَابَا",
+  "where": [
+   "b3-09.1.option1"
+  ]
+ },
+ {
+  "key": "177989d4c943fddb",
+  "text": "رَأَيْتُ مُدَرِّسِي الْمَدْرَسَةِ",
+  "where": [
+   "b3-09.2"
+  ]
+ },
+ {
+  "key": "e12eb1c51ab1e40b",
+  "text": "مُدَرِّسُو",
+  "where": [
+   "b3-09.2.option1"
+  ]
+ },
+ {
+  "key": "675da09804c04473",
+  "text": "مُدَرِّسِينَ",
+  "where": [
+   "b3-09.2.option2"
+  ]
+ },
+ {
+  "key": "c82b0e27262729f9",
+  "text": "كِلَا الرَّجُلَيْنِ طَبِيبٌ",
+  "where": [
+   "b3-09.3"
+  ]
+ },
+ {
+  "key": "4c9c016477f95a52",
+  "text": "كِلْتَا السَّيَّارَتَيْنِ جَدِيدَةٌ",
+  "where": [
+   "b3-09.4"
+  ]
+ },
+ {
+  "key": "a24b5b9296b63223",
+  "text": "كُلُّ",
+  "where": [
+   "b3-09.4.option0",
+   "b3-12.1.option2"
+  ]
+ },
+ {
+  "key": "227703bbe82d21f4",
+  "text": "صَارَ الطَّالِبُ مُدَرِّسًا",
+  "where": [
+   "b3-10.1"
+  ]
+ },
+ {
+  "key": "bbf44bbda6c7744e",
+  "text": "مُدَرِّسًا",
+  "where": [
+   "b3-10.1.option0"
+  ]
+ },
+ {
+  "key": "689a9ae4a6e1c8e4",
+  "text": "مُدَرِّسٍ",
+  "where": [
+   "b3-10.1.option2"
+  ]
+ },
+ {
+  "key": "a3ba879f4d477ded",
+  "text": "أَخَذَ الْوَلَدُ يَضْحَكُ",
+  "where": [
+   "b3-10.2"
+  ]
+ },
+ {
+  "key": "d18fa451b778ccdf",
+  "text": "جَعَلَ أَنْ يَقْرَأَ",
+  "where": [
+   "b3-10.3.option0"
+  ]
+ },
+ {
+  "key": "1bd6cae9dccd2e13",
+  "text": "جَعَلَ يَقْرَأُ",
+  "where": [
+   "b3-10.3.option1"
+  ]
+ },
+ {
+  "key": "6dae6848de716ab8",
+  "text": "جَعَلَ قَرَأَ",
+  "where": [
+   "b3-10.3.option2"
+  ]
+ },
+ {
+  "key": "ce863367e7cf0ab4",
+  "text": "أَنْ تَذْهَبَ إِلَى الطَّبِيبِ خَيْرٌ لَكَ",
+  "where": [
+   "b3-10.4"
+  ]
+ },
+ {
+  "key": "c761cc3b0dc71bb4",
+  "text": "صَارَتِ الْبِنْتُ طَبِيبَةً",
+  "where": [
+   "b3-10.5"
+  ]
+ },
+ {
+  "key": "970cfa73f7a11101",
+  "text": "وَلَدٌ فِي الْبَيْتِ",
+  "where": [
+   "b3-11.1.option0"
+  ]
+ },
+ {
+  "key": "0bab7d4838b161ea",
+  "text": "الْوَلَدُ فِي الْبَيْتِ",
+  "where": [
+   "b3-11.1.option1"
+  ]
+ },
+ {
+  "key": "6a6ac48507314b7c",
+  "text": "فِي الْبَيْتِ وَلَدٌ",
+  "where": [
+   "b3-11.1.option2"
+  ]
+ },
+ {
+  "key": "c144ada52d020c71",
+  "text": "زَيْدٌ أُخْتُهُ طَبِيبَةٌ",
+  "where": [
+   "b3-11.2"
+  ]
+ },
+ {
+  "key": "4b492d2bd736830f",
+  "text": "لَهُ بَيْتٌ كَبِيرٌ",
+  "where": [
+   "b3-11.3"
+  ]
+ },
+ {
+  "key": "2499dc1540fa2a80",
+  "text": "الْمَكْتَبِ",
+  "where": [
+   "b3-11.5.option0"
+  ]
+ },
+ {
+  "key": "ec34ed8db4a06410",
+  "text": "عَلَى الْمَكْتَبِ",
+  "where": [
+   "b3-11.5.option1"
+  ]
+ },
+ {
+  "key": "0587e95e85ecb3cc",
+  "text": "أَقْرَأُ كُلَّ يَوْمٍ",
+  "where": [
+   "b3-12.1"
+  ]
+ },
+ {
+  "key": "3464b9e427f57bc0",
+  "text": "كُلِّ",
+  "where": [
+   "b3-12.1.option0"
+  ]
+ },
+ {
+  "key": "cfcdf44205dbb413",
+  "text": "لَوْ سَأَلْتَ لَفَهِمْتَ",
+  "where": [
+   "b3-12.2"
+  ]
+ },
+ {
+  "key": "4d7222efc8dfccc5",
+  "text": "لَوْ تَذْهَبُ لَتَرَاهُ",
+  "where": [
+   "b3-12.3.option0"
+  ]
+ },
+ {
+  "key": "ff10fa7c6c6741c9",
+  "text": "لَوْ ذَهَبْتَ سَتَرَاهُ",
+  "where": [
+   "b3-12.3.option1"
+  ]
+ },
+ {
+  "key": "67617dc620947c18",
+  "text": "لَوْ ذَهَبْتَ لَرَأَيْتَهُ",
+  "where": [
+   "b3-12.3.option2"
+  ]
+ },
+ {
+  "key": "24ebefb7a4d9fe23",
+  "text": "مَا دَخَلْتُ هَذَا الْبَيْتَ مِنْ قَبْلُ",
+  "where": [
+   "b3-12.4"
+  ]
+ },
+ {
+  "key": "c43c631a5cad369c",
+  "text": "يَرْجِعُ لَيْلًا",
+  "where": [
+   "b3-12.5"
+  ]
+ },
+ {
+  "key": "f3e2f8cd86d98732",
+  "text": "لَيْلٌ",
+  "where": [
+   "b3-12.5.option1"
+  ]
+ },
+ {
+  "key": "592379a35ab6a69c",
+  "text": "لَيْلٍ",
+  "where": [
+   "b3-12.5.option2"
+  ]
+ },
+ {
+  "key": "3778f7b0eb656ed9",
+  "text": "لِيَجْلِسْ كُلُّ طَالِبٍ",
+  "where": [
+   "b3-13.1"
+  ]
+ },
+ {
+  "key": "fd1e515f56e413f2",
+  "text": "لِنَأْكُلَ",
+  "where": [
+   "b3-13.2.option0"
+  ]
+ },
+ {
+  "key": "a1b2d2c36e4be211",
+  "text": "نَأْكُلُ",
+  "where": [
+   "b3-13.2.option1"
+  ]
+ },
+ {
+  "key": "f0440e66c38c144d",
+  "text": "لِنَأْكُلْ",
+  "where": [
+   "b3-13.2.option2"
+  ]
+ },
+ {
+  "key": "07582d7f7204920d",
+  "text": "فَلْيَذْهَبُ",
+  "where": [
+   "b3-13.3.option0"
+  ]
+ },
+ {
+  "key": "69b8cf8999714190",
+  "text": "فَلْيَذْهَبْ",
+  "where": [
+   "b3-13.3.option1"
+  ]
+ },
+ {
+  "key": "672b89a31e9a9cb0",
+  "text": "فَلِيَذْهَبُ",
+  "where": [
+   "b3-13.3.option2"
+  ]
+ },
+ {
+  "key": "5576fc92610601d2",
+  "text": "اِقْرَأْ تَفْهَمْ",
+  "where": [
+   "b3-13.4"
+  ]
+ },
+ {
+  "key": "31a0a1525df4cb19",
+  "text": "تَفْهَمْ",
+  "where": [
+   "b3-13.4.option0"
+  ]
+ },
+ {
+  "key": "bb60bcb3f01424ac",
+  "text": "تَفْهَمَ",
+  "where": [
+   "b3-13.4.option1"
+  ]
+ },
+ {
+  "key": "922572d67912a05a",
+  "text": "فَهِمْتَ",
+  "where": [
+   "b3-13.4.option2"
+  ]
+ },
+ {
+  "key": "9189f6c3bd42b590",
+  "text": "لَا يَدْخُلْ أَحَدٌ",
+  "where": [
+   "b3-13.5"
+  ]
+ },
+ {
+  "key": "1bbe5a1281c05f66",
+  "text": "إِذَا ذَهَبْتَ ذَهَبْتُ مَعَكَ",
+  "where": [
+   "b3-14.1"
+  ]
+ },
+ {
+  "key": "4c69f13ec101ddf0",
+  "text": "إِذَا دَخَلْتَ الْفَصْلَ فَاجْلِسْ",
+  "where": [
+   "b3-14.2"
+  ]
+ },
+ {
+  "key": "954576a30585225f",
+  "text": "لَجَلَسْتَ",
+  "where": [
+   "b3-14.2.option0"
+  ]
+ },
+ {
+  "key": "9a5e1f7f3e2f2b92",
+  "text": "فَاجْلِسْ",
+  "where": [
+   "b3-14.2.option1"
+  ]
+ },
+ {
+  "key": "f7b5e4d577c0978e",
+  "text": "إِذَا دَخَلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ",
+  "where": [
+   "b3-14.3.option0"
+  ]
+ },
+ {
+  "key": "d92234e7d6892116",
+  "text": "إِذَا يَدْخُلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ",
+  "where": [
+   "b3-14.3.option1"
+  ]
+ },
+ {
+  "key": "f687182d45a9e3de",
+  "text": "إِذَا دَخَلَ الْمُدَرِّسَ جَلَسَ الطُّلَّابَ",
+  "where": [
+   "b3-14.3.option2"
+  ]
+ },
+ {
+  "key": "9a3b89c9a3894367",
+  "text": "مَكَّتِيٌّ",
+  "where": [
+   "b3-14.4.option0"
+  ]
+ },
+ {
+  "key": "4b541f328b7b1ccd",
+  "text": "مَكَّةِيٌّ",
+  "where": [
+   "b3-14.4.option1"
+  ]
+ },
+ {
+  "key": "ee9f04d6aa5b35a3",
+  "text": "إِذَا رَأَيْتَ الْمُدِيرَ فَقُلْ لَهُ",
+  "where": [
+   "b3-14.5"
+  ]
+ },
+ {
+  "key": "4b56ba56c32657cd",
+  "text": "إِنْ تَذْهَبْ أَذْهَبْ",
+  "where": [
+   "b3-15.1"
+  ]
+ },
+ {
+  "key": "af42dcc605caa26a",
+  "text": "أَذْهَبْ",
+  "where": [
+   "b3-15.1.option1"
+  ]
+ },
+ {
+  "key": "f7882b5b3163df44",
+  "text": "مَنْ يَسْأَلْ يَفْهَمْ",
+  "where": [
+   "b3-15.2"
+  ]
+ },
+ {
+  "key": "1ecb98f91401074c",
+  "text": "لَا تَأْكُلْ حَتَّى يَرْجِعَ أَبُوكَ",
+  "where": [
+   "b3-15.3"
+  ]
+ },
+ {
+  "key": "e7e3854845ba4da0",
+  "text": "يَرْجِعْ",
+  "where": [
+   "b3-15.3.option0"
+  ]
+ },
+ {
+  "key": "26754d4550a1f42e",
+  "text": "رَاجِعٌ",
+  "where": [
+   "b3-15.3.option1"
+  ]
+ },
+ {
+  "key": "5f356ff7a1e2ce78",
+  "text": "يَرْجِعَ",
+  "where": [
+   "b3-15.3.option2",
+   "b3-24.4.option1"
+  ]
+ },
+ {
+  "key": "6527670bc39f1591",
+  "text": "كَمْ كِتَابٍ قَرَأْتَ!",
+  "where": [
+   "b3-15.4"
+  ]
+ },
+ {
+  "key": "efc7d689fe74b395",
+  "text": "إِنْ رَأَيْتَهُ اسْأَلْهُ",
+  "where": [
+   "b3-15.5.option1"
+  ]
+ },
+ {
+  "key": "4eb76a6db346883d",
+  "text": "إِنْ رَأَيْتَهُ لَاسْأَلْهُ",
+  "where": [
+   "b3-15.5.option2"
+  ]
+ },
+ {
+  "key": "830939bfa0df83a9",
+  "text": "يَدَرِّسُ",
+  "where": [
+   "b3-16.1.option1"
+  ]
+ },
+ {
+  "key": "18bcc6baa227241f",
+  "text": "يُدَرِّسُ الْمُدَرِّسُ وَيَدْرُسُ الطَّالِبُ",
+  "where": [
+   "b3-16.2"
+  ]
+ },
+ {
+  "key": "b8e3e876aacd4431",
+  "text": "عَالِمٌ",
+  "where": [
+   "b3-16.3.option0"
+  ]
+ },
+ {
+  "key": "7c65a71d55b11b99",
+  "text": "كَلَّمْ",
+  "where": [
+   "b3-16.4.option1"
+  ]
+ },
+ {
+  "key": "543a8071f0b7a174",
+  "text": "اُكْلُمْ",
+  "where": [
+   "b3-16.4.option2"
+  ]
+ },
+ {
+  "key": "df5d07ff5ca99a69",
+  "text": "كَلَّمَنِي الْمُدِيرُ",
+  "where": [
+   "b3-16.5"
+  ]
+ },
+ {
+  "key": "a4112812ecdc6edf",
+  "text": "أَخْرَجَ الرَّجُلُ الْمِفْتَاحَ",
+  "where": [
+   "b3-17.1"
+  ]
+ },
+ {
+  "key": "56644f13b501a633",
+  "text": "يُؤَخْرِجُ",
+  "where": [
+   "b3-17.2.option0"
+  ]
+ },
+ {
+  "key": "60c9e3bf4071f2ae",
+  "text": "اُخْرُجْ",
+  "where": [
+   "b3-17.3.option1"
+  ]
+ },
+ {
+  "key": "906f1183d27b3607",
+  "text": "أَعْطَيْتُ الطَّالِبَ قَلَمًا",
+  "where": [
+   "b3-17.4"
+  ]
+ },
+ {
+  "key": "d8cae841c56c626f",
+  "text": "قَلَمًا",
+  "where": [
+   "b3-17.4.option2"
+  ]
+ },
+ {
+  "key": "23cc4449fab6c3f9",
+  "text": "أَنْزَلَ الرَّجُلُ الْكُتُبَ مِنَ السَّيَّارَةِ",
+  "where": [
+   "b3-17.5"
+  ]
+ },
+ {
+  "key": "060936ffbd39c045",
+  "text": "أَرَانِي أَبِي بَيْتَهُ الْقَدِيمَ",
+  "where": [
+   "b3-18.1"
+  ]
+ },
+ {
+  "key": "f9f44c28b9d4c303",
+  "text": "كُسِرَ",
+  "where": [
+   "b3-18.2.option1"
+  ]
+ },
+ {
+  "key": "94ddd98bbbcdffce",
+  "text": "كَاسِرٌ",
+  "where": [
+   "b3-18.2.option2"
+  ]
+ },
+ {
+  "key": "f4703ea6da7cb5b2",
+  "text": "وَاللَّهِ لَقَدْ كَتَبْتُ الرِّسَالَةَ",
+  "where": [
+   "b3-18.4"
+  ]
+ },
+ {
+  "key": "84affcef504dc1ff",
+  "text": "خَرَجَ الْوَلَدُ",
+  "where": [
+   "b3-18.5.option2"
+  ]
+ },
+ {
+  "key": "1062f7f086254370",
+  "text": "قَابَلْتُ الْمُدِيرَ فِي الْمَسْجِدِ",
+  "where": [
+   "b3-19.1"
+  ]
+ },
+ {
+  "key": "3580309b4200879e",
+  "text": "يَسَاعَدُ",
+  "where": [
+   "b3-19.2.option0"
+  ]
+ },
+ {
+  "key": "a6c081022ef322e7",
+  "text": "يَسْعَدُ",
+  "where": [
+   "b3-19.2.option1"
+  ]
+ },
+ {
+  "key": "dbae3185f5b92aca",
+  "text": "قَدْ يُسَافِرُ أَبِي غَدًا",
+  "where": [
+   "b3-19.3"
+  ]
+ },
+ {
+  "key": "6b76f564c8570655",
+  "text": "قَدْ خَرَجَ الْمُدَرِّسُ",
+  "where": [
+   "b3-19.4"
+  ]
+ },
+ {
+  "key": "420b95bdea711b01",
+  "text": "إِنَّ الدَّرْسَ لَسَهْلٌ",
+  "where": [
+   "b3-19.5"
+  ]
+ },
+ {
+  "key": "f7021a4a31fc049d",
+  "text": "لَسَهْلًا",
+  "where": [
+   "b3-19.5.option0"
+  ]
+ },
+ {
+  "key": "124d18c993d5678f",
+  "text": "بِسَهْلٍ",
+  "where": [
+   "b3-19.5.option1"
+  ]
+ },
+ {
+  "key": "60e5396856ab41fb",
+  "text": "لَسَهْلٌ",
+  "where": [
+   "b3-19.5.option2"
+  ]
+ },
+ {
+  "key": "68d27f9e7dc8f45a",
+  "text": "عَلَّمَنِي أَبِي فَتَعَلَّمْتُ",
+  "where": [
+   "b3-20.1"
+  ]
+ },
+ {
+  "key": "aa01d2bf14899eb5",
+  "text": "يُتَعَلِّمُ",
+  "where": [
+   "b3-20.2.option2"
+  ]
+ },
+ {
+  "key": "1eea05644fa0fb75",
+  "text": "يَتَكَلَّمُ الْعَرَبِيَّةَ",
+  "where": [
+   "b3-20.3"
+  ]
+ },
+ {
+  "key": "4a467ca0bd437066",
+  "text": "تَذَكَّرْتُ اسْمَهُ",
+  "where": [
+   "b3-20.5"
+  ]
+ },
+ {
+  "key": "f1ccc2bb9a55b4bb",
+  "text": "يَتَعَاوَنُ الطُّلَّابُ",
+  "where": [
+   "b3-21.1"
+  ]
+ },
+ {
+  "key": "2be658c652cc03de",
+  "text": "تَنَاوَمَ الْوَلَدُ",
+  "where": [
+   "b3-21.2"
+  ]
+ },
+ {
+  "key": "07cddf0e63bb913b",
+  "text": "لَا الرَّجُلَ فِي الْبَيْتِ",
+  "where": [
+   "b3-21.4.option0"
+  ]
+ },
+ {
+  "key": "9cac09e9edcf980b",
+  "text": "لَا رَجُلَ فِي الْبَيْتِ",
+  "where": [
+   "b3-21.4.option1"
+  ]
+ },
+ {
+  "key": "87c2944e810eaa8c",
+  "text": "لَا رَجُلًا فِي الْبَيْتِ",
+  "where": [
+   "b3-21.4.option2"
+  ]
+ },
+ {
+  "key": "f3aab775001d8640",
+  "text": "مَرَّضَ",
+  "where": [
+   "b3-21.5.option1"
+  ]
+ },
+ {
+  "key": "564ad85b9785439a",
+  "text": "أَمْرَضَ",
+  "where": [
+   "b3-21.5.option2"
+  ]
+ },
+ {
+  "key": "6134cd14a4fcaae7",
+  "text": "اِنْكَسَرَ الْمِفْتَاحُ",
+  "where": [
+   "b3-22.1"
+  ]
+ },
+ {
+  "key": "15dbfc315a09724f",
+  "text": "كَسَرَ الْوَلَدُ الْقَلَمَ",
+  "where": [
+   "b3-22.2"
+  ]
+ },
+ {
+  "key": "40f9247226856845",
+  "text": "يَنْفَتَحُ",
+  "where": [
+   "b3-22.3.option0"
+  ]
+ },
+ {
+  "key": "d44bfaf40f1c862f",
+  "text": "يُنْفَتِحُ",
+  "where": [
+   "b3-22.3.option2"
+  ]
+ },
+ {
+  "key": "643cdbdc8a222009",
+  "text": "لَوْلَا أَبِي مَا تَعَلَّمْتُ",
+  "where": [
+   "b3-22.4"
+  ]
+ },
+ {
+  "key": "a94f2702ee5fa690",
+  "text": "لَوْلَا الْمُدَرِّسُ مَا فَهِمْنَا",
+  "where": [
+   "b3-22.5"
+  ]
+ },
+ {
+  "key": "c309918877210d5e",
+  "text": "الْمُدَرِّسَ",
+  "where": [
+   "b3-22.5.option0",
+   "b3-32.3.option0"
+  ]
+ },
+ {
+  "key": "c6d053ca980ab404",
+  "text": "الْمُدَرِّسِ",
+  "where": [
+   "b3-22.5.option1",
+   "b3-32.3.option2"
+  ]
+ },
+ {
+  "key": "15798534d0c73110",
+  "text": "اِنْتَظِرْنِي أَمَامَ الْمَسْجِدِ",
+  "where": [
+   "b3-23.1"
+  ]
+ },
+ {
+  "key": "d7de218f8196bf0e",
+  "text": "يَنْظُرُ",
+  "where": [
+   "b3-23.2.option0"
+  ]
+ },
+ {
+  "key": "8fb3d2da49ccf6cb",
+  "text": "يُنْتَظِرُ",
+  "where": [
+   "b3-23.2.option2"
+  ]
+ },
+ {
+  "key": "e2f459f77d84bc65",
+  "text": "اِبْتَسَمَ الْمُدَرِّسُ",
+  "where": [
+   "b3-23.3"
+  ]
+ },
+ {
+  "key": "80490bfc9b94b1b6",
+  "text": "دَخَلْتُ الْفَصْلَ فَإِذَا الطُّلَّابُ يَكْتُبُونَ",
+  "where": [
+   "b3-23.4"
+  ]
+ },
+ {
+  "key": "ae3bb7483f28c4e0",
+  "text": "جَاهِدٌ",
+  "where": [
+   "b3-23.5.option0"
+  ]
+ },
+ {
+  "key": "eb09242a815ba65a",
+  "text": "مُجْتَهَدٌ",
+  "where": [
+   "b3-23.5.option2"
+  ]
+ },
+ {
+  "key": "cfa36fbb79fd4553",
+  "text": "اِسْوَدَّ الْبَابُ",
+  "where": [
+   "b3-24.1"
+  ]
+ },
+ {
+  "key": "d0fe65bee24afb9d",
+  "text": "يُحَمِّرُ",
+  "where": [
+   "b3-24.2.option1"
+  ]
+ },
+ {
+  "key": "692d4696b2e1f96c",
+  "text": "يَحْمِرُ",
+  "where": [
+   "b3-24.2.option2"
+  ]
+ },
+ {
+  "key": "d04eef0db1afa4b5",
+  "text": "أَرَى الْعَرَبِيَّةَ سَهْلَةً",
+  "where": [
+   "b3-24.3"
+  ]
+ },
+ {
+  "key": "50b9bc5b446e445a",
+  "text": "عَسَى أَنْ يَرْجِعَ الْمُدَرِّسُ",
+  "where": [
+   "b3-24.4"
+  ]
+ },
+ {
+  "key": "74e06bd1454924de",
+  "text": "خَرَجْتُ بَعْدَ مَا رَجَعَ أَبِي",
+  "where": [
+   "b3-24.5"
+  ]
+ },
+ {
+  "key": "c402e4e8642831a5",
+  "text": "اِسْتَغْفَرَ الرَّجُلُ",
+  "where": [
+   "b3-25.1"
+  ]
+ },
+ {
+  "key": "581b47b9aa6e5635",
+  "text": "يُسْتَيْقِظُ",
+  "where": [
+   "b3-25.2.option0"
+  ]
+ },
+ {
+  "key": "5912ebfad4bbdc98",
+  "text": "يَسْتَيْقَظُ",
+  "where": [
+   "b3-25.2.option1"
+  ]
+ },
+ {
+  "key": "2abb251c395d6286",
+  "text": "أَقْرَأُ كَيْ أَتَعَلَّمَ",
+  "where": [
+   "b3-25.3"
+  ]
+ },
+ {
+  "key": "bba019c0943b5d42",
+  "text": "أَتَعَلَّمْ",
+  "where": [
+   "b3-25.3.option0"
+  ]
+ },
+ {
+  "key": "ed9bf54a1d18d8e4",
+  "text": "أَتَعَلَّمَ",
+  "where": [
+   "b3-25.3.option1"
+  ]
+ },
+ {
+  "key": "e9a877117f51f320",
+  "text": "أَتَعَلَّمُ",
+  "where": [
+   "b3-25.3.option2"
+  ]
+ },
+ {
+  "key": "75b063d7144fd42b",
+  "text": "دَخَلْتُ وَ قَدْ خَرَجَ الْمُدَرِّسُ",
+  "where": [
+   "b3-25.5"
+  ]
+ },
+ {
+  "key": "6449f05d3154c065",
+  "text": "يَتَرْجَمُ",
+  "where": [
+   "b3-26.1.option0"
+  ]
+ },
+ {
+  "key": "77dddf442a33e5dd",
+  "text": "يَتَرْجُمُ",
+  "where": [
+   "b3-26.1.option1"
+  ]
+ },
+ {
+  "key": "0cb981da708d281e",
+  "text": "مُتَرْجَمٌ",
+  "where": [
+   "b3-26.2.option0"
+  ]
+ },
+ {
+  "key": "222a04bf73bc9f79",
+  "text": "زَيْدٌ هُوَ الطَّبِيبُ",
+  "where": [
+   "b3-26.3"
+  ]
+ },
+ {
+  "key": "d3f5ec5ee1488d9a",
+  "text": "شَرِبْتُ مِنَ الْمَاءِ",
+  "where": [
+   "b3-26.4"
+  ]
+ },
+ {
+  "key": "6a0735396a48240d",
+  "text": "مَرِيضَةٌ",
+  "where": [
+   "b3-26.5.option0"
+  ]
+ },
+ {
+  "key": "69541b071fb5a299",
+  "text": "مَرِيضَانِ",
+  "where": [
+   "b3-26.5.option2"
+  ]
+ },
+ {
+  "key": "7c51898e895bd658",
+  "text": "رَأَيْتُكَ وَ إِيَّاهَا",
+  "where": [
+   "b3-27.2"
+  ]
+ },
+ {
+  "key": "662ee0fd342550bd",
+  "text": "هِيَ",
+  "where": [
+   "b3-27.2.option1"
+  ]
+ },
+ {
+  "key": "c3f9210524b5bea1",
+  "text": "هَا",
+  "where": [
+   "b3-27.2.option2"
+  ]
+ },
+ {
+  "key": "67b48b22be4f985c",
+  "text": "فَهْمًا",
+  "where": [
+   "b3-28.1.option0"
+  ]
+ },
+ {
+  "key": "3bf6bc8a43ba710e",
+  "text": "فَهْمٍ",
+  "where": [
+   "b3-28.1.option2"
+  ]
+ },
+ {
+  "key": "508193a774b8d990",
+  "text": "قَرَأْتُ الرِّسَالَةَ مَرَّتَيْنِ",
+  "where": [
+   "b3-28.2"
+  ]
+ },
+ {
+  "key": "ce89d3fa38285686",
+  "text": "فَهِمَ الطَّالِبُ الدَّرْسَ فَهْمًا جَيِّدًا",
+  "where": [
+   "b3-28.3"
+  ]
+ },
+ {
+  "key": "1cfbb657e3a52289",
+  "text": "صَبْرًا يَا أَخِي",
+  "where": [
+   "b3-28.5"
+  ]
+ },
+ {
+  "key": "1589310cb7ee3875",
+  "text": "خَوْفٍ",
+  "where": [
+   "b3-29.1.option1"
+  ]
+ },
+ {
+  "key": "0e5f1a5d8ba94794",
+  "text": "خَوْفًا",
+  "where": [
+   "b3-29.1.option2"
+  ]
+ },
+ {
+  "key": "02d9937d0143fe38",
+  "text": "هَلَّا تَقْرَأُ الدَّرْسَ",
+  "where": [
+   "b3-29.2"
+  ]
+ },
+ {
+  "key": "bf8cc8f22851e3f8",
+  "text": "هَلَّا رَجَعْتَ قَبْلَ الْفَجْرِ",
+  "where": [
+   "b3-29.3"
+  ]
+ },
+ {
+  "key": "745f389c981b602c",
+  "text": "سَأَلْتُ الْمُدَرِّسَ لَا الْمُدِيرَ",
+  "where": [
+   "b3-29.4"
+  ]
+ },
+ {
+  "key": "59754971cd8bbc7e",
+  "text": "أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٍّ لَهَا",
+  "where": [
+   "b3-29.5.option0"
+  ]
+ },
+ {
+  "key": "94c9ef9fd7934473",
+  "text": "أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لَهَا",
+  "where": [
+   "b3-29.5.option1"
+  ]
+ },
+ {
+  "key": "4517b47177c41388",
+  "text": "أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٌّ لَهَا",
+  "where": [
+   "b3-29.5.option2"
+  ]
+ },
+ {
+  "key": "a997dee19ee1f317",
+  "text": "حَلِيبٍ",
+  "where": [
+   "b3-30.1.option0"
+  ]
+ },
+ {
+  "key": "b686e50fdafc3d92",
+  "text": "حَلِيبًا",
+  "where": [
+   "b3-30.1.option1"
+  ]
+ },
+ {
+  "key": "8e3a389a5771a791",
+  "text": "أَنْتَ أَكْبَرُ مِنِّي سِنًّا",
+  "where": [
+   "b3-30.2"
+  ]
+ },
+ {
+  "key": "bc6ea54ca0bc4a8d",
+  "text": "لِتْرًا مِنَ الْحَلِيبَ",
+  "where": [
+   "b3-30.3.option0"
+  ]
+ },
+ {
+  "key": "4ae0c174d833805c",
+  "text": "لِتْرًا الْحَلِيبُ",
+  "where": [
+   "b3-30.3.option1"
+  ]
+ },
+ {
+  "key": "57afb409bee7e530",
+  "text": "أَجْمِلْ بِهَذِهِ الْمَدِينَةِ!",
+  "where": [
+   "b3-30.4"
+  ]
+ },
+ {
+  "key": "950457d7d3153de2",
+  "text": "بِلَالٌ أَحْسَنُ مِنْ زَيْدٍ خَطًّا",
+  "where": [
+   "b3-30.5"
+  ]
+ },
+ {
+  "key": "a7377a2917150053",
+  "text": "خَطًّا",
+  "where": [
+   "b3-30.5.option0"
+  ]
+ },
+ {
+  "key": "68b16520345ebd6e",
+  "text": "خَطٍّ",
+  "where": [
+   "b3-30.5.option2"
+  ]
+ },
+ {
+  "key": "caba3b6a79b19c31",
+  "text": "خَرَجَ الْمُدَرِّسُ ضَاحِكًا",
+  "where": [
+   "b3-31.1"
+  ]
+ },
+ {
+  "key": "bee4e56056e9b5c7",
+  "text": "ضَاحِكًا",
+  "where": [
+   "b3-31.1.option0",
+   "b3-31.2.option0"
+  ]
+ },
+ {
+  "key": "665dc3c55f24e408",
+  "text": "الضَّاحِكُ",
+  "where": [
+   "b3-31.1.option2"
+  ]
+ },
+ {
+  "key": "f26fc12877379f76",
+  "text": "ضَاحِكَةً",
+  "where": [
+   "b3-31.2.option2"
+  ]
+ },
+ {
+  "key": "95770bc7c6a89388",
+  "text": "دَخَلَ الْوَلَدُ وَهُوَ يَبْكِي",
+  "where": [
+   "b3-31.3"
+  ]
+ },
+ {
+  "key": "515325f74f6ac061",
+  "text": "كَيْفَ ذَهَبْتَ إِلَى السُّوقِ؟",
+  "where": [
+   "b3-31.4"
+  ]
+ },
+ {
+  "key": "73de807c755e1610",
+  "text": "جَلَسَ الطُّلَّابُ يَكْتُبُونَ",
+  "where": [
+   "b3-31.5"
+  ]
+ },
+ {
+  "key": "d8875a7cea6e906d",
+  "text": "فَهِمَ الطُّلَّابُ إِلَّا زَيْدًا",
+  "where": [
+   "b3-32.1"
+  ]
+ },
+ {
+  "key": "4436c4835f5ce54e",
+  "text": "زَيْدٍ",
+  "where": [
+   "b3-32.1.option1",
+   "b3-32.4.option2"
+  ]
+ },
+ {
+  "key": "3296c1acbb1ae04c",
+  "text": "زَيْدًا",
+  "where": [
+   "b3-32.1.option2",
+   "b3-32.4.option0"
+  ]
+ },
+ {
+  "key": "3d46a78ec4784a89",
+  "text": "مَا فَهِمَ إِلَّا زَيْدٌ",
+  "where": [
+   "b3-32.2"
+  ]
+ },
+ {
+  "key": "432430a834f181e7",
+  "text": "مَا سَأَلْتُ إِلَّا الْمُدَرِّسَ",
+  "where": [
+   "b3-32.3"
+  ]
+ },
+ {
+  "key": "5483a3362929dc4c",
+  "text": "رَجَعَ الطُّلَّابُ غَيْرَ زَيْدٍ",
+  "where": [
+   "b3-32.4"
+  ]
+ },
+ {
+  "key": "853ec816bedd19ce",
+  "text": "مَا جَلَسَ إِلَّا وَلَدٍ",
+  "where": [
+   "b3-32.5.option0"
+  ]
+ },
+ {
+  "key": "aab522aa048bc21c",
+  "text": "مَا جَلَسَ إِلَّا وَلَدٌ",
+  "where": [
+   "b3-32.5.option1"
+  ]
+ },
+ {
+  "key": "f74bacc72e084d63",
+  "text": "مَا جَلَسَ إِلَّا وَلَدًا",
+  "where": [
+   "b3-32.5.option2"
+  ]
+ },
+ {
+  "key": "1361adb0717957e3",
+  "text": "وَاللَّهِ لَأَكْتُبَنَّ الرِّسَالَةَ",
+  "where": [
+   "b3-33.1"
+  ]
+ },
+ {
+  "key": "52817674f24e1b38",
+  "text": "اِجْلِسَنَّ",
+  "where": [
+   "b3-33.2.option0"
+  ]
+ },
+ {
+  "key": "ca64edaa03b508d9",
+  "text": "اِجْلِسُنَّ",
+  "where": [
+   "b3-33.2.option1"
+  ]
+ },
+ {
+  "key": "9a88070739fcb645",
+  "text": "جَلَسَنَّ",
+  "where": [
+   "b3-33.2.option2"
+  ]
+ },
+ {
+  "key": "e31096d0717bc925",
+  "text": "لَتَكْتُبَنَّ",
+  "where": [
+   "b3-33.3.option0"
+  ]
+ },
+ {
+  "key": "40dc124a33e57ced",
+  "text": "لَأَكْتُبَنَّ",
+  "where": [
+   "b3-33.3.option1"
+  ]
+ },
+ {
+  "key": "585046de9f03333b",
+  "text": "لَتَكْتُبُنَّ",
+  "where": [
+   "b3-33.3.option2"
+  ]
+ },
+ {
+  "key": "ef10eb65e627cf62",
+  "text": "لَا تَذْهَبَنَّ",
+  "where": [
+   "b3-33.4"
+  ]
+ },
+ {
+  "key": "12a35c1112ba939d",
+  "text": "لَيْسَ الدَّرْسُ بِصَعْبٍ، بَلْ هُوَ سَهْلٌ",
+  "where": [
+   "b3-33.5"
+  ]
+ },
+ {
+  "key": "17d35299b94a1849",
+  "text": "هَذَا بَيْتُ زَيْنَبَ",
+  "where": [
+   "b3-34.1"
+  ]
+ },
+ {
+  "key": "73eaaa751f48fcf0",
+  "text": "زَيْنَبَ",
+  "where": [
+   "b3-34.1.option0"
+  ]
+ },
+ {
+  "key": "8a8f39fb4ac297d7",
+  "text": "زَيْنَبٍ",
+  "where": [
+   "b3-34.1.option1"
+  ]
+ },
+ {
+  "key": "242dba4086f65a15",
+  "text": "زَيْنَبِ",
+  "where": [
+   "b3-34.1.option2"
+  ]
+ },
+ {
+  "key": "bdfd0c0478668e5c",
+  "text": "مَسَاجِدٍ",
+  "where": [
+   "b3-34.2.option0"
+  ]
+ },
+ {
+  "key": "edd9ba242fa9ee01",
+  "text": "مَسَاجِدَ",
+  "where": [
+   "b3-34.2.option2"
+  ]
+ },
+ {
+  "key": "bed050ba373233d4",
+  "text": "الْمَسَاجِدُ",
+  "where": [
+   "b3-34.3.option0"
+  ]
+ },
+ {
+  "key": "f55532e472d1efd8",
+  "text": "الْمَسَاجِدِ",
+  "where": [
+   "b3-34.3.option1"
+  ]
+ },
+ {
+  "key": "71f2730dbe83926d",
+  "text": "الْمَسَاجِدَ",
+  "where": [
+   "b3-34.3.option2"
+  ]
+ },
+ {
+  "key": "dc3e66d8e089f55c",
+  "text": "كَتَبْتُ بِالْقَلَمِ الْأَحْمَرَ",
+  "where": [
+   "b3-34.5.option0"
+  ]
+ },
+ {
+  "key": "b1e27be6063f5455",
+  "text": "كَتَبْتُ بِالْقَلَمِ أَحْمَرَ",
+  "where": [
+   "b3-34.5.option1"
+  ]
+ },
+ {
+  "key": "c56c03f2083f124a",
+  "text": "كَتَبْتُ بِالْقَلَمِ الْأَحْمَرِ",
+  "where": [
+   "b3-34.5.option2"
   ]
  }
 ]

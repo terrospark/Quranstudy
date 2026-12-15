@@ -131,7 +131,46 @@ const LEVEL2: readonly Waypoint[] = [
   step2(31, 'Describing words match in four things'),
 ];
 
-export const ROUTE: readonly Waypoint[] = [...GROUND, ...LEVEL1, ...LEVEL2];
+const step3 = rung(3);
+
+const LEVEL3: readonly Waypoint[] = [
+  step3(1, 'Endings that do not show'),
+  step3(2, 'The wa of the moment, and hal'),
+  step3(3, 'An action with no doer named'),
+  step3(4, 'The one who does, and the thing done'),
+  step3(5, 'More doers and things done'),
+  step3(6, 'Names of places'),
+  step3(7, 'Names of tools'),
+  step3(8, 'Known words and the rest, and calling out'),
+  step3(9, 'When the n falls away'),
+  step3(10, 'A whole clause in one place'),
+  step3(11, 'Naming the parts of a sentence'),
+  step3(12, 'Words of when and where, and law (if only it had)'),
+  step3(13, 'Let him, and let us'),
+  step3(14, 'Idhā (when)'),
+  step3(15, 'In (if), and whoever'),
+  step3(16, 'The doubled shape: darrasa (he taught)'),
+  step3(17, 'The shape with a hamzah: akhraja (he took out)'),
+  step3(18, 'Actions that pass on, and oaths'),
+  step3(19, 'The shape with a long a: sāʿada (he helped)'),
+  step3(20, 'Taʿallama (he learnt)'),
+  step3(21, 'Taʿāwana (they helped one another)'),
+  step3(22, 'Inkasara (it broke)'),
+  step3(23, 'Intaẓara (he waited)'),
+  step3(24, 'Turning a colour, and ʿasā (perhaps)'),
+  step3(25, 'Istaghfara (he asked for forgiveness), and kay (so that)'),
+  step3(26, 'Actions of four letters'),
+  step3(27, 'Pronouns that stand alone'),
+  step3(28, 'An action named again'),
+  step3(29, 'The reason for an action'),
+  step3(30, 'Making clear what is meant'),
+  step3(31, 'The state someone is in'),
+  step3(32, 'Illā (except)'),
+  step3(33, 'The n that makes an action strong'),
+  step3(34, 'Words that take no n'),
+];
+
+export const ROUTE: readonly Waypoint[] = [...GROUND, ...LEVEL1, ...LEVEL2, ...LEVEL3];
 
 /** "4A", "12": the lesson number with its part. */
 export const waypointLabel = (w: Waypoint) => `${w.lesson}${w.part ?? ''}`;

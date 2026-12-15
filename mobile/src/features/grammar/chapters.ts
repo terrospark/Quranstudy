@@ -1,6 +1,7 @@
 import { GROUND } from './content/ground';
 import { LEVEL1 } from './content/level1';
 import { LEVEL2 } from './content/level2';
+import { LEVEL3 } from './content/level3';
 
 /**
  * The chapters of the Arabic Ladder (ADR 0015, ADR 0022), one per rung. Levels 1 to 3 follow the
@@ -26,6 +27,6 @@ export interface Chapter {
 }
 
 
-export const CHAPTERS: readonly Chapter[] = [...GROUND, ...LEVEL1, ...LEVEL2];
+export const CHAPTERS: readonly Chapter[] = [...GROUND, ...LEVEL1, ...LEVEL2, ...LEVEL3];
 
 export const chapterFor = (id: string) => CHAPTERS.find((c) => c.id === id);
