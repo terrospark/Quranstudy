@@ -14,7 +14,36 @@ export function cleanText(s: string): string {
 /** The source writes ʿayn as `AA` (`AAala`); that is the only change. Empty → null. */
 export function fixTranslit(s: string | null): string | null {
   if (!s) return null;
+  return fixAyn(s);
+}
+
+/** The source writes ʿayn as `AA` in transliteration and in names in the English (AAaishah, KaAAbah). */
+export function fixAyn(s: string): string {
   return s.replace(/AA/g, 'ʿ');
+}
+
+/**
+ * Drops each `(` or `)` that has no partner in the string, then tidies the spaces. Used on the edges
+ * of a mapped item's text parts, where cutting a quotation around a Quran part leaves one side of
+ * its brackets behind.
+ */
+export function dropUnmatchedBrackets(s: string): string {
+  const open: number[] = [];
+  const drop = new Set<number>();
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') open.push(i);
+    else if (s[i] === ')') {
+      if (open.length) open.pop();
+      else drop.add(i);
+    }
+  }
+  for (const i of open) drop.add(i);
+  if (!drop.size) return s;
+  return [...s]
+    .filter((_, i) => !drop.has(i))
+    .join('')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 /** Removes `((`…`))` only when they wrap the whole string (a trailing full stop may follow). */
@@ -40,9 +69,11 @@ export function quranSpans(ar: string): string[] {
 }
 
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
-const TENS: Record<string, number> = { ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+const TENS: Record<string, number> = {
+  ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
 const NUMBER =
-  '\\d+|(?:a|one) hundred|hundred|(?:twenty|thirty|forty|fifty)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|ten|one|two|three|four|five|six|seven|eight|nine';
+  '\\d+|(?:a|one) hundred|hundred|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|ten|one|two|three|four|five|six|seven|eight|nine';
 
 function numberValue(w: string): number {
   if (/^\d+$/.test(w)) return Number(w);
@@ -53,13 +84,57 @@ function numberValue(w: string): number {
 
 /** The repeat counts the English states ("once", "twice", "thrice", "seven times", "thirty-three times", "100 times"…), in order. */
 export function countHints(en: string): number[] {
-  const re = new RegExp(`(?<![\\w-])(?:(once)|(twice)|(thrice)|(${NUMBER})\\s+times)\\b`, 'gi');
+  const re = new RegExp(`(?<![\\w-])(?:(once)|(twice)|(thrice)|(${NUMBER})\\s*times)\\b`, 'gi');
   const hits: number[] = [];
   for (const m of en.matchAll(re)) {
     if (m[1]) hits.push(1);
     else if (m[2]) hits.push(2);
     else if (m[3]) hits.push(3);
     else hits.push(numberValue(m[4]!.toLowerCase()));
+  }
+  return hits;
+}
+
+// Arabic count words, after foldArabic (no harakat, ة → ه, alif forms → ا).
+const AR_UNITS: Record<string, number> = {
+  ثلاث: 3, ثلاثا: 3, ثلاثه: 3, اربع: 4, اربعا: 4, خمس: 5, خمسا: 5, ست: 6, ستا: 6, سبع: 7, سبعا: 7,
+  ثماني: 8, ثمانيا: 8, تسع: 9, تسعا: 9, عشر: 10, عشرا: 10,
+};
+const AR_TENS: Record<string, number> = {
+  عشرين: 20, ثلاثين: 30, اربعين: 40, خمسين: 50, ستين: 60, سبعين: 70, ثمانين: 80, تسعين: 90,
+};
+const AR_HUNDRED = ['مائه', 'مئه', 'مايه'];
+const AR_LETTER = '\u0621-\u064A';
+const alt = (words: string[]) => words.sort((a, b) => b.length - a.length).join('|');
+
+function foldArabic(s: string): string {
+  return s
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+}
+
+const AR_COUNT = new RegExp(
+  `(?<![${AR_LETTER}])(?:` +
+    `(?<cu>${alt(Object.keys(AR_UNITS))}) و(?<ct>${alt(Object.keys(AR_TENS))})` + // ثلاثا وثلاثين
+    `|(?<n>${alt([...Object.keys(AR_UNITS), ...Object.keys(AR_TENS), ...AR_HUNDRED])}) (?:مرات|مره|مرار)` + // سبع مرات
+    `|(?<once>مره واحده)|(?<twice>مرتين|مرتان)` +
+    `|(?<bare>ثلاثا|سبعا|عشرا)` + // (ثلاثاً) on its own
+    `)(?![${AR_LETTER}])`,
+  'g',
+);
+
+/** The repeat counts the Arabic states ("ثلاثاً", "سبع مرات", "مائة مرة", "ثلاثاً وثلاثين"…), in order. */
+export function arabicCountHints(ar: string): number[] {
+  const hits: number[] = [];
+  for (const m of foldArabic(ar).matchAll(AR_COUNT)) {
+    const g = m.groups!;
+    if (g.cu) hits.push(AR_UNITS[g.cu]! + AR_TENS[g.ct!]!);
+    else if (g.n) hits.push(AR_UNITS[g.n] ?? AR_TENS[g.n] ?? 100);
+    else if (g.once) hits.push(1);
+    else if (g.twice) hits.push(2);
+    else hits.push(AR_UNITS[g.bare!]!);
   }
   return hits;
 }

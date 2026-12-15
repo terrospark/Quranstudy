@@ -381,7 +381,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "يَقُولُ مِثْلَ مَا يَقُولُ المُؤَذِّنُ إِلاَّ فِي ((حَيَّ عَلَى الصَّلَاةِ وَحَيَّ عَلَى الْفَلَاحِ)) فَيقُولُ: ((لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ)).",
-            "en": "‘One repeats just as the mu-aththin (one who calls to prayer) says, except when he says: Hayya AAalas-salah (or) hayya AAalal-falah ‘come to prayer, come to success’ instead, one should say: La hawla wala quwwata illa billah. ‘There is no might nor power except with Allah.’",
+            "en": "‘One repeats just as the mu-aththin (one who calls to prayer) says, except when he says: Hayya ʿalas-salah (or) hayya ʿalal-falah ‘come to prayer, come to success’ instead, one should say: La hawla wala quwwata illa billah. ‘There is no might nor power except with Allah.’",
             "translit": null
           }
         ]
@@ -492,7 +492,10 @@ export const HISN: readonly HisnChapter[] = [
       },
       {
         "id": 31,
-        "count": 1,
+        "count": [
+          3,
+          1
+        ],
         "parts": [
           {
             "kind": "text",
@@ -1007,7 +1010,10 @@ export const HISN: readonly HisnChapter[] = [
       },
       {
         "id": 67,
-        "count": 1,
+        "count": [
+          3,
+          1
+        ],
         "parts": [
           {
             "kind": "text",
@@ -1155,8 +1161,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ جَابرُ بْنُ عَبْدِ اللَّهِ رَضِيَ اللَّهُ عَنْهُمَا: كَانَ رسُولُ اللَّهِ صلى الله عليه وسلم يُعَلِّمُنَا الْاسْتِخَارَةَ فِي الْأُمُورِ كُلِّهَا كَمَا يُعَلِّمُنَا السُّورَةَ مِنَ الْقُرْآنِ، يَقُولُ: ((إِذَا هَمَّ أَحَدُكُمْ بِالْأَمْرِ فَلْيَرْكَعْ رَكْعَتَيْنِ مِنْ غَيْرِ الْفَرِيضَةِ، ثُمَّ لْيَقُلْ: اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ العَظِيمِ؛ فَإِنَّكَ تَقْدِرُ وَلاَ أَقْدِرُ، وَتَعْلَمُ وَلاَ أَعْلَمُ، وَأَنْتَ عَلاَّمُ الغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الأمْرَ - وَيُسَمِّي حَاجَتَهُ - خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي – أَوْ قَالَ: عَاجِلِهِ وَآجِلِهِ - فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي – أَوْ قَالَ: عَاجِلِهِ وَآجِلِهِ – فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ، ثُمَّ أَرْضِنِي بِهِ)).وَمَا نَدِمَ مَنِ اسْتَخَارَ الْخَالِقَ، وَشَاوَرَ الْمَخْلُوقِينَ الْمُؤْمِنِينَ وَتَثَبَّتَ فِي أَمْرِهِ، فَقَدْ قَالَ اللَّه تعالى:",
-            "en": "On the authority of Jabir Ibn AAabdullah , he said: ’The Prophet would instruct us to pray for guidance in all of our concerns, just as he would teach us a chapter from the Quran. He would say ’ If any of you intends to undertake a matter then let him pray two supererogatory units (two rakAAah nafilah) of prayer and after which he should supplicate:‘O Allah, I seek Your counsel by Your knowledge and by Your power I seek strength and I ask You from Your immense favour, for verily You are able while I am not and verily You know while I do not and You are the Knower of the unseen. O Allah, if You know this affair -and here he mentions his need- to be good for me in relation to my religion, my life, and end, then decree and facilitate it for me, and bless me with it, and if You know this affair to be ill for me towards my religion, my life, and end, then remove it from me and remove me from it, and decree for me what is good wherever it be and make me satisfied with such.)(One who seeks guidance from his Creator and consults his fellow believers and then remains firm in his resolve does not regret, for Allah has said:",
-            "translit": "On the authority of Jabir Ibn ʿabdullah , he said: ’The Prophet would instruct us to pray for guidance in all of our concerns, just as he would teach us a chapter from the Quran. He would say ’ If any of you intends to undertake a matter then let him pray two supererogatory units (two rakʿah nafilah) of prayer and after which he should supplicate:Allahumma innee astakheeruka biʿilmik, wa-astaqdiruka biqudratik, wa-as-aluka min fadlikal-ʿatheem, fa-innaka taqdiru wala aqdir, wataʿlamu wala aʿlam ,wa-anta ʿallamul ghuyoob, allahumma in kunta taʿlamu anna hathal-amr (say your need) khayrun lee fee deenee wamaʿashee waʿaqibati amree faqdurhu lee, wayassirhu lee, thumma barik lee feeh, wa-in kunta taʿlamu anna hathal-amr sharrun lee fee deenee wamaʿashee waʿaqibati amree fasrifhu ʿannee wasrifnee ʿanh, waqdur liyal-khayra haythu kan, thumma ardinee bih.)(One who seeks guidance from his Creator and consults his fellow believers and then remains firm in his resolve does not regret, for Allah has said:"
+            "en": "On the authority of Jabir Ibn ʿabdullah , he said: ’The Prophet would instruct us to pray for guidance in all of our concerns, just as he would teach us a chapter from the Quran. He would say ’ If any of you intends to undertake a matter then let him pray two supererogatory units (two rakʿah nafilah) of prayer and after which he should supplicate:‘O Allah, I seek Your counsel by Your knowledge and by Your power I seek strength and I ask You from Your immense favour, for verily You are able while I am not and verily You know while I do not and You are the Knower of the unseen. O Allah, if You know this affair -and here he mentions his need- to be good for me in relation to my religion, my life, and end, then decree and facilitate it for me, and bless me with it, and if You know this affair to be ill for me towards my religion, my life, and end, then remove it from me and remove me from it, and decree for me what is good wherever it be and make me satisfied with such.One who seeks guidance from his Creator and consults his fellow believers and then remains firm in his resolve does not regret, for Allah has said:",
+            "translit": "On the authority of Jabir Ibn ʿabdullah , he said: ’The Prophet would instruct us to pray for guidance in all of our concerns, just as he would teach us a chapter from the Quran. He would say ’ If any of you intends to undertake a matter then let him pray two supererogatory units (two rakʿah nafilah) of prayer and after which he should supplicate:Allahumma innee astakheeruka biʿilmik, wa-astaqdiruka biqudratik, wa-as-aluka min fadlikal-ʿatheem, fa-innaka taqdiru wala aqdir, wataʿlamu wala aʿlam ,wa-anta ʿallamul ghuyoob, allahumma in kunta taʿlamu anna hathal-amr (say your need) khayrun lee fee deenee wamaʿashee waʿaqibati amree faqdurhu lee, wayassirhu lee, thumma barik lee feeh, wa-in kunta taʿlamu anna hathal-amr sharrun lee fee deenee wamaʿashee waʿaqibati amree fasrifhu ʿannee wasrifnee ʿanh, waqdur liyal-khayra haythu kan, thumma ardinee bih.One who seeks guidance from his Creator and consults his fellow believers and then remains firm in his resolve does not regret, for Allah has said:"
           },
           {
             "kind": "quran",
@@ -1431,6 +1437,9 @@ export const HISN: readonly HisnChapter[] = [
       {
         "id": 93,
         "count": 100,
+        "slots": [
+          "morning"
+        ],
         "parts": [
           {
             "kind": "text",
@@ -1565,8 +1574,8 @@ export const HISN: readonly HisnChapter[] = [
           },
           {
             "kind": "text",
-            "ar": "ثُمَّ يَمْسَحُ بِهِمَا مَا اسْتَطَاعَ مِنْ جَسَدِهِ يَبْدَأُ بِهِمَا عَلَى رَأْسِهِ وَوَجْهِهِ وَمَا أَقبَلَ مِنْ جَسَدِهِ)) (يفعلُ ذلك ثلاثَ مرَّاتٍ).",
-            "en": "and then wipe over his entire body as much as possible with his hands, beginning with his head and face and then all parts of the body, he would do this three times.)",
+            "ar": "ثُمَّ يَمْسَحُ بِهِمَا مَا اسْتَطَاعَ مِنْ جَسَدِهِ يَبْدَأُ بِهِمَا عَلَى رَأْسِهِ وَوَجْهِهِ وَمَا أَقبَلَ مِنْ جَسَدِهِ (يفعلُ ذلك ثلاثَ مرَّاتٍ).",
+            "en": "and then wipe over his entire body as much as possible with his hands, beginning with his head and face and then all parts of the body, he would do this three times.",
             "translit": null
           }
         ]
@@ -2157,7 +2166,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ، وَاتْفُلْ عَلَى يَسَارِكَ (ثلاثاً).",
-            "en": "(othman Ibn Al-AAas narrated: I said ‘O Messenger of Allah, verily the devil comes between me and my prayer and recitation making me confused’ The Messenger of Allah replied ‘That is a devil called Khanzab, so if you sense his presence then seek refuge in Allah from him and spit (A form of spitting comprising mainly of air with little spittle) on your left side three times.)",
+            "en": "(othman Ibn Al-ʿas narrated: I said ‘O Messenger of Allah, verily the devil comes between me and my prayer and recitation making me confused’ The Messenger of Allah replied ‘That is a devil called Khanzab, so if you sense his presence then seek refuge in Allah from him and spit (A form of spitting comprising mainly of air with little spittle) on your left side three times.)",
             "translit": null
           }
         ]
@@ -2197,7 +2206,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مَا مِنْ عَبْدٍ يُذنِبُ ذَنْباً فَيُحْسِنُ الطُّهُورَ، ثُمَّ يَقُومُ فَيُصَلِّي رَكْعَتَيْنِ، ثُمَّ يَسْتَغْفِرُ اللَّهَ إِلاَّ غَفَرَ اللَّهُ لَهُ.",
-            "en": "(Any servant who commits a sin and as a result, performs ablution, prays two units of prayer (i.e. two rakAAas) and then seeks Allah’s forgiveness, Allah would forgive him.)",
+            "en": "(Any servant who commits a sin and as a result, performs ablution, prays two units of prayer (i.e. two rakʿas) and then seeks Allah’s forgiveness, Allah would forgive him.)",
             "translit": null
           }
         ]
@@ -2301,7 +2310,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُعَوِّذُ الحَسَنَ وَالحُسَينَ رضي الله عنهما ((أُعِيذُكُمَا بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ، وَمِنْ كُلِّ عَيْنٍ لاَمَّةٍ)).",
-            "en": "(Ibn AAabbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(I commend you two to the protection of Allah’s perfect words from every devil, vermin, and every evil eye.))",
+            "en": "(Ibn ʿabbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(I commend you two to the protection of Allah’s perfect words from every devil, vermin, and every evil eye.))",
             "translit": "(Ibn ʿabbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(Oʿeethukuma bikalimatil-lahit-tammah, min kulli shaytanin wahammah, wamin kulli ʿaynin lammah.))"
           }
         ]
@@ -2328,7 +2337,7 @@ export const HISN: readonly HisnChapter[] = [
       },
       {
         "id": 148,
-        "count": 1,
+        "count": 7,
         "parts": [
           {
             "kind": "text",
@@ -3017,7 +3026,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ بَارِكْ لَنَا فِي ثَمَرِنَا، وَبَارِكْ لَنَا فِي مَدِينَتِنَا، وَبَارِكْ لَنَا فِي صَاعِنَا، وَبَارِكْ لَنَا فِي مُدِّنَا.",
-            "en": "(O Allah, bless our fruit for us, bless our town for us, bless our saAA for us and bless our mudd for us.)(A saAA is equivalent to four mudds and a mudd is equivalent to a dry measure of an average man’s two palms.)",
+            "en": "(O Allah, bless our fruit for us, bless our town for us, bless our saʿ for us and bless our mudd for us.)(A saʿ is equivalent to four mudds and a mudd is equivalent to a dry measure of an average man’s two palms.)",
             "translit": "(Allahumma barik lana fee thamarina, wabarik lana fee madeenatina, wabarik lana fee saʿina wabarik lana fee muddina.)"
           }
         ]
@@ -3177,7 +3186,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((عَنِ ابْنِ عُمَرَ رضي الله عنه قَاَلَ: كَانَ يُعَدُّ لِرَسُولِ اللَّهِ صلى الله عليه وسلم فِي الْمَجْلِسِ الوَاحِدِ مِائَةُ مَرَّةٍ مِنْ قَبْلِ أَنْ يَقُومَ: ((رَبِّ اغْفِرْ لِي، وَتُبْ عَلَيَّ، إِنَّكَ أَنْتَ التَّوَّابُ الغَفُورُ)).",
-            "en": "(Ibn AAumar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (O my Lord, forgive me and turn towards me (to accept my repentance). Verily You are The Oft-Returning. The Oft-Forgiving.))",
+            "en": "(Ibn ʿumar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (O my Lord, forgive me and turn towards me (to accept my repentance). Verily You are The Oft-Returning. The Oft-Forgiving.))",
             "translit": "(Ibn ʿumar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (Rabbigh-fir lee watub ʿalay, innaka antat-tawwabul-ghafoor.))"
           }
         ]
@@ -3217,7 +3226,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَلَكَ.",
-            "en": "(AAabdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him: (May Allah forgive you, O Messenger of Allah.) he replied: (and you.))",
+            "en": "(ʿabdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him: (May Allah forgive you, O Messenger of Allah.) he replied: (and you.))",
             "translit": "(ʿabdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him:(Ghafaral-lahu laka ya rasoolal-lah.) he replied: (wa-lak))"
           }
         ]
@@ -3357,7 +3366,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَفِيكَ بَارَكَ اللَّهُ.",
-            "en": "(Aaishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), AAaishah would ask: ‘What did they say?’, he replied: They would supplicate: (May Allah bless you all.) AAaishah would then say: (and may Allah bless them.))(we return their supplication in a similar way and our reward remains with us.)",
+            "en": "(Aaishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿaishah would ask: ‘What did they say?’, he replied: They would supplicate: (May Allah bless you all.) ʿaishah would then say: (and may Allah bless them.))(we return their supplication in a similar way and our reward remains with us.)",
             "translit": "(Aaishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿaishah would ask: ‘What did they say?’, he replied: They would supplicate: (Barakal-lahu feekum.) ʿaishah would then say: (Wafeehim barakal-lah.))(we return their supplication in a similar way and our reward remains with us.)"
           }
         ]
@@ -3409,9 +3418,9 @@ export const HISN: readonly HisnChapter[] = [
           },
           {
             "kind": "text",
-            "ar": "الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَكَ اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ)).",
-            "en": "All praise is for Allah, All praise is for Allah, All praise is for Allah, Allah is the greatest, Allah is the greatest, Allah is the greatest. How perfect You are, O Allah, verily I have wronged my soul, so forgive me, for surely none can forgive sins except You.)",
-            "translit": "alhamdu lillah, alhamdu lillah, alhamdu lillah, Allahu akbar, Allahu akbar, Allahu akbar, subhanakal-lahumma innee thalamtu nafsee faghfir lee fainnahu la yaghfiruth-thunooba illa ant.)"
+            "ar": "الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَكَ اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ.",
+            "en": "All praise is for Allah, All praise is for Allah, All praise is for Allah, Allah is the greatest, Allah is the greatest, Allah is the greatest. How perfect You are, O Allah, verily I have wronged my soul, so forgive me, for surely none can forgive sins except You.",
+            "translit": "alhamdu lillah, alhamdu lillah, alhamdu lillah, Allahu akbar, Allahu akbar, Allahu akbar, subhanakal-lahumma innee thalamtu nafsee faghfir lee fainnahu la yaghfiruth-thunooba illa ant."
           }
         ]
       }
@@ -3442,15 +3451,15 @@ export const HISN: readonly HisnChapter[] = [
           },
           {
             "kind": "text",
-            "ar": "اللَّهُمَّ إِنّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا البِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ، وَالْخَليفَةُ فِي الْأَهْلِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ وَعْثَاءِ السَّفَرِ، وَكَآبَةِ الْمَنْظَرِ، وَسُوءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ))",
-            "en": "O Allah, we ask You for birr and taqwa in this journey of ours, and we ask You for deeds which please You. O Allah, facilitate our journey and let us cover it’s distance quickly. O Allah, You are The Companion on the journey and The Successor over the family, O Allah, I take refuge with You from the difficulties of travel, from having a change of hearts and being in a bad predicament, and I take refuge in You from an ill fated outcome with wealth and family.)(birr and taqwa: two comprehensive terms which individually, refer to all good actions and obedience i.e. performing the commanded actions and avoiding the prohibited actions. When combined together, birr refers to doing those actions which have been commanded and taqwa refers to avoiding those actions which have been prohibited.)(A successor: one who succeeds another due to the latter’s absence or death. This is the correct meaning of the word khaleefah; thus, it is incorrect to believe that Adam is the khaleefah (vicegerent, as is commonly translated) of Allah on earth because Allah is never absent, and will never die. This supplication proves the correct understanding of this term and shows that Allah succeeds us and guards whom we leave behind when we die or are absent.)",
-            "translit": "allahumma inna nas-aluka fee safarina hatha albirra wattaqwa, waminal-ʿamali ma tarda, allahumma hawwin ʿalayna safarana hatha, watwi ʿanna buʿdah, allahumma antas-sahibu fis-safar, walkhaleefatu fil-ahl, allahumma innee aʿoothu bika min waʿtha-is-safar, waka-abatil-manthar, wasoo-il-munqalabi fil-mali wal-ahl.)"
+            "ar": "اللَّهُمَّ إِنّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا البِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ، وَالْخَليفَةُ فِي الْأَهْلِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ وَعْثَاءِ السَّفَرِ، وَكَآبَةِ الْمَنْظَرِ، وَسُوءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ",
+            "en": "O Allah, we ask You for birr and taqwa in this journey of ours, and we ask You for deeds which please You. O Allah, facilitate our journey and let us cover it’s distance quickly. O Allah, You are The Companion on the journey and The Successor over the family, O Allah, I take refuge with You from the difficulties of travel, from having a change of hearts and being in a bad predicament, and I take refuge in You from an ill fated outcome with wealth and family.(birr and taqwa: two comprehensive terms which individually, refer to all good actions and obedience i.e. performing the commanded actions and avoiding the prohibited actions. When combined together, birr refers to doing those actions which have been commanded and taqwa refers to avoiding those actions which have been prohibited.)(A successor: one who succeeds another due to the latter’s absence or death. This is the correct meaning of the word khaleefah; thus, it is incorrect to believe that Adam is the khaleefah (vicegerent, as is commonly translated) of Allah on earth because Allah is never absent, and will never die. This supplication proves the correct understanding of this term and shows that Allah succeeds us and guards whom we leave behind when we die or are absent.)",
+            "translit": "allahumma inna nas-aluka fee safarina hatha albirra wattaqwa, waminal-ʿamali ma tarda, allahumma hawwin ʿalayna safarana hatha, watwi ʿanna buʿdah, allahumma antas-sahibu fis-safar, walkhaleefatu fil-ahl, allahumma innee aʿoothu bika min waʿtha-is-safar, waka-abatil-manthar, wasoo-il-munqalabi fil-mali wal-ahl."
           },
           {
             "kind": "text",
             "ar": "وإذا رَجَعَ قَالَهُنَّ وَزَادَ فِيهِنَّ: ((آيِبُونَ، تائِبُونَ، عَابِدُونَ، لِرَبِّنَا حَامِدُونَ)).",
-            "en": "upon returning the same supplication is recited with the following addition: (We return, repent, worship and praise our Lord.))",
-            "translit": "upon returning the same supplication is recited with the following addition: (Ayiboona, ta-iboona, ʿabidoona, lirabbina hamidoon.))"
+            "en": "upon returning the same supplication is recited with the following addition: (We return, repent, worship and praise our Lord.)",
+            "translit": "upon returning the same supplication is recited with the following addition: (Ayiboona, ta-iboona, ʿabidoona, lirabbina hamidoon.)"
           }
         ]
       }
@@ -3641,7 +3650,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "يُكَبِّرُ عَلَى كُلِّ شَرَفٍ ثَلاَثَ تَكْبِيرَاتٍ ثُمَّ يَقُولُ: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، آيِبُونَ، تَائِبُونَ، عَابِدُونَ، لِرَبِّنا حَامِدُونَ، صَدَقَ اللَّهُ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزابَ وَحْدَهُ.",
-            "en": "(Ibn AAumar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent. We return, repent, worship and praise our Lord. Allah fulfilled His promise, aided His Servant, and single-handedly defeated the allies.))",
+            "en": "(Ibn ʿumar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent. We return, repent, worship and praise our Lord. Allah fulfilled His promise, aided His Servant, and single-handedly defeated the allies.))",
             "translit": "(Ibn ʿumar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, ayiboona ta-iboon, ʿabidoon, lirabbina hamidoon, sadaqal-lahu waʿdah, wanasara ʿabdah, wahazamal-ahzaba wahdah.))"
           }
         ]
@@ -3933,7 +3942,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "طَافَ النَّبيُّ صلى الله عليه وسلم بِالْبَيْتِ عَلَى بَعِيرٍ كُلَّمَا أَتَى الرُّكْنَ أَشَارَ إِلَيْهِ بِشَيْءٍ عِنْدَهُ وَكَبَّرَ.",
-            "en": "(The Prophet circled the KaAAbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allah is the greatest))",
+            "en": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allah is the greatest))",
             "translit": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allahu akbar))"
           }
         ]
@@ -3988,9 +3997,9 @@ export const HISN: readonly HisnChapter[] = [
           },
           {
             "kind": "text",
-            "ar": "أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ)) فَبَدَأَ بِالصَّفَا فَرَقِيَ عَلَيْهِ حَتَّى رَأَى الْبَيْتَ، فَاسْتَقْبَلَ الْقِبْلَةَ، فَوَحَّدَ اللَّهَ وَكبَّرَهُ وَقَالَ: ((لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ، ثُمَّ دَعَا بَيْنَ ذلكَ. قَالَ مِثْلَ هَذَا ثَلاَثَ مَرَّاتٍ)) الْحَدِيثُ. وَفِيهِ: ((فَفَعَلَ عَلَى الْمَرْوَةِ كَمَا فَعَلَ عَلَى الصَّفَا)).",
-            "en": "I begin with what Allah began with.) so he started with Safa and climed it until he could see the KaAAbah, he then faced it and said: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (None has the right to be worshipped except Allah, alone, without partner.To Him belongs all sovereignty and praise and He is over all things amnipotent. None has the right to be worshipped except Allah alone. He fulfilled His promise, aided His Servant and single-handedly defeated the allies.)) (he would repeat this action at Marwah.)",
-            "translit": "Abda-o bima badaal-lahu bih.) so he started with Safa and climed it until he could see the Kaʿbah, he then faced it and said: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, la ilaha illal-lahu wahdah, anjaza waʿdah, wanasara ʿabdah, wahazamal -ahzaba wahdah.)(he would repeat this action at Marwah.)"
+            "ar": "أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ فَبَدَأَ بِالصَّفَا فَرَقِيَ عَلَيْهِ حَتَّى رَأَى الْبَيْتَ، فَاسْتَقْبَلَ الْقِبْلَةَ، فَوَحَّدَ اللَّهَ وَكبَّرَهُ وَقَالَ: ((لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ، ثُمَّ دَعَا بَيْنَ ذلكَ. قَالَ مِثْلَ هَذَا ثَلاَثَ مَرَّاتٍ)) الْحَدِيثُ. وَفِيهِ: ((فَفَعَلَ عَلَى الْمَرْوَةِ كَمَا فَعَلَ عَلَى الصَّفَا)).",
+            "en": "I begin with what Allah began with. so he started with Safa and climed it until he could see the Kaʿbah, he then faced it and said: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (None has the right to be worshipped except Allah, alone, without partner.To Him belongs all sovereignty and praise and He is over all things amnipotent. None has the right to be worshipped except Allah alone. He fulfilled His promise, aided His Servant and single-handedly defeated the allies.) (he would repeat this action at Marwah.)",
+            "translit": "Abda-o bima badaal-lahu bih. so he started with Safa and climed it until he could see the Kaʿbah, he then faced it and said: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, la ilaha illal-lahu wahdah, anjaza waʿdah, wanasara ʿabdah, wahazamal -ahzaba wahdah.)(he would repeat this action at Marwah.)"
           }
         ]
       }
@@ -4009,7 +4018,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبيُّونَ مِنْ قَبْلِي: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ)).",
-            "en": "(The best of supplications is the supplication on the day of AAarafah and the best which I and the Prophets before me have said (is): (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all praise and sovereignty and He is over all things omnipotent.))",
+            "en": "(The best of supplications is the supplication on the day of ʿarafah and the best which I and the Prophets before me have said (is): (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all praise and sovereignty and He is over all things omnipotent.))",
             "translit": "(The best of supplications is the supplication on the day of ʿarafah and the best which I and the Prophets before me have said (is): (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.))"
           }
         ]
@@ -4376,7 +4385,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((يَا عَبْدَ اللَّهِ بْنَ قَيْسٍ أَلاَ أَدُلُّكَ عَلَى كَنْزٍ مِنْ كُنُوزِ الْجَنَّةِ))؟ فَقُلْتُ: بَلَى يَا رَسُولَ اللَّهِ، قَالَ: ((قُلْ لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ)).",
-            "en": "(AAabdullah Ibn Qays related that the Prophet said to him: ‘ O ‘AAabdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (There is no might nor power except with Allah.))",
+            "en": "(ʿabdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿabdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (There is no might nor power except with Allah.))",
             "translit": "(ʿabdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿabdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (La hawla wala quwwata illa billah.))"
           }
         ]
@@ -4400,7 +4409,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "جَاءَ أَعْرَابِيٌّ إِلَى رَسُولِ اللَّهِ صلى الله عليه وسلم فَقَالَ: عَلِّمْنِي كَلاماً أَقُولُهُ: قَالَ: ((قُلْ: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، اللَّهُ أَكْبَرُ كَبِيراً، وَالْحَمْدُ لِلَّهِ كَثِيراً، سُبْحَانَ اللَّهِ رَبِّ العَالَمِينَ، لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ الْعَزِيزِ الْحَكِيمِ)) قَالَ: فَهَؤُلاَءِ لِرَبِّي، فَمَا لِي؟ قَالَ: ((قُلْ: اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَارْزُقْنِي)).",
-            "en": "(SaAAd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (None has the right to be worshipped except Allah, alone without partener. Allah is most great and much praise is for Allah. How perfect Allah is, Lord of the worlds. There is no might nor power except with Allah, The Exalted in might, The Wise.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(O Allah, forgive me, have mercy upon me, guide me and grant me sustenance.))",
+            "en": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (None has the right to be worshipped except Allah, alone without partener. Allah is most great and much praise is for Allah. How perfect Allah is, Lord of the worlds. There is no might nor power except with Allah, The Exalted in might, The Wise.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(O Allah, forgive me, have mercy upon me, guide me and grant me sustenance.))",
             "translit": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (La ilaha illal-lah, wahdahu la shareeka lah, Allahu akbaru kabeera, walhamdu lillahi katheera, subhanal-lahi rabbil-ʿalameen, la hawla wala quwwata illa billahil-ʿazeezil-hakeem.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(Allahummagh-fir lee, warhamnee, wahdinee, warzuqnee.))"
           }
         ]
@@ -4412,7 +4421,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "كَانَ الرَّجُلُ إِذَا أَسْلَمَ عَلَّمَهُ النَّبيُّ صلى الله عليه وسلم الصَّلاَةَ ثُمَّ أَمَرَهُ أَنْ يَدْعُوَ بِهَؤُلاَءِ الْكَلِمَاتِ: ((اللَّهُمَّ اغْفِرِ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي وَارْزُقْنِي)).",
-            "en": "(Tariq Al-AshjaAAee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (O Allah, forgive me, have mercy upon me, guide me, give me health and grant me sustenance.))",
+            "en": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (O Allah, forgive me, have mercy upon me, guide me, give me health and grant me sustenance.))",
             "translit": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (Allahummagh-fir lee, warhamnee, wahdinee, waʿafinee warzuqnee.))"
           }
         ]
@@ -4424,7 +4433,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِنَّ أَفْضَلَ الدُّعَاءِ الْحَمْدُ لِلَّهِ، وَأَفْضَلَ الذِّكْرِ لاَ إِلَهَ إِلاَّ اللَّهُ.",
-            "en": "(Jabir Ibn ‘AAabdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (All praise is for Allah.) and indeed, the best form of remembrance is: (None has the right to be worshipped except Allah.))",
+            "en": "(Jabir Ibn ‘ʿabdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (All praise is for Allah.) and indeed, the best form of remembrance is: (None has the right to be worshipped except Allah.))",
             "translit": "(Jabir Ibn ‘ʿabdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (Alhamdu lillah) and indeed, the best form of remembrance is: (La ilaha illal-lah.))"
           }
         ]
@@ -4456,7 +4465,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "عَنْ عَبْدِ اللَّهِ بْنِ عَمْرٍو رضي الله عنه قَالَ: ((رَأَيْتُ النَّبيَّ صلى الله عليه وسلم يَعْقِدُ التَّسْبِيحَ)) وفي زيادةٍ: ((بِيَمِينِهِ)).",
-            "en": "(Tasbeeh, it means here, to say: (Subhanal-lah, alhamdu lillah, Allahu akbar.)) (AAabdullah Ibn AAamr said: ’I saw the prophet make tasbeeh with his right hand.)",
+            "en": "(Tasbeeh, it means here, to say: (Subhanal-lah, alhamdu lillah, Allahu akbar.)) (ʿabdullah Ibn ʿamr said: ’I saw the prophet make tasbeeh with his right hand.)",
             "translit": null
           }
         ]

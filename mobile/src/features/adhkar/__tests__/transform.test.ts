@@ -1,4 +1,15 @@
-import { cleanText, countHints, fixTranslit, parseHisnFile, quranSpans, spellingFold, stripWrappingQuotes } from '../../../../scripts/hisn/transform';
+import {
+  arabicCountHints,
+  cleanText,
+  countHints,
+  dropUnmatchedBrackets,
+  fixAyn,
+  fixTranslit,
+  parseHisnFile,
+  quranSpans,
+  spellingFold,
+  stripWrappingQuotes,
+} from '../../../../scripts/hisn/transform';
 import { normaliseForCompare } from '../arabicFold';
 
 describe('cleanText', () => {
@@ -84,8 +95,67 @@ describe('countHints', () => {
     expect(countHints('Allah is the greatest.(thirty-three times) Allah is the greatest.(thirty-four times)')).toEqual([33, 34]);
   });
 
+  it('reads a number written against "times" (49:2)', () => {
+    expect(countHints('(7times)')).toEqual([7]);
+  });
+
+  it('reads sixty to ninety', () => {
+    expect(countHints('more than seventy times a day')).toEqual([70]);
+    expect(countHints('sixty-six times, ninety-nine times')).toEqual([66, 99]);
+  });
+
   it('finds nothing when no number is stated', () => {
     expect(countHints('O Allah, forgive me')).toEqual([]);
+  });
+});
+
+describe('arabicCountHints', () => {
+  it('reads a bare accusative count, with or without brackets', () => {
+    expect(arabicCountHints('أَسْتَغْفِرُ اللَّهَ (ثَلاَثَاً) اللَّهُمَّ')).toEqual([3]);
+    expect(arabicCountHints('قَدِيرٌ [ثلاثاً]، اللَّهُمَّ')).toEqual([3]);
+    expect(arabicCountHints('بُكْرَةً وَأَصِيلاً)) ثَلاثاً ((أَعُوذُ')).toEqual([3]);
+  });
+
+  it('reads a number before مرة / مرات / مرار', () => {
+    expect(arabicCountHints('(سَبْعَ مَرّاتٍ)')).toEqual([7]);
+    expect(arabicCountHints('(عشرَ مرَّات)')).toEqual([10]);
+    expect(arabicCountHints('عَشْرَ مِرَارٍ')).toEqual([10]);
+    expect(arabicCountHints('(مائةَ مرَّةٍ إذا أصبحَ)')).toEqual([100]);
+    expect(arabicCountHints('مِائَةُ مَرَّةٍ')).toEqual([100]);
+    expect(arabicCountHints('أَكْثَرَ مِنْ سَبْعِينَ مَرَّةٍ')).toEqual([70]);
+  });
+
+  it('reads once, twice and compound numbers', () => {
+    expect(arabicCountHints('(مرَّةً واحدةً عندَ الكَسَلِ)')).toEqual([1]);
+    expect(arabicCountHints('مَرَّتَيْنِ')).toEqual([2]);
+    expect(arabicCountHints('(ثلاثاً وثلاثين) ... (أربعاً وثلاثينَ)')).toEqual([33, 34]);
+  });
+
+  it('finds nothing when no count is stated', () => {
+    expect(arabicCountHints('اللَّهُمَّ اغْفِرْ لِي')).toEqual([]);
+    expect(arabicCountHints('أَرْبَعَةَ أَنْفُسٍ')).toEqual([]);
+  });
+});
+
+describe('fixAyn', () => {
+  it('writes the source’s AA as ʿ in English', () => {
+    expect(fixAyn('AAaishah went round the KaAAbah, two rakAAah')).toBe('ʿaishah went round the Kaʿbah, two rakʿah');
+  });
+});
+
+describe('dropUnmatchedBrackets', () => {
+  it('drops a closer whose opener was cut off before the part', () => {
+    expect(dropUnmatchedBrackets('أَبْدَأُ بِهِ)) فَبَدَأَ وَقَالَ: ((لاَ إِلَهَ)).')).toBe('أَبْدَأُ بِهِ فَبَدَأَ وَقَالَ: ((لاَ إِلَهَ)).');
+    expect(dropUnmatchedBrackets('except You.)')).toBe('except You.');
+  });
+
+  it('drops an opener whose closer was cut off after the part', () => {
+    expect(dropUnmatchedBrackets('قَالَ: ((اللَّهُمَّ')).toBe('قَالَ: اللَّهُمَّ');
+  });
+
+  it('keeps matched brackets', () => {
+    expect(dropUnmatchedBrackets('(We return, repent.)')).toBe('(We return, repent.)');
+    expect(dropUnmatchedBrackets('(We return, repent.))')).toBe('(We return, repent.)');
   });
 });
 

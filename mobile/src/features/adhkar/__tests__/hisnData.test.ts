@@ -44,7 +44,16 @@ describe('bundled Hisn al-Muslim', () => {
       expect(all).not.toMatch(/[\u0000-\u001F\u007F\uFEFF]/);
       expect(p.ar).not.toBe('');
       expect(p.translit ?? '').not.toContain('AA');
+      expect(p.en).not.toContain('AA');
     }
+  });
+
+  it('leaves no unpartnered bracket at the cuts of items with a Quran part', () => {
+    const balanced = (s: string) =>
+      [...s].reduce((depth, ch) => (depth < 0 ? depth : depth + (ch === '(' ? 1 : ch === ')' ? -1 : 0)), 0) === 0;
+    for (const it of items.filter((x) => x.parts.some((p) => p.kind !== 'text')))
+      for (const p of it.parts)
+        if (p.kind === 'text') for (const s of [p.ar, p.en, p.translit ?? '']) expect([it.id, s, balanced(s)]).toEqual([it.id, s, true]);
   });
 
   it('makes every quran part a valid verse range', () => {
@@ -80,8 +89,9 @@ describe('bundled Hisn al-Muslim', () => {
   it('marks chapter 27’s morning-only and evening-only items', () => {
     const c27 = HISN.find((c) => c.id === 27)!.items;
     expect(c27.filter((it) => it.slots?.join() === 'evening')).toHaveLength(1);
-    expect(c27.filter((it) => it.slots?.join() === 'morning')).toHaveLength(2);
+    expect(c27.filter((it) => it.slots?.join() === 'morning')).toHaveLength(3);
     expect(at(27, 23).slots).toEqual(['evening']);
+    expect(at(27, 19).slots).toEqual(['morning']);
     expect(HISN.filter((c) => c.id !== 27).flatMap((c) => c.items).some((it) => it.slots)).toBe(false);
   });
 
@@ -91,5 +101,8 @@ describe('bundled Hisn al-Muslim', () => {
     expect(at(25, 4).count).toEqual([33, 33, 33, 1]);
     expect(at(25, 5).count).toBe(1);
     expect(at(25, 5).countBySlot).toEqual({ fajr: 3, maghrib: 3 });
+    expect(at(49, 2).count).toBe(7);
+    expect(at(25, 2).count).toEqual([3, 1]);
+    expect(at(16, 5).count).toEqual([3, 1]);
   });
 });

@@ -13,7 +13,18 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { AdhkarSlot, HisnChapter, HisnCount, HisnItem, HisnPart } from '../src/features/adhkar/types';
-import { cleanText, countHints, fixTranslit, parseHisnFile, quranSpans, spellingFold, stripWrappingQuotes } from './hisn/transform';
+import {
+  arabicCountHints,
+  cleanText,
+  countHints,
+  dropUnmatchedBrackets,
+  fixAyn,
+  fixTranslit,
+  parseHisnFile,
+  quranSpans,
+  spellingFold,
+  stripWrappingQuotes,
+} from './hisn/transform';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, '../src/features/adhkar/hisn.generated.ts');
@@ -25,8 +36,16 @@ type TextPart = Extract<HisnPart, { kind: 'text' }>;
 type QuranPart = Extract<HisnPart, { kind: 'quran' }>;
 type ReadPart = Extract<HisnPart, { kind: 'read' }>;
 
-/** Chapter 27's morning-only and evening-only items, by position in the chapter. */
-const SLOT_POSITIONS: Record<number, ('morning' | 'evening')[]> = { 20: ['morning'], 21: ['morning'], 23: ['evening'] };
+/**
+ * Chapter 27's morning-only and evening-only items, by position in the chapter. 19 is morning-only
+ * because its Arabic says so: (مائةَ مرَّةٍ إذا أصبحَ).
+ */
+const SLOT_POSITIONS: Record<number, ('morning' | 'evening')[]> = {
+  19: ['morning'],
+  20: ['morning'],
+  21: ['morning'],
+  23: ['evening'],
+};
 const SLOTTED_CHAPTER = 27;
 
 const errors: string[] = [];
@@ -148,8 +167,20 @@ for (const o of overrides) {
 const textPart = (s: Source): TextPart => ({
   kind: 'text',
   ar: stripWrappingQuotes(s.ar),
-  en: stripWrappingQuotes(s.en),
+  en: fixAyn(stripWrappingQuotes(s.en)),
   translit: fixTranslit(stripWrappingQuotes(s.translit)),
+});
+
+/**
+ * A mapped item's text part as stored in quran-map.json (a raw slice of the source), with the bracket
+ * the cut left unpartnered dropped (a cut through a quotation would otherwise show a stray "((" or
+ * "))") and ʿayn written.
+ */
+const cutTextPart = (p: TextPart): TextPart => ({
+  kind: 'text',
+  ar: dropUnmatchedBrackets(p.ar),
+  en: fixAyn(dropUnmatchedBrackets(p.en)),
+  translit: fixTranslit(p.translit === null ? null : dropUnmatchedBrackets(p.translit)),
 });
 
 const chapters: HisnChapter[] = chapterSources.map((c) => ({
@@ -160,7 +191,7 @@ const chapters: HisnChapter[] = chapterSources.map((c) => ({
   items: c.items.map((s): HisnItem => {
     const mapped = mappedById.get(s.id);
     const parts = mapped
-      ? mapped.map((p) => (p.kind === 'text' ? { ...p, translit: fixTranslit(p.translit) } : p))
+      ? mapped.map((p) => (p.kind === 'text' ? cutTextPart(p) : p))
       : [textPart(s)];
     const o = overrideById.get(s.id);
     const slots = c.id === SLOTTED_CHAPTER ? SLOT_POSITIONS[s.position] : undefined;
@@ -182,25 +213,24 @@ for (const c of chapters)
         fail(`${c.id}:${i + 1} (id ${it.id}) has ﴿…﴾ in a text part: map it in quran-map.json`);
   });
 
-const mismatches: Source[] = [];
-for (const s of sources.values()) {
-  const hints = countHints(s.en);
-  if (hints.length && hints.some((h) => h !== s.repeat)) mismatches.push(s);
-}
+/** Every count the item's English or Arabic states. */
+const hintsOf = (s: Source) => [...countHints(s.en), ...arabicCountHints(s.ar)];
+const mismatches = [...sources.values()].filter((s) => hintsOf(s).some((h) => h !== s.repeat));
 if (reportCounts) {
   console.log('count hints (* = differs from REPEAT):');
   for (const c of chapterSources)
     for (const s of c.items) {
-      const hints = countHints(s.en);
-      if (!hints.length) continue;
-      const mark = hints.some((h) => h !== s.repeat) ? '*' : ' ';
+      const en = countHints(s.en);
+      const ar = arabicCountHints(s.ar);
+      if (!en.length && !ar.length) continue;
+      const mark = [...en, ...ar].some((h) => h !== s.repeat) ? '*' : ' ';
       const done = overrideById.has(s.id) ? 'override' : reviewedIds.has(s.id) ? 'reviewed' : '';
-      console.log(`${mark} ${c.id}:${s.position} id ${s.id} REPEAT ${s.repeat} hints ${hints.join(',')} ${done}\n    ${s.en}`);
+      console.log(`${mark} ${c.id}:${s.position} id ${s.id} REPEAT ${s.repeat} en ${en.join(',')} ar ${ar.join(',')} ${done}\n    ${s.en}\n    ${s.ar}`);
     }
 }
 for (const s of mismatches)
   if (!overrideById.has(s.id) && !reviewedIds.has(s.id))
-    fail(`${s.chapter}:${s.position} (id ${s.id}) states ${countHints(s.en).join(',')} but REPEAT is ${s.repeat}: add it to count-overrides.json or count-reviewed.json`);
+    fail(`${s.chapter}:${s.position} (id ${s.id}) states ${hintsOf(s).join(',')} but REPEAT is ${s.repeat}: add it to count-overrides.json or count-reviewed.json`);
 
 // ---- Quran verification ----
 type QfWord = { position: number; char_type_name: string; text_imlaei: string };

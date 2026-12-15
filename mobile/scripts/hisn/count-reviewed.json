@@ -2,6 +2,8 @@
   { "item": 92, "why": "27:18 says ten times, or once if lazy. Stored 10 is the full count the book gives first; the once is a concession, so 10 stays." },
   { "item": 114, "why": "31:1 lists several actions after a bad dream (spit to the left three times, seek refuge three times, do not relate it, turn over, pray). The counts belong to single actions, not to one recited dhikr, so the stored 1 stays." },
   { "item": 138, "why": "42:1 is a narration: seek refuge and spit to the left three times. The Arabic puts (ثلاثاً) after the spitting only, so whether the ta'awwudh itself is repeated is not stated. Ambiguous: stored 1 stays." },
+  { "item": 219, "why": "107:1: عَشْراً is the reward (Allah sends ten blessings on whoever sends one), not a number of times to say anything, so the stored 1 stays." },
   { "item": 236, "why": "118:1 is the Safa narration: the three times applies to the tahlil inside it, while the item also holds the Quran reference and the Marwah instruction. One counter of 3 for the whole item would miscount, so the stored 1 stays." },
+  { "item": 248, "why": "129:1: 'more than seventy times a day' describes how often the Prophet sought forgiveness; it is not an exact count to recite, so the stored 1 stays (129:2 and 129:6 are overridden because they state an exact hundred)." },
   { "item": 255, "why": "130:2: the English is the hundred-times narration, but the Arabic is a different hadith that says عَشْرَ مِرَارٍ (ten times). Stored 10 matches the Arabic, so 10 stays; the English/Arabic mismatch is a source defect." }
 ]
