@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -321,6 +322,32 @@ describe('the page', () => {
     expect(screen.getByText(part.translit)).toBeTruthy();
   });
 
+  it('ar interface leaves the transliteration off while the Learner has never chosen, and the toggle brings it back', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useAdhkar.setState({ showTranslit: null });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { translit: string };
+    expect(screen.queryByText(part.translit)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.translitShow }));
+    expect(useAdhkar.getState().showTranslit).toBe(true);
+    expect(screen.getByText(part.translit)).toBeTruthy();
+  });
+
+  it('ar interface keeps the transliteration the Learner chose to show', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useAdhkar.setState({ showTranslit: true });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { translit: string };
+    expect(screen.getByText(part.translit)).toBeTruthy();
+  });
+
+  it('en interface shows the transliteration while the Learner has never chosen', async () => {
+    useAdhkar.setState({ showTranslit: null });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { translit: string };
+    expect(screen.getByText(part.translit)).toBeTruthy();
+  });
+
   it('ar interface hides English meaning', async () => {
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
     await open({ id: '37' });
@@ -385,5 +412,39 @@ describe('the page', () => {
     await fireEvent.press(screen.getByRole('link', { name: copy.adhkar.read('As-Sajdah') }));
     expect(router.push).toHaveBeenCalledWith('/reader/32');
     expect(screen.getByRole('link', { name: copy.adhkar.read('Al-Mulk') })).toBeTruthy();
+  });
+});
+
+describe('a cold open before the device has read its saved adhkar', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('waits quietly, writes nothing, then opens where the Learner was and records the chapter', async () => {
+    jest.useFakeTimers({ now: at(8), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    const items = visibleItems(chapterById(25)!, null);
+    const taps = Object.fromEntries(items.slice(0, 2).map((i) => [i.id, full(i, null)]));
+    const saved = JSON.stringify({ state: { favourites: [4], lastOpened: 9, progress: { [progressKey(TODAY, 25, null)]: taps } }, version: 2 });
+    let release: () => void = () => {};
+    const read = new Promise<string>((resolve) => {
+      release = () => resolve(saved);
+    });
+    jest.spyOn(AsyncStorage, 'getItem').mockImplementation((key: string) => (key === 'jariya.adhkar' ? read : Promise.resolve(null)));
+    const setItem = jest.spyOn(AsyncStorage, 'setItem');
+    setItem.mockClear(); // the storage mock's own jest.fn keeps earlier tests' writes
+    const hydrating = useAdhkar.persist.rehydrate();
+
+    await open({ id: '25' });
+    expect(screen.queryByTestId('adhkar-counter')).toBeNull();
+    expect(screen.queryByText(copy.adhkar.ofN(1, items.length))).toBeNull();
+    expect(screen.getByTestId('adhkar-back')).toBeTruthy();
+    expect(useAdhkar.getState().lastOpened).toBeNull();
+    expect(setItem).not.toHaveBeenCalledWith('jariya.adhkar', expect.anything());
+
+    await act(async () => {
+      release();
+      await hydrating;
+    });
+    expect(screen.getByText(copy.adhkar.ofN(3, items.length))).toBeTruthy();
+    expect(useAdhkar.getState().lastOpened).toBe(25);
+    expect(useAdhkar.getState().favourites).toEqual([4]);
   });
 });

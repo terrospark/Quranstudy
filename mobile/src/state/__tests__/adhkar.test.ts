@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { dropOldProgress, localDay, progressKey, useAdhkar } from '../adhkar';
+import { dropOldProgress, localDay, progressKey, translitShown, useAdhkar } from '../adhkar';
 
 const INITIAL = useAdhkar.getInitialState();
 
@@ -34,9 +34,9 @@ describe('localDay and progressKey', () => {
 });
 
 describe('useAdhkar', () => {
-  it('starts with showTranslit on and nothing else', () => {
+  it('starts with no transliteration choice and nothing else', () => {
     const s = useAdhkar.getState();
-    expect(s.showTranslit).toBe(true);
+    expect(s.showTranslit).toBeNull();
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.progress).toEqual({});
@@ -139,7 +139,7 @@ describe('rehydrate', () => {
     useAdhkar.getState().toggleFavourite(7);
     await new Promise<void>((r) => setTimeout(r, 0));
     const raw = JSON.parse((await AsyncStorage.getItem('jariya.adhkar')) as string);
-    expect(raw.version).toBe(1);
+    expect(raw.version).toBe(2);
     expect(raw.state.favourites).toEqual([7]);
   });
 
@@ -169,7 +169,63 @@ describe('rehydrate', () => {
     const s = useAdhkar.getState();
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
-    expect(s.showTranslit).toBe(true);
+    expect(s.showTranslit).toBeNull();
     expect(s.progress).toEqual({});
+  });
+
+  it('keeps the favourites, last chapter and progress of a version 0 blob', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    await rehydrateFrom({ favourites: [3, 9], lastOpened: 27, progress: { '2026-12-15:27:morning': { 1: 2 } } }, 0);
+    const s = useAdhkar.getState();
+    expect(s.favourites).toEqual([3, 9]);
+    expect(s.lastOpened).toBe(27);
+    expect(s.progress).toEqual({ '2026-12-15:27:morning': { 1: 2 } });
+  });
+
+  it('reads a version 1 "on" as never chosen (it was the default then), but keeps a version 1 "off"', async () => {
+    await rehydrateFrom({ favourites: [4], showTranslit: true }, 1);
+    expect(useAdhkar.getState().showTranslit).toBeNull();
+    expect(useAdhkar.getState().favourites).toEqual([4]);
+    useAdhkar.setState(INITIAL, true);
+    await rehydrateFrom({ showTranslit: false }, 1);
+    expect(useAdhkar.getState().showTranslit).toBe(false);
+  });
+
+  it('keeps an explicit choice of version 2, on or off', async () => {
+    await rehydrateFrom({ showTranslit: true }, 2);
+    expect(useAdhkar.getState().showTranslit).toBe(true);
+    await rehydrateFrom({ showTranslit: false }, 2);
+    expect(useAdhkar.getState().showTranslit).toBe(false);
+  });
+
+  it('keeps what was done before storage was read when storage holds nothing for it', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    useAdhkar.setState({ lastOpened: 40, progress: { '2026-12-15:40': { 9: 1 } } });
+    await rehydrateFrom({ favourites: [3], progress: { '2026-12-15:27:morning': { 1: 2 } } });
+    const s = useAdhkar.getState();
+    expect(s.lastOpened).toBe(40);
+    expect(s.favourites).toEqual([3]);
+    expect(s.progress).toEqual({ '2026-12-15:40': { 9: 1 }, '2026-12-15:27:morning': { 1: 2 } });
+  });
+
+  it('lets stored values win where storage holds them', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 8, 0, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+    useAdhkar.setState({ lastOpened: 40, progress: { '2026-12-15:27:morning': { 1: 1 } } });
+    await rehydrateFrom({ lastOpened: 27, progress: { '2026-12-15:27:morning': { 1: 2 } } });
+    expect(useAdhkar.getState().lastOpened).toBe(27);
+    expect(useAdhkar.getState().progress).toEqual({ '2026-12-15:27:morning': { 1: 2 } });
+  });
+});
+
+describe('translitShown', () => {
+  it('is off in the Arabic interface and on in any other while the Learner has never chosen', () => {
+    expect(translitShown(null, 'ar')).toBe(false);
+    expect(translitShown(null, 'en')).toBe(true);
+    expect(translitShown(null, 'ur')).toBe(true);
+  });
+
+  it('follows an explicit choice in every interface', () => {
+    expect(translitShown(true, 'ar')).toBe(true);
+    expect(translitShown(false, 'en')).toBe(false);
   });
 });

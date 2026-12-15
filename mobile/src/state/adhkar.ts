@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { AdhkarSlot } from '../features/adhkar/types';
+import type { LanguageCode } from '../i18n/generated/catalog';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -21,10 +22,19 @@ export function progressKey(day: string, chapterId: number, slot: AdhkarSlot | n
 
 type Progress = Record<string, Record<number, number>>;
 
+/**
+ * Whether a dhikr shows its transliteration: the Learner's own choice when they made one, else off
+ * in the Arabic interface (an Arabic reader needs no Latin letters) and on in any other (R18).
+ */
+export function translitShown(choice: boolean | null, code: LanguageCode): boolean {
+  return choice ?? code !== 'ar';
+}
+
 interface AdhkarState {
   favourites: number[];
   lastOpened: number | null;
-  showTranslit: boolean;
+  /** The Learner's transliteration choice; null until they make one (see `translitShown`). */
+  showTranslit: boolean | null;
   progress: Progress; // key → itemId → taps
   tap: (key: string, itemId: number) => void;
   resetChapter: (key: string) => void;
@@ -69,7 +79,7 @@ export const useAdhkar = create<AdhkarState>()(
     (set) => ({
       favourites: [],
       lastOpened: null,
-      showTranslit: true,
+      showTranslit: null,
       progress: {},
       tap: (key, itemId) =>
         set((s) => {
@@ -93,16 +103,23 @@ export const useAdhkar = create<AdhkarState>()(
     {
       name: 'jariya.adhkar',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
-      // Storage is untrusted: rebuild each field, drop progress older than yesterday.
+      // 2: showTranslit may be null (never chosen). Version 1 stored its default `true` as though
+      // chosen, so a version 1 `true` reads as never chosen; a `false` was always the Learner's.
+      version: 2,
+      migrate: (persisted: unknown, version: number): unknown => {
+        if (version < 2 && isObject(persisted) && persisted.showTranslit === true) return { ...persisted, showTranslit: null };
+        return persisted;
+      },
+      // Storage is untrusted: rebuild each field, drop progress older than yesterday. What storage
+      // does not hold keeps the value already in memory (done before storage was read).
       merge: (persisted, current) => {
         const p = isObject(persisted) ? persisted : {};
         return {
           ...current,
           favourites: Array.isArray(p.favourites) ? p.favourites.filter(isId) : current.favourites,
-          lastOpened: isId(p.lastOpened) ? p.lastOpened : null,
+          lastOpened: isId(p.lastOpened) ? p.lastOpened : current.lastOpened,
           showTranslit: typeof p.showTranslit === 'boolean' ? p.showTranslit : current.showTranslit,
-          progress: dropOldProgress(cleanProgress(p.progress), localDay(new Date())),
+          progress: dropOldProgress({ ...current.progress, ...cleanProgress(p.progress) }, localDay(new Date())),
         };
       },
     },

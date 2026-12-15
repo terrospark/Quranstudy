@@ -13,7 +13,8 @@ import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
 import { haptics } from '../../src/haptics';
 import { isRtl } from '../../src/i18n/language';
 import { useLanguageCode } from '../../src/i18n/store';
-import { progressKey, useAdhkar } from '../../src/state/adhkar';
+import { progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
+import { useHydrated } from '../../src/state/useHydrated';
 import { radius, size, space, text } from '../../src/theme/scale';
 import { useJariya } from '../../src/theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/type';
@@ -53,13 +54,35 @@ export default function AdhkarChapter() {
 function WithPrayer({ chapter, slot }: { chapter: HisnChapter; slot: AdhkarSlot | null }) {
   const { times, now } = useOwnPrayer();
   const [day] = useState(() => adhkarDay(now, times));
-  return <ChapterView chapter={chapter} slot={slot} day={day} />;
+  return <AfterStorage chapter={chapter} slot={slot} day={day} />;
 }
 
 /** The prayer data cannot be had: the calendar day, as the card's own fallback counts. */
 function WithoutPrayer({ chapter, slot }: { chapter: HisnChapter; slot: AdhkarSlot | null }) {
   const [day] = useState(() => adhkarDay(new Date(), null));
-  return <ChapterView chapter={chapter} slot={slot} day={day} />;
+  return <AfterStorage chapter={chapter} slot={slot} day={day} />;
+}
+
+/**
+ * The page the Learner was on comes from saved progress, and opening records the chapter; both
+ * wait until the device has read what it saved (a cold deep link can land first), so nothing is
+ * written over it and the chapter never flashes its first page. Until then: the bare screen.
+ */
+function AfterStorage(props: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string }) {
+  const read = useHydrated(useAdhkar);
+  return read ? <ChapterView {...props} /> : <Waiting />;
+}
+
+function Waiting() {
+  const j = useJariya();
+  const insets = useSafeAreaInsets();
+  return (
+    <View testID="adhkar-waiting" style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View style={styles.header}>
+        <HeaderIconButton testID="adhkar-back" icon="back" label={copy.adhkar.back} onPress={leave} />
+      </View>
+    </View>
+  );
 }
 
 const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string }) {
@@ -71,7 +94,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   const key = progressKey(day, chapter.id, slot);
   const [items] = useState(() => visibleItems(chapter, slot));
   const progress = useAdhkar((s) => s.progress[key]);
-  const showTranslit = useAdhkar((s) => s.showTranslit);
+  const showTranslit = translitShown(useAdhkar((s) => s.showTranslit), code);
   const setShowTranslit = useAdhkar((s) => s.setShowTranslit);
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
