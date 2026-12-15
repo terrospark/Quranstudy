@@ -858,6 +858,7 @@
    "g-09.word1",
    "b1-01.word6",
    "b1-03.teach0",
+   "b1-03.teach0",
    "b1-17.teach0",
    "b1-18.teach0",
    "g-09.1",
@@ -1174,13 +1175,26 @@
   "key": "4d43e6e6333d265d",
   "text": "الْ",
   "where": [
-   "b1-03.teach0"
+   "b1-03.teach0",
+   "b1-03.teach0",
+   "b1-03.teach1",
+   "b1-03.teach2",
+   "b1-04b.teach1",
+   "b1-05.teach0",
+   "b1-05.teach1",
+   "b1-06.teach2",
+   "b1-07.teach1",
+   "b1-09.teach0",
+   "b1-09.teach0",
+   "b1-09.teach1",
+   "b1-23.teach1"
   ]
  },
  {
   "key": "fc164be6be8a8076",
   "text": "الْكِتَابُ",
   "where": [
+   "b1-03.teach0",
    "b1-03.teach0",
    "b1-03.1.option0",
    "b1-03.2.option1",
@@ -2204,8 +2218,21 @@
   "text": "أُولَئِكَ",
   "where": [
    "b1-13.teach1",
+   "b1-13.teach1",
    "b1-13.word3"
   ]
+ },
+ {
+  "key": "304117b6c7c96221",
+  "text": "و",
+  "where": [
+   "b1-13.teach1",
+   "b2-26.teach0",
+   "b2-26.teach0",
+   "b3-06.teach1",
+   "b3-33.teach2"
+  ],
+  "say": "وَاوٌ."
  },
  {
   "key": "a33f0f61e8058129",
@@ -5708,16 +5735,6 @@
   "where": [
    "b2-25.example3"
   ]
- },
- {
-  "key": "304117b6c7c96221",
-  "text": "و",
-  "where": [
-   "b2-26.teach0",
-   "b2-26.teach0",
-   "b3-06.teach1"
-  ],
-  "say": "وَاوٌ."
  },
  {
   "key": "d204496b9e626245",
