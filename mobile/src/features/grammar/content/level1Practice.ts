@@ -81,10 +81,10 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b1-11': [
     meaning('كِتَابُهُ', ['his book', 'her book', 'my book'], 0, 'The ending ـهُ means “his”.'),
-    pick('Which one says “The boy reads the book”?', ['يَقْرَأُ الْوَلَدُ الْكِتَابَ', 'يَقْرَأُ الْوَلَدُ الْكِتَابُ', 'يَقْرَأُ الْوَلَدُ الْكِتَابِ'], 0, 'The doer ends in -u, the thing the action is done to ends in -a.'),
-    meaning('الْوَلَدُ يَكْتُبُ', ['The boy is writing.', 'The boy wrote.', 'Write, boy!'], 0, 'يَـ at the front: an action going on now.'),
+    fill('“This is a house. In it is a man.” Fill the gap.', 'هَذَا بَيْتٌ. ـــ رَجُلٌ', ['فِيهِ', 'فِيهَا', 'فِي'], 0, 'بَيْتٌ is masculine, so “in it” is فِيهِ.'),
+    pick('Which one says “I love the teacher”?', ['أُحِبُّ الْمُدَرِّسَ', 'أُحِبُّ الْمُدَرِّسُ', 'أُحِبُّ الْمُدَرِّسِ'], 0, 'The one that is loved ends in -a.'),
     meaning('كِتَابُهَا', ['her book', 'his book', 'your book'], 0, 'The ending ـهَا means “her”.'),
-    meaning('يَذْهَبُ الرَّجُلُ إِلَى الْبَيْتِ', ['The man goes to the house.', 'The man is in the house.', 'The man reads in the house.'], 0, 'يَذْهَبُ is “he goes”, and إِلَى is “to”.'),
+    fill('“This is a car. In it is a boy.” Fill the gap.', 'هَذِهِ سَيَّارَةٌ. ـــ وَلَدٌ', ['فِيهَا', 'فِيهِ', 'فِي'], 0, 'سَيَّارَةٌ is feminine, so “in it” is فِيهَا.'),
   ],
   'b1-12': [
     fill('Asking a woman “Who are you?” Fill the gap.', 'مَنْ ـــ؟', ['أَنْتِ', 'أَنْتَ'], 0, 'To a woman, “you” is أَنْتِ, ending in -i.'),

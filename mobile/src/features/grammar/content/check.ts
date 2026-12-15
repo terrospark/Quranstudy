@@ -23,6 +23,8 @@ export function unmarked(word: string): string[] {
   const letters = chars.filter((c) => LETTER.test(c));
   // A letter shown on its own, or a joining shape, is not a word.
   if (letters.length < 2) return [];
+  // The word "the" named on its own.
+  if (letters.join('') === 'ال') return [];
   const bare: string[] = [];
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i];
@@ -54,13 +56,15 @@ const ENDINGS = /(هما|كما|هم|كم|هن|كن|نا|ها|ون|ين|ان|ا�
 
 /**
  * The shapes a known word may be met in: with a one-letter prefix (and, so, in, for, like, the
- * question a-), or with an ending the grammar adds (a pronoun, the dual, a plural, a verb's person).
+ * question a-, the future sa-, a doer's letter on an action), or with an ending the grammar adds (a pronoun, the dual, a plural, a verb's person).
  * Loose on purpose: it catches a new word, not a new form of a known one.
  */
 export function shapes(word: string): string[] {
   const out = new Set<string>();
   const base = skeleton(word);
-  for (const s of [base, base.replace(/^[وفبلكاس]/, ''), base.replace(/^[وف][بلكس]/, '')]) {
+  // In front of all of these an action may carry its doer's letter (he, she or you, we, I).
+  const fronts = [base, base.replace(/^[وفبلكاس]/, ''), base.replace(/^[وف][بلكس]/, '')];
+  for (const s of [...fronts, ...fronts.map((f) => f.replace(/^[يتنا]/, ''))]) {
     out.add(s);
     const once = s.replace(ENDINGS, '');
     out.add(once);

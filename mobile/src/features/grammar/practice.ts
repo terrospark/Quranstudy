@@ -1,12 +1,13 @@
 import { GROUND_PRACTICE } from './content/groundPractice';
 import { LEVEL1_PRACTICE } from './content/level1Practice';
+import { LEVEL2_PRACTICE } from './content/level2';
 import type { Drill, Raw } from './content/make';
 import { levelRungs, waypointById } from './route';
 
 export type { Drill } from './content/make';
 
 
-const RAW: Record<string, readonly Raw[]> = { ...GROUND_PRACTICE, ...LEVEL1_PRACTICE };
+const RAW: Record<string, readonly Raw[]> = { ...GROUND_PRACTICE, ...LEVEL1_PRACTICE, ...LEVEL2_PRACTICE };
 
 /** Shuffle options deterministically per drill, so the right answer is not always first. */
 function placed(raw: Raw, id: string): Drill {

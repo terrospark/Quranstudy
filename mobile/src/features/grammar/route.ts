@@ -79,7 +79,7 @@ const LEVEL1: readonly Waypoint[] = [
   wp(8, 'On, under, behind, in front of'),
   wp(9, 'A new book: describing words'),
   wp(10, 'Abū, akhū (father, brother)'),
-  wp(11, 'His book, her book, and the present tense'),
+  wp(11, 'His book, her book, and in it'),
   wp(12, 'Anti (you, to a woman) and ayyu (which?)'),
   wp(13, 'Hāʾulāʾi (these) and plurals in -ūna'),
   wp(14, 'Naḥnu (we) and -nā (our)'),
@@ -95,7 +95,43 @@ const LEVEL1: readonly Waypoint[] = [
 ];
 
 /** Every rung that has a chapter, from the ground up. */
-export const ROUTE: readonly Waypoint[] = [...GROUND, ...LEVEL1];
+const step2 = rung(2);
+
+const LEVEL2: readonly Waypoint[] = [
+  step2(1, 'Inna (indeed) and laʿalla (perhaps)'),
+  step2(2, 'Laysa (is not)'),
+  step2(3, 'Bigger and biggest, and eleven to twenty'),
+  step2(4, 'The past: he went, she went, I went'),
+  step2(5, 'Who did it, and what it was done to'),
+  step2(6, 'Why? Because. He said that'),
+  step2(7, 'We went, you all went, and kāna (was)'),
+  step2(8, 'Looking back at the past', { review: true }),
+  step2(9, 'He asked me, and how beautiful!'),
+  step2(10, 'An action going on now: he writes'),
+  step2(11, 'I write, they write, I will write'),
+  step2(12, 'We write, and words that say when'),
+  step2(13, 'Looking back at the action going on now', { review: true }),
+  step2(14, 'Telling someone to do a thing'),
+  step2(15, 'Telling someone not to'),
+  step2(16, 'Yurīdu (he wants), and colours'),
+  step2(17, 'An (to): I want to go'),
+  step2(18, 'After an, and ka- (like)'),
+  step2(19, 'Lan (will not)'),
+  step2(20, 'Two of a thing, in every place'),
+  step2(21, 'Lam (did not)'),
+  step2(22, 'Looking back at the three endings', { review: true }),
+  step2(23, 'Plurals in -īna, and the tens'),
+  step2(24, 'All the numbers together'),
+  step2(25, 'Kāna in full, and abūka, abāka, abīka'),
+  step2(26, 'Actions that begin with w'),
+  step2(27, 'Actions with a long vowel in the middle'),
+  step2(28, 'Actions that end in a long vowel'),
+  step2(29, 'Actions that end in a doubled letter'),
+  step2(30, 'Two doers'),
+  step2(31, 'Describing words match in four things'),
+];
+
+export const ROUTE: readonly Waypoint[] = [...GROUND, ...LEVEL1, ...LEVEL2];
 
 /** "4A", "12": the lesson number with its part. */
 export const waypointLabel = (w: Waypoint) => `${w.lesson}${w.part ?? ''}`;
