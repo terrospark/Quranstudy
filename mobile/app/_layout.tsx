@@ -190,6 +190,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="practice/grammar" />
           <Stack.Screen name="practice/grammar-chapter" />
+          <Stack.Screen name="practice/grammar-steady" />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         </Stack.Protected>

@@ -227,12 +227,29 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
 }
 
 /** One practice question. Wrong picks fade and stay; the right one rings and says why. */
-export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; of: number; onNext: () => void }) {
+export function DrillPage({
+  drill,
+  n,
+  of,
+  onNext,
+  onFirst,
+  from,
+}: {
+  drill: Drill;
+  n: number;
+  of: number;
+  onNext: () => void;
+  /** Told once, at the first pick: whether it was the right one. */
+  onFirst?: (right: boolean) => void;
+  /** Where the question comes from, when it is not the chapter on screen. */
+  from?: string;
+}) {
   const j = useJariya();
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
   const pick = (i: number) => {
     if (right) return;
+    if (wrong.length === 0) onFirst?.(i === drill.answer);
     if (i === drill.answer) {
       void haptics.success();
       setRight(true);
@@ -245,7 +262,7 @@ export function DrillPage({ drill, n, of, onNext }: { drill: Drill; n: number; o
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-        {`${copy.routePractice} · ${copy.routePracticeOf(n + 1, of)}`}
+        {`${copy.routePractice} · ${copy.routePracticeOf(n + 1, of)}${from ? ` · ${from}` : ''}`}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
         {drill.prompt}
