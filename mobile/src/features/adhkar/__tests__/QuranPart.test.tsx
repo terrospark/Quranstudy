@@ -183,7 +183,48 @@ describe('when the Quran cannot be shown', () => {
     expect(screen.getByText(copy.adhkar.quranError)).toBeTruthy();
     expect(mockDrawn).toHaveLength(0);
   });
+
+  it('treats a fragment that runs past the ayah\u2019s last word as an error, not a quietly shorter passage', async () => {
+    mockRange = (c, from) => ({ data: [verse(c, from, 6)], refetch: jest.fn() });
+    await render(<QuranPart part={{ kind: 'quran', chapter: 2, from: 201, to: 201, fromWord: 3, toWord: 7 }} />);
+    expect(screen.getByText(copy.adhkar.quranError)).toBeTruthy();
+    expect(mockDrawn).toHaveLength(0);
+  });
 });
+
+describe('only the words the build verified', () => {
+  // QF can return marks that are not words (a pause, sajdah or rub el hizb sign) as entries of their own.
+  const mark = (key: string, position: number, charType: string): Word =>
+    ({ position, location: `${key}:${position}`, charType, textUthmani: `${charType}-${position}`, transliteration: { text: `m${position}` } }) as Word;
+  const marked = (c: number, n: number): Verse => {
+    const key = `${c}:${n}`;
+    return {
+      ...verse(c, n, 0),
+      words: [word(key, 1), word(key, 2), mark(key, 3, 'pause'), word(key, 4), word(key, 5), mark(key, 6, 'sajdah'), word(key, 7, true)],
+    } as Verse;
+  };
+  beforeEach(() => {
+    mockRange = (c, from) => ({ data: [marked(c, from)] });
+  });
+
+  it('draws the words of the span and no other mark, counting the span by QF word positions', async () => {
+    await render(<QuranPart part={{ kind: 'quran', chapter: 9, from: 1, to: 1, fromWord: 2, toWord: 4 }} />);
+    expect(mockDrawn[0]!.words.map((w) => w.position)).toEqual([2, 4]);
+    expect(screen.getByText('t2 t4')).toBeTruthy();
+  });
+
+  it('keeps the end marker when the span reaches the last word, though a mark follows it', async () => {
+    await render(<QuranPart part={{ kind: 'quran', chapter: 9, from: 1, to: 1, fromWord: 4, toWord: 5 }} />);
+    expect(mockDrawn[0]!.words.map((w) => w.charType)).toEqual(['word', 'word', 'end']);
+  });
+
+  it('draws a whole ayah as its words and its end marker', async () => {
+    await render(<QuranPart part={{ kind: 'quran', chapter: 9, from: 1, to: 1 }} />);
+    expect(mockDrawn[0]!.words.map((w) => w.position)).toEqual([1, 2, 4, 5, 7]);
+    expect(screen.queryByText(/m3|m6/)).toBeNull();
+  });
+});
+
 
 describe('with the basmala before a surah', () => {
   const ikhlas = { kind: 'quran', chapter: 112, from: 1, to: 4 } as const;

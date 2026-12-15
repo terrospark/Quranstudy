@@ -35,21 +35,25 @@ export function quranKeyLabel(part: QuranRef): string {
  * The words of each ayah the book quotes, in Mushaf order: `fromWord` cuts the first ayah's start,
  * `toWord` the last ayah's end, and the end-of-ayah marker stays only when the span reaches the
  * ayah's last word. Null when QF's answer cannot show the passage whole (an ayah missing, a span
- * matching no word): the panel then says it could not load, rather than draw a part of it.
+ * matching no word or running past the ayah's last word): the panel then says it could not load,
+ * rather than draw a part of it.
  */
 export function drawnAyat(part: QuranRef, verses: Verse[]): DrawnAyah[] | null {
   const out: DrawnAyah[] = [];
   for (let n = part.from; n <= part.to; n++) {
     const verse = verses.find((v) => v.verseNumber === n);
     if (!verse) return null;
-    const words = verse.words.filter((w) => w.charType !== 'end');
+    // Exactly what the build verified (`char_type_name === 'word'`): the span counts QF word
+    // positions, and marks that are not words (pause, sajdah, rub el hizb) are never drawn.
+    const words = verse.words.filter((w) => w.charType === 'word');
     const last = words.reduce((m, w) => Math.max(m, w.position), 0);
     const lo = n === part.from && part.fromWord ? part.fromWord : 1;
     const hi = n === part.to && part.toWord ? part.toWord : last;
+    if (hi > last) return null; // a span past the last word is not the passage that was checked
     const kept = words.filter((w) => w.position >= lo && w.position <= hi);
     if (kept.length === 0) return null;
-    const reachesEnd = hi >= last;
-    const drawn = verse.words.filter((w) => (w.charType === 'end' ? reachesEnd : w.position >= lo && w.position <= hi));
+    const reachesEnd = hi === last;
+    const drawn = verse.words.filter((w) => (w.charType === 'end' ? reachesEnd : kept.includes(w)));
     out.push({
       verse: { ...verse, words: drawn },
       partial: lo > 1 || !reachesEnd,
