@@ -15,7 +15,7 @@ import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
 import { useLayout } from '../../ui/primitives/useLayout';
 import { SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
-import { ReflectionSwift, RootOfTheDaySwift } from './cards';
+import { AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
 import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
@@ -92,6 +92,7 @@ export function TodaySwift() {
           onRetry={() => void activeDailyPortion.refetch()}
         />
       ) : null}
+      <AdhkarSwift />
       {guest ? (
         <RNHostView matchContents={{ vertical: true }}>
           <GuestNudgeCard />

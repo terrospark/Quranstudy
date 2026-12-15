@@ -568,6 +568,42 @@ const shaped = {
       service_stopped: t("quranLockTamper.service_stopped"),
     };
   },
+  /** Ḥiṣn al-Muslim: the Today card, the book and the chapter screens. */
+  get adhkar() {
+    return {
+      bookTitle: t("adhkar.bookTitle"),
+      bookTitleAr: t("adhkar.bookTitleAr"),
+      morning: t("adhkar.morning"),
+      evening: t("adhkar.evening"),
+      afterSalah: t("adhkar.afterSalah"),
+      sleep: t("adhkar.sleep"),
+      progress: (done: number, total: number) =>
+        t("adhkar.progress", { done, total }),
+      slotDone: (name: string) => t("adhkar.slotDone", { name }),
+      chapters: (n: number) => t("adhkar.chapters", { n }),
+      search: t("adhkar.search"),
+      favourites: t("adhkar.favourites"),
+      items: (n: number) => t("adhkar.items", { n }),
+      translitShow: t("adhkar.translitShow"),
+      translitHide: t("adhkar.translitHide"),
+      counterLabel: (left: number) => t("adhkar.counterLabel", { left }),
+      counterDone: t("adhkar.counterDone"),
+      step: (step: number, steps: number) =>
+        t("adhkar.step", { step, steps }),
+      next: t("adhkar.next"),
+      reset: t("adhkar.reset"),
+      quranLabel: (key: string) => t("adhkar.quranLabel", { key }),
+      wholeAyahMeaning: (key: string) =>
+        t("adhkar.wholeAyahMeaning", { key }),
+      read: (surah: string) => t("adhkar.read", { surah }),
+      quranError: t("adhkar.quranError"),
+      /** The shared "Try again", so retry reads the same everywhere. */
+      retry: t("retry"),
+      favouriteAdd: t("adhkar.favouriteAdd"),
+      favouriteRemove: t("adhkar.favouriteRemove"),
+      ofN: (n: number, total: number) => t("adhkar.ofN", { n, total }),
+    };
+  },
 };
 
 type Shaped = typeof shaped;
