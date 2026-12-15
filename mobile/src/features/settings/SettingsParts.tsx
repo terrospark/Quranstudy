@@ -28,7 +28,8 @@ export function useTileFill(): string {
 }
 
 /** A round 44pt icon button for a screen header, such as Back. */
-export function HeaderIconButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+/** `mirror={false}` draws `icon` as given, for a screen that turns its arrows by its own language. */
+export function HeaderIconButton({ icon, label, onPress, testID, mirror }: { icon: IconName; label: string; onPress: () => void; testID?: string; mirror?: boolean }) {
   const j = useJariya();
   return (
     <Pressable
@@ -38,7 +39,7 @@ export function HeaderIconButton({ icon, label, onPress, testID }: { icon: IconN
       onPress={onPress}
       style={[styles.iconButton, { backgroundColor: j.card, borderColor: j.cardBorder }]}
     >
-      <Icon name={icon} color={j.ink} size={20} />
+      <Icon name={icon} color={j.ink} size={20} mirror={mirror} />
     </Pressable>
   );
 }

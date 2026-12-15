@@ -55,6 +55,16 @@ jest.mock('../../teacher/MushafAyah', () => {
   return { MushafAyah: ({ verse }: { verse: Verse }) => <Text testID={`mushaf-ayah-${verse.verseKey}`}>{verse.words.map((w) => w.textUthmani).join(' ')}</Text> };
 });
 
+// Records which arrow an icon draws and whether it would still flip with the native layout direction.
+jest.mock('../../../ui/icons', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    ...jest.requireActual('../../../ui/icons'),
+    Icon: ({ name, mirror = true }: { name: string; mirror?: boolean }) => <Text testID="icon" accessibilityHint={`${name}${mirror ? ' mirrored' : ''}`} />,
+  };
+});
+const arrowIn = (el: Parameters<typeof within>[0]) => within(el).getByTestId('icon').props.accessibilityHint as string;
+
 const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
 const TIMES = { Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) };
 let mockPrayer: () => unknown = () => ({ times: TIMES, now: at(8) });
@@ -446,5 +456,30 @@ describe('a cold open before the device has read its saved adhkar', () => {
     expect(screen.getByText(copy.adhkar.ofN(3, items.length))).toBeTruthy();
     expect(useAdhkar.getState().lastOpened).toBe(25);
     expect(useAdhkar.getState().favourites).toEqual([4]);
+  });
+});
+
+describe('the arrows follow the interface language, not the native layout direction', () => {
+  const arrows = () => ({
+    back: arrowIn(screen.getByTestId('adhkar-back')),
+    previous: arrowIn(screen.getByRole('button', { name: copy.adhkar.previous })),
+    next: arrowIn(screen.getByRole('button', { name: copy.adhkar.next })),
+  });
+
+  it('point back to the left and on to the right in English', async () => {
+    await open({ id: '27' });
+    expect(arrows()).toEqual({ back: 'back', previous: 'back', next: 'chevron' });
+  });
+
+  it('point back to the right and on to the left in Arabic, even before a restart flips the native layout', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '27' });
+    expect(arrows()).toEqual({ back: 'chevron', previous: 'chevron', next: 'back' });
+  });
+
+  it('the page that is not found points back the way the language reads', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '9999' });
+    expect(arrowIn(screen.getByTestId('adhkar-back'))).toBe('chevron');
   });
 });

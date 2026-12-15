@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useChapters } from '../../api/queries';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { isRtl } from '../../i18n/language';
+import { useLanguageCode } from '../../i18n/store';
 import { radius, size as fontSize, space, text } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
@@ -59,9 +61,9 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
         {footer}
       </ScrollView>
       <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
-        <TurnButton icon="back" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
+        <TurnButton toward="previous" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
         <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} />
-        <TurnButton icon="chevron" label={copy.adhkar.next} onPress={onNext ?? null} />
+        <TurnButton toward="next" label={copy.adhkar.next} onPress={onNext ?? null} />
       </View>
     </View>
   );
@@ -144,8 +146,15 @@ function ReadPart({ surahs }: { surahs: number[] }) {
   );
 }
 
-function TurnButton({ icon, label, onPress }: { icon: 'back' | 'chevron'; label: string; onPress: (() => void) | null }) {
+/**
+ * Previous sits at the start edge and next at the end edge of the page's direction, which the
+ * screen sets from the interface language; the arrows follow the same language (not the native
+ * layout direction, which flips only after a restart), as the Today card's chevron does.
+ */
+function TurnButton({ toward, label, onPress }: { toward: 'previous' | 'next'; label: string; onPress: (() => void) | null }) {
   const j = useJariya();
+  const rtl = isRtl(useLanguageCode());
+  const icon = (toward === 'next') === rtl ? 'back' : 'chevron';
   const disabled = !onPress;
   return (
     <Pressable
@@ -160,7 +169,7 @@ function TurnButton({ icon, label, onPress }: { icon: 'back' | 'chevron'; label:
       }}
       style={({ pressed }) => [styles.turn, { borderColor: j.cardBorder, opacity: disabled ? 0.3 : 1 }, pressed && styles.pressed]}
     >
-      <Icon name={icon} color={j.ink} size={22} />
+      <Icon name={icon} mirror={false} color={j.ink} size={22} />
     </Pressable>
   );
 }

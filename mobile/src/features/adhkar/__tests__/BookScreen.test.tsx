@@ -10,6 +10,16 @@ import { chapterById, chapterTitleEn } from '../logic';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() } }));
 
+// Records which arrow an icon draws and whether it would still flip with the native layout direction.
+jest.mock('../../../ui/icons', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    ...jest.requireActual('../../../ui/icons'),
+    Icon: ({ name, mirror = true }: { name: string; mirror?: boolean }) => <Text testID="icon" accessibilityHint={`${name}${mirror ? ' mirrored' : ''}`} />,
+  };
+});
+const arrowIn = (el: Parameters<typeof within>[0]) => within(el).getByTestId('icon').props.accessibilityHint as string;
+
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const Book = () => (
   <SafeAreaProvider initialMetrics={metrics}>
@@ -108,4 +118,17 @@ it('in the Arabic interface a row leads with the Arabic title', async () => {
   expect(label.startsWith(`1. ${first.titleAr}`)).toBe(true);
   const texts = within(row).getAllByText(/.+/).map((t) => t.props.children);
   expect(texts.indexOf(first.titleAr)).toBeLessThan(texts.indexOf(chapterTitleEn(first)));
+});
+
+describe('the back arrow follows the interface language, not the native layout direction', () => {
+  it('points left in English', async () => {
+    await render(<Book />);
+    expect(arrowIn(screen.getByTestId('adhkar-back'))).toBe('back');
+  });
+
+  it('points right in Arabic, even before a restart flips the native layout', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await render(<Book />);
+    expect(arrowIn(screen.getByTestId('adhkar-back'))).toBe('chevron');
+  });
 });

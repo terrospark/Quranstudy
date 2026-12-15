@@ -110,7 +110,7 @@ export default function AdhkarBook() {
     <LargeTitle
       title={copy.adhkar.bookTitle}
       header={<BookHeader ar={ar} />}
-      top={<HeaderIconButton testID="adhkar-back" icon="back" label={copy.adhkar.back} onPress={leave} />}
+      top={<HeaderIconButton testID="adhkar-back" icon={rtl ? 'chevron' : 'back'} mirror={false} label={copy.adhkar.back} onPress={leave} />}
       bottomInset={insets.bottom}
     >
       <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>

@@ -29,6 +29,16 @@ const AR_TITLE = 20;
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
 /**
+ * The way back, pointing the way the interface language reads. The screen sets its direction from
+ * the language too, so both agree right after a language switch, before a restart flips the
+ * native layout (which `Icon`'s own mirroring would follow).
+ */
+function BackButton() {
+  const rtl = isRtl(useLanguageCode());
+  return <HeaderIconButton testID="adhkar-back" icon={rtl ? 'chevron' : 'back'} mirror={false} label={copy.adhkar.back} onPress={leave} />;
+}
+
+/**
  * One chapter of Ḥiṣn al-Muslim, a dhikr to a page, with the bead counter under it. Opened from
  * the book (no slot: the whole chapter) or from the Today card (with the slot it suggested). An id
  * the book does not hold gets a calm page with the way back, never a crash.
@@ -76,10 +86,11 @@ function AfterStorage(props: { chapter: HisnChapter; slot: AdhkarSlot | null; da
 function Waiting() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const rtl = isRtl(useLanguageCode());
   return (
-    <View testID="adhkar-waiting" style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View testID="adhkar-waiting" style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom, direction: rtl ? 'rtl' : 'ltr' }]}>
       <View style={styles.header}>
-        <HeaderIconButton testID="adhkar-back" icon="back" label={copy.adhkar.back} onPress={leave} />
+        <BackButton />
       </View>
     </View>
   );
@@ -168,7 +179,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom, direction: isRtl(code) ? 'rtl' : 'ltr' }]}>
       <View style={styles.header}>
-        <HeaderIconButton testID="adhkar-back" icon="back" label={copy.adhkar.back} onPress={leave} />
+        <BackButton />
         <View accessible accessibilityRole="header" style={styles.titles}>
           <Text
             numberOfLines={2}
@@ -246,10 +257,11 @@ function Chip({ label, onPress, selected }: { label: string; onPress: () => void
 function NotFound() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
+  const rtl = isRtl(useLanguageCode());
   return (
-    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom, direction: rtl ? 'rtl' : 'ltr' }]}>
       <View style={styles.header}>
-        <HeaderIconButton testID="adhkar-back" icon="back" label={copy.adhkar.back} onPress={leave} />
+        <BackButton />
       </View>
       <View style={styles.missing}>
         <EightPointStar size={26} />
