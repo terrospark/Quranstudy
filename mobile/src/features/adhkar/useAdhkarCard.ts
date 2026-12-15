@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { copy } from '../../copy';
 import { isRtl } from '../../i18n/language';
 import { useLanguageCode } from '../../i18n/store';
-import { localDay, progressKey, useAdhkar } from '../../state/adhkar';
+import { progressKey, useAdhkar } from '../../state/adhkar';
+import { usePrayerLocation } from '../prayer/location';
+import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
 import type { PrayerName, PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
-import { chapterById, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
+import { adhkarDay, chapterById, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
 
 export interface AdhkarCardState {
   /** "Morning adhkar · 4 of 26", "Morning adhkar done", or "132 chapters" for the whole book. */
@@ -17,6 +19,8 @@ export interface AdhkarCardState {
   titleAr: string;
   /** Every dhikr of the suggested chapter or slot is done today. */
   done: boolean;
+  /** The interface is in Arabic: the book is called by its Arabic name alone. */
+  ar: boolean;
   /** The interface reads right to left. */
   rtl: boolean;
   a11yLabel: string;
@@ -66,7 +70,11 @@ function nameOf(s: Suggestion, ar: boolean): string {
  */
 export function useAdhkarCard(): AdhkarCardState {
   const prayer = readPrayer(usePrayerData());
-  return useAdhkarCardAt(prayer.times, prayer.now);
+  // With no location usePrayerData works London's times; those are no one's here. Only a chosen
+  // city or a live device location makes the times the Learner's own.
+  const chosenCity = usePrayerSettings((s) => s.useDeviceLocation === false);
+  const { deviceLocationActive } = usePrayerLocation();
+  return useAdhkarCardAt(chosenCity || deviceLocationActive ? prayer.times : null, prayer.now);
 }
 
 /**
@@ -90,7 +98,7 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
   let open = openBook;
   if (ch) {
     const items = visibleItems(ch, s.slot);
-    const taps = progress[progressKey(localDay(now), ch.id, s.slot)] ?? {};
+    const taps = progress[progressKey(adhkarDay(now, times), ch.id, s.slot)] ?? {};
     const finished = items.filter((i) => counterState(stepsFor(i, s.slot), taps[i.id] ?? 0).done).length;
     const name = nameOf(s, ar);
     done = items.length > 0 && finished === items.length;
@@ -106,6 +114,7 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
     title,
     titleAr,
     done,
+    ar,
     rtl: isRtl(code),
     a11yLabel: `${heading}${ar ? '،' : ','} ${line}`,
     open,

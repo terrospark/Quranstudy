@@ -5,6 +5,7 @@ import { type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
+import { localDay } from '../../state/adhkar';
 import { AR, arLine } from '../grammar/arabicFace';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from './useAdhkarCard';
 
@@ -49,12 +50,17 @@ export function HisnTitleAr({ text, size = 18 }: { text: string; size?: number }
  * opens that part; a long press opens the whole book. A finished part says so, with a check, and no more.
  */
 export function AdhkarCard() {
-  return <PrayerGuard fallback={<BookRow />}><LiveRow /></PrayerGuard>;
+  return (
+    <PrayerGuard key={localDay(new Date())} fallback={<BookRow />}>
+      <LiveRow />
+    </PrayerGuard>
+  );
 }
 
 /**
  * The card never goes because the prayer data does: if reading it throws, the card is drawn again
- * without times, and so offers the whole book.
+ * without times, and so offers the whole book. Keyed on the local day by its callers, so a new day
+ * tries the prayer times again.
  */
 export class PrayerGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -76,8 +82,6 @@ function BookRow() {
 
 function AdhkarRow({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
-  // In Arabic the book is called by its own name, so the Arabic title stands alone.
-  const ar = card.titleAr === card.title;
   return (
     <Pressable
       testID="adhkar-card"
@@ -96,7 +100,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
         <View style={styles.texts}>
           <View style={styles.titles}>
             <HisnTitleAr text={card.titleAr} />
-            {ar ? null : (
+            {card.ar ? null : (
               <Text numberOfLines={1} style={[styles.title, { color: j.muted }]}>
                 {card.title}
               </Text>

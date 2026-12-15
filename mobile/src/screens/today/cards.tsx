@@ -1,10 +1,11 @@
 import { quranStyle, quranText } from '../../ui/QuranText';
 import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, onLongPressGesture } from '@expo/ui/swift-ui/modifiers';
+import { foregroundStyle, lineLimit } from '@expo/ui/swift-ui/modifiers';
 import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/AdhkarCard';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
+import { localDay } from '../../state/adhkar';
 import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
@@ -43,10 +44,14 @@ export function RootOfTheDaySwift() {
 /**
  * Ḥiṣn al-Muslim as the board's compact row, the same words as the RN card: the star and the Arabic
  * name (drawn in RN, for the lesson face's tall line), the English name, the line, a chevron.
- * A tap opens the suggested part; a long press opens the whole book.
+ * A tap opens the suggested part; a long press (on the same view as the tap) opens the whole book.
  */
 export function AdhkarSwift() {
-  return <PrayerGuard fallback={<AdhkarBookSwift />}><AdhkarLiveSwift /></PrayerGuard>;
+  return (
+    <PrayerGuard key={localDay(new Date())} fallback={<AdhkarBookSwift />}>
+      <AdhkarLiveSwift />
+    </PrayerGuard>
+  );
 }
 
 function AdhkarLiveSwift() {
@@ -59,10 +64,9 @@ function AdhkarBookSwift() {
 
 function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
-  const english = card.title !== card.titleAr;
   return (
-    <SwiftCard onPress={card.open} label={card.a11yLabel} testID="adhkar-card" compact>
-      <HStack spacing={14} alignment="center" modifiers={[onLongPressGesture(card.openBook)]}>
+    <SwiftCard onPress={card.open} onLongPress={card.openBook} label={card.a11yLabel} testID="adhkar-card" compact>
+      <HStack spacing={14} alignment="center">
         <RNHostView matchContents>
           <EightPointStar />
         </RNHostView>
@@ -71,11 +75,11 @@ function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
             <RNHostView matchContents>
               <HisnTitleAr text={card.titleAr} />
             </RNHostView>
-            {english ? <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{card.title}</Text> : null}
+            {card.ar ? null : <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted), lineLimit(1)]}>{card.title}</Text>}
           </HStack>
           <HStack spacing={6} alignment="center">
             {card.done ? <Image systemName="checkmark.circle" size={14} color={j.accent} /> : null}
-            <Text modifiers={[swiftFont('display', 16, card.line), foregroundStyle(j.ink)]}>{card.line}</Text>
+            <Text modifiers={[swiftFont('display', 16, card.line), foregroundStyle(j.ink), lineLimit(1)]}>{card.line}</Text>
           </HStack>
         </VStack>
         <Spacer />

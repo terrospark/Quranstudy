@@ -1,4 +1,5 @@
 /** Pure rules for Ḥiṣn al-Muslim: which chapter to suggest, which items to show, how a tap counter steps. */
+import { localDay } from '../../state/adhkar';
 import type { PrayerName, PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
 import type { AdhkarSlot, HisnChapter, HisnItem, PrayerSlot } from './types';
@@ -43,6 +44,17 @@ export function suggestAdhkar(times: PrayerTimesByName | null, now: Date, lastOp
   }
   if (lastOpened != null && chapterById(lastOpened)) return { kind: 'last', chapterId: lastOpened, slot: null };
   return { kind: 'book', chapterId: null, slot: null };
+}
+
+/**
+ * The day a dhikr counts for: it begins at Fajr, so the night belongs to the day before (Before
+ * sleep said at 22:00 is still done at 00:30). Without prayer times, the calendar day.
+ */
+export function adhkarDay(now: Date, times: PrayerTimesByName | null): string {
+  if (times && now.getTime() < times.Fajr.getTime()) {
+    return localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  }
+  return localDay(now);
 }
 
 /** The items to show for `slot`; chapter 27's morning-/evening-only items drop out in the other slot. */

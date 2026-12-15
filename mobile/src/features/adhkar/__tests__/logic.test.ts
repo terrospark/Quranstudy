@@ -1,6 +1,7 @@
 import type { PrayerTimesByName } from '../../prayer/times';
 import { HISN } from '../hisn.generated';
 import {
+  adhkarDay,
   AFTER_SALAH_MS,
   CH_AFTER_SALAH,
   CH_MORNING_EVENING,
@@ -140,5 +141,39 @@ describe('chapterById', () => {
   it('finds a chapter by its hisnmuslim id', () => {
     expect(chapterById(27)?.id).toBe(27);
     expect(chapterById(9999)).toBeUndefined();
+  });
+});
+
+describe('adhkarDay', () => {
+  const day = (y: number, mo: number, d: number): PrayerTimesByName => ({
+    Fajr: new Date(y, mo, d, 5, 30),
+    Dhuhr: new Date(y, mo, d, 12, 15),
+    Asr: new Date(y, mo, d, 15, 30),
+    Maghrib: new Date(y, mo, d, 18, 0),
+    Isha: new Date(y, mo, d, 19, 20),
+  });
+  const dec16 = day(2026, 11, 16);
+
+  it('keeps the night with the day before until Fajr', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 0, 30), dec16)).toBe('2026-12-15');
+    expect(adhkarDay(new Date(2026, 11, 16, 5, 29, 59), dec16)).toBe('2026-12-15');
+  });
+
+  it('starts the new day at Fajr', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 5, 30), dec16)).toBe('2026-12-16');
+    expect(adhkarDay(new Date(2026, 11, 16, 22, 0), dec16)).toBe('2026-12-16');
+  });
+
+  it('is the calendar day just before midnight', () => {
+    expect(adhkarDay(new Date(2026, 11, 15, 23, 59), day(2026, 11, 15))).toBe('2026-12-15');
+  });
+
+  it('crosses a month and a year back', () => {
+    expect(adhkarDay(new Date(2027, 0, 1, 0, 30), day(2027, 0, 1))).toBe('2026-12-31');
+    expect(adhkarDay(new Date(2026, 2, 1, 1, 0), day(2026, 2, 1))).toBe('2026-02-28');
+  });
+
+  it('is the calendar day without prayer times', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 0, 30), null)).toBe('2026-12-16');
   });
 });
