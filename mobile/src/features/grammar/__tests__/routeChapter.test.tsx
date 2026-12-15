@@ -35,6 +35,8 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+const GROUND = levelRungs(0).map((w) => w.id);
+
 describe('the Arabic Ladder chapters', () => {
   it('climbs level by level in lesson order with stable, unique ids, one chapter each', () => {
     expect(new Set(ROUTE.map((w) => w.id)).size).toBe(ROUTE.length);
@@ -71,8 +73,9 @@ describe('the Arabic Ladder chapters', () => {
 
   it('tallies chapters done and suggests the first not done', () => {
     expect(chapterTally([])).toEqual({ done: 0, total: ROUTE.length });
-    expect(nextChapter([])?.id).toBe('b1-01');
-    expect(nextChapter(['b1-01'])?.id).toBe('b1-02');
+    expect(nextChapter([])?.id).toBe('g-01');
+    expect(nextChapter(GROUND)?.id).toBe('b1-01');
+    expect(nextChapter([...GROUND, 'b1-01'])?.id).toBe('b1-02');
     expect(chapterTally(['b1-01', 'nope'])).toEqual({ done: 1, total: ROUTE.length });
     expect(nextChapter(ROUTE.map((w) => w.id))).toBeNull();
   });
@@ -108,7 +111,8 @@ describe('Madinah practice data', () => {
   it('gives every chapter practice; the look-back asks the first question of each earlier chapter', () => {
     for (const w of ROUTE) expect(practiceFor(w.id).length).toBeGreaterThan(0);
     const review = ROUTE.find((w) => w.review)!;
-    const earlier = ROUTE.slice(0, ROUTE.indexOf(review)).filter((w) => PRACTICE[w.id]?.length);
+    const level = levelRungs(review.level);
+    const earlier = level.slice(0, level.indexOf(review)).filter((w) => PRACTICE[w.id]?.length);
     expect(practiceFor(review.id).map((d) => d.id)).toEqual(earlier.map((w) => PRACTICE[w.id][0].id));
   });
 });
@@ -248,10 +252,10 @@ describe('RouteChapterScreen, a book of pages', () => {
 
 describe('GrammarRouteScreen', () => {
   it('lists every chapter, marks done ones, tallies, and opens a chapter', async () => {
-    useRoute.setState({ done: { L1: ['b1-01'] } });
+    useRoute.setState({ done: { L1: [...GROUND, 'b1-01'] } });
     await render(<GrammarRouteScreen />);
-    expect(screen.getByTestId('route-tally')).toHaveTextContent(copy.grammarRouteFound(1, ROUTE.length));
-    for (const w of ROUTE) expect(screen.getByTestId(`route-${w.id}`)).toBeTruthy();
+    expect(screen.getByTestId('route-tally')).toHaveTextContent(copy.grammarRouteFound(GROUND.length + 1, ROUTE.length));
+    for (const w of levelRungs(1)) expect(screen.getByTestId(`route-${w.id}`)).toBeTruthy();
     expect(screen.getByTestId('route-b1-01').props.accessibilityLabel).toMatch(copy.grammarRouteFoundMark);
     expect(screen.getByTestId('route-b1-02').props.accessibilityLabel).toMatch(copy.grammarRouteNotFound);
     await fireEvent.press(screen.getByTestId('route-b1-02'));

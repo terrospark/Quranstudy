@@ -14,7 +14,7 @@ import type { ArEn } from './chapters';
 import type { Drill } from './practice';
 import { splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
-import { sentenceAt } from './sentence';
+import { hasSentence, sentenceAt } from './sentence';
 import { SpeakButton } from './Speak';
 import { speak } from './speak';
 import { clipFor, drillLine } from './voice';
@@ -372,20 +372,26 @@ export function FinishPage({
 }) {
   const j = useJariya();
   const s = sentenceAt(waypointId);
+  // Only the rungs that build the sentence show it; the course note belongs to those rungs too.
+  const own = hasSentence(waypointId);
   return (
     <View testID="chapter-finish" style={styles.gap}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, styles.center, { color: j.ink }]}>
-        {copy.chapterFinishTitle}
+        {own ? copy.chapterFinishTitle : copy.ladderStepEnd}
       </Text>
-      <View style={[styles.slate, { borderColor: j.gold, backgroundColor: j.bg }]}>
-        <SentenceLine waypointId={waypointId} />
-        <Text testID="finish-english" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.exampleEn, { color: j.ink }]}>
-          {s.english}
-        </Text>
-      </View>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
-        {copy.chapterFinishBody}
-      </Text>
+      {own ? (
+        <>
+          <View style={[styles.slate, { borderColor: j.gold, backgroundColor: j.bg }]}>
+            <SentenceLine waypointId={waypointId} />
+            <Text testID="finish-english" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.exampleEn, { color: j.ink }]}>
+              {s.english}
+            </Text>
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
+            {copy.chapterFinishBody}
+          </Text>
+        </>
+      ) : null}
       {done || !canMark ? (
         <>
           {done ? (
@@ -419,9 +425,11 @@ export function FinishPage({
           </Text>
         </Pressable>
       )}
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
-        {copy.routePracticeNote}
-      </Text>
+      {own ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
+          {copy.routePracticeNote}
+        </Text>
+      ) : null}
     </View>
   );
 }

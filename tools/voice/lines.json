@@ -1,5 +1,873 @@
 [
  {
+  "key": "d431deab7158b3e2",
+  "text": "بَ",
+  "where": [
+   "g-01.teach1",
+   "g-01.teach2",
+   "g-01.word0",
+   "g-06.teach0",
+   "g-01.1",
+   "g-01.2.option2",
+   "g-06.2.option0"
+  ]
+ },
+ {
+  "key": "6670f319d7b5bf94",
+  "text": "تَ",
+  "where": [
+   "g-01.teach2",
+   "g-01.word1",
+   "g-01.2.option1",
+   "g-01.4.option0"
+  ]
+ },
+ {
+  "key": "2d4d7a7700214e3e",
+  "text": "ثَ",
+  "where": [
+   "g-01.teach2",
+   "g-01.word2",
+   "g-02.teach1",
+   "g-01.2.option0",
+   "g-01.3"
+  ]
+ },
+ {
+  "key": "40c8cf0fb4f3cdb9",
+  "text": "نَ",
+  "where": [
+   "g-01.teach3",
+   "g-01.word3",
+   "g-01.4.option2"
+  ]
+ },
+ {
+  "key": "7ff1508cbd3dbab2",
+  "text": "يَ",
+  "where": [
+   "g-01.teach3",
+   "g-01.word4",
+   "g-08.teach1",
+   "g-01.4.option1",
+   "g-01.5"
+  ]
+ },
+ {
+  "key": "00c533a51cac0f97",
+  "text": "بَ تَ ثَ",
+  "where": [
+   "g-01.example0"
+  ]
+ },
+ {
+  "key": "bbb9e68e8fb75771",
+  "text": "نَ يَ",
+  "where": [
+   "g-01.example1"
+  ]
+ },
+ {
+  "key": "68f1fc5f3e8124be",
+  "text": "ثَ بَ تَ",
+  "where": [
+   "g-01.example2"
+  ]
+ },
+ {
+  "key": "9759387956be414d",
+  "text": "جَ",
+  "where": [
+   "g-02.teach0",
+   "g-02.word0",
+   "g-02.1",
+   "g-02.2.option2"
+  ]
+ },
+ {
+  "key": "5f387e8e0b747b5a",
+  "text": "حَ",
+  "where": [
+   "g-02.teach0",
+   "g-02.word1",
+   "g-04.teach2",
+   "g-02.2.option1",
+   "g-02.5",
+   "g-04.4.option0"
+  ]
+ },
+ {
+  "key": "314d20965b73b358",
+  "text": "خَ",
+  "where": [
+   "g-02.teach0",
+   "g-02.word2",
+   "g-02.2.option0",
+   "g-03.4.option2",
+   "g-04.4.option1"
+  ]
+ },
+ {
+  "key": "a3d77da278049104",
+  "text": "دَ",
+  "where": [
+   "g-02.teach1",
+   "g-02.teach2",
+   "g-02.word3",
+   "g-02.4.option0"
+  ]
+ },
+ {
+  "key": "f08e596e779d715a",
+  "text": "ذَ",
+  "where": [
+   "g-02.teach1",
+   "g-02.teach2",
+   "g-02.word4",
+   "g-02.3"
+  ]
+ },
+ {
+  "key": "191edc4446efe37a",
+  "text": "رَ",
+  "where": [
+   "g-02.teach2",
+   "g-02.word5",
+   "g-02.4.option1"
+  ]
+ },
+ {
+  "key": "e019f1bbc603bf35",
+  "text": "زَ",
+  "where": [
+   "g-02.teach2",
+   "g-02.word6",
+   "g-02.4.option2"
+  ]
+ },
+ {
+  "key": "5dfb9599ad26a6e0",
+  "text": "جَ حَ خَ",
+  "where": [
+   "g-02.example0"
+  ]
+ },
+ {
+  "key": "ba0b0ee5d1718443",
+  "text": "دَ ذَ",
+  "where": [
+   "g-02.example1"
+  ]
+ },
+ {
+  "key": "8556c98ee2bf1cdf",
+  "text": "رَ زَ",
+  "where": [
+   "g-02.example2"
+  ]
+ },
+ {
+  "key": "7fe1ea7b0a6cbba5",
+  "text": "سَ",
+  "where": [
+   "g-03.teach0",
+   "g-03.word0",
+   "g-03.2.option0"
+  ]
+ },
+ {
+  "key": "9a490665a1446b32",
+  "text": "شَ",
+  "where": [
+   "g-03.teach0",
+   "g-03.word1",
+   "g-03.1"
+  ]
+ },
+ {
+  "key": "3aac02d5cb70c76a",
+  "text": "صَ",
+  "where": [
+   "g-03.teach1",
+   "g-03.word2",
+   "g-03.2.option2"
+  ]
+ },
+ {
+  "key": "56659341981041af",
+  "text": "ضَ",
+  "where": [
+   "g-03.teach1",
+   "g-03.word3",
+   "g-03.2.option1",
+   "g-03.5"
+  ]
+ },
+ {
+  "key": "539b0d0da80ca077",
+  "text": "طَ",
+  "where": [
+   "g-03.teach2",
+   "g-03.word4",
+   "g-03.3"
+  ]
+ },
+ {
+  "key": "e8bbe8e8085b29ca",
+  "text": "ظَ",
+  "where": [
+   "g-03.teach2",
+   "g-03.word5"
+  ]
+ },
+ {
+  "key": "40fa11ec92fde59b",
+  "text": "عَ",
+  "where": [
+   "g-03.teach3",
+   "g-03.word6",
+   "g-05.teach3",
+   "g-03.4.option1"
+  ]
+ },
+ {
+  "key": "9d91cae0a678020c",
+  "text": "غَ",
+  "where": [
+   "g-03.teach3",
+   "g-03.word7",
+   "g-03.4.option0"
+  ]
+ },
+ {
+  "key": "505459fba342a048",
+  "text": "سَ شَ",
+  "where": [
+   "g-03.example0"
+  ]
+ },
+ {
+  "key": "59a6f0307f9c9cd0",
+  "text": "صَ ضَ طَ ظَ",
+  "where": [
+   "g-03.example1"
+  ]
+ },
+ {
+  "key": "b98ea6cc0df37cfd",
+  "text": "عَ غَ",
+  "where": [
+   "g-03.example2"
+  ]
+ },
+ {
+  "key": "974f76d02d4f4333",
+  "text": "فَ",
+  "where": [
+   "g-04.teach0",
+   "g-04.word0"
+  ]
+ },
+ {
+  "key": "b8ad739dba9474f8",
+  "text": "قَ",
+  "where": [
+   "g-04.teach0",
+   "g-04.word1",
+   "g-04.1"
+  ]
+ },
+ {
+  "key": "1b8031bb340366de",
+  "text": "كَ",
+  "where": [
+   "g-04.teach1",
+   "g-04.word2",
+   "g-05.teach3",
+   "g-04.2.option2"
+  ]
+ },
+ {
+  "key": "c4e931ac03054ca2",
+  "text": "لَ",
+  "where": [
+   "g-04.teach1",
+   "g-04.word3",
+   "g-04.2.option1"
+  ]
+ },
+ {
+  "key": "377f54ce9e8f13cf",
+  "text": "مَ",
+  "where": [
+   "g-04.teach1",
+   "g-04.word4",
+   "g-04.3"
+  ]
+ },
+ {
+  "key": "f27e4b76e352c6a9",
+  "text": "هَ",
+  "where": [
+   "g-04.teach2",
+   "g-04.word5",
+   "g-05.teach3",
+   "g-04.4.option2"
+  ]
+ },
+ {
+  "key": "f847ca2b3640a636",
+  "text": "وَ",
+  "where": [
+   "g-04.teach2",
+   "g-04.word6",
+   "g-08.teach2",
+   "g-04.5"
+  ]
+ },
+ {
+  "key": "efe4842c24be1f98",
+  "text": "أَ",
+  "where": [
+   "g-04.teach3",
+   "g-04.word7",
+   "b1-01.teach2",
+   "g-04.2.option0"
+  ]
+ },
+ {
+  "key": "43c7cc6371ca3f24",
+  "text": "فَ قَ",
+  "where": [
+   "g-04.example0"
+  ]
+ },
+ {
+  "key": "9f328c0c45df5616",
+  "text": "كَ لَ مَ",
+  "where": [
+   "g-04.example1"
+  ]
+ },
+ {
+  "key": "0b56cd1d0600822e",
+  "text": "هَ وَ أَ",
+  "where": [
+   "g-04.example2"
+  ]
+ },
+ {
+  "key": "f194cfafe9e3c2d6",
+  "text": "كَ تَ بَ",
+  "where": [
+   "g-05.teach1"
+  ]
+ },
+ {
+  "key": "1a31c3cbb834d28d",
+  "text": "كَتَبَ",
+  "where": [
+   "g-05.teach1",
+   "g-05.word0",
+   "g-05.example0",
+   "g-06.teach2",
+   "g-05.1"
+  ]
+ },
+ {
+  "key": "93b4f772c44662ee",
+  "text": "دَ ذَ رَ زَ وَ",
+  "where": [
+   "g-05.teach2"
+  ]
+ },
+ {
+  "key": "a534bf110d1a1594",
+  "text": "دَرَسَ",
+  "where": [
+   "g-05.teach2",
+   "g-05.word1",
+   "g-10.teach0",
+   "g-10.example0",
+   "g-05.2.option1",
+   "g-05.3.option0"
+  ]
+ },
+ {
+  "key": "4407353011325f7a",
+  "text": "ذَهَبَ",
+  "where": [
+   "g-05.word2",
+   "g-05.example1",
+   "g-05.2.option0"
+  ]
+ },
+ {
+  "key": "99f363151346ad5b",
+  "text": "جَلَسَ",
+  "where": [
+   "g-05.word3",
+   "g-05.example2",
+   "b1-08.teach1",
+   "b1-08.word4",
+   "g-05.2.option2",
+   "g-05.3.option2"
+  ]
+ },
+ {
+  "key": "7926d3ef8fec8ff1",
+  "text": "خَرَجَ",
+  "where": [
+   "g-05.word4",
+   "g-05.3.option1",
+   "g-05.5"
+  ]
+ },
+ {
+  "key": "cefd56d1dba66d35",
+  "text": "فَتَحَ",
+  "where": [
+   "g-05.word5",
+   "g-05.4"
+  ]
+ },
+ {
+  "key": "3d7326a9ba8c6708",
+  "text": "بِ",
+  "where": [
+   "g-06.teach0",
+   "g-06.word0",
+   "g-06.1",
+   "g-06.2.option1"
+  ]
+ },
+ {
+  "key": "db369760ad6bcaa3",
+  "text": "بُ",
+  "where": [
+   "g-06.teach1",
+   "g-06.word1",
+   "g-06.2.option2"
+  ]
+ },
+ {
+  "key": "bac7b35e2f619a5d",
+  "text": "كُتِبَ",
+  "where": [
+   "g-06.teach2",
+   "g-06.word6",
+   "g-06.example2",
+   "g-06.4"
+  ]
+ },
+ {
+  "key": "698f9b8de727ff0e",
+  "text": "سَمِعَ",
+  "where": [
+   "g-06.word2",
+   "g-06.example0"
+  ]
+ },
+ {
+  "key": "e5b226a6ba0b6bf6",
+  "text": "شَرِبَ",
+  "where": [
+   "g-06.word3",
+   "g-06.example1",
+   "g-06.3"
+  ]
+ },
+ {
+  "key": "81de2b3baff1b27e",
+  "text": "حَسُنَ",
+  "where": [
+   "g-06.word4",
+   "g-06.5"
+  ]
+ },
+ {
+  "key": "5c22a9e6fe7eabd1",
+  "text": "كَبُرَ",
+  "where": [
+   "g-06.word5"
+  ]
+ },
+ {
+  "key": "45ece67b166691ab",
+  "text": "مِنْ",
+  "where": [
+   "g-07.teach0",
+   "g-07.word0",
+   "b1-04b.teach1",
+   "b1-04b.word2",
+   "b1-10.teach0",
+   "b1-13.teach0",
+   "b1-18.teach0",
+   "b1-23.teach0",
+   "g-07.1",
+   "b1-05.3.option1",
+   "b1-08.2.option2"
+  ]
+ },
+ {
+  "key": "8da01b1313b17e54",
+  "text": "كَمْ",
+  "where": [
+   "g-07.teach1",
+   "g-07.word1",
+   "b1-18.teach1",
+   "b1-18.word3",
+   "g-07.2.option1"
+  ]
+ },
+ {
+  "key": "41f596368e3de2c7",
+  "text": "هَلْ",
+  "where": [
+   "g-07.teach1",
+   "g-07.word2"
+  ]
+ },
+ {
+  "key": "f7443118d6d8dd55",
+  "text": "نَعَمْ",
+  "where": [
+   "g-07.teach1",
+   "g-07.word3",
+   "b1-01.teach2",
+   "b1-01.word2",
+   "g-07.5",
+   "b1-01.4.option0"
+  ]
+ },
+ {
+  "key": "3165396e20543030",
+  "text": "أَنْتَ",
+  "where": [
+   "g-07.teach2",
+   "g-07.word4",
+   "b1-04b.teach0",
+   "b1-04b.word1",
+   "g-07.4",
+   "b1-04b.3.option1",
+   "b1-12.1.option1",
+   "b1-12.4.option1",
+   "b1-14.3.option0"
+  ]
+ },
+ {
+  "key": "af6f0507365fac4a",
+  "text": "ذَهَبْتُ",
+  "where": [
+   "g-07.teach2",
+   "g-07.word5",
+   "g-07.3"
+  ]
+ },
+ {
+  "key": "2cfd58acca74bcd4",
+  "text": "ذَهَبْتَ",
+  "where": [
+   "g-07.word6"
+  ]
+ },
+ {
+  "key": "4ea98d672ec05ed8",
+  "text": "هَلْ ذَهَبْتَ؟",
+  "where": [
+   "g-07.example0"
+  ]
+ },
+ {
+  "key": "bfe068965c832e23",
+  "text": "نَعَمْ، ذَهَبْتُ.",
+  "where": [
+   "g-07.example1"
+  ]
+ },
+ {
+  "key": "e4e5c22e436ad83e",
+  "text": "هَلْ كَتَبْتَ؟ نَعَمْ، كَتَبْتُ.",
+  "where": [
+   "g-07.example2"
+  ]
+ },
+ {
+  "key": "b77f3900ef57421f",
+  "text": "قَالَ",
+  "where": [
+   "g-08.teach0",
+   "g-08.word0",
+   "g-08.1"
+  ]
+ },
+ {
+  "key": "2e27e0c972652dde",
+  "text": "لَا",
+  "where": [
+   "g-08.teach0",
+   "g-08.word2",
+   "b1-01.teach2",
+   "b1-01.word3",
+   "b1-01.4.option1"
+  ]
+ },
+ {
+  "key": "eca34af797c44093",
+  "text": "فِي",
+  "where": [
+   "g-08.teach1",
+   "g-08.word3",
+   "b1-04a.teach1",
+   "b1-04a.teach1",
+   "b1-04a.word1",
+   "b1-04b.teach1",
+   "b1-13.teach0",
+   "b1-18.teach0",
+   "b1-23.teach0",
+   "g-08.2",
+   "b1-04a.4.option0",
+   "b1-05.3.option0",
+   "b1-08.2.option1"
+  ]
+ },
+ {
+  "key": "69a4ff02ce917343",
+  "text": "يَقُولُ",
+  "where": [
+   "g-08.teach2",
+   "g-08.word5",
+   "g-08.3.option2"
+  ]
+ },
+ {
+  "key": "855fa25c17aae876",
+  "text": "لَيْسَ",
+  "where": [
+   "g-08.teach3",
+   "g-08.word7",
+   "g-08.4"
+  ]
+ },
+ {
+  "key": "5101c428cbc4601d",
+  "text": "أَوْ",
+  "where": [
+   "g-08.teach3",
+   "g-08.word8"
+  ]
+ },
+ {
+  "key": "3f58fa51cfca4916",
+  "text": "كَانَ",
+  "where": [
+   "g-08.word1"
+  ]
+ },
+ {
+  "key": "3e48c044c504a256",
+  "text": "أَبِي",
+  "where": [
+   "g-08.word4",
+   "b1-10.teach0",
+   "b1-10.teach0",
+   "b1-10.1.option1",
+   "b1-10.2.option1"
+  ]
+ },
+ {
+  "key": "6054d4c75141b2e3",
+  "text": "أَبُوكَ",
+  "where": [
+   "g-08.word6",
+   "g-08.5"
+  ]
+ },
+ {
+  "key": "7bda89e9bb75dc21",
+  "text": "قَالَ أَبِي: لَا.",
+  "where": [
+   "g-08.example0"
+  ]
+ },
+ {
+  "key": "99efbdf5f81d3701",
+  "text": "يَقُولُ أَبُوكَ: نَعَمْ.",
+  "where": [
+   "g-08.example1"
+  ]
+ },
+ {
+  "key": "a0b82ff85727b7c6",
+  "text": "نَعَمْ أَوْ لَا؟",
+  "where": [
+   "g-08.example2"
+  ]
+ },
+ {
+  "key": "3216d1ef6b943684",
+  "text": "بٌ",
+  "where": [
+   "g-09.teach0"
+  ]
+ },
+ {
+  "key": "57ad67b26c86970c",
+  "text": "بٍ",
+  "where": [
+   "g-09.teach0"
+  ]
+ },
+ {
+  "key": "06261ca29b0ba8a7",
+  "text": "بًا",
+  "where": [
+   "g-09.teach0"
+  ]
+ },
+ {
+  "key": "f681630e99e83ff3",
+  "text": "بَيْتٌ",
+  "where": [
+   "g-09.teach0",
+   "g-09.word0",
+   "g-09.example0",
+   "b1-01.teach1",
+   "b1-01.word4",
+   "g-09.4",
+   "b1-12.3.option2",
+   "b1-17.2.option1"
+  ]
+ },
+ {
+  "key": "9e10f0206c4003de",
+  "text": "كِتَابًا",
+  "where": [
+   "g-09.teach1",
+   "g-09.teach2",
+   "g-09.word5",
+   "b1-18.3.option1"
+  ]
+ },
+ {
+  "key": "edbacf7ab47ce4dd",
+  "text": "كِتَابٌ",
+  "where": [
+   "g-09.teach2",
+   "g-09.word1",
+   "b1-01.word6",
+   "b1-03.teach0",
+   "b1-17.teach0",
+   "b1-18.teach0",
+   "g-09.1",
+   "b1-06.5.option1",
+   "b1-17.1.option2"
+  ]
+ },
+ {
+  "key": "e7ec432bf6192cd7",
+  "text": "كِتَابٍ",
+  "where": [
+   "g-09.teach2",
+   "g-09.word4"
+  ]
+ },
+ {
+  "key": "c5cd3bad9c065b1d",
+  "text": "قَلَمٌ",
+  "where": [
+   "g-09.word2",
+   "b1-01.word7",
+   "b1-17.3.option0"
+  ]
+ },
+ {
+  "key": "b7831c1d1303f0c1",
+  "text": "بَابٌ",
+  "where": [
+   "g-09.word3",
+   "b1-01.word5",
+   "g-09.3.option2",
+   "b1-18.1.option1"
+  ]
+ },
+ {
+  "key": "2ce3569495cca73e",
+  "text": "قَلَمٍ",
+  "where": [
+   "g-09.example1",
+   "g-09.2"
+  ]
+ },
+ {
+  "key": "0ad02f880d340620",
+  "text": "بَابًا",
+  "where": [
+   "g-09.example2",
+   "g-09.3.option1",
+   "b1-18.1.option2"
+  ]
+ },
+ {
+  "key": "b99a4e41f8641b7f",
+  "text": "دَرَّسَ",
+  "where": [
+   "g-10.teach0",
+   "g-10.word0",
+   "g-10.example1",
+   "g-10.1"
+  ]
+ },
+ {
+  "key": "b8d8904a7652e10b",
+  "text": "مُدَرِّسٌ",
+  "where": [
+   "g-10.teach1",
+   "g-10.word1",
+   "g-10.3",
+   "b1-13.1.option1"
+  ]
+ },
+ {
+  "key": "c39784db03412b75",
+  "text": "الشَّمْسُ",
+  "where": [
+   "g-10.teach2",
+   "g-10.word5",
+   "b1-03.teach1",
+   "b1-03.word0",
+   "g-10.5",
+   "b1-03.2.option2",
+   "b1-03.4.option1"
+  ]
+ },
+ {
+  "key": "33ccd56827984c95",
+  "text": "أُمٌّ",
+  "where": [
+   "g-10.word2",
+   "g-10.example2",
+   "b1-06.teach1",
+   "b1-06.word6",
+   "g-10.4"
+  ]
+ },
+ {
+  "key": "7d7c9320b882744a",
+  "text": "جَدٌّ",
+  "where": [
+   "g-10.word3"
+  ]
+ },
+ {
+  "key": "eae7437553be44f3",
+  "text": "سُكَّرٌ",
+  "where": [
+   "g-10.word4",
+   "g-10.2.option1"
+  ]
+ },
+ {
   "key": "132da9a4cd9757d5",
   "text": "هَذَا",
   "where": [
@@ -24,28 +892,11 @@
   ]
  },
  {
-  "key": "f681630e99e83ff3",
-  "text": "بَيْتٌ",
-  "where": [
-   "b1-01.teach1",
-   "b1-01.word4",
-   "b1-12.3.option2",
-   "b1-17.2.option1"
-  ]
- },
- {
   "key": "c99a592a66647e81",
   "text": "مَا هَذَا؟",
   "where": [
    "b1-01.teach2",
    "b1-01.4"
-  ]
- },
- {
-  "key": "efe4842c24be1f98",
-  "text": "أَ",
-  "where": [
-   "b1-01.teach2"
   ]
  },
  {
@@ -56,24 +907,6 @@
   ]
  },
  {
-  "key": "f7443118d6d8dd55",
-  "text": "نَعَمْ",
-  "where": [
-   "b1-01.teach2",
-   "b1-01.word2",
-   "b1-01.4.option0"
-  ]
- },
- {
-  "key": "2e27e0c972652dde",
-  "text": "لَا",
-  "where": [
-   "b1-01.teach2",
-   "b1-01.word3",
-   "b1-01.4.option1"
-  ]
- },
- {
   "key": "cf093c097b3bebb3",
   "text": "مَا",
   "where": [
@@ -81,34 +914,6 @@
    "b1-02.teach1",
    "b1-01.4.option2",
    "b1-02.4.option1"
-  ]
- },
- {
-  "key": "b7831c1d1303f0c1",
-  "text": "بَابٌ",
-  "where": [
-   "b1-01.word5",
-   "b1-18.1.option1"
-  ]
- },
- {
-  "key": "edbacf7ab47ce4dd",
-  "text": "كِتَابٌ",
-  "where": [
-   "b1-01.word6",
-   "b1-03.teach0",
-   "b1-17.teach0",
-   "b1-18.teach0",
-   "b1-06.5.option1",
-   "b1-17.1.option2"
-  ]
- },
- {
-  "key": "c5cd3bad9c065b1d",
-  "text": "قَلَمٌ",
-  "where": [
-   "b1-01.word7",
-   "b1-17.3.option0"
   ]
  },
  {
@@ -264,16 +1069,6 @@
   ]
  },
  {
-  "key": "c39784db03412b75",
-  "text": "الشَّمْسُ",
-  "where": [
-   "b1-03.teach1",
-   "b1-03.word0",
-   "b1-03.2.option2",
-   "b1-03.4.option1"
-  ]
- },
- {
   "key": "d50c85896444ce18",
   "text": "الْقَمَرُ",
   "where": [
@@ -384,22 +1179,6 @@
   ]
  },
  {
-  "key": "eca34af797c44093",
-  "text": "فِي",
-  "where": [
-   "b1-04a.teach1",
-   "b1-04a.teach1",
-   "b1-04a.word1",
-   "b1-04b.teach1",
-   "b1-13.teach0",
-   "b1-18.teach0",
-   "b1-23.teach0",
-   "b1-04a.4.option0",
-   "b1-05.3.option0",
-   "b1-08.2.option1"
-  ]
- },
- {
   "key": "b8cca83ab21075c6",
   "text": "الْبَيْتُ",
   "where": [
@@ -483,32 +1262,6 @@
    "b1-04b.3.option2",
    "b1-13.4.option1",
    "b1-14.1.option2"
-  ]
- },
- {
-  "key": "3165396e20543030",
-  "text": "أَنْتَ",
-  "where": [
-   "b1-04b.teach0",
-   "b1-04b.word1",
-   "b1-04b.3.option1",
-   "b1-12.1.option1",
-   "b1-12.4.option1",
-   "b1-14.3.option0"
-  ]
- },
- {
-  "key": "45ece67b166691ab",
-  "text": "مِنْ",
-  "where": [
-   "b1-04b.teach1",
-   "b1-04b.word2",
-   "b1-10.teach0",
-   "b1-13.teach0",
-   "b1-18.teach0",
-   "b1-23.teach0",
-   "b1-05.3.option1",
-   "b1-08.2.option2"
   ]
  },
  {
@@ -700,14 +1453,6 @@
   ]
  },
  {
-  "key": "33ccd56827984c95",
-  "text": "أُمٌّ",
-  "where": [
-   "b1-06.teach1",
-   "b1-06.word6"
-  ]
- },
- {
   "key": "dbb8df58f45a146e",
   "text": "لِ",
   "where": [
@@ -883,14 +1628,6 @@
   ]
  },
  {
-  "key": "99f363151346ad5b",
-  "text": "جَلَسَ",
-  "where": [
-   "b1-08.teach1",
-   "b1-08.word4"
-  ]
- },
- {
   "key": "6c768cbb0fb78ee3",
   "text": "جَلَسَ الْوَلَدُ",
   "where": [
@@ -1043,16 +1780,6 @@
   ]
  },
  {
-  "key": "3e48c044c504a256",
-  "text": "أَبِي",
-  "where": [
-   "b1-10.teach0",
-   "b1-10.teach0",
-   "b1-10.1.option1",
-   "b1-10.2.option1"
-  ]
- },
- {
   "key": "7e2f9771fde67f34",
   "text": "عِنْدَ",
   "where": [
@@ -1081,6 +1808,20 @@
   "where": [
    "b1-10.word3",
    "b1-10.5.option1"
+  ]
+ },
+ {
+  "key": "06311bcbf342d4dc",
+  "text": "بِلَالٌ",
+  "where": [
+   "b1-10.word6"
+  ]
+ },
+ {
+  "key": "9b3049b931404483",
+  "text": "زَيْدٌ",
+  "where": [
+   "b1-10.word7"
   ]
  },
  {
@@ -1661,14 +2402,6 @@
   ]
  },
  {
-  "key": "8da01b1313b17e54",
-  "text": "كَمْ",
-  "where": [
-   "b1-18.teach1",
-   "b1-18.word3"
-  ]
- },
- {
   "key": "7ca952d851199fd4",
   "text": "كَمْ كِتَابًا؟",
   "where": [
@@ -2011,6 +2744,63 @@
   "text": "الطُّلَّابُ فِي الْمَسَاجِدِ.",
   "where": [
    "b1-23.example3"
+  ]
+ },
+ {
+  "key": "65eeb23350ed459b",
+  "text": "كُمْ",
+  "where": [
+   "g-07.2.option0"
+  ]
+ },
+ {
+  "key": "29f0a38f0b86be78",
+  "text": "كَمَ",
+  "where": [
+   "g-07.2.option2"
+  ]
+ },
+ {
+  "key": "a22def976c6d4913",
+  "text": "يَقُلْ",
+  "where": [
+   "g-08.3.option0"
+  ]
+ },
+ {
+  "key": "ca2fcd1f6a17f3a2",
+  "text": "يَقِيلُ",
+  "where": [
+   "g-08.3.option1"
+  ]
+ },
+ {
+  "key": "fb397ebd54172197",
+  "text": "بَابٍ",
+  "where": [
+   "g-09.3.option0"
+  ]
+ },
+ {
+  "key": "72528919315fcdbc",
+  "text": "بَيْتًا",
+  "where": [
+   "g-09.5",
+   "b1-12.3.option0"
+  ]
+ },
+ {
+  "key": "0df1ca18ff1a435d",
+  "text": "سَكَّرَ",
+  "where": [
+   "g-10.2.option0"
+  ]
+ },
+ {
+  "key": "7840c84897650ba1",
+  "text": "سُكَرٌ",
+  "where": [
+   "g-10.2.option2"
   ]
  },
  {
@@ -2515,13 +3305,6 @@
   ]
  },
  {
-  "key": "72528919315fcdbc",
-  "text": "بَيْتًا",
-  "where": [
-   "b1-12.3.option0"
-  ]
- },
- {
   "key": "997476b4bb5a7b06",
   "text": "بَيْتٍ",
   "where": [
@@ -2540,13 +3323,6 @@
   "text": "مُدَرِّسَةٌ",
   "where": [
    "b1-13.1.option0"
-  ]
- },
- {
-  "key": "b8d8904a7652e10b",
-  "text": "مُدَرِّسٌ",
-  "where": [
-   "b1-13.1.option1"
   ]
  },
  {
@@ -2715,20 +3491,6 @@
   "text": "الرِّجَالُ فِي الْمَسْجِدِ",
   "where": [
    "b1-17.5"
-  ]
- },
- {
-  "key": "0ad02f880d340620",
-  "text": "بَابًا",
-  "where": [
-   "b1-18.1.option2"
-  ]
- },
- {
-  "key": "9e10f0206c4003de",
-  "text": "كِتَابًا",
-  "where": [
-   "b1-18.3.option1"
   ]
  },
  {

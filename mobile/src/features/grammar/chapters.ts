@@ -1,3 +1,4 @@
+import { GROUND } from './content/ground';
 import { LEVEL1 } from './content/level1';
 
 /**
@@ -24,6 +25,6 @@ export interface Chapter {
 }
 
 
-export const CHAPTERS: readonly Chapter[] = [...LEVEL1];
+export const CHAPTERS: readonly Chapter[] = [...GROUND, ...LEVEL1];
 
 export const chapterFor = (id: string) => CHAPTERS.find((c) => c.id === id);

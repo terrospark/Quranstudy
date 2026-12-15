@@ -23,6 +23,8 @@ interface RouteState {
   done: Record<string, string[]>;
   climbs: Record<string, Climbs>;
   markDone: (learnerId: string, waypointId: string, now?: number) => void;
+  /** Marks rungs done without a climb: the Learner knew them already, so they never come back for steadying. */
+  skip: (learnerId: string, waypointIds: readonly string[]) => void;
   /** Takes the done mark off again (the Ground's "I can read Arabic" can be undone). */
   unmark: (learnerId: string, waypointIds: readonly string[]) => void;
   /** A steadying of one rung: right moves it to the next, longer wait; a miss keeps the wait it had. */
@@ -54,6 +56,13 @@ export const useRoute = create<RouteState>()(
             done: { ...s.done, [learnerId]: [...mine, waypointId] },
             climbs: { ...s.climbs, [learnerId]: { ...s.climbs[learnerId], [waypointId]: { at: now, n: 0 } } },
           };
+        }),
+      skip: (learnerId, waypointIds) =>
+        set((s) => {
+          const mine = s.done[learnerId] ?? [];
+          const fresh = waypointIds.filter((id) => !mine.includes(id));
+          if (fresh.length === 0) return s;
+          return { done: { ...s.done, [learnerId]: [...mine, ...fresh] } };
         }),
       unmark: (learnerId, waypointIds) =>
         set((s) => {

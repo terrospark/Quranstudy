@@ -10,15 +10,18 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
 import { useReduceMotion } from '../orbits/useSkyMotion';
-import { ROUTE, openChapter, waypointById, waypointLabel, type Waypoint } from './route';
-import { sentenceAt, stopAdds } from './sentence';
+import { openChapter, waypointById, waypointLabel, type Waypoint } from './route';
+import { hasSentence, sentenceAt, sentenceRungs, stopAdds } from './sentence';
 
 const AR = 'NotoKufiArabic-Regular';
 
 /** The stop shown first: the next chapter to do, or the last one when every chapter is done. */
 export function useSentenceStop(next: Waypoint | null) {
   const [picked, setPicked] = useState<string | null>(null);
-  const stop = (picked ? waypointById(picked) : null) ?? next ?? ROUTE[ROUTE.length - 1];
+  const rungs = sentenceRungs();
+  // Below the level that builds the sentence it starts at its first rung; above it, at its last.
+  const mine = next && hasSentence(next.id) ? next : next && next.level < rungs[0].level ? rungs[0] : rungs[rungs.length - 1];
+  const stop = (picked ? waypointById(picked) : null) ?? mine;
   const pick = (id: string) => {
     if (id === stop.id) return;
     void haptics.select();
@@ -93,7 +96,7 @@ export function RouteSentenceCard({ next }: { next: Waypoint | null }) {
         {copy.grammarSentenceStops}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops}>
-        {ROUTE.map((w) => {
+        {sentenceRungs().map((w) => {
           const on = w.id === stop.id;
           const adds = stopAdds(w.id);
           return (

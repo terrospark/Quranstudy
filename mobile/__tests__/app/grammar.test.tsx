@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import GrammarPage from '../../app/practice/grammar';
 import { copy } from '../../src/copy';
-import { ROUTE } from '../../src/features/grammar/route';
+import { ROUTE, openLevels } from '../../src/features/grammar/route';
 import { useRoute } from '../../src/features/grammar/routeStore';
 
 jest.mock('expo-router', () => ({
@@ -27,6 +27,9 @@ describe('/practice/grammar', () => {
   it('is the Arabic Ladder: every chapter listed, no old grammar topics or Stops', async () => {
     await show(<GrammarPage />);
     expect(screen.getByTestId('grammar-route')).toBeTruthy();
+    // The Learner's own level is open; the others unfold when their heading is pressed.
+    for (const l of openLevels())
+      if (!screen.queryByTestId(`ladder-rungs-${l.id}`)) await fireEvent.press(screen.getByTestId(`ladder-level-head-${l.id}`));
     for (const w of ROUTE) expect(screen.getByTestId(`route-${w.id}`)).toBeTruthy();
     expect(screen.queryByTestId('grammar-gallery')).toBeNull();
     expect(screen.queryByTestId('grammar-home')).toBeNull();

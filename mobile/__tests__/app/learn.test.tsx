@@ -232,7 +232,7 @@ describe('Learn tab: Al-Fātiḥah, dyed ayah by ayah', () => {
     expect(screen.queryByText(copy.learnGrammarTile)).toBeNull();
     expect(screen.getByTestId('ladder-home')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('route-next'));
-    expect(router.push).toHaveBeenCalledWith('/practice/grammar-chapter?wp=b1-01');
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar-chapter?wp=g-01');
     await fireEvent.press(screen.getByTestId('ladder-level-head-1'));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar');
   });

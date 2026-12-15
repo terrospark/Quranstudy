@@ -1,4 +1,4 @@
-import { ROUTE } from './route';
+import { ROUTE, levelRungs, type Waypoint } from './route';
 
 /**
  * The sentence that grows (ADR 0019): Level 1 as one Arabic sentence that gets longer as the
@@ -70,6 +70,12 @@ export function sentenceAt(waypointId: string): SentenceStage {
   for (const s of SENTENCE) if (here >= 0 && order(s.from) <= here) found = s;
   return found;
 }
+
+/** The rungs the sentence runs along: the level that builds it. */
+export const sentenceRungs = (): readonly Waypoint[] => levelRungs(1);
+
+/** Whether a rung has a sentence to show: only on the level that builds it. */
+export const hasSentence = (waypointId: string) => sentenceRungs().some((w) => w.id === waypointId);
 
 /** Whether this chapter adds to the sentence. */
 export const stopAdds = (waypointId: string) => SENTENCE.some((s) => s.from === waypointId);

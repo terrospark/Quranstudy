@@ -237,6 +237,8 @@ export const LEVEL1: readonly Chapter[] = [
       w('أَخُو', 'the brother of'),
       w('عِنْدَ', 'with, has'),
       w('عِنْدِي', 'I have'),
+      w('بِلَالٌ', 'Bilal (a name)'),
+      w('زَيْدٌ', 'Zayd (a name)'),
     ],
     examples: [
       w('هَذَا أَبُو بِلَالٍ.', 'This is Bilal’s father.'),

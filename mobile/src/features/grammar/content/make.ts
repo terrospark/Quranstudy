@@ -39,6 +39,15 @@ export const meaning = (ar: string, options: readonly string[], answer: number, 
   answer,
   why,
 });
+/** Reading practice for the Ground: the Arabic is shown, the options are how it sounds. */
+export const say = (ar: string, options: readonly string[], answer: number, why: string): Raw => ({
+  prompt: 'How is this read?',
+  ar,
+  options,
+  optionsAr: false,
+  answer,
+  why,
+});
 export const fill = (prompt: string, ar: string, options: readonly string[], answer: number, why: string): Raw => ({
   prompt,
   ar,

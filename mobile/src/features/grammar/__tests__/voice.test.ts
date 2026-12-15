@@ -59,7 +59,7 @@ describe('listenRounds', () => {
   });
 
   it('gives up to three rounds, moving the answer so it is not always in one place', () => {
-    const rounds = listenRounds(CHAPTERS.find((c) => c.words.length >= 6)!.words);
+    const rounds = listenRounds(CHAPTERS.find((c) => c.words.filter((w) => clipFor(w.ar)).length >= 6)!.words);
     expect(rounds).toHaveLength(3);
     expect(rounds.map((r) => r.answer)).toEqual([0, 1, 2]);
     expect(new Set(rounds.map((r) => r.word.ar)).size).toBe(3);

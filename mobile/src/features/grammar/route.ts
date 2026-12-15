@@ -50,7 +50,22 @@ const rung =
     ...extra,
   });
 
+const ground = rung(0);
 const wp = rung(1);
+
+/** The Ground: reading and saying the script. */
+const GROUND: readonly Waypoint[] = [
+  ground(1, 'Right to left: b, t, th, n, y'),
+  ground(2, 'J, ḥ, kh and d, dh, r, z'),
+  ground(3, 'S, sh and the heavy letters'),
+  ground(4, 'F, q, k, l, m, h, w and alif'),
+  ground(5, 'Joining letters into words'),
+  ground(6, 'The short vowels a, i, u'),
+  ground(7, 'A letter with no vowel'),
+  ground(8, 'The long vowels ā, ī, ū'),
+  ground(9, 'The endings -un, -in, -an'),
+  ground(10, 'A doubled letter'),
+];
 
 const LEVEL1: readonly Waypoint[] = [
   wp(1, 'Hādhā (this)'),
@@ -80,7 +95,7 @@ const LEVEL1: readonly Waypoint[] = [
 ];
 
 /** Every rung that has a chapter, from the ground up. */
-export const ROUTE: readonly Waypoint[] = [...LEVEL1];
+export const ROUTE: readonly Waypoint[] = [...GROUND, ...LEVEL1];
 
 /** "4A", "12": the lesson number with its part. */
 export const waypointLabel = (w: Waypoint) => `${w.lesson}${w.part ?? ''}`;

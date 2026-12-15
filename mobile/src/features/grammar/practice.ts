@@ -1,11 +1,12 @@
+import { GROUND_PRACTICE } from './content/groundPractice';
 import { LEVEL1_PRACTICE } from './content/level1Practice';
 import type { Drill, Raw } from './content/make';
-import { ROUTE, waypointById } from './route';
+import { levelRungs, waypointById } from './route';
 
 export type { Drill } from './content/make';
 
 
-const RAW: Record<string, readonly Raw[]> = { ...LEVEL1_PRACTICE };
+const RAW: Record<string, readonly Raw[]> = { ...GROUND_PRACTICE, ...LEVEL1_PRACTICE };
 
 /** Shuffle options deterministically per drill, so the right answer is not always first. */
 function placed(raw: Raw, id: string): Drill {
@@ -27,19 +28,24 @@ const LOOK_BACK = [1, 4] as const;
 
 /**
  * A chapter's questions: its own, then one from the chapter before and one from four chapters
- * back, so an older point is met again after a short gap and a longer one. The look-back chapter
- * (Lesson 21) asks the first question of each earlier chapter instead.
+ * back on the same level, so an older point is met again after a short gap and a longer one. A
+ * look-back chapter asks the first question of each chapter since the last look-back instead.
  */
 export const practiceFor = (waypointId: string): readonly Drill[] => {
   const w = waypointById(waypointId);
   if (!w) return PRACTICE[waypointId] ?? [];
-  const at = ROUTE.indexOf(w);
-  if (w.review)
-    return ROUTE.slice(0, at)
+  const level = levelRungs(w.level);
+  const at = level.indexOf(w);
+  const before = level.slice(0, at);
+  if (w.review) {
+    const last = before.map((r) => !!r.review).lastIndexOf(true);
+    return before
+      .slice(last + 1)
       .map((earlier) => PRACTICE[earlier.id]?.[0])
       .filter((d): d is Drill => d !== undefined);
+  }
   const own = PRACTICE[waypointId] ?? [];
-  const taught = ROUTE.slice(0, at).filter((earlier) => (PRACTICE[earlier.id]?.length ?? 0) > 0);
+  const taught = before.filter((earlier) => (PRACTICE[earlier.id]?.length ?? 0) > 0);
   const older = LOOK_BACK.flatMap((back) => {
     const from = taught[taught.length - back];
     const theirs = from ? PRACTICE[from.id] : undefined;
