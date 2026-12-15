@@ -179,6 +179,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           {/* The X leaves; a swipe-down would drop a test in progress. */}
           <Stack.Screen name="hifz-test" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="recite" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="recite-surah" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="learn-path" />

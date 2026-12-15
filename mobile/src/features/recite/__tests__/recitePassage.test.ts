@@ -93,3 +93,24 @@ describe('passageFromVerses', () => {
     expect(out?.ayat[0].words[0].text === marked).toBe(true);
   });
 });
+
+it('keeps to a surah the learner chose, starting at what is due there', () => {
+  const progress = [...run(67, 1, 5, 'memorized'), ...run(78, 1, 3, 'learning')];
+  expect(pickPassage(progress, ['67:3'], { id: 78, versesCount: 40 })).toEqual({ chapter: 78, from: 1, to: 3 });
+  expect(pickPassage(progress, ['67:3', '78:2'], { id: 78, versesCount: 40 })).toEqual({ chapter: 78, from: 2, to: 3 });
+});
+
+it('in a chosen surah with nothing due or Learning, starts at the first memorized ayah', () => {
+  // Only Al-Mulk 20-30 memorized, none due: not 67:1-10, which the learner does not know.
+  expect(pickPassage(run(67, 20, 30, 'memorized'), [], { id: 67, versesCount: 30 })).toEqual({ chapter: 67, from: 20, to: 29 });
+  expect(pickPassage([...run(67, 25, 26, 'memorized'), ...run(67, 4, 5, 'memorized')], [], { id: 67, versesCount: 30 })).toEqual({
+    chapter: 67,
+    from: 4,
+    to: 5,
+  });
+});
+
+it('opens a chosen surah the learner knows none of at its first ayat', () => {
+  expect(pickPassage([], ['67:3'], { id: 2, versesCount: 286 })).toEqual({ chapter: 2, from: 1, to: MAX_PASSAGE_AYAT });
+  expect(pickPassage([], [], { id: 112, versesCount: 4 })).toEqual({ chapter: 112, from: 1, to: 4 });
+});

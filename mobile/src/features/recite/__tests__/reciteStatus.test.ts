@@ -51,7 +51,7 @@ describe('reciteStatusLine', () => {
   });
 
   it('says why listening stopped', () => {
-    expect(reciteStatusLine(v({ stopNote: 'quiet', said: 1 }), [word(8, 'said'), word(8, 'current')], [])).toBe(copy.reciteStopQuiet);
+    expect(reciteStatusLine(v({ stopNote: 'quiet', said: 1 }), [word(8, 'said'), word(8, 'current')], [])).toBe(copy.reciteStarQuiet);
   });
 });
 

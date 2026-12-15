@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { useHifz, useHifzDue } from '../../../api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useVerseRange } from '../../../api/queries';
 import { useRecitePassage } from '../useRecitePassage';
+import { useReciteChoice } from '../reciteChoice';
 
 jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: jest.fn(),
@@ -43,6 +44,7 @@ function set({ progress = {}, due = {}, text = {} }: { progress?: object; due?: 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useReciteChoice.setState({ chapter: null });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useMe as jest.Mock).mockReturnValue({ isLoading: false });
   (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 1, nameSimple: 'Al-Fatihah' }, { id: 67, nameSimple: 'Al-Mulk' }] });
@@ -127,4 +129,22 @@ it('is an error, not an empty passage, when the surah text lacks the ayat asked 
   set({ progress: { data: [mark('67:40')] }, due: { data: [mark('67:40')] } });
   const { result } = await renderHook(() => useRecitePassage());
   expect(result.current).toMatchObject({ status: 'error', passage: null });
+});
+
+it('recites from the surah the learner chose', async () => {
+  set({ due: { data: [mark('67:1')] } });
+  (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 1, nameSimple: 'Al-Fatihah', versesCount: 7 }, { id: 67, nameSimple: 'Al-Mulk', versesCount: 30 }] });
+  useReciteChoice.setState({ chapter: 1 });
+  const { result } = await renderHook(() => useRecitePassage());
+  expect(useVerseRange).toHaveBeenLastCalledWith(1, 1, 7);
+  expect(result.current.passage).toMatchObject({ chapter: 1, surahName: 'Al-Fatihah', from: 1, to: 7 });
+});
+
+it('waits for the surah list before cutting a chosen surah', async () => {
+  set({});
+  (useChapters as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+  useReciteChoice.setState({ chapter: 2 });
+  const { result } = await renderHook(() => useRecitePassage());
+  expect(result.current.status).toBe('loading');
+  expect(useVerseRange).toHaveBeenLastCalledWith(0, 0, 0);
 });

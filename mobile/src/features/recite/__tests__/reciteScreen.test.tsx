@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { copy } from '../../../copy';
+import { haptics } from '../../../haptics';
 import { page3Passage, page3Verses } from '../../../test-utils/page3';
 import { REPLAY_MS } from '../reciteMarks';
 import { ReciteScreen } from '../ReciteScreen';
@@ -20,7 +21,7 @@ jest.mock('../../../api/queries', () => ({ versesByPageQuery: (page: number) => 
 jest.mock('../../../api/queryClient', () => ({ queryClient: { prefetchQuery: jest.fn(() => Promise.resolve()) } }));
 jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: jest.fn(() => null), ensureQcfFont: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('../useReciteSession', () => ({ useReciteSession: jest.fn() }));
-jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), success: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
   ...jest.requireActual('../../../ui/a11y'),
   useA11y: () => ({ reduceMotion: true, reduceTransparency: false }),
@@ -104,6 +105,9 @@ it('finishing saves today, shows the thread, and replays then stops cleanly', as
     expect(screen.getByText(copy.reciteDoneClean)).toBeTruthy();
     expect(useRecitedToday.getState().last?.total).toBe(flat.length);
     expect(screen.getByTestId('recite-thread')).toBeTruthy();
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+    // The star now starts the passage again, and says so.
+    expect(screen.getByRole('button', { name: copy.reciteAgain })).toBeTruthy();
     const timeouts = jest.spyOn(globalThis, 'setTimeout');
     const replaySteps = () => timeouts.mock.calls.filter(([, ms]) => (Object.values(REPLAY_MS) as number[]).includes(ms ?? -1)).length;
     await fireEvent.press(screen.getByRole('button', { name: copy.reciteWatch }));
@@ -122,6 +126,33 @@ it('finishing saves today, shows the thread, and replays then stops cleanly', as
     jest.restoreAllMocks();
     jest.useRealTimers();
   }
+});
+
+it('the dock reads out how many ayat are recited, as one value', async () => {
+  // Words 0-2 are ayah 8's (page3Passage(8, 9)); the next word is in ayah 9.
+  const firstAyah = passage.ayat[0]!.words.length;
+  (useReciteSession as jest.Mock).mockReturnValue(view(firstAyah));
+  await show();
+  const dock = screen.getByTestId('recite-dock-ayat');
+  expect(dock.props.accessibilityRole).toBe('progressbar');
+  expect(dock.props.accessibilityLabel).toBe(copy.reciteDockProgress(1, 2));
+  expect(dock.props.accessibilityValue).toEqual({ min: 0, max: 2, now: 1 });
+});
+
+it('the star gives a tap of feedback', async () => {
+  (useReciteSession as jest.Mock).mockReturnValue(view(0));
+  await show();
+  (haptics.select as jest.Mock).mockClear();
+  await fireEvent.press(screen.getByRole('button', { name: copy.reciteStart }));
+  expect(haptics.select).toHaveBeenCalledTimes(1);
+});
+
+it('while the page loads, a blank page stands in for it', async () => {
+  (useQuery as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+  (useReciteSession as jest.Mock).mockReturnValue(view(0));
+  await show();
+  expect(screen.getByTestId('recite-page-skeleton').props.accessibilityLabel).toBe(copy.grammarLoading);
+  expect(screen.queryByTestId('recite-page')).toBeNull();
 });
 
 it('closing goes back; the style button opens the mushaf styles', async () => {
@@ -148,7 +179,7 @@ it('when blocked, it shows the message even before the page has loaded', async (
   (useQuery as jest.Mock).mockReturnValue({ data: undefined, isError: false });
   (useReciteSession as jest.Mock).mockReturnValue(view(0, { support: 'unavailable' }));
   await show();
-  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByTestId('recite-page-skeleton')).toBeNull();
   expect(screen.getByRole('button', { name: copy.nextUpReviewCta })).toBeTruthy();
 });
 
@@ -164,7 +195,7 @@ it('keeps the last page on screen while the next page loads', async () => {
     </SafeAreaProvider>,
   );
   expect(screen.getByTestId('recite-page')).toBeTruthy();
-  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByTestId('recite-page-skeleton')).toBeNull();
 });
 
 it('a peek held while the word is said is not counted, and stops showing', async () => {

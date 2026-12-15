@@ -1,12 +1,14 @@
 import { router, useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FlipInYLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { versesByPageQuery } from '../../api/queries';
 import { queryClient } from '../../api/queryClient';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { Icon } from '../../ui/icons';
 import { useMushafStyle } from '../reader/mushafStyles';
 import { ensureQcfFont, useQcfPageFont } from '../reader/qcfFont';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -14,6 +16,7 @@ import { useReaderSettings } from '../reader/readerSettings';
 import { useA11y } from '../../ui/a11y';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { ReciteControls, type DockAyah } from './controls/ReciteControls';
+import { PageSkeleton } from './page/PageSkeleton';
 import { RecitePage } from './page/RecitePage';
 import { passagePages, recitePageModel, type PageModel } from './page/recitePageModel';
 import { ReciteThread } from './page/ReciteThread';
@@ -169,6 +172,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   useEffect(() => {
     if (!view.complete || saved.current) return;
     saved.current = true;
+    void haptics.success();
     save({ passageId: passageIdOf(passage), marks, total: view.total, ayahStarts });
   }, [view.complete, view.total, marks, passage, ayahStarts, save]);
 
@@ -186,6 +190,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
     setReplayAt(null);
     setPulse(null);
     setPeekAt(null);
+    void haptics.select();
     if (complete) {
       saved.current = false;
       restart();
@@ -224,6 +229,9 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
       <View style={{ height: insets.top + TOP_CHROME }} />
       {blocked ? (
         <View style={[styles.center, styles.blocked]}>
+          <View style={[styles.blockedMark, { borderColor: style.rule }]}>
+            <Icon name="mic" color={style.muted} size={30} />
+          </View>
           <Text style={[styles.blockedText, { color: style.ink }]}>{blocked}</Text>
           {view.support === 'denied' ? <ActionButton label={copy.reciteOpenSettings} variant="filled" icon="settings" onPress={openPhoneSettings} /> : null}
           <ActionButton label={copy.nextUpReviewCta} variant="tinted" onPress={onReview} />
@@ -233,8 +241,8 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
           <ErrorCard error={verses.error} onRetry={() => void verses.refetch()} />
         </View>
       ) : view.support === 'checking' || !model ? (
-        <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.center}>
-          <ActivityIndicator color={style.muted} />
+        <View style={styles.center}>
+          <PageSkeleton style={style} width={pageW} height={Math.max(pageH, 240)} reduced={reduced} />
         </View>
       ) : (
         <View style={styles.center}>
@@ -323,4 +331,13 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   blocked: { justifyContent: 'center', gap: 12, paddingHorizontal: 28 },
   blockedText: { fontSize: 17, textAlign: 'center', lineHeight: 24 },
+  blockedMark: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
 });

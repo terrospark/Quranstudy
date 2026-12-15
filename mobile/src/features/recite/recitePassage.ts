@@ -24,11 +24,31 @@ function parseKey(verseKey: string): { chapter: number; verse: number } | null {
  * today, else the first one marked Learning, and runs on through the ayat after it that the
  * learner has marked Learning or Memorized.
  */
-export function pickPassage(progress: readonly AyahProgress[], due: readonly string[]): PassageRange {
+export function pickPassage(
+  progress: readonly AyahProgress[],
+  due: readonly string[],
+  /**
+   * A surah the learner chose: the passage stays inside it. With nothing there due or Learning it starts at the
+   * first ayah they have memorized, and opens the surah when they know none of it.
+   */
+  surah?: { id: number; versesCount: number },
+): PassageRange {
   const known = new Set(progress.filter((a) => a.status !== 'new').map((a) => a.verseKey));
-  const firstDue = due.map(parseKey).find((k) => k !== null);
-  const firstLearning = progress.filter((a) => a.status === 'learning').map((a) => parseKey(a.verseKey)).find((k) => k !== null);
-  const start = firstDue ?? firstLearning;
+  const inSurah = (k: { chapter: number; verse: number } | null): k is { chapter: number; verse: number } =>
+    k !== null && (!surah || k.chapter === surah.id);
+  const firstDue = due.map(parseKey).find(inSurah);
+  const firstLearning = progress.filter((a) => a.status === 'learning').map((a) => parseKey(a.verseKey)).find(inSurah);
+  // In a chosen surah with nothing due or Learning, its first memorized ayah; only a surah the learner
+  // knows none of opens at its start.
+  const firstKnown = surah
+    ? progress
+        .filter((a) => a.status !== 'new')
+        .map((a) => parseKey(a.verseKey))
+        .filter(inSurah)
+        .sort((x, y) => x.verse - y.verse)[0]
+    : undefined;
+  const start = firstDue ?? firstLearning ?? firstKnown;
+  if (!start && surah) return { chapter: surah.id, from: 1, to: Math.max(1, Math.min(MAX_PASSAGE_AYAT, surah.versesCount)) };
   if (!start) return DEFAULT_PASSAGE;
   let to = start.verse;
   while (to - start.verse + 1 < MAX_PASSAGE_AYAT && known.has(`${start.chapter}:${to + 1}`)) to += 1;

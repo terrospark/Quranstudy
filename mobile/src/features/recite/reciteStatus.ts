@@ -19,14 +19,14 @@ export function reciteStatusLine(view: Pick<ReciteView, 'listening' | 'complete'
   }
   switch (view.stopNote) {
     case 'interrupted':
-      return copy.reciteStopInterrupted;
+      return copy.reciteStarInterrupted;
     case 'quiet':
-      return copy.reciteStopQuiet;
+      return copy.reciteStarQuiet;
     case 'start-failed':
-      return copy.reciteStartFailed;
+      return copy.reciteStarStartFailed;
     case 'audio':
     case 'model':
-      return copy.reciteStopped;
+      return copy.reciteStarStopped;
     default:
       return view.said === 0 ? copy.reciteReady : copy.recitePaused;
   }

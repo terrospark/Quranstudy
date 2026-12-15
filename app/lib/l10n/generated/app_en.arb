@@ -912,6 +912,49 @@
       "text": {}
     }
   },
+  "reciteAgain": "Recite again",
+  "reciteBegin": "Recite",
+  "recitePanelBodyChosen": "{n, plural, one {# ayah. Say it aloud from memory and the page fills in.} other {# ayat. Say them aloud from memory and the page fills in.}}",
+  "@recitePanelBodyChosen": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteSuggested": "Let Jariya choose",
+  "reciteSuggestedHint": "Starts with what's due for review",
+  "reciteSurahsKnown": "Surahs you know",
+  "reciteSurahsAll": "All surahs",
+  "reciteSurahSearch": "Search surahs",
+  "reciteSurahNoMatch": "No surah matches “{query}”. Try a number or part of the name.",
+  "@reciteSurahNoMatch": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "reciteSurahKnown": "{known} of {total} ayat known",
+  "@reciteSurahKnown": {
+    "placeholders": {
+      "known": {},
+      "total": {}
+    }
+  },
+  "reciteSurahAyat": "{n, plural, one {# ayah} other {# ayat}}",
+  "@reciteSurahAyat": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteDockProgress": "{done} of {total} ayat recited",
+  "@reciteDockProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "reciteStarStopped": "Listening stopped. Tap the star to carry on.",
+  "reciteStarInterrupted": "Listening paused because the phone needed the microphone. Tap the star to carry on.",
+  "reciteStarStartFailed": "The microphone didn't start. Tap the star to try again.",
+  "reciteStarQuiet": "Listening stopped after a long quiet spell, to save battery. Tap the star to carry on.",
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "guestTryEyebrow": "Try free · no account needed",
   "guestTryTitle": "Experience Quranic Arabic",

@@ -44,7 +44,7 @@ import {
 } from "../../features/orbits/skyPalette";
 import { useSkyMotion } from "../../features/orbits/useSkyMotion";
 import { usePrayerData } from "../../features/prayer/usePrayerData";
-import { RecitePanel } from "../../features/recite/RecitePanel";
+import { RecitePanel, RecitePanelError } from "../../features/recite/RecitePanel";
 import { useRecitePassage } from "../../features/recite/useRecitePassage";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
@@ -75,15 +75,7 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
     () => ({ card: sky.panel, outline: sky.panelEdge, ink: sky.ink, soft: sky.soft, gold: sky.gold }),
     [sky.panel, sky.panelEdge, sky.ink, sky.soft, sky.gold],
   );
-  if (found.status === "error") {
-    return (
-      <ErrorCard
-        error={new Error(copy.errorMemorize)}
-        onRetry={found.retry}
-        message={copy.errorMemorize}
-      />
-    );
-  }
+  if (found.status === "error") return <RecitePanelError onRetry={found.retry} />;
   if (!found.passage) {
     return (
       <Card style={styles.loading}>
