@@ -5,11 +5,14 @@ import {
   dropUnmatchedBrackets,
   fixAyn,
   fixTranslit,
+  holdsBasmala,
   parseHisnFile,
   quranSpans,
   spellingFold,
   stripWrappingQuotes,
 } from '../../../../scripts/hisn/transform';
+import { MUSHAF_BISMILLAH, bismillahForScript } from '../../reader/basmala';
+import { HISN } from '../hisn.generated';
 import { normaliseForCompare } from '../arabicFold';
 
 describe('cleanText', () => {
@@ -179,5 +182,23 @@ describe('spellingFold', () => {
   it('still tells different words apart', () => {
     expect(spellingFold('خَلَقَ')).not.toBe(spellingFold('خُلُقٍ عَظِيمٍ'));
     expect(spellingFold('رَبَّنَا')).not.toBe(spellingFold('رَبُّكُمْ'));
+  });
+});
+
+describe('holdsBasmala', () => {
+  it('finds the basmala however it is written: Uthmani, Hafs face, or plain letters', () => {
+    expect(holdsBasmala(MUSHAF_BISMILLAH)).toBe(true);
+    expect(holdsBasmala(bismillahForScript('uthmani', 'UthmanicHafs'))).toBe(true);
+    expect(holdsBasmala(bismillahForScript('imlaei', 'UthmanicHafs'))).toBe(true);
+    // Harakat dropped, as the book's text writes it.
+    expect(holdsBasmala(MUSHAF_BISMILLAH.replace(/[\u064B-\u065F\u0670\u0640]/g, ''))).toBe(true);
+    expect(holdsBasmala(`(${MUSHAF_BISMILLAH}).`)).toBe(true);
+  });
+
+  it('leaves du\u2019a text alone, the ta\u2019awwudh included', () => {
+    const taawwudh = HISN.find((c) => c.id === 27)!.items[0]!.parts[0]!;
+    expect(taawwudh.kind).toBe('text');
+    if (taawwudh.kind === 'text') expect(holdsBasmala(taawwudh.ar)).toBe(false);
+    expect(holdsBasmala('')).toBe(false);
   });
 });

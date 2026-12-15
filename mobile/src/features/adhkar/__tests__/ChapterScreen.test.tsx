@@ -346,14 +346,21 @@ describe('the page', () => {
 
   it('never draws an empty meaning or transliteration line, and keeps the parts in book order', async () => {
     doneUpTo(25, null, 4);
-    await open({ id: '25' }); // 25:5: basmala, al-Ikhlas, basmala, al-Falaq, basmala, an-Nas, then a note
+    await open({ id: '25' }); // 25:5: al-Ikhlas, al-Falaq, an-Nas (each after its basmala), then a note
     const item = chapterById(25)!.items[4]!;
     const notes = item.parts.filter((p) => p.kind === 'text' && p.en.trim() !== '');
     expect(screen.getAllByTestId('dhikr-meaning')).toHaveLength(notes.length);
     expect(screen.queryAllByTestId('dhikr-translit')).toHaveLength(0);
     const order = screen.getAllByTestId(/^(dhikr-arabic|quran-part)$/).map((e) => e.props.testID);
-    expect(order).toEqual(item.parts.map((p) => (p.kind === 'text' ? 'dhikr-arabic' : 'quran-part')));
-    for (const key of ['112:1', '113:1', '114:1']) expect(screen.getByTestId(`mushaf-ayah-${key}`)).toBeTruthy();
+    const drawn = item.parts.filter((p) => p.kind !== 'basmala');
+    expect(order).toEqual(drawn.map((p) => (p.kind === 'text' ? 'dhikr-arabic' : 'quran-part')));
+    // Each surah's basmala is drawn as Mushaf inside that surah's own frame, never as du'a text.
+    const panels = screen.getAllByTestId('quran-part');
+    ['112:1', '113:1', '114:1'].forEach((key, i) => {
+      expect(within(panels[i]!).getByTestId(`mushaf-ayah-${key}`)).toBeTruthy();
+      expect(within(panels[i]!).getAllByTestId('quran-basmala')).toHaveLength(1);
+    });
+    expect(screen.getAllByTestId('quran-basmala')).toHaveLength(3);
   });
 
   it('a Quran panel that fails shows its error and retry, while the du\'a text around it stays', async () => {

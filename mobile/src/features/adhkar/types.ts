@@ -6,12 +6,18 @@ export type AdhkarSlot = 'morning' | 'evening' | PrayerSlot;
 /**
  * One piece of a dhikr. A `quran` part is only a verse reference (ADR 0023): it carries no
  * text and is drawn from the Mushaf. `fromWord` is a word position in ayah `from`, `toWord`
- * one in ayah `to` (QF positions, words only), for items that quote part of an ayah.
+ * one in ayah `to` (QF positions, words only), for items that quote part of an ayah. A `basmala`
+ * part is likewise only a marker, never typed Arabic.
  */
 export type HisnPart =
   | { kind: 'text'; ar: string; en: string; translit: string | null }
   | { kind: 'quran'; chapter: number; from: number; to: number; fromWord?: number; toWord?: number }
-  | { kind: 'read'; surahs: number[] }; // item only names surahs to read (28:12)
+  | { kind: 'read'; surahs: number[] } // item only names surahs to read (28:12)
+  /**
+   * The basmala before a surah the dhikr recites. It is Quran wording, so it carries no text: it is
+   * drawn as the reader draws a surah's basmala, inside the frame of the `quran` part that follows.
+   */
+  | { kind: 'basmala' };
 
 /** A number of repeats, or steps (e.g. [33, 33, 34]) counted one after another. */
 export type HisnCount = number | number[];

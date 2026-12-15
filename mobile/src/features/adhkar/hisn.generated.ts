@@ -1061,10 +1061,7 @@ export const HISN: readonly HisnChapter[] = [
         },
         "parts": [
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1073,10 +1070,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 4
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1085,10 +1079,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 5
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1205,10 +1196,7 @@ export const HISN: readonly HisnChapter[] = [
         "count": 3,
         "parts": [
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1217,10 +1205,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 4
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1229,10 +1214,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 5
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1537,10 +1519,7 @@ export const HISN: readonly HisnChapter[] = [
             "translit": null
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1549,10 +1528,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 4
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",
@@ -1561,10 +1537,7 @@ export const HISN: readonly HisnChapter[] = [
             "to": 5
           },
           {
-            "kind": "text",
-            "ar": "بسم الله الرحمن الرحيم",
-            "en": "",
-            "translit": null
+            "kind": "basmala"
           },
           {
             "kind": "quran",

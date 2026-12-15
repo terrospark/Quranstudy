@@ -12,7 +12,7 @@ import { Icon } from '../../ui/icons';
 import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { AR, arLine } from '../grammar/arabicFace';
 import { BeadCounter } from './BeadCounter';
-import { QuranPart } from './QuranPart';
+import { BasmalaPart, QuranPart } from './QuranPart';
 import { stepsFor } from './logic';
 import type { AdhkarSlot, HisnItem, HisnPart } from './types';
 
@@ -45,11 +45,16 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
         <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-          {item.parts.map((part, i) => (
-            <Fragment key={i}>
-              <Part part={part} showTranslit={showTranslit} showMeaning={showMeaning} />
-            </Fragment>
-          ))}
+          {item.parts.map((part, i) => {
+            const prev = item.parts[i - 1];
+            // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
+            if (part.kind === 'basmala' && item.parts[i + 1]?.kind === 'quran') return null;
+            return (
+              <Fragment key={i}>
+                <Part part={part} basmala={prev?.kind === 'basmala'} showTranslit={showTranslit} showMeaning={showMeaning} />
+              </Fragment>
+            );
+          })}
         </View>
         {footer}
       </ScrollView>
@@ -62,10 +67,12 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
   );
 }
 
-function Part({ part, showTranslit, showMeaning }: { part: HisnPart; showTranslit: boolean; showMeaning: boolean }) {
+function Part({ part, basmala, showTranslit, showMeaning }: { part: HisnPart; basmala: boolean; showTranslit: boolean; showMeaning: boolean }) {
   switch (part.kind) {
     case 'quran':
-      return <QuranPart part={part} showTranslit={showTranslit} showMeaning={showMeaning} />;
+      return <QuranPart part={part} basmala={basmala} showTranslit={showTranslit} showMeaning={showMeaning} />;
+    case 'basmala':
+      return <BasmalaPart />;
     case 'read':
       return <ReadPart surahs={part.surahs} />;
     default:
@@ -75,7 +82,7 @@ function Part({ part, showTranslit, showMeaning }: { part: HisnPart; showTransli
 
 /**
  * The book's Arabic, then under a thin rule its transliteration and English meaning. A line the book
- * leaves empty (the basmala before a surah has no meaning of its own here) is not drawn at all.
+ * leaves empty (the ta'awwudh before Ayat al-Kursi has no meaning of its own here) is not drawn at all.
  */
 function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean }) {
   const j = useJariya();

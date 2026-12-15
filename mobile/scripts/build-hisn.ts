@@ -20,6 +20,7 @@ import {
   dropUnmatchedBrackets,
   fixAyn,
   fixTranslit,
+  holdsBasmala,
   parseHisnFile,
   quranSpans,
   spellingFold,
@@ -208,9 +209,19 @@ const chapters: HisnChapter[] = chapterSources.map((c) => ({
 // ---- checks ----
 for (const c of chapters)
   c.items.forEach((it, i) => {
-    for (const p of it.parts)
+    const where = `${c.id}:${i + 1} (id ${it.id})`;
+    it.parts.forEach((p, j) => {
       if (p.kind === 'text' && /[﴿﴾]/.test(p.ar + p.en + (p.translit ?? '')))
-        fail(`${c.id}:${i + 1} (id ${it.id}) has ﴿…﴾ in a text part: map it in quran-map.json`);
+        fail(`${where} has ﴿…﴾ in a text part: map it in quran-map.json`);
+      // The basmala is Quran wording: never typed text, always a basmala part (ADR 0023).
+      if (p.kind === 'text' && holdsBasmala(p.ar))
+        fail(`${where} has the basmala in a text part: write it as { "kind": "basmala" } in quran-map.json`);
+      if (p.kind === 'basmala') {
+        const next = it.parts[j + 1];
+        if (next?.kind !== 'quran' || next.from !== 1 || next.fromWord !== undefined)
+          fail(`${where}: a basmala part must come right before the first ayah of a surah`);
+      }
+    });
   });
 
 /** Every count the item's English or Arabic states. */

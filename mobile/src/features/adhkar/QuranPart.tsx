@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useVerseRange } from '../../api/queries';
 import type { Verse } from '../../api/types';
@@ -7,6 +8,7 @@ import { radius, size as fontSize, space, text } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useMushafBasmala } from '../reader/useMushafBasmala';
 import { translationForDisplay } from '../reader/VerseTile';
 import { MushafAyah } from '../teacher/MushafAyah';
 import type { HisnPart } from './types';
@@ -62,12 +64,63 @@ export function drawnAyat(part: QuranRef, verses: Verse[]): DrawnAyah[] | null {
 }
 
 /**
+ * The basmala before a surah, drawn exactly as the reader draws it over a surah: the four 1:1
+ * glyphs in the page 1 QCF font once it is on the phone, until then the reader's stand-in in the
+ * bundled Hafs face. Never the du'a face: it is Quran wording, so it sits in a Quran frame.
+ */
+function MushafBasmalaLine() {
+  const j = useJariya();
+  const basmala = useMushafBasmala('uthmani', 'UthmanicHafs');
+  return (
+    <Text
+      testID="quran-basmala"
+      accessibilityLanguage="ar"
+      accessibilityLabel={basmala.label}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[styles.basmala, { fontFamily: basmala.fontFamily, color: j.ink }]}
+    >
+      {basmala.text}
+    </Text>
+  );
+}
+
+/** The double rule a printed book draws round a quotation from the Mushaf. */
+function QuranFrame({ testID, children }: { testID: string; children: ReactNode }) {
+  const j = useJariya();
+  return (
+    <View testID={testID} style={[styles.panel, { borderColor: withAlpha(j.gold, 0.55), backgroundColor: withAlpha(j.gold, 0.05) }]}>
+      <View style={[styles.inner, { borderColor: withAlpha(j.gold, 0.28) }]}>{children}</View>
+    </View>
+  );
+}
+
+/** A basmala with no surah drawn after it (the book data never has one): framed on its own, still as Mushaf. */
+export function BasmalaPart() {
+  return (
+    <QuranFrame testID="quran-basmala-panel">
+      <MushafBasmalaLine />
+    </QuranFrame>
+  );
+}
+
+/**
  * A passage of the Quran inside a dhikr, in a framed panel captioned "Quran · 2:255" so it never
  * reads as the du'a around it. The Arabic is QF's, drawn by `MushafAyah`; the transliteration is
  * QF's for the drawn words; the meaning is QF translation 20. While it loads, a spinner; if it
- * fails, the error and a retry, and no text at all.
+ * fails, the error and a retry, and no text at all. With `basmala` (a surah the dhikr recites from
+ * its start), the surah's basmala heads the drawn ayat inside the same frame.
  */
-export function QuranPart({ part, showTranslit = true, showMeaning = true }: { part: QuranRef; showTranslit?: boolean; showMeaning?: boolean }) {
+export function QuranPart({
+  part,
+  basmala = false,
+  showTranslit = true,
+  showMeaning = true,
+}: {
+  part: QuranRef;
+  basmala?: boolean;
+  showTranslit?: boolean;
+  showMeaning?: boolean;
+}) {
   const j = useJariya();
   const range = useVerseRange(part.chapter, part.from, part.to);
   const ayat = range.data ? drawnAyat(part, range.data) : null;
@@ -75,33 +128,34 @@ export function QuranPart({ part, showTranslit = true, showMeaning = true }: { p
   const credit = showMeaning ? ayat?.find((a) => a.meaning)?.verse.translations?.[0]?.resourceName : undefined;
 
   return (
-    <View testID="quran-part" style={[styles.panel, { borderColor: withAlpha(j.gold, 0.55), backgroundColor: withAlpha(j.gold, 0.05) }]}>
-      <View style={[styles.inner, { borderColor: withAlpha(j.gold, 0.28) }]}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.goldText }]}>
-          {copy.adhkar.quranLabel(quranKeyLabel(part))}
-        </Text>
-        {failed ? (
-          <View style={styles.state} accessibilityLiveRegion="polite">
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.error, { color: j.soft }]}>
-              {copy.adhkar.quranError}
+    <QuranFrame testID="quran-part">
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.goldText }]}>
+        {copy.adhkar.quranLabel(quranKeyLabel(part))}
+      </Text>
+      {failed ? (
+        <View style={styles.state} accessibilityLiveRegion="polite">
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.error, { color: j.soft }]}>
+            {copy.adhkar.quranError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.adhkar.retry}
+            onPress={() => void range.refetch?.()}
+            style={({ pressed }) => [styles.retry, { backgroundColor: j.tintFill }, pressed && styles.pressed]}
+          >
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.retryText, { color: j.tintInk }]}>
+              {copy.adhkar.retry}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.adhkar.retry}
-              onPress={() => void range.refetch?.()}
-              style={({ pressed }) => [styles.retry, { backgroundColor: j.tintFill }, pressed && styles.pressed]}
-            >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.retryText, { color: j.tintInk }]}>
-                {copy.adhkar.retry}
-              </Text>
-            </Pressable>
-          </View>
-        ) : !ayat ? (
-          <View style={styles.state}>
-            <ActivityIndicator testID="quran-part-loading" color={j.goldText} accessibilityLabel={copy.adhkar.loading} />
-          </View>
-        ) : (
-          ayat.map((a) => (
+          </Pressable>
+        </View>
+      ) : !ayat ? (
+        <View style={styles.state}>
+          <ActivityIndicator testID="quran-part-loading" color={j.goldText} accessibilityLabel={copy.adhkar.loading} />
+        </View>
+      ) : (
+        <>
+          {basmala ? <MushafBasmalaLine /> : null}
+          {ayat.map((a) => (
             <View key={a.verse.verseKey} style={styles.ayah}>
               <MushafAyah verse={a.verse} size={MUSHAF_SIZE} />
               {showTranslit && a.translit ? (
@@ -122,15 +176,15 @@ export function QuranPart({ part, showTranslit = true, showMeaning = true }: { p
                 </View>
               ) : null}
             </View>
-          ))
-        )}
-        {credit ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.muted }]}>
-            {credit}
-          </Text>
-        ) : null}
-      </View>
-    </View>
+          ))}
+        </>
+      )}
+      {credit ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.muted }]}>
+          {credit}
+        </Text>
+      ) : null}
+    </QuranFrame>
   );
 }
 
@@ -140,6 +194,8 @@ const styles = StyleSheet.create({
   inner: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.control - space.xs, paddingHorizontal: space.md, paddingVertical: space.md, gap: space.md },
   caption: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.caption, lineHeight: 16, letterSpacing: 0.6, textAlign: 'center' },
   ayah: { gap: space.sm },
+  // The Mushaf size the ayat below use (MushafAyah's line height), centred as the reader centres it.
+  basmala: { fontSize: MUSHAF_SIZE, lineHeight: MUSHAF_SIZE * 1.9, textAlign: 'center', writingDirection: 'rtl', includeFontPadding: false },
   translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 22, textAlign: 'center' },
   meaningBlock: { gap: space.xs },
   meaningLabel: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.caption, lineHeight: 16, textAlign: 'center' },

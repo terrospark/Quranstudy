@@ -1,4 +1,6 @@
 import { VERSE_COUNTS } from '../../progress/quranIndex';
+import { MUSHAF_BISMILLAH } from '../../reader/basmala';
+import { normaliseForCompare } from '../arabicFold';
 import { HISN, HISN_SOURCE } from '../hisn.generated';
 import type { AdhkarSlot, HisnCount, HisnItem } from '../types';
 
@@ -54,6 +56,36 @@ describe('bundled Hisn al-Muslim', () => {
     for (const it of items.filter((x) => x.parts.some((p) => p.kind !== 'text')))
       for (const p of it.parts)
         if (p.kind === 'text') for (const s of [p.ar, p.en, p.translit ?? '']) expect([it.id, s, balanced(s)]).toEqual([it.id, s, true]);
+  });
+
+  it('never types the basmala as a du\u2019a: no text part folds to it or holds it (ADR 0023, R17)', () => {
+    const basmala = normaliseForCompare(MUSHAF_BISMILLAH);
+    expect(basmala.length).toBeGreaterThan(10);
+    for (const p of textParts) {
+      expect([p.ar, normaliseForCompare(p.ar)]).not.toEqual([p.ar, basmala]);
+      expect([p.ar, normaliseForCompare(p.ar).includes(basmala)]).toEqual([p.ar, false]);
+    }
+  });
+
+  it('draws the basmala as a basmala part right before the first ayah of the surah it opens', () => {
+    for (const [chapter, position] of [[25, 5], [27, 2], [28, 1]] as const) {
+      const ps = at(chapter, position).parts;
+      const opened = ps.flatMap((p, i) => (p.kind === 'basmala' ? [ps[i + 1]] : []));
+      expect(opened.map((q) => q?.kind === 'quran' && `${q.chapter}:${q.from}`)).toEqual(['112:1', '113:1', '114:1']);
+    }
+    expect(parts.filter((p) => p.kind === 'basmala')).toHaveLength(9);
+    for (const it of items)
+      it.parts.forEach((p, i) => {
+        if (p.kind !== 'basmala') return;
+        const next = it.parts[i + 1];
+        expect(next?.kind === 'quran' && next.from === 1 && next.fromWord === undefined).toBe(true);
+      });
+  });
+
+  it('keeps the ta\u2019awwudh before Ayat al-Kursi as the book\u2019s text, since it is not Quran wording', () => {
+    const [first, second] = at(27, 1).parts;
+    expect(first?.kind).toBe('text');
+    expect(second).toMatchObject({ kind: 'quran', chapter: 2, from: 255, to: 255 });
   });
 
   it('makes every quran part a valid verse range', () => {

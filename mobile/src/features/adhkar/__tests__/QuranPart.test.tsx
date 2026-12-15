@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { Verse, Word } from '../../../api/types';
 import { copy } from '../../../copy';
+import { BASMALA_QCF_GLYPHS, MUSHAF_BISMILLAH, bismillahForScript } from '../../reader/basmala';
 import { QuranPart } from '../QuranPart';
 
 // The Quran is never typed into a test: words are placeholders standing for what QF returns.
@@ -48,7 +50,20 @@ jest.mock('../../teacher/MushafAyah', () => {
   };
 });
 
+// The page 1 QCF font, as the reader's basmala test stands it in: loaded or not.
+let mockFontLoaded = false;
+const mockFontAsked: unknown[][] = [];
+jest.mock('../../reader/qcfFont', () => ({
+  ...jest.requireActual('../../reader/qcfFont'),
+  useQcfPageFont: (page: number, enabled: boolean) => {
+    mockFontAsked.push([page, enabled]);
+    return enabled && mockFontLoaded ? `QCF2P00${page}` : null;
+  },
+}));
+
 beforeEach(() => {
+  mockFontLoaded = false;
+  mockFontAsked.length = 0;
   mockDrawn.length = 0;
   mockCalls.length = 0;
 });
@@ -167,5 +182,45 @@ describe('when the Quran cannot be shown', () => {
     await render(<QuranPart part={{ kind: 'quran', chapter: 2, from: 201, to: 201, fromWord: 5, toWord: 12 }} />);
     expect(screen.getByText(copy.adhkar.quranError)).toBeTruthy();
     expect(mockDrawn).toHaveLength(0);
+  });
+});
+
+describe('with the basmala before a surah', () => {
+  const ikhlas = { kind: 'quran', chapter: 112, from: 1, to: 4 } as const;
+  beforeEach(() => {
+    mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => verse(c, from + i, 4)) });
+  });
+  const basmala = () => within(screen.getByTestId('quran-part')).getByTestId('quran-basmala');
+
+  it('draws it inside the surah\u2019s Quran frame, above the first ayah, with the reader\u2019s page 1 glyphs', async () => {
+    mockFontLoaded = true;
+    await render(<QuranPart part={ikhlas} basmala />);
+    expect(mockFontAsked).toContainEqual([1, true]);
+    expect(StyleSheet.flatten(basmala().props.style).fontFamily).toBe('QCF2P001');
+    expect(basmala().props.children).toBe(BASMALA_QCF_GLYPHS);
+    expect(basmala().props.accessibilityLabel).toBe(MUSHAF_BISMILLAH);
+    expect(basmala().props.accessibilityLanguage).toBe('ar');
+    expect(screen.getByTestId('mushaf-ayah-112:1')).toBeTruthy();
+  });
+
+  it('falls back as the reader does: its stand-in text in the bundled Hafs face until the font is on the phone', async () => {
+    await render(<QuranPart part={ikhlas} basmala />);
+    expect(StyleSheet.flatten(basmala().props.style).fontFamily).toBe('UthmanicHafs');
+    expect(basmala().props.children).toBe(bismillahForScript('uthmani', 'UthmanicHafs'));
+  });
+
+  it('is not drawn while the surah loads or when it fails, so the frame never shows half a passage', async () => {
+    mockRange = () => ({});
+    await render(<QuranPart part={ikhlas} basmala />);
+    expect(screen.queryByTestId('quran-basmala')).toBeNull();
+    mockRange = () => ({ isError: true, refetch: jest.fn() });
+    await render(<QuranPart part={ikhlas} basmala />);
+    expect(screen.queryByTestId('quran-basmala')).toBeNull();
+  });
+
+  it('is not drawn, nor its font asked for, without the basmala prop', async () => {
+    await render(<QuranPart part={ikhlas} />);
+    expect(screen.queryByTestId('quran-basmala')).toBeNull();
+    expect(mockFontAsked.some(([, enabled]) => enabled)).toBe(false);
   });
 });

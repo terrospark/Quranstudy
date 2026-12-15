@@ -9,7 +9,8 @@ The owner wants the whole of Ḥiṣn al-Muslim (Fortress of the Muslim) in the 
 evening adhkar on Today and every chapter of the book readable offline. The book is devotional
 Arabic (supplications from the Sunnah), not Quran, but sixteen of its items quote the Quran. The
 Quran rules forbid typing, pasting or bundling Quran Arabic, and the stored repeat counts of the
-source disagree with the book's own words in about fifteen places.
+source disagree with the book's own words in 21 items: 14 take the book's stated count
+(`count-overrides.json`) and 7 keep the stored count after review (`count-reviewed.json`).
 
 ## Decision
 
@@ -24,6 +25,16 @@ source disagree with the book's own words in about fifteen places.
 - Only the book's `﴿…﴾` spans count as Quran (owner, 2026-12-15). Quranic wording a supplication
   uses without the marks stays part of the supplication's text. A text part with `﴿` or `﴾` left in
   it fails the build.
+- One exception to the rule above: the basmala the book writes before each surah it recites
+  (al-Ikhlas, al-Falaq and an-Nas in items 25:5, 27:2 and 28:1, nine in all) is Quran wording, so it
+  is never kept as text (ruling R17, 2026-12-16). `quran-map.json` writes it as a `{ "kind": "basmala" }`
+  part, which carries no Arabic and must come right before the first ayah of a surah. The app draws
+  it exactly as the reader draws a surah's basmala (`useMushafBasmala` in
+  `mobile/src/features/reader/useMushafBasmala.ts`: 1:1's four glyphs in the page 1 QCF font,
+  fetched like every page font; until it is on the phone, the reader's own stand-in in the
+  `UthmanicHafs` face), inside the frame of the surah it opens, so it reads as Mushaf, not du'a. The
+  build fails on any text part that holds the basmala, and a test checks the bundle for it. The
+  ta'awwudh before Ayat al-Kursi (27:1) is not Quran wording and stays text.
 - The book's words win over the stored counts: where the text states a count ("seven times",
   "thirty-three times"), that count is used (`mobile/scripts/hisn/count-overrides.json`, each with
   the source words it rests on). Where the words are ambiguous the stored count stays and the reason
