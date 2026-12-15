@@ -2287,6 +2287,10 @@
     "favouriteRemove": "Cire daga waɗanda aka fi so",
     "ofN": "{n} daga {total}",
     "noMatches": "Babu babi da ya dace.",
-    "chapterRow": "{n}. {title}, {items}"
+    "chapterRow": "{n}. {title}, {items}",
+    "previous": "Na baya",
+    "tally": "{n} / {target}",
+    "notFound": "Babu wannan babi a cikin littafin.",
+    "toBook": "Buɗe littafin"
   }
 }

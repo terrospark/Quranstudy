@@ -2,9 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { copy } from '../../src/copy';
-import { EightPointStar } from '../../src/features/adhkar/AdhkarCard';
+import { EightPointStar, FilledStar } from '../../src/features/adhkar/AdhkarCard';
 import { HISN } from '../../src/features/adhkar/hisn.generated';
 import { chapterTitleEn } from '../../src/features/adhkar/logic';
 import { searchChapters } from '../../src/features/adhkar/search';
@@ -35,7 +34,6 @@ const AR_TITLE_LEAD = 22;
 const AR_BOOK = 34;
 /** The number column, wide enough for "132" in the display face, so every title starts on one line. */
 const NUMBER_WIDTH = 40;
-const STAR_PATH = 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8L12 3.5z';
 
 type Section = 'fav' | 'all';
 type Entry =
@@ -199,14 +197,6 @@ function SectionHeading({ title, favourites }: { title: string; favourites: bool
         {title}
       </Text>
     </View>
-  );
-}
-
-function FilledStar({ color, size: side }: { color: string; size: number }) {
-  return (
-    <Svg width={side} height={side} viewBox="0 0 24 24" accessible={false}>
-      <Path d={STAR_PATH} fill={color} stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
-    </Svg>
   );
 }
 

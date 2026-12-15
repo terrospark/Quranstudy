@@ -1,0 +1,153 @@
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useVerseRange } from '../../api/queries';
+import type { Verse } from '../../api/types';
+import { copy } from '../../copy';
+import { withAlpha } from '../../theme/contrast';
+import { radius, size as fontSize, space, text } from '../../theme/scale';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { translationForDisplay } from '../reader/VerseTile';
+import { MushafAyah } from '../teacher/MushafAyah';
+import type { HisnPart } from './types';
+
+type QuranRef = Extract<HisnPart, { kind: 'quran' }>;
+
+/** The Mushaf's size on a dhikr page: a touch larger than the du'a, so it stands as the Quran. */
+const MUSHAF_SIZE = 28;
+
+interface DrawnAyah {
+  verse: Verse;
+  /** Only part of the ayah is drawn, so its meaning is labelled as the whole ayah's. */
+  partial: boolean;
+  translit: string;
+  meaning: string;
+}
+
+/** "2:255", "2:285–286": the passage as the panel's caption names it. */
+export function quranKeyLabel(part: QuranRef): string {
+  return part.from === part.to ? `${part.chapter}:${part.from}` : `${part.chapter}:${part.from}–${part.to}`;
+}
+
+/**
+ * The words of each ayah the book quotes, in Mushaf order: `fromWord` cuts the first ayah's start,
+ * `toWord` the last ayah's end, and the end-of-ayah marker stays only when the span reaches the
+ * ayah's last word. Null when QF's answer cannot show the passage whole (an ayah missing, a span
+ * matching no word): the panel then says it could not load, rather than draw a part of it.
+ */
+export function drawnAyat(part: QuranRef, verses: Verse[]): DrawnAyah[] | null {
+  const out: DrawnAyah[] = [];
+  for (let n = part.from; n <= part.to; n++) {
+    const verse = verses.find((v) => v.verseNumber === n);
+    if (!verse) return null;
+    const words = verse.words.filter((w) => w.charType !== 'end');
+    const last = words.reduce((m, w) => Math.max(m, w.position), 0);
+    const lo = n === part.from && part.fromWord ? part.fromWord : 1;
+    const hi = n === part.to && part.toWord ? part.toWord : last;
+    const kept = words.filter((w) => w.position >= lo && w.position <= hi);
+    if (kept.length === 0) return null;
+    const reachesEnd = hi >= last;
+    const drawn = verse.words.filter((w) => (w.charType === 'end' ? reachesEnd : w.position >= lo && w.position <= hi));
+    out.push({
+      verse: { ...verse, words: drawn },
+      partial: lo > 1 || !reachesEnd,
+      translit: kept
+        .map((w) => w.transliteration?.text?.trim() ?? '')
+        .filter(Boolean)
+        .join(' '),
+      meaning: translationForDisplay(verse.translations?.[0]?.text ?? '').trim(),
+    });
+  }
+  return out;
+}
+
+/**
+ * A passage of the Quran inside a dhikr, in a framed panel captioned "Quran · 2:255" so it never
+ * reads as the du'a around it. The Arabic is QF's, drawn by `MushafAyah`; the transliteration is
+ * QF's for the drawn words; the meaning is QF translation 20. While it loads, a spinner; if it
+ * fails, the error and a retry, and no text at all.
+ */
+export function QuranPart({ part, showTranslit = true, showMeaning = true }: { part: QuranRef; showTranslit?: boolean; showMeaning?: boolean }) {
+  const j = useJariya();
+  const range = useVerseRange(part.chapter, part.from, part.to);
+  const ayat = range.data ? drawnAyat(part, range.data) : null;
+  const failed = range.isError || (range.data !== undefined && ayat === null);
+  const credit = showMeaning ? ayat?.find((a) => a.meaning)?.verse.translations?.[0]?.resourceName : undefined;
+
+  return (
+    <View testID="quran-part" style={[styles.panel, { borderColor: withAlpha(j.gold, 0.55), backgroundColor: withAlpha(j.gold, 0.05) }]}>
+      <View style={[styles.inner, { borderColor: withAlpha(j.gold, 0.28) }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.goldText }]}>
+          {copy.adhkar.quranLabel(quranKeyLabel(part))}
+        </Text>
+        {failed ? (
+          <View style={styles.state} accessibilityLiveRegion="polite">
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.error, { color: j.soft }]}>
+              {copy.adhkar.quranError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.adhkar.retry}
+              onPress={() => void range.refetch?.()}
+              style={({ pressed }) => [styles.retry, { backgroundColor: j.tintFill }, pressed && styles.pressed]}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.retryText, { color: j.tintInk }]}>
+                {copy.adhkar.retry}
+              </Text>
+            </Pressable>
+          </View>
+        ) : !ayat ? (
+          <View style={styles.state}>
+            <ActivityIndicator testID="quran-part-loading" color={j.goldText} accessibilityLabel={copy.adhkar.loading} />
+          </View>
+        ) : (
+          ayat.map((a) => (
+            <View key={a.verse.verseKey} style={styles.ayah}>
+              <MushafAyah verse={a.verse} size={MUSHAF_SIZE} />
+              {showTranslit && a.translit ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
+                  {a.translit}
+                </Text>
+              ) : null}
+              {showMeaning && a.meaning ? (
+                <View style={styles.meaningBlock}>
+                  {a.partial ? (
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaningLabel, { color: j.muted }]}>
+                      {copy.adhkar.wholeAyahMeaning(a.verse.verseKey)}
+                    </Text>
+                  ) : null}
+                  <Text accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft }]}>
+                    {a.meaning}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ))
+        )}
+        {credit ? (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.muted }]}>
+            {credit}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // A double rule, as a printed book frames a quotation from the Mushaf.
+  panel: { borderWidth: 1, borderRadius: radius.control, padding: space.xs },
+  inner: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.control - space.xs, paddingHorizontal: space.md, paddingVertical: space.md, gap: space.md },
+  caption: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.caption, lineHeight: 16, letterSpacing: 0.6, textAlign: 'center' },
+  ayah: { gap: space.sm },
+  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 22, textAlign: 'center' },
+  meaningBlock: { gap: space.xs },
+  meaningLabel: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.caption, lineHeight: 16, textAlign: 'center' },
+  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  credit: { fontFamily: typeTokens.ui, ...text.caption, textAlign: 'center' },
+  state: { alignItems: 'center', gap: space.md, paddingVertical: space.lg },
+  error: { fontFamily: typeTokens.ui, ...text.subhead, textAlign: 'center' },
+  retry: { minHeight: 44, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  retryText: { fontFamily: typeTokens.uiMedium, ...text.subhead },
+  pressed: { opacity: 0.72 },
+});

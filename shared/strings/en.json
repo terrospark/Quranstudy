@@ -2318,6 +2318,10 @@
     "favouriteRemove": "Remove from favourites",
     "ofN": "{n} of {total}",
     "noMatches": "No chapter matches.",
-    "chapterRow": "{n}. {title}, {items}"
+    "chapterRow": "{n}. {title}, {items}",
+    "previous": "Previous",
+    "tally": "{n} / {target}",
+    "notFound": "This chapter is not in the book.",
+    "toBook": "Open the book"
   }
 }

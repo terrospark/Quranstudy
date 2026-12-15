@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -27,6 +28,17 @@ export function EightPointStar({ size = STAR }: { size?: number }) {
       <View style={[styles.square, square, styles.turned]} />
       <View style={[styles.turned, { width: dot, height: dot, backgroundColor: j.accent }]} />
     </View>
+  );
+}
+
+const STAR_PATH = 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8L12 3.5z';
+
+/** The favourite star, filled: the outline `star` icon's shape, in the colour given. */
+export function FilledStar({ color, size: side }: { color: string; size: number }) {
+  return (
+    <Svg width={side} height={side} viewBox="0 0 24 24" accessible={false}>
+      <Path d={STAR_PATH} fill={color} stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    </Svg>
   );
 }
 

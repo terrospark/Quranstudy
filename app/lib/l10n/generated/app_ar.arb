@@ -2201,5 +2201,9 @@
   "adhkar_favouriteRemove": "أزل من المفضّلة",
   "adhkar_ofN": "{n} من {total}",
   "adhkar_noMatches": "لا يوجد باب مطابق.",
-  "adhkar_chapterRow": "{n}. {title}، {items}"
+  "adhkar_chapterRow": "{n}. {title}، {items}",
+  "adhkar_previous": "السابق",
+  "adhkar_tally": "{n} / {target}",
+  "adhkar_notFound": "هذا الباب ليس في الكتاب.",
+  "adhkar_toBook": "افتح الكتاب"
 }

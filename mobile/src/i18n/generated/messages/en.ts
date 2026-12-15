@@ -2232,7 +2232,11 @@ const messages: Record<string, string> = {
   "adhkar.favouriteRemove": "Remove from favourites",
   "adhkar.ofN": "{n} of {total}",
   "adhkar.noMatches": "No chapter matches.",
-  "adhkar.chapterRow": "{n}. {title}, {items}"
+  "adhkar.chapterRow": "{n}. {title}, {items}",
+  "adhkar.previous": "Previous",
+  "adhkar.tally": "{n} / {target}",
+  "adhkar.notFound": "This chapter is not in the book.",
+  "adhkar.toBook": "Open the book"
 };
 
 export default messages;

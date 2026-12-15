@@ -2201,7 +2201,11 @@ const messages: Record<string, string> = {
   "adhkar.favouriteRemove": "Cire daga waɗanda aka fi so",
   "adhkar.ofN": "{n} daga {total}",
   "adhkar.noMatches": "Babu babi da ya dace.",
-  "adhkar.chapterRow": "{n}. {title}, {items}"
+  "adhkar.chapterRow": "{n}. {title}, {items}",
+  "adhkar.previous": "Na baya",
+  "adhkar.tally": "{n} / {target}",
+  "adhkar.notFound": "Babu wannan babi a cikin littafin.",
+  "adhkar.toBook": "Buɗe littafin"
 };
 
 export default messages;

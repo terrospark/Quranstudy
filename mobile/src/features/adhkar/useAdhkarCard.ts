@@ -67,12 +67,22 @@ function nameOf(s: Suggestion, ar: boolean): string {
  * times), and how much of it is done today on this device. Shared by both Today screens.
  */
 export function useAdhkarCard(): AdhkarCardState {
+  const { times, now } = useOwnPrayer();
+  return useAdhkarCardAt(times, now);
+}
+
+/**
+ * Today's prayer times only when they are the Learner's own, and the prayer clock. Shared by the
+ * card and the chapter screen, so both count progress under the same adhkar day. It can throw
+ * (prayer data out of reach): callers sit under `PrayerGuard` and fall back to no times.
+ */
+export function useOwnPrayer(): { times: PrayerTimesByName | null; now: Date } {
   const prayer = readPrayer(usePrayerData());
   // With no location usePrayerData works London's times; those are no one's here. Only a chosen
   // city or a live device location makes the times the Learner's own.
   const chosenCity = usePrayerSettings((s) => s.useDeviceLocation === false);
   const { deviceLocationActive } = usePrayerLocation();
-  return useAdhkarCardAt(chosenCity || deviceLocationActive ? prayer.times : null, prayer.now);
+  return { times: chosenCity || deviceLocationActive ? prayer.times : null, now: prayer.now };
 }
 
 /**

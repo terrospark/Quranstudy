@@ -95,3 +95,23 @@ export function counterState(steps: number[], taps: number): CounterState {
   }
   return { step: step + 1, steps: steps.length, inStep: left, stepTarget: steps[step]!, done };
 }
+
+const PRAYER_SLOTS: readonly string[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] satisfies PrayerSlot[];
+
+/**
+ * The slot a chapter can be opened in, from an untrusted route param: morning or evening for
+ * chapter 27, a prayer for chapter 25, none for any other chapter or anything else. No slot shows
+ * the whole chapter with its default counts.
+ */
+export function slotFor(chapterId: number, raw: unknown): AdhkarSlot | null {
+  if (typeof raw !== 'string') return null;
+  if (chapterId === CH_MORNING_EVENING && (raw === 'morning' || raw === 'evening')) return raw;
+  if (chapterId === CH_AFTER_SALAH && PRAYER_SLOTS.includes(raw)) return raw as PrayerSlot;
+  return null;
+}
+
+/** The page a chapter opens at: its first dhikr not yet done today, or the first when all are. */
+export function firstOpenIndex(items: HisnItem[], slot: AdhkarSlot | null, taps: Record<number, number>): number {
+  const i = items.findIndex((item) => !counterState(stepsFor(item, slot), taps[item.id] ?? 0).done);
+  return i < 0 ? 0 : i;
+}

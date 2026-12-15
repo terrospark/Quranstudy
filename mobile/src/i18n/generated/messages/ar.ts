@@ -2201,7 +2201,11 @@ const messages: Record<string, string> = {
   "adhkar.favouriteRemove": "أزل من المفضّلة",
   "adhkar.ofN": "{n} من {total}",
   "adhkar.noMatches": "لا يوجد باب مطابق.",
-  "adhkar.chapterRow": "{n}. {title}، {items}"
+  "adhkar.chapterRow": "{n}. {title}، {items}",
+  "adhkar.previous": "السابق",
+  "adhkar.tally": "{n} / {target}",
+  "adhkar.notFound": "هذا الباب ليس في الكتاب.",
+  "adhkar.toBook": "افتح الكتاب"
 };
 
 export default messages;

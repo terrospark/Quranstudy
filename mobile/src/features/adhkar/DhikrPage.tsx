@@ -1,0 +1,176 @@
+import { Fragment, type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useChapters } from '../../api/queries';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { radius, size as fontSize, space, text } from '../../theme/scale';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { Icon } from '../../ui/icons';
+import { OrnamentDivider } from '../../ui/OrnamentDivider';
+import { AR, arLine } from '../grammar/arabicFace';
+import { BeadCounter } from './BeadCounter';
+import { QuranPart } from './QuranPart';
+import { stepsFor } from './logic';
+import type { AdhkarSlot, HisnItem, HisnPart } from './types';
+
+/** The du'a's Arabic on the page: the book's own text, in the lesson face, never the Mushaf's. */
+const AR_SIZE = 26;
+
+interface Props {
+  item: HisnItem;
+  slot: AdhkarSlot | null;
+  taps: number;
+  onTap(): void;
+  showTranslit: boolean;
+  /** The English meaning: hidden in the Arabic interface, which reads the Arabic alone. */
+  showMeaning: boolean;
+  /** Turn to the previous or next dhikr; null at the chapter's ends. */
+  onPrevious?: (() => void) | null;
+  onNext?: (() => void) | null;
+  /** Set under the text, at the foot of the page (the page's own settings). */
+  footer?: ReactNode;
+}
+
+/**
+ * One dhikr as a page of a printed book: its parts in the book's order on a paper leaf that
+ * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
+ * page-turn buttons, so counting never fights with reading.
+ */
+export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, onPrevious, onNext, footer }: Props) {
+  const j = useJariya();
+  return (
+    <View style={styles.root}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
+        <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+          {item.parts.map((part, i) => (
+            <Fragment key={i}>
+              <Part part={part} showTranslit={showTranslit} showMeaning={showMeaning} />
+            </Fragment>
+          ))}
+        </View>
+        {footer}
+      </ScrollView>
+      <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
+        <TurnButton icon="back" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
+        <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} />
+        <TurnButton icon="chevron" label={copy.adhkar.next} onPress={onNext ?? null} />
+      </View>
+    </View>
+  );
+}
+
+function Part({ part, showTranslit, showMeaning }: { part: HisnPart; showTranslit: boolean; showMeaning: boolean }) {
+  switch (part.kind) {
+    case 'quran':
+      return <QuranPart part={part} showTranslit={showTranslit} showMeaning={showMeaning} />;
+    case 'read':
+      return <ReadPart surahs={part.surahs} />;
+    default:
+      return <TextPart ar={part.ar} en={part.en} translit={part.translit} showTranslit={showTranslit} showMeaning={showMeaning} />;
+  }
+}
+
+/**
+ * The book's Arabic, then under a thin rule its transliteration and English meaning. A line the book
+ * leaves empty (the basmala before a surah has no meaning of its own here) is not drawn at all.
+ */
+function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean }) {
+  const j = useJariya();
+  const sound = showTranslit ? (translit ?? '').trim() : '';
+  const meaning = showMeaning ? en.trim() : '';
+  return (
+    <View style={styles.part}>
+      <Text
+        testID="dhikr-arabic"
+        accessibilityLanguage="ar"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.arabic, { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
+      >
+        {ar}
+      </Text>
+      {sound || meaning ? <OrnamentDivider size={10} /> : null}
+      {sound ? (
+        <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
+          {sound}
+        </Text>
+      ) : null}
+      {meaning ? (
+        <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft }]}>
+          {meaning}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Read As-Sajdah": the book asks for whole surahs, which the reader opens. */
+function ReadPart({ surahs }: { surahs: number[] }) {
+  const j = useJariya();
+  const chapters = useChapters().data;
+  return (
+    <View style={styles.read}>
+      {surahs.map((n) => {
+        const name = chapters?.find((c) => c.id === n)?.nameSimple ?? copy.surahNumber(n);
+        const label = copy.adhkar.read(name);
+        return (
+          <Pressable
+            key={n}
+            accessibilityRole="link"
+            accessibilityLabel={label}
+            onPress={() => {
+              void haptics.select();
+              router.push(`/reader/${n}`);
+            }}
+            style={({ pressed }) => [styles.readButton, { backgroundColor: j.tintFill }, pressed && styles.pressed]}
+          >
+            <Icon name="book" color={j.tintInk} size={18} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.readText, { color: j.tintInk }]}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function TurnButton({ icon, label, onPress }: { icon: 'back' | 'chevron'; label: string; onPress: (() => void) | null }) {
+  const j = useJariya();
+  const disabled = !onPress;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => {
+        void haptics.select();
+        onPress?.();
+      }}
+      style={({ pressed }) => [styles.turn, { borderColor: j.cardBorder, opacity: disabled ? 0.3 : 1 }, pressed && styles.pressed]}
+    >
+      <Icon name={icon} color={j.ink} size={22} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
+  leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
+  part: { gap: space.md },
+  arabic: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
+  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23, textAlign: 'center' },
+  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27, textAlign: 'center' },
+  read: { gap: space.sm, alignItems: 'center' },
+  readButton: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.pill },
+  readText: { fontFamily: typeTokens.uiMedium, ...text.body },
+  counterRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderTopWidth: StyleSheet.hairlineWidth },
+  turn: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.72 },
+});

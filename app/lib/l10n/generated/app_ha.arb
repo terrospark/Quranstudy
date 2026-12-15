@@ -2201,5 +2201,9 @@
   "adhkar_favouriteRemove": "Cire daga waɗanda aka fi so",
   "adhkar_ofN": "{n} daga {total}",
   "adhkar_noMatches": "Babu babi da ya dace.",
-  "adhkar_chapterRow": "{n}. {title}, {items}"
+  "adhkar_chapterRow": "{n}. {title}, {items}",
+  "adhkar_previous": "Na baya",
+  "adhkar_tally": "{n} / {target}",
+  "adhkar_notFound": "Babu wannan babi a cikin littafin.",
+  "adhkar_toBook": "Buɗe littafin"
 }

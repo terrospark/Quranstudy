@@ -591,7 +591,14 @@ const shaped = {
       step: (step: number, steps: number) =>
         t("adhkar.step", { step, steps }),
       next: t("adhkar.next"),
+      previous: t("adhkar.previous"),
+      /** The counter's progress within a step: "2 / 3". */
+      tally: (n: number, target: number) => t("adhkar.tally", { n, target }),
       reset: t("adhkar.reset"),
+      notFound: t("adhkar.notFound"),
+      toBook: t("adhkar.toBook"),
+      /** The shared "Loading", for a Quran panel still on its way. */
+      loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),
       wholeAyahMeaning: (key: string) =>
         t("adhkar.wholeAyahMeaning", { key }),

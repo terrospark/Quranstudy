@@ -2287,6 +2287,10 @@
     "favouriteRemove": "أزل من المفضّلة",
     "ofN": "{n} من {total}",
     "noMatches": "لا يوجد باب مطابق.",
-    "chapterRow": "{n}. {title}، {items}"
+    "chapterRow": "{n}. {title}، {items}",
+    "previous": "السابق",
+    "tally": "{n} / {target}",
+    "notFound": "هذا الباب ليس في الكتاب.",
+    "toBook": "افتح الكتاب"
   }
 }

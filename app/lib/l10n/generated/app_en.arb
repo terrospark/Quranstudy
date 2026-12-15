@@ -4482,5 +4482,15 @@
       "n": {},
       "title": {}
     }
-  }
+  },
+  "adhkar_previous": "Previous",
+  "adhkar_tally": "{n} / {target}",
+  "@adhkar_tally": {
+    "placeholders": {
+      "n": {},
+      "target": {}
+    }
+  },
+  "adhkar_notFound": "This chapter is not in the book.",
+  "adhkar_toBook": "Open the book"
 }

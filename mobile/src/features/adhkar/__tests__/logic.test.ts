@@ -8,6 +8,8 @@ import {
   CH_SLEEP,
   chapterById,
   counterState,
+  firstOpenIndex,
+  slotFor,
   stepsFor,
   suggestAdhkar,
   visibleItems,
@@ -175,5 +177,40 @@ describe('adhkarDay', () => {
 
   it('is the calendar day without prayer times', () => {
     expect(adhkarDay(new Date(2026, 11, 16, 0, 30), null)).toBe('2026-12-16');
+  });
+});
+
+describe('slotFor', () => {
+  it('takes morning and evening for chapter 27 only', () => {
+    expect(slotFor(CH_MORNING_EVENING, 'morning')).toBe('morning');
+    expect(slotFor(CH_MORNING_EVENING, 'evening')).toBe('evening');
+    expect(slotFor(CH_MORNING_EVENING, 'fajr')).toBeNull();
+    expect(slotFor(CH_SLEEP, 'morning')).toBeNull();
+  });
+
+  it('takes a prayer for chapter 25 only', () => {
+    expect(slotFor(CH_AFTER_SALAH, 'maghrib')).toBe('maghrib');
+    expect(slotFor(CH_AFTER_SALAH, 'morning')).toBeNull();
+  });
+
+  it('drops anything else from the route', () => {
+    for (const raw of [undefined, '', 'Morning', ['morning'], 3, 'constructor']) expect(slotFor(CH_MORNING_EVENING, raw)).toBeNull();
+  });
+});
+
+describe('firstOpenIndex', () => {
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const items = visibleItems(ch, 'morning');
+  const full = (i: number) => stepsFor(items[i]!, 'morning').reduce((a, b) => a + b, 0);
+
+  it('opens at the first dhikr not yet done', () => {
+    expect(firstOpenIndex(items, 'morning', {})).toBe(0);
+    expect(firstOpenIndex(items, 'morning', { [items[0]!.id]: full(0), [items[1]!.id]: full(1) })).toBe(2);
+    expect(firstOpenIndex(items, 'morning', { [items[0]!.id]: full(0) - 1 })).toBe(0);
+  });
+
+  it('opens at the first page when every dhikr is done', () => {
+    const taps = Object.fromEntries(items.map((it, i) => [it.id, full(i)]));
+    expect(firstOpenIndex(items, 'morning', taps)).toBe(0);
   });
 });
