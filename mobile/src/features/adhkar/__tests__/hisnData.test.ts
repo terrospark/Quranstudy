@@ -1,0 +1,95 @@
+import { VERSE_COUNTS } from '../../progress/quranIndex';
+import { HISN, HISN_SOURCE } from '../hisn.generated';
+import type { AdhkarSlot, HisnCount, HisnItem } from '../types';
+
+const SLOTS: AdhkarSlot[] = ['morning', 'evening', 'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const items = HISN.flatMap((c) => c.items);
+const parts = items.flatMap((it) => it.parts);
+const textParts = parts.filter((p) => p.kind === 'text');
+const quranParts = parts.filter((p) => p.kind === 'quran');
+
+/** Item at `position` (1-based) in chapter `chapter`, as the book lists it. */
+const at = (chapter: number, position: number): HisnItem => {
+  const c = HISN.find((x) => x.id === chapter);
+  if (!c) throw new Error(`no chapter ${chapter}`);
+  return c.items[position - 1]!;
+};
+const steps = (c: HisnCount) => (Array.isArray(c) ? c : [c]);
+
+describe('bundled Hisn al-Muslim', () => {
+  it('has every chapter and item of the snapshot, in book order', () => {
+    expect(HISN).toHaveLength(132);
+    expect(items).toHaveLength(267);
+    expect(new Set(HISN.map((c) => c.id)).size).toBe(132);
+    expect(new Set(items.map((it) => it.id)).size).toBe(267);
+    HISN.slice(1).forEach((c, i) => expect(c.book).toBeGreaterThan(HISN[i]!.book));
+  });
+
+  it('was built with every Quran reference verified against QF', () => {
+    expect(HISN_SOURCE.quranVerified).toBe(true);
+    expect(HISN_SOURCE.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('gives every chapter both titles', () => {
+    for (const c of HISN) {
+      expect(c.titleAr).not.toBe('');
+      expect(c.titleEn).not.toBe('');
+    }
+  });
+
+  it('keeps Quran out of text parts, and text parts clean', () => {
+    for (const p of textParts) {
+      const all = p.ar + p.en + (p.translit ?? '');
+      expect(all).not.toMatch(/[﴿﴾]/);
+      expect(all).not.toMatch(/[\u0000-\u001F\u007F\uFEFF]/);
+      expect(p.ar).not.toBe('');
+      expect(p.translit ?? '').not.toContain('AA');
+    }
+  });
+
+  it('makes every quran part a valid verse range', () => {
+    for (const p of quranParts) {
+      expect(p.chapter).toBeGreaterThanOrEqual(1);
+      expect(p.chapter).toBeLessThanOrEqual(114);
+      expect(p.from).toBeGreaterThanOrEqual(1);
+      expect(p.to).toBeGreaterThanOrEqual(p.from);
+      expect(p.to).toBeLessThanOrEqual(VERSE_COUNTS[p.chapter - 1]!);
+      if (p.fromWord !== undefined && p.toWord !== undefined) expect(p.fromWord).toBeLessThanOrEqual(p.toWord);
+    }
+  });
+
+  it('gives every item a count of at least 1 per step', () => {
+    for (const it of items) {
+      for (const n of steps(it.count)) expect(n).toBeGreaterThanOrEqual(1);
+      for (const [slot, c] of Object.entries(it.countBySlot ?? {})) {
+        expect(SLOTS).toContain(slot);
+        for (const n of steps(c!)) expect(n).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it('has Quran references in exactly the 16 mapped items', () => {
+    const withQuran = HISN.flatMap((c) =>
+      c.items.flatMap((it, i) => (it.parts.some((p) => p.kind !== 'text') ? [`${c.id}:${i + 1}`] : [])),
+    );
+    expect(withQuran.sort()).toEqual(
+      ['1:4', '21:1', '25:5', '25:6', '26:1', '27:1', '27:2', '28:1', '28:2', '28:3', '28:12', '40:3', '95:1', '96:1', '117:1', '118:1'].sort(),
+    );
+  });
+
+  it('marks chapter 27’s morning-only and evening-only items', () => {
+    const c27 = HISN.find((c) => c.id === 27)!.items;
+    expect(c27.filter((it) => it.slots?.join() === 'evening')).toHaveLength(1);
+    expect(c27.filter((it) => it.slots?.join() === 'morning')).toHaveLength(2);
+    expect(at(27, 23).slots).toEqual(['evening']);
+    expect(HISN.filter((c) => c.id !== 27).flatMap((c) => c.items).some((it) => it.slots)).toBe(false);
+  });
+
+  it('applies the count overrides', () => {
+    expect(at(27, 9).count).toBe(7);
+    expect(at(28, 8).count).toEqual([33, 33, 34]);
+    expect(at(25, 4).count).toEqual([33, 33, 33, 1]);
+    expect(at(25, 5).count).toBe(1);
+    expect(at(25, 5).countBySlot).toEqual({ fajr: 3, maghrib: 3 });
+  });
+});

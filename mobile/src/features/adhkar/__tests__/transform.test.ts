@@ -1,0 +1,113 @@
+import { cleanText, countHints, fixTranslit, parseHisnFile, quranSpans, spellingFold, stripWrappingQuotes } from '../../../../scripts/hisn/transform';
+import { normaliseForCompare } from '../arabicFold';
+
+describe('cleanText', () => {
+  it('strips the BOM and control characters, collapses whitespace and trims', () => {
+    expect(cleanText('\uFEFF a\nb \u0007')).toBe('a b');
+  });
+
+  it('makes a title with a raw newline one line (chapter 126)', () => {
+    expect(cleanText('What to say when you feel frightened: \r\n')).toBe('What to say when you feel frightened:');
+    expect(cleanText('a\r\n\tb')).toBe('a b');
+  });
+});
+
+describe('fixTranslit', () => {
+  it('writes the source’s AA as ʿayn', () => {
+    expect(fixTranslit('AAala')).toBe('ʿala');
+    expect(fixTranslit('samAAahu wa-aAAoothu')).toBe('samʿahu wa-aʿoothu');
+  });
+
+  it('changes nothing else', () => {
+    expect(fixTranslit('Allahu akbar')).toBe('Allahu akbar');
+  });
+
+  it('makes an empty transliteration null', () => {
+    expect(fixTranslit('')).toBeNull();
+    expect(fixTranslit(null)).toBeNull();
+  });
+});
+
+describe('stripWrappingQuotes', () => {
+  it('removes (( )) that wrap the whole string', () => {
+    expect(stripWrappingQuotes('((x))')).toBe('x');
+    expect(stripWrappingQuotes('((x)).')).toBe('x.');
+  });
+
+  it('leaves quotes that do not wrap the whole string', () => {
+    expect(stripWrappingQuotes('a ((x)) b')).toBe('a ((x)) b');
+    expect(stripWrappingQuotes('((a)) b ((c))')).toBe('((a)) b ((c))');
+  });
+});
+
+describe('quranSpans', () => {
+  it('returns the contents of each ﴿…﴾ in order', () => {
+    expect(quranSpans('قال ﴿ابة﴾ ثم ﴿جيم﴾')).toEqual(['ابة', 'جيم']);
+  });
+
+  it('runs an unclosed ﴿ to the end of the string', () => {
+    expect(quranSpans('قال ﴿ابة)).')).toEqual(['ابة)).']);
+  });
+
+  it('finds nothing in text without ﴿', () => {
+    expect(quranSpans('سبحان الله')).toEqual([]);
+  });
+});
+
+describe('normaliseForCompare', () => {
+  it('ignores harakat, shadda and hamza seats', () => {
+    expect(normaliseForCompare('إِنَّا')).toBe(normaliseForCompare('انا'));
+  });
+
+  it('ignores tatweel, punctuation, spaces and ayah separators', () => {
+    expect(normaliseForCompare('عِنْـــدَهُ، * قال.')).toBe(normaliseForCompare('عنده قال'));
+  });
+
+  it('folds alif forms, alif maqsura and ta marbuta', () => {
+    expect(normaliseForCompare('ٱلأإآ')).toBe('الااا');
+    expect(normaliseForCompare('على')).toBe(normaliseForCompare('علي'));
+    expect(normaliseForCompare('رحمة')).toBe(normaliseForCompare('رحمه'));
+  });
+});
+
+describe('countHints', () => {
+  it('reads the numbers the English states', () => {
+    expect(countHints('Recite seven times')).toEqual([7]);
+    expect(countHints('three times after Fajr')).toEqual([3]);
+    expect(countHints('(once)')).toEqual([1]);
+    expect(countHints('say it twice, then thrice')).toEqual([2, 3]);
+    expect(countHints('100 times a day, or 33 times')).toEqual([100, 33]);
+    expect(countHints('ten times')).toEqual([10]);
+  });
+
+  it('reads compound numbers whole (thirty-three is 33, not 3)', () => {
+    expect(countHints('Allah is the greatest.(thirty-three times) Allah is the greatest.(thirty-four times)')).toEqual([33, 34]);
+  });
+
+  it('finds nothing when no number is stated', () => {
+    expect(countHints('O Allah, forgive me')).toEqual([]);
+  });
+});
+
+describe('parseHisnFile', () => {
+  it('reads the item array under the title key', () => {
+    expect(parseHisnFile('\uFEFF{\r\n\t"Title": \r\n\t[\r\n\t\t{ "ID": 1 }\r\n\t]\r\n}')).toEqual([{ ID: 1 }]);
+  });
+
+  it('reads chapter 126’s file, whose title has a raw newline and no closing quote', () => {
+    const raw = '\uFEFF{\r\n\t"What to say when you feel frightened: \r\n\t[\r\n\t\t{ "ID": 245, "AR": "((x))" }\r\n\t]\r\n}';
+    expect(parseHisnFile(raw)).toEqual([{ ID: 245, AR: '((x))' }]);
+  });
+});
+
+describe('spellingFold', () => {
+  it('matches the book’s spelling of a word to QF’s imlaei spelling', () => {
+    expect(spellingFold('السَّمَوَاتِ')).toBe(spellingFold('السَّمَاوَاتِ'));
+    expect(spellingFold('يَؤُودُهُ')).toBe(spellingFold('يَئُودُهُ'));
+  });
+
+  it('still tells different words apart', () => {
+    expect(spellingFold('خَلَقَ')).not.toBe(spellingFold('خُلُقٍ عَظِيمٍ'));
+    expect(spellingFold('رَبَّنَا')).not.toBe(spellingFold('رَبُّكُمْ'));
+  });
+});
