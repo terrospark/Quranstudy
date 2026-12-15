@@ -10,6 +10,7 @@ import { LEVELS } from '../route';
 import { SentenceLine } from '../RouteSentence';
 import { sentenceAt } from '../sentence';
 import { CanRead } from './CanRead';
+import { FindStep } from './FindStep';
 import { LadderLevel } from './LadderLevel';
 import { TodayCard } from './TodayCard';
 import { sayNow } from './today';
@@ -41,6 +42,7 @@ export function LadderHome() {
         </Text>
       )}
       <CanRead learnerId={learnerId} done={done} />
+      <FindStep learnerId={learnerId} done={done} />
       {say ? (
         <Card style={styles.say} testID="ladder-say">
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: j.soft }]}>

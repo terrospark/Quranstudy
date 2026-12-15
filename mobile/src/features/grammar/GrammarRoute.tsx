@@ -8,6 +8,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Column } from '../../ui/primitives/Column';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { CanRead } from './ladder/CanRead';
+import { FindStep } from './ladder/FindStep';
 import { LadderLevel } from './ladder/LadderLevel';
 import { TodayCard } from './ladder/TodayCard';
 import { useLadder } from './ladder/useLadder';
@@ -44,6 +45,7 @@ export function GrammarRouteScreen() {
             </Text>
           )}
           <CanRead learnerId={learnerId} done={done} />
+          <FindStep learnerId={learnerId} done={done} />
           <RouteSentenceCard next={plan.next} />
           <View style={styles.levels} testID="route-chapters">
             {LEVELS.map((l) => {

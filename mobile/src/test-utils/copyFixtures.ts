@@ -1006,6 +1006,8 @@ export const args: Args = {
   steadyDoneBody: [[1], [4]],
   steadyAgain: [[1], [2]],
   steadyFrom: [['Step 4A']],
+  placeBelow: [[1], [12]],
+  placeTopBody: [[1], [5]],
   routePracticeOf: [[1, 3]],
   chapterPageOf: [[2, 12]],
   chapterPageGo: [[3, "the idea"]],
