@@ -8,7 +8,7 @@ import { SteadyScreen } from '../SteadyScreen';
 
 const mockActive: { id: string | null } = { id: 'L1' };
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
-jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
+jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => mockActive.id }));

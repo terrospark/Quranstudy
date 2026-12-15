@@ -10,9 +10,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-01',
     teach: [
-      'هَذَا (hādhā) means “this”. Point at something near you, say هَذَا, then name it: هَذَا بَيْتٌ, “This is a house.” Arabic needs no word for “is” here.',
-      'The ending -un on بَيْتٌ (baytun) means “a”: “a house”.',
-      'To ask “What is this?” say مَا هَذَا؟ To ask a yes-or-no question, put أَ (a-) in front: أَهَذَا بَيْتٌ؟ “Is this a house?” Answer نَعَمْ “yes” or لَا “no”.',
+      'هَذَا means “this”. Point at something near you, say هَذَا, then name it: هَذَا بَيْتٌ, “This is a house.” Arabic needs no word for “is” here.',
+      'The ending ـٌ on بَيْتٌ means “a”: “a house”.',
+      'To ask “What is this?” say مَا هَذَا؟ To ask a yes-or-no question, put أَ in front: أَهَذَا بَيْتٌ؟ “Is this a house?” Answer نَعَمْ “yes” or لَا “no”.',
     ],
     words: [
       w('هَذَا', 'this'),
@@ -35,8 +35,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-02',
     teach: [
-      'ذَلِكَ (dhālika) means “that”: something further away. ذَلِكَ نَجْمٌ, “That is a star.”',
-      'مَا asks “what?” about things. For people, ask مَنْ (man), “who?”: مَنْ هَذَا؟ “Who is this?”',
+      'ذَلِكَ means “that”: something further away. ذَلِكَ نَجْمٌ, “That is a star.”',
+      'مَا asks “what?” about things. For people, ask مَنْ, “who?”: مَنْ هَذَا؟ “Who is this?”',
     ],
     words: [
       w('ذَلِكَ', 'that'),
@@ -57,9 +57,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-03',
     teach: [
-      'Put الْ (al-) in front of a word to make it known: كِتَابٌ “a book”, الْكِتَابُ “the book”. With al- the -n goes: kitābun becomes al-kitābu.',
-      'Before some letters the l of al- is not said, and the next letter is doubled: الشَّمْسُ is ash-shamsu. Before the others it is said: الْقَمَرُ is al-qamaru.',
-      'A known word, then a describing word without al-, makes a sentence: الْبَيْتُ كَبِيرٌ, “The house is big.”',
+      'Put الْ in front of a word to make it known: كِتَابٌ “a book”, الْكِتَابُ “the book”. With الْ the doubled mark ( ـٌ ) goes, and one mark is left: كِتَابٌ becomes الْكِتَابُ.',
+      'Before some letters the لـ of الْ is not said, and the next letter is doubled: الشَّمْسُ. Before the others it is said: الْقَمَرُ. Tap each one to hear it.',
+      'A known word, then a describing word without الْ, makes a sentence: الْبَيْتُ كَبِيرٌ, “The house is big.”',
     ],
     words: [
       w('الشَّمْسُ', 'the sun'),
@@ -82,9 +82,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-04a',
     teach: [
-      'هُوَ (huwa) means “he”, and also “it” for a masculine thing.',
-      'فِي (fī) means “in”. A word after فِي ends in -i: الْبَيْتُ becomes فِي الْبَيْتِ, “in the house”.',
-      'أَيْنَ (ayna) asks “where?”: أَيْنَ الْوَلَدُ؟ “Where is the boy?”',
+      'هُوَ means “he”, and also “it” for a masculine thing.',
+      'فِي means “in”. A word after فِي ends in ـِ (kasra): الْبَيْتُ becomes فِي الْبَيْتِ, “in the house”.',
+      'أَيْنَ asks “where?”: أَيْنَ الْوَلَدُ؟ “Where is the boy?”',
     ],
     words: [
       w('هُوَ', 'he, it'),
@@ -103,8 +103,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-04b',
     teach: [
-      'أَنَا (anā) means “I”. أَنْتَ (anta) means “you”, said to a man.',
-      'مِنْ (min) means “from”. Before al- it is said mina: مِنَ الْمَدِينَةِ, “from the city”. Like فِي, the word after it ends in -i.',
+      'أَنَا means “I”. أَنْتَ means “you”, said to a man.',
+      'مِنْ means “from”. Before الْ its last letter takes ـَ (fatha): مِنَ الْمَدِينَةِ, “from the city”. Like فِي, the word after it ends in ـِ (kasra).',
     ],
     words: [
       w('أَنَا', 'I'),
@@ -124,9 +124,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-05',
     teach: [
-      'Two nouns can be joined to say “the … of …”: كِتَابُ الْوَلَدِ, “the boy’s book”. The first noun takes neither al- nor -n. The second ends in -i.',
-      'In the middle of speech, the a- of al- is not said: بَيْتُ الْمُدَرِّسِ is baytu l-mudarrisi.',
-      'يَا (yā) calls someone: يَا مُحَمَّدُ, “O Muhammad”.',
+      'Two nouns can be joined to say “the … of …”: كِتَابُ الْوَلَدِ, “the boy’s book”. The first noun takes neither الْ nor the doubled mark. The second ends in ـِ (kasra).',
+      'In the middle of speech, the alif of الْ is not said. The word before runs straight into the لـ: بَيْتُ الْمُدَرِّسِ. Tap it to hear.',
+      'يَا calls someone: يَا مُحَمَّدُ, “O Muhammad”.',
     ],
     words: [
       w('يَا', 'O (calling someone)'),
@@ -144,9 +144,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-06',
     teach: [
-      'Arabic words are masculine or feminine. Most feminine words end in ة (-a): سَيَّارَةٌ “a car”. For a feminine thing, “this” is هَذِهِ (hādhihi): هَذِهِ سَيَّارَةٌ.',
+      'Arabic words are masculine or feminine. Most feminine words end in ة: سَيَّارَةٌ “a car”. For a feminine thing, “this” is هَذِهِ: هَذِهِ سَيَّارَةٌ.',
       'A few words are feminine without ة, such as بِنْتٌ “a girl” and أُمٌّ “a mother”.',
-      'لِ (li-) at the front of a word means “for” or “belongs to”. With al- it becomes لِلْ: الْقَلَمُ لِلْمُدَرِّسِ, “The pen is the teacher’s.”',
+      'لِ at the front of a word means “for” or “belongs to”. With الْ it becomes لِلْ: الْقَلَمُ لِلْمُدَرِّسِ, “The pen is the teacher’s.”',
     ],
     words: [
       w('هَذِهِ', 'this (feminine)'),
@@ -166,8 +166,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-07',
     teach: [
-      'For a feminine thing far away, “that” is تِلْكَ (tilka): تِلْكَ شَجَرَةٌ, “That is a tree.”',
-      'هَذَا, هَذِهِ, ذَلِكَ and تِلْكَ before a word with al- mean “this …” and “that …”: تِلْكَ الْمَدِينَةُ, “that city”.',
+      'For a feminine thing far away, “that” is تِلْكَ: تِلْكَ شَجَرَةٌ, “That is a tree.”',
+      'هَذَا, هَذِهِ, ذَلِكَ and تِلْكَ before a word with الْ mean “this …” and “that …”: تِلْكَ الْمَدِينَةُ, “that city”.',
       'A describing word for a feminine noun takes ة too: الْمَدِينَةُ كَبِيرَةٌ, “The city is big.”',
     ],
     words: [
@@ -185,8 +185,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-08',
     teach: [
-      'Words that say where: عَلَى “on”, تَحْتَ “under”, خَلْفَ “behind”, أَمَامَ “in front of”. The word after each of them ends in -i.',
-      'جَلَسَ (jalasa) means “he sat”. An Arabic sentence can start with the action: جَلَسَ الْوَلَدُ, “The boy sat.”',
+      'Words that say where: عَلَى “on”, تَحْتَ “under”, خَلْفَ “behind”, أَمَامَ “in front of”. The word after each of them ends in ـِ (kasra).',
+      'جَلَسَ means “he sat”. An Arabic sentence can start with the action: جَلَسَ الْوَلَدُ, “The boy sat.”',
     ],
     words: [
       w('عَلَى', 'on'),
@@ -206,9 +206,9 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-09',
     teach: [
-      'A describing word comes after its noun and copies it: al- or no al-, the ending, masculine or feminine. الْبَيْتُ الْكَبِيرُ is “the big house”.',
-      'Compare: الْبَيْتُ كَبِيرٌ, with no al- on the second word, is a sentence: “The house is big.”',
-      'الَّذِي (alladhī) means “who” or “which”, for a masculine noun. For a feminine noun it is الَّتِي (allatī).',
+      'A describing word comes after its noun and copies it: الْ or no الْ, the ending, masculine or feminine. الْبَيْتُ الْكَبِيرُ is “the big house”.',
+      'Compare: الْبَيْتُ كَبِيرٌ, with no الْ on the second word, is a sentence: “The house is big.”',
+      'الَّذِي means “who” or “which”, for a masculine noun. For a feminine noun it is الَّتِي.',
     ],
     words: [
       w('طَوِيلٌ', 'tall, long'),
@@ -227,8 +227,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-10',
     teach: [
-      'أَبٌ “a father” and أَخٌ “a brother”. Joined to a following noun, their ending becomes long: أَبُو (abū), أَبَا (abā), أَبِي (abī). After a word like مِنْ or لِ, it is أَبِي.',
-      'عِنْدَ (ʿinda) says who has something: عِنْدَ الْمُدَرِّسِ سَيَّارَةٌ, “The teacher has a car.” عِنْدِي is “I have”.',
+      'أَبٌ “a father” and أَخٌ “a brother”. Joined to a following noun, their ending becomes long: أَبُو, أَبَا, أَبِي. After a word like مِنْ or لِ, it is أَبِي.',
+      'عِنْدَ says who has something: عِنْدَ الْمُدَرِّسِ سَيَّارَةٌ, “The teacher has a car.” عِنْدِي is “I have”.',
     ],
     words: [
       w('أَبٌ', 'a father'),
@@ -251,8 +251,8 @@ export const LEVEL1: readonly Chapter[] = [
     id: 'b1-11',
     teach: [
       'Small endings say whose: ـي “my”, ـكَ “your”, ـهُ “his”, ـهَا “her”. قَلَمِي “my pen”, بَيْتُهُ “his house”.',
-      'The same endings join فِي: فِيهِ (fīhi) “in it”, for a thing that is masculine, and فِيهَا (fīhā) “in it”, for a thing that is feminine.',
-      'أُحِبُّ (uḥibbu) means “I love”, and تُحِبُّ (tuḥibbu) “you love”, said to a man. The one that is loved ends in -a: أُحِبُّ الْمُدَرِّسَ, “I love the teacher.”',
+      'The same endings join فِي: فِيهِ “in it”, for a thing that is masculine, and فِيهَا “in it”, for a thing that is feminine.',
+      'أُحِبُّ means “I love”, and تُحِبُّ “you love”, said to a man. The one that is loved ends in ـَ (fatha): أُحِبُّ الْمُدَرِّسَ, “I love the teacher.”',
     ],
     words: [
       w('قَلَمِي', 'my pen'),
@@ -274,8 +274,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-12',
     teach: [
-      'To a woman, “you” is أَنْتِ (anti), and “your” is the ending ـكِ (-ki): كِتَابُكِ, “your book”.',
-      'أَيُّ (ayyu) asks “which?”: أَيُّ كِتَابٍ؟ “Which book?” The word after it ends in -i.',
+      'To a woman, “you” is أَنْتِ, and “your” is the ending ـكِ: كِتَابُكِ, “your book”.',
+      'أَيُّ asks “which?”: أَيُّ كِتَابٍ؟ “Which book?” The word after it ends in ـِ (kasra).',
     ],
     words: [
       w('أَنْتِ', 'you (to a woman)'),
@@ -292,8 +292,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-13',
     teach: [
-      'Many words for men or mixed groups make their plural with -ūna: مُسْلِمٌ “a Muslim”, مُسْلِمُونَ “Muslims”. After a word like فِي or مِنْ, and for the thing an action is done to, it is -īna.',
-      'هَؤُلَاءِ (hā’ulā’i) is “these”, and أُولَئِكَ (ulā’ika) is “those”, for people. هُمْ (hum) is “they”.',
+      'Many words for men or mixed groups make their plural with ـُونَ: مُسْلِمٌ “a Muslim”, مُسْلِمُونَ “Muslims”. After a word like فِي or مِنْ, and for the thing an action is done to, it is ـِينَ.',
+      'هَؤُلَاءِ is “these”, and أُولَئِكَ is “those”, for people. The و in أُولَئِكَ is written but not said. هُمْ is “they”.',
     ],
     words: [
       w('مُسْلِمُونَ', 'Muslims'),
@@ -311,8 +311,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-14',
     teach: [
-      'نَحْنُ (naḥnu) means “we”. The ending ـنَا (-nā) means “our”: بَيْتُنَا, “our house”.',
-      'To many people, “you” is أَنْتُمْ (antum).',
+      'نَحْنُ means “we”. The ending ـنَا means “our”: بَيْتُنَا, “our house”.',
+      'To many people, “you” is أَنْتُمْ.',
     ],
     words: [
       w('نَحْنُ', 'we'),
@@ -329,8 +329,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-15',
     teach: [
-      'قَبْلَ (qabla) is “before” and بَعْدَ (baʿda) is “after”. The word after them ends in -i: بَعْدَ الصَّلَاةِ, “after the prayer”.',
-      'To many women, “you” is أَنْتُنَّ (antunna), and “they” is هُنَّ (hunna).',
+      'قَبْلَ is “before” and بَعْدَ is “after”. The word after them ends in ـِ (kasra): بَعْدَ الصَّلَاةِ, “after the prayer”.',
+      'To many women, “you” is أَنْتُنَّ, and “they” is هُنَّ.',
     ],
     words: [
       w('قَبْلَ', 'before'),
@@ -350,8 +350,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-16',
     teach: [
-      'Many feminine words with ة make their plural with -āt: مُسْلِمَةٌ “a Muslim woman”, مُسْلِمَاتٌ “Muslim women”.',
-      'This plural never ends in -a. Where another word would end in -a, it ends in -i: رَأَيْتُ الْمُدَرِّسَاتِ, “I saw the women teachers.”',
+      'Many feminine words with ة make their plural with ـَاتٌ: مُسْلِمَةٌ “a Muslim woman”, مُسْلِمَاتٌ “Muslim women”.',
+      'This plural never ends in ـَ (fatha). Where another word would end in ـَ, it ends in ـِ (kasra): رَأَيْتُ الْمُدَرِّسَاتِ, “I saw the women teachers.”',
     ],
     words: [
       w('مُسْلِمَاتٌ', 'Muslim women'),
@@ -389,8 +389,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-18',
     teach: [
-      'For two of a thing, add -āni: كِتَابٌ, كِتَابَانِ “two books”. After a word like فِي or مِنْ, and for the thing an action is done to, it is -ayni: فِي بَيْتَيْنِ, “in two houses”.',
-      'كَمْ (kam) asks “how many?”. The word after it is singular and ends in -an: كَمْ كِتَابًا؟ “How many books?”',
+      'For two of a thing, add ـَانِ: كِتَابٌ, كِتَابَانِ “two books”. After a word like فِي or مِنْ, and for the thing an action is done to, it is ـَيْنِ: فِي بَيْتَيْنِ, “in two houses”.',
+      'كَمْ asks “how many?”. The word after it is singular and ends in ـً: كَمْ كِتَابًا؟ “How many books?”',
     ],
     words: [
       w('كِتَابَانِ', 'two books'),
@@ -407,7 +407,7 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-19',
     teach: [
-      'From three to ten, the number comes first and the thing counted follows, plural and ending in -i: ثَلَاثَةُ كُتُبٍ, “three books”.',
+      'From three to ten, the number comes first and the thing counted follows, plural and ending in ـِ (kasra): ثَلَاثَةُ كُتُبٍ, “three books”.',
       'With a masculine thing, the number ends in ة: ثَلَاثَةُ, خَمْسَةُ, عَشَرَةُ.',
     ],
     words: [
@@ -430,7 +430,7 @@ export const LEVEL1: readonly Chapter[] = [
     id: 'b1-20',
     teach: [
       'With a feminine thing, the number from three to ten has no ة: ثَلَاثُ بَنَاتٍ, “three girls”. It is the opposite of what you might expect.',
-      'Ten with a feminine thing is عَشْرُ (ʿashru), with no vowel on the sh.',
+      'Ten with a feminine thing is عَشْرُ, with no vowel on the sh.',
     ],
     words: [
       w('ثَلَاثُ', 'three (with feminine)'),
@@ -455,7 +455,7 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-22',
     teach: [
-      'Some words never take the -n ending. Many names do this: أَحْمَدُ, عُمَرُ, فَاطِمَةُ, مَكَّةُ. So do some plurals, such as مَسَاجِدُ.',
+      'Some words never take the doubled mark ( ـٌ ). Many names do this: أَحْمَدُ, عُمَرُ, فَاطِمَةُ, مَكَّةُ. So do some plurals, such as مَسَاجِدُ.',
       'Women’s names, men’s names that end in ة, and many names of places are like this.',
     ],
     words: [
@@ -473,8 +473,8 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-23',
     teach: [
-      'After a word like مِنْ, فِي or لِ, these words end in -a, not -i: مِنْ مَكَّةَ, “from Makkah”.',
-      'With al-, or as the first word of a joined pair, they take -i again: فِي الْمَسَاجِدِ, “in the mosques”.',
+      'After a word like مِنْ, فِي or لِ, these words end in ـَ (fatha), not ـِ (kasra): مِنْ مَكَّةَ, “from Makkah”.',
+      'With الْ, or as the first word of a joined pair, they take ـِ again: فِي الْمَسَاجِدِ, “in the mosques”.',
     ],
     words: [
       w('مِنْ مَكَّةَ', 'from Makkah'),

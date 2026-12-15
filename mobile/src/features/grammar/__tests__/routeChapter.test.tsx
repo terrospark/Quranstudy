@@ -3,17 +3,17 @@ import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { CHAPTERS, chapterFor } from '../chapters';
 import { GrammarRouteScreen } from '../GrammarRoute';
-import { lessonPages, pageId } from '../pages';
+import { lessonPages, pageId, splitRuns } from '../pages';
 import { PRACTICE, practiceFor } from '../practice';
 import { LEVELS, ROUTE, chapterTally, levelRungs, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useLearner } from '../../../state/learner';
 import { useRoute } from '../routeStore';
-import { speak } from '../speak';
+import { speak, stopSpeaking, warm } from '../speak';
 import { clipFor } from '../voice';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
-jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
+jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({
@@ -132,7 +132,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, pages.length));
     expect(screen.queryByTestId('chapter-teach')).toBeNull();
-    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(`${copy.chapterNotQuran} ${copy.voiceAiNote}`);
+    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(`${copy.chapterNotQuran}. ${copy.voiceAiNote}`);
     for (let i = 0; i < pages.length; i++) expect(screen.getByTestId(`bead-${i}`)).toBeTruthy();
   });
 
@@ -142,7 +142,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('page-back').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(screen.getByTestId('page-next'));
     expect(screen.getByTestId('lesson-page-teach-0')).toBeTruthy();
-    expect(screen.getByTestId('chapter-teach')).toHaveTextContent(c.teach[0], { exact: false });
+    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(c.teach[0]);
     await fireEvent.press(screen.getByTestId('page-back'));
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     await openPage('b1-02', 'finish');
@@ -192,6 +192,18 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('drill-why')).toHaveTextContent(new RegExp(copy.routePracticeRight));
     await fireEvent.press(screen.getByTestId('drill-next'));
     expect(screen.getByTestId(`drill-${d2.id}`)).toBeTruthy();
+  });
+
+  it('gives a question that holds Arabic a line tall enough for its marks, so none is cut off', async () => {
+    const { StyleSheet } = jest.requireActual('react-native');
+    const withAr = practiceFor('b1-03').find((d) => d.id.startsWith('b1-03') && splitRuns(d.prompt).some((r) => r.ar))!;
+    await render(<RouteChapterScreen waypointId="b1-03" />);
+    await openPage('b1-03', `drill-${withAr.id}`);
+    expect(StyleSheet.flatten(screen.getByTestId('drill-prompt').props.style).lineHeight).toBeGreaterThanOrEqual(22 * 2.04);
+    // Lesson text: the Arabic words and the English around them share one line height, at least the Arabic face's own line, 2.04 times its size.
+    await openPage('b1-03', 'teach-0');
+    const ar = StyleSheet.flatten(screen.getAllByText(/[\u0621-\u064a]/)[0].props.style);
+    expect(ar.lineHeight).toBeGreaterThanOrEqual(ar.fontSize * 2.04);
   });
 
   it('fills the gap; after the last question the sentence page marks the chapter done and goes back', async () => {
@@ -277,11 +289,71 @@ describe('spoken Arabic in a chapter (ADR 0021)', () => {
     const c = chapterFor('b1-01')!;
     await render(<RouteChapterScreen waypointId="b1-01" />);
     await openPage('b1-01', 'words');
+    // The page's clips are loaded before any tap, so the tap does not wait for a file.
+    expect(warm).toHaveBeenCalledWith(clipFor(c.words[0].ar));
     await fireEvent.press(screen.getByTestId('word-speak-0'));
     expect(speak).toHaveBeenLastCalledWith(clipFor(c.words[0].ar));
     await openPage('b1-01', 'example-0');
     await fireEvent.press(screen.getByTestId('example-speak'));
     expect(speak).toHaveBeenLastCalledWith(clipFor(c.examples[0].ar));
+  });
+
+  it('reads a voiced phrase of an explanation aloud when it is tapped, and draws its line under the Arabic only', async () => {
+    const pages = lessonPages('b1-02');
+    const n = pages.findIndex((p) => p.kind === 'teach' && splitRuns(p.text).some((r) => r.ar && clipFor(r.text) !== null));
+    expect(n).toBeGreaterThan(0);
+    const page = pages[n];
+    if (page.kind !== 'teach') return;
+    const arabic = splitRuns(page.text).filter((r) => r.ar);
+    const at = arabic.findIndex((r) => clipFor(r.text) !== null);
+    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await fireEvent.press(screen.getByTestId(`bead-${n}`));
+    const phrases = screen.getAllByTestId('teach-arabic');
+    expect(phrases).toHaveLength(arabic.length);
+    await fireEvent.press(phrases[at]);
+    expect(speak).toHaveBeenLastCalledWith(clipFor(arabic[at].text));
+    // One line per word of each voiced phrase, inside that word's own box: never under the English.
+    const words = arabic.filter((r) => clipFor(r.text) !== null).reduce((sum, r) => sum + r.text.trim().split(/\s+/).length, 0);
+    expect(screen.getAllByTestId('teach-line')).toHaveLength(words);
+    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(page.text);
+    // No text-engine underline anywhere on the page: the lines are views under the Arabic words.
+    expect(JSON.stringify(screen.toJSON())).not.toContain('textDecorationLine');
+    // Every character of the explanation is still on the page.
+    expect(screen.getByTestId('chapter-teach')).toHaveTextContent(new RegExp(arabic[at].text.split(/\s+/)[0]));
+  });
+
+  it('shows a vowel mark in a chip of its own, with its name inside and not repeated after it', async () => {
+    const pages = lessonPages('b2-05');
+    const n = pages.findIndex((p) => p.kind === 'teach' && p.text.includes('(damma)'));
+    expect(n).toBeGreaterThan(0);
+    await render(<RouteChapterScreen waypointId="b2-05" />);
+    await fireEvent.press(screen.getByTestId(`bead-${n}`));
+    const chips = screen.getAllByTestId('teach-mark');
+    expect(chips).toHaveLength(2);
+    expect(chips[0]).toHaveTextContent(/damma/);
+    expect(chips[1]).toHaveTextContent(/fatha/);
+    expect(screen.getByTestId('teach-text')).not.toHaveTextContent(/\(damma\)|\(fatha\)/);
+    // A chip has a fixed height below the line height, so it cannot reach the lines around it.
+    expect(chips[0].props.style).toEqual(expect.arrayContaining([expect.objectContaining({ height: 30 })]));
+  });
+
+  it('draws a sound in English letters as a tile, apart from the words of the sentence', async () => {
+    const pages = lessonPages('g-06');
+    const n = pages.findIndex((p) => p.kind === 'teach' && p.text.includes('the vowel {i}'));
+    await render(<RouteChapterScreen waypointId="g-06" />);
+    await fireEvent.press(screen.getByTestId(`bead-${n}`));
+    const tiles = screen.getAllByTestId('teach-sound');
+    expect(tiles.map((t) => t.props.children.props.children)).toEqual(['ba', 'i', 'bi']);
+    expect(tiles[0].props.style).toEqual(expect.arrayContaining([expect.objectContaining({ height: 30 })]));
+    // The screen reader hears the sentence without the braces.
+    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toMatch(/is the vowel i, and is called kasra/);
+    expect(JSON.stringify(screen.getByTestId('teach-text').props.accessibilityLabel)).not.toMatch(/[{}]/);
+  });
+
+  it('stops the voice and lets go of its clips when the lesson closes', async () => {
+    const view = await render(<RouteChapterScreen waypointId="b1-01" />);
+    await view.unmount();
+    expect(stopSpeaking).toHaveBeenLastCalledWith(true);
   });
 
   it('plays a word on the listening page; a wrong pick fades, the right one moves on', async () => {

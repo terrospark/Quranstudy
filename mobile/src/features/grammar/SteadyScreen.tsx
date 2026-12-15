@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { stopSpeaking } from './speak';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -18,6 +19,8 @@ import { dayOf, dueRungs, steadyQuestions, type SteadyQuestion } from './steady'
  * tomorrow. Nothing is scored, nothing is red, and it can be left at any point.
  */
 export function SteadyScreen() {
+  // Leaving stops the voice and lets go of the clips loaded for it.
+  useEffect(() => () => stopSpeaking(true), []);
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const learnerId = useRouteLearnerId();

@@ -9,7 +9,19 @@ import { CLIPS } from './voiceClips';
  */
 export function clipFor(text: string | null | undefined): number | null {
   if (!text) return null;
-  return CLIPS[text.normalize('NFC').trim()] ?? null;
+  const key = text.normalize('NFC').trim();
+  if (isLoneLetters(key)) return null;
+  return CLIPS[key] ?? null;
+}
+
+/**
+ * True for a letter on its own, or a few letters set apart, with or without their marks. The voice
+ * cannot say a single letter truly, so these stay silent until a person records them; their clips
+ * are kept, and taking this check away brings them back.
+ */
+export function isLoneLetters(text: string): boolean {
+  const words = text.split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => w.replace(/[\u0640\u064b-\u0652\u0670]/g, '').length === 1);
 }
 
 /** The line a drill speaks: a gap sentence is read whole, with the right answer in the gap. */

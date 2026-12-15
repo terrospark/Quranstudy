@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -12,14 +11,24 @@ import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
 import type { Drill } from './practice';
-import { splitRuns } from './pages';
+import { plain, splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
-import { SpeakButton } from './Speak';
+import { AR, AR_MARK, arLine } from './arabicFace';
+import { SpeakButton, useWarm } from './Speak';
 import { speak } from './speak';
 import { clipFor, drillLine } from './voice';
 
-export const AR = 'NotoKufiArabic-Regular';
+export { AR };
+
+/** A vowel mark or ending shown on its own short line, such as the kasra: drawn larger so it can be read. */
+const MARK = /^ـ[\u064b-\u0652]+$/;
+
+/** The name the lesson gives a mark straight after showing it: drawn inside the mark's chip. */
+const MARK_NAME = /^ \((fatha|kasra|damma)\)/;
+
+/** Punctuation straight after an Arabic phrase: kept on the phrase's line. */
+const CLOSING = /^[.,:;!?”’)]+\s*/;
 
 /** Arabic-Indic digits, for the big numeral behind a teaching page. */
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
@@ -52,12 +61,35 @@ export function CoverPage({ label, point, pages }: { label: string; point: strin
   );
 }
 
+/** A kasra or kasratan: the marks written under the line. */
+const LOW_MARK = /[\u064d\u0650]/;
+
+/** The pitch of the lesson text: how far apart its rows sit. */
+const TEACH_PITCH = 48;
+
+/** The reader's text size, as far as the lessons follow it. */
+const useFontScale = (most = MAX_FONT_SCALE) => Math.min(Math.max(useWindowDimensions().fontScale, 1), most);
+
+/**
+ * An Arabic word in the lesson text keeps its full line (59 at size 25), which is taller than the row.
+ * These margins let the spare room lap over the rows above and below, so the rows stay 48 apart and the
+ * word sits on the same baseline as the English beside it.
+ */
+function useArabicLift() {
+  const fs = useFontScale();
+  return { marginTop: -6.75 * fs, marginBottom: -4.25 * fs };
+}
+
 /**
  * One paragraph of the explanation. A large faint numeral sits behind it, and every Arabic word in
  * it is set in the Arabic font and in gold, so the eye finds the Arabic first.
  */
 export function TeachPage({ text, n }: { text: string; n: number }) {
   const j = useJariya();
+  const lift = useArabicLift();
+  const runs = splitRuns(text);
+  const voiced = [...new Set(runs.filter((r) => r.ar && clipFor(r.text) !== null).map((r) => r.text))];
+  useWarm(...voiced);
   return (
     <View testID="chapter-teach" style={styles.teach}>
       <Text
@@ -68,35 +100,166 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
       >
         {arabicDigits(n + 1)}
       </Text>
-      {/* LRM: a paragraph that opens with an Arabic word must still read left to right. */}
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachText, { color: j.ink }]}>
-        {'\u200E'}
-        {splitRuns(text).map((r, i) =>
-          r.ar ? (
-            <Text
-              key={i}
+      {/*
+        Laid out word by word, not as one paragraph of nested text: a line drawn by the text
+        engine under Arabic inside an English paragraph lands in the wrong place, so each Arabic
+        word is its own box and carries its own line, exactly as wide as the word.
+      */}
+      <View
+        testID="teach-text"
+        accessible
+        accessibilityLabel={plain(text)}
+        accessibilityActions={voiced.map((t, i) => ({ name: `speak-${i}`, label: `${copy.voiceListen}: ${t}` }))}
+        onAccessibilityAction={(e) => {
+          const t = voiced[Number(e.nativeEvent.actionName.slice(6))];
+          if (t !== undefined) speak(clipFor(t) as number);
+        }}
+        style={styles.teachFlow}
+      >
+        {runs.map((r, i) => {
+          // A mark's name is drawn in its chip, so the text after the mark starts past it.
+          const tail = (n: number) => (MARK.test(runs[n - 1].text.trim()) ? runs[n].text.replace(MARK_NAME, '') : runs[n].text);
+          if (r.sound) {
+            // A sound in English letters is a tile, so “the vowel a” can never read as the word “a”.
+            const next = runs[i + 1] && !runs[i + 1].ar && !runs[i + 1].sound ? runs[i + 1].text : '';
+            const after = CLOSING.exec(next);
+            return (
+              <View key={i} style={[styles.teachHold, (after ? /\s$/.test(after[0]) : /^\s/.test(next)) && styles.teachGap]}>
+                <View testID="teach-sound" style={[styles.teachSound, { backgroundColor: withAlpha(j.ink, 0.07), borderColor: withAlpha(j.ink, 0.22) }]}>
+                  <Text maxFontSizeMultiplier={1.2} style={[styles.teachSoundText, { color: j.ink }]}>
+                    {r.text}
+                  </Text>
+                </View>
+                {after ? (
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachText, { color: j.ink }]}>
+                    {after[0].trim()}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          }
+          if (!r.ar) {
+            // Punctuation straight after Arabic or a sound was drawn with it, so it cannot start a line.
+            const rest = i > 0 && (runs[i - 1].ar || runs[i - 1].sound) ? tail(i).replace(CLOSING, '') : r.text;
+            return teachWords(rest).map((w, k) => (
+              <Text key={`${i}-${k}`} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachText, { color: j.ink }, w.gap && styles.teachGap]}>
+                {w.text}
+              </Text>
+            ));
+          }
+          const clip = clipFor(r.text);
+          const next = runs[i + 1] && !runs[i + 1].ar ? tail(i + 1) : null;
+          const after = next === null ? null : CLOSING.exec(next);
+          const gap = after ? /\s$/.test(after[0]) : /^\s/.test(next ?? '');
+          const named = MARK.test(r.text.trim()) ? MARK_NAME.exec(runs[i + 1]?.text ?? '') : null;
+          const mark = after ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachText, { color: j.ink }]}>
+              {after[0].trim()}
+            </Text>
+          ) : null;
+          const words = r.text.trim().split(/\s+/);
+          const phrase = words.map((w, k) => MARK.test(w) ? (
+            // A mark on its own: a chip of fixed height, so it can never push into the lines around it.
+            <View key={k} testID="teach-mark" style={[styles.teachChip, { backgroundColor: withAlpha(j.gold, 0.14), borderColor: withAlpha(j.gold, 0.4) }]}>
+              <View style={styles.teachChipGlyph}>
+                <Text maxFontSizeMultiplier={1} style={[styles.teachChipAr, LOW_MARK.test(w) ? styles.teachChipLow : styles.teachChipHigh, { color: j.goldText }]}>
+                  {w}
+                </Text>
+              </View>
+              {named ? (
+                <Text maxFontSizeMultiplier={1.2} style={[styles.teachChipName, { color: j.goldText }]}>
+                  {named[1]}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <View key={k} style={lift}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.teachAr, { color: j.goldText }]}>
+                {w}
+              </Text>
+              {clip === null ? null : <View testID="teach-line" style={[styles.teachLine, { backgroundColor: withAlpha(j.gold, 0.7) }]} />}
+            </View>
+          ));
+          const body = clip === null ? (
+            <View testID="teach-arabic" style={styles.teachPhrase}>
+              {phrase}
+            </View>
+          ) : (
+            <Pressable
               testID="teach-arabic"
               // A voiced Arabic phrase reads itself aloud when tapped.
-              onPress={clipFor(r.text) === null ? undefined : () => speak(clipFor(r.text) as number)}
-              accessibilityRole={clipFor(r.text) === null ? undefined : 'button'}
-              accessibilityHint={clipFor(r.text) === null ? undefined : copy.voiceListen}
-              style={[styles.teachAr, { color: j.goldText }, clipFor(r.text) !== null && styles.voiced]}
+              onPress={() => speak(clip)}
+              hitSlop={{ top: 2, bottom: 2, left: 4, right: 4 }}
+              style={({ pressed }) => [styles.teachPhrase, pressed && styles.teachPressed]}
             >
-              {r.text}
-            </Text>
-          ) : (
-            r.text
-          ),
-        )}
-      </Text>
+              {phrase}
+            </Pressable>
+          );
+          return (
+            <View key={i} style={[styles.teachHold, gap && styles.teachGap]}>
+              {body}
+              {mark}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
+
+/**
+ * A line of a drill, inside a Text: Arabic in gold, and each sound in English letters on a tinted
+ * ground between narrow gaps that never break across lines, so it stands apart from the words around it.
+ */
+export function Sounded({ text }: { text: string }) {
+  const j = useJariya();
+  const runs = splitRuns(text);
+  return runs.map((r, k) =>
+    r.ar ? (
+      <Text key={k} style={[styles.inlineAr, { color: j.goldText }]}>
+        {r.text}
+      </Text>
+    ) : r.sound ? (
+      <Text key={k} testID="drill-sound" style={[styles.inlineSound, { color: j.ink, backgroundColor: withAlpha(j.ink, 0.09) }]}>
+        {/* No gap before punctuation, so a comma or colon stays against the sound. */}
+        {`\u202F${r.text}${/^[.,:;!?]/.test(runs[k + 1]?.text ?? '') ? '' : '\u202F'}`}
+      </Text>
+    ) : (
+      r.text
+    ),
+  );
+}
+
+/** Line height for English text with lesson Arabic (size 22) inside it: just over the Arabic face's own line, 44.9. */
+export const TALL_LINE = 46;
+const hasArabic = (text: string) => splitRuns(text).some((r) => r.ar);
+
+/** The words of a piece of English, each knowing whether a space follows it. */
+function teachWords(text: string): { text: string; gap: boolean }[] {
+  return [...text.matchAll(/(\S+)(\s*)/g)].map((m) => ({ text: m[1], gap: m[2].length > 0 }));
+}
+
+/** Vowel marks and the carrier line: they add no width to a word. */
+const HARAKAT = /[\u0640\u064b-\u0652\u0670]/g;
+
+/**
+ * A word that is too wide for its card is drawn smaller, on one line, so the card never cuts it. The
+ * browser cannot shrink text to fit, so there the word wraps instead.
+ */
+const ONE_LINE = Platform.OS === 'web' ? {} : ({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const);
 
 /** One tile: the Arabic face up; a tap turns it over to the English, and back. */
 function WordTile({ word, i, turned, onTurn }: { word: ArEn; i: number; turned: boolean; onTurn: () => void }) {
   const j = useJariya();
   const reduce = useReduceMotion();
+  // A card that gives how a word sounds and then what it means: the sound on its own line, the rest under it.
+  const said = /^\{([^{}]+)\}[:,] (.+)$/.exec(word.en);
+  // The card grows with the reader's text size, and a long phrase takes the whole row so it stays on one line.
+  const fs = useFontScale(1.4);
+  const letters = word.ar.replace(HARAKAT, '').length;
+  const wide = letters >= 9;
+  // Six to eight letters fill a narrow phone's card at full size, so they are set a little smaller.
+  const snug = !wide && letters >= 6;
   const spin = useSharedValue(turned ? 180 : 0);
   useEffect(() => {
     spin.value = reduce ? (turned ? 180 : 0) : withTiming(turned ? 180 : 0, { duration: 420 });
@@ -104,23 +267,29 @@ function WordTile({ word, i, turned, onTurn }: { word: ArEn; i: number; turned: 
   const front = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${spin.value}deg` }] }));
   const back = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${spin.value - 180}deg` }] }));
   return (
-    <View style={styles.tileSlot}>
+    <View style={[styles.tileSlot, wide && styles.tileWide, { height: Math.round(98 * fs) }]}>
       <Pressable
         testID={`word-tile-${i}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: turned }}
-        accessibilityLabel={turned ? `${word.ar}, ${word.en}` : word.ar}
+        accessibilityLabel={turned ? `${word.ar}, ${plain(word.en)}` : word.ar}
         onPress={onTurn}
         style={styles.tilePress}
       >
         <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.card, borderColor: withAlpha(j.gold, 0.7) }, front]}>
-          <Text maxFontSizeMultiplier={1.4} style={[styles.tileAr, { color: j.ink }]}>
+          <Text maxFontSizeMultiplier={1.4} {...ONE_LINE} style={[styles.tileAr, snug && styles.tileArSnug, { color: j.ink }]}>
             {word.ar}
           </Text>
         </Animated.View>
-        <Animated.View style={[styles.tile, styles.face, { backgroundColor: j.bg, borderColor: j.gold }, back]}>
+        <Animated.View style={[styles.tile, styles.face, styles.tileBack, { backgroundColor: j.bg, borderColor: j.gold }, back]}>
           <Text testID={turned ? `word-en-${i}` : undefined} maxFontSizeMultiplier={1.4} style={[styles.tileEn, { color: j.goldText }]}>
-            {word.en}
+            <Sounded text={said ? `{${said[1]}}` : word.en} />
+            {said ? (
+              <Text style={styles.tileNote}>
+                {'\n'}
+                <Sounded text={said[2]} />
+              </Text>
+            ) : null}
           </Text>
         </Animated.View>
       </Pressable>
@@ -172,7 +341,7 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
   const j = useJariya();
   const reduce = useReduceMotion();
   const [shown, setShown] = useState(false);
-  const size = example.ar.length > 28 ? 26 : 32;
+  const size = example.ar.length > 28 ? 32 : 40;
   return (
     <View testID="chapter-examples" style={styles.gap}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
@@ -182,7 +351,7 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
         <Text
           testID="example-ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={{ fontFamily: AR, fontSize: size, lineHeight: arabicLineHeight(size), color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}
+          style={{ fontFamily: AR, fontSize: size, lineHeight: arLine(size), color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}
         >
           {example.ar}
         </Text>
@@ -197,7 +366,7 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
               maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.exampleEn, { color: j.ink }]}
             >
-              {example.en}
+              <Sounded text={example.en} />
             </Text>
           </Animated.View>
         ) : null}
@@ -264,8 +433,8 @@ export function DrillPage({
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
         {`${copy.routePractice} · ${copy.routePracticeOf(n + 1, of)}${from ? ` · ${from}` : ''}`}
       </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, { color: j.ink }]}>
-        {drill.prompt}
+      <Text testID="drill-prompt" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, hasArabic(drill.prompt) && styles.tallLine, { color: j.ink }]}>
+        <Sounded text={drill.prompt} />
       </Text>
       {sentence ? (
         <View style={[styles.slate, { borderColor: right ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
@@ -293,6 +462,7 @@ export function DrillPage({
               onPress={() => pick(i)}
               style={({ pressed }) => [
                 styles.option,
+                drill.optionsAr && styles.optionTight,
                 { borderColor: isRight ? j.gold : j.cardBorder, backgroundColor: isRight ? withAlpha(j.gold, 0.1) : j.card },
                 isRight && styles.optionRight,
                 isWrong && styles.optionWrong,
@@ -325,18 +495,10 @@ export function DrillPage({
         <>
           <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
             <Icon name="check" color={j.goldText} size={18} />
-            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, { color: j.ink }]}>
+            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
               {'\u200E'}
               <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text>
-              {splitRuns(drill.why).map((r, k) =>
-                r.ar ? (
-                  <Text key={k} style={[styles.inlineAr, { color: j.goldText }]}>
-                    {r.text}
-                  </Text>
-                ) : (
-                  r.text
-                ),
-              )}
+              <Sounded text={drill.why} />
             </Text>
           </View>
           <Pressable
@@ -446,29 +608,57 @@ const styles = StyleSheet.create({
   medalUpright: { transform: [{ rotate: '-45deg' }] },
   medalText: { fontFamily: font.display, fontSize: 34, lineHeight: 40 },
   coverTitle: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
-  teach: { flexGrow: 1, minHeight: 220, justifyContent: 'center', paddingVertical: 8 },
-  numeral: { position: 'absolute', bottom: -18, right: -4, fontFamily: AR, fontSize: 120, lineHeight: 170 },
-  teachText: { fontFamily: font.uiMedium, fontSize: 19, lineHeight: 32, writingDirection: 'ltr', textAlign: 'left' },
-  teachAr: { fontFamily: AR, fontSize: 21 },
+  teach: { flexGrow: 1, minHeight: 220, justifyContent: 'center', paddingVertical: 8, gap: 18, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  numeral: { position: 'absolute', bottom: -56, right: -4, fontFamily: AR, fontSize: 120, lineHeight: 246 },
+  teachFlow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', direction: 'ltr' },
+  teachText: { fontFamily: font.uiMedium, fontSize: 19, lineHeight: TEACH_PITCH },
+  teachGap: { marginRight: 6 },
+  // Arabic runs right to left inside a paragraph that runs left to right.
+  teachHold: { flexDirection: 'row', alignItems: 'flex-end', maxWidth: '100%' },
+  teachPhrase: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 7, flexShrink: 1 },
+  teachPressed: { opacity: 0.55 },
+  teachAr: { fontFamily: AR, fontSize: 25, lineHeight: arLine(25) },
+  teachChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, marginBottom: 8, paddingHorizontal: 9, borderRadius: 15, borderWidth: 1, overflow: 'hidden' },
+  teachChipGlyph: { height: 28, width: 20 },
+  // The pill keeps the upright Kufi face: its short line sits mid-height, so a mark above or below it both fit.
+  // Its line is the face's full height, so iOS draws the mark whole; the line is far taller than the pill, so it is
+  // laid over the pill and slid until the mark sits in the middle. The baseline is 50.5 below the top of the line.
+  teachChipAr: { position: 'absolute', left: -10, right: -10, textAlign: 'center', fontFamily: AR_MARK, fontSize: 39, lineHeight: 75 },
+  // The short line is lifted for a mark written under it and lowered for one above, so neither is cut off.
+  teachChipLow: { top: -42 },
+  teachChipHigh: { top: -24 },
+  teachChipName: { fontFamily: font.uiMedium, fontSize: 13, lineHeight: 18, letterSpacing: 0.4 },
+  teachSound: { height: 30, marginBottom: 8, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, justifyContent: 'center' },
+  teachSoundText: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 24, letterSpacing: 0.3 },
+  inlineSound: { fontFamily: font.uiSemiBold, letterSpacing: 0.3 },
+  // Right at the foot of the line: this face's tails and low marks reach 0.8 of its size under the letters,
+  // and a higher rule would strike through them.
+  teachLine: { position: 'absolute', left: 0, right: 0, bottom: 1, height: 1.5, borderRadius: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  tileSlot: { width: '47%', minWidth: 0, height: 86 },
+  tileSlot: { width: '47%', minWidth: 0, height: 98 },
+  tileWide: { width: '100%' },
   tilePress: { flex: 1 },
   tileSpeak: { position: 'absolute', top: 5, left: 5 },
   speakRow: { alignItems: 'center' },
-  voiced: { textDecorationLine: 'underline', textDecorationStyle: 'dotted' },
   tile: { borderWidth: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', padding: 8 },
   face: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backfaceVisibility: 'hidden' },
-  tileAr: { fontFamily: AR, fontSize: 24, lineHeight: arabicLineHeight(24), textAlign: 'center', writingDirection: 'rtl' },
+  tileAr: { alignSelf: 'stretch', fontFamily: AR, fontSize: 30, lineHeight: arLine(30), textAlign: 'center', writingDirection: 'rtl' },
   tileEn: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22, textAlign: 'center' },
-  slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 18, gap: 10, alignItems: 'stretch' },
+  // The speaker sits over the top left corner, so the turned side starts below it.
+  tileArSnug: { fontSize: 25, lineHeight: arLine(25) },
+  tileBack: { paddingTop: 30, paddingHorizontal: 4 },
+  tileNote: { fontFamily: font.uiMedium, fontSize: 13, lineHeight: 18 },
+  slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 12, gap: 10, alignItems: 'stretch' },
   exampleEn: { fontFamily: font.display, fontSize: 18, lineHeight: 25, textAlign: 'center' },
   prompt: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 25 },
-  arabic: { fontFamily: AR, fontSize: 26, lineHeight: arabicLineHeight(26), writingDirection: 'rtl', textAlign: 'center' },
+  arabic: { fontFamily: AR, fontSize: 34, lineHeight: arLine(34), writingDirection: 'rtl', textAlign: 'center' },
   options: { gap: 8 },
   option: { minHeight: 52, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
   optionRight: { borderWidth: 2.5 },
   optionWrong: { borderStyle: 'dashed', opacity: 0.6 },
-  optionAr: { fontFamily: AR, fontSize: 20, lineHeight: arabicLineHeight(20), writingDirection: 'rtl', textAlign: 'right' },
+  // An Arabic answer's own line already leaves room above and below it.
+  optionTight: { paddingVertical: 2 },
+  optionAr: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl', textAlign: 'right' },
   optionEn: { fontFamily: font.ui, fontSize: 16, lineHeight: 22 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', minHeight: 48 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
@@ -480,5 +670,8 @@ const styles = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   why: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderWidth: 1, borderRadius: 16, padding: 12 },
   whyText: { flex: 1, writingDirection: 'ltr', textAlign: 'left' },
-  inlineAr: { fontFamily: AR, fontSize: 17 },
+  inlineAr: { fontFamily: AR, fontSize: 22 },
+  // A line that holds Arabic is given room for its marks above and below, or the phone cuts them off.
+  // The padding is headroom: iOS draws a first line's tall marks into it instead of cutting them at the text's edge.
+  tallLine: { lineHeight: TALL_LINE, paddingTop: 4, marginTop: -4, paddingBottom: 6, marginBottom: -6 },
 });

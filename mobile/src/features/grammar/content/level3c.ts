@@ -10,7 +10,7 @@ export const LEVEL3C: readonly Chapter[] = [
     id: 'b3-24',
     teach: [
       'A shape kept for colours and bodily faults doubles the last letter: اِحْمَرَّ “it turned red”, اِسْوَدَّ “it turned black”, اِبْيَضَّ “it turned white”. The “now” shape is يَحْمَرُّ.',
-      'رَأَى is “he saw” with the eye. With two words in -a it means “he held it to be”: أَرَى الدَّرْسَ سَهْلًا, “I find the lesson easy.” (Here أَرَى is “I see”, not the أَرَى “he showed” of Step 18.)',
+      'رَأَى is “he saw” with the eye. With two words in ـَ (fatha) it means “he held it to be”: أَرَى الدَّرْسَ سَهْلًا, “I find the lesson easy.” (Here أَرَى is “I see”, not the أَرَى “he showed” of Step 18.)',
       'عَسَى is “perhaps”, for hope or fear. After it comes أَنْ: عَسَى أَنْ يَرْجِعَ أَبِي غَدًا.',
       'مَا can join بَعْدَ to an action: بَعْدَ مَا خَرَجَ الْمُدِيرُ, “after the headmaster went out”. With قَبْلَ it is أَنْ that is used: قَبْلَ أَنْ يَدْخُلَ. بَعْدَ can take أَنْ too.',
     ],
@@ -36,8 +36,8 @@ export const LEVEL3C: readonly Chapter[] = [
       'اِسْتَـ in front makes the shape اِسْتَفْعَلَ. Often it means asking for something: اِسْتَغْفَرَ “he asked for forgiveness”. Also of this shape: اِسْتَيْقَظَ “he woke up”. Take care with اِسْتَمَعَ: its س belongs to the word itself, so it is not of this shape.',
       'The “now” shape is يَسْتَغْفِرُ and the command اِسْتَغْفِرْ. The name of the action is اِسْتِغْفَارٌ.',
       'The place of such an action begins with مُـ: مُسْتَشْفًى is “a hospital”, a place where healing is sought.',
-      'كَيْ and لِكَيْ are “so that”, and the action after them ends in -a: أَدْرُسُ كَيْ أَفْهَمَ.',
-      'إِذَنْ is “in that case”. At the head of an answer about what is to come, it also gives -a: إِذَنْ تَفْهَمَ. So four small words give an action -a: أَنْ, لَنْ, كَيْ and إِذَنْ.',
+      'كَيْ and لِكَيْ are “so that”, and the action after them ends in ـَ (fatha): أَدْرُسُ كَيْ أَفْهَمَ.',
+      'إِذَنْ is “in that case”. At the head of an answer about what is to come, it also gives ـَ: إِذَنْ تَفْهَمَ. So four small words give an action ـَ: أَنْ, لَنْ, كَيْ and إِذَنْ.',
       'When the وَ of the moment comes before a finished action, قَدْ follows it: دَخَلْتُ الْفَصْلَ وَقَدْ خَرَجَ الطُّلَّابُ.',
     ],
     words: [
@@ -62,7 +62,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-26',
     teach: [
-      'A few actions have four letters of their own, on the shape فَعْلَلَ: تَرْجَمَ “he translated”. The “now” shape begins with u: يُتَرْجِمُ. The name of the action is تَرْجَمَةٌ and the doer مُتَرْجِمٌ.',
+      'A few actions have four letters of their own, on the shape فَعْلَلَ: تَرْجَمَ “he translated”. The “now” shape takes ـُ on its first letter: يُتَرْجِمُ. The name of the action is تَرْجَمَةٌ and the doer مُتَرْجِمٌ.',
       'Letters can be added to these as well: اِطْمَأَنَّ “he felt at ease”, with يَطْمَئِنُّ.',
       'A pronoun can stand between the two halves of a naming sentence when both are known, to keep them apart: بِلَالٌ هُوَ الْمُدِيرُ, “Bilal is the headmaster.”',
       'مِنْ can mean “some of”: أَكَلْتُ مِنَ الطَّعَامِ, “I ate some of the food.” And مِنَ الطُّلَّابِ مَنْ لَا يَفْهَمُ, “Among the students are some who do not understand.”',
@@ -110,7 +110,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-28',
     teach: [
-      'The name of an action can follow its own action, in -a. Alone, it makes the saying stronger: فَهِمْتُ الدَّرْسَ فَهْمًا, “I truly understood the lesson.”',
+      'The name of an action can follow its own action, in ـَ (fatha). Alone, it makes the saying stronger: فَهِمْتُ الدَّرْسَ فَهْمًا, “I truly understood the lesson.”',
       'With a describing word it tells how: فَهِمْتُ الدَّرْسَ فَهْمًا جَيِّدًا, “I understood the lesson well.”',
       'It can tell how many times. مَرَّةٌ is “one time”: قَرَأْتُ الْكِتَابَ مَرَّتَيْنِ, “I read the book twice.”',
       'It can stand with no action at all: شُكْرًا “Thank you”, صَبْرًا “Patience!”',
@@ -136,7 +136,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-29',
     teach: [
-      'The name of an action, in -a, can give the reason for another action. It is usually something of the heart, such as fear or love: لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ, “I did not go in for fear of the dog.”',
+      'The name of an action, in ـَ (fatha), can give the reason for another action. It is usually something of the heart, such as fear or love: لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ, “I did not go in for fear of the dog.”',
       'هَلَّا before the “now” shape urges: هَلَّا تَدْرُسُ, “Will you not study?” Before a finished action it blames: هَلَّا سَأَلْتَ الْمُدَرِّسَ, “Why did you not ask the teacher?”',
       'لَا can join two words as “not”, after a plain statement or a command: خَرَجَ بِلَالٌ لَا زَيْدٌ, “Bilal went out, not Zayd.”',
     ],
@@ -159,7 +159,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-30',
     teach: [
-      'A word in -an can make clear what is meant. After a number from eleven to ninety-nine you know it already: عِشْرُونَ كِتَابًا.',
+      'A word in ـً can make clear what is meant. After a number from eleven to ninety-nine you know it already: عِشْرُونَ كِتَابًا.',
       'It comes after a measure in the same way: اِشْتَرَيْتُ لِتْرًا حَلِيبًا, “I bought a litre of milk.” Here مِنْ can be used instead: لِتْرًا مِنَ الْحَلِيبِ.',
       'It can also make clear a whole saying: أَنَا أَكْبَرُ مِنْكَ سِنًّا, “I am older than you”, word for word “greater than you in age”.',
       'A second way to wonder at something is أَفْعِلْ بِـ: أَجْمِلْ بِهَذَا الْبَيْتِ! It means the same as مَا أَجْمَلَ هَذَا الْبَيْتَ!',
@@ -186,7 +186,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-31',
     teach: [
-      'A word in -an can tell the state someone is in while the action happens. It answers كَيْفَ, “how?”: رَجَعَ الْوَلَدُ ضَاحِكًا, “The boy came back laughing.”',
+      'A word in ـً can tell the state someone is in while the action happens. It answers كَيْفَ, “how?”: رَجَعَ الْوَلَدُ ضَاحِكًا, “The boy came back laughing.”',
       'It matches the one it tells about: رَجَعَتِ الْبِنْتُ ضَاحِكَةً, and رَجَعَ الطُّلَّابُ ضَاحِكِينَ.',
       'A whole sentence can do the same work. It is tied on with the وَ of the moment, a pronoun, or both: رَجَعَ الْوَلَدُ وَهُوَ يَضْحَكُ.',
       'An action in its “now” shape can do it with no وَ: جَلَسْتُ أَقْرَأُ, “I sat reading.”',
@@ -207,10 +207,10 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-32',
     teach: [
-      'إِلَّا is “except”. After a plain statement, the one left out ends in -a: خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, “The students went out, except Bilal.”',
-      'After “not”, when the group is named, it may end in -a or match the group: مَا خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, or إِلَّا بِلَالٌ.',
+      'إِلَّا is “except”. After a plain statement, the one left out ends in ـَ (fatha): خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, “The students went out, except Bilal.”',
+      'After “not”, when the group is named, it may end in ـَ or match the group: مَا خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, or إِلَّا بِلَالٌ.',
       'After “not”, when no group is named, the word takes the ending it would have had without إِلَّا. The meaning is “only”: مَا خَرَجَ إِلَّا بِلَالٌ, “Only Bilal went out”; مَا سَأَلْتُ إِلَّا بِلَالًا, “I asked only Bilal.”',
-      'غَيْرُ and سِوَى also mean “except”. The word after them ends in -i, and غَيْرُ itself takes the ending that the word after إِلَّا would have: خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ.',
+      'غَيْرُ and سِوَى also mean “except”. The word after them ends in ـِ (kasra), and غَيْرُ itself takes the ending that the word after إِلَّا would have: خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ.',
       'أَلَا opens a saying and calls for attention: أَلَا إِنَّ الدَّرْسَ سَهْلٌ.',
     ],
     words: [
@@ -230,8 +230,8 @@ export const LEVEL3C: readonly Chapter[] = [
     id: 'b3-33',
     teach: [
       'A doubled ن at the end of an action makes it very strong. It is used with the “now” shape and with commands, never with a finished action.',
-      'Before it the last letter takes a: يَكْتُبُ gives يَكْتُبَنَّ, and اُكْتُبْ gives اُكْتُبَنَّ, “Do write!”',
-      'When many are spoken to, the long u is cut short and the ن of the plural is dropped: تَكْتُبُونَ gives تَكْتُبُنَّ. So only the vowel before the ن tells one man from many.',
+      'Before it the last letter takes ـَ: يَكْتُبُ gives يَكْتُبَنَّ, and اُكْتُبْ gives اُكْتُبَنَّ, “Do write!”',
+      'When many are spoken to, the long و is cut to ـُ and the ن of the plural is dropped: تَكْتُبُونَ gives تَكْتُبُنَّ. So only the vowel before the ن tells one man from many.',
       'After an oath, an action yet to come must take it, with لَـ in front: وَاللَّهِ لَأَدْرُسَنَّ, “By Allah, I will surely study.”',
       'بَلْ is “rather”. It sets aside what was said before it, or moves on from it: بَلْ هُوَ نَائِمٌ.',
     ],
@@ -251,11 +251,11 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-34',
     teach: [
-      'Some words never take n at the end, and take -a where others take -i. You have met many of them. Here they are together.',
+      'Some words never take the doubled mark ( ـٌ ) at the end, and take ـَ (fatha) where others take ـِ (kasra). You have met many of them. Here they are together.',
       'Names of women and of most towns: زَيْنَبُ, مَكَّةُ. Names from other languages: إِبْرَاهِيمُ. Names shaped like an action or like عُمَرُ: أَحْمَدُ. Names ending in ـَانُ: عُثْمَانُ.',
       'Describing words on the shape أَفْعَلُ and its feminine: أَكْبَرُ, أَحْمَرُ, حَمْرَاءُ. And those like جَوْعَانُ.',
-      'Plurals with a long a after the second letter and then two or three letters: مَسَاجِدُ, and مَفَاتِيحُ “keys”.',
-      'So: فِي مَسَاجِدَ كَثِيرَةٍ, “in many mosques”. But with ال, or when an owner follows, such a word takes -i like any other: فِي الْمَسَاجِدِ, and فِي مَسَاجِدِ الْمَدِينَةِ.',
+      'Plurals with a long alif after the second letter and then two or three letters: مَسَاجِدُ, and مَفَاتِيحُ “keys”.',
+      'So: فِي مَسَاجِدَ كَثِيرَةٍ, “in many mosques”. But with ال, or when an owner follows, such a word takes ـِ like any other: فِي الْمَسَاجِدِ, and فِي مَسَاجِدِ الْمَدِينَةِ.',
       'This is the top of the ladder. What remains is reading, and going back over the steps that have loosened.',
     ],
     words: [
@@ -277,20 +277,20 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-24': [
     meaning('اِسْوَدَّ الْبَابُ', ['The door turned black.', 'The door is black.', 'He painted the door black.'], 0, 'This shape says that it took on the colour.'),
     pick('“It turned red” is اِحْمَرَّ. Which one is “it turns red”?', ['يَحْمَرُّ', 'يُحَمِّرُ', 'يَحْمِرُ'], 0, 'The “now” shape keeps the doubled last letter.'),
-    meaning('أَرَى الْعَرَبِيَّةَ سَهْلَةً', ['I find Arabic easy.', 'I see the easy Arabic.', 'Arabic showed me something easy.'], 0, 'With two words in -a, رَأَى is “to hold something to be”.'),
-    fill('“Perhaps the teacher will return.” Fill the gap.', 'عَسَى أَنْ ـــ الْمُدَرِّسُ', ['يَرْجِعَ', 'يَرْجِعُ', 'رَجَعَ'], 0, 'After أَنْ the action ends in -a.'),
+    meaning('أَرَى الْعَرَبِيَّةَ سَهْلَةً', ['I find Arabic easy.', 'I see the easy Arabic.', 'Arabic showed me something easy.'], 0, 'With two words in ـَ, رَأَى is “to hold something to be”.'),
+    fill('“Perhaps the teacher will return.” Fill the gap.', 'عَسَى أَنْ ـــ الْمُدَرِّسُ', ['يَرْجِعَ', 'يَرْجِعُ', 'رَجَعَ'], 0, 'After أَنْ the action ends in ـَ.'),
     meaning('خَرَجْتُ بَعْدَ مَا رَجَعَ أَبِي', ['I went out after my father returned.', 'I went out before my father returned.', 'I did not go out after my father.'], 0, 'مَا joins بَعْدَ to the action.'),
   ],
   'b3-25': [
     meaning('اِسْتَغْفَرَ الرَّجُلُ', ['The man asked for forgiveness.', 'The man was forgiven.', 'The man forgave.'], 0, 'The shape اِسْتَفْعَلَ often means asking for something.'),
-    pick('“He woke up” is اِسْتَيْقَظَ. Which one is “he wakes up”?', ['يَسْتَيْقِظُ', 'يُسْتَيْقِظُ', 'يَسْتَيْقَظُ'], 0, 'The “now” shape is يَسْتَفْعِلُ, beginning with a.'),
-    fill('“I read so that I learn.” Fill the gap.', 'أَقْرَأُ كَيْ ـــ', ['أَتَعَلَّمَ', 'أَتَعَلَّمُ', 'أَتَعَلَّمْ'], 0, 'The action after كَيْ ends in -a.'),
-    pick('Which of these does not give an action the ending -a?', ['لَمْ', 'لَنْ', 'كَيْ'], 0, 'لَمْ drops the last vowel. أَنْ, لَنْ, كَيْ and إِذَنْ give -a.'),
+    pick('“He woke up” is اِسْتَيْقَظَ. Which one is “he wakes up”?', ['يَسْتَيْقِظُ', 'يُسْتَيْقِظُ', 'يَسْتَيْقَظُ'], 0, 'The “now” shape is يَسْتَفْعِلُ, with ـَ on its first letter.'),
+    fill('“I read so that I learn.” Fill the gap.', 'أَقْرَأُ كَيْ ـــ', ['أَتَعَلَّمَ', 'أَتَعَلَّمُ', 'أَتَعَلَّمْ'], 0, 'The action after كَيْ ends in ـَ.'),
+    pick('Which of these does not give an action the ending ـَ?', ['لَمْ', 'لَنْ', 'كَيْ'], 0, 'لَمْ drops the last vowel. أَنْ, لَنْ, كَيْ and إِذَنْ give ـَ.'),
     fill('“I entered when the teacher had already gone out.” Fill the gap.', 'دَخَلْتُ وَ ـــ خَرَجَ الْمُدَرِّسُ', ['قَدْ', 'لَنْ', 'كَيْ'], 0, 'Before a finished action, the وَ of the moment is followed by قَدْ.'),
   ],
   'b3-26': [
-    pick('“He translated” is تَرْجَمَ. Which one is “he translates”?', ['يُتَرْجِمُ', 'يَتَرْجَمُ', 'يَتَرْجُمُ'], 0, 'The “now” shape of a four-letter action begins with u.'),
-    pick('Which one is “a translator”?', ['مُتَرْجِمٌ', 'تَرْجَمَةٌ', 'مُتَرْجَمٌ'], 0, 'The doer has i before the last letter. مُتَرْجَمٌ is “translated”.'),
+    pick('“He translated” is تَرْجَمَ. Which one is “he translates”?', ['يُتَرْجِمُ', 'يَتَرْجَمُ', 'يَتَرْجُمُ'], 0, 'The “now” shape of a four-letter action takes ـُ on its first letter.'),
+    pick('Which one is “a translator”?', ['مُتَرْجِمٌ', 'تَرْجَمَةٌ', 'مُتَرْجَمٌ'], 0, 'The doer has ـِ before the last letter. مُتَرْجَمٌ is “translated”.'),
     meaning('زَيْدٌ هُوَ الطَّبِيبُ', ['Zayd is the doctor.', 'Zayd and he are doctors.', 'Is Zayd a doctor?'], 0, 'هُوَ keeps the two known halves apart.'),
     meaning('شَرِبْتُ مِنَ الْمَاءِ', ['I drank some of the water.', 'I drank all the water.', 'I came out of the water.'], 0, 'مِنْ here is “some of”.'),
     pick('“A sick man” is مَرِيضٌ. Which one is “sick people”?', ['مَرْضَى', 'مَرِيضَانِ', 'مَرِيضَةٌ'], 0, 'مَرْضَى is the plural.'),
@@ -303,52 +303,52 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
     pick('Which one is “me”, standing alone?', ['إِيَّايَ', 'إِيَّانَا', 'إِيَّاكَ'], 0, 'إِيَّايَ is “me”; إِيَّانَا is “us”.'),
   ],
   'b3-28': [
-    fill('“I truly understood the lesson.” Fill the gap.', 'فَهِمْتُ الدَّرْسَ ـــ', ['فَهْمًا', 'فَهْمٌ', 'فَهْمٍ'], 0, 'The name of the action follows it in -a.'),
+    fill('“I truly understood the lesson.” Fill the gap.', 'فَهِمْتُ الدَّرْسَ ـــ', ['فَهْمًا', 'فَهْمٌ', 'فَهْمٍ'], 0, 'The name of the action follows it in ـَ.'),
     meaning('قَرَأْتُ الرِّسَالَةَ مَرَّتَيْنِ', ['I read the letter twice.', 'I read two letters.', 'I read the letter once.'], 0, 'مَرَّتَيْنِ is “two times”.'),
     meaning('فَهِمَ الطَّالِبُ الدَّرْسَ فَهْمًا جَيِّدًا', ['The student understood the lesson well.', 'The good student understood the lesson.', 'The student did not understand the lesson.'], 0, 'With a describing word, it tells how.'),
     pick('Which one is “one sitting”?', ['جَلْسَةٌ', 'جِلْسَةٌ', 'جَالِسٌ'], 0, 'One doing is on the shape فَعْلَةٌ. جِلْسَةٌ is a way of sitting.'),
     meaning('صَبْرًا يَا أَخِي', ['Patience, my brother!', 'My brother is patient.', 'Thank you, my brother.'], 0, 'The name of the action stands in place of “be patient”.'),
   ],
   'b3-29': [
-    fill('“I did not go for fear of the rain.” Fill the gap.', 'لَمْ أَذْهَبْ ـــ مِنَ الْمَطَرِ', ['خَوْفًا', 'خَوْفٌ', 'خَوْفٍ'], 0, 'The reason is the name of an action, in -a.'),
+    fill('“I did not go for fear of the rain.” Fill the gap.', 'لَمْ أَذْهَبْ ـــ مِنَ الْمَطَرِ', ['خَوْفًا', 'خَوْفٌ', 'خَوْفٍ'], 0, 'The reason is the name of an action, in ـَ.'),
     meaning('هَلَّا تَقْرَأُ الدَّرْسَ', ['Will you not read the lesson?', 'Did you read the lesson?', 'Do not read the lesson.'], 0, 'هَلَّا before the “now” shape urges.'),
     meaning('هَلَّا رَجَعْتَ قَبْلَ الْفَجْرِ', ['Why did you not return before dawn?', 'Will you return before dawn?', 'You returned before dawn.'], 0, 'هَلَّا before a finished action blames.'),
     meaning('سَأَلْتُ الْمُدَرِّسَ لَا الْمُدِيرَ', ['I asked the teacher, not the headmaster.', 'I asked neither the teacher nor the headmaster.', 'The teacher did not ask the headmaster.'], 0, 'After a plain statement, لَا joins two words as “not”.'),
-    pick('Which one says “I learn Arabic out of love for it”?', ['أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لَهَا', 'أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٌّ لَهَا', 'أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٍّ لَهَا'], 0, 'The reason ends in -a.'),
+    pick('Which one says “I learn Arabic out of love for it”?', ['أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لَهَا', 'أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٌّ لَهَا', 'أَتَعَلَّمُ الْعَرَبِيَّةَ حُبٍّ لَهَا'], 0, 'The reason ends in ـَ.'),
   ],
   'b3-30': [
-    fill('“I bought a litre of milk.” Fill the gap.', 'اِشْتَرَيْتُ لِتْرًا ـــ', ['حَلِيبًا', 'حَلِيبٌ', 'حَلِيبٍ'], 0, 'The word that makes the measure clear ends in -an.'),
+    fill('“I bought a litre of milk.” Fill the gap.', 'اِشْتَرَيْتُ لِتْرًا ـــ', ['حَلِيبًا', 'حَلِيبٌ', 'حَلِيبٍ'], 0, 'The word that makes the measure clear ends in ـً.'),
     meaning('أَنْتَ أَكْبَرُ مِنِّي سِنًّا', ['You are older than I am.', 'You are bigger than my house.', 'I am older than you.'], 0, 'سِنًّا makes clear in what you are greater: in age.'),
-    pick('Which one says “a litre of milk” in another right way?', ['لِتْرًا مِنَ الْحَلِيبِ', 'لِتْرًا مِنَ الْحَلِيبَ', 'لِتْرًا الْحَلِيبُ'], 0, 'After a measure مِنْ can be used, and the word then ends in -i.'),
+    pick('Which one says “a litre of milk” in another right way?', ['لِتْرًا مِنَ الْحَلِيبِ', 'لِتْرًا مِنَ الْحَلِيبَ', 'لِتْرًا الْحَلِيبُ'], 0, 'After a measure مِنْ can be used, and the word then ends in ـِ.'),
     meaning('أَجْمِلْ بِهَذِهِ الْمَدِينَةِ!', ['How beautiful this city is!', 'Make this city beautiful.', 'This city is more beautiful.'], 0, 'أَفْعِلْ بِـ is the second way of wondering.'),
-    fill('“Bilal has better handwriting than Zayd.” Fill the gap.', 'بِلَالٌ أَحْسَنُ مِنْ زَيْدٍ ـــ', ['خَطًّا', 'خَطٌّ', 'خَطٍّ'], 0, 'The word that makes the saying clear is always in -an.'),
+    fill('“Bilal has better handwriting than Zayd.” Fill the gap.', 'بِلَالٌ أَحْسَنُ مِنْ زَيْدٍ ـــ', ['خَطًّا', 'خَطٌّ', 'خَطٍّ'], 0, 'The word that makes the saying clear is always in ـً.'),
   ],
   'b3-31': [
-    fill('“The teacher came out laughing.” Fill the gap.', 'خَرَجَ الْمُدَرِّسُ ـــ', ['ضَاحِكًا', 'ضَاحِكٌ', 'الضَّاحِكُ'], 0, 'The state is in -an, and has no ال.'),
+    fill('“The teacher came out laughing.” Fill the gap.', 'خَرَجَ الْمُدَرِّسُ ـــ', ['ضَاحِكًا', 'ضَاحِكٌ', 'الضَّاحِكُ'], 0, 'The state is in ـً, and has no ال.'),
     fill('“The girl returned laughing.” Fill the gap.', 'رَجَعَتِ الْبِنْتُ ـــ', ['ضَاحِكَةً', 'ضَاحِكًا', 'ضَاحِكِينَ'], 0, 'It matches the one it tells about.'),
     meaning('دَخَلَ الْوَلَدُ وَهُوَ يَبْكِي', ['The boy entered weeping.', 'The boy entered and then he wept.', 'The boy who weeps entered.'], 0, 'A sentence tied on with وَ and a pronoun tells the state.'),
     meaning('كَيْفَ ذَهَبْتَ إِلَى السُّوقِ؟', ['How did you go to the market?', 'When did you go to the market?', 'Why did you go to the market?'], 0, 'كَيْفَ is “how?”.'),
     meaning('جَلَسَ الطُّلَّابُ يَكْتُبُونَ', ['The students sat writing.', 'The students sat and then wrote.', 'The students will sit and write.'], 0, 'The “now” shape tells the state, with no وَ.'),
   ],
   'b3-32': [
-    fill('“The students understood, except Zayd.” Fill the gap.', 'فَهِمَ الطُّلَّابُ إِلَّا ـــ', ['زَيْدًا', 'زَيْدٌ', 'زَيْدٍ'], 0, 'After a plain statement, the one left out ends in -a.'),
+    fill('“The students understood, except Zayd.” Fill the gap.', 'فَهِمَ الطُّلَّابُ إِلَّا ـــ', ['زَيْدًا', 'زَيْدٌ', 'زَيْدٍ'], 0, 'After a plain statement, the one left out ends in ـَ.'),
     meaning('مَا فَهِمَ إِلَّا زَيْدٌ', ['Only Zayd understood.', 'Zayd did not understand.', 'All understood except Zayd.'], 0, 'No group is named, so the meaning is “only”.'),
-    fill('“I asked only the teacher.” Fill the gap.', 'مَا سَأَلْتُ إِلَّا ـــ', ['الْمُدَرِّسَ', 'الْمُدَرِّسُ', 'الْمُدَرِّسِ'], 0, 'Without إِلَّا he would be the one asked, in -a. So it stays -a.'),
-    fill('“The students returned, except Zayd.” Fill the gap.', 'رَجَعَ الطُّلَّابُ غَيْرَ ـــ', ['زَيْدٍ', 'زَيْدًا', 'زَيْدٌ'], 0, 'The word after غَيْرُ ends in -i.'),
-    pick('Which one is right for “Only a boy sat”?', ['مَا جَلَسَ إِلَّا وَلَدٌ', 'مَا جَلَسَ إِلَّا وَلَدًا', 'مَا جَلَسَ إِلَّا وَلَدٍ'], 0, 'Without إِلَّا the boy would be the doer, so he ends in -u.'),
+    fill('“I asked only the teacher.” Fill the gap.', 'مَا سَأَلْتُ إِلَّا ـــ', ['الْمُدَرِّسَ', 'الْمُدَرِّسُ', 'الْمُدَرِّسِ'], 0, 'Without إِلَّا he would be the one asked, in ـَ. So it stays ـَ.'),
+    fill('“The students returned, except Zayd.” Fill the gap.', 'رَجَعَ الطُّلَّابُ غَيْرَ ـــ', ['زَيْدٍ', 'زَيْدًا', 'زَيْدٌ'], 0, 'The word after غَيْرُ ends in ـِ.'),
+    pick('Which one is right for “Only a boy sat”?', ['مَا جَلَسَ إِلَّا وَلَدٌ', 'مَا جَلَسَ إِلَّا وَلَدًا', 'مَا جَلَسَ إِلَّا وَلَدٍ'], 0, 'Without إِلَّا the boy would be the doer, so he ends in ـُ.'),
   ],
   'b3-33': [
     meaning('وَاللَّهِ لَأَكْتُبَنَّ الرِّسَالَةَ', ['By Allah, I will surely write the letter.', 'By Allah, I did write the letter.', 'By Allah, I will not write the letter.'], 0, 'لَـ and the doubled ن after an oath are for what is yet to come.'),
-    pick('“Sit!” is اِجْلِسْ. Which one is “Do sit!”, said to one man?', ['اِجْلِسَنَّ', 'اِجْلِسُنَّ', 'جَلَسَنَّ'], 0, 'Before the doubled ن the last letter takes a. It never joins a finished action.'),
+    pick('“Sit!” is اِجْلِسْ. Which one is “Do sit!”, said to one man?', ['اِجْلِسَنَّ', 'اِجْلِسُنَّ', 'جَلَسَنَّ'], 0, 'Before the doubled ن the last letter takes ـَ. It never joins a finished action.'),
     pick('Which one is said to many?', ['لَتَكْتُبُنَّ', 'لَتَكْتُبَنَّ', 'لَأَكْتُبَنَّ'], 0, 'u before the ن is what is left of the plural.'),
     meaning('لَا تَذْهَبَنَّ', ['Do not by any means go.', 'You will surely go.', 'He did not go.'], 0, 'The doubled ن makes the forbidding strong.'),
     meaning('لَيْسَ الدَّرْسُ بِصَعْبٍ، بَلْ هُوَ سَهْلٌ', ['The lesson is not hard; rather, it is easy.', 'The lesson is hard and not easy.', 'The lesson is neither hard nor easy.'], 0, 'بَلْ sets aside what came before it.'),
   ],
   'b3-34': [
-    fill('“This is Zaynab’s house.” Fill the gap.', 'هَذَا بَيْتُ ـــ', ['زَيْنَبَ', 'زَيْنَبٍ', 'زَيْنَبِ'], 0, 'A woman’s name takes no n, and -a where others take -i.'),
-    fill('“in many mosques”. Fill the gap.', 'فِي ـــ كَثِيرَةٍ', ['مَسَاجِدَ', 'مَسَاجِدٍ', 'مَسَاجِدُ'], 0, 'A plural of this shape takes -a after فِي, with no n.'),
-    fill('“in the mosques”. Fill the gap.', 'فِي ـــ', ['الْمَسَاجِدِ', 'الْمَسَاجِدَ', 'الْمَسَاجِدُ'], 0, 'With ال it takes -i like any other word.'),
-    pick('Which of these takes n at the end?', ['بِلَالٌ', 'أَحْمَدُ', 'عُثْمَانُ'], 0, 'أَحْمَدُ is shaped like an action, and عُثْمَانُ ends in ـَانُ.'),
-    pick('Which one is right for “I wrote with the red pen”?', ['كَتَبْتُ بِالْقَلَمِ الْأَحْمَرِ', 'كَتَبْتُ بِالْقَلَمِ الْأَحْمَرَ', 'كَتَبْتُ بِالْقَلَمِ أَحْمَرَ'], 0, 'With ال the colour takes -i, matching الْقَلَمِ.'),
+    fill('“This is Zaynab’s house.” Fill the gap.', 'هَذَا بَيْتُ ـــ', ['زَيْنَبَ', 'زَيْنَبٍ', 'زَيْنَبِ'], 0, 'A woman’s name takes no doubled mark, and ـَ where others take ـِ.'),
+    fill('“in many mosques”. Fill the gap.', 'فِي ـــ كَثِيرَةٍ', ['مَسَاجِدَ', 'مَسَاجِدٍ', 'مَسَاجِدُ'], 0, 'A plural of this shape takes ـَ after فِي, with no doubled mark.'),
+    fill('“in the mosques”. Fill the gap.', 'فِي ـــ', ['الْمَسَاجِدِ', 'الْمَسَاجِدَ', 'الْمَسَاجِدُ'], 0, 'With ال it takes ـِ like any other word.'),
+    pick('Which of these takes the doubled mark ( ـٌ ) at the end?', ['بِلَالٌ', 'أَحْمَدُ', 'عُثْمَانُ'], 0, 'أَحْمَدُ is shaped like an action, and عُثْمَانُ ends in ـَانُ.'),
+    pick('Which one is right for “I wrote with the red pen”?', ['كَتَبْتُ بِالْقَلَمِ الْأَحْمَرِ', 'كَتَبْتُ بِالْقَلَمِ الْأَحْمَرَ', 'كَتَبْتُ بِالْقَلَمِ أَحْمَرَ'], 0, 'With ال the colour takes ـِ, matching الْقَلَمِ.'),
   ],
 };

@@ -11,7 +11,7 @@ export const LEVEL2B: readonly Chapter[] = [
     teach: [
       'The letter at the front of an action going on now shows who does it. يَـ is “he”, تَـ is “she” or “you” to a man, أَ is “I”: يَذْهَبُ, تَذْهَبُ, أَذْهَبُ.',
       'For many, an ending is added: يَذْهَبُونَ “they go” (men), تَذْهَبُونَ “you go” (many men), يَذْهَبْنَ “they go” (women).',
-      'سَـ (sa-) at the very front makes it the future: سَأَذْهَبُ, “I will go.” لَا before the action says no: لَا أَفْهَمُ, “I do not understand.”',
+      'سَـ at the very front makes it the future: سَأَذْهَبُ, “I will go.” لَا before the action says no: لَا أَفْهَمُ, “I do not understand.”',
       'Each action has a name. For many it has the shape فُعُولٌ: دَخَلَ يَدْخُلُ, and its name is الدُّخُولُ “entering”; خَرَجَ يَخْرُجُ, and its name is الْخُرُوجُ “going out”.',
     ],
     words: [
@@ -36,7 +36,7 @@ export const LEVEL2B: readonly Chapter[] = [
     id: 'b2-12',
     teach: [
       'The last three: تَذْهَبِينَ “you go” (a woman), تَذْهَبْنَ “you go” (many women), نَذْهَبُ “we go”.',
-      'A word that says when ends in -a or -an: صَبَاحًا “in the morning”, مَسَاءً “in the evening”, الْيَوْمَ “today”, كُلَّ يَوْمٍ “every day”.',
+      'A word that says when ends in ـَ (fatha) or ـً: صَبَاحًا “in the morning”, مَسَاءً “in the evening”, الْيَوْمَ “today”, كُلَّ يَوْمٍ “every day”.',
       'A day of the week is said the same way: يَوْمَ الْجُمُعَةِ “on Friday”, يَوْمَ السَّبْتِ “on Saturday”.',
     ],
     words: [
@@ -85,9 +85,9 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-14',
     teach: [
-      'To tell someone to do a thing, take “you do”, drop the تَـ and the last vowel, and put a short alif in front. It is said u- when the middle vowel is u, and i- otherwise: تَكْتُبُ gives اُكْتُبْ “write!”, تَجْلِسُ gives اِجْلِسْ “sit!”, تَفْتَحُ gives اِفْتَحْ “open!”. So also اِذْهَبْ, اِقْرَأْ, اِشْرَبْ.',
+      'To tell someone to do a thing, take “you do”, drop the تَـ and the last vowel, and put a short alif in front. The alif takes ـُ when the middle letter has ـُ, and ـِ otherwise: تَكْتُبُ gives اُكْتُبْ “write!”, تَجْلِسُ gives اِجْلِسْ “sit!”, تَفْتَحُ gives اِفْتَحْ “open!”. So also اِذْهَبْ, اِقْرَأْ, اِشْرَبْ.',
       'To a woman it ends in ـِي, to many men in ـُوا, to many women in ـْنَ: اُكْتُبِي, اُكْتُبُوا, اُكْتُبْنَ.',
-      'Two are short: كُلْ “eat!” and خُذْ “take!”. Before ال the last letter takes -i so the words join: اِفْتَحِ الْبَابَ.',
+      'Two are short: كُلْ “eat!” and خُذْ “take!”. Before ال the last letter takes ـِ (kasra) so the words join: اِفْتَحِ الْبَابَ.',
       'فَإِنَّ after a command gives the reason, “for”: اِجْلِسْ وَكُلْ فَإِنَّكَ جَوْعَانُ.',
     ],
     words: [
@@ -113,8 +113,8 @@ export const LEVEL2B: readonly Chapter[] = [
     teach: [
       'To tell someone not to do a thing, say لَا and then “you do” with its last vowel dropped: لَا تَذْهَبْ, “Do not go!” With the vowel kept, لَا تَذْهَبُ only means “you do not go”.',
       'To a woman and to many men the ن falls away: لَا تَذْهَبِي, لَا تَذْهَبُوا.',
-      'كَادَ (kāda) means “almost”. The doer comes next, then the action in its “now” shape: كَادَ الْمُدَرِّسُ يَخْرُجُ, “The teacher almost went out.”',
-      'إِنَّمَا (innamā) means “only”: إِنَّمَا أَنَا طَالِبٌ.',
+      'كَادَ means “almost”. The doer comes next, then the action in its “now” shape: كَادَ الْمُدَرِّسُ يَخْرُجُ, “The teacher almost went out.”',
+      'إِنَّمَا means “only”: إِنَّمَا أَنَا طَالِبٌ.',
     ],
     words: [
       w('لَا تَذْهَبْ', 'do not go!'),
@@ -135,9 +135,9 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-16',
     teach: [
-      'يُرِيدُ (yurīdu) is “he wants”. Its front letter takes u: أُرِيدُ “I want”, تُرِيدُ “you want” or “she wants”, نُرِيدُ “we want”.',
+      'يُرِيدُ is “he wants”. Its front letter takes ـُ: أُرِيدُ “I want”, تُرِيدُ “you want” or “she wants”, نُرِيدُ “we want”.',
       'مَا can also mean “what” in the sense of “the thing that”: فَهِمْتُ مَا كَتَبْتَ, “I understood what you wrote.”',
-      'A colour has the shape أَفْعَلُ, and for a feminine word فَعْلَاءُ: أَحْمَرُ and حَمْرَاءُ “red”, أَبْيَضُ and بَيْضَاءُ “white”, أَسْوَدُ and سَوْدَاءُ “black”. Neither takes -n.',
+      'A colour has the shape أَفْعَلُ, and for a feminine word فَعْلَاءُ: أَحْمَرُ and حَمْرَاءُ “red”, أَبْيَضُ and بَيْضَاءُ “white”, أَسْوَدُ and سَوْدَاءُ “black”. Neither takes the doubled mark ( ـٌ ).',
       'آخَرُ is “another”, and for a feminine word أُخْرَى.',
     ],
     words: [
@@ -163,10 +163,10 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-17',
     teach: [
-      'أَنْ (an) joins two actions, like “to” in “I want to read”. The action after it ends in -a, not -u: أُرِيدُ أَنْ أَقْرَأَ.',
-      'لِـ in front of an action means “in order to”, and also gives it -a: ذَهَبْتُ إِلَى الْمَكْتَبَةِ لِأَقْرَأَ, “I went to the library to read.”',
-      'يُمْكِنُ (yumkinu) is “it is possible”. With ـنِي it asks leave: أَيُمْكِنُنِي أَنْ أَدْخُلَ؟ “May I come in?”',
-      'مُنْذُ (mundhu) means “since”, or “for” a length of time: مُنْذُ شَهْرٍ, “for a month now”.',
+      'أَنْ joins two actions, like “to” in “I want to read”. The action after it ends in ـَ (fatha), not ـُ (damma): أُرِيدُ أَنْ أَقْرَأَ.',
+      'لِـ in front of an action means “in order to”, and also gives it ـَ: ذَهَبْتُ إِلَى الْمَكْتَبَةِ لِأَقْرَأَ, “I went to the library to read.”',
+      'يُمْكِنُ is “it is possible”. With ـنِي it asks leave: أَيُمْكِنُنِي أَنْ أَدْخُلَ؟ “May I come in?”',
+      'مُنْذُ means “since”, or “for” a length of time: مُنْذُ شَهْرٍ, “for a month now”.',
     ],
     words: [
       w('أَنْ', 'to (before an action)'),
@@ -187,8 +187,8 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-18',
     teach: [
-      'After أَنْ, a last -u turns to -a: يَذْهَبَ, تَذْهَبَ, أَذْهَبَ, نَذْهَبَ. Where the action ends in ن after a long vowel, the ن falls away: تُرِيدِينَ أَنْ تَذْهَبِي, يُرِيدُونَ أَنْ يَذْهَبُوا. The women’s ـْنَ never changes.',
-      'كَـ (ka-) means “like”, and the word after it ends in -i: كَالْمَسْجِدِ. It is not joined to the small endings; there مِثْلُ is used: أَنَا مِثْلُهُ, “I am like him.”',
+      'After أَنْ, a last ـُ (damma) turns to ـَ (fatha): يَذْهَبَ, تَذْهَبَ, أَذْهَبَ, نَذْهَبَ. Where the action ends in ن after a long vowel, the ن falls away: تُرِيدِينَ أَنْ تَذْهَبِي, يُرِيدُونَ أَنْ يَذْهَبُوا. The women’s ـْنَ never changes.',
+      'كَـ means “like”, and the word after it ends in ـِ (kasra): كَالْمَسْجِدِ. It is not joined to the small endings; there مِثْلُ is used: أَنَا مِثْلُهُ, “I am like him.”',
       'كُلّ with a small ending means “all of”: الطُّلَّابُ كُلُّهُمْ, “the students, all of them”.',
       'Before a word with ال, calling is يَا أَيُّهَا: يَا أَيُّهَا الطُّلَّابُ, “O students!”',
     ],
@@ -208,10 +208,10 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-19',
     teach: [
-      'لَنْ (lan) says that something will not happen. The action after it ends in -a, as after أَنْ: لَنْ أَذْهَبَ, “I will not go.”',
+      'لَنْ says that something will not happen. The action after it ends in ـَ (fatha), as after أَنْ: لَنْ أَذْهَبَ, “I will not go.”',
       'سَـ is not used with لَنْ. “I will go” is سَأَذْهَبُ; “I will not go” is لَنْ أَذْهَبَ.',
       'The ن falls away here too: لَنْ يَذْهَبُوا, “They will not go.”',
-      'أَبَدًا (abadan) makes it “never”: لَنْ أَشْرَبَ هَذَا أَبَدًا.',
+      'أَبَدًا makes it “never”: لَنْ أَشْرَبَ هَذَا أَبَدًا.',
     ],
     words: [
       w('لَنْ', 'will not'),
@@ -233,7 +233,7 @@ export const LEVEL2B: readonly Chapter[] = [
       'To speak of each of two: أَحَدُهُمَا “one of the two” and الْآخَرُ “the other”. For feminine words: إِحْدَاهُمَا and الْأُخْرَى.',
     ],
     words: [
-      w('كِتَابَيْنِ', 'two books (where -a or -i would be)'),
+      w('كِتَابَيْنِ', 'two books (when not the doer)'),
       w('أَحَدُهُمَا', 'one of the two'),
       w('الْآخَرُ', 'the other'),
       w('إِحْدَاهُمَا', 'one of the two (feminine)'),
@@ -262,14 +262,14 @@ export const LEVEL2B_PRACTICE: Record<string, readonly Raw[]> = {
     fill('“Do you understand the lesson, Fatimah?” Fill the gap.', 'ـــ الدَّرْسَ يَا فَاطِمَةُ؟', ['أَتَفْهَمِينَ', 'أَتَفْهَمُ', 'أَتَفْهَمُونَ'], 0, 'تَـ with ـِينَ is “you”, to a woman.'),
     pick('Which one says “in the morning”?', ['صَبَاحًا', 'مَسَاءً', 'غَدًا'], 0, 'صَبَاحًا is “in the morning”, مَسَاءً “in the evening”.'),
     meaning('تَذْهَبْنَ إِلَى الْمَدْرَسَةِ كُلَّ يَوْمٍ', ['You go to the school every day (to many women).', 'They went to the school today.', 'We go to the school every day.'], 0, 'تَـ with ـْنَ is “you”, to many women.'),
-    fill('“We go to the market on Saturday.” Fill the gap.', 'نَذْهَبُ إِلَى السُّوقِ ـــ السَّبْتِ', ['يَوْمَ', 'يَوْمُ', 'يَوْمِ'], 0, 'A word that says when ends in -a.'),
+    fill('“We go to the market on Saturday.” Fill the gap.', 'نَذْهَبُ إِلَى السُّوقِ ـــ السَّبْتِ', ['يَوْمَ', 'يَوْمُ', 'يَوْمِ'], 0, 'A word that says when ends in ـَ.'),
   ],
   'b2-14': [
-    meaning('اِقْرَأِ الْكِتَابَ', ['Read the book.', 'He read the book.', 'He is reading the book.'], 0, 'A short alif in front and no vowel of its own at the end: a command. The -i only joins it to the next word.'),
-    pick('“You write” is تَكْتُبُ. Which one is “write!”, to a man?', ['اُكْتُبْ', 'اِكْتُبْ', 'اُكْتُبِي'], 0, 'The middle vowel is u, so the alif is said u-.'),
-    pick('“You sit” is تَجْلِسُ. Which one is “sit!”, to a man?', ['اِجْلِسْ', 'اُجْلِسْ', 'اِجْلِسِي'], 0, 'The middle vowel is not u, so the alif is said i-.'),
+    meaning('اِقْرَأِ الْكِتَابَ', ['Read the book.', 'He read the book.', 'He is reading the book.'], 0, 'A short alif in front and no vowel of its own at the end: a command. The ـِ only joins it to the next word.'),
+    pick('“You write” is تَكْتُبُ. Which one is “write!”, to a man?', ['اُكْتُبْ', 'اِكْتُبْ', 'اُكْتُبِي'], 0, 'The middle letter has ـُ, so the alif takes ـُ too.'),
+    pick('“You sit” is تَجْلِسُ. Which one is “sit!”, to a man?', ['اِجْلِسْ', 'اُجْلِسْ', 'اِجْلِسِي'], 0, 'The middle letter does not have ـُ, so the alif takes ـِ.'),
     fill('“Sit down, boys.” Fill the gap.', 'ـــ يَا أَوْلَادُ', ['اِجْلِسُوا', 'اِجْلِسْ', 'اِجْلِسِي'], 0, 'To many men or boys the command ends in ـُوا.'),
-    meaning('كُلِ الطَّعَامَ', ['Eat the food.', 'He ate the food.', 'Take the food.'], 0, 'كُلْ is “eat!”. It takes -i before ال.'),
+    meaning('كُلِ الطَّعَامَ', ['Eat the food.', 'He ate the food.', 'Take the food.'], 0, 'كُلْ is “eat!”. It takes ـِ before ال.'),
   ],
   'b2-15': [
     pick('Which one says “Do not go!”, to a man?', ['لَا تَذْهَبْ', 'لَا تَذْهَبُ', 'لَا يَذْهَبُ'], 0, 'To forbid, the last vowel is dropped.'),
@@ -280,13 +280,13 @@ export const LEVEL2B_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b2-16': [
     meaning('يُرِيدُ الْوَلَدُ الْمَاءَ', ['The boy wants the water.', 'The boy drank the water.', 'The boy does not want the water.'], 0, 'يُرِيدُ is “he wants”.'),
-    pick('Which one says “a red car”?', ['سَيَّارَةٌ حَمْرَاءُ', 'سَيَّارَةٌ أَحْمَرُ', 'سَيَّارَةٌ حَمْرَاءٌ'], 0, 'سَيَّارَةٌ is feminine, so the colour is حَمْرَاءُ, and it takes no -n.'),
-    fill('“I want a black pen.” Fill the gap.', 'أُرِيدُ قَلَمًا ـــ', ['أَسْوَدَ', 'أَسْوَدًا', 'سَوْدَاءَ'], 0, 'It follows قَلَمًا with -a, and a colour takes no -n.'),
+    pick('Which one says “a red car”?', ['سَيَّارَةٌ حَمْرَاءُ', 'سَيَّارَةٌ أَحْمَرُ', 'سَيَّارَةٌ حَمْرَاءٌ'], 0, 'سَيَّارَةٌ is feminine, so the colour is حَمْرَاءُ, and it takes no doubled mark.'),
+    fill('“I want a black pen.” Fill the gap.', 'أُرِيدُ قَلَمًا ـــ', ['أَسْوَدَ', 'أَسْوَدًا', 'سَوْدَاءَ'], 0, 'It follows قَلَمًا with ـَ, and a colour takes no doubled mark.'),
     meaning('قَرَأْتُ مَا كَتَبْتَ', ['I read what you wrote.', 'I did not read; you wrote.', 'What did you write?'], 0, 'Here مَا is “what”, the thing that.'),
     fill('“I want another car.” Fill the gap.', 'أُرِيدُ سَيَّارَةً ـــ', ['أُخْرَى', 'آخَرَ', 'آخَرُ'], 0, 'سَيَّارَةٌ is feminine, so “another” is أُخْرَى.'),
   ],
   'b2-17': [
-    fill('“I want to write a letter.” Fill the gap.', 'أُرِيدُ أَنْ ـــ رِسَالَةً', ['أَكْتُبَ', 'أَكْتُبُ', 'أَكْتُبْ'], 0, 'The action after أَنْ ends in -a.'),
+    fill('“I want to write a letter.” Fill the gap.', 'أُرِيدُ أَنْ ـــ رِسَالَةً', ['أَكْتُبَ', 'أَكْتُبُ', 'أَكْتُبْ'], 0, 'The action after أَنْ ends in ـَ.'),
     meaning('يُرِيدُ الْوَلَدُ أَنْ يَشْرَبَ الْمَاءَ', ['The boy wants to drink the water.', 'The boy drank the water.', 'The boy does not drink the water.'], 0, 'يُرِيدُ أَنْ is “he wants to”.'),
     meaning('ذَهَبْتُ إِلَى الْمَكْتَبَةِ لِأَقْرَأَ', ['I went to the library to read.', 'I went to the library and read.', 'I read in the library.'], 0, 'لِـ in front of an action is “in order to”.'),
     fill('“May I enter?” Fill the gap.', 'أَيُمْكِنُنِي ـــ أَدْخُلَ؟', ['أَنْ', 'أَنَّ', 'إِنَّ'], 0, 'أَنْ comes before an action; أَنَّ comes before a name or a small ending.'),
@@ -301,7 +301,7 @@ export const LEVEL2B_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b2-19': [
     meaning('لَنْ أَكْتُبَ الرِّسَالَةَ', ['I will not write the letter.', 'I did not write the letter.', 'I will write the letter.'], 0, 'لَنْ says that something will not happen.'),
-    fill('“He will not go.” Fill the gap.', 'لَنْ ـــ', ['يَذْهَبَ', 'يَذْهَبُ', 'سَيَذْهَبُ'], 0, 'After لَنْ the action ends in -a, and سَـ is not used.'),
+    fill('“He will not go.” Fill the gap.', 'لَنْ ـــ', ['يَذْهَبَ', 'يَذْهَبُ', 'سَيَذْهَبُ'], 0, 'After لَنْ the action ends in ـَ, and سَـ is not used.'),
     pick('Which one says “I will go”?', ['سَأَذْهَبُ', 'لَنْ أَذْهَبَ', 'لَا أَذْهَبُ'], 0, 'سَـ is “will”; لَنْ is “will not”.'),
     fill('“They will not return.” Fill the gap.', 'لَنْ ـــ', ['يَرْجِعُوا', 'يَرْجِعُونَ', 'يَرْجِعُ'], 0, 'After لَنْ the ن falls away.'),
     meaning('لَنْ أَدْخُلَ هَذَا الْبَيْتَ أَبَدًا', ['I will never enter this house.', 'I have not entered this house.', 'I will enter this house tomorrow.'], 0, 'لَنْ with أَبَدًا is “never”.'),

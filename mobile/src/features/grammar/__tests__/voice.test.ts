@@ -1,7 +1,7 @@
 import { CHAPTERS } from '../chapters';
 import { PRACTICE } from '../practice';
 import { splitRuns } from '../pages';
-import { clipFor, drillLine, listenRounds } from '../voice';
+import { clipFor, drillLine, isLoneLetters, listenRounds } from '../voice';
 import awaiting from '../voiceAwaiting.json';
 
 describe('clipFor', () => {
@@ -18,6 +18,15 @@ describe('clipFor', () => {
 
   // voiceAwaiting.json is written by tools/voice/export-lines.mjs: the lines sent to be recorded
   // whose clips are not back yet. Any other silent line is a mistake.
+  it('stays quiet for a letter on its own, which the voice cannot say truly', () => {
+    const words = CHAPTERS.flatMap((c) => c.words.map((w) => w.ar));
+    const lone = words.filter(isLoneLetters);
+    expect(lone.length).toBeGreaterThan(20);
+    for (const w of lone) expect(clipFor(w)).toBeNull();
+    // Whole words keep their voice.
+    expect(words.some((w) => !isLoneLetters(w) && clipFor(w) !== null)).toBe(true);
+  });
+
   it('has a clip for every word, example and spoken explanation run in the Route, bar those sent to be recorded', () => {
     const silent: string[] = [];
     for (const c of CHAPTERS) {
@@ -29,7 +38,8 @@ describe('clipFor', () => {
       const line = drillLine(d);
       if (line && !clipFor(line)) silent.push(line);
     }
-    expect(silent.filter((t) => !awaiting.includes(t.normalize('NFC').trim()))).toEqual([]);
+    // Lone letters are silent on purpose (see isLoneLetters).
+    expect(silent.filter((t) => !isLoneLetters(t.normalize('NFC').trim()) && !(awaiting as string[]).includes(t.normalize('NFC').trim()))).toEqual([]);
   });
 });
 

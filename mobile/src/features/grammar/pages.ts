@@ -53,22 +53,43 @@ export function pageId(p: LessonPage): string {
 export interface Run {
   text: string;
   ar: boolean;
+  /** A sound written in English letters, such as the a of “ba”. Drawn as a tile, never as a word of the sentence. */
+  sound?: boolean;
+}
+
+// A sound is written between braces in the lesson text: 'the vowel {a}'.
+const SOUND = /\{([^{}]+)\}/g;
+
+/** The text as it is read aloud or searched: the braces around sounds are not part of it. */
+export const plain = (text: string) => text.replace(SOUND, '$1');
+
+function english(text: string): Run[] {
+  const runs: Run[] = [];
+  let at = 0;
+  for (const m of text.matchAll(SOUND)) {
+    const start = m.index ?? 0;
+    if (start > at) runs.push({ text: text.slice(at, start), ar: false });
+    runs.push({ text: m[1], ar: false, sound: true });
+    at = start + m[0].length;
+  }
+  if (at < text.length) runs.push({ text: text.slice(at), ar: false });
+  return runs;
 }
 
 // An Arabic word with its marks, and the spaces and Arabic punctuation inside an Arabic phrase.
 const ARABIC = /[؀-ۿݐ-ݿ]+(?:[\s،؟]+[؀-ۿݐ-ݿ]+)*[،؟]?/gu;
 
-/** Splits an explanation into Arabic and English runs, in order, losing no character. */
+/** Splits an explanation into Arabic runs, sounds and the English around them, in order. */
 export function splitRuns(text: string): Run[] {
   const runs: Run[] = [];
   let at = 0;
   for (const m of text.matchAll(ARABIC)) {
     const start = m.index ?? 0;
-    if (start > at) runs.push({ text: text.slice(at, start), ar: false });
+    if (start > at) runs.push(...english(text.slice(at, start)));
     runs.push({ text: m[0], ar: true });
     at = start + m[0].length;
   }
-  if (at < text.length) runs.push({ text: text.slice(at), ar: false });
+  if (at < text.length) runs.push(...english(text.slice(at)));
   return runs;
 }
 

@@ -1,6 +1,6 @@
 import { CHAPTERS, chapterFor } from '../chapters';
 import { practiceFor } from '../practice';
-import { clampPage, lessonPages, pageId, splitRuns } from '../pages';
+import { clampPage, lessonPages, pageId, plain, splitRuns } from '../pages';
 
 describe('lessonPages', () => {
   it('turns a chapter into cover, explanation, words, listening, examples, practice, finish', () => {
@@ -39,6 +39,37 @@ describe('lessonPages', () => {
   });
 });
 
+describe('sounds in English letters', () => {
+  it('marks a sound between braces as a run of its own, without the braces', () => {
+    expect(splitRuns('The stroke is the vowel {a}. So بَ is {ba}.')).toEqual([
+      { text: 'The stroke is the vowel ', ar: false },
+      { text: 'a', ar: false, sound: true },
+      { text: '. So ', ar: false },
+      { text: 'بَ', ar: true },
+      { text: ' is ', ar: false },
+      { text: 'ba', ar: false, sound: true },
+      { text: '.', ar: false },
+    ]);
+    expect(plain('the vowel {a}, as in {ka-ta-ba}')).toBe('the vowel a, as in ka-ta-ba');
+  });
+
+  it('leaves no vowel or letter sound in the Ground as a bare word of the sentence', () => {
+    const bare = /\b(?:vowel|long|heavy|breathy|light|doubled|single) (?:[aiuāīūsdtrkhln]|dh|th|sh)\b|\b(?!yes-or-no)[a-zāīūʿḥ]+(?:-[a-zāīūʿḥ]+){2,}\b/;
+    const texts = [
+      ...CHAPTERS.filter((c) => c.id.startsWith('g-')).flatMap((c) => c.teach),
+      ...CHAPTERS.filter((c) => c.id.startsWith('g-')).flatMap((c) => [...c.words, ...c.examples].map((x) => x.en)),
+      ...CHAPTERS.filter((c) => c.id.startsWith('g-')).flatMap((r) => practiceFor(r.id).flatMap((d) => [d.prompt, d.why])),
+    ];
+    expect(texts.length).toBeGreaterThan(180);
+    const left = texts.filter((t) => bare.test(t.replace(/\{[^{}]+\}/g, '')));
+    expect(left).toEqual([]);
+    // Braces always pair, and never hold Arabic.
+    for (const t of texts) expect(t.replace(/\{[a-zāīūʿḥṣḍṭẓ-]+\}/g, '')).not.toMatch(/[{}]/);
+    // A word card never gives a sound and a meaning in the same plain text.
+    for (const c of CHAPTERS.filter((x) => x.id.startsWith('g-'))) for (const x of [...c.words, ...c.examples]) expect(x.en).not.toMatch(/^[a-zāīūʿḥṣḍṭẓ-]+(?:[:,]|$)/);
+  });
+});
+
 describe('splitRuns', () => {
   it('pulls Arabic phrases out of an explanation, losing nothing', () => {
     const text = 'هَذَا (hādhā) means “this”: هَذَا بَيْتٌ, “This is a house.” Ask مَا هَذَا؟ then';
@@ -48,7 +79,7 @@ describe('splitRuns', () => {
   });
 
   it('keeps every chapter paragraph whole', () => {
-    for (const c of CHAPTERS) for (const t of c.teach) expect(splitRuns(t).map((r) => r.text).join('')).toBe(t);
+    for (const c of CHAPTERS) for (const t of c.teach) expect(splitRuns(t).map((r) => r.text).join('')).toBe(plain(t));
   });
 
   it('plain English is one run', () => {

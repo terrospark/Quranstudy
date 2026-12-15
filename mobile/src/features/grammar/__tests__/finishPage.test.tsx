@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { copy } from '../../../copy';
 import { FinishPage } from '../ChapterPages';
 
-jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
+jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
 
 const show = (waypointId: string) =>
   render(<FinishPage waypointId={waypointId} done={false} onDone={jest.fn()} onBack={jest.fn()} />);

@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -11,6 +10,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { ENDING_BEFORE, endingFor, type BeforeId } from './ending';
+import { AR, arLine } from './arabicFace';
 
 const TRACK = 132;
 const LINE = 64;
@@ -159,13 +159,12 @@ export function EndingFall() {
   );
 }
 
-const AR = 'NotoKufiArabic-Regular';
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 16, paddingVertical: 16, borderRadius: 24, gap: 10 },
   section: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
   stage: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: TRACK + 8 },
-  before: { fontFamily: AR, fontSize: 24, lineHeight: arabicLineHeight(24) },
-  word: { fontFamily: AR, fontSize: 36, lineHeight: arabicLineHeight(36) },
+  before: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31) },
+  word: { fontFamily: AR, fontSize: 46, lineHeight: arLine(46) },
   track: { width: BEAD + 6, height: TRACK },
   line: { position: 'absolute', left: 0, right: 0, top: LINE, height: 3, borderRadius: 2 },
   bead: { position: 'absolute', left: 3, top: 0, width: BEAD, height: BEAD, borderRadius: BEAD / 2, borderWidth: 2 },
@@ -176,7 +175,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   choice: { flex: 1, minHeight: 52, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   pill: { borderRadius: 26 },
-  choiceAr: { fontFamily: AR, fontSize: 18, lineHeight: arabicLineHeight(18) },
+  choiceAr: { fontFamily: AR, fontSize: 23, lineHeight: arLine(23) },
   choiceEn: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 19 },
   tag: { fontFamily: font.ui, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   pressed: { opacity: 0.85 },

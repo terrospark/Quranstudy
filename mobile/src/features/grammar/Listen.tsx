@@ -9,7 +9,9 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
-import { AR } from './ChapterPages';
+import { AR, arLine } from './arabicFace';
+import { Sounded } from './ChapterPages';
+import { useWarm } from './Speak';
 import { speak } from './speak';
 import { clipFor, type ListenRound } from './voice';
 
@@ -25,6 +27,7 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
   const round = rounds[r];
+  useWarm(...rounds.map((x) => x.word.ar));
   const play = () => {
     const clip = clipFor(round?.word.ar);
     if (clip !== null) speak(clip);
@@ -100,7 +103,7 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
               </Text>
               {isRight ? (
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionEn, { color: j.soft }]}>
-                  {o.en}
+                  <Sounded text={o.en} />
                 </Text>
               ) : null}
             </Pressable>
@@ -135,8 +138,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
   big: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   options: { gap: 10 },
-  option: { borderWidth: 1.5, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', minHeight: 56, justifyContent: 'center' },
-  optionAr: { fontFamily: AR, fontSize: 24, lineHeight: 40, writingDirection: 'rtl' },
+  option: { borderWidth: 1.5, borderRadius: 18, paddingVertical: 6, paddingHorizontal: 16, alignItems: 'center', minHeight: 56, justifyContent: 'center' },
+  optionAr: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31), writingDirection: 'rtl' },
   optionEn: { fontSize: 14, lineHeight: 20 },
   faded: { opacity: 0.35 },
   filled: { borderRadius: 999, paddingVertical: 14, alignItems: 'center' },

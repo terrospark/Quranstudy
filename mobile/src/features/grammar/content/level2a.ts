@@ -10,10 +10,10 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-01',
     teach: [
-      'إِنَّ (inna) at the front of a sentence means “indeed”. The word after it ends in -a: الْبَيْتُ جَدِيدٌ becomes إِنَّ الْبَيْتَ جَدِيدٌ, “Indeed the house is new.”',
+      'إِنَّ at the front of a sentence means “indeed”. The word after it ends in ـَ (fatha): الْبَيْتُ جَدِيدٌ becomes إِنَّ الْبَيْتَ جَدِيدٌ, “Indeed the house is new.”',
       'With a small ending it is one word: إِنَّهُ “indeed he”, إِنَّهَا “indeed she”, إِنِّي “indeed I”.',
-      'لَعَلَّ (laʿalla) means “perhaps”, and works the same way: لَعَلَّ الْمُدَرِّسَ مَرِيضٌ, “Perhaps the teacher is sick.”',
-      'أَمْ (am) is “or” inside a question. مِائَةٌ is a hundred and أَلْفٌ a thousand; the thing counted is one, and ends in -in: مِائَةُ كِتَابٍ, أَلْفُ رَجُلٍ.',
+      'لَعَلَّ means “perhaps”, and works the same way: لَعَلَّ الْمُدَرِّسَ مَرِيضٌ, “Perhaps the teacher is sick.”',
+      'أَمْ is “or” inside a question. مِائَةٌ is a hundred and أَلْفٌ a thousand; the thing counted is one, and ends in ـٍ: مِائَةُ كِتَابٍ, أَلْفُ رَجُلٍ.',
     ],
     words: [
       w('إِنَّ', 'indeed'),
@@ -33,8 +33,8 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-02',
     teach: [
-      'لَيْسَ (laysa) means “is not”. What is denied takes بِ and ends in -i: لَيْسَ الْمَسْجِدُ بِصَغِيرٍ, “The mosque is not small.”',
-      'For a feminine word it is لَيْسَتْ: لَيْسَتِ السَّيَّارَةُ بِقَدِيمَةٍ, “The car is not old.” The -i at the end of لَيْسَتِ is only there to join it to the next word.',
+      'لَيْسَ means “is not”. What is denied takes بِ and ends in ـِ (kasra): لَيْسَ الْمَسْجِدُ بِصَغِيرٍ, “The mosque is not small.”',
+      'For a feminine word it is لَيْسَتْ: لَيْسَتِ السَّيَّارَةُ بِقَدِيمَةٍ, “The car is not old.” The ـِ at the end of لَيْسَتِ is only there to join it to the next word.',
       'About myself it is لَسْتُ, and to a man لَسْتَ: لَسْتُ بِطَبِيبٍ, “I am not a doctor.”',
     ],
     words: [
@@ -56,10 +56,10 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-03',
     teach: [
-      'To say “bigger”, a describing word takes the shape أَفْعَلُ: كَبِيرٌ gives أَكْبَرُ, صَغِيرٌ gives أَصْغَرُ, جَمِيلٌ gives أَجْمَلُ, طَوِيلٌ gives أَطْوَلُ. “Than” is مِنْ. This shape never takes -n, and it stays the same for a feminine word.',
+      'To say “bigger”, a describing word takes the shape أَفْعَلُ: كَبِيرٌ gives أَكْبَرُ, صَغِيرٌ gives أَصْغَرُ, جَمِيلٌ gives أَجْمَلُ, طَوِيلٌ gives أَطْوَلُ. “Than” is مِنْ. This shape never takes the doubled mark ( ـٌ ), and it stays the same for a feminine word.',
       'Joined to the word after it, the same shape means “the biggest”: أَكْبَرُ بَيْتٍ, “the biggest house”.',
-      'لَكِنَّ (lākinna) means “but”. Like إِنَّ, the word after it ends in -a.',
-      'Eleven to nineteen are two words: أَحَدَ عَشَرَ “eleven”, اثْنَا عَشَرَ “twelve”, ثَلَاثَةَ عَشَرَ “thirteen”. The thing counted is one, and ends in -an: أَحَدَ عَشَرَ كِتَابًا. عِشْرُونَ is twenty.',
+      'لَكِنَّ means “but”. Like إِنَّ, the word after it ends in ـَ (fatha).',
+      'Eleven to nineteen are two words: أَحَدَ عَشَرَ “eleven”, اثْنَا عَشَرَ “twelve”, ثَلَاثَةَ عَشَرَ “thirteen”. The thing counted is one, and ends in ـً: أَحَدَ عَشَرَ كِتَابًا. عِشْرُونَ is twenty.',
     ],
     words: [
       w('أَكْبَرُ', 'bigger'),
@@ -82,10 +82,10 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-04',
     teach: [
-      'A finished action is told in the past. ذَهَبَ (dhahaba) is “he went”. The ending shows who did it: ذَهَبَتْ “she went”, ذَهَبُوا “they went” (men), ذَهَبْنَ “they went” (women), ذَهَبْتَ “you went” (a man), ذَهَبْتُ “I went”.',
-      'إِلَى (ilā) means “to”, and the word after it ends in -i: ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ.',
+      'A finished action is told in the past. ذَهَبَ is “he went”. The ending shows who did it: ذَهَبَتْ “she went”, ذَهَبُوا “they went” (men), ذَهَبْنَ “they went” (women), ذَهَبْتَ “you went” (a man), ذَهَبْتُ “I went”.',
+      'إِلَى means “to”, and the word after it ends in ـِ (kasra): ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ.',
       'مَا before the action says it did not happen: مَا ذَهَبْتُ, “I did not go.”',
-      'لِأَنَّ (li-anna) means “because”. The word after it ends in -a: لِأَنَّهُ مَرِيضٌ, “because he is sick”.',
+      'لِأَنَّ means “because”. The word after it ends in ـَ (fatha): لِأَنَّهُ مَرِيضٌ, “because he is sick”.',
     ],
     words: [
       w('ذَهَبَ', 'he went'),
@@ -106,7 +106,7 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-05',
     teach: [
-      'The doer comes after the action and ends in -u. The thing the action is done to ends in -a: فَتَحَ الطَّالِبُ الْكِتَابَ, “The student opened the book.”',
+      'The doer comes after the action and ends in ـُ (damma). The thing the action is done to ends in ـَ (fatha): فَتَحَ الطَّالِبُ الْكِتَابَ, “The student opened the book.”',
       'When the doers are many and are named after the action, the action keeps its “he” or “she” shape: ذَهَبَ الطُّلَّابُ, “The students went.”',
       'A small ending on the action is the one it is done to: سَأَلْتُهُ “I asked him”, سَأَلْتُهَا “I asked her”.',
     ],
@@ -131,9 +131,9 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-06',
     teach: [
-      'ذَهَبْتِ (dhahabti) is “you went”, said to a woman.',
-      'لِمَ (lima) asks “why?”, and لِأَنَّ answers it.',
-      'قَالَ (qāla) is “he said”. What was said begins with إِنَّ: قَالَ الْمُدَرِّسُ إِنَّ الدَّرْسَ سَهْلٌ. After other actions, “that” is أَنَّ: سَمِعْتُ أَنَّ الْمُدَرِّسَ مَرِيضٌ.',
+      'ذَهَبْتِ is “you went”, said to a woman.',
+      'لِمَ asks “why?”, and لِأَنَّ answers it.',
+      'قَالَ is “he said”. What was said begins with إِنَّ: قَالَ الْمُدَرِّسُ إِنَّ الدَّرْسَ سَهْلٌ. After other actions, “that” is أَنَّ: سَمِعْتُ أَنَّ الْمُدَرِّسَ مَرِيضٌ.',
       'Two words for asking and giving: خُذْ “take!” and هَاتِ “give it here!”.',
     ],
     words: [
@@ -157,8 +157,8 @@ export const LEVEL2A: readonly Chapter[] = [
     id: 'b2-07',
     teach: [
       'Three more endings of the past: ذَهَبْتُمْ “you went” (many men), ذَهَبْتُنَّ “you went” (many women), ذَهَبْنَا “we went”.',
-      'رَأَيْتُ (raʾaytu) is “I saw”. A small ending is the one seen: رَأَيْتُهُ “I saw him”, رَأَيْتُهُمْ “I saw them”, رَأَيْتُكَ “I saw you”.',
-      'كَانَ (kāna) is “he was”, and كَانَتْ “she was”: كَانَ الْمُدَرِّسُ فِي الْفَصْلِ, “The teacher was in the classroom.”',
+      'رَأَيْتُ is “I saw”. A small ending is the one seen: رَأَيْتُهُ “I saw him”, رَأَيْتُهُمْ “I saw them”, رَأَيْتُكَ “I saw you”.',
+      'كَانَ is “he was”, and كَانَتْ “she was”: كَانَ الْمُدَرِّسُ فِي الْفَصْلِ, “The teacher was in the classroom.”',
     ],
     words: [
       w('رَأَيْتُ', 'I saw'),
@@ -203,9 +203,9 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-09',
     teach: [
-      'A plural in ـَاتٌ takes -i, not -a, when the action is done to it: رَأَيْتُ الطَّالِبَاتِ, “I saw the women students.”',
+      'A plural in ـَاتٌ takes ـِ (kasra), not ـَ (fatha), when the action is done to it: رَأَيْتُ الطَّالِبَاتِ, “I saw the women students.”',
       '“Me” on an action is ـنِي: سَأَلَنِي “he asked me”.',
-      'To wonder at something, say مَا and the shape أَفْعَلَ. The thing wondered at ends in -a: مَا أَجْمَلَ الْقَمَرَ! “How beautiful the moon is!” مَا أَكْبَرَ هَذَا الْبَيْتَ!',
+      'To wonder at something, say مَا and the shape أَفْعَلَ. The thing wondered at ends in ـَ: مَا أَجْمَلَ الْقَمَرَ! “How beautiful the moon is!” مَا أَكْبَرَ هَذَا الْبَيْتَ!',
       'الَّذِينَ is “who” for many men: الطُّلَّابُ الَّذِينَ خَرَجُوا, “the students who went out”.',
     ],
     words: [
@@ -225,9 +225,9 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-10',
     teach: [
-      'An action going on now, or one that is usual, begins with يَـ (ya-) for “he”: يَكْتُبُ “he writes”, يَجْلِسُ “he sits”, يَذْهَبُ “he goes”, يَفْهَمُ “he understands”.',
+      'An action going on now, or one that is usual, begins with يَـ for “he”: يَكْتُبُ “he writes”, يَجْلِسُ “he sits”, يَذْهَبُ “he goes”, يَفْهَمُ “he understands”.',
       'The vowel in the middle has to be learnt with each action: كَتَبَ يَكْتُبُ, جَلَسَ يَجْلِسُ, ذَهَبَ يَذْهَبُ, فَهِمَ يَفْهَمُ.',
-      'بَيْنَ (bayna) means “between”, and الْآنَ “now”.',
+      'بَيْنَ means “between”, and الْآنَ “now”.',
     ],
     words: [
       w('يَكْتُبُ', 'he writes'),
@@ -251,65 +251,65 @@ export const LEVEL2A: readonly Chapter[] = [
 
 export const LEVEL2A_PRACTICE: Record<string, readonly Raw[]> = {
   'b2-01': [
-    fill('“Indeed the house is new.” Fill the gap.', 'إِنَّ ـــ جَدِيدٌ', ['الْبَيْتَ', 'الْبَيْتُ', 'الْبَيْتِ'], 0, 'The word after إِنَّ ends in -a.'),
+    fill('“Indeed the house is new.” Fill the gap.', 'إِنَّ ـــ جَدِيدٌ', ['الْبَيْتَ', 'الْبَيْتُ', 'الْبَيْتِ'], 0, 'The word after إِنَّ ends in ـَ.'),
     meaning('إِنَّهَا طَالِبَةٌ', ['Indeed she is a student.', 'Indeed he is a student.', 'Perhaps she is a student.'], 0, 'إِنَّهَا is إِنَّ with ـهَا, “she”.'),
     meaning('لَعَلَّ الْمُدَرِّسَ فِي الْبَيْتِ', ['Perhaps the teacher is in the house.', 'Indeed the teacher is in the house.', 'The teacher is not in the house.'], 0, 'لَعَلَّ is “perhaps”.'),
-    pick('Which one says “a thousand men”?', ['أَلْفُ رَجُلٍ', 'أَلْفُ رِجَالٍ', 'أَلْفٌ رَجُلٌ'], 0, 'After أَلْفٌ the thing counted is one, and ends in -in.'),
+    pick('Which one says “a thousand men”?', ['أَلْفُ رَجُلٍ', 'أَلْفُ رِجَالٍ', 'أَلْفٌ رَجُلٌ'], 0, 'After أَلْفٌ the thing counted is one, and ends in ـٍ.'),
     fill('“Is this a house or a mosque?” Fill the gap.', 'أَهَذَا بَيْتٌ ـــ مَسْجِدٌ؟', ['أَمْ', 'مَا', 'مِنْ'], 0, 'أَمْ is “or” inside a question.'),
   ],
   'b2-02': [
     meaning('لَيْسَ الْوَلَدُ بِمَرِيضٍ', ['The boy is not sick.', 'The boy is sick.', 'Is the boy sick?'], 0, 'لَيْسَ is “is not”.'),
     fill('“The girl is not sick.” Fill the gap.', 'ـــ الْبِنْتُ بِمَرِيضَةٍ', ['لَيْسَتِ', 'لَيْسَ', 'لَسْتُ'], 0, 'بِنْتٌ is feminine, so it is لَيْسَتْ.'),
-    pick('Which one says “I am not a doctor”?', ['لَسْتُ بِطَبِيبٍ', 'لَسْتَ بِطَبِيبٍ', 'لَيْسَ بِطَبِيبٍ'], 0, 'لَسْتُ, with -tu, is about myself.'),
-    fill('“The teacher is not tall.” Fill the gap.', 'لَيْسَ الْمُدَرِّسُ ـــ', ['بِطَوِيلٍ', 'طَوِيلٌ', 'بِطَوِيلٌ'], 0, 'What is denied takes بِ and ends in -i.'),
-    meaning('لَسْتَ بِتَاجِرٍ', ['You are not a merchant.', 'I am not a merchant.', 'He is not a merchant.'], 0, 'لَسْتَ, with -ta, is said to a man.'),
+    pick('Which one says “I am not a doctor”?', ['لَسْتُ بِطَبِيبٍ', 'لَسْتَ بِطَبِيبٍ', 'لَيْسَ بِطَبِيبٍ'], 0, 'لَسْتُ, with ـْتُ, is about myself.'),
+    fill('“The teacher is not tall.” Fill the gap.', 'لَيْسَ الْمُدَرِّسُ ـــ', ['بِطَوِيلٍ', 'طَوِيلٌ', 'بِطَوِيلٌ'], 0, 'What is denied takes بِ and ends in ـِ.'),
+    meaning('لَسْتَ بِتَاجِرٍ', ['You are not a merchant.', 'I am not a merchant.', 'He is not a merchant.'], 0, 'لَسْتَ, with ـْتَ, is said to a man.'),
   ],
   'b2-03': [
-    fill('“Zayd is taller than Bilal.” Fill the gap.', 'زَيْدٌ ـــ مِنْ بِلَالٍ', ['أَطْوَلُ', 'طَوِيلٌ', 'أَطْوَلٌ'], 0, 'The shape أَفْعَلُ compares, and it never takes -n.'),
+    fill('“Zayd is taller than Bilal.” Fill the gap.', 'زَيْدٌ ـــ مِنْ بِلَالٍ', ['أَطْوَلُ', 'طَوِيلٌ', 'أَطْوَلٌ'], 0, 'The shape أَفْعَلُ compares, and it never takes the doubled mark.'),
     meaning('هَذَا أَجْمَلُ بَيْتٍ', ['This is the most beautiful house.', 'This house is beautiful.', 'This is a more beautiful door.'], 0, 'Joined to the word after it, أَجْمَلُ is “the most beautiful”.'),
-    pick('Which one says “eleven pens”?', ['أَحَدَ عَشَرَ قَلَمًا', 'أَحَدَ عَشَرَ أَقْلَامٍ', 'أَحَدَ عَشَرَ قَلَمٍ'], 0, 'After eleven the thing counted is one, and ends in -an.'),
-    fill('“The car is old, but the key is new.” Fill the gap.', 'السَّيَّارَةُ قَدِيمَةٌ لَكِنَّ ـــ جَدِيدٌ', ['الْمِفْتَاحَ', 'الْمِفْتَاحُ', 'الْمِفْتَاحِ'], 0, 'Like إِنَّ, the word after لَكِنَّ ends in -a.'),
+    pick('Which one says “eleven pens”?', ['أَحَدَ عَشَرَ قَلَمًا', 'أَحَدَ عَشَرَ أَقْلَامٍ', 'أَحَدَ عَشَرَ قَلَمٍ'], 0, 'After eleven the thing counted is one, and ends in ـً.'),
+    fill('“The car is old, but the key is new.” Fill the gap.', 'السَّيَّارَةُ قَدِيمَةٌ لَكِنَّ ـــ جَدِيدٌ', ['الْمِفْتَاحَ', 'الْمِفْتَاحُ', 'الْمِفْتَاحِ'], 0, 'Like إِنَّ, the word after لَكِنَّ ends in ـَ.'),
     meaning('الْجَبَلُ أَكْبَرُ مِنَ الْبَيْتِ', ['The mountain is bigger than the house.', 'The house is bigger than the mountain.', 'The mountain is the biggest house.'], 0, 'أَكْبَرُ مِنْ is “bigger than”.'),
   ],
   'b2-04': [
     meaning('ذَهَبَتِ الْبِنْتُ إِلَى الْمَدْرَسَةِ', ['The girl went to the school.', 'The boy went to the school.', 'The girl is in the school.'], 0, 'ذَهَبَتْ is “she went”.'),
-    fill('“I went to the mosque.” Fill the gap.', 'ـــ إِلَى الْمَسْجِدِ', ['ذَهَبْتُ', 'ذَهَبْتَ', 'ذَهَبَتْ'], 0, 'The ending -tu is “I”.'),
-    pick('Which one says “The students went out”, of men?', ['الطُّلَّابُ خَرَجُوا', 'الطُّلَّابُ خَرَجْنَ', 'الطُّلَّابُ خَرَجْتُ'], 0, 'The ending -ū is “they”, for men.'),
+    fill('“I went to the mosque.” Fill the gap.', 'ـــ إِلَى الْمَسْجِدِ', ['ذَهَبْتُ', 'ذَهَبْتَ', 'ذَهَبَتْ'], 0, 'The ending ـْتُ is “I”.'),
+    pick('Which one says “The students went out”, of men?', ['الطُّلَّابُ خَرَجُوا', 'الطُّلَّابُ خَرَجْنَ', 'الطُّلَّابُ خَرَجْتُ'], 0, 'The ending ـُوا is “they”, for men.'),
     meaning('مَا دَخَلْتُ الْبَيْتَ', ['I did not enter the house.', 'I entered the house.', 'He did not enter the house.'], 0, 'مَا before the action says it did not happen.'),
-    fill('“You went out of the house”, said to a man. Fill the gap.', 'ـــ مِنَ الْبَيْتِ', ['خَرَجْتَ', 'خَرَجْتُ', 'خَرَجُوا'], 0, 'The ending -ta is “you”, to a man.'),
+    fill('“You went out of the house”, said to a man. Fill the gap.', 'ـــ مِنَ الْبَيْتِ', ['خَرَجْتَ', 'خَرَجْتُ', 'خَرَجُوا'], 0, 'The ending ـْتَ is “you”, to a man.'),
   ],
   'b2-05': [
-    pick('Which one says “The boy read the book”?', ['قَرَأَ الْوَلَدُ الْكِتَابَ', 'قَرَأَ الْوَلَدَ الْكِتَابُ', 'قَرَأَ الْوَلَدُ الْكِتَابُ'], 0, 'The doer ends in -u, the thing the action is done to in -a.'),
+    pick('Which one says “The boy read the book”?', ['قَرَأَ الْوَلَدُ الْكِتَابَ', 'قَرَأَ الْوَلَدَ الْكِتَابُ', 'قَرَأَ الْوَلَدُ الْكِتَابُ'], 0, 'The doer ends in ـُ, the thing the action is done to in ـَ.'),
     meaning('أَكَلَ الطَّالِبُ الطَّعَامَ', ['The student ate the food.', 'The student drank the water.', 'The student is eating the food.'], 0, 'أَكَلَ is “he ate”.'),
-    fill('“The teacher wrote the lesson.” Fill the gap.', 'كَتَبَ الْمُدَرِّسُ ـــ', ['الدَّرْسَ', 'الدَّرْسُ', 'الدَّرْسِ'], 0, 'The thing the action is done to ends in -a.'),
+    fill('“The teacher wrote the lesson.” Fill the gap.', 'كَتَبَ الْمُدَرِّسُ ـــ', ['الدَّرْسَ', 'الدَّرْسُ', 'الدَّرْسِ'], 0, 'The thing the action is done to ends in ـَ.'),
     meaning('سَأَلْتُهُ', ['I asked him.', 'I asked her.', 'He asked me.'], 0, 'سَأَلْتُ is “I asked”, and ـهُ is “him”.'),
     fill('“The students understood the lesson.” Fill the gap.', 'ـــ الطُّلَّابُ الدَّرْسَ', ['فَهِمَ', 'فَهِمُوا', 'فَهِمْنَ'], 0, 'With the doers named after it, the action keeps its “he” shape.'),
   ],
   'b2-06': [
-    fill('“Did you go to the school, Fatimah?” Fill the gap.', 'ـــ إِلَى الْمَدْرَسَةِ يَا فَاطِمَةُ؟', ['أَذَهَبْتِ', 'أَذَهَبْتَ', 'أَذَهَبْتُ'], 0, 'The ending -ti is “you”, to a woman.'),
+    fill('“Did you go to the school, Fatimah?” Fill the gap.', 'ـــ إِلَى الْمَدْرَسَةِ يَا فَاطِمَةُ؟', ['أَذَهَبْتِ', 'أَذَهَبْتَ', 'أَذَهَبْتُ'], 0, 'The ending ـْتِ is “you”, to a woman.'),
     meaning('لِمَ خَرَجْتَ؟', ['Why did you go out?', 'Where did you go out?', 'Did you go out?'], 0, 'لِمَ asks “why?”.'),
     fill('“The teacher said that the lesson is easy.” Fill the gap.', 'قَالَ الْمُدَرِّسُ ـــ الدَّرْسَ سَهْلٌ', ['إِنَّ', 'أَنَّ', 'لِمَ'], 0, 'After قَالَ, what was said begins with إِنَّ.'),
     fill('“I heard that the house is new.” Fill the gap.', 'سَمِعْتُ ـــ الْبَيْتَ جَدِيدٌ', ['أَنَّ', 'إِنَّ', 'لِمَ'], 0, 'After an action other than قَالَ, “that” is أَنَّ.'),
     meaning('خُذِ الْقَلَمَ', ['Take the pen.', 'Give me the pen.', 'He took the pen.'], 0, 'خُذْ is “take!”.'),
   ],
   'b2-07': [
-    meaning('ذَهَبْنَا إِلَى الْمَسْجِدِ', ['We went to the mosque.', 'They went to the mosque.', 'You went to the mosque.'], 0, 'The ending -nā is “we”.'),
-    fill('“Where did you go, boys?” Fill the gap.', 'أَيْنَ ـــ يَا أَوْلَادُ؟', ['ذَهَبْتُمْ', 'ذَهَبْتُنَّ', 'ذَهَبْتَ'], 0, 'The ending -tum is “you”, to many men or boys.'),
+    meaning('ذَهَبْنَا إِلَى الْمَسْجِدِ', ['We went to the mosque.', 'They went to the mosque.', 'You went to the mosque.'], 0, 'The ending ـْنَا is “we”.'),
+    fill('“Where did you go, boys?” Fill the gap.', 'أَيْنَ ـــ يَا أَوْلَادُ؟', ['ذَهَبْتُمْ', 'ذَهَبْتُنَّ', 'ذَهَبْتَ'], 0, 'The ending ـْتُمْ is “you”, to many men or boys.'),
     meaning('رَأَيْتُهُمْ فِي السُّوقِ', ['I saw them in the market.', 'I saw him in the market.', 'They saw me in the market.'], 0, 'رَأَيْتُ is “I saw”, and ـهُمْ is “them”.'),
     fill('“The teacher was in the classroom.” Fill the gap.', 'ـــ الْمُدَرِّسُ فِي الْفَصْلِ', ['كَانَ', 'كَانَتْ', 'لَيْسَ'], 0, 'كَانَ is “he was”.'),
     pick('Which one says “I saw you”, to a man?', ['رَأَيْتُكَ', 'رَأَيْتُهُ', 'رَأَيْتُهَا'], 0, 'The ending ـكَ is “you”, to a man.'),
   ],
   'b2-09': [
-    fill('“I saw the women students.” Fill the gap.', 'رَأَيْتُ ـــ', ['الطَّالِبَاتِ', 'الطَّالِبَاتَ', 'الطَّالِبَاتُ'], 0, 'A plural in ـَاتٌ takes -i where other words take -a.'),
+    fill('“I saw the women students.” Fill the gap.', 'رَأَيْتُ ـــ', ['الطَّالِبَاتِ', 'الطَّالِبَاتَ', 'الطَّالِبَاتُ'], 0, 'A plural in ـَاتٌ takes ـِ where other words take ـَ.'),
     meaning('سَأَلَنِي الْمُدَرِّسُ', ['The teacher asked me.', 'I asked the teacher.', 'The teacher asked him.'], 0, 'ـنِي on an action is “me”.'),
     meaning('مَا أَكْبَرَ هَذَا الْمَسْجِدَ!', ['How big this mosque is!', 'This mosque is not big.', 'What is the biggest mosque?'], 0, 'مَا with the shape أَفْعَلَ wonders at something.'),
     fill('“The men who went to the market.” Fill the gap.', 'الرِّجَالُ ـــ ذَهَبُوا إِلَى السُّوقِ', ['الَّذِينَ', 'الَّذِي', 'الَّتِي'], 0, 'الَّذِينَ is “who” for many men.'),
-    pick('Which one says “How beautiful the house is!”?', ['مَا أَجْمَلَ الْبَيْتَ', 'مَا أَجْمَلُ الْبَيْتِ', 'الْبَيْتُ أَجْمَلُ'], 0, 'In wonder, both أَجْمَلَ and the thing wondered at end in -a.'),
+    pick('Which one says “How beautiful the house is!”?', ['مَا أَجْمَلَ الْبَيْتَ', 'مَا أَجْمَلُ الْبَيْتِ', 'الْبَيْتُ أَجْمَلُ'], 0, 'In wonder, both أَجْمَلَ and the thing wondered at end in ـَ.'),
   ],
   'b2-10': [
     meaning('يَقْرَأُ الْوَلَدُ الْكِتَابَ', ['The boy is reading the book.', 'The boy read the book.', 'Read the book, boy!'], 0, 'يَـ at the front: an action going on now.'),
-    pick('“He wrote” is كَتَبَ. Which one is “he writes”?', ['يَكْتُبُ', 'يَكْتِبُ', 'يَكْتَبُ'], 0, 'The middle vowel of this action is u: يَكْتُبُ.'),
-    pick('“He sat” is جَلَسَ. Which one is “he sits”?', ['يَجْلِسُ', 'يَجْلُسُ', 'يَجْلَسُ'], 0, 'The middle vowel of this action is i: يَجْلِسُ.'),
+    pick('“He wrote” is كَتَبَ. Which one is “he writes”?', ['يَكْتُبُ', 'يَكْتِبُ', 'يَكْتَبُ'], 0, 'The middle vowel of this action is ـُ: يَكْتُبُ.'),
+    pick('“He sat” is جَلَسَ. Which one is “he sits”?', ['يَجْلِسُ', 'يَجْلُسُ', 'يَجْلَسُ'], 0, 'The middle vowel of this action is ـِ: يَجْلِسُ.'),
     fill('“The teacher is going to the mosque now.” Fill the gap.', 'ـــ الْمُدَرِّسُ إِلَى الْمَسْجِدِ الْآنَ', ['يَذْهَبُ', 'ذَهَبَ', 'ذَهَبْتُ'], 0, 'يَذْهَبُ is “he goes, he is going”.'),
     meaning('يَجْلِسُ الطَّالِبُ بَيْنَ الْبَابِ وَالْمَكْتَبِ', ['The student sits between the door and the desk.', 'The student sat behind the door and the desk.', 'The student goes from the door to the desk.'], 0, 'بَيْنَ is “between”.'),
   ],

@@ -9,10 +9,10 @@ export const LEVEL3A: readonly Chapter[] = [
   {
     id: 'b3-01',
     teach: [
-      'By now you know the three endings: -u, -a and -i. Some words show them in another way, and some hide them.',
-      'Names like أَحْمَدُ and زَيْنَبُ never take -i. They take -a in its place: مَعَ أَحْمَدَ, “with Ahmad”.',
-      'A word that ends in a long a never changes: الْفَتَى “the young man” is the same as the doer, when the action is done to him, and after مَعَ.',
-      'A word that ends in ي, like الْقَاضِي “the judge”, shows only -a: رَأَيْتُ الْقَاضِيَ. Without ال, and with no owner after it, the ي is dropped where the ending would be -u or -i, and the word is قَاضٍ, “a judge”. In -a it stays: رَأَيْتُ قَاضِيًا.',
+      'By now you know the three endings: ـُ (damma), ـَ (fatha) and ـِ (kasra). Some words show them in another way, and some hide them.',
+      'Names like أَحْمَدُ and زَيْنَبُ never take ـِ. They take ـَ in its place: مَعَ أَحْمَدَ, “with Ahmad”.',
+      'A word that ends in a long alif never changes: الْفَتَى “the young man” is the same as the doer, when the action is done to him, and after مَعَ.',
+      'A word that ends in ي, like الْقَاضِي “the judge”, shows only ـَ: رَأَيْتُ الْقَاضِيَ. Without ال, and with no owner after it, the ي is dropped where the ending would be ـُ or ـِ, and the word is قَاضٍ, “a judge”. In ـَ it stays: رَأَيْتُ قَاضِيًا.',
     ],
     words: [
       w('الْفَتَى', 'the young man'),
@@ -52,9 +52,9 @@ export const LEVEL3A: readonly Chapter[] = [
   {
     id: 'b3-03',
     teach: [
-      'When the doer is not named, the action changes its shape. In the past the first letter takes u and the letter before the last takes i: فَتَحَ “he opened” becomes فُتِحَ “it was opened”.',
-      'The thing it was done to now stands in the doer’s place and ends in -u: فُتِحَ الْبَابُ, “The door was opened.” For a feminine word: كُتِبَتِ الرِّسَالَةُ.',
-      'In the “now” shape the first letter takes u and the letter before the last takes a: يَفْتَحُ becomes يُفْتَحُ “it is opened”, and يَكْتُبُ becomes يُكْتَبُ.',
+      'When the doer is not named, the action changes its shape. In the past the first letter takes ـُ and the letter before the last takes ـِ: فَتَحَ “he opened” becomes فُتِحَ “it was opened”.',
+      'The thing it was done to now stands in the doer’s place and ends in ـُ (damma): فُتِحَ الْبَابُ, “The door was opened.” For a feminine word: كُتِبَتِ الرِّسَالَةُ.',
+      'In the “now” shape the first letter takes ـُ and the letter before the last takes ـَ: يَفْتَحُ becomes يُفْتَحُ “it is opened”, and يَكْتُبُ becomes يُكْتَبُ.',
       'An ending like ـنِي turns into the doer’s ending: سَأَلَنِي “he asked me” becomes سُئِلْتُ “I was asked”. وُلِدَ “he was born” is nearly always met in this shape.',
       'A different matter: ـِيٌّ on a place makes a word for someone from it: هِنْدِيٌّ “Indian”, يَمَنِيٌّ “Yemeni”.',
     ],
@@ -133,7 +133,7 @@ export const LEVEL3A: readonly Chapter[] = [
     id: 'b3-06',
     teach: [
       'A word for the place of an action begins with مَـ. Its shape is مَفْعَلٌ: لَعِبَ “he played” gives مَلْعَبٌ “a playground”, طَبَخَ “he cooked” gives مَطْبَخٌ “a kitchen”, دَخَلَ gives مَدْخَلٌ “a way in” and خَرَجَ gives مَخْرَجٌ “a way out”.',
-      'When the “now” shape has i in the middle, the place has i as well, مَفْعِلٌ: يَجْلِسُ gives مَجْلِسٌ “a place of sitting”, and يَنْزِلُ “he comes down” gives مَنْزِلٌ “a home”. Actions that begin with و do the same: مَوْقِفٌ “a stopping place”.',
+      'When the “now” shape has ـِ in the middle, the place has ـِ as well, مَفْعِلٌ: يَجْلِسُ gives مَجْلِسٌ “a place of sitting”, and يَنْزِلُ “he comes down” gives مَنْزِلٌ “a home”. Actions that begin with و do the same: مَوْقِفٌ “a stopping place”.',
       'A few go their own way: مَسْجِدٌ, مَشْرِقٌ “east”, مَغْرِبٌ “west”. Some take ة: مَدْرَسَةٌ, مَكْتَبَةٌ.',
       'يَلْعَبُ is “he plays”.',
     ],
@@ -187,9 +187,9 @@ export const LEVEL3A: readonly Chapter[] = [
     id: 'b3-08',
     teach: [
       'A word is known when it is a name, a word like هُوَ or هَذَا, a word with ال, or a word owned by a known one: كِتَابُ الْمُدَرِّسِ. Any other word is “a …”, any one of its kind.',
-      'Calling someone you have in mind, the word ends in -u without n: يَا وَلَدُ. Calling anyone at all, with no one in mind, it ends in -an: يَا رَجُلًا.',
+      'Calling someone you have in mind, the word ends in ـُ (damma) without the doubled mark: يَا وَلَدُ. Calling anyone at all, with no one in mind, it ends in ـً: يَا رَجُلًا.',
       'تَعَالَ is “come!” To a woman it is تَعَالَيْ, and to many تَعَالَوْا.',
-      'أَعْطِنِي is “give me”, and أَعْطِهِ “give him”. The thing given ends in -a: أَعْطِنِي الْقَلَمَ.',
+      'أَعْطِنِي is “give me”, and أَعْطِهِ “give him”. The thing given ends in ـَ (fatha): أَعْطِنِي الْقَلَمَ.',
     ],
     words: [
       w('تَعَالَ', 'come! (to a man)'),
@@ -274,23 +274,23 @@ export const LEVEL3A: readonly Chapter[] = [
 
 export const LEVEL3A_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-01': [
-    fill('“I saw the judge.” Fill the gap.', 'رَأَيْتُ ـــ', ['الْقَاضِيَ', 'الْقَاضِيُ', 'الْقَاضِيِ'], 0, 'A word that ends in ي shows only -a.'),
+    fill('“I saw the judge.” Fill the gap.', 'رَأَيْتُ ـــ', ['الْقَاضِيَ', 'الْقَاضِيُ', 'الْقَاضِيِ'], 0, 'A word that ends in ي shows only ـَ.'),
     pick('Which one is “a judge”, as the doer?', ['قَاضٍ', 'قَاضِيٌ', 'قَاضِيُ'], 0, 'Without ال, as the doer, the ي is dropped.'),
-    fill('“I went with Ahmad.” Fill the gap.', 'ذَهَبْتُ مَعَ ـــ', ['أَحْمَدَ', 'أَحْمَدِ', 'أَحْمَدٍ'], 0, 'Names like أَحْمَدُ take -a in place of -i.'),
-    meaning('سَأَلَ الْفَتَى الْقَاضِيَ', ['The young man asked the judge.', 'The judge asked the young man.', 'The young man and the judge asked.'], 0, 'الْقَاضِيَ shows -a, so the action is done to him.'),
-    pick('Which of these words never changes its ending?', ['الْفَتَى', 'الْقَاضِي', 'الْمُدَرِّسُ'], 0, 'A word that ends in a long a never changes.'),
+    fill('“I went with Ahmad.” Fill the gap.', 'ذَهَبْتُ مَعَ ـــ', ['أَحْمَدَ', 'أَحْمَدِ', 'أَحْمَدٍ'], 0, 'Names like أَحْمَدُ take ـَ in place of ـِ.'),
+    meaning('سَأَلَ الْفَتَى الْقَاضِيَ', ['The young man asked the judge.', 'The judge asked the young man.', 'The young man and the judge asked.'], 0, 'الْقَاضِيَ shows ـَ, so the action is done to him.'),
+    pick('Which of these words never changes its ending?', ['الْفَتَى', 'الْقَاضِي', 'الْمُدَرِّسُ'], 0, 'A word that ends in a long alif never changes.'),
   ],
   'b3-02': [
     meaning('دَخَلْتُ الْفَصْلَ وَالطُّلَّابُ يَكْتُبُونَ', ['I entered the classroom while the students were writing.', 'I entered the classroom and wrote with the students.', 'The students entered the classroom and wrote.'], 0, 'وَ opens a small sentence that says what was going on at the time.'),
     meaning('رَحِمَهُ اللَّهُ', ['May Allah have mercy on him.', 'He asked Allah.', 'Allah is with him.'], 0, 'A finished action can be a prayer.'),
-    fill('“Any question?” Fill the gap.', 'هَلْ مِنْ ـــ؟', ['سُؤَالٍ', 'سُؤَالٌ', 'السُّؤَالِ'], 0, 'After مِنْ the word ends in -in, and it has no ال.'),
+    fill('“Any question?” Fill the gap.', 'هَلْ مِنْ ـــ؟', ['سُؤَالٍ', 'سُؤَالٌ', 'السُّؤَالِ'], 0, 'After مِنْ the word ends in ـٍ, and it has no ال.'),
     meaning('هَلْ لَدَيْكَ سَيَّارَةٌ؟', ['Do you have a car?', 'Is this your car?', 'Where is your car?'], 0, 'لَدَيْكَ is “with you”, like عِنْدَكَ.'),
     pick('Which one says “He went out laughing”?', ['خَرَجَ وَهُوَ يَضْحَكُ', 'خَرَجَ وَضَحِكَ', 'خَرَجَ لِيَضْحَكَ'], 0, 'وَ and a small sentence with an action in its “now” shape.'),
   ],
   'b3-03': [
-    meaning('فُتِحَ الْبَابُ', ['The door was opened.', 'He opened the door.', 'The door is being opened.'], 0, 'u then i: the doer is not named.'),
-    fill('“The letter was written.” Fill the gap.', 'كُتِبَتِ ـــ', ['الرِّسَالَةُ', 'الرِّسَالَةَ', 'الرِّسَالَةِ'], 0, 'It stands in the doer’s place, so it ends in -u.'),
-    pick('“He drinks” is يَشْرَبُ. Which one is “it is drunk”?', ['يُشْرَبُ', 'يَشْرِبُ', 'يُشْرِبُ'], 0, 'In the “now” shape the first letter takes u and the letter before the last takes a.'),
+    meaning('فُتِحَ الْبَابُ', ['The door was opened.', 'He opened the door.', 'The door is being opened.'], 0, 'ـُ then ـِ: the doer is not named.'),
+    fill('“The letter was written.” Fill the gap.', 'كُتِبَتِ ـــ', ['الرِّسَالَةُ', 'الرِّسَالَةَ', 'الرِّسَالَةِ'], 0, 'It stands in the doer’s place, so it ends in ـُ.'),
+    pick('“He drinks” is يَشْرَبُ. Which one is “it is drunk”?', ['يُشْرَبُ', 'يَشْرِبُ', 'يُشْرِبُ'], 0, 'In the “now” shape the first letter takes ـُ and the letter before the last takes ـَ.'),
     pick('“He asked me” is سَأَلَنِي. Which one is “I was asked”?', ['سُئِلْتُ', 'سَأَلْتُ', 'سُئِلَ'], 0, 'ـنِي turns into the doer’s ending ـتُ.'),
     meaning('وُلِدَ أَبِي فِي مَكَّةَ', ['My father was born in Makkah.', 'My father went to Makkah.', 'My father is in Makkah.'], 0, 'وُلِدَ is “he was born”.'),
   ],
@@ -310,8 +310,8 @@ export const LEVEL3A_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b3-06': [
     pick('“He played” is لَعِبَ. Which one is “a place of play”?', ['مَلْعَبٌ', 'مِلْعَبٌ', 'لَاعِبٌ'], 0, 'The place begins with مَـ.'),
-    pick('“He goes out” is يَخْرُجُ. Which one is “a way out”?', ['مَخْرَجٌ', 'مَخْرِجٌ', 'مَخْرُوجٌ'], 0, 'The “now” shape has u in the middle, so the place is مَفْعَلٌ.'),
-    pick('“He sits” is يَجْلِسُ. Which one is “a place of sitting”?', ['مَجْلِسٌ', 'مَجْلَسٌ', 'جَالِسٌ'], 0, 'The “now” shape has i in the middle, so the place has i too.'),
+    pick('“He goes out” is يَخْرُجُ. Which one is “a way out”?', ['مَخْرَجٌ', 'مَخْرِجٌ', 'مَخْرُوجٌ'], 0, 'The “now” shape has ـُ in the middle, so the place is مَفْعَلٌ.'),
+    pick('“He sits” is يَجْلِسُ. Which one is “a place of sitting”?', ['مَجْلِسٌ', 'مَجْلَسٌ', 'جَالِسٌ'], 0, 'The “now” shape has ـِ in the middle, so the place has ـِ too.'),
     meaning('أَبِي فِي الْمَنْزِلِ', ['My father is at home.', 'My father came down.', 'My father is in the market.'], 0, 'مَنْزِلٌ is “a home”.'),
     meaning('يَلْعَبُ الْأَوْلَادُ فِي الْمَلْعَبِ', ['The boys are playing in the playground.', 'The boys went out of the playground.', 'The boys are sitting in the kitchen.'], 0, 'مَلْعَبٌ is the place of لَعِبَ.'),
   ],
@@ -323,9 +323,9 @@ export const LEVEL3A_PRACTICE: Record<string, readonly Raw[]> = {
     pick('From فَتَحَ: which one gives the tool, then the doer, then what it is done to?', ['مِفْتَاحٌ، فَاتِحٌ، مَفْتُوحٌ', 'مَفْتُوحٌ، فَاتِحٌ، مِفْتَاحٌ', 'فَاتِحٌ، مِفْتَاحٌ، مَفْتُوحٌ'], 0, 'مِـ for the tool, فَاعِلٌ for the doer, مَفْعُولٌ for what it is done to.'),
   ],
   'b3-08': [
-    pick('Which one do you say to a boy standing in front of you?', ['يَا وَلَدُ', 'يَا وَلَدًا', 'يَا الْوَلَدُ'], 0, 'You have him in mind, so it ends in -u without n.'),
+    pick('Which one do you say to a boy standing in front of you?', ['يَا وَلَدُ', 'يَا وَلَدًا', 'يَا الْوَلَدُ'], 0, 'You have him in mind, so it ends in ـُ without the doubled mark.'),
     meaning('تَعَالَوْا يَا أَوْلَادُ', ['Come, boys!', 'Go, boys!', 'The boys came.'], 0, 'تَعَالَوْا is “come!” to many.'),
-    fill('“Give me the key.” Fill the gap.', 'أَعْطِنِي ـــ', ['الْمِفْتَاحَ', 'الْمِفْتَاحُ', 'الْمِفْتَاحِ'], 0, 'The thing given ends in -a.'),
+    fill('“Give me the key.” Fill the gap.', 'أَعْطِنِي ـــ', ['الْمِفْتَاحَ', 'الْمِفْتَاحُ', 'الْمِفْتَاحِ'], 0, 'The thing given ends in ـَ.'),
     pick('Which one is said to a woman?', ['تَعَالَيْ', 'تَعَالَ', 'تَعَالَوْا'], 0, 'تَعَالَيْ is “come!” to a woman.'),
     pick('Which of these is “a …”, not a known thing?', ['كِتَابٌ', 'كِتَابُكَ', 'الْكِتَابُ'], 0, 'It has no ال and no owner.'),
   ],
@@ -337,7 +337,7 @@ export const LEVEL3A_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('هَا أَنَا ذَا', ['Here I am.', 'This is mine.', 'I am this one.'], 0, 'هَا أَنَا ذَا is “Here I am.”'),
   ],
   'b3-10': [
-    fill('“The student became a teacher.” Fill the gap.', 'صَارَ الطَّالِبُ ـــ', ['مُدَرِّسًا', 'مُدَرِّسٌ', 'مُدَرِّسٍ'], 0, 'صَارَ works like كَانَ: what is said about him ends in -a.'),
+    fill('“The student became a teacher.” Fill the gap.', 'صَارَ الطَّالِبُ ـــ', ['مُدَرِّسًا', 'مُدَرِّسٌ', 'مُدَرِّسٍ'], 0, 'صَارَ works like كَانَ: what is said about him ends in ـَ.'),
     meaning('أَخَذَ الْوَلَدُ يَضْحَكُ', ['The boy began to laugh.', 'The boy took something and laughed.', 'The boy stopped laughing.'], 0, 'أَخَذَ before a “now” shape is “he began to”.'),
     pick('Which one says “He began to read”?', ['جَعَلَ يَقْرَأُ', 'جَعَلَ قَرَأَ', 'جَعَلَ أَنْ يَقْرَأَ'], 0, 'The action after it is in its “now” shape, with no أَنْ.'),
     meaning('أَنْ تَذْهَبَ إِلَى الطَّبِيبِ خَيْرٌ لَكَ', ['It is better for you to go to the doctor.', 'You went to a good doctor.', 'You must not go to the doctor.'], 0, 'أَنْ with its action is the thing the sentence is about.'),

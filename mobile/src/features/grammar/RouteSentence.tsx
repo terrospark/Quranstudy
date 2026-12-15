@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -12,8 +11,8 @@ import { Card } from '../../ui/primitives/Card';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { openChapter, waypointById, waypointLabel, type Waypoint } from './route';
 import { hasSentence, sentenceAt, sentenceRungs, stopAdds } from './sentence';
+import { AR, arLine } from './arabicFace';
 
-const AR = 'NotoKufiArabic-Regular';
 
 /** The stop shown first: the next chapter to do, or the last one when every chapter is done. */
 export function useSentenceStop(next: Waypoint | null) {
@@ -42,7 +41,7 @@ export function SentenceLine({ waypointId }: { waypointId: string }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   const s = sentenceAt(waypointId);
-  const size = s.parts.reduce((n, p) => n + p.ar.length, 0) > 30 ? 26 : 32;
+  const size = s.parts.reduce((n, p) => n + p.ar.length, 0) > 30 ? 32 : 40;
   return (
     <View testID="route-sentence" style={styles.sentence} accessible accessibilityLabel={s.english}>
       {s.parts.map((p, i) => (
@@ -54,7 +53,7 @@ export function SentenceLine({ waypointId }: { waypointId: string }) {
           <Text
             testID={p.fresh ? 'sentence-fresh' : 'sentence-part'}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={{ fontFamily: AR, fontSize: size, lineHeight: arabicLineHeight(size), color: j.ink }}
+            style={{ fontFamily: AR, fontSize: size, lineHeight: arLine(size), color: j.ink }}
           >
             {p.ar}
           </Text>

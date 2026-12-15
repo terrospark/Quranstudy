@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { stopSpeaking } from './speak';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
@@ -19,6 +20,8 @@ import { useDone, useRoute, useRouteLearnerId } from './routeStore';
  * Learner says so, they stay open, and they are not sent for Steadying. Nothing is scored.
  */
 export function PlacementScreen() {
+  // Leaving stops the voice and lets go of the clips loaded for it.
+  useEffect(() => () => stopSpeaking(true), []);
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const learnerId = useRouteLearnerId();

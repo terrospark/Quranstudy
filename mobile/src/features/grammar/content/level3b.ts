@@ -9,10 +9,10 @@ export const LEVEL3B: readonly Chapter[] = [
   {
     id: 'b3-12',
     teach: [
-      'A word that says when or where an action happens ends in -a: لَيْلًا “at night”, غَدًا, الْيَوْمَ, أَمَامَ الْبَيْتِ. A few such words never change, like أَمْسِ and هُنَا.',
-      'كُلَّ and نِصْفَ “half” before such a word take -a as well: كُلَّ يَوْمٍ, and نِصْفَ سَاعَةٍ “for half an hour”.',
+      'A word that says when or where an action happens ends in ـَ (fatha): لَيْلًا “at night”, غَدًا, الْيَوْمَ, أَمَامَ الْبَيْتِ. A few such words never change, like أَمْسِ and هُنَا.',
+      'كُلَّ and نِصْفَ “half” before such a word take ـَ as well: كُلَّ يَوْمٍ, and نِصْفَ سَاعَةٍ “for half an hour”.',
       'لَوْ is “if” for what did not happen. Both actions after it are finished ones, and the answer often takes لَـ: لَوْ دَرَسْتَ لَفَهِمْتَ, “Had you studied, you would have understood.”',
-      'When the word after قَبْلَ or بَعْدَ is left out, they end in -u: مِنْ قَبْلُ “before”, مِنْ بَعْدُ “afterwards”.',
+      'When the word after قَبْلَ or بَعْدَ is left out, they end in ـُ (damma): مِنْ قَبْلُ “before”, مِنْ بَعْدُ “afterwards”.',
     ],
     words: [
       w('لَيْلًا', 'at night'),
@@ -77,8 +77,8 @@ export const LEVEL3B: readonly Chapter[] = [
       'إِنْ is “if”. Both actions after it drop the last vowel: إِنْ تَدْرُسْ تَفْهَمْ, “If you study, you will understand.” A finished action can stand after إِنْ as well; nothing is dropped from it, and it still speaks of what is to come.',
       'Other words work the same way: مَنْ “whoever”, مَا “whatever”, مَتَى “whenever” and أَيْنَمَا “wherever”. So: مَنْ يَدْرُسْ يَفْهَمْ.',
       'The answer takes فَ when it is a command or a naming sentence, or when it begins with لَنْ or سَـ: إِنْ رَأَيْتَهُ فَاسْأَلْهُ.',
-      'حَتَّى with an action in -a is “until”: لَا تَخْرُجْ حَتَّى يَرْجِعَ أَبُوكَ.',
-      'كَمْ with a word in -in is not a question but a cry, “how many!”: كَمْ كِتَابٍ قَرَأْتَ! The question has -an: كَمْ كِتَابًا قَرَأْتَ؟',
+      'حَتَّى with an action in ـَ (fatha) is “until”: لَا تَخْرُجْ حَتَّى يَرْجِعَ أَبُوكَ.',
+      'كَمْ with a word in ـٍ is not a question but a cry, “how many!”: كَمْ كِتَابٍ قَرَأْتَ! The question has ـً: كَمْ كِتَابًا قَرَأْتَ؟',
     ],
     words: [
       w('إِنْ', 'if'),
@@ -98,7 +98,7 @@ export const LEVEL3B: readonly Chapter[] = [
     teach: [
       'Until now nearly every action had three letters and nothing more. Letters can be added to them, and each addition makes a new shape with its own colour of meaning.',
       'The first: the middle letter is doubled, فَعَّلَ. دَرَسَ “he studied” gives دَرَّسَ “he taught”. So مُدَرِّسٌ is “one who teaches”.',
-      'Its “now” shape begins with u: يُدَرِّسُ. Its command is دَرِّسْ. The name of the action is on the shape تَفْعِيلٌ: تَدْرِيسٌ “teaching”.',
+      'Its “now” shape takes ـُ on its first letter: يُدَرِّسُ. Its command is دَرِّسْ. The name of the action is on the shape تَفْعِيلٌ: تَدْرِيسٌ “teaching”.',
       'More of this shape: عَلَّمَ “he taught”, with يُعَلِّمُ, تَعْلِيمٌ and مُعَلِّمٌ “a teacher”; كَلَّمَ “he spoke to”, with يُكَلِّمُ and كَلِّمْ; سَجَّلَ “he recorded”.',
     ],
     words: [
@@ -124,7 +124,7 @@ export const LEVEL3B: readonly Chapter[] = [
     id: 'b3-17',
     teach: [
       'A hamzah in front makes the shape أَفْعَلَ. Often it means making something do the action: خَرَجَ “he went out” gives أَخْرَجَ “he took out”; نَزَلَ “he came down” gives أَنْزَلَ “he brought down”; جَلَسَ gives أَجْلَسَ “he seated”.',
-      'The “now” shape begins with u, and the hamzah is lost: يُخْرِجُ. The command keeps it: أَخْرِجْ. The name of the action is on the shape إِفْعَالٌ: إِخْرَاجٌ.',
+      'The “now” shape takes ـُ on its first letter, and the hamzah is lost: يُخْرِجُ. The command keeps it: أَخْرِجْ. The name of the action is on the shape إِفْعَالٌ: إِخْرَاجٌ.',
       'أَسْلَمَ “he became a Muslim” is of this shape. مُسْلِمٌ is its doer, and الْإِسْلَامُ the name of the action.',
       'أَعْطَى “he gave”, with يُعْطِي “he gives”, passes on to two things: أَعْطَيْتُ الْوَلَدَ كِتَابًا, “I gave the boy a book.”',
     ],
@@ -154,7 +154,7 @@ export const LEVEL3B: readonly Chapter[] = [
       'Some actions stop at the doer: جَلَسَ الطَّالِبُ. Others pass on to something: فَتَحَ الطَّالِبُ الْكِتَابَ.',
       'The two new shapes can carry an action on to something. نَزَلَ gives نَزَّلَ and أَنْزَلَ, both “he brought down”. سَمِعَ gives أَسْمَعَ “he made someone hear”. رَأَى gives أَرَى “he showed”, with يُرِي “he shows”.',
       'The doubled shape can also say that the action was done much or hard: كَسَرَ “he broke”, كَسَّرَ “he smashed”.',
-      'إِيَّاكَ وَ is a warning, “Beware of”. The word after it ends in -a: إِيَّاكَ وَالنَّارَ, “Beware of the fire.”',
+      'إِيَّاكَ وَ is a warning, “Beware of”. The word after it ends in ـَ (fatha): إِيَّاكَ وَالنَّارَ, “Beware of the fire.”',
       'An oath begins وَاللَّهِ, “By Allah”. When it swears that a thing did happen, لَقَدْ follows: وَاللَّهِ لَقَدْ رَأَيْتُهُ.',
     ],
     words: [
@@ -178,7 +178,7 @@ export const LEVEL3B: readonly Chapter[] = [
   {
     id: 'b3-19',
     teach: [
-      'A long a after the first letter makes the shape فَاعَلَ. Often the action reaches towards another person: سَاعَدَ “he helped”, قَابَلَ “he met”. Also of this shape: سَافَرَ “he travelled” and حَاوَلَ “he tried”.',
+      'A long alif after the first letter makes the shape فَاعَلَ. Often the action reaches towards another person: سَاعَدَ “he helped”, قَابَلَ “he met”. Also of this shape: سَافَرَ “he travelled” and حَاوَلَ “he tried”.',
       'The “now” shape is يُسَاعِدُ and the command سَاعِدْ. The name of the action is مُسَاعَدَةٌ “help”.',
       'قَدْ before a finished action says that it has indeed happened: قَدْ رَجَعَ, “He has returned.” Before the “now” shape it is “may”: قَدْ يَرْجِعُ, “He may return.”',
       'After إِنَّ, a لَـ can sit on what is said, to make it stronger: إِنَّ هَذَا الدَّرْسَ لَسَهْلٌ, “This lesson is easy indeed.”',
@@ -205,9 +205,9 @@ export const LEVEL3B: readonly Chapter[] = [
     id: 'b3-20',
     teach: [
       'Put تَـ in front of the doubled shape and you have تَفَعَّلَ. Often it is the same action turned back on the doer: عَلَّمَ “he taught” gives تَعَلَّمَ “he learnt”; كَلَّمَ “he spoke to” gives تَكَلَّمَ “he spoke”.',
-      'Its “now” shape begins with a, not u: يَتَعَلَّمُ, يَتَكَلَّمُ. The command is تَعَلَّمْ. The name of the action is تَعَلُّمٌ “learning”.',
+      'Its “now” shape takes ـَ on its first letter, not ـُ: يَتَعَلَّمُ, يَتَكَلَّمُ. The command is تَعَلَّمْ. The name of the action is تَعَلُّمٌ “learning”.',
       'More of this shape: تَزَوَّجَ “he married” and تَذَكَّرَ “he remembered”.',
-      'A speaker can name his own group in -a after نَحْنُ: نَحْنُ الطُّلَّابَ, “we, the students”.',
+      'A speaker can name his own group in ـَ (fatha) after نَحْنُ: نَحْنُ الطُّلَّابَ, “we, the students”.',
     ],
     words: [
       w('تَعَلَّمَ', 'he learnt'),
@@ -232,7 +232,7 @@ export const LEVEL3B: readonly Chapter[] = [
       'It can also mean pretending: تَمَارَضَ “he pretended to be sick”, تَنَاوَمَ “he pretended to sleep”.',
       'The “now” shape is يَتَعَاوَنُ, and the name of the action تَعَاوُنٌ.',
       'لَيْتَ is “if only”, and works like إِنَّ: لَيْتَ الدَّرْسَ سَهْلٌ.',
-      'لَا before a word in -a without n denies the whole kind: لَا طَالِبَ فِي الْفَصْلِ, “There is no student at all in the classroom.”',
+      'لَا before a word in ـَ (fatha) without the doubled mark denies the whole kind: لَا طَالِبَ فِي الْفَصْلِ, “There is no student at all in the classroom.”',
     ],
     words: [
       w('تَعَاوَنَ', 'helped one another (of a group)'),
@@ -255,7 +255,7 @@ export const LEVEL3B: readonly Chapter[] = [
     teach: [
       'اِنْـ in front makes the shape اِنْفَعَلَ. The thing the action was done to becomes the one spoken of, as if it happened by itself: كَسَرَ “he broke” gives اِنْكَسَرَ “it broke”; فَتَحَ gives اِنْفَتَحَ “it opened”; قَطَعَ “he cut” gives اِنْقَطَعَ “it was cut off”.',
       'The “now” shape is يَنْكَسِرُ, يَنْفَتِحُ. The name of the action is اِنْكِسَارٌ.',
-      'لَوْلَا is “were it not for”. The word after it ends in -u: لَوْلَا الْمُدَرِّسُ مَا فَهِمْتُ الدَّرْسَ, “Were it not for the teacher, I would not have understood the lesson.”',
+      'لَوْلَا is “were it not for”. The word after it ends in ـُ (damma): لَوْلَا الْمُدَرِّسُ مَا فَهِمْتُ الدَّرْسَ, “Were it not for the teacher, I would not have understood the lesson.”',
     ],
     words: [
       w('اِنْكَسَرَ', 'it broke'),
@@ -303,15 +303,15 @@ export const LEVEL3B: readonly Chapter[] = [
 
 export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-12': [
-    fill('“I read every day.” Fill the gap.', 'أَقْرَأُ ـــ يَوْمٍ', ['كُلَّ', 'كُلُّ', 'كُلِّ'], 0, 'It says when, so it ends in -a.'),
+    fill('“I read every day.” Fill the gap.', 'أَقْرَأُ ـــ يَوْمٍ', ['كُلَّ', 'كُلُّ', 'كُلِّ'], 0, 'It says when, so it ends in ـَ.'),
     meaning('لَوْ سَأَلْتَ لَفَهِمْتَ', ['Had you asked, you would have understood.', 'If you ask, you will understand.', 'You asked and you understood.'], 0, 'لَوْ is “if” for what did not happen.'),
     pick('Which one says “Had you gone, you would have seen him”?', ['لَوْ ذَهَبْتَ لَرَأَيْتَهُ', 'لَوْ تَذْهَبُ لَتَرَاهُ', 'لَوْ ذَهَبْتَ سَتَرَاهُ'], 0, 'Both actions are finished ones, and the answer takes لَـ.'),
     meaning('مَا دَخَلْتُ هَذَا الْبَيْتَ مِنْ قَبْلُ', ['I have not entered this house before.', 'I will not enter this house again.', 'I entered this house before you.'], 0, 'مِنْ قَبْلُ is “before”, with nothing named after it.'),
-    fill('“He returns at night.” Fill the gap.', 'يَرْجِعُ ـــ', ['لَيْلًا', 'لَيْلٌ', 'لَيْلٍ'], 0, 'A word that says when ends in -a.'),
+    fill('“He returns at night.” Fill the gap.', 'يَرْجِعُ ـــ', ['لَيْلًا', 'لَيْلٌ', 'لَيْلٍ'], 0, 'A word that says when ends in ـَ.'),
   ],
   'b3-13': [
     meaning('لِيَجْلِسْ كُلُّ طَالِبٍ', ['Let every student sit.', 'Every student sat.', 'Every student is sitting.'], 0, 'لِـ with the last vowel dropped is “let him”.'),
-    pick('Which one says “Let us eat”?', ['لِنَأْكُلْ', 'لِنَأْكُلَ', 'نَأْكُلُ'], 0, 'The last vowel is dropped. With -a it would be “so that we eat”.'),
+    pick('Which one says “Let us eat”?', ['لِنَأْكُلْ', 'لِنَأْكُلَ', 'نَأْكُلُ'], 0, 'The last vowel is dropped. With ـَ it would be “so that we eat”.'),
     pick('Which one says “So let him go”?', ['فَلْيَذْهَبْ', 'فَلِيَذْهَبُ', 'فَلْيَذْهَبُ'], 0, 'After فَ the لِـ loses its vowel, and the action drops its last vowel.'),
     fill('“Read and you will understand.” Fill the gap.', 'اِقْرَأْ ـــ', ['تَفْهَمْ', 'تَفْهَمَ', 'فَهِمْتَ'], 0, 'As the fruit of a command it drops its last vowel.'),
     meaning('لَا يَدْخُلْ أَحَدٌ', ['Let no one enter.', 'No one enters.', 'No one entered.'], 0, 'The last vowel is dropped, so لَا forbids here.'),
@@ -319,29 +319,29 @@ export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-14': [
     meaning('إِذَا ذَهَبْتَ ذَهَبْتُ مَعَكَ', ['If you go, I will go with you.', 'You went and I went with you.', 'Had you gone, I would have gone with you.'], 0, 'After إِذَا a finished action speaks of what is to come.'),
     fill('“When you enter the classroom, sit down.” Fill the gap.', 'إِذَا دَخَلْتَ الْفَصْلَ ـــ', ['فَاجْلِسْ', 'تَجْلِسُ', 'لَجَلَسْتَ'], 0, 'The answer is a command, so it begins with فَ.'),
-    pick('Which one says “When the teacher enters, the students sit”?', ['إِذَا دَخَلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ', 'إِذَا يَدْخُلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ', 'إِذَا دَخَلَ الْمُدَرِّسَ جَلَسَ الطُّلَّابَ'], 0, 'A finished action after إِذَا, and the doers end in -u.'),
+    pick('Which one says “When the teacher enters, the students sit”?', ['إِذَا دَخَلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ', 'إِذَا يَدْخُلَ الْمُدَرِّسُ جَلَسَ الطُّلَّابُ', 'إِذَا دَخَلَ الْمُدَرِّسَ جَلَسَ الطُّلَّابَ'], 0, 'A finished action after إِذَا, and the doers end in ـُ.'),
     pick('“Makkah” is مَكَّةُ. Which one is “a man of Makkah”?', ['مَكِّيٌّ', 'مَكَّتِيٌّ', 'مَكَّةِيٌّ'], 0, 'The ة is dropped before ـِيٌّ.'),
     meaning('إِذَا رَأَيْتَ الْمُدِيرَ فَقُلْ لَهُ', ['When you see the headmaster, tell him.', 'You saw the headmaster and told him.', 'Had you seen the headmaster, you would have told him.'], 0, 'إِذَا is for something expected; the command takes فَ.'),
   ],
   'b3-15': [
     fill('“If you go, I go.” Fill the gap.', 'إِنْ تَذْهَبْ ـــ', ['أَذْهَبْ', 'أَذْهَبَ', 'ذَاهِبٌ'], 0, 'Both actions after إِنْ drop the last vowel.'),
     meaning('مَنْ يَسْأَلْ يَفْهَمْ', ['Whoever asks will understand.', 'Who is asking and understanding?', 'He who asked did not understand.'], 0, 'مَنْ here is “whoever”, and both actions drop the last vowel.'),
-    fill('“Do not eat until your father returns.” Fill the gap.', 'لَا تَأْكُلْ حَتَّى ـــ أَبُوكَ', ['يَرْجِعَ', 'يَرْجِعْ', 'رَاجِعٌ'], 0, 'The action after حَتَّى ends in -a.'),
-    meaning('كَمْ كِتَابٍ قَرَأْتَ!', ['How many books you have read!', 'How many books did you read?', 'You did not read a book.'], 0, 'With -in, كَمْ is a cry and not a question.'),
+    fill('“Do not eat until your father returns.” Fill the gap.', 'لَا تَأْكُلْ حَتَّى ـــ أَبُوكَ', ['يَرْجِعَ', 'يَرْجِعْ', 'رَاجِعٌ'], 0, 'The action after حَتَّى ends in ـَ.'),
+    meaning('كَمْ كِتَابٍ قَرَأْتَ!', ['How many books you have read!', 'How many books did you read?', 'You did not read a book.'], 0, 'With ـٍ, كَمْ is a cry and not a question.'),
     pick('Which one says “If you see him, ask him”?', ['إِنْ رَأَيْتَهُ فَاسْأَلْهُ', 'إِنْ رَأَيْتَهُ اسْأَلْهُ', 'إِنْ رَأَيْتَهُ لَاسْأَلْهُ'], 0, 'The answer is a command, so it takes فَ.'),
   ],
   'b3-16': [
-    pick('“He taught” is دَرَّسَ. Which one is “he teaches”?', ['يُدَرِّسُ', 'يَدَرِّسُ', 'يَدْرُسُ'], 0, 'The “now” shape of فَعَّلَ begins with u. يَدْرُسُ is “he studies”.'),
+    pick('“He taught” is دَرَّسَ. Which one is “he teaches”?', ['يُدَرِّسُ', 'يَدَرِّسُ', 'يَدْرُسُ'], 0, 'The “now” shape of فَعَّلَ takes ـُ on its first letter. يَدْرُسُ is “he studies”.'),
     meaning('يُدَرِّسُ الْمُدَرِّسُ وَيَدْرُسُ الطَّالِبُ', ['The teacher teaches and the student studies.', 'The teacher studies and the student teaches.', 'The teacher and the student study.'], 0, 'The doubled letter turns “study” into “teach”.'),
     pick('“He taught” is عَلَّمَ. Which one is “teaching”, the name of the action?', ['تَعْلِيمٌ', 'مُعَلِّمٌ', 'عَالِمٌ'], 0, 'The name of the action is on the shape تَفْعِيلٌ.'),
     pick('“He spoke to” is كَلَّمَ. Which one is “speak to!”, said to a man?', ['كَلِّمْ', 'كَلَّمْ', 'اُكْلُمْ'], 0, 'The command is on the shape فَعِّلْ, with no alif in front.'),
-    meaning('كَلَّمَنِي الْمُدِيرُ', ['The headmaster spoke to me.', 'I spoke to the headmaster.', 'The headmaster asked about me.'], 0, 'الْمُدِيرُ ends in -u, so he is the doer; ـنِي is “me”.'),
+    meaning('كَلَّمَنِي الْمُدِيرُ', ['The headmaster spoke to me.', 'I spoke to the headmaster.', 'The headmaster asked about me.'], 0, 'الْمُدِيرُ ends in ـُ, so he is the doer; ـنِي is “me”.'),
   ],
   'b3-17': [
     meaning('أَخْرَجَ الرَّجُلُ الْمِفْتَاحَ', ['The man took out the key.', 'The man went out with the key.', 'The key went out.'], 0, 'أَخْرَجَ is “he made it go out”, so “he took out”.'),
-    pick('“He took out” is أَخْرَجَ. Which one is “he takes out”?', ['يُخْرِجُ', 'يَخْرُجُ', 'يُؤَخْرِجُ'], 0, 'The “now” shape begins with u, and the hamzah is lost. يَخْرُجُ is “he goes out”.'),
+    pick('“He took out” is أَخْرَجَ. Which one is “he takes out”?', ['يُخْرِجُ', 'يَخْرُجُ', 'يُؤَخْرِجُ'], 0, 'The “now” shape takes ـُ on its first letter, and the hamzah is lost. يَخْرُجُ is “he goes out”.'),
     pick('Which one is “take out!”, said to a man?', ['أَخْرِجْ', 'اُخْرُجْ', 'يُخْرِجُ'], 0, 'The command keeps the hamzah. اُخْرُجْ is “go out!”.'),
-    fill('“I gave the student a pen.” Fill the gap.', 'أَعْطَيْتُ الطَّالِبَ ـــ', ['قَلَمًا', 'قَلَمٌ', 'قَلَمٍ'], 0, 'أَعْطَى passes on to two things, and both end in -a.'),
+    fill('“I gave the student a pen.” Fill the gap.', 'أَعْطَيْتُ الطَّالِبَ ـــ', ['قَلَمًا', 'قَلَمٌ', 'قَلَمٍ'], 0, 'أَعْطَى passes on to two things, and both end in ـَ.'),
     meaning('أَنْزَلَ الرَّجُلُ الْكُتُبَ مِنَ السَّيَّارَةِ', ['The man brought the books down from the car.', 'The man came down from the car.', 'The books are in the car.'], 0, 'أَنْزَلَ is “he brought down”; نَزَلَ is “he came down”.'),
   ],
   'b3-18': [
@@ -353,14 +353,14 @@ export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b3-19': [
     meaning('قَابَلْتُ الْمُدِيرَ فِي الْمَسْجِدِ', ['I met the headmaster in the mosque.', 'I helped the headmaster in the mosque.', 'I saw the headmaster going out of the mosque.'], 0, 'قَابَلَ is “he met”.'),
-    pick('“He helped” is سَاعَدَ. Which one is “he helps”?', ['يُسَاعِدُ', 'يَسَاعَدُ', 'يَسْعَدُ'], 0, 'The “now” shape of فَاعَلَ begins with u.'),
+    pick('“He helped” is سَاعَدَ. Which one is “he helps”?', ['يُسَاعِدُ', 'يَسَاعَدُ', 'يَسْعَدُ'], 0, 'The “now” shape of فَاعَلَ takes ـُ on its first letter.'),
     meaning('قَدْ يُسَافِرُ أَبِي غَدًا', ['My father may travel tomorrow.', 'My father has travelled.', 'My father will not travel tomorrow.'], 0, 'قَدْ before the “now” shape is “may”.'),
     meaning('قَدْ خَرَجَ الْمُدَرِّسُ', ['The teacher has gone out.', 'The teacher may go out.', 'The teacher did not go out.'], 0, 'قَدْ before a finished action says it has indeed happened.'),
-    fill('“The lesson is easy indeed.” Fill the gap.', 'إِنَّ الدَّرْسَ ـــ', ['لَسَهْلٌ', 'لَسَهْلًا', 'بِسَهْلٍ'], 0, 'The لَـ makes it stronger, and what is said after إِنَّ still ends in -u.'),
+    fill('“The lesson is easy indeed.” Fill the gap.', 'إِنَّ الدَّرْسَ ـــ', ['لَسَهْلٌ', 'لَسَهْلًا', 'بِسَهْلٍ'], 0, 'The لَـ makes it stronger, and what is said after إِنَّ still ends in ـُ.'),
   ],
   'b3-20': [
     meaning('عَلَّمَنِي أَبِي فَتَعَلَّمْتُ', ['My father taught me, so I learnt.', 'I taught my father, so he learnt.', 'My father learnt and then taught me.'], 0, 'تَـ in front turns the action back on the doer.'),
-    pick('“He learnt” is تَعَلَّمَ. Which one is “he learns”?', ['يَتَعَلَّمُ', 'يُتَعَلِّمُ', 'يُعَلِّمُ'], 0, 'The “now” shape of تَفَعَّلَ begins with a.'),
+    pick('“He learnt” is تَعَلَّمَ. Which one is “he learns”?', ['يَتَعَلَّمُ', 'يُتَعَلِّمُ', 'يُعَلِّمُ'], 0, 'The “now” shape of تَفَعَّلَ takes ـَ on its first letter.'),
     meaning('يَتَكَلَّمُ الْعَرَبِيَّةَ', ['He speaks Arabic.', 'He teaches Arabic.', 'He spoke Arabic.'], 0, 'يَتَكَلَّمُ is “he speaks”.'),
     pick('Which one is “learning”, the name of the action?', ['تَعَلُّمٌ', 'تَعْلِيمٌ', 'مُعَلِّمٌ'], 0, 'تَعَلُّمٌ is learning; تَعْلِيمٌ is teaching.'),
     meaning('تَذَكَّرْتُ اسْمَهُ', ['I remembered his name.', 'I forgot his name.', 'He remembered my name.'], 0, 'تَذَكَّرَ is “he remembered”.'),
@@ -368,8 +368,8 @@ export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-21': [
     meaning('يَتَعَاوَنُ الطُّلَّابُ', ['The students help one another.', 'The students help the teacher.', 'The student is helped.'], 0, 'تَفَاعَلَ: they do it to one another.'),
     meaning('تَنَاوَمَ الْوَلَدُ', ['The boy pretended to sleep.', 'The boy slept.', 'The boy woke up.'], 0, 'This shape can mean pretending.'),
-    fill('“If only the lesson were easy.” Fill the gap.', 'لَيْتَ ـــ سَهْلٌ', ['الدَّرْسَ', 'الدَّرْسُ', 'الدَّرْسِ'], 0, 'لَيْتَ works like إِنَّ: the one spoken of ends in -a.'),
-    pick('Which one says “There is no man at all in the house”?', ['لَا رَجُلَ فِي الْبَيْتِ', 'لَا رَجُلًا فِي الْبَيْتِ', 'لَا الرَّجُلَ فِي الْبَيْتِ'], 0, 'The word ends in -a without n, and has no ال.'),
+    fill('“If only the lesson were easy.” Fill the gap.', 'لَيْتَ ـــ سَهْلٌ', ['الدَّرْسَ', 'الدَّرْسُ', 'الدَّرْسِ'], 0, 'لَيْتَ works like إِنَّ: the one spoken of ends in ـَ.'),
+    pick('Which one says “There is no man at all in the house”?', ['لَا رَجُلَ فِي الْبَيْتِ', 'لَا رَجُلًا فِي الْبَيْتِ', 'لَا الرَّجُلَ فِي الْبَيْتِ'], 0, 'The word ends in ـَ without the doubled mark, and has no ال.'),
     pick('“Sick” is مَرِيضٌ. Which one is “he pretended to be sick”?', ['تَمَارَضَ', 'مَرَّضَ', 'أَمْرَضَ'], 0, 'Pretending is on the shape تَفَاعَلَ.'),
   ],
   'b3-22': [
@@ -377,13 +377,13 @@ export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
     fill('“The boy broke the pen.” Fill the gap.', 'ـــ الْوَلَدُ الْقَلَمَ', ['كَسَرَ', 'اِنْكَسَرَ', 'يَنْكَسِرُ'], 0, 'اِنْكَسَرَ does not pass on to anything, so here it is كَسَرَ.'),
     pick('“It opened” is اِنْفَتَحَ. Which one is “it opens”?', ['يَنْفَتِحُ', 'يُنْفَتِحُ', 'يَنْفَتَحُ'], 0, 'The “now” shape is يَنْفَعِلُ.'),
     meaning('لَوْلَا أَبِي مَا تَعَلَّمْتُ', ['Were it not for my father, I would not have learnt.', 'If my father had learnt, I would have learnt.', 'My father did not learn.'], 0, 'لَوْلَا is “were it not for”.'),
-    fill('“Were it not for the teacher, we would not have understood.” Fill the gap.', 'لَوْلَا ـــ مَا فَهِمْنَا', ['الْمُدَرِّسُ', 'الْمُدَرِّسَ', 'الْمُدَرِّسِ'], 0, 'The word after لَوْلَا ends in -u.'),
+    fill('“Were it not for the teacher, we would not have understood.” Fill the gap.', 'لَوْلَا ـــ مَا فَهِمْنَا', ['الْمُدَرِّسُ', 'الْمُدَرِّسَ', 'الْمُدَرِّسِ'], 0, 'The word after لَوْلَا ends in ـُ.'),
   ],
   'b3-23': [
     meaning('اِنْتَظِرْنِي أَمَامَ الْمَسْجِدِ', ['Wait for me in front of the mosque.', 'He waited for me in front of the mosque.', 'I am waiting in front of the mosque.'], 0, 'اِنْتَظِرْ is the command, and ـنِي is “me”.'),
-    pick('“He waited” is اِنْتَظَرَ. Which one is “he waits”?', ['يَنْتَظِرُ', 'يُنْتَظِرُ', 'يَنْظُرُ'], 0, 'The “now” shape is يَفْتَعِلُ, beginning with a.'),
+    pick('“He waited” is اِنْتَظَرَ. Which one is “he waits”?', ['يَنْتَظِرُ', 'يُنْتَظِرُ', 'يَنْظُرُ'], 0, 'The “now” shape is يَفْتَعِلُ, with ـَ on its first letter.'),
     meaning('اِبْتَسَمَ الْمُدَرِّسُ', ['The teacher smiled.', 'The teacher waited.', 'The teacher wept.'], 0, 'اِبْتَسَمَ is “he smiled”.'),
     meaning('دَخَلْتُ الْفَصْلَ فَإِذَا الطُّلَّابُ يَكْتُبُونَ', ['I entered the classroom, and there were the students writing.', 'When I enter the classroom, the students write.', 'If I enter the classroom, the students will write.'], 0, 'فَإِذَا before a naming sentence is “and there, all of a sudden”.'),
-    pick('“He worked hard” is اِجْتَهَدَ. Which one is its doer?', ['مُجْتَهِدٌ', 'مُجْتَهَدٌ', 'جَاهِدٌ'], 0, 'The doer of this shape begins with مُـ and has i before the last letter.'),
+    pick('“He worked hard” is اِجْتَهَدَ. Which one is its doer?', ['مُجْتَهِدٌ', 'مُجْتَهَدٌ', 'جَاهِدٌ'], 0, 'The doer of this shape begins with مُـ and has ـِ before the last letter.'),
   ],
 };

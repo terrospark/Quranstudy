@@ -9,9 +9,9 @@ export const LEVEL2C: readonly Chapter[] = [
   {
     id: 'b2-21',
     teach: [
-      'لَمْ (lam) says that something did not happen. The action after it is in its “now” shape with the last vowel dropped: لَمْ يَذْهَبْ, “He did not go.”',
+      'لَمْ says that something did not happen. The action after it is in its “now” shape with the last vowel dropped: لَمْ يَذْهَبْ, “He did not go.”',
       'The ن falls away here as well: لَمْ يَذْهَبُوا, “They did not go.”',
-      'لَمَّا (lammā) is “not yet”: لَمَّا يَرْجِعْ, “He has not returned yet.”',
+      'لَمَّا is “not yet”: لَمَّا يَرْجِعْ, “He has not returned yet.”',
       'Arabic sorts every word into three kinds: اسْمٌ, a name for a thing or a person; فِعْلٌ, an action; حَرْفٌ, a small joining word like فِي.',
       'وَلَا after “not” is “nor”: مَا عِنْدِي أَخٌ وَلَا أُخْتٌ.',
     ],
@@ -34,7 +34,7 @@ export const LEVEL2C: readonly Chapter[] = [
     id: 'b2-22',
     teach: [
       'A look back at the three endings of an action going on now.',
-      'On its own it ends in -u: يَذْهَبُ. After أَنْ, لَنْ and لِـ it ends in -a: أَنْ يَذْهَبَ, لَنْ يَذْهَبَ. After لَمْ, and after لَا when it forbids, the vowel is dropped: لَمْ يَذْهَبْ, لَا تَذْهَبْ.',
+      'On its own it ends in ـُ (damma): يَذْهَبُ. After أَنْ, لَنْ and لِـ it ends in ـَ (fatha): أَنْ يَذْهَبَ, لَنْ يَذْهَبَ. After لَمْ, and after لَا when it forbids, the vowel is dropped: لَمْ يَذْهَبْ, لَا تَذْهَبْ.',
       'The questions here come from the steps before this one.',
     ],
     words: [
@@ -54,13 +54,13 @@ export const LEVEL2C: readonly Chapter[] = [
     id: 'b2-23',
     teach: [
       'The plural in ـُونَ is for the doer, for what the sentence is about, and for what is said about it. It is ـِينَ when an action is done to it, after a word like مَعَ, and as an owner: رَأَيْتُ الْمُدَرِّسِينَ, مَعَ الْمُسْلِمِينَ.',
-      'The tens are built the same way and change the same way: عِشْرُونَ and عِشْرِينَ, ثَلَاثُونَ “thirty”, أَرْبَعُونَ “forty”, خَمْسُونَ “fifty”. The thing counted is one, and ends in -an: ثَلَاثُونَ طَالِبًا.',
+      'The tens are built the same way and change the same way: عِشْرُونَ and عِشْرِينَ, ثَلَاثُونَ “thirty”, أَرْبَعُونَ “forty”, خَمْسُونَ “fifty”. The thing counted is one, and ends in ـً: ثَلَاثُونَ طَالِبًا.',
       'Between the tens, the small number is said first: وَاحِدٌ وَعِشْرُونَ “twenty-one”, خَمْسَةٌ وَعِشْرُونَ “twenty-five”.',
       'لَا … وَلَا with finished actions is “neither … nor”: لَا قَرَأْتُ وَلَا كَتَبْتُ.',
     ],
     words: [
-      w('الْمُدَرِّسِينَ', 'the teachers (where -a or -i would be)'),
-      w('عِشْرِينَ', 'twenty (where -a or -i would be)'),
+      w('الْمُدَرِّسِينَ', 'the teachers (when not the doer)'),
+      w('عِشْرِينَ', 'twenty (when not the doer)'),
       w('ثَلَاثُونَ', 'thirty'),
       w('أَرْبَعُونَ', 'forty'),
       w('خَمْسُونَ', 'fifty'),
@@ -78,7 +78,7 @@ export const LEVEL2C: readonly Chapter[] = [
     id: 'b2-24',
     teach: [
       'All the numbers together. One and two follow the thing counted, like describing words: كِتَابٌ وَاحِدٌ, كِتَابَانِ اثْنَانِ.',
-      'From three to ten the thing counted is many and ends in -in: خَمْسَةُ كُتُبٍ. From eleven to ninety-nine it is one and ends in -an: عِشْرُونَ كِتَابًا. After a hundred and a thousand it is one and ends in -in: مِائَةُ كِتَابٍ.',
+      'From three to ten the thing counted is many and ends in ـٍ: خَمْسَةُ كُتُبٍ. From eleven to ninety-nine it is one and ends in ـً: عِشْرُونَ كِتَابًا. After a hundred and a thousand it is one and ends in ـٍ: مِائَةُ كِتَابٍ.',
       'مِائَتَانِ is two hundred and أَلْفَانِ two thousand. Their ن falls away before the thing counted: مِائَتَا طَالِبٍ, أَلْفَا رِيَالٍ.',
       'The hundreds are written as one word: ثَلَاثُمِائَةٍ “three hundred”. The thousands are counted like any other thing: ثَلَاثَةُ آلَافٍ “three thousand”.',
     ],
@@ -101,7 +101,7 @@ export const LEVEL2C: readonly Chapter[] = [
   {
     id: 'b2-25',
     teach: [
-      'كَانَ “was” leaves the one spoken of in -u, and turns what is said about it to -a: الطَّالِبُ مَرِيضٌ becomes كَانَ الطَّالِبُ مَرِيضًا, “The student was sick.” A place stays as it is: كَانَ فِي الْبَيْتِ.',
+      'كَانَ “was” leaves the one spoken of in ـُ (damma), and turns what is said about it to ـَ (fatha): الطَّالِبُ مَرِيضٌ becomes كَانَ الطَّالِبُ مَرِيضًا, “The student was sick.” A place stays as it is: كَانَ فِي الْبَيْتِ.',
       'It takes the endings of any finished action. Before the endings that begin with ت or ن its long vowel is cut short: كُنْتُ “I was”, كُنْتَ “you were”.',
       'لَا يَزَالُ is “is still”, and works like كَانَ: لَا يَزَالُ الْمُدِيرُ مَشْغُولًا.',
       'أَبٌ and أَخٌ with an owner show their ending as a long vowel: أَبُوكَ as the doer, أَبَاكَ when the action is done to him, أَبِيكَ after a word like مَعَ. So also أَخُوكَ, أَخَاكَ, أَخِيكَ. Only with ـِي, “my”, do they never change: أَبِي, أَخِي.',
@@ -127,7 +127,7 @@ export const LEVEL2C: readonly Chapter[] = [
     teach: [
       'Some actions begin with و. In the “now” shape the و is lost: وَقَفَ “he stopped” gives يَقِفُ, وَضَعَ “he put” gives يَضَعُ, وَصَلَ “he arrived” gives يَصِلُ.',
       'Their command is very short, with no alif in front: قِفْ “stop!”, ضَعْ “put!”.',
-      'يَجِبُ (yajibu) is “it is necessary”. With عَلَيْكَ and أَنْ it says “you must”: يَجِبُ عَلَيْكَ أَنْ تَذْهَبَ.',
+      'يَجِبُ is “it is necessary”. With عَلَيْكَ and أَنْ it says “you must”: يَجِبُ عَلَيْكَ أَنْ تَذْهَبَ.',
     ],
     words: [
       w('وَقَفَ', 'he stopped, he stood'),
@@ -152,8 +152,8 @@ export const LEVEL2C: readonly Chapter[] = [
     id: 'b2-27',
     teach: [
       'Some actions have a long vowel in the middle. The “now” shape shows which one it is: قَالَ “he said” gives يَقُولُ, بَاعَ “he sold” gives يَبِيعُ, نَامَ “he slept” gives يَنَامُ.',
-      'Wherever the last letter has no vowel, the long vowel is cut short. So with the endings of the past: قُلْتُ “I said”, بِعْتُ “I sold”, نِمْتُ “I slept”. In the past the short vowel left behind is u for قَالَ, and i for بَاعَ and نَامَ. After لَمْ and in the command it is the vowel of the “now” shape: لَمْ يَقُلْ, and قُلْ, بِعْ, نَمْ.',
-      'أَظُنُّ (aẓunnu) is “I think”. Both words after it end in -a: أَظُنُّ الدَّرْسَ سَهْلًا, “I think the lesson is easy.”',
+      'Wherever the last letter has no vowel, the long vowel is cut short. So with the endings of the past: قُلْتُ “I said”, بِعْتُ “I sold”, نِمْتُ “I slept”. In the past the short vowel left behind is ـُ for قَالَ, and ـِ for بَاعَ and نَامَ. After لَمْ and in the command it is the vowel of the “now” shape: لَمْ يَقُلْ, and قُلْ, بِعْ, نَمْ.',
+      'أَظُنُّ is “I think”. Both words after it end in ـَ (fatha): أَظُنُّ الدَّرْسَ سَهْلًا, “I think the lesson is easy.”',
     ],
     words: [
       w('يَقُولُ', 'he says'),
@@ -208,7 +208,7 @@ export const LEVEL2C: readonly Chapter[] = [
       'Some actions end in a doubled letter: مَرَّ “he passed” gives يَمُرُّ, رَدَّ “he answered” gives يَرُدُّ, ظَنَّ “he thought” gives يَظُنُّ.',
       'Before the endings of the past that begin with ت or ن, the last letter becomes still, so the doubled letter opens into two: مَرَرْتُ “I passed”, رَدَدْتُ “I answered”, ظَنَنْتُ “I thought”.',
       'لَمَّا before a finished action means “when”: لَمَّا دَخَلَ الْمُدَرِّسُ, “when the teacher entered”.',
-      'قَطُّ (qaṭṭu) is “ever” for what did not happen in the past: مَا رَأَيْتُهُ قَطُّ. For what will not happen, the word is أَبَدًا.',
+      'قَطُّ is “ever” for what did not happen in the past: مَا رَأَيْتُهُ قَطُّ. For what will not happen, the word is أَبَدًا.',
     ],
     words: [
       w('مَرَّ', 'he passed'),
@@ -292,14 +292,14 @@ export const LEVEL2C_PRACTICE: Record<string, readonly Raw[]> = {
     fill('“I wrote thirty letters.” Fill the gap.', 'كَتَبْتُ ـــ رِسَالَةً', ['ثَلَاثِينَ', 'ثَلَاثُونَ', 'ثَلَاثَ'], 0, 'The action is done to them, so the ten ends in ـِينَ.'),
   ],
   'b2-24': [
-    pick('Which one says “five books”?', ['خَمْسَةُ كُتُبٍ', 'خَمْسَةُ كِتَابٍ', 'خَمْسَةٌ كِتَابًا'], 0, 'From three to ten the thing counted is many and ends in -in.'),
-    pick('Which one says “thirteen books”?', ['ثَلَاثَةَ عَشَرَ كِتَابًا', 'ثَلَاثَةَ عَشَرَ كُتُبٍ', 'ثَلَاثَةَ عَشَرَ كِتَابٍ'], 0, 'From eleven to ninety-nine the thing counted is one and ends in -an.'),
-    pick('Which one says “a hundred books”?', ['مِائَةُ كِتَابٍ', 'مِائَةُ كُتُبٍ', 'مِائَةٌ كِتَابًا'], 0, 'After a hundred the thing counted is one and ends in -in.'),
+    pick('Which one says “five books”?', ['خَمْسَةُ كُتُبٍ', 'خَمْسَةُ كِتَابٍ', 'خَمْسَةٌ كِتَابًا'], 0, 'From three to ten the thing counted is many and ends in ـٍ.'),
+    pick('Which one says “thirteen books”?', ['ثَلَاثَةَ عَشَرَ كِتَابًا', 'ثَلَاثَةَ عَشَرَ كُتُبٍ', 'ثَلَاثَةَ عَشَرَ كِتَابٍ'], 0, 'From eleven to ninety-nine the thing counted is one and ends in ـً.'),
+    pick('Which one says “a hundred books”?', ['مِائَةُ كِتَابٍ', 'مِائَةُ كُتُبٍ', 'مِائَةٌ كِتَابًا'], 0, 'After a hundred the thing counted is one and ends in ـٍ.'),
     meaning('عِنْدِي أَلْفَا رِيَالٍ', ['I have two thousand riyals.', 'I have a thousand riyals.', 'I have two hundred riyals.'], 0, 'أَلْفَانِ loses its ن before the thing counted.'),
     meaning('ثَلَاثُمِائَةِ رَجُلٍ', ['three hundred men', 'thirty men', 'three thousand men'], 0, 'The hundreds are written as one word.'),
   ],
   'b2-25': [
-    fill('“The teacher was sick.” Fill the gap.', 'كَانَ الْمُدَرِّسُ ـــ', ['مَرِيضًا', 'مَرِيضٌ', 'مَرِيضٍ'], 0, 'After كَانَ, what is said about him ends in -a.'),
+    fill('“The teacher was sick.” Fill the gap.', 'كَانَ الْمُدَرِّسُ ـــ', ['مَرِيضًا', 'مَرِيضٌ', 'مَرِيضٍ'], 0, 'After كَانَ, what is said about him ends in ـَ.'),
     meaning('كُنْتُ فِي الْمَكْتَبَةِ', ['I was in the library.', 'He was in the library.', 'I am in the library.'], 0, 'كُنْتُ is “I was”.'),
     fill('“I saw your father.” Fill the gap.', 'رَأَيْتُ ـــ', ['أَبَاكَ', 'أَبُوكَ', 'أَبِيكَ'], 0, 'The action is done to him, so it is أَبَاكَ.'),
     fill('“I went with your father.” Fill the gap.', 'ذَهَبْتُ مَعَ ـــ', ['أَبِيكَ', 'أَبُوكَ', 'أَبَاكَ'], 0, 'After مَعَ it is أَبِيكَ.'),
@@ -309,15 +309,15 @@ export const LEVEL2C_PRACTICE: Record<string, readonly Raw[]> = {
     pick('“He stopped” is وَقَفَ. Which one is “he stops”?', ['يَقِفُ', 'يَوْقِفُ', 'يَقُفُ'], 0, 'The و is lost in the “now” shape.'),
     pick('“He put” is وَضَعَ. Which one is “put!”, to a man?', ['ضَعْ', 'اِوْضَعْ', 'يَضَعُ'], 0, 'The command of these actions has no alif in front.'),
     meaning('يَصِلُ أَبِي غَدًا', ['My father arrives tomorrow.', 'My father arrived yesterday.', 'My father stops tomorrow.'], 0, 'يَصِلُ is from وَصَلَ, “he arrived”.'),
-    fill('“You must write the lesson.” Fill the gap.', 'يَجِبُ عَلَيْكَ أَنْ ـــ الدَّرْسَ', ['تَكْتُبَ', 'تَكْتُبُ', 'تَكْتُبْ'], 0, 'The action after أَنْ ends in -a.'),
+    fill('“You must write the lesson.” Fill the gap.', 'يَجِبُ عَلَيْكَ أَنْ ـــ الدَّرْسَ', ['تَكْتُبَ', 'تَكْتُبُ', 'تَكْتُبْ'], 0, 'The action after أَنْ ends in ـَ.'),
     meaning('قِفْ هُنَا يَا وَلَدُ', ['Stop here, boy.', 'The boy stopped here.', 'Sit here, boy.'], 0, 'قِفْ is “stop!”.'),
   ],
   'b2-27': [
-    pick('“He said” is قَالَ. Which one is “I said”?', ['قُلْتُ', 'قَالْتُ', 'قَلْتُ'], 0, 'The long vowel is cut short, and قَالَ keeps a short u.'),
+    pick('“He said” is قَالَ. Which one is “I said”?', ['قُلْتُ', 'قَالْتُ', 'قَلْتُ'], 0, 'The long vowel is cut short, and the first letter takes ـُ.'),
     meaning('يَقُولُ الْمُدَرِّسُ إِنَّ الدَّرْسَ سَهْلٌ', ['The teacher says that the lesson is easy.', 'The teacher said that the lesson is hard.', 'The teacher thinks the lesson is easy.'], 0, 'يَقُولُ is “he says”.'),
     pick('“He slept” is نَامَ. Which one is “sleep!”, to a man?', ['نَمْ', 'نَامْ', 'نُمْ'], 0, 'The long vowel is cut short, and the vowel is a as in يَنَامُ.'),
     fill('“He did not say.” Fill the gap.', 'لَمْ ـــ', ['يَقُلْ', 'يَقُولُ', 'يَقُولْ'], 0, 'With the last vowel dropped, the long vowel is cut short.'),
-    meaning('أَظُنُّ الْبَيْتَ قَدِيمًا', ['I think the house is old.', 'I know the house is old.', 'The house is not old.'], 0, 'أَظُنُّ is “I think”, and both words after it end in -a.'),
+    meaning('أَظُنُّ الْبَيْتَ قَدِيمًا', ['I think the house is old.', 'I know the house is old.', 'The house is not old.'], 0, 'أَظُنُّ is “I think”, and both words after it end in ـَ.'),
   ],
   'b2-28': [
     meaning('يَمْشِي الرَّجُلُ إِلَى الْمَسْجِدِ', ['The man walks to the mosque.', 'The man walked to the mosque.', 'The man goes out of the mosque.'], 0, 'يَمْشِي is “he walks”.'),
@@ -341,8 +341,8 @@ export const LEVEL2C_PRACTICE: Record<string, readonly Raw[]> = {
     pick('Which one says “the house of the two of them”?', ['بَيْتُهُمَا', 'بَيْتُهُمْ', 'بَيْتُكُمَا'], 0, 'ـهُمَا is the ending for “they two”.'),
   ],
   'b2-31': [
-    fill('“I saw a big house.” Fill the gap.', 'رَأَيْتُ بَيْتًا ـــ', ['كَبِيرًا', 'كَبِيرٌ', 'الْكَبِيرَ'], 0, 'It matches بَيْتًا: no ال, and the ending -an.'),
-    fill('“in the new car”. Fill the gap.', 'فِي السَّيَّارَةِ ـــ', ['الْجَدِيدَةِ', 'جَدِيدَةٍ', 'الْجَدِيدِ'], 0, 'It matches السَّيَّارَةِ: ال, feminine, and the ending -i.'),
+    fill('“I saw a big house.” Fill the gap.', 'رَأَيْتُ بَيْتًا ـــ', ['كَبِيرًا', 'كَبِيرٌ', 'الْكَبِيرَ'], 0, 'It matches بَيْتًا: no ال, and the ending ـً.'),
+    fill('“in the new car”. Fill the gap.', 'فِي السَّيَّارَةِ ـــ', ['الْجَدِيدَةِ', 'جَدِيدَةٍ', 'الْجَدِيدِ'], 0, 'It matches السَّيَّارَةِ: ال, feminine, and the ending ـِ.'),
     pick('Which one says “the two new teachers”?', ['الْمُدَرِّسَانِ الْجَدِيدَانِ', 'الْمُدَرِّسَانِ الْجَدِيدُ', 'مُدَرِّسَانِ الْجَدِيدَانِ'], 0, 'The describing word matches in number and in ال.'),
     meaning('الطَّالِبُ الْمُجْتَهِدُ', ['the hard-working student', 'The student is hard-working.', 'a hard-working student'], 0, 'Both words have ال, so it is not yet a full sentence.'),
     pick('Which one says “hard-working women students”?', ['طَالِبَاتٌ مُجْتَهِدَاتٌ', 'طَالِبَاتٌ مُجْتَهِدُونَ', 'طَالِبَاتٌ مُجْتَهِدٌ'], 0, 'The describing word matches in number and is feminine.'),
