@@ -32,7 +32,7 @@ export const GROUND_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'g-05': [
     say('كَتَبَ', ['kataba', 'kabata', 'takaba'], 0, 'Right to left: ka, ta, ba.'),
-    pick('Which word is “dhahaba”?', ['ذَهَبَ', 'دَرَسَ', 'جَلَسَ'], 0, 'It starts with ذَ, then هَ in its middle shape, then بَ.'),
+    pick('Which word is “dhahaba”?', ['ذَهَبَ', 'دَرَسَ', 'جَلَسَ'], 0, 'It starts with ذَ, which does not join on, so هَ takes its starting shape هـ, then بَ.'),
     pick('In which word do all the letters join?', ['جَلَسَ', 'دَرَسَ', 'خَرَجَ'], 0, 'دَ and رَ never join to the letter after them.'),
     say('فَتَحَ', ['fataḥa', 'qataḥa', 'fatakha'], 0, 'One dot on the first letter: فَ. No dot on the last: حَ.'),
     say('خَرَجَ', ['kharaja', 'jaraḥa', 'ḥaraja'], 0, 'It starts with خَ and ends with جَ.'),
@@ -63,7 +63,7 @@ export const GROUND_PRACTICE: Record<string, readonly Raw[]> = {
     say('قَلَمٍ', ['qalamin', 'qalamun', 'qalami'], 0, 'Two strokes below: -in.'),
     pick('Which one is “bāban”?', ['بَابًا', 'بَابٌ', 'بَابٍ'], 0, 'Two strokes above, with the extra alif: -an.'),
     meaning('بَيْتٌ', ['a house', 'a door', 'a book'], 0, 'بَيْتٌ is “a house”.'),
-    say('بَيْتًا', ['baytan', 'baytā', 'baytun'], 0, 'The alif after -an is written, not held.'),
+    say('بَيْتًا', ['baytan', 'baytin', 'baytun'], 0, 'Two marks above are -an. Reading on, the alif after them is not held.'),
   ],
   'g-10': [
     say('دَرَّسَ', ['darrasa', 'darasa', 'dārasa'], 0, 'The mark doubles the r: dar-ra-sa.'),

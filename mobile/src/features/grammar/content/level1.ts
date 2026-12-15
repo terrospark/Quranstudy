@@ -108,7 +108,7 @@ export const LEVEL1: readonly Chapter[] = [
     ],
     words: [
       w('أَنَا', 'I'),
-      w('أَنْتَ', 'you (a man)'),
+      w('أَنْتَ', 'you (to a man)'),
       w('مِنْ', 'from'),
       w('الْمَدِينَةُ', 'the city'),
       w('الْهِنْدُ', 'India'),
@@ -262,7 +262,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('فِيهِ', 'in it (masculine)'),
       w('فِيهَا', 'in it (feminine)'),
       w('أُحِبُّ', 'I love'),
-      w('تُحِبُّ', 'you love (a man)'),
+      w('تُحِبُّ', 'you love (to a man)'),
     ],
     examples: [
       w('هَذَا بَيْتِي. فِيهِ كِتَابٌ جَدِيدٌ.', 'This is my house. In it is a new book.'),
@@ -278,7 +278,7 @@ export const LEVEL1: readonly Chapter[] = [
       'أَيُّ (ayyu) asks “which?”: أَيُّ كِتَابٍ؟ “Which book?” The word after it ends in -i.',
     ],
     words: [
-      w('أَنْتِ', 'you (a woman)'),
+      w('أَنْتِ', 'you (to a woman)'),
       w('كِتَابُكِ', 'your book (to a woman)'),
       w('أُخْتٌ', 'a sister'),
       w('أَيُّ', 'which?'),
@@ -338,7 +338,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('الصَّلَاةُ', 'the prayer'),
       w('الدَّرْسُ', 'the lesson'),
       w('الْفَجْرُ', 'the dawn'),
-      w('أَنْتُنَّ', 'you (many women)'),
+      w('أَنْتُنَّ', 'you (to many women)'),
       w('هُنَّ', 'they (women)'),
     ],
     examples: [
@@ -350,7 +350,7 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-16',
     teach: [
-      'Feminine words with ة make their plural with -āt: مُسْلِمَةٌ “a Muslim woman”, مُسْلِمَاتٌ “Muslim women”.',
+      'Many feminine words with ة make their plural with -āt: مُسْلِمَةٌ “a Muslim woman”, مُسْلِمَاتٌ “Muslim women”.',
       'This plural never ends in -a. Where another word would end in -a, it ends in -i: رَأَيْتُ الْمُدَرِّسَاتِ, “I saw the women teachers.”',
     ],
     words: [

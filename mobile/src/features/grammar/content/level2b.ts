@@ -11,14 +11,14 @@ export const LEVEL2B: readonly Chapter[] = [
     teach: [
       'The letter at the front of an action going on now shows who does it. يَـ is “he”, تَـ is “she” or “you” to a man, أَ is “I”: يَذْهَبُ, تَذْهَبُ, أَذْهَبُ.',
       'For many, an ending is added: يَذْهَبُونَ “they go” (men), تَذْهَبُونَ “you go” (many men), يَذْهَبْنَ “they go” (women).',
-      'سَـ (sa-) at the very front makes it the future: سَأَذْهَبُ, “I will go.” لَا before it says no: لَا أَفْهَمُ, “I do not understand.”',
+      'سَـ (sa-) at the very front makes it the future: سَأَذْهَبُ, “I will go.” لَا before the action says no: لَا أَفْهَمُ, “I do not understand.”',
       'Each action has a name. For many it has the shape فُعُولٌ: دَخَلَ يَدْخُلُ, and its name is الدُّخُولُ “entering”; خَرَجَ يَخْرُجُ, and its name is الْخُرُوجُ “going out”.',
     ],
     words: [
       w('يَذْهَبُونَ', 'they go (men)'),
       w('يَذْهَبْنَ', 'they go (women)'),
-      w('تَذْهَبُ', 'she goes; you go (a man)'),
-      w('تَذْهَبُونَ', 'you go (many men)'),
+      w('تَذْهَبُ', 'she goes; you go (to a man)'),
+      w('تَذْهَبُونَ', 'you go (to many men)'),
       w('أَذْهَبُ', 'I go'),
       w('سَأَذْهَبُ', 'I will go'),
       w('الدُّخُولُ', 'entering'),
@@ -40,8 +40,8 @@ export const LEVEL2B: readonly Chapter[] = [
       'A day of the week is said the same way: يَوْمَ الْجُمُعَةِ “on Friday”, يَوْمَ السَّبْتِ “on Saturday”.',
     ],
     words: [
-      w('تَذْهَبِينَ', 'you go (a woman)'),
-      w('تَذْهَبْنَ', 'you go (many women)'),
+      w('تَذْهَبِينَ', 'you go (to a woman)'),
+      w('تَذْهَبْنَ', 'you go (to many women)'),
       w('نَذْهَبُ', 'we go'),
       w('يَوْمٌ', 'a day'),
       w('الْيَوْمَ', 'today'),
@@ -67,12 +67,12 @@ export const LEVEL2B: readonly Chapter[] = [
     ],
     words: [
       w('يَذْهَبُ', 'he goes'),
-      w('تَذْهَبُ', 'she goes; you go (a man)'),
+      w('تَذْهَبُ', 'she goes; you go (to a man)'),
       w('يَذْهَبُونَ', 'they go (men)'),
       w('يَذْهَبْنَ', 'they go (women)'),
-      w('تَذْهَبِينَ', 'you go (a woman)'),
-      w('تَذْهَبُونَ', 'you go (many men)'),
-      w('تَذْهَبْنَ', 'you go (many women)'),
+      w('تَذْهَبِينَ', 'you go (to a woman)'),
+      w('تَذْهَبُونَ', 'you go (to many men)'),
+      w('تَذْهَبْنَ', 'you go (to many women)'),
       w('أَذْهَبُ', 'I go'),
       w('نَذْهَبُ', 'we go'),
     ],
@@ -88,7 +88,7 @@ export const LEVEL2B: readonly Chapter[] = [
       'To tell someone to do a thing, take “you do”, drop the تَـ and the last vowel, and put a short alif in front. It is said u- when the middle vowel is u, and i- otherwise: تَكْتُبُ gives اُكْتُبْ “write!”, تَجْلِسُ gives اِجْلِسْ “sit!”, تَفْتَحُ gives اِفْتَحْ “open!”. So also اِذْهَبْ, اِقْرَأْ, اِشْرَبْ.',
       'To a woman it ends in ـِي, to many men in ـُوا, to many women in ـْنَ: اُكْتُبِي, اُكْتُبُوا, اُكْتُبْنَ.',
       'Two are short: كُلْ “eat!” and خُذْ “take!”. Before ال the last letter takes -i so the words join: اِفْتَحِ الْبَابَ.',
-      'فَإِنَّ after a command gives the reason, “for”: كُلْ هَذَا فَإِنَّكَ جَوْعَانُ.',
+      'فَإِنَّ after a command gives the reason, “for”: اِجْلِسْ وَكُلْ فَإِنَّكَ جَوْعَانُ.',
     ],
     words: [
       w('اُكْتُبْ', 'write!'),
@@ -105,7 +105,7 @@ export const LEVEL2B: readonly Chapter[] = [
       w('اِجْلِسْ يَا بِلَالُ.', 'Sit down, Bilal.'),
       w('اِفْتَحِ الْبَابَ يَا وَلَدُ.', 'Open the door, boy.'),
       w('اُكْتُبِي الدَّرْسَ يَا فَاطِمَةُ.', 'Write the lesson, Fatimah.'),
-      w('كُلْ هَذَا فَإِنَّكَ جَوْعَانُ.', 'Eat this, for you are hungry.'),
+      w('اِجْلِسْ وَكُلْ فَإِنَّكَ جَوْعَانُ.', 'Sit down and eat, for you are hungry.'),
     ],
   },
   {
@@ -113,7 +113,7 @@ export const LEVEL2B: readonly Chapter[] = [
     teach: [
       'To tell someone not to do a thing, say لَا and then “you do” with its last vowel dropped: لَا تَذْهَبْ, “Do not go!” With the vowel kept, لَا تَذْهَبُ only means “you do not go”.',
       'To a woman and to many men the ن falls away: لَا تَذْهَبِي, لَا تَذْهَبُوا.',
-      'كَادَ (kāda) means “almost”. The doer comes next, then the action in its “now” shape: كَادَ الْوَلَدُ يَضْحَكُ, “The boy almost laughed.”',
+      'كَادَ (kāda) means “almost”. The doer comes next, then the action in its “now” shape: كَادَ الْمُدَرِّسُ يَخْرُجُ, “The teacher almost went out.”',
       'إِنَّمَا (innamā) means “only”: إِنَّمَا أَنَا طَالِبٌ.',
     ],
     words: [
@@ -128,7 +128,7 @@ export const LEVEL2B: readonly Chapter[] = [
     examples: [
       w('لَا تَجْلِسْ هُنَا يَا وَلَدُ.', 'Do not sit here, boy.'),
       w('لَا تَفْتَحِي الْبَابَ يَا فَاطِمَةُ.', 'Do not open the door, Fatimah.'),
-      w('كَادَ الْوَلَدُ يَضْحَكُ.', 'The boy almost laughed.'),
+      w('كَادَ الْمُدَرِّسُ يَخْرُجُ.', 'The teacher almost went out.'),
       w('إِنَّمَا أَنَا طَالِبٌ.', 'I am only a student.'),
     ],
   },
@@ -143,7 +143,7 @@ export const LEVEL2B: readonly Chapter[] = [
     words: [
       w('يُرِيدُ', 'he wants'),
       w('أُرِيدُ', 'I want'),
-      w('تُرِيدُ', 'you want (a man); she wants'),
+      w('تُرِيدُ', 'you want (to a man); she wants'),
       w('أَحْمَرُ', 'red'),
       w('حَمْرَاءُ', 'red (feminine)'),
       w('أَبْيَضُ', 'white'),
@@ -163,9 +163,9 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-17',
     teach: [
-      'أَنْ (an) joins two actions, like “to” in “I want to go”. The action after it ends in -a, not -u: أُرِيدُ أَنْ أَذْهَبَ.',
+      'أَنْ (an) joins two actions, like “to” in “I want to read”. The action after it ends in -a, not -u: أُرِيدُ أَنْ أَقْرَأَ.',
       'لِـ in front of an action means “in order to”, and also gives it -a: ذَهَبْتُ إِلَى الْمَكْتَبَةِ لِأَقْرَأَ, “I went to the library to read.”',
-      'يُمْكِنُ (yumkinu) is “it is possible”. With ـنِي it asks leave: أَيُمْكِنُنِي أَنْ أَجْلِسَ هُنَا؟ “May I sit here?”',
+      'يُمْكِنُ (yumkinu) is “it is possible”. With ـنِي it asks leave: أَيُمْكِنُنِي أَنْ أَدْخُلَ؟ “May I come in?”',
       'مُنْذُ (mundhu) means “since”, or “for” a length of time: مُنْذُ شَهْرٍ, “for a month now”.',
     ],
     words: [
@@ -178,9 +178,9 @@ export const LEVEL2B: readonly Chapter[] = [
       w('شَهْرٌ', 'a month'),
     ],
     examples: [
-      w('أُرِيدُ أَنْ أَذْهَبَ إِلَى الْمَسْجِدِ.', 'I want to go to the mosque.'),
+      w('أُرِيدُ أَنْ أَقْرَأَ هَذَا الْكِتَابَ.', 'I want to read this book.'),
       w('أَدْرُسُ الْعَرَبِيَّةَ لِأَفْهَمَ الْكِتَابَ.', 'I study Arabic to understand the book.'),
-      w('أَيُمْكِنُنِي أَنْ أَجْلِسَ هُنَا؟', 'May I sit here?'),
+      w('أَيُمْكِنُنِي أَنْ أَدْخُلَ؟', 'May I come in?'),
       w('مَا رَأَيْتُهُ مُنْذُ شَهْرٍ.', 'I have not seen him for a month.'),
     ],
   },
@@ -190,14 +190,13 @@ export const LEVEL2B: readonly Chapter[] = [
       'After أَنْ, a last -u turns to -a: يَذْهَبَ, تَذْهَبَ, أَذْهَبَ, نَذْهَبَ. Where the action ends in ن after a long vowel, the ن falls away: تُرِيدِينَ أَنْ تَذْهَبِي, يُرِيدُونَ أَنْ يَذْهَبُوا. The women’s ـْنَ never changes.',
       'كَـ (ka-) means “like”, and the word after it ends in -i: كَالْمَسْجِدِ. It is not joined to the small endings; there مِثْلُ is used: أَنَا مِثْلُهُ, “I am like him.”',
       'كُلّ with a small ending means “all of”: الطُّلَّابُ كُلُّهُمْ, “the students, all of them”.',
-      'Before a word with ال, calling is يَا أَيُّهَا: يَا أَيُّهَا النَّاسُ, “O people!”',
+      'Before a word with ال, calling is يَا أَيُّهَا: يَا أَيُّهَا الطُّلَّابُ, “O students!”',
     ],
     words: [
       w('كَ', 'like'),
       w('مِثْلُ', 'like'),
       w('كُلُّهُمْ', 'all of them'),
       w('يَا أَيُّهَا', 'O … (before a word with “the”)'),
-      w('النَّاسُ', 'the people'),
     ],
     examples: [
       w('يُرِيدُ الطُّلَّابُ أَنْ يَذْهَبُوا إِلَى الْمَكْتَبَةِ.', 'The students want to go to the library.'),
@@ -230,11 +229,11 @@ export const LEVEL2B: readonly Chapter[] = [
   {
     id: 'b2-20',
     teach: [
-      'Two of a thing ends in ـَانِ when it is the doer or what the sentence is about: كِتَابَانِ. Everywhere else it ends in ـَيْنِ: after an action done to it, after a word like فِي, and as an owner: قَرَأْتُ كِتَابَيْنِ, فِي بَيْتَيْنِ.',
+      'Two of a thing ends in ـَانِ when it is the doer, what the sentence is about, or what is said about it: كِتَابَانِ. It ends in ـَيْنِ when an action is done to it, after a word like فِي, and as an owner: قَرَأْتُ كِتَابَيْنِ, فِي بَيْتَيْنِ.',
       'To speak of each of two: أَحَدُهُمَا “one of the two” and الْآخَرُ “the other”. For feminine words: إِحْدَاهُمَا and الْأُخْرَى.',
     ],
     words: [
-      w('كِتَابَيْنِ', 'two books (not as the doer)'),
+      w('كِتَابَيْنِ', 'two books (where -a or -i would be)'),
       w('أَحَدُهُمَا', 'one of the two'),
       w('الْآخَرُ', 'the other'),
       w('إِحْدَاهُمَا', 'one of the two (feminine)'),
@@ -294,7 +293,7 @@ export const LEVEL2B_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('أَدْرُسُ الْعَرَبِيَّةَ مُنْذُ شَهْرٍ', ['I have been studying Arabic for a month.', 'I want to study Arabic.', 'I do not study Arabic.'], 0, 'مُنْذُ with a length of time is “for … now”.'),
   ],
   'b2-18': [
-    fill('“They want to go out.” Fill the gap.', 'يُرِيدُونَ أَنْ ـــ', ['يَخْرُجُوا', 'يَخْرُجُونَ', 'يَخْرُجُ'], 0, 'After أَنْ the ن falls away.'),
+    fill('“The students want to go out.” Fill the gap.', 'يُرِيدُ الطُّلَّابُ أَنْ ـــ', ['يَخْرُجُوا', 'يَخْرُجُونَ', 'يَخْرُجُ'], 0, 'After أَنْ the ن falls away.'),
     fill('“Do you want to write, Fatimah?” Fill the gap.', 'أَتُرِيدِينَ أَنْ ـــ يَا فَاطِمَةُ؟', ['تَكْتُبِي', 'تَكْتُبِينَ', 'تَكْتُبَ'], 0, 'To a woman it is تَكْتُبِينَ, and after أَنْ the ن falls away.'),
     meaning('الْقَمَرُ كَالنَّجْمِ', ['The moon is like the star.', 'The moon and the star.', 'The moon is bigger than the star.'], 0, 'كَـ is “like”.'),
     pick('Which one says “I am like him”?', ['أَنَا مِثْلُهُ', 'أَنَا مِثْلُكَ', 'أَنَا مِثْلُهَا'], 0, 'With a small ending, “like” is مِثْلُ, and ـهُ is “him”.'),

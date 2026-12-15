@@ -13,7 +13,7 @@ export const LEVEL2C: readonly Chapter[] = [
       'The ن falls away here as well: لَمْ يَذْهَبُوا, “They did not go.”',
       'لَمَّا (lammā) is “not yet”: لَمَّا يَرْجِعْ, “He has not returned yet.”',
       'Arabic sorts every word into three kinds: اسْمٌ, a name for a thing or a person; فِعْلٌ, an action; حَرْفٌ, a small joining word like فِي.',
-      'وَلَا after “not” is “nor”: مَا عِنْدِي قَلَمٌ وَلَا كِتَابٌ.',
+      'وَلَا after “not” is “nor”: مَا عِنْدِي أَخٌ وَلَا أُخْتٌ.',
     ],
     words: [
       w('لَمْ', 'did not'),
@@ -27,7 +27,7 @@ export const LEVEL2C: readonly Chapter[] = [
       w('لَمْ يَذْهَبِ الْوَلَدُ إِلَى الْمَدْرَسَةِ.', 'The boy did not go to the school.'),
       w('لَمْ أَفْهَمْ هَذَا الدَّرْسَ.', 'I did not understand this lesson.'),
       w('أَرَجَعَ الْمُدِيرُ؟ لَمَّا يَرْجِعْ.', 'Has the headmaster returned? Not yet.'),
-      w('مَا عِنْدِي قَلَمٌ وَلَا كِتَابٌ.', 'I have neither a pen nor a book.'),
+      w('مَا عِنْدِي أَخٌ وَلَا أُخْتٌ.', 'I have neither a brother nor a sister.'),
     ],
   },
   {
@@ -53,14 +53,14 @@ export const LEVEL2C: readonly Chapter[] = [
   {
     id: 'b2-23',
     teach: [
-      'The plural in ـُونَ is for the doer and for what the sentence is about. Everywhere else it is ـِينَ: رَأَيْتُ الْمُدَرِّسِينَ, مَعَ الْمُسْلِمِينَ.',
+      'The plural in ـُونَ is for the doer, for what the sentence is about, and for what is said about it. It is ـِينَ when an action is done to it, after a word like مَعَ, and as an owner: رَأَيْتُ الْمُدَرِّسِينَ, مَعَ الْمُسْلِمِينَ.',
       'The tens are built the same way and change the same way: عِشْرُونَ and عِشْرِينَ, ثَلَاثُونَ “thirty”, أَرْبَعُونَ “forty”, خَمْسُونَ “fifty”. The thing counted is one, and ends in -an: ثَلَاثُونَ طَالِبًا.',
       'Between the tens, the small number is said first: وَاحِدٌ وَعِشْرُونَ “twenty-one”, خَمْسَةٌ وَعِشْرُونَ “twenty-five”.',
-      'لَا … وَلَا with finished actions is “neither … nor”: لَا أَكَلْتُ وَلَا شَرِبْتُ.',
+      'لَا … وَلَا with finished actions is “neither … nor”: لَا قَرَأْتُ وَلَا كَتَبْتُ.',
     ],
     words: [
-      w('الْمُدَرِّسِينَ', 'the teachers (not as the doer)'),
-      w('عِشْرِينَ', 'twenty (not as the doer)'),
+      w('الْمُدَرِّسِينَ', 'the teachers (where -a or -i would be)'),
+      w('عِشْرِينَ', 'twenty (where -a or -i would be)'),
       w('ثَلَاثُونَ', 'thirty'),
       w('أَرْبَعُونَ', 'forty'),
       w('خَمْسُونَ', 'fifty'),
@@ -71,7 +71,7 @@ export const LEVEL2C: readonly Chapter[] = [
       w('رَأَيْتُ الْمُدَرِّسِينَ فِي الْمَسْجِدِ.', 'I saw the teachers in the mosque.'),
       w('فِي الْفَصْلِ ثَلَاثُونَ طَالِبًا.', 'There are thirty students in the classroom.'),
       w('قَرَأْتُ عِشْرِينَ كِتَابًا.', 'I read twenty books.'),
-      w('لَا أَكَلْتُ وَلَا شَرِبْتُ.', 'I neither ate nor drank.'),
+      w('لَا قَرَأْتُ وَلَا كَتَبْتُ.', 'I neither read nor wrote.'),
     ],
   },
   {
@@ -101,14 +101,14 @@ export const LEVEL2C: readonly Chapter[] = [
   {
     id: 'b2-25',
     teach: [
-      'كَانَ “was” leaves the one spoken of in -u, and turns what is said about it to -a: بِلَالٌ مَرِيضٌ becomes كَانَ بِلَالٌ مَرِيضًا, “Bilal was sick.” A place stays as it is: كَانَ فِي الْبَيْتِ.',
-      'It takes the endings of any finished action, with its long vowel cut short: كُنْتُ “I was”, كُنْتَ “you were”.',
+      'كَانَ “was” leaves the one spoken of in -u, and turns what is said about it to -a: الطَّالِبُ مَرِيضٌ becomes كَانَ الطَّالِبُ مَرِيضًا, “The student was sick.” A place stays as it is: كَانَ فِي الْبَيْتِ.',
+      'It takes the endings of any finished action. Before the endings that begin with ت or ن its long vowel is cut short: كُنْتُ “I was”, كُنْتَ “you were”.',
       'لَا يَزَالُ is “is still”, and works like كَانَ: لَا يَزَالُ الْمُدِيرُ مَشْغُولًا.',
-      'أَبٌ and أَخٌ with an owner show their ending as a long vowel: أَبُوكَ as the doer, أَبَاكَ when the action is done to him, أَبِيكَ after a word like مَعَ. So also أَخُوكَ, أَخَاكَ, أَخِيكَ.',
+      'أَبٌ and أَخٌ with an owner show their ending as a long vowel: أَبُوكَ as the doer, أَبَاكَ when the action is done to him, أَبِيكَ after a word like مَعَ. So also أَخُوكَ, أَخَاكَ, أَخِيكَ. Only with ـِي, “my”, do they never change: أَبِي, أَخِي.',
     ],
     words: [
       w('كُنْتُ', 'I was'),
-      w('كُنْتَ', 'you were (a man)'),
+      w('كُنْتَ', 'you were (to a man)'),
       w('لَا يَزَالُ', 'is still'),
       w('أَبُوكَ', 'your father (the doer)'),
       w('أَبَاكَ', 'your father (the action is done to him)'),
@@ -116,7 +116,7 @@ export const LEVEL2C: readonly Chapter[] = [
       w('مَشْغُولٌ', 'busy'),
     ],
     examples: [
-      w('كَانَ بِلَالٌ مَرِيضًا أَمْسِ.', 'Bilal was sick yesterday.'),
+      w('كَانَ الطَّالِبُ مَرِيضًا أَمْسِ.', 'The student was sick yesterday.'),
       w('كَانَتِ السَّيَّارَةُ جَدِيدَةً.', 'The car was new.'),
       w('لَا يَزَالُ الْمُدِيرُ مَشْغُولًا.', 'The headmaster is still busy.'),
       w('رَأَيْتُ أَبَاكَ فِي السُّوقِ.', 'I saw your father in the market.'),
@@ -152,7 +152,7 @@ export const LEVEL2C: readonly Chapter[] = [
     id: 'b2-27',
     teach: [
       'Some actions have a long vowel in the middle. The “now” shape shows which one it is: قَالَ “he said” gives يَقُولُ, بَاعَ “he sold” gives يَبِيعُ, نَامَ “he slept” gives يَنَامُ.',
-      'Wherever the last letter has no vowel, the long vowel is cut short. So with the endings of the past: قُلْتُ “I said”, بِعْتُ “I sold”, نِمْتُ “I slept”. The short vowel left behind is u for قَالَ, and i for بَاعَ and نَامَ. So after لَمْ: لَمْ يَقُلْ. And so in the command: قُلْ, بِعْ, نَمْ.',
+      'Wherever the last letter has no vowel, the long vowel is cut short. So with the endings of the past: قُلْتُ “I said”, بِعْتُ “I sold”, نِمْتُ “I slept”. In the past the short vowel left behind is u for قَالَ, and i for بَاعَ and نَامَ. After لَمْ and in the command it is the vowel of the “now” shape: لَمْ يَقُلْ, and قُلْ, بِعْ, نَمْ.',
       'أَظُنُّ (aẓunnu) is “I think”. Both words after it end in -a: أَظُنُّ الدَّرْسَ سَهْلًا, “I think the lesson is easy.”',
     ],
     words: [

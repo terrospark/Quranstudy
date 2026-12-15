@@ -1,5 +1,9 @@
 import { CHAPTERS } from '../chapters';
 import { arabicWords, shapes, unmarked } from '../content/check';
+import { GROUND_PRACTICE } from '../content/groundPractice';
+import { LEVEL1_PRACTICE } from '../content/level1Practice';
+import { LEVEL2_PRACTICE } from '../content/level2';
+import { LEVEL3_PRACTICE } from '../content/level3';
 import { splitRuns } from '../pages';
 import { PRACTICE } from '../practice';
 import { ROUTE } from '../route';
@@ -42,6 +46,21 @@ describe('the ladder’s Arabic', () => {
 
   it('gives every rung that is not a look-back at least five questions of its own', () => {
     for (const w of ROUTE) if (!w.review) expect([w.id, (PRACTICE[w.id] ?? []).length >= 5]).toEqual([w.id, true]);
+  });
+
+  it('keeps the right answer right when the options are moved round, and does not leave it always first', () => {
+    const written = { ...GROUND_PRACTICE, ...LEVEL1_PRACTICE, ...LEVEL2_PRACTICE, ...LEVEL3_PRACTICE };
+    const at = [0, 0, 0];
+    for (const [id, drills] of Object.entries(written))
+      drills.forEach((raw, i) => {
+        const shown = PRACTICE[id][i];
+        expect([id, i, shown.options[shown.answer]]).toEqual([id, i, raw.options[raw.answer]]);
+        expect([id, i, [...shown.options].sort()]).toEqual([id, i, [...raw.options].sort()]);
+        expect([id, i, new Set(raw.options).size]).toEqual([id, i, raw.options.length]);
+        at[shown.answer] += 1;
+      });
+    const all = at[0] + at[1] + at[2];
+    for (const n of at) expect(n).toBeGreaterThan(all / 5);
   });
 });
 

@@ -34,7 +34,7 @@ export const LEVEL3B: readonly Chapter[] = [
     teach: [
       'لِـ before an action with its last vowel dropped is “let him”: لِيَكْتُبْ, “Let him write.” And لِنَذْهَبْ, “Let us go.”',
       'After وَ or فَ this لِـ loses its vowel: فَلْيَكْتُبْ, “So let him write.”',
-      'لَا forbids someone who is not there in the same way: لَا يَخْرُجْ أَحَدٌ, “Let no one go out.”',
+      'لَا forbids someone who is not there in the same way: لَا يَدْخُلْ أَحَدٌ, “Let no one come in.”',
       'An action that comes as the fruit of a command drops its last vowel too: اُدْرُسْ تَفْهَمْ, “Study and you will understand.”',
       'أَرِنِي is “show me”.',
     ],
@@ -48,7 +48,7 @@ export const LEVEL3B: readonly Chapter[] = [
     examples: [
       w('لِيَكْتُبْ كُلُّ طَالِبٍ اسْمَهُ.', 'Let every student write his name.'),
       w('لِنَذْهَبْ إِلَى الْمَسْجِدِ.', 'Let us go to the mosque.'),
-      w('لَا يَخْرُجْ أَحَدٌ مِنَ الْفَصْلِ.', 'Let no one go out of the classroom.'),
+      w('لَا يَدْخُلْ أَحَدٌ الْفَصْلَ.', 'Let no one enter the classroom.'),
       w('أَرِنِي كِتَابَكَ.', 'Show me your book.'),
     ],
   },
@@ -78,7 +78,7 @@ export const LEVEL3B: readonly Chapter[] = [
       'Other words work the same way: مَنْ “whoever”, مَا “whatever”, مَتَى “whenever” and أَيْنَمَا “wherever”. So: مَنْ يَدْرُسْ يَفْهَمْ.',
       'The answer takes فَ when it is a command or a naming sentence, or when it begins with لَنْ or سَـ: إِنْ رَأَيْتَهُ فَاسْأَلْهُ.',
       'حَتَّى with an action in -a is “until”: لَا تَخْرُجْ حَتَّى يَرْجِعَ أَبُوكَ.',
-      'كَمْ with a word in -in is not a question but a cry, “how many!”: كَمْ كِتَابٍ عِنْدَكَ! The question has -an: كَمْ كِتَابًا عِنْدَكَ؟',
+      'كَمْ with a word in -in is not a question but a cry, “how many!”: كَمْ كِتَابٍ قَرَأْتَ! The question has -an: كَمْ كِتَابًا قَرَأْتَ؟',
     ],
     words: [
       w('إِنْ', 'if'),
@@ -151,7 +151,7 @@ export const LEVEL3B: readonly Chapter[] = [
   {
     id: 'b3-18',
     teach: [
-      'Some actions stop at the doer: جَلَسَ الْوَلَدُ. Others pass on to something: فَتَحَ الْوَلَدُ الْبَابَ.',
+      'Some actions stop at the doer: جَلَسَ الطَّالِبُ. Others pass on to something: فَتَحَ الطَّالِبُ الْكِتَابَ.',
       'The two new shapes can carry an action on to something. نَزَلَ gives نَزَّلَ and أَنْزَلَ, both “he brought down”. سَمِعَ gives أَسْمَعَ “he made someone hear”. رَأَى gives أَرَى “he showed”, with يُرِي “he shows”.',
       'The doubled shape can also say that the action was done much or hard: كَسَرَ “he broke”, كَسَّرَ “he smashed”.',
       'إِيَّاكَ وَ is a warning, “Beware of”. The word after it ends in -a: إِيَّاكَ وَالنَّارَ, “Beware of the fire.”',
@@ -181,7 +181,7 @@ export const LEVEL3B: readonly Chapter[] = [
       'A long a after the first letter makes the shape فَاعَلَ. Often the action reaches towards another person: سَاعَدَ “he helped”, قَابَلَ “he met”. Also of this shape: سَافَرَ “he travelled” and حَاوَلَ “he tried”.',
       'The “now” shape is يُسَاعِدُ and the command سَاعِدْ. The name of the action is مُسَاعَدَةٌ “help”.',
       'قَدْ before a finished action says that it has indeed happened: قَدْ رَجَعَ, “He has returned.” Before the “now” shape it is “may”: قَدْ يَرْجِعُ, “He may return.”',
-      'After إِنَّ, a لَـ can sit on what is said, to make it stronger: إِنَّ بَيْتَكَ لَجَمِيلٌ, “Your house is beautiful indeed.”',
+      'After إِنَّ, a لَـ can sit on what is said, to make it stronger: إِنَّ هَذَا الدَّرْسَ لَسَهْلٌ, “This lesson is easy indeed.”',
     ],
     words: [
       w('سَاعَدَ', 'he helped'),
@@ -198,7 +198,7 @@ export const LEVEL3B: readonly Chapter[] = [
       w('سَاعَدْتُ أَبِي فِي الْبَيْتِ.', 'I helped my father in the house.'),
       w('يُسَافِرُ الْمُدِيرُ غَدًا إِلَى مَكَّةَ.', 'The headmaster travels to Makkah tomorrow.'),
       w('قَدْ رَجَعَ أَبِي.', 'My father has returned.'),
-      w('إِنَّ بَيْتَكَ لَجَمِيلٌ.', 'Your house is beautiful indeed.'),
+      w('إِنَّ هَذَا الدَّرْسَ لَسَهْلٌ.', 'This lesson is easy indeed.'),
     ],
   },
   {
@@ -232,7 +232,7 @@ export const LEVEL3B: readonly Chapter[] = [
       'It can also mean pretending: تَمَارَضَ “he pretended to be sick”, تَنَاوَمَ “he pretended to sleep”.',
       'The “now” shape is يَتَعَاوَنُ, and the name of the action تَعَاوُنٌ.',
       'لَيْتَ is “if only”, and works like إِنَّ: لَيْتَ الدَّرْسَ سَهْلٌ.',
-      'لَا before a word in -a without n denies the whole kind: لَا كِتَابَ عِنْدِي, “I have no book at all.”',
+      'لَا before a word in -a without n denies the whole kind: لَا طَالِبَ فِي الْفَصْلِ, “There is no student at all in the classroom.”',
     ],
     words: [
       w('تَعَاوَنَ', 'helped one another (of a group)'),
@@ -247,7 +247,7 @@ export const LEVEL3B: readonly Chapter[] = [
       w('تَعَاوَنَ الطُّلَّابُ.', 'The students helped one another.'),
       w('تَمَارَضَ الْوَلَدُ.', 'The boy pretended to be sick.'),
       w('لَيْتَ أَبِي مَعَنَا.', 'If only my father were with us.'),
-      w('لَا كِتَابَ عِنْدِي.', 'I have no book at all.'),
+      w('لَا طَالِبَ فِي الْفَصْلِ.', 'There is no student at all in the classroom.'),
     ],
   },
   {
@@ -349,7 +349,7 @@ export const LEVEL3B_PRACTICE: Record<string, readonly Raw[]> = {
     pick('“He broke” is كَسَرَ. Which one says that he broke it to pieces?', ['كَسَّرَ', 'كُسِرَ', 'كَاسِرٌ'], 0, 'The doubled shape can say that the action was done hard.'),
     meaning('إِيَّاكَ وَالنَّارَ', ['Beware of the fire.', 'The fire is yours.', 'You and the fire are alike.'], 0, 'إِيَّاكَ وَ is a warning.'),
     fill('“By Allah, I did write the letter.” Fill the gap.', 'وَاللَّهِ ـــ كَتَبْتُ الرِّسَالَةَ', ['لَقَدْ', 'لَنْ', 'لَمْ'], 0, 'An oath before a finished action is followed by لَقَدْ.'),
-    pick('In which sentence does the action pass on to something?', ['فَتَحَ الْوَلَدُ الْبَابَ', 'جَلَسَ الْوَلَدُ', 'خَرَجَ الْوَلَدُ'], 0, 'الْبَابَ is what the opening is done to.'),
+    pick('In which sentence does the action pass on to something?', ['فَتَحَ الطَّالِبُ الْكِتَابَ', 'جَلَسَ الطَّالِبُ', 'خَرَجَ الطَّالِبُ'], 0, 'الْكِتَابَ is what the opening is done to.'),
   ],
   'b3-19': [
     meaning('قَابَلْتُ الْمُدِيرَ فِي الْمَسْجِدِ', ['I met the headmaster in the mosque.', 'I helped the headmaster in the mosque.', 'I saw the headmaster going out of the mosque.'], 0, 'قَابَلَ is “he met”.'),

@@ -40,7 +40,7 @@ export const GROUND: readonly Chapter[] = [
     id: 'g-03',
     teach: [
       'سَ is “sa”. With three dots above it is شَ “sha”.',
-      'Arabic has four heavy letters, said with the back of the tongue raised so that the a after them sounds darker. صَ is a heavy s, and with a dot it is ضَ, a heavy d.',
+      'Four letters are heavy twins of letters you know, said with the back of the tongue raised so that the a after them sounds darker. صَ is a heavy s, and with a dot it is ضَ, a heavy d.',
       'طَ is a heavy t, and with a dot it is ظَ, a heavy dh.',
       'عَ has no match in English: a tightening deep in the throat. With a dot it is غَ “gha”, a soft gargled sound like the French r.',
     ],
@@ -51,10 +51,10 @@ export const GROUND: readonly Chapter[] = [
       w('ضَ', 'ḍa, a heavy d'),
       w('طَ', 'ṭa, a heavy t'),
       w('ظَ', 'ẓa, a heavy dh'),
-      w('عَ', '‘a, from deep in the throat'),
+      w('عَ', 'ʿa, from deep in the throat'),
       w('غَ', 'gha, like the French r'),
     ],
-    examples: [w('سَ شَ', 'sa, sha'), w('صَ ضَ طَ ظَ', 'ṣa, ḍa, ṭa, ẓa'), w('عَ غَ', '‘a, gha')],
+    examples: [w('سَ شَ', 'sa, sha'), w('صَ ضَ طَ ظَ', 'ṣa, ḍa, ṭa, ẓa'), w('عَ غَ', 'ʿa, gha')],
   },
   {
     id: 'g-04',
@@ -82,7 +82,7 @@ export const GROUND: readonly Chapter[] = [
       'In a word, letters join to the letter after them, as in handwriting. A letter keeps its dots and its main stroke, and loses its tail unless it comes last. بـ ـبـ ـب are one letter: at the start, in the middle and at the end of a word.',
       'So كَ تَ بَ joined is كَتَبَ, “he wrote”. Read it right to left: ka-ta-ba.',
       'Six letters never join to the letter after them: alif, and دَ ذَ رَ زَ وَ. The next letter starts afresh, so a word can have a small gap inside it: دَرَسَ is da-ra-sa, “he studied”.',
-      'A few letters change more than the others. In the middle of a word عَ is written ـعـ and هَ is written ـهـ. At the start, كَ is written كـ.',
+      'A few letters change more than the others. In the middle of a word عَ is written ـعـ and هَ is written ـهـ. At the start, هَ is written هـ and كَ is written كـ.',
       'Two shapes come only at the end of a word. ـة is a t that ends most feminine words; when you stop on it, it sounds like h. ـى is a long ā written without dots.',
     ],
     words: [
@@ -106,26 +106,26 @@ export const GROUND: readonly Chapter[] = [
     words: [
       w('بِ', 'bi'),
       w('بُ', 'bu'),
-      w('سَمِعَ', 'sami‘a: he heard'),
+      w('سَمِعَ', 'samiʿa: he heard'),
       w('شَرِبَ', 'shariba: he drank'),
       w('حَسُنَ', 'ḥasuna: it was good'),
       w('كَبُرَ', 'kabura: it grew big'),
       w('كُتِبَ', 'kutiba: it was written'),
     ],
-    examples: [w('سَمِعَ', 'sa-mi-‘a: he heard'), w('شَرِبَ', 'sha-ri-ba: he drank'), w('كُتِبَ', 'ku-ti-ba: it was written')],
+    examples: [w('سَمِعَ', 'sa-mi-ʿa: he heard'), w('شَرِبَ', 'sha-ri-ba: he drank'), w('كُتِبَ', 'ku-ti-ba: it was written')],
   },
   {
     id: 'g-07',
     teach: [
       'A small circle above a letter means that no vowel follows it. The letter closes the syllable. مِنْ is “min”, which means “from”.',
-      'كَمْ is “kam”, “how many?”. هَلْ is “hal”, which opens a yes-or-no question. نَعَمْ is “na‘am”, “yes”.',
+      'كَمْ is “kam”, “how many?”. هَلْ is “hal”, which opens a yes-or-no question. نَعَمْ is “naʿam”, “yes”.',
       'The circle can come in the middle of a word too. أَنْتَ is an-ta, “you”. ذَهَبْتُ is dha-hab-tu, “I went”.',
     ],
     words: [
       w('مِنْ', 'min: from'),
       w('كَمْ', 'kam: how many?'),
       w('هَلْ', 'hal: opens a yes-or-no question'),
-      w('نَعَمْ', 'na‘am: yes'),
+      w('نَعَمْ', 'naʿam: yes'),
       w('أَنْتَ', 'anta: you (to a man)'),
       w('ذَهَبْتُ', 'dhahabtu: I went'),
       w('ذَهَبْتَ', 'dhahabta: you went (to a man)'),
@@ -165,9 +165,9 @@ export const GROUND: readonly Chapter[] = [
     id: 'g-09',
     teach: [
       'A vowel mark written twice at the end of a noun adds an n sound. بٌ is “bun”, بٍ is “bin”, and بًا is “ban”. This is called tanwīn, and it often means “a”: بَيْتٌ is baytun, “a house”.',
-      'The -an ending is written with an extra alif that is not held as a long vowel: كِتَابًا is kitāban.',
+      'The -an ending is written with an extra alif: كِتَابًا is kitāban. Reading on, that alif is not held as a long vowel.',
       'Which of the three a word takes depends on the job it does in its sentence. Level 1 teaches that from its first step. For now, read what you see: كِتَابٌ is kitābun, كِتَابٍ is kitābin, كِتَابًا is kitāban.',
-      'When Arabic speakers pause after a word, they leave this ending unsaid. The voice on the ladder says it on single words, so that you can hear it.',
+      'When Arabic speakers pause after a word, they leave -un and -in unsaid, and say -an as a long ā. The voice on the ladder says the ending on single words, so that you can hear it.',
     ],
     words: [
       w('بَيْتٌ', 'baytun: a house'),
@@ -184,8 +184,8 @@ export const GROUND: readonly Chapter[] = [
     teach: [
       'A small w-shaped mark above a letter means the letter is said twice: once to close a syllable, and once to open the next. دَرَّسَ is dar-ra-sa, “he taught”. With a single r, دَرَسَ is “he studied”.',
       'The vowel of the doubled letter is written with the mark: a and u above it, and i just under it. مُدَرِّسٌ is mu-dar-ri-sun, “a teacher”.',
-      'After al-, “the”, some letters are doubled and the l is not said: الشَّمْسُ is ash-shamsu, “the sun”. Level 1 shows which letters do this.',
-      'That is the whole script. You can now sound out every Arabic word on the ladder.',
+      'After al-, “the”, some letters are doubled and the l is not said: الشَّمْسُ is ash-shamsu, “the sun”. Level 1 comes back to this.',
+      'You can now sound out almost every Arabic word on the ladder. Level 1 gives the sound of the few that are written in a special way.',
     ],
     words: [
       w('دَرَّسَ', 'darrasa: he taught'),

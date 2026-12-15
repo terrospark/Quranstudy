@@ -12,7 +12,7 @@ export const LEVEL3A: readonly Chapter[] = [
       'By now you know the three endings: -u, -a and -i. Some words show them in another way, and some hide them.',
       'Names like أَحْمَدُ and زَيْنَبُ never take -i. They take -a in its place: مَعَ أَحْمَدَ, “with Ahmad”.',
       'A word that ends in a long a never changes: الْفَتَى “the young man” is the same as the doer, when the action is done to him, and after مَعَ.',
-      'A word that ends in ي, like الْقَاضِي “the judge”, shows only -a: رَأَيْتُ الْقَاضِيَ. Without ال the ي is dropped where the ending would be -u or -i, and the word is قَاضٍ, “a judge”. In -a it stays: رَأَيْتُ قَاضِيًا.',
+      'A word that ends in ي, like الْقَاضِي “the judge”, shows only -a: رَأَيْتُ الْقَاضِيَ. Without ال, and with no owner after it, the ي is dropped where the ending would be -u or -i, and the word is قَاضٍ, “a judge”. In -a it stays: رَأَيْتُ قَاضِيًا.',
     ],
     words: [
       w('الْفَتَى', 'the young man'),
@@ -55,7 +55,7 @@ export const LEVEL3A: readonly Chapter[] = [
       'When the doer is not named, the action changes its shape. In the past the first letter takes u and the letter before the last takes i: فَتَحَ “he opened” becomes فُتِحَ “it was opened”.',
       'The thing it was done to now stands in the doer’s place and ends in -u: فُتِحَ الْبَابُ, “The door was opened.” For a feminine word: كُتِبَتِ الرِّسَالَةُ.',
       'In the “now” shape the first letter takes u and the letter before the last takes a: يَفْتَحُ becomes يُفْتَحُ “it is opened”, and يَكْتُبُ becomes يُكْتَبُ.',
-      'An ending like ـنِي turns into the doer’s ending: سَأَلَنِي “he asked me” becomes سُئِلْتُ “I was asked”. وُلِدَ “he was born” is always in this shape.',
+      'An ending like ـنِي turns into the doer’s ending: سَأَلَنِي “he asked me” becomes سُئِلْتُ “I was asked”. وُلِدَ “he was born” is nearly always met in this shape.',
       'A different matter: ـِيٌّ on a place makes a word for someone from it: هِنْدِيٌّ “Indian”, يَمَنِيٌّ “Yemeni”.',
     ],
     words: [
@@ -255,7 +255,7 @@ export const LEVEL3A: readonly Chapter[] = [
     teach: [
       'A naming sentence has two parts: the one spoken of, and what is said about it. The one spoken of is a known word and comes first: الْبَيْتُ كَبِيرٌ.',
       'What is said about it can be one word, as there. It can be a place: الْكِتَابُ عَلَى الْمَكْتَبِ. Or it can be a whole sentence: بِلَالٌ أَبُوهُ طَبِيبٌ, “Bilal’s father is a doctor.”',
-      'When the one spoken of is “a …”, the place comes first: فِي الْغُرْفَةِ رَجُلٌ, “There is a man in the room.” So also لِي أَخٌ, “I have a brother”, and لَهُ بَيْتٌ, “He has a house.”',
+      'When the one spoken of is “a …”, the place comes first: فِي الْفَصْلِ طَالِبٌ, “There is a student in the classroom.” So also لِي أَخٌ, “I have a brother”, and لَهُ بَيْتٌ, “He has a house.”',
       'فَوْقَ is “above”.',
     ],
     words: [
@@ -264,7 +264,7 @@ export const LEVEL3A: readonly Chapter[] = [
       w('فَوْقَ', 'above'),
     ],
     examples: [
-      w('فِي الْغُرْفَةِ رَجُلٌ.', 'There is a man in the room.'),
+      w('فِي الْفَصْلِ طَالِبٌ.', 'There is a student in the classroom.'),
       w('لِي أَخٌ وَأُخْتٌ.', 'I have a brother and a sister.'),
       w('بِلَالٌ أَبُوهُ طَبِيبٌ.', 'Bilal’s father is a doctor.'),
       w('الْقَمَرُ فَوْقَ الْجَبَلِ.', 'The moon is above the mountain.'),

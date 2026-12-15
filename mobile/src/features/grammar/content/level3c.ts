@@ -10,9 +10,9 @@ export const LEVEL3C: readonly Chapter[] = [
     id: 'b3-24',
     teach: [
       'A shape kept for colours and bodily faults doubles the last letter: اِحْمَرَّ “it turned red”, اِسْوَدَّ “it turned black”, اِبْيَضَّ “it turned white”. The “now” shape is يَحْمَرُّ.',
-      'رَأَى is “he saw” with the eye. With two words in -a it means “he held it to be”: أَرَى الدَّرْسَ سَهْلًا, “I find the lesson easy.”',
+      'رَأَى is “he saw” with the eye. With two words in -a it means “he held it to be”: أَرَى الدَّرْسَ سَهْلًا, “I find the lesson easy.” (Here أَرَى is “I see”, not the أَرَى “he showed” of Step 18.)',
       'عَسَى is “perhaps”, for hope or fear. After it comes أَنْ: عَسَى أَنْ يَرْجِعَ أَبِي غَدًا.',
-      'مَا can join بَعْدَ to an action: بَعْدَ مَا دَخَلَ الْمُدَرِّسُ, “after the teacher entered”. With قَبْلَ it is أَنْ that is used: قَبْلَ أَنْ يَدْخُلَ.',
+      'مَا can join بَعْدَ to an action: بَعْدَ مَا خَرَجَ الْمُدِيرُ, “after the headmaster went out”. With قَبْلَ it is أَنْ that is used: قَبْلَ أَنْ يَدْخُلَ. بَعْدَ can take أَنْ too.',
     ],
     words: [
       w('اِحْمَرَّ', 'it turned red'),
@@ -27,7 +27,7 @@ export const LEVEL3C: readonly Chapter[] = [
       w('اِحْمَرَّ وَجْهُ الْوَلَدِ.', 'The boy’s face turned red.'),
       w('أَرَى الدَّرْسَ سَهْلًا.', 'I find the lesson easy.'),
       w('عَسَى أَنْ يَرْجِعَ أَبِي غَدًا.', 'Perhaps my father will return tomorrow.'),
-      w('جَلَسَ الطُّلَّابُ بَعْدَ مَا دَخَلَ الْمُدَرِّسُ.', 'The students sat after the teacher entered.'),
+      w('دَخَلَ الطُّلَّابُ بَعْدَ مَا خَرَجَ الْمُدِيرُ.', 'The students came in after the headmaster went out.'),
     ],
   },
   {
@@ -136,7 +136,7 @@ export const LEVEL3C: readonly Chapter[] = [
   {
     id: 'b3-29',
     teach: [
-      'The name of an action, in -a, can give the reason for another action. It is usually something of the heart, such as fear or love: لَمْ أَخْرُجْ خَوْفًا مِنَ الْمَطَرِ, “I did not go out for fear of the rain.”',
+      'The name of an action, in -a, can give the reason for another action. It is usually something of the heart, such as fear or love: لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ, “I did not go in for fear of the dog.”',
       'هَلَّا before the “now” shape urges: هَلَّا تَدْرُسُ, “Will you not study?” Before a finished action it blames: هَلَّا سَأَلْتَ الْمُدَرِّسَ, “Why did you not ask the teacher?”',
       'لَا can join two words as “not”, after a plain statement or a command: خَرَجَ بِلَالٌ لَا زَيْدٌ, “Bilal went out, not Zayd.”',
     ],
@@ -150,7 +150,7 @@ export const LEVEL3C: readonly Chapter[] = [
       w('هَلَّا', 'will you not? why did you not?'),
     ],
     examples: [
-      w('لَمْ أَخْرُجْ خَوْفًا مِنَ الْمَطَرِ.', 'I did not go out for fear of the rain.'),
+      w('لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ.', 'I did not go in for fear of the dog.'),
       w('أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لِلْقُرْآنِ.', 'I am learning Arabic out of love for the Quran.'),
       w('هَلَّا سَأَلْتَ الْمُدَرِّسَ!', 'Why did you not ask the teacher?'),
       w('خَرَجَ بِلَالٌ لَا زَيْدٌ.', 'Bilal went out, not Zayd.'),
@@ -209,7 +209,7 @@ export const LEVEL3C: readonly Chapter[] = [
     teach: [
       'إِلَّا is “except”. After a plain statement, the one left out ends in -a: خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, “The students went out, except Bilal.”',
       'After “not”, when the group is named, it may end in -a or match the group: مَا خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا, or إِلَّا بِلَالٌ.',
-      'After “not”, when no group is named, the word takes the ending it would have had without إِلَّا. The meaning is “only”: مَا خَرَجَ إِلَّا بِلَالٌ, “Only Bilal went out”; مَا رَأَيْتُ إِلَّا بِلَالًا, “I saw only Bilal.”',
+      'After “not”, when no group is named, the word takes the ending it would have had without إِلَّا. The meaning is “only”: مَا خَرَجَ إِلَّا بِلَالٌ, “Only Bilal went out”; مَا سَأَلْتُ إِلَّا بِلَالًا, “I asked only Bilal.”',
       'غَيْرُ and سِوَى also mean “except”. The word after them ends in -i, and غَيْرُ itself takes the ending that the word after إِلَّا would have: خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ.',
       'أَلَا opens a saying and calls for attention: أَلَا إِنَّ الدَّرْسَ سَهْلٌ.',
     ],
@@ -222,7 +222,7 @@ export const LEVEL3C: readonly Chapter[] = [
     examples: [
       w('خَرَجَ الطُّلَّابُ إِلَّا بِلَالًا.', 'The students went out, except Bilal.'),
       w('مَا خَرَجَ إِلَّا بِلَالٌ.', 'Only Bilal went out.'),
-      w('مَا رَأَيْتُ إِلَّا بِلَالًا.', 'I saw only Bilal.'),
+      w('مَا سَأَلْتُ إِلَّا بِلَالًا.', 'I asked only Bilal.'),
       w('خَرَجَ الطُّلَّابُ غَيْرَ بِلَالٍ.', 'The students went out, except Bilal.'),
     ],
   },
@@ -231,7 +231,7 @@ export const LEVEL3C: readonly Chapter[] = [
     teach: [
       'A doubled ن at the end of an action makes it very strong. It is used with the “now” shape and with commands, never with a finished action.',
       'Before it the last letter takes a: يَكْتُبُ gives يَكْتُبَنَّ, and اُكْتُبْ gives اُكْتُبَنَّ, “Do write!”',
-      'When many are spoken to, the long u is cut short and the ن of the plural is dropped: تَكْتُبُونَ gives تَكْتُبُنَّ. So only the vowel before the ن tells one from many.',
+      'When many are spoken to, the long u is cut short and the ن of the plural is dropped: تَكْتُبُونَ gives تَكْتُبُنَّ. So only the vowel before the ن tells one man from many.',
       'After an oath, an action yet to come must take it, with لَـ in front: وَاللَّهِ لَأَدْرُسَنَّ, “By Allah, I will surely study.”',
       'بَلْ is “rather”. It sets aside what was said before it, or moves on from it: بَلْ هُوَ نَائِمٌ.',
     ],
@@ -298,7 +298,7 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
   'b3-27': [
     meaning('إِيَّاكَ أَسْأَلُ', ['It is you I ask.', 'I am asking about you.', 'You are asking me.'], 0, 'The pronoun comes first, so it stands alone, and means “you and no other”.'),
     fill('“I saw you and her.” Fill the gap.', 'رَأَيْتُكَ وَ ـــ', ['إِيَّاهَا', 'هِيَ', 'هَا'], 0, 'After وَ the pronoun for the one seen stands alone.'),
-    pick('Which word has a joined pronoun?', ['سَأَلْتُهُ', 'هُوَ', 'إِيَّاهُ'], 0, 'ـهُ is joined to the action. The other two stand alone.'),
+    pick('In which word is the pronoun joined to an action?', ['سَأَلْتُهُ', 'هُوَ', 'إِيَّاهُ'], 0, 'ـهُ is joined to the action. The other two stand alone.'),
     meaning('أَعْطَيْتُكَ إِيَّاهُ', ['I gave it to you.', 'You gave it to me.', 'I gave you to him.'], 0, 'ـكَ is the one given to, and إِيَّاهُ the thing given.'),
     pick('Which one is “me”, standing alone?', ['إِيَّايَ', 'إِيَّانَا', 'إِيَّاكَ'], 0, 'إِيَّايَ is “me”; إِيَّانَا is “us”.'),
   ],
@@ -310,7 +310,7 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('صَبْرًا يَا أَخِي', ['Patience, my brother!', 'My brother is patient.', 'Thank you, my brother.'], 0, 'The name of the action stands in place of “be patient”.'),
   ],
   'b3-29': [
-    fill('“I did not go out for fear of the rain.” Fill the gap.', 'لَمْ أَخْرُجْ ـــ مِنَ الْمَطَرِ', ['خَوْفًا', 'خَوْفٌ', 'خَوْفٍ'], 0, 'The reason is the name of an action, in -a.'),
+    fill('“I did not go for fear of the rain.” Fill the gap.', 'لَمْ أَذْهَبْ ـــ مِنَ الْمَطَرِ', ['خَوْفًا', 'خَوْفٌ', 'خَوْفٍ'], 0, 'The reason is the name of an action, in -a.'),
     meaning('هَلَّا تَقْرَأُ الدَّرْسَ', ['Will you not read the lesson?', 'Did you read the lesson?', 'Do not read the lesson.'], 0, 'هَلَّا before the “now” shape urges.'),
     meaning('هَلَّا رَجَعْتَ قَبْلَ الْفَجْرِ', ['Why did you not return before dawn?', 'Will you return before dawn?', 'You returned before dawn.'], 0, 'هَلَّا before a finished action blames.'),
     meaning('سَأَلْتُ الْمُدَرِّسَ لَا الْمُدِيرَ', ['I asked the teacher, not the headmaster.', 'I asked neither the teacher nor the headmaster.', 'The teacher did not ask the headmaster.'], 0, 'After a plain statement, لَا joins two words as “not”.'),
@@ -318,7 +318,7 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b3-30': [
     fill('“I bought a litre of milk.” Fill the gap.', 'اِشْتَرَيْتُ لِتْرًا ـــ', ['حَلِيبًا', 'حَلِيبٌ', 'حَلِيبٍ'], 0, 'The word that makes the measure clear ends in -an.'),
-    meaning('أَنْتَ أَكْبَرُ مِنِّي سِنًّا', ['You are older than I am.', 'You are bigger than my house.', 'I am older than you.'], 0, 'سِنًّا makes clear in what he is greater: in age.'),
+    meaning('أَنْتَ أَكْبَرُ مِنِّي سِنًّا', ['You are older than I am.', 'You are bigger than my house.', 'I am older than you.'], 0, 'سِنًّا makes clear in what you are greater: in age.'),
     pick('Which one says “a litre of milk” in another right way?', ['لِتْرًا مِنَ الْحَلِيبِ', 'لِتْرًا مِنَ الْحَلِيبَ', 'لِتْرًا الْحَلِيبُ'], 0, 'After a measure مِنْ can be used, and the word then ends in -i.'),
     meaning('أَجْمِلْ بِهَذِهِ الْمَدِينَةِ!', ['How beautiful this city is!', 'Make this city beautiful.', 'This city is more beautiful.'], 0, 'أَفْعِلْ بِـ is the second way of wondering.'),
     fill('“Bilal has better handwriting than Zayd.” Fill the gap.', 'بِلَالٌ أَحْسَنُ مِنْ زَيْدٍ ـــ', ['خَطًّا', 'خَطٌّ', 'خَطٍّ'], 0, 'The word that makes the saying clear is always in -an.'),

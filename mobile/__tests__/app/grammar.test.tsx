@@ -33,7 +33,8 @@ describe('/practice/grammar', () => {
     for (const w of ROUTE) expect(screen.getByTestId(`route-${w.id}`)).toBeTruthy();
     expect(screen.queryByTestId('grammar-gallery')).toBeNull();
     expect(screen.queryByTestId('grammar-home')).toBeNull();
-  });
+    // Unfolding every level draws all 99 rungs, which takes longer than the default limit when the whole suite runs.
+  }, 30_000);
 
   it('offers the first chapter not done as the next one', async () => {
     useRoute.setState({ done: { L1: [ROUTE[0].id] } });

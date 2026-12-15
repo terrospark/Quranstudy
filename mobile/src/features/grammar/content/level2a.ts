@@ -33,7 +33,7 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-02',
     teach: [
-      'لَيْسَ (laysa) means “is not”. What is denied takes بِ and ends in -i: لَيْسَ الْبَيْتُ بِجَدِيدٍ, “The house is not new.”',
+      'لَيْسَ (laysa) means “is not”. What is denied takes بِ and ends in -i: لَيْسَ الْمَسْجِدُ بِصَغِيرٍ, “The mosque is not small.”',
       'For a feminine word it is لَيْسَتْ: لَيْسَتِ السَّيَّارَةُ بِقَدِيمَةٍ, “The car is not old.” The -i at the end of لَيْسَتِ is only there to join it to the next word.',
       'About myself it is لَسْتُ, and to a man لَسْتَ: لَسْتُ بِطَبِيبٍ, “I am not a doctor.”',
     ],
@@ -41,13 +41,13 @@ export const LEVEL2A: readonly Chapter[] = [
       w('لَيْسَ', 'is not'),
       w('لَيْسَتْ', 'is not (feminine)'),
       w('لَسْتُ', 'I am not'),
-      w('لَسْتَ', 'you are not (a man)'),
+      w('لَسْتَ', 'you are not (to a man)'),
       w('طَبِيبٌ', 'a doctor'),
       w('مُهَنْدِسٌ', 'an engineer'),
       w('تَاجِرٌ', 'a merchant'),
     ],
     examples: [
-      w('لَيْسَ الْبَيْتُ بِجَدِيدٍ.', 'The house is not new.'),
+      w('لَيْسَ الْمَسْجِدُ بِصَغِيرٍ.', 'The mosque is not small.'),
       w('لَيْسَتِ السَّيَّارَةُ بِقَدِيمَةٍ.', 'The car is not old.'),
       w('لَسْتُ بِطَبِيبٍ، أَنَا مُهَنْدِسٌ.', 'I am not a doctor, I am an engineer.'),
       w('أَأَنْتَ تَاجِرٌ؟ لَا، لَسْتُ بِتَاجِرٍ.', 'Are you a merchant? No, I am not a merchant.'),
@@ -106,7 +106,7 @@ export const LEVEL2A: readonly Chapter[] = [
   {
     id: 'b2-05',
     teach: [
-      'The doer comes after the action and ends in -u. The thing the action is done to ends in -a: فَتَحَ الْوَلَدُ الْبَابَ, “The boy opened the door.”',
+      'The doer comes after the action and ends in -u. The thing the action is done to ends in -a: فَتَحَ الطَّالِبُ الْكِتَابَ, “The student opened the book.”',
       'When the doers are many and are named after the action, the action keeps its “he” or “she” shape: ذَهَبَ الطُّلَّابُ, “The students went.”',
       'A small ending on the action is the one it is done to: سَأَلْتُهُ “I asked him”, سَأَلْتُهَا “I asked her”.',
     ],
@@ -122,7 +122,7 @@ export const LEVEL2A: readonly Chapter[] = [
       w('الرِّسَالَةُ', 'the letter'),
     ],
     examples: [
-      w('فَتَحَ الْوَلَدُ الْبَابَ.', 'The boy opened the door.'),
+      w('فَتَحَ الطَّالِبُ الْكِتَابَ.', 'The student opened the book.'),
       w('كَتَبَتِ الْبِنْتُ الرِّسَالَةَ.', 'The girl wrote the letter.'),
       w('شَرِبَ الرَّجُلُ الْمَاءَ.', 'The man drank the water.'),
       w('فَهِمْتُ الدَّرْسَ.', 'I understood the lesson.'),
@@ -187,10 +187,10 @@ export const LEVEL2A: readonly Chapter[] = [
       w('ذَهَبَتْ', 'she went'),
       w('ذَهَبُوا', 'they went (men)'),
       w('ذَهَبْنَ', 'they went (women)'),
-      w('ذَهَبْتَ', 'you went (a man)'),
-      w('ذَهَبْتِ', 'you went (a woman)'),
-      w('ذَهَبْتُمْ', 'you went (many men)'),
-      w('ذَهَبْتُنَّ', 'you went (many women)'),
+      w('ذَهَبْتَ', 'you went (to a man)'),
+      w('ذَهَبْتِ', 'you went (to a woman)'),
+      w('ذَهَبْتُمْ', 'you went (to many men)'),
+      w('ذَهَبْتُنَّ', 'you went (to many women)'),
       w('ذَهَبْتُ', 'I went'),
       w('ذَهَبْنَا', 'we went'),
     ],
@@ -219,7 +219,7 @@ export const LEVEL2A: readonly Chapter[] = [
       w('رَأَيْتُ الْمُدَرِّسَاتِ فِي الْمَدْرَسَةِ.', 'I saw the women teachers in the school.'),
       w('سَأَلَنِي الْمُدِيرُ.', 'The headmaster asked me.'),
       w('مَا أَجْمَلَ الْقَمَرَ!', 'How beautiful the moon is!'),
-      w('الطُّلَّابُ الَّذِينَ خَرَجُوا مِنَ الْفَصْلِ فِي الْمَكْتَبَةِ.', 'The students who went out of the classroom are in the library.'),
+      w('الطُّلَّابُ الَّذِينَ دَخَلُوا الْفَصْلَ جَلَسُوا.', 'The students who entered the classroom sat down.'),
     ],
   },
   {
