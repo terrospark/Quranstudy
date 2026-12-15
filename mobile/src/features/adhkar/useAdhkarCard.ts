@@ -6,7 +6,7 @@ import { progressKey, useAdhkar } from '../../state/adhkar';
 import { usePrayerLocation } from '../prayer/location';
 import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
-import type { PrayerName, PrayerTimesByName } from '../prayer/times';
+import { PRAYER_NAMES, type PrayerName, type PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
 import { adhkarDay, chapterById, chapterTitleEn, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
 
@@ -30,7 +30,6 @@ export interface AdhkarCardState {
   openBook(): void;
 }
 
-const PRAYERS: PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 const isDate = (v: unknown): v is Date => v instanceof Date && !Number.isNaN(v.getTime());
 
 /**
@@ -39,7 +38,7 @@ const isDate = (v: unknown): v is Date => v instanceof Date && !Number.isNaN(v.g
  */
 export function readPrayer(data: { times?: unknown; now?: unknown } | null | undefined): { times: PrayerTimesByName | null; now: Date } {
   const raw = data?.times as Partial<Record<PrayerName, unknown>> | null | undefined;
-  const times = raw && PRAYERS.every((p) => isDate(raw[p])) ? (raw as PrayerTimesByName) : null;
+  const times = raw && PRAYER_NAMES.every((p) => isDate(raw[p])) ? (raw as PrayerTimesByName) : null;
   return { times, now: isDate(data?.now) ? data.now : new Date() };
 }
 

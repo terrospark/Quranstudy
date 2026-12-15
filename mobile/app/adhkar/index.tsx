@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar } from '../../src/features/adhkar/AdhkarCard';
@@ -32,8 +32,13 @@ const BOOK_NUMBER = new Map(HISN.map((c, i) => [c.id, i + 1]));
 const AR_TITLE = 20;
 const AR_TITLE_LEAD = 22;
 const AR_BOOK = 34;
-/** The number column, wide enough for "132" in the display face, so every title starts on one line. */
+/**
+ * The number column at 1x text, wide enough for "132" in the display face; it grows with the text
+ * size (capped where the text stops growing) so the number stays on one line and every title, and
+ * the divider under it, starts at the same edge.
+ */
 const NUMBER_WIDTH = 40;
+const numberWidth = (fontScale: number) => NUMBER_WIDTH * Math.min(Math.max(fontScale, 1), MAX_FONT_SCALE);
 
 type Section = 'fav' | 'all';
 type Entry =
@@ -112,6 +117,8 @@ export default function AdhkarBook() {
       header={<BookHeader ar={ar} />}
       top={<HeaderIconButton testID="adhkar-back" icon={rtl ? 'chevron' : 'back'} mirror={false} label={copy.adhkar.back} onPress={leave} />}
       bottomInset={insets.bottom}
+      // The page scrolls (the list does not), so the page is what keeps a tap under the keyboard.
+      keyboardShouldPersistTaps="handled"
     >
       <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>
         <SearchField value={query} onChange={setQuery} />
@@ -123,7 +130,6 @@ export default function AdhkarBook() {
           scrollEnabled={false}
           initialNumToRender={16}
           maxToRenderPerBatch={24}
-          keyboardShouldPersistTaps="handled"
           // The copy is read as each cell draws, so a change of interface language redraws them.
           extraData={code}
         />
@@ -221,6 +227,7 @@ function ChapterRow({
 }) {
   const j = useJariya();
   const n = BOOK_NUMBER.get(chapter.id) ?? 0;
+  const numberW = numberWidth(useWindowDimensions().fontScale);
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
   const arSize = ar ? AR_TITLE_LEAD : AR_TITLE;
@@ -248,7 +255,7 @@ function ChapterRow({
   };
   return (
     <View testID={`adhkar-row-${section}-${chapter.id}`}>
-      {first ? null : <View style={[styles.divider, { backgroundColor: j.glassEdge }]} />}
+      {first ? null : <View testID="adhkar-divider" style={[styles.divider, { backgroundColor: j.glassEdge, marginStart: numberW + space.md }]} />}
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
@@ -257,8 +264,8 @@ function ChapterRow({
           style={({ pressed }) => [styles.rowButton, pressed && styles.pressed]}
         >
           {/* Set against the title's edge whichever way the page runs: an end-aligned box, not textAlign. */}
-          <View style={styles.numberBox}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.goldText }]}>
+          <View style={[styles.numberBox, { width: numberW }]}>
+            <Text testID="adhkar-number" numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.number, { color: j.goldText }]}>
               {String(n)}
             </Text>
           </View>
@@ -307,11 +314,11 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.xxl, paddingBottom: space.sm },
   headingText: { fontFamily: typeTokens.uiMedium, ...text.footnote, letterSpacing: 0.4 },
   empty: { fontFamily: typeTokens.ui, ...text.subhead, textAlign: 'center', paddingVertical: space.xxl },
-  divider: { height: StyleSheet.hairlineWidth, marginStart: NUMBER_WIDTH + space.md },
+  divider: { height: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowButton: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.md, minHeight: 64 },
   pressed: { opacity: 0.72 },
-  numberBox: { width: NUMBER_WIDTH, alignItems: 'flex-end' },
+  numberBox: { alignItems: 'flex-end' },
   number: { fontFamily: typeTokens.display, ...text.body, ...numeric, paddingTop: space.hair },
   titles: { flex: 1, minWidth: 0 },
   // Each line sits at the start edge of the page's direction, whatever script it is in.

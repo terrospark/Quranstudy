@@ -55,3 +55,25 @@ it('English titles start with a capital, as the book sets them', () => {
   expect(chapterTitleEn(chapterById(1)!)).toBe('Supplications for when you wake up');
   expect(chapterTitleEn(chapterById(28)!)).toBe('What to say before sleeping');
 });
+
+describe('Arabic typed on an Urdu or Persian keyboard', () => {
+  const byTitle = (t: string) => HISN.find((c) => c.titleAr === t)!.id;
+
+  it('reads keheh \u06A9 as kaf', () => {
+    expect(ids(searchChapters(HISN, 'اذ\u06A9ار النوم'))).toContain(28);
+  });
+
+  it('reads Farsi yeh \u06CC as yeh', () => {
+    expect(ids(searchChapters(HISN, 'ما \u06CCقول اذا وضع ثوبه'))).toContain(byTitle('ما يقول إذا وضع ثوبه'));
+  });
+
+  it('reads heh goal \u06C1, heh doachashmee \u06BE and heh with yeh above \u06C0 as heh', () => {
+    // Mid-word, so a heh that were simply dropped would not match.
+    const id = byTitle('دعاء الذهاب إلى المسجد');
+    for (const heh of ['\u06C1', '\u06BE', '\u06C0']) expect(ids(searchChapters(HISN, `الذ${heh}اب`))).toContain(id);
+  });
+
+  it('finds nothing extra for a plain query: the map only adds Arabic letters', () => {
+    expect(ids(searchChapters(HISN, 'اذ\u06A9ار النوم'))).toEqual(ids(searchChapters(HISN, 'اذكار النوم')));
+  });
+});

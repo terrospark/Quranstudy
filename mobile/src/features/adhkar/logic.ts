@@ -1,6 +1,6 @@
 /** Pure rules for Ḥiṣn al-Muslim: which chapter to suggest, which items to show, how a tap counter steps. */
 import { localDay } from '../../state/adhkar';
-import type { PrayerName, PrayerTimesByName } from '../prayer/times';
+import { PRAYER_NAMES, type PrayerName, type PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
 import type { AdhkarSlot, HisnChapter, HisnItem, PrayerSlot } from './types';
 
@@ -17,7 +17,6 @@ export interface Suggestion {
   slot: AdhkarSlot | null;
 }
 
-const PRAYERS: PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
 export function chapterById(id: number): HisnChapter | undefined {
   return HISN.find((c) => c.id === id);
@@ -36,7 +35,7 @@ export function chapterTitleEn(ch: HisnChapter): string {
 export function suggestAdhkar(times: PrayerTimesByName | null, now: Date, lastOpened: number | null): Suggestion {
   if (times) {
     const t = now.getTime();
-    for (const name of PRAYERS) {
+    for (const name of PRAYER_NAMES) {
       const start = times[name].getTime();
       if (t >= start && t < start + AFTER_SALAH_MS) {
         return { kind: 'afterSalah', chapterId: CH_AFTER_SALAH, slot: name.toLowerCase() as PrayerSlot };

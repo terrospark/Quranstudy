@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import BookScreen from '../../../../app/adhkar/index';
 import { useInterfaceLanguage } from '../../../i18n/store';
@@ -131,4 +131,31 @@ describe('the back arrow follows the interface language, not the native layout d
     await render(<Book />);
     expect(arrowIn(screen.getByTestId('adhkar-back'))).toBe('chevron');
   });
+});
+
+describe('the number column at large text sizes', () => {
+  const setFontScale = (fontScale: number) => {
+    const m = { width: 390, height: 844, scale: 3, fontScale };
+    Dimensions.set({ window: m, screen: m });
+  };
+  afterEach(() => setFontScale(1));
+  const numberText = (id: number) => within(screen.getByTestId(`adhkar-row-all-${id}`)).getByTestId('adhkar-number');
+
+  it.each([1, 1.4, 2, 3])('gives the number one line and room for "132" at %sx, and the divider starts where the titles do', async (scale) => {
+    setFontScale(scale);
+    await render(<Book />);
+    // Every row shares one column width (the list draws its later rows in batches).
+    const second = HISN[1]!;
+    const n = numberText(second.id);
+    expect(n.props.numberOfLines).toBe(1);
+    const grown = 40 * Math.min(scale, 2); // "132" fits 40pt at 1x; the text stops growing at 2x
+    expect(StyleSheet.flatten(n.parent!.props.style).width).toBeCloseTo(grown);
+    const divider = within(screen.getByTestId(`adhkar-row-all-${second.id}`)).getByTestId('adhkar-divider');
+    expect(StyleSheet.flatten(divider.props.style).marginStart).toBeCloseTo(grown + 12);
+  });
+});
+
+it('taps on a row land while the search keyboard is up', async () => {
+  await render(<Book />);
+  expect(screen.getByTestId('large-title-scroll').props.keyboardShouldPersistTaps).toBe('handled');
 });
