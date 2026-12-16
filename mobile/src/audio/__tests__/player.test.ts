@@ -8,6 +8,7 @@ import { usePlayback, type PlaybackPrefs } from '../../state/playback';
 import { markReaderMounted, useReaderPosition } from '../../state/readerPosition';
 import { useReaderSettings } from '../../features/reader/readerSettings';
 import { useAudioClock } from '../clock';
+import { useDownloads } from '../downloads/store';
 import type { AudioEngine, EngineStatus } from '../engine';
 import { usePlayer, setEngine } from '../player';
 
@@ -79,6 +80,11 @@ class FakeEngine implements AudioEngine {
     };
   }
   release(): void {}
+  /** Files buffered ahead of their turn. */
+  preloads: string[] = [];
+  preload(url: string): void {
+    this.preloads.push(url);
+  }
   showOnLockScreen(meta: { title: string; artist: string }): void {
     this.lock.push(`show:${meta.title}|${meta.artist}`);
   }
@@ -1321,11 +1327,41 @@ describe('chapter-file recitation intervals', () => {
     }
   });
 
-  it('a new reciter chosen while paused puts the old recitation away', async () => {
-    await usePlayer.getState().playChapter(2, chapterAyahs);
-    usePlayer.getState().pause();
-    useReaderSettings.setState({ reciterId: 5, reciterKind: 'ayah', reciterSource: 'qf' });
-    expect(usePlayer.getState()).toMatchObject({ chapter: null, verseKey: null, playing: false });
+  it('a new reciter chosen while paused stays on the same ayah, and Play goes on there in the new voice', async () => {
+    const other: AyahAudio[] = [
+      { verseKey: '2:1', url: 'https://other.example/1.mp3', segments: [] },
+      { verseKey: '2:2', url: 'https://other.example/2.mp3', segments: [] },
+      { verseKey: '2:3', url: 'https://other.example/3.mp3', segments: [] },
+    ];
+    const fetchQuery = jest.spyOn(queryClient, 'fetchQuery').mockResolvedValue(other);
+    try {
+      await usePlayer.getState().playChapter(2, chapterAyahs, '2:2', { range: 'from' });
+      usePlayer.getState().pause();
+      const loads = main.loads.length;
+      useReaderSettings.setState({ reciterId: 5, reciterKind: 'ayah', reciterSource: 'qf' });
+      await flush();
+      expect(main.loads.length).toBe(loads);
+      expect(usePlayer.getState()).toMatchObject({ chapter: 2, verseKey: '2:2', playing: false, loading: false });
+      usePlayer.getState().toggle();
+      await flush();
+      expect(main.loads.at(-1)).toBe('https://other.example/2.mp3');
+      expect(usePlayer.getState()).toMatchObject({ verseKey: '2:2', playing: true });
+    } finally {
+      fetchQuery.mockRestore();
+    }
+  });
+
+  it('a new reciter without the paused ayah puts the old recitation away', async () => {
+    const fetchQuery = jest.spyOn(queryClient, 'fetchQuery').mockResolvedValue([{ verseKey: '2:1', url: 'https://other.example/1.mp3', segments: [] }]);
+    try {
+      await usePlayer.getState().playChapter(2, chapterAyahs, '2:2', { range: 'from' });
+      usePlayer.getState().pause();
+      useReaderSettings.setState({ reciterId: 5, reciterKind: 'ayah', reciterSource: 'qf' });
+      await flush();
+      expect(usePlayer.getState()).toMatchObject({ chapter: null, verseKey: null, playing: false });
+    } finally {
+      fetchQuery.mockRestore();
+    }
   });
 
   it('uses the chapter-reciter query when auto-advancing to the next surah', async () => {
@@ -1349,3 +1385,31 @@ describe('chapter-file recitation intervals', () => {
     }
   });
 });
+
+describe('downloaded surahs', () => {
+  const realLookup = useDownloads.getState().localAudio;
+  afterEach(() => useDownloads.setState({ localAudio: realLookup }));
+
+  it('plays an ayah from the phone when its surah is downloaded, and warms nothing it already has', async () => {
+    useDownloads.setState({ localAudio: (url: string) => (url === 'u1' || url === 'u2' ? `file:///docs/${url}.mp3` : null) });
+    await usePlayer.getState().playChapter(1, [a1, a2, a3]);
+    expect(main.loads).toEqual(['file:///docs/u1.mp3']);
+    expect(main.preloads).not.toContain('u2');
+    expect(main.preloads).not.toContain('file:///docs/u2.mp3');
+
+    await finish(main);
+    expect(main.loads).toEqual(['file:///docs/u1.mp3', 'file:///docs/u2.mp3']);
+    // The ayah after is not on the phone: it is buffered from the network as before.
+    expect(main.preloads).toContain('u3');
+  });
+
+  it('never plays the English translation from the downloads', async () => {
+    useDownloads.setState({ localAudio: (url: string) => `file:///docs/${url.split('/').at(-1)}` });
+    await usePlayer.getState().playChapter(1, [a1, a2], undefined, { prefs: prefs({ translationAudio: true }) });
+    await finish(main);
+    expect(usePlayer.getState().phase).toBe('translation');
+    expect(main.loads[0]).toBe('file:///docs/u1');
+    expect(main.loads[1]).toMatch(/^https:\/\/.*\/001001\.mp3$/);
+  });
+});
+

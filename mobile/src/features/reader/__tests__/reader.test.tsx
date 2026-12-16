@@ -1201,12 +1201,12 @@ describe('reader settings sheet', () => {
     expect(screen.getByRole('radio', { name: 'Night' }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('switches reciter and stops playback of the old one', async () => {
+  it('switches reciter without stopping playback, so the player carries on in the new voice', async () => {
     usePlayer.setState({ chapter: 1, verseKey: '1:1', playing: true });
     await render(wrap(<ReciterSheet />));
     await fireEvent.press(screen.getByText('AbdulBaset AbdulSamad'));
     expect(useReaderSettings.getState().reciterId).toBe(2);
-    expect(actions.stop).toHaveBeenCalled();
+    expect(actions.stop).not.toHaveBeenCalled();
   });
 
   it('shows the live preview card and resets customized visual settings on demand', async () => {

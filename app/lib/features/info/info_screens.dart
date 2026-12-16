@@ -125,7 +125,10 @@ class AboutCreditsScreen extends StatelessWidget {
             'Jariya shows this content exactly as provided. Additional verse-by-verse recitations '
             'are streamed from AlQuranCloud / Islamic Network (alquran.cloud) for educational '
             'use. Recordings remain copyrighted by their reciters; AlQuranCloud terms apply, '
-            'and removal requests are honored.',
+            'and removal requests are honored. Whole-surah recitations are streamed from '
+            'mp3quran.net, with word timings from quran-word-align by Voltaro Studio (CC BY 4.0). '
+            'The English translation read aloud is Sahih International, recited by Ibrahim Walk, '
+            'with audio from everyayah.com.',
           ),
           const SizedBox(height: 20),
           Text('Fonts', style: t.titleMedium),

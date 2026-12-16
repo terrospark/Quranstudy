@@ -216,7 +216,8 @@ describe('playback sheet', () => {
       reciterKind: 'ayah',
       reciterSource: 'alquranCloud',
     });
-    expect(screen.getByText(/Recitations remain copyrighted/)).toBeTruthy();
+    // Credits live on the About & credits page in Settings, not in the sheet.
+    expect(screen.queryByText(/Recitations remain copyrighted/)).toBeNull();
   });
 
   it('offers this ayah, from this ayah, this page, to the end of the hizb or juz, the whole surah and a custom range', async () => {
