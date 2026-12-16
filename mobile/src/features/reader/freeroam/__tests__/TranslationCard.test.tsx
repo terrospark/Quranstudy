@@ -53,13 +53,13 @@ beforeEach(() => {
 });
 
 describe('TranslationCard', () => {
-  it('shows the ayah number, its Translation with footnote marks stripped, and the translator', async () => {
+  it('shows the ayah number, its Translation with footnote marks stripped, and no translator credit', async () => {
     await render(card());
     // The medallion is decoration; the card's label already reads the ayah to VoiceOver.
     expect(screen.getByText('٢', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText('50:2')).toBeTruthy();
     expect(screen.getByText('But they wonder')).toBeTruthy();
-    expect(screen.getByText('Saheeh International')).toBeTruthy();
+    expect(screen.queryByText('Saheeh International')).toBeNull();
     expect(screen.getByLabelText('Translation of ayah 50:2')).toBeTruthy();
   });
 

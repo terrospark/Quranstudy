@@ -57,7 +57,6 @@ export function LookStep() {
           {arabic}
         </Text>
         {meaning ? <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text> : null}
-        {translation?.resourceName ? <Text style={[styles.source, { color: j.muted }]}>{translation.resourceName}</Text> : null}
       </View>
 
       <StepCard>
@@ -120,7 +119,6 @@ const styles = StyleSheet.create({
   sample: { borderRadius: 24, borderWidth: 1, borderTopWidth: 4, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18, gap: 6 },
   arabic: { ...quranLtr, fontFamily: 'UthmanicHafs', textAlign: 'right', writingDirection: 'rtl' },
   meaning: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
-  source: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexBasis: '30%', flexGrow: 1, minHeight: 88, borderRadius: 18, padding: 12, justifyContent: 'space-between', gap: 10 },
   dots: { flexDirection: 'row', gap: 6 },

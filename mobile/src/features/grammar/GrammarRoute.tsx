@@ -65,9 +65,6 @@ export function GrammarRouteScreen() {
               );
             })}
           </View>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
-            {copy.grammarRouteCredit}
-          </Text>
         </Column>
       </ScrollView>
     </View>

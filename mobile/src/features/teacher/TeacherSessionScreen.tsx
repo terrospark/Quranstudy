@@ -493,10 +493,6 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
           </Pressable>
         </>
       ) : null}
-
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.source, { color: j.muted }]}>
-        {copy.teacherMeaningSource}
-      </Text>
     </ScrollView>
   );
 }
@@ -520,5 +516,4 @@ const styles = StyleSheet.create({
   primaryBtn: { borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   btnText: { fontSize: 16, fontWeight: '700' },
   impactNum: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  source: { fontSize: 11, textAlign: 'center', marginTop: 8 },
 });
