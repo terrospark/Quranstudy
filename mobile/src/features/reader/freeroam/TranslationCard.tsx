@@ -72,6 +72,7 @@ export function useCardTranslation(verseKey: string) {
     verse: ayah,
     loading: !!query.isLoading && !query.data,
     text: found ? translationForDisplay(found.text).trim() || null : null,
+    /** The chosen Translation's name: the label of the Meaning ribbon's change-translation button. */
     source: found?.resourceName ?? '',
   };
 }
@@ -175,7 +176,6 @@ export function TranslationCard({ verseKey, anchor, scrollY, headerBottom, barTo
               ) : t.text ? (
                 <Animated.View key={verseKey} entering={reduceMotion ? undefined : FadeIn.duration(220)}>
                   <Text style={[styles.body, { color: palette.ink }]}>{t.text}</Text>
-                  {!!t.source && <Text style={[styles.source, { color: palette.inkSoft }]}>{t.source}</Text>}
                 </Animated.View>
               ) : (
                 <Text style={[styles.body, { color: palette.inkSoft }]}>{copy.translationCardUnavailable}</Text>
@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
   iconButton: { marginLeft: 'auto', minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 0 },
   body: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
-  source: { fontFamily: 'Inter-Medium', fontSize: 12, marginTop: 8 },
   shimmer: { height: 56, borderRadius: 10 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999 },

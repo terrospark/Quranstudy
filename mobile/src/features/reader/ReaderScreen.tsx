@@ -40,7 +40,7 @@ import {
 } from './ReadingModeSwitch';
 import { readerSurface, useReaderSettings } from './readerSettings';
 import { useRootThread } from './rootThread';
-import { StudyCredit, StudyShowBar, ThreadHint } from './StudyNotes';
+import { StudyShowBar, ThreadHint } from './StudyNotes';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
@@ -49,7 +49,7 @@ import { useAutoScroll } from './useAutoScroll';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
-import { translationForDisplay, VerseTile, type DailyPortionMark } from './VerseTile';
+import { VerseTile, type DailyPortionMark } from './VerseTile';
 import { MushafLine, MushafPageFooter, type MushafItem } from './MushafLines';
 import { FreeroamReader } from './FreeroamReader';
 import { MushafPager, type MushafPagerHandle } from './MushafPager';
@@ -172,7 +172,6 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   // Word by word: pinch to size the text, to any percent.
   const pinch = usePinchTextSize(fontScale, setFontScale);
   const script = useReaderSettings((s) => s.script);
-  const showTranslation = useReaderSettings((s) => s.showTranslation);
   const showKnownWords = useReaderSettings((s) => s.showKnownWords);
   const tajweed = useReaderSettings((s) => s.tajweed);
   const translationId = useReaderSettings((s) => s.translationId);
@@ -620,15 +619,12 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   );
   const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
   const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
-  const firstTranslation = verses.data?.[0]?.translations[0]?.resourceName;
-  const creditName = showTranslation && firstTranslation ? translationForDisplay(firstTranslation).trim() || null : null;
   const surahFooter = useMemo(() => {
     const border = readerStyle === 'classic' ? j.outline : withAlpha(readerColors.text, 0.16);
     const labelColor = readerStyle === 'classic' ? j.ink : readerColors.text;
     const subColor = readerStyle === 'classic' ? j.soft : withAlpha(readerColors.text, 0.72);
     return (
       <View style={styles.surahFooter}>
-        <StudyCredit translation={creditName} color={subColor} />
         <Text style={[styles.surahFooterCaption, { color: subColor }]}>
           {meta ? `End of ${meta.nameSimple}` : `End of Surah ${chapter}`}
         </Text>
@@ -666,7 +662,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         </View>
       </View>
     );
-  }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk, creditName]);
+  }, [chapter, meta, prevChapterMeta, nextChapterMeta, readerStyle, readerColors.text, j.outline, j.ink, j.soft, j.buttonFill, j.buttonInk]);
 
   const toggleChrome = useCallback(() => {
     // A top bar tucked by the recitation comes back on the first tap, with everything else.

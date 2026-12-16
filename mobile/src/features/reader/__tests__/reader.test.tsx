@@ -1026,27 +1026,10 @@ describe('distraction-free reader chrome', () => {
     expect(screen.queryByText(copy.studyHint)).toBeNull();
   });
 
-  it('the credit names the translation the API returned, with footnote markup stripped', async () => {
-    const marked = verses.map((v) => ({ ...v, translations: [{ ...v.translations![0], resourceName: 'Saheeh <i>International</i><sup foot_note=1>1</sup>' }] }));
-    (useVerses as jest.Mock).mockReturnValue({ data: marked, isLoading: false, error: null, refetch: jest.fn() });
+  it('shows no credit line under the surah: credits live in Settings', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditTranslation('Saheeh International'), { exact: false })).toBeTruthy();
-    expect(screen.getByText(copy.creditWordsAndRoots, { exact: false })).toBeTruthy();
-  });
-
-  it('with translation hidden the credit names only the Corpus', async () => {
-    useReaderSettings.setState({ showTranslation: false });
-    await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
     expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
-  });
-
-  it('the credit drops the translation as soon as translation is turned off', async () => {
-    await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditTranslation('Sahih'), { exact: false })).toBeTruthy();
-    await act(async () => useReaderSettings.setState({ showTranslation: false }));
-    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
-    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
   });
 
   it('neither the hint nor the credit shows in Mushaf or Free roam', async () => {

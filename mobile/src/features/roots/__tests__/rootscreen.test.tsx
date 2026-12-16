@@ -169,7 +169,7 @@ describe('RootScreen', () => {
     await render(<RootScreen letters="كتب" />);
     const names = screen.getAllByRole('header').map((h) => h.props.children);
     expect(names).toEqual([copy.rootWordsInAyat(4, 3), copy.rootAcrossSurahs, copy.rootTheWords(2), copy.rootInItsAyat]);
-    expect(screen.getByText(copy.rootsCredit)).toBeTruthy();
+    expect(screen.queryByText(copy.rootsCredit)).toBeNull();
   });
 
   it('a long root is a virtualised list: only the first ayat are mounted', async () => {
