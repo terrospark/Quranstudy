@@ -2264,5 +2264,9 @@
   "adhkar_previous": "Na baya",
   "adhkar_tally": "{n} / {target}",
   "adhkar_notFound": "Babu wannan babi a cikin littafin.",
-  "adhkar_toBook": "Buɗe littafin"
+  "adhkar_toBook": "Buɗe littafin",
+  "adhkar_openChapters": "Dukan babobi",
+  "adhkar_forNow": "Na yanzu",
+  "adhkar_lastOpened": "Inda ka tsaya",
+  "adhkar_rowDone": "{label}, an gama yau"
 }

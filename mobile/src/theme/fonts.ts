@@ -16,4 +16,6 @@ export const fonts = {
   'NotoKufiArabic-SemiBold': require('../../assets/fonts/NotoKufiArabic-SemiBold.ttf'),
   'CrimsonPro-Regular': require('../../assets/fonts/CrimsonPro-Regular.ttf'),
   'CrimsonPro-SemiBold': require('../../assets/fonts/CrimsonPro-SemiBold.ttf'),
+  // Ruq'ah, a written hand: only for book titles such as Ḥiṣn al-Muslim, never for Quran.
+  'ArefRuqaa-Bold': require('../../assets/fonts/ArefRuqaa-Bold.ttf'),
 };

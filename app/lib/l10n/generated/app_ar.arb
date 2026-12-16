@@ -2205,5 +2205,9 @@
   "adhkar_previous": "السابق",
   "adhkar_tally": "{n} / {target}",
   "adhkar_notFound": "هذا الباب ليس في الكتاب.",
-  "adhkar_toBook": "افتح الكتاب"
+  "adhkar_toBook": "افتح الكتاب",
+  "adhkar_openChapters": "كل الأبواب",
+  "adhkar_forNow": "لهذا الوقت",
+  "adhkar_lastOpened": "حيث توقفت",
+  "adhkar_rowDone": "{label}، تمّ اليوم"
 }

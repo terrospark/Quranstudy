@@ -7,6 +7,7 @@ import {
   CH_MORNING_EVENING,
   CH_SLEEP,
   chapterById,
+  chaptersDone,
   counterState,
   firstOpenIndex,
   slotFor,
@@ -232,5 +233,43 @@ describe('firstOpenIndex', () => {
   it('opens at the first page when every dhikr is done', () => {
     const taps = Object.fromEntries(items.map((it, i) => [it.id, full(i)]));
     expect(firstOpenIndex(items, 'morning', taps)).toBe(0);
+  });
+});
+
+describe('chaptersDone: the chapters read right through on a day', () => {
+  const DAY = '2026-12-15';
+  const all = (id: number, short = 0) => {
+    const items = chapterById(id)!.items;
+    return Object.fromEntries(
+      items.map((it, i) => [it.id, stepsFor(it, null).reduce((a, b) => a + b, 0) - (i === items.length - 1 ? short : 0)]),
+    );
+  };
+
+  it('is empty with nothing read', () => {
+    expect(chaptersDone({}, DAY)).toEqual([]);
+  });
+
+  it('lists a chapter once every dhikr in it is counted out, in ascending order', () => {
+    expect(chaptersDone({ [`${DAY}:28`]: all(28), [`${DAY}:1`]: all(1) }, DAY)).toEqual([1, 28]);
+  });
+
+  it('leaves out a chapter with one count still to go', () => {
+    expect(chaptersDone({ [`${DAY}:1`]: all(1, 1) }, DAY)).toEqual([]);
+  });
+
+  it('leaves out other days, a slot’s own tally, and keys that name no chapter', () => {
+    const progress = {
+      '2026-12-14:1': all(1),
+      [`${DAY}:27:morning`]: all(27),
+      [`${DAY}:99999`]: { 1: 5 },
+      [`${DAY}:abc`]: { 1: 5 },
+      [`${DAY}0:1`]: all(1),
+    };
+    expect(chaptersDone(progress, DAY)).toEqual([]);
+  });
+
+  it('counts more taps than asked for as done', () => {
+    const over = Object.fromEntries(Object.entries(all(1)).map(([k, v]) => [k, v + 3]));
+    expect(chaptersDone({ [`${DAY}:1`]: over }, DAY)).toEqual([1]);
   });
 });

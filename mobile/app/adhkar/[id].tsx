@@ -1,11 +1,12 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
+import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
 import { adhkarDay, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
 import { useOwnPrayer } from '../../src/features/adhkar/useAdhkarCard';
@@ -111,7 +112,22 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   const resetChapter = useAdhkar((s) => s.resetChapter);
-  const [index, setIndex] = useState(() => firstOpenIndex(items, slot, useAdhkar.getState().progress[key] ?? {}));
+  const last = items.length - 1;
+  // The page being read, and which way the Learner travelled to reach it (0: it was simply there).
+  const [at, setAt] = useState<{ index: number; travel: -1 | 0 | 1 }>(() => ({
+    index: firstOpenIndex(items, slot, useAdhkar.getState().progress[key] ?? {}),
+    travel: 0,
+  }));
+  const index = at.index;
+  const move = useCallback(
+    (next: number | ((current: number) => number)) =>
+      setAt((cur) => {
+        const wanted = typeof next === 'function' ? next(cur.index) : next;
+        const to = Math.max(0, Math.min(last, wanted));
+        return to === cur.index ? cur : { index: to, travel: to > cur.index ? 1 : -1 };
+      }),
+    [last],
+  );
 
   useEffect(() => {
     useAdhkar.getState().opened(chapter.id);
@@ -125,22 +141,12 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   }, []);
   useEffect(() => cancelTurn, [index, cancelTurn]);
 
-  // A new page fades in, unless motion is reduced; the first page is simply there.
-  const [fade] = useState(() => new Animated.Value(1));
-  const shown = useRef(index);
-  useEffect(() => {
-    if (shown.current === index) return;
-    shown.current = index;
-    if (reduceMotion) return;
-    fade.setValue(0.25);
-    const anim = Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true });
-    anim.start();
-    return () => anim.stop();
-  }, [index, reduceMotion, fade]);
-
   const item = items[index]!;
-  const last = items.length - 1;
-  const goTo = useCallback((next: number) => setIndex(Math.max(0, Math.min(last, next))), [last]);
+
+  // Which adhkar are finished, as the header's string of beads shows them. Kept as a short
+  // signature so a tap that finishes nothing redraws no bead.
+  const doneSignature = items.map((i) => (counterState(stepsFor(i, slot), progress?.[i.id] ?? 0).done ? '1' : '0')).join('');
+  const doneFlags = useMemo(() => Array.from(doneSignature, (c) => c === '1'), [doneSignature]);
 
   const onTap = useCallback(() => {
     const steps = stepsFor(item, slot);
@@ -156,24 +162,30 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
       if (index >= last || turn.current) return;
       const from = index;
       if (reduceMotion) {
-        setIndex(from + 1);
+        move(from + 1);
         return;
       }
       turn.current = setTimeout(() => {
         turn.current = null;
-        setIndex((cur) => (cur === from ? from + 1 : cur));
+        move((cur) => (cur === from ? from + 1 : cur));
       }, ADVANCE_MS);
     } else if (after.step !== before.step) {
       void haptics.tick();
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.step(after.step, after.steps));
     }
-  }, [item, slot, key, index, last, reduceMotion]);
+  }, [item, slot, key, index, last, reduceMotion, move]);
 
   const reset = () => {
     void haptics.select();
     cancelTurn();
     resetChapter(key);
-    setIndex(0);
+    move(0);
+  };
+
+  // The portal leads to the book's chapters: back to the book when it lies beneath, else in this page's place.
+  const toChapters = () => {
+    void haptics.select();
+    router.dismissTo('/adhkar');
   };
 
   const title = ar ? chapter.titleAr : chapterTitleEn(chapter);
@@ -194,31 +206,35 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
             {copy.adhkar.ofN(index + 1, items.length)}
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={favourite ? copy.adhkar.favouriteRemove : copy.adhkar.favouriteAdd}
-          accessibilityState={{ selected: favourite }}
-          hitSlop={4}
-          onPress={() => {
-            void haptics.select();
-            toggleFavourite(chapter.id);
-          }}
-          style={({ pressed }) => [styles.star, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
-        >
-          {favourite ? <FilledStar color={j.gold} size={20} /> : <Icon name="star" color={j.ink} size={20} />}
-        </Pressable>
+        <View style={styles.actions}>
+          <PortalButton label={copy.adhkar.openChapters} onPress={toChapters} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={favourite ? copy.adhkar.favouriteRemove : copy.adhkar.favouriteAdd}
+            accessibilityState={{ selected: favourite }}
+            onPress={() => {
+              void haptics.select();
+              toggleFavourite(chapter.id);
+            }}
+            style={({ pressed }) => [styles.star, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
+          >
+            {favourite ? <FilledStar color={j.gold} size={20} /> : <Icon name="star" color={j.ink} size={20} />}
+          </Pressable>
+        </View>
       </View>
-      <Animated.View style={[styles.page, { opacity: fade }]}>
+      <View style={styles.beads}>
+        <PageBeads done={doneFlags} index={index} />
+      </View>
+      <PageTurn key={item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
         <DhikrPage
-          key={item.id}
           item={item}
           slot={slot}
           taps={progress?.[item.id] ?? 0}
           onTap={onTap}
           showTranslit={showTranslit}
           showMeaning={!ar}
-          onPrevious={index > 0 ? () => goTo(index - 1) : null}
-          onNext={index < last ? () => goTo(index + 1) : null}
+          onPrevious={index > 0 ? () => move(index - 1) : null}
+          onNext={index < last ? () => move(index + 1) : null}
           footer={
             <View style={styles.chips}>
               <Chip
@@ -233,10 +249,41 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
             </View>
           }
         />
-      </Animated.View>
+      </PageTurn>
     </View>
   );
 });
+
+const TURN_MS = 220;
+const TURN_SHIFT = 24;
+
+/**
+ * A page arriving: it comes in from the side the Learner is travelling towards (the far side for
+ * the next dhikr, mirrored in a right-to-left language) while it fades up. Each page is mounted
+ * already at its starting place, so nothing flashes before the move. `travel` 0 (the first page,
+ * or Reduce Motion) is simply there.
+ */
+function PageTurn({ travel, rtl, children }: { travel: -1 | 0 | 1; rtl: boolean; children: ReactNode }) {
+  const [turn] = useState(() => {
+    const enter = new Animated.Value(travel === 0 ? 1 : 0);
+    const from = travel * (rtl ? -1 : 1) * TURN_SHIFT;
+    return {
+      enter,
+      moving: travel !== 0,
+      style: {
+        opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }),
+        transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
+      },
+    };
+  });
+  useEffect(() => {
+    if (!turn.moving) return;
+    const anim = Animated.timing(turn.enter, { toValue: 1, duration: TURN_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [turn]);
+  return <Animated.View testID="adhkar-page-turn" style={[styles.page, turn.style]}>{children}</Animated.View>;
+}
 
 function Chip({ label, onPress, selected }: { label: string; onPress: () => void; selected?: boolean }) {
   const j = useJariya();
@@ -287,9 +334,12 @@ function NotFound() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 60 },
-  titles: { flex: 1, minWidth: 0, alignItems: 'center' },
-  title: { fontFamily: typeTokens.uiMedium, ...text.subhead, textAlign: 'center' },
-  titleAr: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
+  // The titles start beside the way back, leaving the far side to the portal and the star.
+  titles: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  title: { fontFamily: typeTokens.uiMedium, ...text.subhead },
+  titleAr: { fontFamily: AR, writingDirection: 'rtl' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  beads: { paddingHorizontal: space.xl, paddingBottom: space.xs },
   ofN: { fontFamily: typeTokens.ui, ...text.footnote, ...numeric },
   star: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1 },

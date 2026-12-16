@@ -2205,7 +2205,11 @@ const messages: Record<string, string> = {
   "adhkar.previous": "السابق",
   "adhkar.tally": "{n} / {target}",
   "adhkar.notFound": "هذا الباب ليس في الكتاب.",
-  "adhkar.toBook": "افتح الكتاب"
+  "adhkar.toBook": "افتح الكتاب",
+  "adhkar.openChapters": "كل الأبواب",
+  "adhkar.forNow": "لهذا الوقت",
+  "adhkar.lastOpened": "حيث توقفت",
+  "adhkar.rowDone": "{label}، تمّ اليوم"
 };
 
 export default messages;

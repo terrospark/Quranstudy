@@ -113,6 +113,25 @@ export function slotFor(chapterId: number, raw: unknown): AdhkarSlot | null {
   return null;
 }
 
+/**
+ * The chapters read right through on `day` from the book itself (the whole chapter, no slot), in
+ * ascending id order. A slot's own tally (this morning's, after this prayer's) is the card's to show.
+ */
+export function chaptersDone(progress: Record<string, Record<number, number>>, day: string): number[] {
+  const prefix = `${day}:`;
+  const out: number[] = [];
+  for (const key of Object.keys(progress)) {
+    if (!key.startsWith(prefix)) continue;
+    const rest = key.slice(prefix.length);
+    if (!/^\d+$/.test(rest)) continue;
+    const ch = chapterById(Number(rest));
+    const taps = progress[key];
+    if (!ch || !taps || ch.items.length === 0) continue;
+    if (ch.items.every((i) => counterState(stepsFor(i, null), taps[i.id] ?? 0).done)) out.push(ch.id);
+  }
+  return out.sort((a, b) => a - b);
+}
+
 /** The page a chapter opens at: its first dhikr not yet done today, or the first when all are. */
 export function firstOpenIndex(items: HisnItem[], slot: AdhkarSlot | null, taps: Record<number, number>): number {
   const i = items.findIndex((item) => !counterState(stepsFor(item, slot), taps[item.id] ?? 0).done);

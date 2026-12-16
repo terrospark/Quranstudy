@@ -47,8 +47,8 @@ export function PrayerCard() {
           onPress={() => router.navigate('/settings')}
           style={({ pressed }) => [styles.headingText, pressed && styles.pressed]}
         >
-          <Text numberOfLines={1} style={[styles.title, { color: j.ink }]}>{todayText.prayerTimesTitle}</Text>
-          <Text numberOfLines={2} style={[styles.sub, { color: j.muted }]}>
+          <Text style={[styles.title, { color: j.ink }]}>{todayText.prayerTimesTitle}</Text>
+          <Text style={[styles.sub, { color: j.muted }]}>
             {prayerNextLine(prayer.city, prayer.nextPrayer, nextTime)}
           </Text>
         </Pressable>
@@ -62,7 +62,7 @@ export function PrayerCard() {
           style={({ pressed }) => [styles.qibla, { borderColor: colours.accent }, pressed && styles.pressed]}
         >
           <Icon name="map" color={colours.accent} size={18} />
-          <Text numberOfLines={1} style={[styles.qiblaText, { color: colours.accent }]}>{copy.qiblaLink}</Text>
+          <Text style={[styles.qiblaText, { color: colours.accent }]}>{copy.qiblaLink}</Text>
         </Pressable>
       </View>
 
@@ -79,12 +79,12 @@ export function PrayerCard() {
               // Only the next prayer is filled; the rest sit straight on the card.
               style={[styles.prayer, next && { backgroundColor: colours.activeTile }]}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText, narrow && styles.prayerNameNarrow]}>{name}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText, narrow && styles.prayerNameNarrow]}>{name}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: next ? colours.activeTime : colours.time }]}>
                 {clock}
               </Text>
               {!!period && (
-                <Text numberOfLines={1} style={[styles.period, { color: next ? colours.activeName : colours.name }]}>{period}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.period, { color: next ? colours.activeName : colours.name }]}>{period}</Text>
               )}
             </View>
           );

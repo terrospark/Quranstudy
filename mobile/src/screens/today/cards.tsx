@@ -1,16 +1,18 @@
+import { View } from 'react-native';
 import { quranStyle, quranText } from '../../ui/QuranText';
-import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { foregroundStyle, lineLimit } from '@expo/ui/swift-ui/modifiers';
+import { Circle, HStack, Image, RNHostView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { accessibilityHidden, foregroundStyle, frame, strokeBorder } from '@expo/ui/swift-ui/modifiers';
 import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/AdhkarCard';
+import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
 import { localDay } from '../../state/adhkar';
 import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
-import { SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
+import { SwiftCard, SwiftError, SwiftLoading, swiftFont, tappable } from '../../ui/swift';
 
 /** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
 export function RootOfTheDaySwift() {
@@ -43,8 +45,9 @@ export function RootOfTheDaySwift() {
 
 /**
  * Ḥiṣn al-Muslim as the board's compact row, the same words as the RN card: the star and the Arabic
- * name (drawn in RN, for the lesson face's tall line), the English name, the line, a chevron.
- * A tap opens the suggested part; a long press (on the same view as the tap) opens the whole book.
+ * name (drawn in RN, in Ruqʿah with room for its tall line and swashes), the English name, the line, the portal, and
+ * a string of beads under them. A tap opens the suggested part; the portal (or a long press on the
+ * row) opens the whole book.
  */
 export function AdhkarSwift() {
   return (
@@ -65,27 +68,66 @@ function AdhkarBookSwift() {
 function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
   return (
-    <SwiftCard onPress={card.open} onLongPress={card.holdBook} label={card.a11yLabel} testID="adhkar-card" compact>
-      <HStack spacing={14} alignment="center">
-        <RNHostView matchContents>
-          <EightPointStar />
-        </RNHostView>
-        <VStack alignment="leading" spacing={0}>
-          <HStack spacing={8} alignment="center">
-            <RNHostView matchContents>
-              <HisnTitleAr text={card.titleAr} />
-            </RNHostView>
-            {card.ar ? null : <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted), lineLimit(1)]}>{card.title}</Text>}
-          </HStack>
-          <HStack spacing={6} alignment="center">
-            {card.done ? <Image systemName="checkmark.circle" size={14} color={j.accent} /> : null}
-            <Text modifiers={[swiftFont('display', 16, card.line), foregroundStyle(j.ink), lineLimit(1)]}>{card.line}</Text>
-          </HStack>
-        </VStack>
-        <Spacer />
-        <Image systemName="chevron.forward" size={15} color={j.muted} />
+    <SwiftCard compact>
+      <HStack spacing={8} alignment="center">
+        <HStack
+          testID="adhkar-card"
+          spacing={14}
+          alignment="center"
+          modifiers={[frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }), ...tappable(card.a11yLabel, card.open, card.holdBook)]}
+        >
+          <RNHostView matchContents>
+            <EightPointStar />
+          </RNHostView>
+          <VStack alignment="leading" spacing={0}>
+            <HStack spacing={8} alignment="center">
+              <RNHostView matchContents>
+                <HisnTitleAr text={card.titleAr} />
+              </RNHostView>
+              {card.ar ? null : <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{card.title}</Text>}
+            </HStack>
+            <HStack spacing={6} alignment="center">
+              {card.done ? <Image systemName="checkmark.circle" size={14} color={j.accent} /> : null}
+              <Text modifiers={[swiftFont('display', 16, card.line), foregroundStyle(j.ink)]}>{card.line}</Text>
+            </HStack>
+          </VStack>
+        </HStack>
+        {/* The portal: its own button beside the row. The glyph is drawn in RN and takes no touches, so the tap is the circle's. */}
+        <ZStack testID="adhkar-portal" modifiers={[frame({ width: 44, height: 44 }), ...tappable(copy.adhkar.openChapters, card.openChapters)]}>
+          <Circle modifiers={[frame({ width: 38, height: 38 }), foregroundStyle(j.goldFaint)]} />
+          <RNHostView matchContents>
+            <View pointerEvents="none">
+              <PortalGlyph color={j.goldText} />
+            </View>
+          </RNHostView>
+        </ZStack>
       </HStack>
+      {card.beads ? <BeadsSwift total={card.beads.total} done={card.beads.done} /> : null}
     </SwiftCard>
+  );
+}
+
+/** The card's string of beads in SwiftUI: the same count and fill as the RN `BeadString`. */
+function BeadsSwift({ total, done }: { total: number; done: number }) {
+  const j = useJariya();
+  const { beads, filled } = beadString(total, done);
+  if (beads === 0) return null;
+  return (
+    <HStack testID="adhkar-beads" spacing={0} alignment="center" modifiers={[frame({ maxWidth: Infinity }), frame({ height: 6 }), accessibilityHidden(true)]}>
+      {Array.from({ length: beads }, (_, i) => [
+        // No least gap: 24 beads must fit the narrowest phone.
+        i > 0 ? <Spacer key={`gap-${i}`} minLength={0} /> : null,
+        <Circle
+          key={i}
+          testID={i < filled ? 'adhkar-bead-on' : 'adhkar-bead'}
+          modifiers={[
+            frame({ width: 6, height: 6 }),
+            foregroundStyle(i < filled ? j.gold : j.card),
+            strokeBorder({ content: i < filled ? j.gold : j.outline, style: { lineWidth: 1 }, shape: 'circle' }),
+          ]}
+        />,
+      ])}
+    </HStack>
   );
 }
 

@@ -12,6 +12,7 @@ import { progressKey, useAdhkar } from '../../../state/adhkar';
 import { usePrayerSettings } from '../../prayer/settings';
 import { AdhkarCard } from '../AdhkarCard';
 import { chapterById, stepsFor, visibleItems } from '../logic';
+import { MAX_STRING } from '../ornament';
 import type { AdhkarSlot, HisnItem } from '../types';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -21,7 +22,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 let mockParams: Record<string, unknown> = {};
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn(), navigate: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -490,5 +491,136 @@ describe('the arrows follow the interface language, not the native layout direct
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
     await open({ id: '9999' });
     expect(arrowIn(screen.getByTestId('adhkar-back'))).toBe('chevron');
+  });
+});
+
+describe('the portal: the small door back to the chapters', () => {
+  it('goes to the book, with the tick of a button, and is a button of its own beside the star', async () => {
+    await open({ id: '27', slot: 'morning' });
+    const portal = screen.getByRole('button', { name: copy.adhkar.openChapters });
+    expect(portal.props.testID).toBe('adhkar-portal');
+    await fireEvent.press(portal);
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
+    expect(router.dismissTo).toHaveBeenCalledWith('/adhkar');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(haptics.select).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: copy.adhkar.favouriteAdd })).toBeTruthy();
+  });
+
+  it('is at least 44 points each way, and does not touch the count', async () => {
+    await open({ id: '27', slot: 'morning' });
+    const portal = screen.getByTestId('adhkar-portal');
+    const box = StyleSheet.flatten(portal.props.style);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(portal);
+    expect(useAdhkar.getState().progress).toEqual({});
+  });
+
+  it('is named in Arabic in the Arabic interface', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '27' });
+    expect(screen.getByRole('button', { name: 'كل الأبواب' })).toBeTruthy();
+  });
+});
+
+describe('the beads under the header', () => {
+  // Decoration, hidden from screen readers: the queries must ask for hidden elements.
+  const hidden = { includeHiddenElements: true };
+  const beads = () => ({
+    on: screen.queryAllByTestId('adhkar-page-bead-on', hidden).length,
+    off: screen.queryAllByTestId('adhkar-page-bead', hidden).length,
+    now: screen.queryAllByTestId('adhkar-page-bead-now', hidden).length,
+  });
+
+  it('one bead a dhikr: gold for those done, one ringed for the page being read', async () => {
+    doneUpTo(27, 'morning', 3);
+    await open({ id: '27', slot: 'morning' });
+    expect(morning.length).toBeLessThanOrEqual(MAX_STRING);
+    expect(beads()).toEqual({ on: 3, off: morning.length - 4, now: 1 });
+  });
+
+  it('the ring moves with the page, and a dhikr finished turns its bead gold', async () => {
+    jest.useFakeTimers();
+    await open({ id: '37' }); // two adhkar, once each
+    expect(beads()).toEqual({ on: 0, off: 1, now: 1 });
+    await tap();
+    await act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByText(copy.adhkar.ofN(2, 2))).toBeTruthy();
+    expect(beads()).toEqual({ on: 1, off: 0, now: 1 });
+  });
+
+  it('are hidden from screen readers, and a long chapter never has more than one line of them', async () => {
+    await open({ id: '27' });
+    const row = screen.getByTestId('adhkar-page-beads', hidden);
+    expect(row.props.accessibilityElementsHidden).toBe(true);
+    expect(row.props.importantForAccessibility).toBe('no-hide-descendants');
+    const all = beads();
+    expect(all.on + all.off + all.now).toBe(Math.min(visibleItems(ch27, null).length, MAX_STRING));
+    expect(all.now).toBe(1);
+  });
+
+  it('a chapter of one dhikr has no string at all', async () => {
+    const one = [...Array(200).keys()].map((id) => chapterById(id)).find((c) => c && c.items.length === 1)!;
+    await open({ id: String(one.id) });
+    expect(screen.queryByTestId('adhkar-page-beads', hidden)).toBeNull();
+  });
+});
+
+describe('turning a page', () => {
+  const turn = () => {
+    const style = StyleSheet.flatten(screen.getByTestId('adhkar-page-turn').props.style);
+    return { opacity: style.opacity as number, x: (style.transform as { translateX: number }[])[0]!.translateX };
+  };
+
+  it('the first page is simply there', async () => {
+    await open({ id: '27' });
+    expect(turn()).toEqual({ opacity: 1, x: 0 });
+  });
+
+  it('the next page comes in from the far side, the previous from the near side', async () => {
+    await open({ id: '27' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(turn().x).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.previous }));
+    expect(turn().x).toBeLessThan(0);
+  });
+
+  it('mirrors in Arabic, where the next page lies to the left', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '27' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(turn().x).toBeLessThan(0);
+  });
+
+  it('does not move at all with Reduce Motion', async () => {
+    mockReduceMotion = true;
+    await open({ id: '27' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(screen.getByText(copy.adhkar.ofN(2, visibleItems(ch27, null).length))).toBeTruthy();
+    expect(turn()).toEqual({ opacity: 1, x: 0 });
+  });
+});
+
+describe('the glow of a dhikr just finished', () => {
+  const glow = () => StyleSheet.flatten(screen.getByTestId('adhkar-counter-glow', { includeHiddenElements: true }).props.style);
+
+  it('is not lit on a page that opens already done, and never takes a tap', async () => {
+    doneUpTo(37, null, 2);
+    await open({ id: '37' });
+    expect(glow().opacity).toBe(0);
+    expect(screen.getByTestId('adhkar-counter-glow', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+  });
+
+  it('stays dark with Reduce Motion, though the dhikr is still marked done', async () => {
+    jest.useFakeTimers();
+    mockReduceMotion = true;
+    // The chapter's last dhikr: there is no page after it to turn to, so the counter stays to be read.
+    const items = visibleItems(chapterById(37)!, null);
+    doneUpTo(37, null, items.length - 1);
+    await open({ id: '37' });
+    await tap(full(items[items.length - 1]!, null));
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
+    expect(glow().opacity).toBe(0);
   });
 });

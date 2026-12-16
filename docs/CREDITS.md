@@ -85,6 +85,9 @@ The book was found through the **Islamic Pro - Azkar API** dataset
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-ScheherazadeNew.txt`). Draws the Naskh and Modern spelling scripts.
+- **Aref Ruqaa** by the Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), SIL
+  Open Font License 1.1 (`mobile/assets/fonts/OFL-ArefRuqaa.txt`). Draws the Arabic title of
+  Ḥiṣn al-Muslim on Today in Ruqʿah.
 - **Surah name font v2** from the **Quranic Universal Library** by Tarteel and contributors
   (https://qul.tarteel.ai), cut down to its 114 surah-name glyphs (`mobile/assets/fonts/SurahNames.ttf`).
   Draws surah names in the surah chooser. Licence still being confirmed with QUL.

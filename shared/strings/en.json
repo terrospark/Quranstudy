@@ -2352,6 +2352,10 @@
     "previous": "Previous",
     "tally": "{n} / {target}",
     "notFound": "This chapter is not in the book.",
-    "toBook": "Open the book"
+    "toBook": "Open the book",
+    "openChapters": "All chapters",
+    "forNow": "For now",
+    "lastOpened": "Where you left off",
+    "rowDone": "{label}, done today"
   }
 }

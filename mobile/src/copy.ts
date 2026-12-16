@@ -597,6 +597,13 @@ const shaped = {
       reset: t("adhkar.reset"),
       notFound: t("adhkar.notFound"),
       toBook: t("adhkar.toBook"),
+      /** The portal button: the way to the book's list of chapters. */
+      openChapters: t("adhkar.openChapters"),
+      /** Over the chapter this moment suggests, and over the one last opened when no time suggests any. */
+      forNow: t("adhkar.forNow"),
+      lastOpened: t("adhkar.lastOpened"),
+      /** A row of the book read aloud once its chapter is done today. */
+      rowDone: (label: string) => t("adhkar.rowDone", { label }),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),

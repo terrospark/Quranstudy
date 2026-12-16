@@ -2291,6 +2291,10 @@
     "previous": "السابق",
     "tally": "{n} / {target}",
     "notFound": "هذا الباب ليس في الكتاب.",
-    "toBook": "افتح الكتاب"
+    "toBook": "افتح الكتاب",
+    "openChapters": "كل الأبواب",
+    "forNow": "لهذا الوقت",
+    "lastOpened": "حيث توقفت",
+    "rowDone": "{label}، تمّ اليوم"
   }
 }
