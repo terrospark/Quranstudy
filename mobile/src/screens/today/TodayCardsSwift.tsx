@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, clipShape, foregroundStyle, frame, lineLimit, minimumScaleFactor } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';

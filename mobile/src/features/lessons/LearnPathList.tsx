@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../copy';
 import type { Jariya } from '../theme/palettes';

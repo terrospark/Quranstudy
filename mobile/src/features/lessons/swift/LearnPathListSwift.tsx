@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { Text as RNText } from 'react-native';
 import { Background, Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {

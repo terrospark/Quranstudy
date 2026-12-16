@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { Button, HStack, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,

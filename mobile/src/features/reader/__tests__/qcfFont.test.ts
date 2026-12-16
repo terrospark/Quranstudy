@@ -45,6 +45,11 @@ jest.mock('expo-file-system', () => {
         created.add(this.uri);
         this.exists = true;
       }
+      static listing: { name: string; size: number }[] | null = null;
+      get list() {
+        const listing = (this.constructor as unknown as { listing: { name: string; size: number }[] | null }).listing;
+        return listing ? () => listing : undefined;
+      }
     },
     File: class {
       exists = false;
@@ -319,6 +324,33 @@ describe('Offline Mushaf Pack Downloader', () => {
     const afterDownloadSecond = getOfflineMushafStats();
     expect(Object.is(afterDownload, afterDownloadSecond)).toBe(true);
     expect(afterDownload.downloadedCount).toBe(21);
+  });
+
+  it('reads the saved pages from one directory listing, not a file check per page', () => {
+    const fsMod = require('expo-file-system');
+    const { getOfflineMushafStats, isQcfJuzCached, isQcfPageCached, clearQcfFontCache, pagesForJuz } = require('../qcfFont');
+    new fsMod.Directory(fsMod.Paths.cache, 'qcf-v2').create();
+    const juz30 = pagesForJuz(30);
+    fsMod.Directory.listing = [
+      ...juz30.map((p: number) => ({ name: `p${p}.ttf`, size: 80_000 })),
+      { name: 'p1.ttf', size: 12 }, // a cut-off download does not count
+      { name: 'p2_t20.json', size: 5_000 },
+    ];
+    const fileChecks = jest.spyOn(fsMod, 'File');
+    try {
+      expect(getOfflineMushafStats().downloadedCount).toBe(juz30.length);
+      expect(isQcfJuzCached(30)).toBe(true);
+      expect(isQcfJuzCached(1)).toBe(false);
+      expect(isQcfPageCached(1)).toBe(false);
+      expect(fileChecks).not.toHaveBeenCalled();
+      // Clearing forgets the listing, so the count drops at once.
+      fsMod.Directory.listing = [];
+      void clearQcfFontCache();
+      expect(getOfflineMushafStats().downloadedCount).toBe(0);
+    } finally {
+      fileChecks.mockRestore();
+      fsMod.Directory.listing = null;
+    }
   });
 
   it('persists and reads back cached page verse JSON for offline Mushaf reading', async () => {

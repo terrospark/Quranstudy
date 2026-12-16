@@ -21,6 +21,7 @@ import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
+import { useSettleTapsOnNavigation } from '../src/navigation/router';
 import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
@@ -206,6 +207,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
+  // A screen that is slow to draw does not let the taps queued behind it open it again.
+  useSettleTapsOnNavigation();
   useAppStateFocus();
   useAppearanceSync();
   usePrayerNotificationSync();

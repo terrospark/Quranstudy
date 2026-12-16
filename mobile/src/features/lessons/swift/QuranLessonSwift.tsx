@@ -13,7 +13,7 @@ import {
   padding,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { copy } from '../../../copy';
 import { useRecitation } from '../../../api/queries';
 import { usePlayer } from '../../../audio/player';

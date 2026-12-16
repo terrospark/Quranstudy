@@ -1,5 +1,5 @@
 import { QuranText } from '../../ui/QuranText';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, StyleSheet } from 'react-native';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';

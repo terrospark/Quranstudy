@@ -1,4 +1,5 @@
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
+import { router } from '../../navigation/router';
 import { translationForDisplay } from '../reader/VerseTile';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';

@@ -18,6 +18,25 @@ module.exports = defineConfig([
     rules: { 'jariya/design-scale': 'error' },
   },
   {
+    // Navigation goes through the tap guard, so a double tap never opens a screen twice.
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}', 'src/navigation/router.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'expo-router',
+              importNames: ['router', 'useRouter'],
+              message: 'Import router / useRouter from src/navigation/router (it drops repeated taps).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Plain-JS tests (the config plugins) get no jest globals from the Expo preset.
     files: ['**/__tests__/**/*.js', '**/*.test.js'],
     languageOptions: {

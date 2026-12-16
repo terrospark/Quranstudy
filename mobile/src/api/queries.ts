@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { HIDDEN_QF_AYAH, POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER, UNLISTED_QF_CHAPTER } from '../features/reader/popularReciters';
-import { router } from 'expo-router';
+import { router } from '../navigation/router';
 import { haptics } from '../haptics';
 import { useAuth } from '../state/auth';
 import { useCelebration, useLearner } from '../state/learner';

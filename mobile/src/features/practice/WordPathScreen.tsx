@@ -1,5 +1,5 @@
 import { arabicLineHeight } from '../../theme/arabicLine';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../ui/AccessibleText';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Button, Host, NavigationStack, ScrollView, Spacer, Text, Toolbar, ToolbarItem, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,

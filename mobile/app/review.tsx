@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../src/navigation/router';
 import { useCallback } from 'react';
 import { localDate } from '../src/api/dates';
 import { useActiveLearnerId, useDailyPortion } from '../src/api/queries';

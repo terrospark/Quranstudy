@@ -1,4 +1,5 @@
-import { router, useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
+import { useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FlipInYLeft } from 'react-native-reanimated';

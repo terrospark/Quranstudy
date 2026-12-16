@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../src/navigation/router';
 import { StyleSheet } from 'react-native';
 import { copy } from '../src/copy';
 import { PrayerSettingsPanel } from '../src/features/settings/PrayerSettings';

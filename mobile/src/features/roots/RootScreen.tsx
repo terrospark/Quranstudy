@@ -1,5 +1,5 @@
 import { QuranText } from '../../ui/QuranText';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';

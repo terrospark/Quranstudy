@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { QuranLessonScreen } from '../../src/features/lessons/QuranLessonScreen';
 import { QuranLessonSwift } from '../../src/features/lessons/swift/QuranLessonSwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';
 import { useLearnerProfile } from '../../api/profile';

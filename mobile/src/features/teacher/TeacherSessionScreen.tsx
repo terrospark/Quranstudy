@@ -1,6 +1,6 @@
 import { lessonCheckpointKey } from './journeyRoute';
 import { useQueries } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';

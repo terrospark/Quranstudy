@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { TodayRow } from './TodayRow';
