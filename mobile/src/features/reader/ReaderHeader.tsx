@@ -4,6 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
+import { useGuideTarget } from './guide/targets';
 import { useChipName } from './readerChrome';
 import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
@@ -49,6 +50,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const layout = useReaderSettings((s) => s.layout);
   const name = useChipName(chapter, meta);
+  const surahTarget = useGuideTarget('surah');
   const startPortion = useStartPortionHere(chapter);
 
   const isMushaf = layout === 'mushaf';
@@ -82,6 +84,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
           </View>
         )}
         <Pressable
+          ref={surahTarget}
           accessibilityRole="button"
           accessibilityLabel={copy.chipLabel(name)}
           onPress={() => router.push('/reader/map')}

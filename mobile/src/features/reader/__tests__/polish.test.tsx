@@ -19,6 +19,7 @@ import { setEngine, usePlayer } from '../../../audio/player';
 import { usePlayback } from '../../../state/playback';
 import { usePlayRange } from '../../../state/playRange';
 import { resetSignedOutState } from '../../../state/reset';
+import { useTips } from '../../../state/tips';
 import { useThemeSettings } from '../../../theme/settings';
 import { useA11y } from '../../../ui/a11y';
 import { AyahActions } from '../AyahActions';
@@ -181,6 +182,8 @@ async function finish() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // The first-use guide is modal; these tests are about the reader under it.
+  useTips.setState({ seen: ['reader'] });
   engine = new FakeEngine();
   setEngine(engine, new FakeEngine());
   queryClient.setQueryData(['me'], me);

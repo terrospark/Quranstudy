@@ -258,7 +258,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
       <ReaderTips
         voice={voiceReady}
         hidden={busy || chooserVisible || optionsOpen || voiceOpen || panelOpen || selected !== null}
-        style={{ bottom: bottomInset + dockHeight + 12 }}
+        revealed={revealed}
       />
       <ReadingOptionsSheet
         visible={optionsOpen}

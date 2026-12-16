@@ -4,6 +4,7 @@ import { Glass } from '../../../ui/Glass';
 import { Icon } from '../../../ui/icons';
 import { quranLtr } from '../../../ui/quranDirection';
 import { dockText } from '../text/dock';
+import { useGuideTarget } from '../guide/targets';
 import { DockItem, PlayButton, Reveal } from './parts';
 import type { ReaderRailProps } from './types';
 import { useDockTone } from './tone';
@@ -39,6 +40,9 @@ export function ReaderRail({
 }: ReaderRailProps) {
   const j = useDockTone();
   const pages = motion === 'pages';
+  const playTarget = useGuideTarget('play');
+  const panelTarget = useGuideTarget('panel');
+  const micTarget = useGuideTarget('mic');
   return (
     <Reveal revealed={revealed} style={[StyleSheet.absoluteFill, quranLtr, styles.wrap]}>
       <Glass kind="chrome" strength="bar" radius={30} style={styles.rail} testID={testID}>
@@ -59,7 +63,7 @@ export function ReaderRail({
           {meaningAvailable ? (
             <DockItem rail testID="dock-meaning" label={dockText.meaning} icon="language" on={meaningOn} state="selected" onPress={onToggleMeaning} />
           ) : null}
-          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={56} style={styles.play} />
+          <PlayButton targetRef={playTarget} state={playState} onPress={onPlayPause} disabled={playDisabled} size={56} style={styles.play} />
           {onToggleTajweed ? (
             <DockItem
               rail
@@ -73,6 +77,7 @@ export function ReaderRail({
           ) : (
             <DockItem
               rail
+              targetRef={panelTarget}
               testID="dock-panel"
               label={dockText.page}
               a11yLabel={dockText.pagePanel}
@@ -85,7 +90,8 @@ export function ReaderRail({
           {listenAvailable ? <DockItem rail testID="dock-listen" label={dockText.listen} icon="sound" onPress={onListen} /> : null}
           {micAvailable && onMic ? (
             <Pressable
-              testID="dock-mic"
+              ref={micTarget}
+            testID="dock-mic"
               accessibilityRole="button"
               accessibilityLabel={dockText.mic}
               onPress={() => {

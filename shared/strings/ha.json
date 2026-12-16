@@ -2142,10 +2142,16 @@
     "tipStep": "Shawara {n} cikin {total}",
     "skipTips": "Tsallake shawarwari",
     "gotIt": "Na gane",
+    "tipBack": "Baya",
+    "holdDone": "Madalla. A lokacin karatu, wannan yana buɗe ajiye, haskakawa da rabawa.",
     "tips": [
       {
         "title": "Taɓa kowace aya",
-        "body": "Ma’anarta tana buɗewa a ƙasan shafin. Danna ka riƙe aya don ajiye ta, haskaka ta ko raba ta."
+        "body": "Ma’anarta tana buɗewa a ƙasan shafin."
+      },
+      {
+        "title": "Danna ka riƙe aya",
+        "body": "Haka ake ajiye ta, haskaka ta ko raba ta. Gwada yanzu: danna ka riƙe layukan da ke haske."
       },
       {
         "title": "Saurara",

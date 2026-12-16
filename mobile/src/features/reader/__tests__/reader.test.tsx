@@ -244,7 +244,9 @@ beforeEach(async () => {
     translationId: 20,
   });
   useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
-  useTips.setState({ seen: [] });
+  // The first-use guide is modal (it dims the reader and holds every touch), so it starts seen;
+  // the tests that are about it clear it first.
+  useTips.setState({ seen: ['reader'] });
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, interlude: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
@@ -1079,6 +1081,7 @@ describe('distraction-free reader chrome', () => {
   });
 
   it('does not toggle chrome when a tip button is tapped', async () => {
+    useTips.setState({ seen: [] });
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByRole('button', { name: 'Skip tips' }));
