@@ -915,6 +915,7 @@ exports[`copy output is unchanged 1`] = `
   "languageTitle": "Choose your language",
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "learnAlsoTitle": "Also on this tab",
+  "learnFatihahTitle": "Al-Fātiḥah, ayah by ayah",
   "learnGrammarTile": "Grammar",
   "learnGrammarTileSub([13])": "13 chapters",
   "learnGrammarTileSub([1])": "1 chapter",

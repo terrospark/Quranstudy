@@ -146,4 +146,20 @@ describe('the ladder on the Learn tab', () => {
     expect(screen.getByTestId('ladder-level-head-0').props.accessibilityLabel).toContain(copy.ladderHere);
     expect(screen.getByTestId('ladder-level-head-1').props.accessibilityLabel).not.toContain(copy.ladderHere);
   });
+
+  it('draws the ladder from the Ground up, says only the current level, and opens the whole ladder', async () => {
+    const ground = levelRungs(0).map((w) => w.id);
+    useRoute.setState({ done: { L1: ground }, climbs: {} });
+    await render(<LadderHome />);
+    expect(screen.getByTestId('ladder-climb')).toBeTruthy();
+    // Level 3 first, the Ground last: the Learner climbs up the page.
+    const order = screen.getAllByTestId(/^ladder-level-head-/).map((n) => n.props.testID);
+    expect(order).toEqual(['ladder-level-head-3', 'ladder-level-head-2', 'ladder-level-head-1', 'ladder-level-head-0']);
+    expect(screen.getByTestId('ladder-here-1')).toBeTruthy();
+    expect(screen.getByText(copy.ladderLevelAbout(1))).toBeTruthy();
+    expect(screen.queryByText(copy.ladderLevelAbout(2))).toBeNull();
+    expect(screen.getByTestId('ladder-tally-0').props.children).toBe(copy.ladderLevelTally(ground.length, ground.length));
+    await fireEvent.press(screen.getByTestId('ladder-whole'));
+    expect(router.push).toHaveBeenCalledWith('/practice/grammar');
+  });
 });
