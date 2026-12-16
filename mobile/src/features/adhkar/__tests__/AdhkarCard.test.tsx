@@ -17,9 +17,16 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 
 const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
-const TIMES = { Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) };
+// The prayer feature gives each time as the city's clock reading in a Date's UTC fields, with the
+// city's time zone beside it. These fixtures have that shape, for the zone the tests run in.
+const HERE = { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+const wallClock = <T extends Record<string, Date>>(times: T): T =>
+  Object.fromEntries(
+    Object.entries(times).map(([k, d]) => [k, new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()))]),
+  ) as T;
+const TIMES = wallClock({ Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) });
 
-let mockPrayer: () => unknown = () => ({ times: TIMES, now: at(8) });
+let mockPrayer: () => unknown = () => ({ times: TIMES, location: HERE, now: at(8) });
 jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer() }));
 // usePrayerData falls back to London when there is no location; only a chosen city or a live
 // device location makes its times the Learner's own.
@@ -31,7 +38,7 @@ const total = (steps: number[]) => steps.reduce((a, b) => a + b, 0);
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockPrayer = () => ({ times: TIMES, now: at(8) });
+  mockPrayer = () => ({ times: TIMES, location: HERE, now: at(8) });
   useAdhkar.setState({ progress: {}, lastOpened: null });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
   usePrayerSettings.setState({ useDeviceLocation: true });
@@ -84,11 +91,37 @@ it('a long press opens the whole book', async () => {
 });
 
 it('before sleep opens chapter 28 without a slot', async () => {
-  mockPrayer = () => ({ times: TIMES, now: at(22) });
+  mockPrayer = () => ({ times: TIMES, location: HERE, now: at(22) });
   await render(<AdhkarCard />);
   expect(screen.getByText(/^Before sleep · 0 of \d+$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '28' } });
+});
+
+describe('prayer times as the prayer feature gives them: the city’s clock, kept in UTC fields', () => {
+  // Dubai is UTC+4 all year. Fajr 05:40 on the wall is 01:40Z; a clock of 09:21 is 05:21Z.
+  const wall = (h: number, m: number) => new Date(Date.UTC(2026, 11, 16, h, m));
+  const dubai = { Fajr: wall(5, 40), Dhuhr: wall(12, 18), Asr: wall(15, 14), Maghrib: wall(17, 35), Isha: wall(18, 55) };
+  const location = { timeZone: 'Asia/Dubai' };
+
+  it('at 09:21 in Dubai it is morning, not before sleep', async () => {
+    mockPrayer = () => ({ times: dubai, location, now: new Date('2026-12-16T05:21:00.000Z') });
+    await render(<AdhkarCard />);
+    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+  });
+
+  it('five minutes after Dhuhr in Dubai it offers the after-salah adhkar for Dhuhr', async () => {
+    mockPrayer = () => ({ times: dubai, location, now: new Date('2026-12-16T08:23:00.000Z') });
+    await render(<AdhkarCard />);
+    await fireEvent.press(screen.getByRole('button'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '25', slot: 'dhuhr' } });
+  });
+
+  it('at 22:00 in Dubai it is before sleep', async () => {
+    mockPrayer = () => ({ times: dubai, location, now: new Date('2026-12-16T18:00:00.000Z') });
+    await render(<AdhkarCard />);
+    expect(screen.getByText(/^Before sleep · 0 of \d+$/)).toBeTruthy();
+  });
 });
 
 it('without prayer times and nothing opened yet, offers the book: 132 chapters', async () => {
@@ -184,7 +217,7 @@ describe('the other slots', () => {
   const afterFajr = visibleItems(chapterById(25)!, 'fajr');
 
   it('just after Fajr offers the after-salah adhkar in the fajr slot', async () => {
-    mockPrayer = () => ({ times: TIMES, now: at(5, 35) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
     await render(<AdhkarCard />);
     expect(screen.getByText(`After salah · 0 of ${afterFajr.length}`)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button'));
@@ -194,7 +227,7 @@ describe('the other slots', () => {
   it('after Fajr counts an item done at Fajr\'s own count, under the fajr key', async () => {
     const item = chapterById(25)!.items.find((i) => i.countBySlot?.fajr)!;
     const key = progressKey(localDay(at(5, 35)), 25, 'fajr');
-    mockPrayer = () => ({ times: TIMES, now: at(5, 35) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
     useAdhkar.setState({ progress: { [key]: { [item.id]: total(stepsFor(item, null)) } } });
     const first = await render(<AdhkarCard />);
     expect(screen.getByText(`After salah · 0 of ${afterFajr.length}`)).toBeTruthy();
@@ -208,7 +241,7 @@ describe('the other slots', () => {
 
   it('in the afternoon offers the evening adhkar', async () => {
     const evening = visibleItems(chapterById(27)!, 'evening');
-    mockPrayer = () => ({ times: TIMES, now: at(16) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(16) });
     await render(<AdhkarCard />);
     expect(screen.getByText(`Evening adhkar · 0 of ${evening.length}`)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button'));
@@ -222,8 +255,8 @@ describe('the day begins at Fajr', () => {
     const key = progressKey('2026-12-15', 28, null);
     useAdhkar.setState({ progress: { [key]: Object.fromEntries(sleep.map((i) => [i.id, total(stepsFor(i, null))])) } });
     const tomorrow = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
-    const times16 = { Fajr: tomorrow(5, 31), Dhuhr: tomorrow(12, 15), Asr: tomorrow(15), Maghrib: tomorrow(17, 40), Isha: tomorrow(19, 10) };
-    mockPrayer = () => ({ times: times16, now: tomorrow(0, 30) });
+    const times16 = wallClock({ Fajr: tomorrow(5, 31), Dhuhr: tomorrow(12, 15), Asr: tomorrow(15), Maghrib: tomorrow(17, 40), Isha: tomorrow(19, 10) });
+    mockPrayer = () => ({ times: times16, location: HERE, now: tomorrow(0, 30) });
     await render(<AdhkarCard />);
     expect(screen.getByText('Before sleep done')).toBeTruthy();
   });
@@ -241,8 +274,8 @@ it('a cold start at 00:30 still reads Before sleep (finished at 22:00) as done',
     await AsyncStorage.setItem('jariya.adhkar', JSON.stringify({ state: { progress: { [key]: done } }, version: 1 }));
     await useAdhkar.persist.rehydrate();
     expect(useAdhkar.getState().progress[key]).toEqual(done);
-    const times16 = { Fajr: tomorrow(5, 31), Dhuhr: tomorrow(12, 15), Asr: tomorrow(15), Maghrib: tomorrow(17, 40), Isha: tomorrow(19, 10) };
-    mockPrayer = () => ({ times: times16, now: tomorrow(0, 30) });
+    const times16 = wallClock({ Fajr: tomorrow(5, 31), Dhuhr: tomorrow(12, 15), Asr: tomorrow(15), Maghrib: tomorrow(17, 40), Isha: tomorrow(19, 10) });
+    mockPrayer = () => ({ times: times16, location: HERE, now: tomorrow(0, 30) });
     await render(<AdhkarCard />);
     expect(screen.getByText('Before sleep done')).toBeTruthy();
   } finally {
@@ -266,7 +299,7 @@ it('after a failure, the card tries the prayer times again on a new day', async 
     const view = await render(<AdhkarCard />);
     expect(screen.getByText('132 chapters')).toBeTruthy();
 
-    mockPrayer = () => ({ times: TIMES, now: at(8) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(8) });
     await view.rerender(<AdhkarCard />);
     expect(screen.getByText('132 chapters')).toBeTruthy();
 

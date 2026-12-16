@@ -6,7 +6,7 @@ import { progressKey, useAdhkar } from '../../state/adhkar';
 import { usePrayerLocation } from '../prayer/location';
 import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
-import { PRAYER_NAMES, type PrayerName, type PrayerTimesByName } from '../prayer/times';
+import { PRAYER_NAMES, wallTimeToInstant, type PrayerName, type PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
 import { adhkarDay, chapterById, chapterTitleEn, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
 
@@ -35,11 +35,39 @@ const isDate = (v: unknown): v is Date => v instanceof Date && !Number.isNaN(v.g
 /**
  * Today's prayer times and clock as the card can use them: anything short of five real times is
  * none (no location yet, missing or broken fields), and a broken clock is the device's.
+ *
+ * The prayer feature keeps each time as the city's clock reading in a Date's UTC fields (see
+ * `calculatePrayerTimes`), which is not a moment in time. They are turned into real moments here,
+ * so they can be set against `now`: left as they are, a morning east of Greenwich reads as before
+ * Fajr, and the card offers the adhkar for sleep.
  */
-export function readPrayer(data: { times?: unknown; now?: unknown } | null | undefined): { times: PrayerTimesByName | null; now: Date } {
+export function readPrayer(
+  data: { times?: unknown; now?: unknown; location?: unknown } | null | undefined,
+): { times: PrayerTimesByName | null; now: Date } {
   const raw = data?.times as Partial<Record<PrayerName, unknown>> | null | undefined;
-  const times = raw && PRAYER_NAMES.every((p) => isDate(raw[p])) ? (raw as PrayerTimesByName) : null;
-  return { times, now: isDate(data?.now) ? data.now : new Date() };
+  const wall = raw && PRAYER_NAMES.every((p) => isDate(raw[p])) ? (raw as PrayerTimesByName) : null;
+  return { times: wall && asMoments(wall, timeZoneOf(data?.location)), now: isDate(data?.now) ? data.now : new Date() };
+}
+
+function timeZoneOf(location: unknown): string | null {
+  const zone = (location as { timeZone?: unknown } | null | undefined)?.timeZone;
+  return typeof zone === 'string' && zone !== '' ? zone : null;
+}
+
+/** The city's clock readings as real moments. With no zone to go by, or one the device does not know, there are no times. */
+function asMoments(wall: PrayerTimesByName, timeZone: string | null): PrayerTimesByName | null {
+  if (!timeZone) return null;
+  try {
+    const out = {} as PrayerTimesByName;
+    for (const p of PRAYER_NAMES) {
+      const moment = wallTimeToInstant(wall[p], timeZone);
+      if (!isDate(moment)) return null;
+      out[p] = moment;
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 /** The suggestion's name on the card: the slot's own words, or the chapter's title. */

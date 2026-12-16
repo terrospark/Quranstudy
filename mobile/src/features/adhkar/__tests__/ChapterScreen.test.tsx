@@ -66,8 +66,15 @@ jest.mock('../../../ui/icons', () => {
 const arrowIn = (el: Parameters<typeof within>[0]) => within(el).getByTestId('icon').props.accessibilityHint as string;
 
 const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
-const TIMES = { Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) };
-let mockPrayer: () => unknown = () => ({ times: TIMES, now: at(8) });
+// The prayer feature gives each time as the city's clock reading in a Date's UTC fields, with the
+// city's time zone beside it. These fixtures have that shape, for the zone the tests run in.
+const HERE = { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+const wallClock = <T extends Record<string, Date>>(times: T): T =>
+  Object.fromEntries(
+    Object.entries(times).map(([k, d]) => [k, new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()))]),
+  ) as T;
+const TIMES = wallClock({ Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) });
+let mockPrayer: () => unknown = () => ({ times: TIMES, location: HERE, now: at(8) });
 jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer() }));
 let mockDeviceLocationActive = true;
 jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLocationActive: mockDeviceLocationActive }) }));
@@ -103,7 +110,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.useRealTimers();
   mockReduceMotion = false;
-  mockPrayer = () => ({ times: TIMES, now: at(8) });
+  mockPrayer = () => ({ times: TIMES, location: HERE, now: at(8) });
   mockDeviceLocationActive = true;
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
@@ -268,7 +275,7 @@ describe('the counter', () => {
 
 describe('progress counts for the same day as the Today card', () => {
   it('before Fajr the taps go to the day before, and the card sees them', async () => {
-    mockPrayer = () => ({ times: TIMES, now: at(4) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(4) });
     const view = await open({ id: '28' }); // 28:1 is said three times
     await tap(3);
     expect(useAdhkar.getState().progress[progressKey('2026-12-14', 28, null)]).toEqual({ [chapterById(28)!.items[0]!.id]: 3 });
@@ -278,7 +285,7 @@ describe('progress counts for the same day as the Today card', () => {
   });
 
   it('uses the calendar day when the prayer times are not the Learner\'s own', async () => {
-    mockPrayer = () => ({ times: TIMES, now: at(4) });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(4) });
     mockDeviceLocationActive = false;
     await open({ id: '28' });
     await tap();
@@ -297,7 +304,7 @@ describe('progress counts for the same day as the Today card', () => {
 
   it('keeps the session\'s key when the clock passes Fajr while open', async () => {
     let now = at(5, 0);
-    mockPrayer = () => ({ times: TIMES, now });
+    mockPrayer = () => ({ times: TIMES, location: HERE, now });
     const view = await open({ id: '28' });
     now = at(6, 0);
     await view.rerender(
