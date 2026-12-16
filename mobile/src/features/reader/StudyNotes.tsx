@@ -87,15 +87,6 @@ export function ThreadHint({ color }: { color?: string }) {
   );
 }
 
-/** Under the last ayah: whose translation this is, and where word meanings and roots come from. */
-export function StudyCredit({ translation, color }: { translation: string | null; color?: string }) {
-  const j = useJariya();
-  return (
-    <Text style={[styles.text, styles.credit, { color: color ?? j.soft }]}>
-      {translation ? `${copy.creditTranslation(translation)} ${copy.creditWordsAndRoots}` : copy.creditWordsAndRoots}
-    </Text>
-  );
-}
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 8 },
@@ -114,5 +105,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   hint: { paddingHorizontal: 20, paddingBottom: 12 },
   text: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  credit: { paddingHorizontal: 20, paddingBottom: 14 },
 });

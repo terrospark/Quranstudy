@@ -285,11 +285,6 @@ export function RootScreen({ letters }: { letters: string }) {
         renderItem={renderRow}
         extraData={[pick, surahName]}
         ListHeaderComponent={header}
-        ListFooterComponent={
-          <View style={[styles.column, styles.inset]}>
-            <Text style={[styles.credit, { color: j.muted }]}>{copy.rootsCredit}</Text>
-          </View>
-        }
         ItemSeparatorComponent={Gap}
         initialNumToRender={6}
         windowSize={7}
@@ -350,6 +345,5 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 10 },
   tileGap: { flex: 1 },
   empty: { alignItems: 'center', padding: 24, gap: 8 },
-  credit: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 18, textAlign: 'center', paddingTop: 18 },
   gap: { height: 10 },
 });

@@ -7,6 +7,11 @@ Quran text, translations, tafsir, Quran Foundation recitation audio and word-by-
 provided by **Quran Foundation** (https://quran.foundation) through its Content APIs. Jariya
 displays this content exactly as provided.
 
+Each translation is the work of its translator: **Saheeh International**, **M.A.S. Abdel Haleem**,
+**T. Usmani**, **M. Pickthall**, **A. Yusuf Ali** and **Al-Hilali & Khan** in English, and
+**Abubakar Mahmood Jummi** in Hausa. The one you are reading is the one chosen in the reader's
+settings.
+
 Additional verse-by-verse recitations are streamed from **AlQuranCloud / Islamic Network**
 (https://alquran.cloud) for educational use and are identified in the reciter picker. The
 recordings remain copyrighted by their respective reciters; AlQuranCloud's
@@ -35,6 +40,12 @@ Where a server has imported it, morphology also comes from the **MAQAM Quranic C
 (https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus) by Muhammad Saeed, Nizar Habash et al.
 (CAMeL Lab, New York University Abu Dhabi), licensed under the **Creative Commons Attribution 4.0
 International License (CC BY 4.0)**.
+
+## Grammar lessons
+Levels 1 to 3 of the grammar path follow the order of the lessons in the **Madinah Arabic course**
+by **Dr. V. Abdur Rahim**. The explanations, words, examples and drills are written fresh by
+Jariya; nothing is copied from the books. Not made or endorsed by Dr. Abdur Rahim or the Islamic
+University of Madinah.
 
 ## Adhkar
 The supplications and remembrances are from **Ḥiṣn al-Muslim** (Fortress of the Muslim) by
