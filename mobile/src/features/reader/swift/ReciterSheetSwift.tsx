@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { HStack, Image, LazyVStack, ScrollView, Spacer, Text, TextField, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,

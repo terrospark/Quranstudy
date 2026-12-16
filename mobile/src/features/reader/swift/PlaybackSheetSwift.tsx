@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { HStack, Image, Slider, Spacer, Text } from '@expo/ui/swift-ui';
 import { accessibilityAddTraits, accessibilityLabel, accessibilityValue, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../../copy';

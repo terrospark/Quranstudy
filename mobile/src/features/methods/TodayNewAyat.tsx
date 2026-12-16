@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import { localDate } from '../../api/dates';

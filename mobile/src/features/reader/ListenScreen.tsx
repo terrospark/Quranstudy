@@ -1,7 +1,7 @@
 import { QURAN_FAMILY, quranText } from '../../ui/QuranText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRecitation, useVerses } from '../../api/queries';
 import type { Verse } from '../../api/types';

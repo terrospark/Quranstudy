@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useChapters } from '../../api/queries';
 import { haptics } from '../../haptics';
 import { AccessibleText as Text } from '../../ui/AccessibleText';

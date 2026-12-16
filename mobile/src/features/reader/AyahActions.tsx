@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { openAyahWords, playFromAyah } from './ayahActions';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -29,6 +29,7 @@ import { MUSHAF_HIGHLIGHT_COLOURS, MUSHAF_HIGHLIGHT_INK, useMushafHighlights, ty
 import { translationForDisplay } from './VerseTile';
 import Svg, { Path } from 'react-native-svg';
 import { ayahMenuText } from './text/ayahMenu';
+import { onlyOne } from '../../ui/tapGuard';
 
 const memoLabel = (status: AyahMemoStatus): string =>
   status === 'memorized' ? copy.memoMemorized : status === 'learning' ? copy.memoLearningTap : copy.memoStart;
@@ -171,7 +172,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       : `${arabicText}\n— ${surahNameSimple} (${verseKey})`;
   const shareAyahText = async () => {
     void haptics.tick();
-    await Share.share({ message: ayahText() });
+    await onlyOne('share-sheet', () => Share.share({ message: ayahText() }));
   };
   // Copy puts the words on the clipboard and says so on the row itself; the sheet stays open.
   const copyAyahText = async () => {
@@ -182,7 +183,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
       await Clipboard.setStringAsync(ayahText());
       setCopied(true);
     } catch {
-      await Share.share({ message: ayahText() });
+      await onlyOne('share-sheet', () => Share.share({ message: ayahText() }));
     }
   };
   const shareAyah = async () => {

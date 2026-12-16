@@ -1,5 +1,5 @@
 import { copy } from '../../copy';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';

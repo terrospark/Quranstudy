@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useChapters, useJuzs } from '../../src/api/queries';
 import { chapterReads, recentReads, useReadingStats } from '../../src/api/reading';

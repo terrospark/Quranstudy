@@ -1,5 +1,5 @@
 import { QuranText } from '../../ui/QuranText';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';

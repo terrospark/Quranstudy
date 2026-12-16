@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import type { AyahAudio } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 

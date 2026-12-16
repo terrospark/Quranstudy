@@ -1,6 +1,7 @@
 import { Share } from 'react-native';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { onlyOne } from '../../ui/tapGuard';
 
 /**
  * Opens the system share sheet with one sentence. There is no store listing yet, so no URL.
@@ -8,7 +9,7 @@ import { haptics } from '../../haptics';
  */
 export async function shareJariya(): Promise<void> {
   try {
-    await Share.share({ message: copy.shareMessage });
+    await onlyOne('share-sheet', () => Share.share({ message: copy.shareMessage }));
   } catch {
     void haptics.warn();
   }

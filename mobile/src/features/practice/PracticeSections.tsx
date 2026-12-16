@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { VocabSummary } from '../../api/vocab';
 import { copy } from '../../copy';

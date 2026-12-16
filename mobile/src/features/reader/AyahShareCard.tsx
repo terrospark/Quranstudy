@@ -21,6 +21,7 @@ import {
   type ShareTemplateId,
 } from './AyahShareTemplates';
 import { SurahBanner } from './SurahBanner';
+import { onlyOne } from '../../ui/tapGuard';
 
 export interface AyahShareCardProps {
   verseKey: string;
@@ -203,10 +204,12 @@ export async function shareAyahCard(props: {
   }
 
   try {
-    await Share.share(
-      fileUri
-        ? { title: titleHeader, message, url: fileUri }
-        : { title: titleHeader, message },
+    await onlyOne('share-sheet', () =>
+      Share.share(
+        fileUri
+          ? { title: titleHeader, message, url: fileUri }
+          : { title: titleHeader, message },
+      ),
     );
   } catch {
     // User dismissed share sheet.
@@ -854,7 +857,7 @@ export async function shareAyahPicture(card: RefObject<ComponentRef<typeof View>
     const Sharing = require('expo-sharing') as typeof import('expo-sharing');
     if (!(await Sharing.isAvailableAsync())) return false;
     const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
-    await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
+    await onlyOne('share-sheet', () => Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title }));
     return true;
   } catch {
     return false;

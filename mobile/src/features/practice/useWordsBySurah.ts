@@ -1,5 +1,5 @@
 import { copy } from '../../copy';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useState } from 'react';
 import { useActiveLearnerId, useChapters } from '../../api/queries';
 import { recentReads, useReadingStats } from '../../api/reading';

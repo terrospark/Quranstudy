@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router } from "../../navigation/router";
 import { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,

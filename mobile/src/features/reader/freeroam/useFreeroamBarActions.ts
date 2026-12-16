@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { useChapters, useVerses } from '../../../api/queries';
 import { haptics } from '../../../haptics';
 import { shareAyahCard } from '../AyahShareCard';

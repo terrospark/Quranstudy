@@ -1,6 +1,6 @@
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
@@ -20,6 +20,7 @@ import {
 } from './usePlaybackSheet';
 import { TRANSLATION_CREDIT_URL } from '../../audio/translation';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { isRepeatTap } from '../../ui/tapGuard';
 
 /** A labelled number with a minus and a plus, clamped to `min..max`. */
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
@@ -136,7 +137,7 @@ export function PlaybackSheet() {
         onChange={(v) => choosePrefs({ translationAudio: v === 'on' })}
       />
       {prefs.translationAudio && (
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TRANSLATION_CREDIT_URL)} style={styles.credit}>
+        <Pressable accessibilityRole="link" onPress={() => void (isRepeatTap(TRANSLATION_CREDIT_URL) || Linking.openURL(TRANSLATION_CREDIT_URL))} style={styles.credit}>
           <Text style={[styles.creditText, { color: j.muted }]}>{copy.translationAudioCredit}</Text>
         </Pressable>
       )}

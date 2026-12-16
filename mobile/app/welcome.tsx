@@ -1,5 +1,5 @@
 import { useSampleAyat } from '../src/features/reader/useSampleAyat';
-import { router } from 'expo-router';
+import { router } from '../src/navigation/router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

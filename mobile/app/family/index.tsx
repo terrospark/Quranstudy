@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useActiveLearnerId, useMe } from '../../src/api/queries';

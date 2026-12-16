@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuranLessons } from '../../api/quranLessons';
 import { copy } from '../../copy';

@@ -1,6 +1,6 @@
 import { QuranText } from '../../ui/QuranText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';

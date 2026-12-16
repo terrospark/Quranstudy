@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Linking } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
@@ -19,6 +19,7 @@ import { useReciterName } from './sections';
 import type { SettingsItem } from './SettingsParts';
 import { settingsText } from './settingsText';
 import { shareJariya } from './share';
+import { isRepeatTap } from '../../ui/tapGuard';
 
 export type SettingsGroupModel = { id: Exclude<SettingsSection, 'all' | 'look'>; title: string; items: SettingsItem[] };
 
@@ -140,7 +141,7 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
     { id: 'haptics', icon: 'check', label: copy.settingsHaptics, hint: copy.settingsHapticsHint, toggle: { on: haptics, set: (on) => useThemeSettings.getState().setHaptics(on) } },
     { id: 'tips', icon: 'sparkle', label: settingsText.showTipsAgain, hint: settingsText.showTipsAgainHint, onPress: () => useTips.getState().reset() },
     { id: 'share', icon: 'share', label: copy.settingsShare, onPress: () => void shareJariya() },
-    { id: 'donate', icon: 'heart', label: copy.settingsDonate, hint: settingsText.donateHint, onPress: () => void Linking.openURL(DONATE_URL) },
+    { id: 'donate', icon: 'heart', label: copy.settingsDonate, hint: settingsText.donateHint, onPress: () => void (isRepeatTap(DONATE_URL) || Linking.openURL(DONATE_URL)) },
     { id: 'whats-new', icon: 'star', label: copy.settingsWhatsNew, onPress: () => router.push('/account/whats-new') },
     { id: 'privacy', icon: 'lock', label: copy.settingsPrivacy, onPress: () => router.push('/account/privacy') },
     { id: 'acknowledgements', icon: 'info', label: copy.settingsAcknowledgements, onPress: () => router.push('/account/about') },

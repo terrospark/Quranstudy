@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { background, clipShape, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import type { LearnerProfile } from '../../api/types';

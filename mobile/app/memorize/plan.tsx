@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { useCallback, useEffect } from 'react';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { copy } from '../../src/copy';

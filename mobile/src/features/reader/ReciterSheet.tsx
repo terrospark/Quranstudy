@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { useReciters } from '../../api/queries';
