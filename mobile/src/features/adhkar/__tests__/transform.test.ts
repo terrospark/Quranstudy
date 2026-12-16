@@ -176,6 +176,33 @@ describe('fixEnglish', () => {
   it('leaves a word that only holds those letters alone', () => {
     expect(fixEnglish('wanoorahu, ojoorahuma')).toBe('wanoorahu, ojoorahuma');
   });
+
+  it('names the prayers as the rest of the app does', () => {
+    expect(fixEnglish("once after Zuhr, 'Asr and 'Ishaa prayers and thrice after the Fajr and Maghrib prayers")).toBe(
+      'once after Dhuhr, Asr and Isha prayers and thrice after the Fajr and Maghrib prayers',
+    );
+  });
+
+  it('spells Ayat al-Kursi one way', () => {
+    expect(fixEnglish('to recite Aayat ul-Kursee after each prayer')).toBe('to recite Ayat al-Kursi after each prayer');
+    expect(fixEnglish('the recitation of ayat Al-kursiyy and the last two verses')).toBe('the recitation of Ayat al-Kursi and the last two verses');
+  });
+
+  it('writes Allah, as the rest of the book’s English does', () => {
+    expect(fixEnglish('O Allaah, place light; I seek Allaah’s forgiveness')).toBe('O Allah, place light; I seek Allah’s forgiveness');
+  });
+
+  it('leaves words to be said aloud as the source wrote their sounds', () => {
+    const said = "Allaahu Akbar, Subhaanallaah, Laa ilaaha illallaah, (sal-Allaahu 'alayhe wa sallam)";
+    expect(fixEnglish(said)).toBe(said);
+  });
+});
+
+it('the book’s English spells the prayers, Ayat al-Kursi and Allah one way', () => {
+  const english = HISN.flatMap((c) => [c.titleEn, ...c.items.flatMap((i) => i.parts.map((p) => ('en' in p ? p.en : '')))]).join('\n');
+  expect(english).not.toMatch(/\bZuhr\b|'Ishaa\b|'Asr\b|\bAllaah\b|Kursee|kursiyy|\bAayat\b/);
+  expect(english).toMatch(/after Dhuhr, Asr and Isha prayers/);
+  expect(english.match(/Ayat al-Kursi/g)).toHaveLength(2);
 });
 
 it('no English in the book spells surah as soorah', () => {

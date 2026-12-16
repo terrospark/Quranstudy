@@ -48,6 +48,9 @@ source disagree with the book's own words in 21 items: 14 take the book's stated
   Arabic. The build fails if the source's field changes, so the entry gets rechecked.
 - The source writes ʿayn as `AA`. The build writes `ʿ`, and gives a Companion's name its capital
   back (ʿAishah, ʿUmar, Al-ʿAs).
+- A few words in the source's English are respelled to match the rest of the app (`fixEnglish`):
+  Surah, the prayers' names (Dhuhr, Asr, Isha), Ayat al-Kursi and Allah. The transliteration is
+  the du'a's sounds and is never respelled, nor are words to be said aloud inside the English.
 - In 25:5 the note on how often to recite the three surahs is moved above them. The source gives
   that note in English only, so it is the one text part with no Arabic.
 - No audio this round.

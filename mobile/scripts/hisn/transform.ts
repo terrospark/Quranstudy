@@ -35,12 +35,22 @@ export function fixAyn(s: string): string {
 }
 
 /**
- * The source's English as the app shows it: ʿayn written, and surah spelled the way the rest of the
- * app spells it (the source has `Soorahs` and `soorat Al-Baqarah`). English only: a transliteration
- * is the du'a's own sounds and is never respelled.
+ * The source's English as the app shows it: ʿayn written, and the few words the source spells its
+ * own way brought into line with the rest of the app and of the book: Surah (`Soorahs`, `soorat
+ * Al-Baqarah`), the prayers' names (`Zuhr`, `'Asr`, `'Ishaa`), Ayat al-Kursi (`Aayat ul-Kursee`,
+ * `ayat Al-kursiyy`) and Allah (`Allaah` in nine places, `Allah` everywhere else).
+ *
+ * English only. A transliteration is the du'a's own sounds and is never respelled, and neither are
+ * words to be said aloud inside the English (`Allaahu Akbar`, `Subhaanallaah`).
  */
 export function fixEnglish(s: string): string {
-  return fixAyn(s).replace(/\bsoora[ht](s?)\b/gi, (_, plural: string) => `Surah${plural}`);
+  return fixAyn(s)
+    .replace(/\bsoora[ht](s?)\b/gi, (_, plural: string) => `Surah${plural}`)
+    .replace(/\bZuhr\b/g, 'Dhuhr')
+    .replace(/'Asr\b/g, 'Asr')
+    .replace(/'Ishaa\b/g, 'Isha')
+    .replace(/\bAayat ul-Kursee\b|\bayat Al-kursiyy\b/g, 'Ayat al-Kursi')
+    .replace(/\bAllaah\b/g, 'Allah');
 }
 
 /**
