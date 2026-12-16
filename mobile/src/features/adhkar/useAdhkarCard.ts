@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { copy } from '../../copy';
 import { isRtl } from '../../i18n/language';
 import { useLanguageCode } from '../../i18n/store';

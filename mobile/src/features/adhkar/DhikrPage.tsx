@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useChapters } from '../../api/queries';
 import { copy } from '../../copy';
