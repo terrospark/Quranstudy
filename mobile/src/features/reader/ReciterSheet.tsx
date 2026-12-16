@@ -14,6 +14,7 @@ import { Glass } from '../../ui/Glass';
 import { Icon } from '../../ui/icons';
 import { ShimmerList } from '../../ui/Shimmer';
 import { useA11y } from '../../ui/a11y';
+import { useGrowingCount } from '../../ui/useGrowingCount';
 import { layoutNeedsWordTimings, reciterFitsLayout, useReaderSettings } from './readerSettings';
 import { currentReciter, groupPeople, styleLabel, type ReciterPerson } from './reciterCatalog';
 import { arabicName } from './reciterNames';
@@ -105,6 +106,9 @@ export function ReciterPicker({
   const people = useMemo(() => filterPeople(groupPeople(offered, query), filter, favourites), [offered, query, filter, favourites]);
   const current = reciters.data ? currentReciter(reciters.data, pick.id, pick.kind, pick.source) : null;
   const currentPerson = everyone.find((p) => p.recordings.some((r) => isPicked(r, pick))) ?? null;
+  // The catalog has about 200 people. The rows that fit the screen are built first, so the list
+  // opens at once; the rest follow a frame at a time, below the fold.
+  const shown = useGrowingCount(people.length, FIRST_ROWS, MORE_ROWS);
 
   // The sample belongs to this list: it falls silent when the list closes.
   useEffect(() => () => useReciterSample.getState().close(), []);
@@ -226,7 +230,7 @@ export function ReciterPicker({
             </Text>
           ) : null}
           <View accessibilityRole="radiogroup" accessibilityLabel={copy.reciter} style={styles.rows}>
-            {people.map((p) => {
+            {people.slice(0, shown).map((p) => {
               const shown = shownRecording(p, pick);
               return (
                 <PersonRow
@@ -349,6 +353,9 @@ function Hero({ reciter, recordings, pick, sample, onHear, onChoose }: HeroProps
   );
 }
 
+/** A tall phone shows about ten rows under the card on top. */
+const FIRST_ROWS = 12;
+const MORE_ROWS = 24;
 const BAR_DELAYS = [0, 200, 400];
 
 /** Three bars that rise and fall while a sample sounds; still when motion is reduced. */
