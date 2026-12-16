@@ -16,9 +16,14 @@ export const AYAH_OF_DAY_AFTER: readonly number[] = [0, 15, 30, 60];
 /** When it arrives: after a prayer, or at a clock time on this device. */
 export type AyahOfDayWhen = 'prayer' | 'time';
 export const AYAH_OF_DAY_WHEN: readonly AyahOfDayWhen[] = ['prayer', 'time'];
-/** Where the ayah comes from: the surah being read, the ayat bookmarked or highlighted, or the whole Quran. */
-export type AyahOfDaySource = 'reading' | 'saved' | 'any';
-export const AYAH_OF_DAY_SOURCES: readonly AyahOfDaySource[] = ['reading', 'saved', 'any'];
+/**
+ * Where the ayah comes from: the surah being read, the ayat bookmarked or highlighted, the whole Quran,
+ * or the day's reflection on Today (sent as its translation only, never the Arabic).
+ */
+export type AyahOfDaySource = 'reading' | 'saved' | 'any' | 'reflection';
+export const AYAH_OF_DAY_SOURCES: readonly AyahOfDaySource[] = ['reading', 'saved', 'any', 'reflection'];
+/** The day's reflection: a reference to one ayah or a few in a row, in one surah. */
+export interface ReflectionRange { from: string; to: string }
 /** A set time moves in quarter hours, the same shape the reminders use. */
 export const AYAH_OF_DAY_TIME_STEP = 15;
 const TIME = /^([01]\d|2[0-3]):(00|15|30|45)$/;
@@ -209,19 +214,22 @@ export function ayahOfDayRoute(opens: AyahOfDayOpens, chapter: number, number: n
  * The notification for one ayah under the person's choices. The Arabic is the verse's own fetched text,
  * passed on unchanged; an ayah that came without it falls back to its meaning. Nothing here writes Quran text.
  */
-export function ayahNotification({ verse, meaning, surahName, options }: {
+export function ayahNotification({ verse, meaning, surahName, options, lastNumber }: {
   verse: Pick<Verse, 'verseKey' | 'textUthmani'>;
   meaning: string;
   surahName: string;
   options: Pick<AyahOfDayOptions, 'hideOnLock' | 'showRef' | 'show' | 'sound' | 'opens'>;
+  /** For a few ayat in a row (the day's reflection): the number of the last, so the reference names the range. */
+  lastNumber?: number;
 }): AyahNotification {
   const [chapter, number] = verse.verseKey.split(':').map(Number);
+  const ref = lastNumber !== undefined && lastNumber > number ? copy.ayahRangeRef(surahName, number, lastNumber) : copy.ayahRef(surahName, number);
   const arabic = (verse.textUthmani ?? '').trim();
   const words = options.show === 'meaning' || !arabic ? meaning : options.show === 'arabic' ? arabic : `${arabic}\n${meaning}`;
   return {
     title: copy.ayahOfDayTitle,
     // Hidden: the words wait in the app, so nothing of the ayah shows on a locked phone.
-    body: options.hideOnLock ? copy.ayahOfDayReady : options.showRef && surahName ? `${words}\n${copy.ayahRef(surahName, number)}` : words,
+    body: options.hideOnLock ? copy.ayahOfDayReady : options.showRef && surahName ? `${words}\n${ref}` : words,
     sound: options.sound !== 'silent',
     data: { jariyaAyahOfDay: true, route: ayahOfDayRoute(options.opens, chapter, number) },
   };
@@ -242,6 +250,17 @@ const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pa
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 const VERSE_KEY = /^([1-9]\d{0,2}):([1-9]\d{0,2})$/;
+
+/** Every ayah key in a reflection, in order; nothing for a range that is malformed, crosses surahs or runs backwards. */
+export function reflectionKeys(range: ReflectionRange | undefined): string[] {
+  const from = range ? VERSE_KEY.exec(range.from) : null;
+  const to = range ? VERSE_KEY.exec(range.to) : null;
+  if (!from || !to || from[1] !== to[1]) return [];
+  const [first, last] = [Number(from[2]), Number(to[2])];
+  // The server sends at most 5; more than that is not a reflection.
+  if (last < first || last - first >= 10) return [];
+  return Array.from({ length: last - first + 1 }, (_, i) => `${from[1]}:${first + i}`);
+}
 
 /** The bookmarked and highlighted ayat as one list in mushaf order, each once; anything that is not an ayah key is dropped. */
 export function savedAyahKeys(...lists: readonly (readonly string[])[]): string[] {
@@ -275,13 +294,16 @@ function keyAtPosition(position: number, chapters: readonly { id: number; verses
  * and the next day starts one further along, so a week needs only a handful of ayat looked up.
  * 'reading' offers nothing here: it is planned from the surah's own verses.
  */
-export function ayahKeysForDate({ source, date, saved, chapters }: {
+export function ayahKeysForDate({ source, date, saved, chapters, reflections }: {
   source: AyahOfDaySource;
   /** YYYY-MM-DD. */
   date: string;
   saved: readonly string[];
   chapters: readonly { id: number; versesCount: number }[];
+  /** The reflection of each date, for the 'reflection' source: its ayat are all sent together. */
+  reflections?: Readonly<Record<string, ReflectionRange>>;
 }): string[] {
+  if (source === 'reflection') return reflectionKeys(reflections?.[date]);
   const start = dayNumber(date);
   if (!Number.isFinite(start)) return [];
   const keys: string[] = [];
@@ -296,19 +318,28 @@ export function ayahKeysForDate({ source, date, saved, chapters }: {
 }
 
 /** Every ayah a source may need for `days` dates from the day before `from` (the prayer city can be a day apart from this device). */
-export function ayahKeysToLoad({ source, from, days = AYAH_OF_DAY_DAYS, saved, chapters }: {
+export function ayahKeysToLoad({ source, from, days = AYAH_OF_DAY_DAYS, saved, chapters, reflections }: {
   source: AyahOfDaySource;
   from: Date;
   days?: number;
   saved: readonly string[];
   chapters: readonly { id: number; versesCount: number }[];
+  reflections?: Readonly<Record<string, ReflectionRange>>;
 }): string[] {
   const keys = new Set<string>();
-  for (let delta = -1; delta <= days; delta += 1) {
-    const date = localDate(new Date(from.getFullYear(), from.getMonth(), from.getDate() + delta, 12));
-    for (const key of ayahKeysForDate({ source, date, saved, chapters })) keys.add(key);
+  for (const date of ayahDatesToLoad(from, days)) {
+    for (const key of ayahKeysForDate({ source, date, saved, chapters, reflections })) keys.add(key);
   }
   return [...keys];
+}
+
+/** The dates a week's plan can touch, from the day before `from` (the prayer city can be a day apart from this device). */
+export function ayahDatesToLoad(from: Date, days = AYAH_OF_DAY_DAYS): string[] {
+  const dates: string[] = [];
+  for (let delta = -1; delta <= days; delta += 1) {
+    dates.push(localDate(new Date(from.getFullYear(), from.getMonth(), from.getDate() + delta, 12)));
+  }
+  return dates;
 }
 
 /** The coming days and the instant the ayah arrives on each, before the chosen weekdays are applied. */
@@ -387,9 +418,25 @@ function plan({ now, prayerDays, verses, surahName, meaningOf, options: given = 
       continue;
     }
     if (Number.isNaN(slot.fireAt.getTime()) || slot.fireAt.getTime() <= now.getTime()) continue;
+    if (options.source === 'reflection' && sourced) {
+      const day = reflectionDay(sourced, slot.date, meaningOf);
+      if (day) {
+        // The day's reflection, every ayah of it, as translation only: the same for everyone on that date,
+        // so neither "short only" nor "no repeats" applies to it.
+        const [chapter] = day.verse.verseKey.split(':').map(Number);
+        const name = typeof surahName === 'function' ? surahName(chapter) : surahName;
+        seen.set(slot.date, day.verse.verseKey);
+        planned.push({
+          fireAt: slot.fireAt, verseKey: day.verse.verseKey, date: slot.date,
+          ...ayahNotification({ verse: day.verse, meaning: day.meaning, surahName: name, options: { ...options, show: 'meaning' }, lastNumber: day.lastNumber }),
+        });
+        continue;
+      }
+    }
     const recent = recentBefore(slot.date);
     // Only the ayah that was asked for: a verse under another key is never shown in its place.
-    const offered = (sourced?.keysFor(slot.date) ?? [])
+    // A reflection goes whole or not at all (above): part of one is never sent alone.
+    const offered = (options.source === 'reflection' ? [] : sourced?.keysFor(slot.date) ?? [])
       .map((key) => {
         const verse = sourced?.verseOf(key);
         return verse?.verseKey === key ? fitting(verse) : null;
@@ -408,6 +455,22 @@ function plan({ now, prayerDays, verses, surahName, meaningOf, options: given = 
     planned.push({ fireAt: slot.fireAt, verseKey: verse.verseKey, date: slot.date, ...ayahNotification({ verse, meaning, surahName: name, options }) });
   }
   return planned;
+}
+
+/**
+ * A date's reflection when every one of its ayat has loaded with a translation: the first verse, the
+ * translations joined in order, and the last ayah's number. Anything missing and the day falls back.
+ */
+function reflectionDay(
+  sourced: NonNullable<PlanInput['sourced']>, date: string, meaningOf: (verse: Verse) => string,
+): { verse: Verse; meaning: string; lastNumber: number } | null {
+  const keys = sourced.keysFor(date);
+  if (keys.length === 0) return null;
+  const verses = keys.map((key) => sourced.verseOf(key));
+  if (verses.some((v, i) => v?.verseKey !== keys[i])) return null;
+  const meanings = (verses as Verse[]).map((v) => meaningOf(v).trim());
+  if (meanings.some((m) => m.length === 0)) return null;
+  return { verse: verses[0]!, meaning: meanings.join(' '), lastNumber: Number(keys[keys.length - 1].split(':')[1]) };
 }
 
 /** The record of what was sent after a plan is in place: the last 30 days up to today, and the days just planned. */

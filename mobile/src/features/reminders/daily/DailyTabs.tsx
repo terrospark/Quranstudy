@@ -140,6 +140,7 @@ export function AyahTab() {
     reading: [copy.ayahOfDaySourceReading, dailyText.sourceReadingHint],
     saved: [copy.ayahOfDaySourceSaved, dailyText.sourceSavedHint],
     any: [copy.ayahOfDaySourceAny, dailyText.sourceAnyHint],
+    reflection: [copy.ayahOfDaySourceReflection, dailyText.sourceReflectionHint],
   };
   return (
     <View style={styles.stack}>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useQueries } from '@tanstack/react-query';
-import { useChapters, useVerses, verseByKeyQuery } from '../../api/queries';
+import { reflectionQuery, useChapters, useVerses, verseByKeyQuery } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { useBookmarks } from '../../state/bookmarks';
 import { useLanguageCode } from '../../i18n/store';
@@ -14,7 +14,7 @@ import { useReaderSettings } from '../reader/readerSettings';
 import { useUserHighlights } from '../reader/userHighlights';
 import { translationForDisplay } from '../reader/VerseTile';
 import {
-  AYAH_OF_DAY_DAYS, ayahKeysForDate, ayahKeysToLoad, chapterFromPath, planAyahOfDay, rescheduleAyahOfDay, savedAyahKeys, useAyahOfDay,
+  AYAH_OF_DAY_DAYS, ayahDatesToLoad, ayahKeysForDate, ayahKeysToLoad, chapterFromPath, type ReflectionRange, planAyahOfDay, rescheduleAyahOfDay, savedAyahKeys, useAyahOfDay,
 } from './ayahOfDay';
 
 const logFailure = (error: unknown) => {
@@ -28,6 +28,7 @@ const logFailure = (error: unknown) => {
  *
  * Saved ayat and "any ayah" are looked up one by one over the network (then kept). The surah being read
  * is always loaded too: a day whose ayah could not be fetched, or is too long, takes its ayah from there.
+ * For the day's reflection, each date's reference is asked of the server first, then its ayat.
  */
 export function useAyahOfDaySync() {
   const enabled = useAyahOfDay((s) => s.enabled);
@@ -61,10 +62,16 @@ export function useAyahOfDaySync() {
   const highlighted = useUserHighlights((s) => s.ayahs);
   const saved = savedAyahKeys(bookmarks.map((b) => b.verseKey), highlighted);
   const chapterList = chapters.data ?? [];
-  const wanted = on && source !== 'reading' ? ayahKeysToLoad({ source, from: opened.at, saved, chapters: chapterList }) : [];
+  const reflectionDates = on && source === 'reflection' ? ayahDatesToLoad(opened.at) : [];
+  const reflectionLookups = useQueries({ queries: reflectionDates.map((date) => reflectionQuery(date)) });
+  const reflections: Record<string, ReflectionRange> = {};
+  reflectionLookups.forEach((q, i) => {
+    if (q.data) reflections[reflectionDates[i]] = q.data;
+  });
+  const wanted = on && source !== 'reading' ? ayahKeysToLoad({ source, from: opened.at, saved, chapters: chapterList, reflections }) : [];
   const lookups = useQueries({ queries: wanted.map((k) => verseByKeyQuery(k, translationId)) });
   // A lookup that is waiting for the network (offline) or has failed is not waited for: that day falls back.
-  const lookedUp = lookups.every((q) => !q.isLoading);
+  const lookedUp = lookups.every((q) => !q.isLoading) && reflectionLookups.every((q) => !q.isLoading);
   const found = new Map<string, Verse>();
   lookups.forEach((q, i) => {
     if (q.data) found.set(wanted[i], q.data);
@@ -76,9 +83,9 @@ export function useAyahOfDaySync() {
     when, time, source, wanted, [...found.keys()],
   ]);
   const options = { when, prayer, after, time, source, days: chosenDays, hideOnLock, showRef };
-  const latest = useRef({ on, ready, verses: verses.data, surahName, scheduleSettings, options, saved, chapterList, found });
+  const latest = useRef({ on, ready, verses: verses.data, surahName, scheduleSettings, options, saved, chapterList, found, reflections });
   useEffect(() => {
-    latest.current = { on, ready, verses: verses.data, surahName, scheduleSettings, options, saved, chapterList, found };
+    latest.current = { on, ready, verses: verses.data, surahName, scheduleSettings, options, saved, chapterList, found, reflections };
   });
 
   useEffect(() => {
@@ -103,7 +110,7 @@ export function useAyahOfDaySync() {
       meaningOf: (v) => translationForDisplay(v.translations[0]?.text ?? ''),
       options: cur.options,
       sourced: cur.options.source === 'reading' ? undefined : {
-        keysFor: (date) => ayahKeysForDate({ source: cur.options.source, date, saved: cur.saved, chapters: cur.chapterList }),
+        keysFor: (date) => ayahKeysForDate({ source: cur.options.source, date, saved: cur.saved, chapters: cur.chapterList, reflections: cur.reflections }),
         verseOf: (k) => cur.found.get(k),
       },
     })).catch(logFailure);

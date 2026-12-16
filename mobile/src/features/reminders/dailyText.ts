@@ -36,6 +36,7 @@ export const dailyText = {
   get sourceReadingHint() { return t('dailyAyah.sourceReadingHint'); },
   get sourceSavedHint() { return t('dailyAyah.sourceSavedHint'); },
   get sourceAnyHint() { return t('dailyAyah.sourceAnyHint'); },
+  get sourceReflectionHint() { return t('dailyAyah.sourceReflectionHint'); },
   get shortOnly() { return t('dailyAyah.shortOnly'); },
   get shortOnlyHint() { return t('dailyAyah.shortOnlyHint'); },
   get noRepeat() { return t('dailyAyah.noRepeat'); },

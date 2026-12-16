@@ -338,14 +338,16 @@ export const hifzSummaryQuery = (learnerId: string | null) => ({
 
 export const useHifzSummary = (learnerId: string | null) => useQuery<HifzSummary>(hifzSummaryQuery(learnerId));
 
-export const useReflection = () =>
-  useQuery<Reflection>({
-    queryKey: ['reflection', localDate()],
-    // One reflection a day, and the key carries the day: no need to ask again on every return.
-    staleTime: Infinity,
-    queryFn: async ({ signal }) =>
-      parseReflection(await api(`/v1/reflection?date=${localDate()}`, { signal })),
-  });
+/** The reflection of a 'YYYY-MM-DD' date: the same for everyone on that day. */
+export const reflectionQuery = (date: string) => ({
+  queryKey: ['reflection', date] as const,
+  // One reflection a day, and the key carries the day: no need to ask again on every return.
+  staleTime: Infinity,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Reflection> =>
+    parseReflection(await api(`/v1/reflection?date=${date}`, { signal })),
+});
+
+export const useReflection = () => useQuery<Reflection>(reflectionQuery(localDate()));
 
 /**
  * The learner in use: the stored choice if it is still in /v1/me, otherwise the

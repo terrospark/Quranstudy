@@ -28,7 +28,8 @@ export function useSampleNotification(): { notification: AyahNotification | null
   const surahName = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? '';
   const hideOnLock = useAyahOfDay((s) => s.hideOnLock);
   const showRef = useAyahOfDay((s) => s.showRef);
-  const show = useAyahOfDay((s) => s.show);
+  // The day's reflection always goes as its translation only.
+  const show = useAyahOfDay((s) => (s.source === 'reflection' ? 'meaning' : s.show));
   const sound = useAyahOfDay((s) => s.sound);
   const opens = useAyahOfDay((s) => s.opens);
   const shortOnly = useAyahOfDay((s) => s.shortOnly);
@@ -49,7 +50,7 @@ export function useSampleNotification(): { notification: AyahNotification | null
 export function NotificationPreview() {
   const j = useJariya();
   const { notification, arabic, loading } = useSampleNotification();
-  const show = useAyahOfDay((s) => s.show);
+  const show = useAyahOfDay((s) => (s.source === 'reflection' ? 'meaning' : s.show));
   const hideOnLock = useAyahOfDay((s) => s.hideOnLock);
   const [result, setResult] = useState<'sent' | 'refused' | null>(null);
   const test = async () => {
