@@ -104,7 +104,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
         if (e.nativeEvent.actionName === 'longpress') card.openBook();
       }}
       onPress={card.open}
-      onLongPress={card.openBook}
+      onLongPress={card.holdBook}
       style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
     >
       <Card testID="adhkar-card-row" style={[styles.card, { direction: card.rtl ? 'rtl' : 'ltr' }]}>

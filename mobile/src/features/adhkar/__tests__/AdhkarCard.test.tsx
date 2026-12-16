@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { haptics } from '../../../haptics';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { AdhkarSwift } from '../../../screens/today/cards';
 import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
@@ -15,6 +16,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+jest.mock('../../../haptics', () => ({ haptics: { reveal: jest.fn(), select: jest.fn(), tick: jest.fn(), success: jest.fn() } }));
 
 const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
 // The prayer feature gives each time as the city's clock reading in a Date's UTC fields, with the
@@ -84,10 +86,17 @@ it('a tap opens chapter 27 in the morning slot', async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '27', slot: 'morning' } });
 });
 
-it('a long press opens the whole book', async () => {
+it('a long press opens the whole book, with a buzz', async () => {
   await render(<AdhkarCard />);
   await fireEvent(screen.getByRole('button'), 'longPress');
   expect(router.push).toHaveBeenCalledWith('/adhkar');
+  expect(haptics.reveal).toHaveBeenCalledTimes(1);
+});
+
+it('a tap does not buzz', async () => {
+  await render(<AdhkarCard />);
+  await fireEvent.press(screen.getByRole('button'));
+  expect(haptics.reveal).not.toHaveBeenCalled();
 });
 
 it('before sleep opens chapter 28 without a slot', async () => {
@@ -287,6 +296,7 @@ it('the SwiftUI card opens the whole book on a long press', async () => {
   await render(<AdhkarSwift />);
   await fireEvent(screen.getByRole('button'), 'longPress');
   expect(router.push).toHaveBeenCalledWith('/adhkar');
+  expect(haptics.reveal).toHaveBeenCalledTimes(1);
 });
 
 it('after a failure, the card tries the prayer times again on a new day', async () => {

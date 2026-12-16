@@ -65,7 +65,7 @@ function AdhkarBookSwift() {
 function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
   return (
-    <SwiftCard onPress={card.open} onLongPress={card.openBook} label={card.a11yLabel} testID="adhkar-card" compact>
+    <SwiftCard onPress={card.open} onLongPress={card.holdBook} label={card.a11yLabel} testID="adhkar-card" compact>
       <HStack spacing={14} alignment="center">
         <RNHostView matchContents>
           <EightPointStar />

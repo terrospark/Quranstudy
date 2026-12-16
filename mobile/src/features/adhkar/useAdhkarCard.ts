@@ -1,3 +1,4 @@
+import { haptics } from '../../haptics';
 import { router } from '../../navigation/router';
 import { copy } from '../../copy';
 import { isRtl } from '../../i18n/language';
@@ -28,6 +29,8 @@ export interface AdhkarCardState {
   open(): void;
   /** Open the whole book. */
   openBook(): void;
+  /** Open the whole book from a press and hold, with a buzz so the Learner feels the hold take. */
+  holdBook(): void;
 }
 
 const isDate = (v: unknown): v is Date => v instanceof Date && !Number.isNaN(v.getTime());
@@ -128,6 +131,10 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
   const ch = s.chapterId != null ? chapterById(s.chapterId) : undefined;
 
   const openBook = () => router.push('/adhkar');
+  const holdBook = () => {
+    void haptics.reveal();
+    openBook();
+  };
   let line = copy.adhkar.chapters(HISN.length);
   let done = false;
   let open = openBook;
@@ -154,5 +161,6 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
     a11yLabel: `${heading}${ar ? '،' : ','} ${line}`,
     open,
     openBook,
+    holdBook,
   };
 }
