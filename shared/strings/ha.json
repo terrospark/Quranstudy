@@ -2352,6 +2352,10 @@
     "previous": "Na baya",
     "tally": "{n} / {target}",
     "notFound": "Babu wannan babi a cikin littafin.",
-    "toBook": "Buɗe littafin"
+    "toBook": "Buɗe littafin",
+    "openChapters": "Dukan babobi",
+    "forNow": "Na yanzu",
+    "lastOpened": "Inda ka tsaya",
+    "rowDone": "{label}, an gama yau"
   }
 }

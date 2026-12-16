@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { copy } from '../../copy';
 import { size as fontSize, space } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../theme/type';
+import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { counterState } from './logic';
@@ -12,6 +14,8 @@ import { counterState } from './logic';
 export const MAX_BEADS = 33;
 const RING = 168;
 const THREAD = RING / 2 - 12;
+/** The glow of a dhikr just finished: over before the page turns (400 ms after the last tap). */
+const GLOW_MS = 380;
 
 /** How many beads the ring has for a step of `target`, and how many of them `inStep` fills. */
 export function beadsFor(target: number, inStep: number): { beads: number; filled: number } {
@@ -33,6 +37,32 @@ export function BeadCounter({ steps, taps, onTap }: { steps: number[]; taps: num
   const left = s.stepTarget - s.inStep;
   const stepText = s.steps > 1 ? copy.adhkar.step(s.step, s.steps) : null;
   const label = s.done ? copy.adhkar.counterDone : [stepText, copy.adhkar.counterLabel(left)].filter(Boolean).join(', ');
+
+  // The last tap of a dhikr sends one soft ring of gold out from the thread. Only that tap: a
+  // dhikr already done when its page opens is simply done, and with Reduce Motion nothing moves.
+  const { reduceMotion } = useA11y();
+  const [glow] = useState(() => {
+    const value = new Animated.Value(0);
+    return {
+      value,
+      style: {
+        opacity: value.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.6, 0] }),
+        transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }],
+      },
+    };
+  });
+  const wasDone = useRef(s.done);
+  useEffect(() => {
+    const before = wasDone.current;
+    wasDone.current = s.done;
+    if (!s.done || before || reduceMotion) return;
+    const anim = Animated.timing(glow.value, { toValue: 1, duration: GLOW_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    anim.start();
+    return () => {
+      anim.stop();
+      glow.value.setValue(0);
+    };
+  }, [s.done, reduceMotion, glow]);
 
   const c = RING / 2;
   // The leading bead takes the slot at the top; the counted beads share the rest of the thread.
@@ -59,6 +89,7 @@ export function BeadCounter({ steps, taps, onTap }: { steps: number[]; taps: num
         </Text>
       ) : null}
       <View style={styles.ring} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Animated.View testID="adhkar-counter-glow" pointerEvents="none" style={[styles.glow, { borderColor: j.gold }, glow.style]} />
         <Svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} accessible={false}>
           <Circle cx={c} cy={c} r={THREAD} stroke={j.ringTrack} strokeWidth={1.2} fill="none" />
           <Ellipse cx={c} cy={c - THREAD} rx={bead * 0.75} ry={bead * 1.5} fill={j.gold} />
@@ -103,6 +134,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.78 },
   step: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.footnote, lineHeight: 18, letterSpacing: 0.4, marginBottom: space.xs, ...numeric },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute', top: RING / 2 - THREAD, left: RING / 2 - THREAD, width: THREAD * 2, height: THREAD * 2, borderRadius: THREAD, borderWidth: 3 },
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: space.hair },
   tally: { fontFamily: typeTokens.display, fontSize: 30, lineHeight: 38, ...numeric },
   done: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.subhead, lineHeight: 20 },

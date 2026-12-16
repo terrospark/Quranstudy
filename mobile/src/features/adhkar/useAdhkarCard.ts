@@ -1,3 +1,4 @@
+import { haptics } from '../../haptics';
 import { router } from '../../navigation/router';
 import { copy } from '../../copy';
 import { isRtl } from '../../i18n/language';
@@ -8,7 +9,7 @@ import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
 import { PRAYER_NAMES, wallTimeToInstant, type PrayerName, type PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
-import { adhkarDay, chapterById, chapterTitleEn, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion } from './logic';
+import { adhkarDay, chapterById, chapterTitleEn, counterState, stepsFor, suggestAdhkar, visibleItems, type Suggestion, type SuggestionKind } from './logic';
 
 export interface AdhkarCardState {
   /** "Morning adhkar · 4 of 26", "Morning adhkar done", or "132 chapters" for the whole book. */
@@ -28,6 +29,16 @@ export interface AdhkarCardState {
   open(): void;
   /** Open the whole book. */
   openBook(): void;
+  /** Open the whole book from a press and hold, with a buzz so the Learner feels the hold take. */
+  holdBook(): void;
+  /** What the card suggests: a time of day, the chapter last opened, or (nothing to go by) the book. */
+  kind: SuggestionKind;
+  /** The suggested part's own name ("Morning adhkar", a chapter's title); empty for the whole book. */
+  name: string;
+  /** The suggested part as a string of beads, one a dhikr; null when the card offers the whole book. */
+  beads: { total: number; done: number } | null;
+  /** Open the book's chapters from the portal button, with the tick of a button. */
+  openChapters(): void;
 }
 
 const isDate = (v: unknown): v is Date => v instanceof Date && !Number.isNaN(v.getTime());
@@ -128,14 +139,25 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
   const ch = s.chapterId != null ? chapterById(s.chapterId) : undefined;
 
   const openBook = () => router.push('/adhkar');
+  const holdBook = () => {
+    void haptics.reveal();
+    openBook();
+  };
+  const openChapters = () => {
+    void haptics.select();
+    openBook();
+  };
   let line = copy.adhkar.chapters(HISN.length);
   let done = false;
   let open = openBook;
+  let name = '';
+  let beads: AdhkarCardState['beads'] = null;
   if (ch) {
     const items = visibleItems(ch, s.slot);
     const taps = progress[progressKey(adhkarDay(now, times), ch.id, s.slot)] ?? {};
     const finished = items.filter((i) => counterState(stepsFor(i, s.slot), taps[i.id] ?? 0).done).length;
-    const name = nameOf(s, ar);
+    name = nameOf(s, ar);
+    beads = items.length > 0 ? { total: items.length, done: finished } : null;
     done = items.length > 0 && finished === items.length;
     line = done ? copy.adhkar.slotDone(name) : `${name} · ${copy.adhkar.progress(finished, items.length)}`;
     const params = s.slot ? { id: String(ch.id), slot: s.slot } : { id: String(ch.id) };
@@ -154,5 +176,10 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
     a11yLabel: `${heading}${ar ? '،' : ','} ${line}`,
     open,
     openBook,
+    holdBook,
+    kind: s.kind,
+    name,
+    beads,
+    openChapters,
   };
 }

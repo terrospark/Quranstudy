@@ -4567,5 +4567,14 @@
     }
   },
   "adhkar_notFound": "This chapter is not in the book.",
-  "adhkar_toBook": "Open the book"
+  "adhkar_toBook": "Open the book",
+  "adhkar_openChapters": "All chapters",
+  "adhkar_forNow": "For now",
+  "adhkar_lastOpened": "Where you left off",
+  "adhkar_rowDone": "{label}, done today",
+  "@adhkar_rowDone": {
+    "placeholders": {
+      "label": {}
+    }
+  }
 }

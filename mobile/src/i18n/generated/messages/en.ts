@@ -2264,7 +2264,11 @@ const messages: Record<string, string> = {
   "adhkar.previous": "Previous",
   "adhkar.tally": "{n} / {target}",
   "adhkar.notFound": "This chapter is not in the book.",
-  "adhkar.toBook": "Open the book"
+  "adhkar.toBook": "Open the book",
+  "adhkar.openChapters": "All chapters",
+  "adhkar.forNow": "For now",
+  "adhkar.lastOpened": "Where you left off",
+  "adhkar.rowDone": "{label}, done today"
 };
 
 export default messages;

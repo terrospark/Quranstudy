@@ -2264,7 +2264,11 @@ const messages: Record<string, string> = {
   "adhkar.previous": "Na baya",
   "adhkar.tally": "{n} / {target}",
   "adhkar.notFound": "Babu wannan babi a cikin littafin.",
-  "adhkar.toBook": "Buɗe littafin"
+  "adhkar.toBook": "Buɗe littafin",
+  "adhkar.openChapters": "Dukan babobi",
+  "adhkar.forNow": "Na yanzu",
+  "adhkar.lastOpened": "Inda ka tsaya",
+  "adhkar.rowDone": "{label}, an gama yau"
 };
 
 export default messages;

@@ -96,3 +96,25 @@ describe('a part the book gives no Arabic for', () => {
     expect(screen.queryByTestId('dhikr-meaning')).toBeNull();
   });
 });
+
+describe('the page’s ornament', () => {
+  const item: HisnItem = { id: 9001, repeat: 1, parts: [{ kind: 'text', ar: 'سُبْحَانَ اللَّهِ', translit: 'Subhan Allah', en: 'Glory is to Allah.' }] } as unknown as HisnItem;
+  const hidden = { includeHiddenElements: true };
+
+  it('crowns the leaf and tools its corners without taking a touch or a screen reader’s attention', async () => {
+    await render(page(item));
+    const crest = screen.getByTestId('dhikr-crest', hidden);
+    const corners = screen.getByTestId('dhikr-corners', hidden);
+    expect(crest.props.pointerEvents).toBe('none');
+    expect(corners.props.pointerEvents).toBe('none');
+    expect(corners.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(screen.queryByTestId('dhikr-crest')).toBeNull();
+    expect(screen.queryByTestId('dhikr-corners')).toBeNull();
+  });
+
+  it('leaves the text and the counter as they were', async () => {
+    await render(page(item));
+    expect(screen.getAllByTestId('dhikr-text-part')).toHaveLength(1);
+    expect(screen.getByTestId('adhkar-counter')).toBeTruthy();
+  });
+});

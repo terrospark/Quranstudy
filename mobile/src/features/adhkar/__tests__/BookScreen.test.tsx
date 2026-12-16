@@ -1,14 +1,31 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import BookScreen from '../../../../app/adhkar/index';
 import { useInterfaceLanguage } from '../../../i18n/store';
-import { useAdhkar } from '../../../state/adhkar';
+import { haptics } from '../../../haptics';
+import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
+import { usePrayerSettings } from '../../prayer/settings';
 import { HISN } from '../hisn.generated';
-import { chapterById, chapterTitleEn } from '../logic';
+import { chapterById, chapterTitleEn, stepsFor, visibleItems } from '../logic';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() } }));
+
+jest.mock('../../../haptics', () => ({ haptics: { reveal: jest.fn(), select: jest.fn(), tick: jest.fn(), success: jest.fn() } }));
+
+const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
+// Prayer times in the shape the prayer feature gives them: the city's clock in a Date's UTC fields.
+const HERE = { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+const wallClock = <T extends Record<string, Date>>(times: T): T =>
+  Object.fromEntries(
+    Object.entries(times).map(([k, d]) => [k, new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()))]),
+  ) as T;
+const TIMES = wallClock({ Fajr: at(5, 30), Dhuhr: at(12, 15), Asr: at(15, 0), Maghrib: at(17, 40), Isha: at(19, 10) });
+const NO_TIMES = () => ({ times: null, location: null, now: at(8) });
+let mockPrayer: () => unknown = () => ({ times: TIMES, location: HERE, now: at(8) });
+jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer() }));
+jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLocationActive: true }) }));
 
 // Records which arrow an icon draws and whether it would still flip with the native layout direction.
 jest.mock('../../../ui/icons', () => {
@@ -29,9 +46,17 @@ const Book = () => (
 
 const first = HISN[0]!;
 const sleep = chapterById(28)!;
+const morning = visibleItems(chapterById(27)!, 'morning');
+const TODAY = localDay(at(8));
+/** Every dhikr of a chapter counted right through, as the book's own (no slot) tally keeps it. */
+const allTaps = (chapterId: number) =>
+  Object.fromEntries(chapterById(chapterId)!.items.map((i) => [i.id, stepsFor(i, null).reduce((a, b) => a + b, 0)]));
+const hidden = { includeHiddenElements: true };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPrayer = () => ({ times: TIMES, location: HERE, now: at(8) });
+  usePrayerSettings.setState({ useDeviceLocation: true });
   useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
 });
@@ -158,4 +183,138 @@ describe('the number column at large text sizes', () => {
 it('taps on a row land while the search keyboard is up', async () => {
   await render(<Book />);
   expect(screen.getByTestId('large-title-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+});
+
+describe('the title page', () => {
+  it('stands the Arabic title in the arch on one line, shrinking it to fit rather than clipping it', async () => {
+    await render(<Book />);
+    const title = screen.getByText('حصن المسلم');
+    expect(title.props.numberOfLines).toBe(1);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    expect(screen.getByRole('header', { name: 'Fortress of the Muslim' })).toBeTruthy();
+  });
+});
+
+describe('the "For now" card', () => {
+  it('offers the part of the book this moment calls for, and opens it', async () => {
+    await render(<Book />);
+    const card = screen.getByTestId('adhkar-for-now');
+    expect(card.props.accessibilityLabel).toBe(`For now, Morning adhkar · 0 of ${morning.length}`);
+    expect(within(card).getByText('For now')).toBeTruthy();
+    await fireEvent.press(card);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '27', slot: 'morning' } });
+    expect(haptics.select).toHaveBeenCalledTimes(1);
+  });
+
+  it('strings a bead for each dhikr, filled as they are done', async () => {
+    useAdhkar.setState({
+      progress: { [progressKey(TODAY, 27, 'morning')]: Object.fromEntries(morning.slice(0, 2).map((i) => [i.id, 999])) },
+    });
+    await render(<Book />);
+    const card = screen.getByTestId('adhkar-for-now');
+    expect(within(card).getAllByTestId('adhkar-bead-on', hidden)).toHaveLength(2);
+    expect(within(card).getAllByTestId('adhkar-bead', hidden)).toHaveLength(morning.length - 2);
+  });
+
+  it('steps aside while searching', async () => {
+    await render(<Book />);
+    await fireEvent.changeText(screen.getByTestId('adhkar-search'), 'sleep');
+    expect(screen.queryByTestId('adhkar-for-now')).toBeNull();
+  });
+
+  it('is not shown when there is nothing to suggest', async () => {
+    mockPrayer = NO_TIMES;
+    await render(<Book />);
+    expect(screen.queryByTestId('adhkar-for-now')).toBeNull();
+    expect(screen.getByText('132 chapters')).toBeTruthy();
+  });
+
+  it('without prayer times, offers the chapter last opened as where the Learner left off', async () => {
+    mockPrayer = NO_TIMES;
+    useAdhkar.setState({ lastOpened: 28 });
+    await render(<Book />);
+    const card = screen.getByTestId('adhkar-for-now');
+    expect(within(card).getByText('Where you left off')).toBeTruthy();
+    await fireEvent.press(card);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '28' } });
+  });
+
+  it('still lists the book when the prayer times cannot be read at all', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockPrayer = () => {
+      throw new Error('no location');
+    };
+    await render(<Book />);
+    expect(screen.getByText('132 chapters')).toBeTruthy();
+    expect(screen.getByTestId(`adhkar-row-all-${first.id}`)).toBeTruthy();
+    jest.restoreAllMocks();
+  });
+});
+
+describe('favourite tiles', () => {
+  it('a tile opens its chapter', async () => {
+    useAdhkar.setState({ favourites: [28] });
+    await render(<Book />);
+    const tile = screen.getByTestId('adhkar-row-fav-28');
+    await fireEvent.press(within(tile).getByRole('button', { name: new RegExp(`^${HISN.indexOf(sleep) + 1}\\. `) }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '28' } });
+    expect(haptics.select).toHaveBeenCalledTimes(1);
+  });
+
+  it('the star on a tile takes it out of the favourites, and the section goes with the last one', async () => {
+    useAdhkar.setState({ favourites: [28] });
+    await render(<Book />);
+    await fireEvent.press(within(screen.getByTestId('adhkar-row-fav-28')).getByLabelText('Remove from favourites'));
+    expect(useAdhkar.getState().favourites).toEqual([]);
+    expect(screen.queryByTestId('adhkar-row-fav-28')).toBeNull();
+    expect(screen.queryByText('Favourites')).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('the tile star is a full-size target', async () => {
+    useAdhkar.setState({ favourites: [28] });
+    await render(<Book />);
+    const star = StyleSheet.flatten(within(screen.getByTestId('adhkar-row-fav-28')).getByLabelText('Remove from favourites').props.style);
+    expect(star.width).toBeGreaterThanOrEqual(44);
+    expect(star.height).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe('a chapter done today', () => {
+  it('is marked in its row and read out as done', async () => {
+    useAdhkar.setState({ progress: { [progressKey(TODAY, first.id, null)]: allTaps(first.id) } });
+    await render(<Book />);
+    const row = screen.getByTestId(`adhkar-row-all-${first.id}`);
+    expect(within(row).getByTestId('adhkar-row-done')).toBeTruthy();
+    expect(within(row).getByLabelText(new RegExp(`^1\\. ${chapterTitleEn(first)}.*, done today$`))).toBeTruthy();
+    expect(screen.getAllByTestId('adhkar-row-done')).toHaveLength(1);
+  });
+
+  it('is not marked while a dhikr is still left', async () => {
+    const taps = allTaps(sleep.id);
+    delete taps[sleep.items[0]!.id];
+    useAdhkar.setState({ progress: { [progressKey(TODAY, sleep.id, null)]: taps } });
+    await render(<Book />);
+    expect(screen.queryByTestId('adhkar-row-done')).toBeNull();
+  });
+
+  it("is not marked from yesterday's count, nor from a slot's own count", async () => {
+    useAdhkar.setState({
+      progress: {
+        [progressKey('2026-12-14', first.id, null)]: allTaps(first.id),
+        [progressKey(TODAY, 27, 'morning')]: allTaps(27),
+      },
+    });
+    await render(<Book />);
+    expect(screen.queryByTestId('adhkar-row-done')).toBeNull();
+  });
+
+  it('is marked as soon as its last dhikr is counted, with the book already open', async () => {
+    await render(<Book />);
+    expect(screen.queryByTestId('adhkar-row-done')).toBeNull();
+    await act(async () => {
+      useAdhkar.setState({ progress: { [progressKey(TODAY, first.id, null)]: allTaps(first.id) } });
+    });
+    expect(within(screen.getByTestId(`adhkar-row-all-${first.id}`)).getByTestId('adhkar-row-done')).toBeTruthy();
+  });
 });

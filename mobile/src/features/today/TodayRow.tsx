@@ -4,6 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon, type IconName } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { type as typeTokens } from '../../theme/type';
+import { NICHE } from './niche';
 
 type Props = {
   testID: string;
@@ -16,7 +17,7 @@ type Props = {
   onPress: () => void;
 };
 
-/** A Today row as the prototype draws it: a tinted icon square, a small line above a heading, a chevron. */
+/** A Today row: the icon in an arched niche (see `NICHE`), a small line above a heading, a chevron. */
 export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }: Props) {
   const j = useJariya();
   const gold = tone === 'gold';
@@ -29,7 +30,7 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
       style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
     >
       <Card style={styles.card}>
-        <View style={[styles.square, { backgroundColor: gold ? j.goldFaint : j.tintFill }]}>
+        <View testID="today-row-niche" style={[styles.square, { backgroundColor: gold ? j.goldFaint : j.tintFill }]}>
           <Icon name={icon} color={gold ? j.tealInk : j.tintInk} size={24} />
         </View>
         <View style={styles.texts}>
@@ -46,7 +47,18 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pressed: { opacity: 0.78 },
   card: { padding: 16, gap: 14, flexDirection: 'row', alignItems: 'center' },
-  square: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  // The arched niche (see `NICHE`).
+  square: {
+    width: NICHE.width,
+    height: NICHE.height,
+    borderTopLeftRadius: NICHE.top,
+    borderTopRightRadius: NICHE.top,
+    borderBottomLeftRadius: NICHE.foot,
+    borderBottomRightRadius: NICHE.foot,
+    paddingTop: NICHE.drop,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   texts: { flex: 1, gap: 2 },
   subtitle: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 21 },
