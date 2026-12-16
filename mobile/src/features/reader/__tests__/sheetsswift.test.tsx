@@ -249,7 +249,8 @@ describe('reciter sheet in SwiftUI', () => {
       reciterId: 'ar.abdullahbasfar',
       reciterSource: 'alquranCloud',
     });
-    expect(screen.getByText(/Recitations remain copyrighted/)).toBeTruthy();
+    // Credits live on the About & credits page in Settings, not in the sheet.
+    expect(screen.queryByText(/Recitations remain copyrighted/)).toBeNull();
   });
 
   it('shows a loading view, then an error with retry', async () => {

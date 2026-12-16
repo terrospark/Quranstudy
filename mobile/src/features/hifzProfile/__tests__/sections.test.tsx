@@ -2,11 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import type { Chapter, HifzProfile } from "../../../api/types";
 import type { MonthGrid } from "../hijriMonth";
-import { MonthCalendar } from "../MonthCalendar";
-import { Milestones } from "../Milestones";
-import { StrengthBands } from "../StrengthBands";
+import { beadOf, MonthBeads } from "../MonthBeads";
 import { freshness, SurahTabs } from "../SurahTabs";
-import { TargetPath } from "../TargetPath";
+import { TargetThread } from "../TargetThread";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
@@ -55,41 +53,10 @@ const list = [
   chapter(112, "Al-Ikhlas", 4),
   chapter(114, "An-Nas", 6),
 ];
-const names = Object.fromEntries(list.map((c) => [c.id, c.nameSimple]));
 
 const TODAY = "2026-12-05";
 
-describe("Milestones", () => {
-  const items: HifzProfile["milestones"] = [
-    { key: "first_surah", earnedAt: "2026-02-09", have: 1, need: 1 },
-    { key: "al_fatihah", earnedAt: "2026-03-01", have: 7, need: 7 },
-    { key: "ayat_100", earnedAt: null, have: 40, need: 100 },
-    { key: "al_mulk", earnedAt: null, have: 9, need: 30 },
-  ];
-
-  it("dates earned milestones by Hijri month and marks the next one", async () => {
-    await render(<Milestones items={items} />);
-    expect(allText()).toContain("Rajab 1447 (2026-02-09)");
-    expect(screen.getByTestId("milestone-next")).toBeTruthy();
-    expect(allText()).toContain("40 of 100 ayat");
-    expect(allText()).toContain("2 of 4");
-    noPercentText();
-  });
-
-  it("leaves the date out when the device has no Hijri calendar", async () => {
-    mockHijri.mockReturnValue(null);
-    await render(<Milestones items={items} />);
-    expect(allText()).not.toContain("Rajab");
-    expect(allText()).toContain("Al-Fatihah");
-  });
-
-  it("shows the next milestone as ayat counted", async () => {
-    await render(<Milestones items={items.slice(0, 2).concat(items[3]!)} />);
-    expect(allText()).toContain("9 of 30 ayat");
-  });
-});
-
-describe("MonthCalendar", () => {
+describe("MonthBeads", () => {
   const grid: MonthGrid = {
     title: "Jumada II 1448",
     hijri: true,
@@ -102,95 +69,28 @@ describe("MonthCalendar", () => {
     })),
   };
 
-  it("draws one cell per day, marks today and counts days with practice", async () => {
+  it("strings one bead per day and counts days with practice", async () => {
     await render(
-      <MonthCalendar
+      <MonthBeads
         grid={grid}
         days={{ "2026-11-22": 3, "2026-11-23": 12, "2026-12-01": 0 }}
         today={TODAY}
       />,
     );
     for (const d of grid.days)
-      expect(screen.getByTestId(`day-${d.date}`)).toBeTruthy();
-    expect(
-      screen.getByTestId(`day-${TODAY}`).props.accessibilityState,
-    ).toMatchObject({ selected: true });
+      expect(screen.getByTestId(`bead-${d.date}`)).toBeTruthy();
     expect(allText()).toContain("2 days with practice");
-    expect(allText()).toContain("Jumada II 1448".toLocaleUpperCase());
-  });
-
-  it("names each day by how much practice it had", async () => {
-    await render(
-      <MonthCalendar
-        grid={grid}
-        days={{ "2026-11-22": 3, "2026-11-23": 12 }}
-        today={TODAY}
-      />,
-    );
-    expect(
-      screen.getByTestId("day-2026-11-22").props.accessibilityLabel,
-    ).toContain("A little");
-    expect(
-      screen.getByTestId("day-2026-11-23").props.accessibilityLabel,
-    ).toContain("A full session");
-    expect(
-      screen.getByTestId("day-2026-11-24").props.accessibilityLabel,
-    ).toContain("No practice");
-  });
-});
-
-describe("StrengthBands", () => {
-  const chapters: HifzProfile["chapters"] = [
-    {
-      chapter: 114,
-      strength: "firm",
-      memorized: 6,
-      learning: 0,
-      lastReviewedAt: TODAY,
-    },
-    {
-      chapter: 112,
-      strength: "steady",
-      memorized: 4,
-      learning: 0,
-      lastReviewedAt: TODAY,
-    },
-    ...Array.from({ length: 8 }, (_, i) => ({
-      chapter: 100 + i,
-      strength: "revise" as const,
-      memorized: 5,
-      learning: 0,
-      lastReviewedAt: null,
-    })),
-    {
-      chapter: 67,
-      strength: null,
-      memorized: 0,
-      learning: 9,
-      lastReviewedAt: null,
-    },
-  ];
-
-  it("counts each band and names at most six surahs to revise", async () => {
-    await render(
-      <StrengthBands
-        chapters={chapters}
-        names={{ ...names, 100: "Al-Adiyat", 101: "Al-Qariah" }}
-      />,
-    );
-    expect(screen.getByTestId("band-firm").props.accessibilityLabel).toContain(
-      "1 surah",
-    );
-    expect(
-      screen.getByTestId("band-steady").props.accessibilityLabel,
-    ).toContain("1 surah");
-    expect(
-      screen.getByTestId("band-revise").props.accessibilityLabel,
-    ).toContain("8 surahs");
-    expect(screen.getAllByTestId("revise-chip")).toHaveLength(6);
-    expect(allText()).toContain("Al-Adiyat");
-    expect(allText()).toContain("+2");
+    expect(allText()).toContain("Jumada II 1448");
+    expect(screen.queryByTestId("calendar-empty")).toBeNull();
     noPercentText();
+  });
+
+  it("draws each bead by how much practice the day had", () => {
+    expect(beadOf("2026-11-22", 3, TODAY)).toBe("little");
+    expect(beadOf("2026-11-23", 12, TODAY)).toBe("full");
+    expect(beadOf("2026-11-24", undefined, TODAY)).toBe("none");
+    expect(beadOf("2026-11-25", 0, TODAY)).toBe("none");
+    expect(beadOf("2026-12-06", 5, TODAY)).toBe("ahead");
   });
 });
 
@@ -254,8 +154,8 @@ describe("SurahTabs", () => {
   });
 });
 
-describe("TargetPath", () => {
-  it("opens the plan from Change", async () => {
+describe("TargetThread", () => {
+  it("shows the target as a line and opens the target sheet", async () => {
     mockTarget.mockReturnValue({
       data: {
         target: {
@@ -274,9 +174,14 @@ describe("TargetPath", () => {
       },
       error: null,
     });
-    await render(<TargetPath learnerId="L1" />);
-    await fireEvent.press(screen.getByTestId("target-change"));
-    expect(push).toHaveBeenCalledWith("/memorize/plan");
+    await render(<TargetThread learnerId="L1" />);
+    expect(allText()).toContain("Juz 29");
+    expect(allText()).toContain("18 of 431 ayat");
+    await fireEvent.press(screen.getByTestId("target-thread"));
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/memorize/target",
+      params: { id: "L1" },
+    });
     expect(allText()).not.toMatch(/NaN|Infinity/);
     noPercentText();
   });
@@ -286,8 +191,13 @@ describe("TargetPath", () => {
       data: { target: null, progress: null },
       error: null,
     });
-    await render(<TargetPath learnerId="L1" />);
+    await render(<TargetThread learnerId="L1" />);
     expect(allText()).toContain("Set a memorization target");
+    await fireEvent.press(screen.getByTestId("target-set"));
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/memorize/target",
+      params: { id: "L1" },
+    });
   });
 });
 
@@ -299,9 +209,9 @@ describe("empty profile", () => {
     });
     await render(
       <>
-        <StrengthBands chapters={[]} names={{}} />
+        <TargetThread learnerId="L1" />
         <SurahTabs chapters={[]} list={list} today={TODAY} />
-        <MonthCalendar
+        <MonthBeads
           grid={{
             title: "Jumada II 1448",
             hijri: true,
@@ -315,7 +225,7 @@ describe("empty profile", () => {
         />
       </>,
     );
-    expect(screen.getByTestId("strength-empty")).toBeTruthy();
+    expect(screen.getByTestId("target-set")).toBeTruthy();
     expect(screen.getByTestId("surahs-empty")).toBeTruthy();
     expect(screen.getByTestId("calendar-empty")).toBeTruthy();
     expect(allText()).not.toMatch(/NaN|Infinity/);

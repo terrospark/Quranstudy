@@ -3,6 +3,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import type { PersistedClient, Persister, PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import * as Updates from 'expo-updates';
+import { isDownloadedFile } from '../audio/downloads/store';
 import { dateInTimeZone } from './dates';
 import quranMeta from './quranMeta.json';
 import type { DailyPortionState } from './types';
@@ -79,8 +80,11 @@ const shouldDehydrateQuery = (query: Query): boolean => {
   if (isSaved(key)) return true;
   // The reciter catalogue is small; it refreshes behind once a day.
   if (key[0] === 'reciters') return true;
-  // An empty list is asked for again, not remembered.
-  return isAudioList(key) && Array.isArray(query.state.data) && query.state.data.length > 0;
+  if (!isAudioList(key) || !Array.isArray(query.state.data)) return false;
+  const list = query.state.data as { url?: string }[];
+  // An empty list is asked for again, not remembered. A downloaded surah's list is kept with its
+  // files and dated there: saved here it would be dated by this launch and could outlive 7 days.
+  return list.length > 0 && !isDownloadedFile(list[0]?.url);
 };
 
 /**

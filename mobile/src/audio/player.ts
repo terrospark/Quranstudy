@@ -10,6 +10,7 @@ import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isAnyReaderMounted, isReaderMounted, useReaderPosition } from '../state/readerPosition';
 import { publishClock, resetClock } from './clock';
+import { useDownloads } from './downloads/store';
 import { createExpoEngine, STATUS_INTERVAL_MS, warmAudio, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
@@ -351,7 +352,7 @@ let reciterSwitch = 0;
 /**
  * A new reciter chosen while a surah is out: the screens show the new name at once, so the sound
  * follows. Playing, it carries on from the same ayah in the new voice, over the same range; paused,
- * the old recitation is put away and the next Play starts in the new voice.
+ * it stays paused on the same ayah, and the next Play goes on from there in the new voice.
  */
 function followReciterChoice(): void {
   if (reciterSub) return;
@@ -365,16 +366,18 @@ async function switchReciter(): Promise<void> {
   const mine = ++reciterSwitch;
   const { chapter, verseKey, playing, loading, range } = usePlayer.getState();
   if (chapter === null || verseKey === null) return;
-  if (!playing && !loading) {
-    usePlayer.getState().stop();
-    return;
-  }
+  const paused = !playing && !loading;
   const { reciterId, reciterKind, reciterSource } = useReaderSettings.getState();
   try {
     const list = await queryClient.fetchQuery<AyahAudio[]>(recitationQuery(reciterId, chapter, reciterKind, reciterSource));
     if (mine !== reciterSwitch || usePlayer.getState().chapter !== chapter) return;
     if (!list || list.length === 0) throw new Error('No recitation for this reciter');
     const at = usePlayer.getState().verseKey ?? verseKey;
+    const still = usePlayer.getState();
+    if (paused && !still.playing && !still.loading) {
+      holdAt(chapter, list, at);
+      return;
+    }
     await usePlayer.getState().playChapter(chapter, list, at, {
       range: 'custom',
       bounds: range ? { custom: range } : undefined,
@@ -388,6 +391,34 @@ async function switchReciter(): Promise<void> {
       void haptics.warn();
     }
   }
+}
+
+/**
+ * Puts the new reciter's list in place of the old, paused on ayah `at`: nothing sounds, and the next
+ * Play (toggle) loads that ayah in the new voice. An ayah missing from the new list puts the player away.
+ */
+function holdAt(chapter: number, list: AyahAudio[], at: string): void {
+  const i = list.findIndex((a) => a.verseKey === at);
+  if (i < 0) {
+    usePlayer.getState().stop();
+    return;
+  }
+  token += 1;
+  clearSyncTimer();
+  resetClock();
+  setResumeAfterWord(false);
+  enginePause();
+  loaded = false;
+  activeSourceUrl = null;
+  ayahs = list;
+  index = i;
+  warmedStart = null;
+  // The old voice's basmala must not open the new one.
+  bismillahUrl = bismillahCached(chapter) ?? null;
+  if (bismillahUrl === null) void bismillahFor(chapter).then((url) => { if (ayahs === list) bismillahUrl = url; }).catch(() => undefined);
+  if (nowPlaying) nowPlaying = { ...nowPlaying, reciterName: chosenReciterName() };
+  const cursor = usePlayer.getState().cursor;
+  usePlayer.setState({ verseKey: at, word: null, playing: false, loading: false, cursor: cursor ? { ...cursor, index: i } : cursor });
 }
 
 function ensureAppStateListener(): void {
@@ -458,9 +489,12 @@ async function startAyah(i: number, kind: AyahKind = 'recitation', retry = false
   usePlayer.setState({ verseKey: ayah.verseKey, word: null, phase: kind, loading: true });
   try {
     const reciterSource = useReaderSettings.getState().reciterSource;
-    // An AlQuranCloud ayah plays from the phone when it is there, else straight from the network.
+    // A downloaded surah plays from the phone. An AlQuranCloud ayah plays from its cached copy when
+    // that is there, else straight from the network. English translation audio is never downloaded.
+    const downloaded = kind === 'translation' ? null : downloadedCopy(sourceUrl);
     const playbackUrl =
-      kind === 'recitation' && reciterSource === 'alquranCloud' ? alQuranCloudSource(sourceUrl) : sourceUrl;
+      downloaded ??
+      (kind === 'recitation' && reciterSource === 'alquranCloud' ? alQuranCloudSource(sourceUrl) : sourceUrl);
     const reuseChapterSource =
       (kind === 'recitation' || leadIn) && ayah.startMs !== undefined && activeSourceUrl === playbackUrl;
     const engine = chapterAudio();
@@ -503,9 +537,20 @@ function alQuranCloudSource(url: string): string {
   return url;
 }
 
+/** The local copy of a recitation file when its surah is downloaded and its list is under 7 days old. */
+function downloadedCopy(url: string): string | null {
+  try {
+    return useDownloads.getState().localAudio(url);
+  } catch {
+    return null;
+  }
+}
+
 /** Starts buffering a remote file ahead of its turn. Engines without the ability (tests) skip it. */
 function warm(url: string, opts?: { large?: boolean }): void {
   try {
+    // A downloaded file loads from the phone at once: there is nothing to buffer.
+    if (downloadedCopy(url)) return;
     // Before the first Play there is no engine yet, and none is made here: making one claims the audio session.
     if (chapterEngine) chapterEngine.preload?.(url, opts);
     else warmAudio(url, opts);
@@ -516,7 +561,7 @@ function warm(url: string, opts?: { large?: boolean }): void {
 
 /** Gets one ayah's own file ready: saved to the phone for AlQuranCloud, buffered ahead otherwise. */
 function warmAyahFile(ayah: AyahAudio | undefined): void {
-  if (!ayah) return;
+  if (!ayah || downloadedCopy(ayah.url)) return;
   try {
     if (useReaderSettings.getState().reciterSource === 'alquranCloud') {
       if (!cachedAlQuranCloudAudio(ayah.url)) void cacheAlQuranCloudAudio(ayah.url).catch(() => undefined);
@@ -1067,3 +1112,4 @@ usePlayer.subscribe((s, prev) => {
   if (position.lastReaderPath === null) return;
   position.set(`/reader/${s.chapter}?verse=${s.verseKey.split(':')[1]}`);
 });
+

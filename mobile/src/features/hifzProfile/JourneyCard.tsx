@@ -6,7 +6,7 @@ import { MAX_FONT_SCALE } from "../../theme/type";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { arcPath } from "../methods/PlanVisuals";
 import type { SkyPalette } from "../orbits/skyPalette";
-import { juzShares } from "./ProfileHeader";
+import { juzShares } from "./JourneyHero";
 
 const SIZE = 52;
 const R = 21;

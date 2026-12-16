@@ -231,6 +231,12 @@ const shaped = {
   profileShelfSurah: (name: string, have: number, total: number) =>
     t("profileShelfSurah", { name, have, total }),
   journeyCardSub: (n: number) => t("journeyCardSub", { n }),
+  journeyOfTotal: (total: number) => t("journeyOfTotal", { total }),
+  journeyHeroSpoken: (n: number, total: number) =>
+    t("journeyHeroSpoken", { n, total }),
+  journeyFactSurahs: (n: number) => t("journeyFactSurahs", { n }),
+  journeyFactJuz: (n: number) => t("journeyFactJuz", { n }),
+  journeyFactLearning: (n: number) => t("journeyFactLearning", { n }),
   memorizeReciterChip: (name: string) => t("memorizeReciterChip", { name }),
   profileMilestonesNote: (n: number, total: number) =>
     t("profileMilestonesNote", { n, total }),

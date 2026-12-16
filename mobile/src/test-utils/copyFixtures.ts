@@ -341,6 +341,11 @@ export const args: Args = {
   profileShelfToGo: [[0], [1], [2], [12], [28]],
   profileShelfSurah: [["Al-Mulk", 12, 30]],
   journeyCardSub: [[0], [1], [2], [12], [1234]],
+  journeyOfTotal: [[6236]],
+  journeyHeroSpoken: [[0, 6236], [1, 6236], [1234, 6236]],
+  journeyFactSurahs: [[0], [1], [2], [12], [1234]],
+  journeyFactJuz: [[0], [1], [2], [12], [1234]],
+  journeyFactLearning: [[0], [1], [2], [12], [1234]],
   memorizeReciterChip: [["Mishari Rashid al-`Afasy"]],
   profileMilestonesNote: [[4, 12]],
   profileMilestoneName: [

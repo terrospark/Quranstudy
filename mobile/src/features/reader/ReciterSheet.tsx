@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { useReciters } from '../../api/queries';
-import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
@@ -19,9 +18,10 @@ import { layoutNeedsWordTimings, reciterFitsLayout, useReaderSettings } from './
 import { currentReciter, groupPeople, styleLabel, type ReciterPerson } from './reciterCatalog';
 import { arabicName } from './reciterNames';
 import { reciterTiming } from './popularReciters';
-import { emptyLine, filterPeople, heroDetail, RECITER_FILTERS, stylesOf, type ReciterFilter } from './reciterBoard';
+import { emptyLine, filterPeople, heroDetail, RECITER_FILTERS, rowLine, type ReciterFilter } from './reciterBoard';
 import { useReciterFavourites } from './reciterFavourites';
 import { sampleKey, useReciterSample } from './reciterSample';
+import { ReciterDownloads } from './downloads/ReciterDownloads';
 import { reciterText } from './reciterText';
 import type { Reciter, ReciterSource } from '../../api/types';
 import { quranLtr } from '../../ui/quranDirection';
@@ -47,10 +47,14 @@ export const shownRecording = (p: ReciterPerson, pick: Parameters<typeof isPicke
 
 type Pick = Parameters<typeof isPicked>[1];
 
+/** Where a recording's sample is: silent, fetching, heard, or failed the last time it was asked for. */
+type SampleState = 'idle' | 'loading' | 'playing' | 'failed';
+
 /**
  * Every reciter, one row each in alphabetical order: a sample to hear, the name with its Arabic
  * spelling, and a heart to keep them. The reciter now reading sits on top, with their styles
- * (murattal and mujawwad) to switch between. Picking another stops the old recitation.
+ * (murattal and mujawwad) to switch between. A recitation under way carries on from the same ayah
+ * in the new voice (the player follows the reader's reciter setting).
  */
 export function ReciterSheet() {
   const reciterId = useReaderSettings((s) => s.reciterId);
@@ -87,6 +91,15 @@ export function ReciterPicker({
   const favourites = useReciterFavourites((s) => s.keys);
   const toggleFavourite = useReciterFavourites((s) => s.toggle);
   const sample = useReciterSample((s) => s.key);
+  const sounding = useReciterSample((s) => s.sounding);
+  const failed = useReciterSample((s) => s.failed);
+  const { reduceMotion } = useA11y();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const sampleOf = (r: Reciter): SampleState => {
+    const key = sampleKey(r);
+    if (sample === key) return sounding ? 'playing' : 'loading';
+    return failed === key ? 'failed' : 'idle';
+  };
   const offered = useMemo(() => (reciters.data ?? []).filter(offer), [reciters.data, offer]);
   const everyone = useMemo(() => groupPeople(offered, ''), [offered]);
   const people = useMemo(() => filterPeople(groupPeople(offered, query), filter, favourites), [offered, query, filter, favourites]);
@@ -99,10 +112,13 @@ export function ReciterPicker({
   const choose = (r: Reciter) => {
     if (isPicked(r, pick)) return;
     void haptics.select();
-    // The loaded audio belongs to the old reciter; play starts afresh with the new one.
-    const player = usePlayer.getState();
-    if (player.playing || player.verseKey !== null) player.stop();
     onPick(r);
+  };
+  // A person with more than one style: back up to the card on top, where their styles are switched.
+  const chooseRow = (p: ReciterPerson, r: Reciter) => {
+    if (isPicked(r, pick)) return;
+    choose(r);
+    if (p.recordings.length > 1) scroller.current?.scrollTo({ y: 0, animated: !reduceMotion });
   };
   const hear = (r: Reciter) => {
     void haptics.select();
@@ -110,7 +126,7 @@ export function ReciterPicker({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[2]}>
+    <ScrollView ref={scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[2]}>
       <View style={styles.header}>
         <Pressable
           testID="reciter-close"
@@ -134,18 +150,22 @@ export function ReciterPicker({
         <View style={styles.iconButton} />
       </View>
       {current ? (
-        <Hero
-          reciter={current}
-          recordings={currentPerson?.recordings ?? [current]}
-          pick={pick}
-          playing={sample === sampleKey(current)}
-          onHear={() => hear(current)}
-          onChoose={choose}
-        />
+        // One child, so the search bar stays the sticky header (index 2).
+        <View style={styles.currentStack}>
+          <Hero
+            reciter={current}
+            recordings={currentPerson?.recordings ?? [current]}
+            pick={pick}
+            sample={sampleOf(current)}
+            onHear={() => hear(current)}
+            onChoose={choose}
+          />
+          <ReciterDownloads reciter={{ id: current.id, kind: current.kind, source: current.source }} />
+        </View>
       ) : (
         <View />
       )}
-      <View style={[styles.tools, { backgroundColor: j.bg }]}>
+      <View style={[styles.tools, { backgroundColor: j.card }]}>
         <View style={[styles.search, { borderColor: j.outline, backgroundColor: j.card }]}>
           <Icon name="search" color={j.muted} size={18} />
           <TextInput
@@ -213,9 +233,9 @@ export function ReciterPicker({
                   key={p.key}
                   person={p}
                   pick={pick}
-                  playing={sample === sampleKey(shown)}
+                  sample={sampleOf(shown)}
                   favourite={favourites.includes(p.key)}
-                  onChoose={choose}
+                  onChoose={(r) => chooseRow(p, r)}
                   onHear={hear}
                   onFavourite={() => {
                     void haptics.select();
@@ -225,7 +245,6 @@ export function ReciterPicker({
               );
             })}
           </View>
-          <Text style={[styles.rights, { color: j.muted }]}>{copy.reciterRights}</Text>
         </View>
       )}
     </ScrollView>
@@ -236,27 +255,36 @@ type HeroProps = {
   reciter: Reciter;
   recordings: readonly Reciter[];
   pick: Pick;
-  playing: boolean;
+  sample: SampleState;
   onHear: () => void;
   onChoose: (r: Reciter) => void;
 };
 
+const SAMPLE_LINE: Record<Exclude<SampleState, 'idle'>, () => string> = {
+  loading: () => reciterText.loadingSample,
+  playing: () => reciterText.playingSample,
+  failed: () => reciterText.sampleFailed,
+};
+
 /** The reciter now reading: a sample to hear, the name in both scripts, and their styles to switch between. */
-function Hero({ reciter, recordings, pick, playing, onHear, onChoose }: HeroProps) {
+function Hero({ reciter, recordings, pick, sample, onHear, onChoose }: HeroProps) {
   const j = useJariya();
   const arabic = arabicName(reciter);
+  const playing = sample === 'playing' || sample === 'loading';
   return (
     <Glass radius={28} style={styles.hero} testID="reciter-current">
       <View style={styles.heroTop}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heroLabel, { color: j.muted }]}>
           {reciterText.readingForYou}
         </Text>
-        <View style={styles.ready}>
-          <View style={[styles.dot, { backgroundColor: j.gold }]} />
-          <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.muted }]}>
-            {playing ? reciterText.playingSample : reciterText.ready}
-          </Text>
-        </View>
+        {sample !== 'idle' ? (
+          <View testID="reciter-sample-status" style={styles.ready}>
+            {sample === 'playing' ? <View style={[styles.dot, { backgroundColor: j.gold }]} /> : null}
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, styles.status, { color: j.muted }]}>
+              {SAMPLE_LINE[sample]()}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.heroMain}>
         <Pressable
@@ -267,7 +295,11 @@ function Hero({ reciter, recordings, pick, playing, onHear, onChoose }: HeroProp
           onPress={onHear}
           style={[styles.heroPlay, { backgroundColor: j.accent }]}
         >
-          <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} size={26} mirror={false} />
+          {sample === 'loading' ? (
+            <ActivityIndicator testID="reciter-sample-loading" color={j.buttonInk} />
+          ) : (
+            <Icon name={playing ? 'pause' : 'play'} color={j.buttonInk} size={26} mirror={false} />
+          )}
         </Pressable>
         <View style={styles.heroNames}>
           {arabic ? (
@@ -359,7 +391,7 @@ const HEART = 'M12 20.5s-7.5-4.7-9.3-9.4A5.3 5.3 0 0112 6.6a5.3 5.3 0 019.3 4.5c
 type RowProps = {
   person: ReciterPerson;
   pick: Pick;
-  playing: boolean;
+  sample: SampleState;
   favourite: boolean;
   onChoose: (r: Reciter) => void;
   onHear: (r: Reciter) => void;
@@ -367,13 +399,14 @@ type RowProps = {
 };
 
 /** One reciter: a sample to hear, the name with its Arabic spelling and styles (the choice), and a heart. */
-function PersonRow({ person, pick, playing, favourite, onChoose, onHear, onFavourite }: RowProps) {
+function PersonRow({ person, pick, sample, favourite, onChoose, onHear, onFavourite }: RowProps) {
   const j = useJariya();
   const shown = shownRecording(person, pick);
   const selected = person.recordings.some((r) => isPicked(r, pick));
   const detail = person.recordings.length === 1 ? detailOf(shown) : timingOf(shown);
-  const styleNames = stylesOf(person);
-  const under = selected ? reciterText.readingNow : styleNames.length > 0 ? styleNames.join(' · ') : timingOf(shown);
+  const playing = sample === 'playing' || sample === 'loading';
+  const failed = sample === 'failed';
+  const under = failed ? reciterText.sampleFailed : selected ? reciterText.readingNow : rowLine(person, shown);
   const heart = favourite ? j.gold : j.muted;
   return (
     <View style={[styles.row, selected && { backgroundColor: j.tintFill }]}>
@@ -384,7 +417,9 @@ function PersonRow({ person, pick, playing, favourite, onChoose, onHear, onFavou
         onPress={() => onHear(shown)}
         style={[styles.play, selected ? { backgroundColor: j.accent, borderColor: j.accent } : { borderColor: j.outline }]}
       >
-        {playing ? (
+        {sample === 'loading' ? (
+          <ActivityIndicator testID="reciter-row-loading" color={selected ? j.buttonInk : j.ink} />
+        ) : playing ? (
           <Equaliser color={selected ? j.buttonInk : j.ink} />
         ) : (
           <Icon name="play" color={selected ? j.buttonInk : j.ink} size={18} mirror={false} />
@@ -412,7 +447,7 @@ function PersonRow({ person, pick, playing, favourite, onChoose, onHear, onFavou
               {person.arabic}
             </Text>
           ) : null}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.caption, styles.underText, { color: j.muted }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={failed ? 2 : 1} style={[styles.caption, styles.underText, { color: failed ? j.error : j.muted }]}>
             {under}
           </Text>
         </View>
@@ -441,11 +476,13 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 12 },
   centred: { textAlign: 'center' },
+  currentStack: { gap: 10 },
   hero: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heroLabel: { fontFamily: 'Inter-SemiBold', fontSize: 12, flexShrink: 1 },
-  ready: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ready: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  status: { flexShrink: 1, textAlign: 'right' },
   heroMain: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heroPlay: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   heroNames: { flex: 1, minWidth: 0 },
@@ -455,7 +492,7 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', height: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 3 },
   segmentTouch: { flex: 1, height: 42, justifyContent: 'center' },
   segment: { height: 36, borderRadius: 18, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  tools: { gap: 12, paddingBottom: 4 },
+  tools: { gap: 10, paddingTop: 6, paddingBottom: 8, marginHorizontal: -14, paddingHorizontal: 14 },
   search: { height: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minWidth: 0, height: 44, padding: 0, fontFamily: 'Inter-Regular', fontSize: 15 },
   chips: { flexDirection: 'row', gap: 6 },
@@ -471,8 +508,7 @@ const styles = StyleSheet.create({
   bar: { width: 3, height: 16, borderRadius: 1.5 },
   rowMain: { flex: 1, minWidth: 0, minHeight: 62, justifyContent: 'center', gap: 2 },
   name: { fontFamily: 'Inter-SemiBold', fontSize: 15 },
-  under: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  underText: { flexShrink: 1 },
+  under: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  underText: { flexShrink: 1, maxWidth: '100%' },
   arabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 12, lineHeight: 22, writingDirection: 'rtl', flexShrink: 1, ...quranLtr },
-  rights: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
 });
