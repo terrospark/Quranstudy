@@ -24,7 +24,6 @@ import {
   MushafPageFooter,
   MushafPageLayoutProvider,
   useMushafLayout,
-  uthmanicHafsText,
   type MushafMarkStyles,
 } from './MushafLines';
 import { MushafWidthCalibrator } from './MushafWidthCalibrator';
@@ -41,6 +40,7 @@ import { useMushafStyle, type MushafStyle } from './mushafStyles';
 import { pageText } from './text/page';
 import { prefetchQcfFonts, useHoldForQcfFont, useQcfPageFont } from './qcfFont';
 import { mushafFace } from './script';
+import { useMushafBasmala } from './useMushafBasmala';
 import {
   INDOPAK_16_EDITION,
   MADANI_EDITION,
@@ -897,25 +897,10 @@ export const MushafPageLines = memo(function MushafPageLines({
   );
 });
 
-const MUSHAF_BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
-const MUSHAF_BISMILLAH_IMLAEI = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-const MUSHAF_BISMILLAH_INDOPAK = 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ';
 /** The print writes the surah heading with the word "سورة", matching the reference Mushaf. */
 const SURAH_BANNER_PREFIX = 'سُورَةُ ';
 
-/**
- * The basmala as the Madinah Mushaf writes it: the four word glyphs of 1:1 in the page 1 font.
- * Used once that font is on the phone; until then the typed text stands in.
- */
-export const BASMALA_QCF_PAGE = 1;
-export const BASMALA_QCF_GLYPHS = '\uFC41\uFC42\uFC43\uFC44';
-
-function bismillahForScript(script: Script, family: string): string {
-  if (script === 'indopak') return MUSHAF_BISMILLAH_INDOPAK;
-  if (script === 'imlaei') return MUSHAF_BISMILLAH_IMLAEI;
-  if (family === 'UthmanicHafs') return uthmanicHafsText(MUSHAF_BISMILLAH);
-  return MUSHAF_BISMILLAH;
-}
+export { BASMALA_QCF_GLYPHS, BASMALA_QCF_PAGE } from './basmala';
 
 /**
  * A surah's panel on the printed page. It takes exactly the share of the grid the fit reserved
@@ -947,7 +932,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
     : Math.max(26, Math.min(Math.round(lineBox * 1.24), Math.round(headerBox * 0.72)));
   const basmalaLineHeight = Math.max(18, Math.min(Math.round(lineBox * 0.96), headerBox - banner - 2));
   const basmalaFontSize = Math.min(fontSize * 1.02, 23, Math.round(basmalaLineHeight * 0.78));
-  const basmalaFace = useQcfPageFont(BASMALA_QCF_PAGE, showBismillah && script === 'uthmani');
+  const basmala = useMushafBasmala(script, family, showBismillah);
   return (
     <View
       testID="mushaf-chapter-header"
@@ -974,11 +959,11 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
         <Text
           testID="mushaf-basmala"
           accessibilityLanguage="ar"
-          accessibilityLabel={MUSHAF_BISMILLAH}
+          accessibilityLabel={basmala.label}
           allowFontScaling={false}
           numberOfLines={1}
           style={{
-            fontFamily: basmalaFace ?? family,
+            fontFamily: basmala.fontFamily,
             fontSize: basmalaFontSize,
             lineHeight: basmalaLineHeight,
             textAlign: 'center',
@@ -987,7 +972,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
             includeFontPadding: false,
           }}
         >
-          {basmalaFace ? BASMALA_QCF_GLYPHS : bismillahForScript(script, family)}
+          {basmala.text}
         </Text>
       )}
     </View>

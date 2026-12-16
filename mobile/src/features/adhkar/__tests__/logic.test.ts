@@ -1,0 +1,236 @@
+import type { PrayerTimesByName } from '../../prayer/times';
+import { HISN } from '../hisn.generated';
+import {
+  adhkarDay,
+  AFTER_SALAH_MS,
+  CH_AFTER_SALAH,
+  CH_MORNING_EVENING,
+  CH_SLEEP,
+  chapterById,
+  counterState,
+  firstOpenIndex,
+  slotFor,
+  stepsFor,
+  suggestAdhkar,
+  visibleItems,
+} from '../logic';
+
+const at = (h: number, m: number, s = 0) => new Date(2026, 11, 15, h, m, s);
+const times: PrayerTimesByName = {
+  Fajr: at(5, 30),
+  Dhuhr: at(12, 15),
+  Asr: at(15, 30),
+  Maghrib: at(18, 0),
+  Isha: at(19, 20),
+};
+
+describe('suggestAdhkar', () => {
+  it('uses the chapter ids of the book', () => {
+    expect([CH_AFTER_SALAH, CH_MORNING_EVENING, CH_SLEEP]).toEqual([25, 27, 28]);
+    expect(AFTER_SALAH_MS).toBe(15 * 60_000);
+  });
+
+  it('suggests after-salah adhkar for 15 minutes from each prayer, then morning', () => {
+    expect(suggestAdhkar(times, at(5, 30), null)).toEqual({ kind: 'afterSalah', chapterId: 25, slot: 'fajr' });
+    expect(suggestAdhkar(times, at(5, 44, 59), null).kind).toBe('afterSalah');
+    expect(suggestAdhkar(times, at(5, 45), null)).toEqual({ kind: 'morning', chapterId: 27, slot: 'morning' });
+  });
+
+  it('suggests morning until Dhuhr, then after-salah, then last or the book', () => {
+    expect(suggestAdhkar(times, at(12, 0), null).kind).toBe('morning');
+    expect(suggestAdhkar(times, at(12, 15), null)).toEqual({ kind: 'afterSalah', chapterId: 25, slot: 'dhuhr' });
+    expect(suggestAdhkar(times, at(12, 30), 40)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+    expect(suggestAdhkar(times, at(12, 30), null)).toEqual({ kind: 'book', chapterId: null, slot: null });
+    expect(suggestAdhkar(times, at(12, 30), 9999)).toEqual({ kind: 'book', chapterId: null, slot: null });
+  });
+
+  it('suggests evening from Asr, after-salah at Maghrib, then evening again', () => {
+    expect(suggestAdhkar(times, at(15, 45), null)).toEqual({ kind: 'evening', chapterId: 27, slot: 'evening' });
+    expect(suggestAdhkar(times, at(18, 5), null)).toEqual({ kind: 'afterSalah', chapterId: 25, slot: 'maghrib' });
+    expect(suggestAdhkar(times, at(18, 20), null).kind).toBe('evening');
+  });
+
+  it('suggests sleep adhkar after Isha and through the night until Fajr', () => {
+    expect(suggestAdhkar(times, at(19, 40), null)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
+    expect(suggestAdhkar(times, at(2, 0), null).kind).toBe('sleep');
+    expect(suggestAdhkar(times, at(5, 29), null).kind).toBe('sleep');
+  });
+
+  it('suggests the book when times are missing', () => {
+    expect(suggestAdhkar(null, at(8, 0), null)).toEqual({ kind: 'book', chapterId: null, slot: null });
+    expect(suggestAdhkar(null, at(8, 0), 40)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+  });
+});
+
+describe('visibleItems', () => {
+  const ch = chapterById(27)!;
+  const morningOnly = ch.items.filter((i) => i.slots?.length === 1 && i.slots[0] === 'morning');
+  const eveningOnly = ch.items.filter((i) => i.slots?.length === 1 && i.slots[0] === 'evening');
+
+  it('has morning-only and evening-only items to test against', () => {
+    expect(morningOnly.length).toBeGreaterThan(0);
+    expect(eveningOnly.length).toBeGreaterThan(0);
+  });
+
+  it('morning hides the evening-only items', () => {
+    const shown = visibleItems(ch, 'morning');
+    for (const i of eveningOnly) expect(shown).not.toContain(i);
+    for (const i of morningOnly) expect(shown).toContain(i);
+  });
+
+  it('evening hides the morning-only items', () => {
+    const shown = visibleItems(ch, 'evening');
+    for (const i of morningOnly) expect(shown).not.toContain(i);
+    for (const i of eveningOnly) expect(shown).toContain(i);
+  });
+
+  it('no slot shows every item', () => {
+    expect(visibleItems(ch, null)).toEqual(ch.items);
+  });
+
+  describe('after salah (chapter 25)', () => {
+    const after = chapterById(25)!;
+    const [tahlilTen, askAfterFajr] = [after.items[6]!, after.items[7]!];
+
+    it('keeps the ten tahlils for Fajr and Maghrib, as the book says', () => {
+      expect(tahlilTen.slots).toEqual(['fajr', 'maghrib']);
+      for (const slot of ['fajr', 'maghrib'] as const) expect(visibleItems(after, slot)).toContain(tahlilTen);
+      for (const slot of ['dhuhr', 'asr', 'isha'] as const) expect(visibleItems(after, slot)).not.toContain(tahlilTen);
+    });
+
+    it('keeps the du’a said after the Fajr salam for Fajr', () => {
+      expect(askAfterFajr.slots).toEqual(['fajr']);
+      expect(visibleItems(after, 'fajr')).toContain(askAfterFajr);
+      for (const slot of ['dhuhr', 'asr', 'maghrib', 'isha'] as const) expect(visibleItems(after, slot)).not.toContain(askAfterFajr);
+    });
+
+    it('shows everything else after every prayer, and the whole chapter without a slot', () => {
+      expect(visibleItems(after, 'fajr')).toEqual(after.items);
+      expect(visibleItems(after, 'dhuhr')).toEqual(after.items.slice(0, 6));
+      expect(visibleItems(after, 'maghrib')).toEqual(after.items.slice(0, 7));
+      expect(visibleItems(after, null)).toEqual(after.items);
+    });
+  });
+});
+
+describe('stepsFor', () => {
+  const item = (id: number) => HISN.flatMap((c) => c.items).find((i) => i.id === id)!;
+
+  it('turns a number into one step and keeps steps as they are', () => {
+    expect(stepsFor({ id: 0, count: 3, parts: [] }, null)).toEqual([3]);
+    expect(stepsFor({ id: 0, count: [33, 33, 34], parts: [] }, null)).toEqual([33, 33, 34]);
+  });
+
+  it('reads the count of the slot when the book gives one (25:5)', () => {
+    const fifth = chapterById(25)!.items[4]!;
+    expect(fifth).toBe(item(70));
+    expect(stepsFor(fifth, 'fajr')).toEqual([3]);
+    expect(stepsFor(fifth, 'maghrib')).toEqual([3]);
+    expect(stepsFor(fifth, 'dhuhr')).toEqual([1]);
+  });
+
+  it('time-dependent count without slot', () => {
+    expect(stepsFor(chapterById(25)!.items[4]!, null)).toEqual([1]);
+  });
+});
+
+describe('counterState', () => {
+  const steps = [33, 33, 34];
+
+  it('starts at step 1', () => {
+    expect(counterState(steps, 0)).toEqual({ step: 1, steps: 3, inStep: 0, stepTarget: 33, done: false });
+  });
+
+  it('moves to the next step when one is complete', () => {
+    expect(counterState(steps, 10)).toMatchObject({ step: 1, inStep: 10, done: false });
+    expect(counterState(steps, 33)).toEqual({ step: 2, steps: 3, inStep: 0, stepTarget: 33, done: false });
+    expect(counterState(steps, 66)).toEqual({ step: 3, steps: 3, inStep: 0, stepTarget: 34, done: false });
+  });
+
+  it('is done at the total and clamps beyond it', () => {
+    const done = counterState(steps, 100);
+    expect(done.done).toBe(true);
+    expect(counterState(steps, 101)).toEqual(done);
+  });
+
+  it('a single count of 1 is done after one tap', () => {
+    expect(counterState([1], 0).done).toBe(false);
+    expect(counterState([1], 1).done).toBe(true);
+  });
+});
+
+describe('chapterById', () => {
+  it('finds a chapter by its hisnmuslim id', () => {
+    expect(chapterById(27)?.id).toBe(27);
+    expect(chapterById(9999)).toBeUndefined();
+  });
+});
+
+describe('adhkarDay', () => {
+  const day = (y: number, mo: number, d: number): PrayerTimesByName => ({
+    Fajr: new Date(y, mo, d, 5, 30),
+    Dhuhr: new Date(y, mo, d, 12, 15),
+    Asr: new Date(y, mo, d, 15, 30),
+    Maghrib: new Date(y, mo, d, 18, 0),
+    Isha: new Date(y, mo, d, 19, 20),
+  });
+  const dec16 = day(2026, 11, 16);
+
+  it('keeps the night with the day before until Fajr', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 0, 30), dec16)).toBe('2026-12-15');
+    expect(adhkarDay(new Date(2026, 11, 16, 5, 29, 59), dec16)).toBe('2026-12-15');
+  });
+
+  it('starts the new day at Fajr', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 5, 30), dec16)).toBe('2026-12-16');
+    expect(adhkarDay(new Date(2026, 11, 16, 22, 0), dec16)).toBe('2026-12-16');
+  });
+
+  it('is the calendar day just before midnight', () => {
+    expect(adhkarDay(new Date(2026, 11, 15, 23, 59), day(2026, 11, 15))).toBe('2026-12-15');
+  });
+
+  it('crosses a month and a year back', () => {
+    expect(adhkarDay(new Date(2027, 0, 1, 0, 30), day(2027, 0, 1))).toBe('2026-12-31');
+    expect(adhkarDay(new Date(2026, 2, 1, 1, 0), day(2026, 2, 1))).toBe('2026-02-28');
+  });
+
+  it('is the calendar day without prayer times', () => {
+    expect(adhkarDay(new Date(2026, 11, 16, 0, 30), null)).toBe('2026-12-16');
+  });
+});
+
+describe('slotFor', () => {
+  it('takes morning and evening for chapter 27 only', () => {
+    expect(slotFor(CH_MORNING_EVENING, 'morning')).toBe('morning');
+    expect(slotFor(CH_MORNING_EVENING, 'evening')).toBe('evening');
+    expect(slotFor(CH_MORNING_EVENING, 'fajr')).toBeNull();
+    expect(slotFor(CH_SLEEP, 'morning')).toBeNull();
+  });
+
+  it('takes a prayer for chapter 25 only', () => {
+    expect(slotFor(CH_AFTER_SALAH, 'maghrib')).toBe('maghrib');
+    expect(slotFor(CH_AFTER_SALAH, 'morning')).toBeNull();
+  });
+
+  it('drops anything else from the route', () => {
+    for (const raw of [undefined, '', 'Morning', ['morning'], 3, 'constructor']) expect(slotFor(CH_MORNING_EVENING, raw)).toBeNull();
+  });
+});
+
+describe('firstOpenIndex', () => {
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const items = visibleItems(ch, 'morning');
+  const full = (i: number) => stepsFor(items[i]!, 'morning').reduce((a, b) => a + b, 0);
+
+  it('opens at the first dhikr not yet done', () => {
+    expect(firstOpenIndex(items, 'morning', {})).toBe(0);
+    expect(firstOpenIndex(items, 'morning', { [items[0]!.id]: full(0), [items[1]!.id]: full(1) })).toBe(2);
+    expect(firstOpenIndex(items, 'morning', { [items[0]!.id]: full(0) - 1 })).toBe(0);
+  });
+
+  it('opens at the first page when every dhikr is done', () => {
+    const taps = Object.fromEntries(items.map((it, i) => [it.id, full(i)]));
+    expect(firstOpenIndex(items, 'morning', taps)).toBe(0);
+  });
+});

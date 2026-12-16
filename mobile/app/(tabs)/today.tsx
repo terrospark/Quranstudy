@@ -31,6 +31,7 @@ import { swiftUIScreens } from '../../src/ui/swift/available';
 import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/GuestCards';
 import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
+import { AdhkarCard } from '../../src/features/adhkar/AdhkarCard';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 import { FirstRunReminders } from '../../src/features/reminders/FirstRunReminders';
 
@@ -117,6 +118,7 @@ export function TodayNative() {
             onRetry={() => void activeDailyPortion.refetch()}
           />
         )}
+        <AdhkarCard />
         {guest ? <GuestNudgeCard /> : null}
         {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}
         {nextUp ? <NextUpCard next={nextUp} /> : null}

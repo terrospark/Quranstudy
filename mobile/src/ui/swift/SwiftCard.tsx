@@ -17,6 +17,8 @@ import { tappable } from './tappable';
 
 type Props = {
   onPress?: () => void;
+  /** A long press on the same view as the tap (needs `onPress`). */
+  onLongPress?: () => void;
   /** Read by VoiceOver for a pressable card. */
   label?: string;
   /** A wash behind the card instead of the card colour (the Share banner). */
@@ -34,7 +36,7 @@ type Props = {
 };
 
 /** Flat card in the shared shape: hairline border, no shadow. */
-export function SwiftCard({ onPress, label, tint, compact, hug, selected, backdrop, testID, children }: Props) {
+export function SwiftCard({ onPress, onLongPress, label, tint, compact, hug, selected, backdrop, testID, children }: Props) {
   const j = useJariya();
   const pad = compact ? shape.cardPaddingCompact : shape.cardPadding;
   const surface = [
@@ -42,7 +44,7 @@ export function SwiftCard({ onPress, label, tint, compact, hug, selected, backdr
     cornerRadius(shape.cardRadius),
     strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
   ];
-  const a11y = onPress ? tappable(label ?? '', onPress) : label ? [accessibilityElement('ignore'), accessibilityLabel(label)] : [];
+  const a11y = onPress ? tappable(label ?? '', onPress, onLongPress) : label ? [accessibilityElement('ignore'), accessibilityLabel(label)] : [];
   const stack = (
     <VStack
       testID={testID}

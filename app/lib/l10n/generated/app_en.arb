@@ -4469,5 +4469,103 @@
     "placeholders": {
       "n": {}
     }
-  }
+  },
+  "adhkar_bookTitle": "Fortress of the Muslim",
+  "adhkar_bookTitleAr": "حصن المسلم",
+  "adhkar_morning": "Morning adhkar",
+  "adhkar_evening": "Evening adhkar",
+  "adhkar_afterSalah": "After salah",
+  "adhkar_sleep": "Before sleep",
+  "adhkar_progress": "{done} of {total}",
+  "@adhkar_progress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "adhkar_slotDone": "{name} done",
+  "@adhkar_slotDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "adhkar_chapters": "{n, plural, one {# chapter} other {# chapters}}",
+  "@adhkar_chapters": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "adhkar_search": "Search chapters",
+  "adhkar_favourites": "Favourites",
+  "adhkar_items": "{n, plural, one {# dhikr} other {# adhkar}}",
+  "@adhkar_items": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "adhkar_translitShow": "Show transliteration",
+  "adhkar_translitHide": "Hide transliteration",
+  "adhkar_counterLabel": "{left} left, tap to count",
+  "@adhkar_counterLabel": {
+    "placeholders": {
+      "left": {}
+    }
+  },
+  "adhkar_counterDone": "Done",
+  "adhkar_step": "Step {step} of {steps}",
+  "@adhkar_step": {
+    "placeholders": {
+      "step": {},
+      "steps": {}
+    }
+  },
+  "adhkar_next": "Next",
+  "adhkar_reset": "Start again",
+  "adhkar_quranLabel": "Quran · {key}",
+  "@adhkar_quranLabel": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "adhkar_wholeAyahMeaning": "Meaning of the whole ayah ({key})",
+  "@adhkar_wholeAyahMeaning": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "adhkar_read": "Read {surah}",
+  "@adhkar_read": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "adhkar_quranError": "Couldn't load this ayah",
+  "adhkar_favouriteAdd": "Add to favourites",
+  "adhkar_favouriteRemove": "Remove from favourites",
+  "adhkar_ofN": "{n} of {total}",
+  "@adhkar_ofN": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "adhkar_noMatches": "No chapter matches.",
+  "adhkar_chapterRow": "{n}. {title}, {items}",
+  "@adhkar_chapterRow": {
+    "placeholders": {
+      "items": {},
+      "n": {},
+      "title": {}
+    }
+  },
+  "adhkar_previous": "Previous",
+  "adhkar_tally": "{n} / {target}",
+  "@adhkar_tally": {
+    "placeholders": {
+      "n": {},
+      "target": {}
+    }
+  },
+  "adhkar_notFound": "This chapter is not in the book.",
+  "adhkar_toBook": "Open the book"
 }

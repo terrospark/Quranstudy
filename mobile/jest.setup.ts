@@ -21,6 +21,7 @@ jest.mock('@expo/ui/swift-ui', () => {
   const view = (name: string) => {
     const Component = (props: Record<string, any>) => {
       const tap = mod(props, 'onTapGesture');
+      const longPress = mod(props, 'onLongPressGesture');
       const label = a11yLabel(props);
       if (tap) {
         return React.createElement(
@@ -30,6 +31,7 @@ jest.mock('@expo/ui/swift-ui', () => {
             accessibilityRole: 'button',
             accessibilityLabel: label,
             onPress: tap.params?.[0],
+            onLongPress: longPress?.params?.[0],
             modifiers: props.modifiers,
           },
           props.children,

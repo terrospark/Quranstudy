@@ -57,6 +57,8 @@ interface Props {
   pinned?: ReactNode;
   /** Gives the caller the scroll view, e.g. to restore an offset. */
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  /** Passed to the scroll view: 'handled' lets a tap on a row land while a search keyboard is up. */
+  keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
   children?: ReactNode;
 }
 
@@ -72,6 +74,7 @@ export function LargeTitle({
   bottomInset = 0,
   pinned,
   scrollRef,
+  keyboardShouldPersistTaps,
   children,
 }: Props) {
   const j = useJariya();
@@ -110,6 +113,7 @@ export function LargeTitle({
       <Animated.ScrollView
         ref={ref}
         testID="large-title-scroll"
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         contentInsetAdjustmentBehavior="automatic"
         onScroll={handleScroll}
         scrollEventThrottle={16}
