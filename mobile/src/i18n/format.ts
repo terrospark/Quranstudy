@@ -1,5 +1,6 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { languages, loaders, type LanguageCode, type MessageKey } from './generated/catalog';
+import { ensurePluralRules } from './polyfills';
 
 type Params = Record<string, string | number>;
 
@@ -12,6 +13,7 @@ const warned = new Set<string>();
 function messagesFor(code: LanguageCode): Record<string, string> {
   let m = messages.get(code);
   if (!m) {
+    ensurePluralRules(code);
     m = loaders[code]?.() ?? {};
     messages.set(code, m);
   }
