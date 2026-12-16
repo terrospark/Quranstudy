@@ -2,8 +2,8 @@ import type { Verse } from '../../../api/types';
 import type { PrayerDay } from '../../prayer/schedule';
 import { copy } from '../../../copy';
 import {
-  AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_LOOKAHEAD, AYAH_OF_DAY_MAX_CHARS, ayahKeysForDate, ayahKeysToLoad, ayahNotification, chapterFromPath,
-  isAyahOfDayData, planAyahOfDay, savedAyahKeys, savedOptions, savedSent, sentAfter, useAyahOfDay,
+  AYAH_OF_DAY_DEFAULTS, AYAH_OF_DAY_LOOKAHEAD, AYAH_OF_DAY_MAX_CHARS, AYAH_OF_DAY_SOURCES, ayahDatesToLoad, ayahKeysForDate, ayahKeysToLoad,
+  ayahNotification, chapterFromPath, isAyahOfDayData, reflectionKeys, planAyahOfDay, savedAyahKeys, savedOptions, savedSent, sentAfter, useAyahOfDay,
 } from '../ayahOfDay';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -195,6 +195,65 @@ describe('ayah of the day', () => {
       // A verse returned under the wrong key is never shown in place of the one asked for.
       const wrong = planAyahOfDay({ ...base, options: { ...AYAH_OF_DAY_DEFAULTS, source: 'any' }, sourced: { ...sourced, verseOf: () => at('9:9', 'other') } });
       expect(wrong.some((p) => p.verseKey === '9:9')).toBe(false);
+    });
+
+    describe("today's reflection", () => {
+      const reflections = { '2026-12-07': { from: '94:5', to: '94:6' }, '2026-12-08': { from: '13:28', to: '13:28' }, '2026-12-09': { from: '2:286', to: '2:286' } };
+      const all = new Map(['94:5', '94:6', '13:28', '2:286'].map((k) => [k, { ...at(k, `meaning of ${k}`), textUthmani: 'ARABIC' } as Verse]));
+      const sourcedWith = (found: Map<string, Verse>) => ({
+        keysFor: (date: string) => ayahKeysForDate({ source: 'reflection', date, saved: [], chapters, reflections }),
+        verseOf: (k: string) => found.get(k),
+      });
+      const options = { ...AYAH_OF_DAY_DEFAULTS, source: 'reflection' as const };
+
+      it('is the fourth choice, and its ayat are every ayah of that date’s reflection', () => {
+        expect(AYAH_OF_DAY_SOURCES).toEqual(['reading', 'saved', 'any', 'reflection']);
+        expect(reflectionKeys({ from: '94:5', to: '94:6' })).toEqual(['94:5', '94:6']);
+        expect(reflectionKeys({ from: '13:28', to: '13:28' })).toEqual(['13:28']);
+        // Malformed, backwards or across two surahs: nothing.
+        expect(reflectionKeys({ from: '94:6', to: '94:5' })).toEqual([]);
+        expect(reflectionKeys({ from: '2:286', to: '3:1' })).toEqual([]);
+        expect(reflectionKeys({ from: 'x', to: '1:1' })).toEqual([]);
+        expect(reflectionKeys(undefined)).toEqual([]);
+        expect(ayahKeysForDate({ source: 'reflection', date: '2026-12-10', saved: ['2:255'], chapters, reflections })).toEqual([]);
+        expect(ayahKeysToLoad({ source: 'reflection', from: new Date(2026, 11, 7, 9), days: 2, saved: [], chapters, reflections }))
+          .toEqual(['94:5', '94:6', '13:28', '2:286']);
+        expect(ayahDatesToLoad(new Date(2026, 11, 7, 9), 1)).toEqual(['2026-12-06', '2026-12-07', '2026-12-08']);
+      });
+
+      it('sends each day its reflection, translation only, with the range named', () => {
+        const plan = planAyahOfDay({ ...base, options: { ...options, show: 'both' }, sourced: sourcedWith(all) });
+        expect(plan.map((p) => p.verseKey)).toEqual(['94:5', '13:28', '2:286']);
+        expect(plan[0].body).toBe(`meaning of 94:5 meaning of 94:6\n${copy.ayahRangeRef('Surah 94', 5, 6)}`);
+        expect(plan[1].body).toBe(`meaning of 13:28\n${copy.ayahRef('Surah 13', 28)}`);
+        expect(plan.some((p) => p.body.includes('ARABIC'))).toBe(false);
+        expect(plan[0].data).toEqual({ jariyaAyahOfDay: true, route: '/reader/94?verse=5' });
+      });
+
+      it('is sent even when long or sent lately, since it is the same for everyone that day', () => {
+        const long = new Map(all);
+        long.set('13:28', at('13:28', 'y'.repeat(AYAH_OF_DAY_MAX_CHARS + 1)));
+        const sent = { '2026-12-01': '13:28' };
+        const plan = planAyahOfDay({ ...base, options: { ...options, shortOnly: true, noRepeat: true }, sourced: sourcedWith(long), sent });
+        expect(plan[1].verseKey).toBe('13:28');
+      });
+
+      it('falls back to the surah being read when a day has no reflection or one of its ayat is missing', () => {
+        const partial = new Map(all);
+        partial.delete('94:6');
+        const plan = planAyahOfDay({ ...base, options, sourced: sourcedWith(partial) });
+        expect(plan[0].verseKey.startsWith('2:')).toBe(true);
+        expect(plan[0].verseKey).not.toBe('94:5');
+        expect(plan[1].verseKey).toBe('13:28');
+        const none = planAyahOfDay({ ...base, options, sourced: { keysFor: () => [], verseOf: () => undefined } });
+        expect(none).toHaveLength(3);
+        expect(none.every((p) => p.verseKey.startsWith('2:'))).toBe(true);
+      });
+
+      it('hides the words on the lock screen when asked, like any ayah of the day', () => {
+        const [p] = planAyahOfDay({ ...base, prayerDays: days.slice(0, 1), options: { ...options, hideOnLock: true }, sourced: sourcedWith(all) });
+        expect(p.body).toBe(copy.ayahOfDayReady);
+      });
     });
   });
 

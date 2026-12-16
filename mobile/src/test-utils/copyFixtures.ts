@@ -331,6 +331,7 @@ export const args: Args = {
   rootInSurah: [[1, false], [3, true]],
   readerPortionProgress: [[2, 5]],
   ayahRef: [["Al-Fatihah", 2]],
+  ayahRangeRef: [["Ash-Sharh", 5, 6]],
   surahNumber: [[2]],
   profileJuzName: [[1], [29], [30]],
   profileHafizOf: [["Juz ʿAmma"]],

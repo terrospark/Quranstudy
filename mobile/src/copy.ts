@@ -209,6 +209,8 @@ const shaped = {
   wordStudySurahHeader: (n: number, name: string, count: number) =>
     t("wordStudySurahHeader", { n, name, count }),
   ayahRef: (surah: string, n: number) => t("ayahRef", { surah, n }),
+  ayahRangeRef: (surah: string, from: number, to: number) =>
+    t("ayahRangeRef", { surah, from, to }),
   ayahOfDayMinutes: (minutes: number) => t("ayahOfDayMinutes", { minutes }),
   surahNumber: (n: number) => t("surahNumber", { n }),
   hifzSurahProgress: (

@@ -57,6 +57,21 @@ describe('Ayah of the day screen', () => {
     expect(screen.getByTestId('daily-ayah-preview-arabic').props.children).toBe(mockVerse.textUthmani);
   });
 
+  it("Ayah: today's reflection is a fourth source, previewed as its translation only", async () => {
+    useAyahOfDay.setState({ show: 'both' });
+    await show();
+    expect(screen.getByTestId('daily-ayah-preview-arabic')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('daily-ayah-tab-ayah'));
+    await fireEvent.press(screen.getByTestId('ayah-of-day-source-reflection'));
+    expect(useAyahOfDay.getState().source).toBe('reflection');
+    expect(screen.getByText(copy.ayahOfDaySourceReflection)).toBeTruthy();
+    expect(screen.getByText(dailyText.sourceReflectionHint)).toBeTruthy();
+    expect(screen.queryByTestId('daily-ayah-preview-arabic')).toBeNull();
+    expect(screen.getByText(dailyText.noteText)).toBeTruthy();
+    // The choice of Arabic is kept for the other sources.
+    expect(useAyahOfDay.getState().show).toBe('both');
+  });
+
   it('sends a test notification and says what happened', async () => {
     const send = jest.spyOn(ayahOfDay, 'sendAyahOfDayTest').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await show();

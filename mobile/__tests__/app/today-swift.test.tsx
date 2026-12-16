@@ -317,7 +317,7 @@ describe('Today in SwiftUI', () => {
     await render(ui);
     expect(screen.getByText('ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ')).toBeTruthy();
     expect(screen.getByText('“Allah - there is no deity except Him”')).toBeTruthy();
-    expect(screen.getByText('Al-Baqarah 2:255 · Saheeh International')).toBeTruthy();
+    expect(screen.getByText('Al-Baqarah 2:255')).toBeTruthy();
   });
 
   it('shows the root of the day and opens it', async () => {

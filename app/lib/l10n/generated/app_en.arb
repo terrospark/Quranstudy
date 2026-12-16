@@ -1003,6 +1003,14 @@
       "surah": {}
     }
   },
+  "ayahRangeRef": "{surah} · Ayat {from}–{to}",
+  "@ayahRangeRef": {
+    "placeholders": {
+      "from": {},
+      "surah": {},
+      "to": {}
+    }
+  },
   "surahNumber": "Surah {n}",
   "@surahNumber": {
     "placeholders": {
@@ -3145,6 +3153,7 @@
   "ayahOfDaySourceReading": "What I am reading",
   "ayahOfDaySourceSaved": "My saved ayahs",
   "ayahOfDaySourceAny": "Any ayah",
+  "ayahOfDaySourceReflection": "Today's reflection",
   "ayahOfDaySourceSavedEmpty": "Bookmark or highlight an ayah to use this. Until then the ayah comes from what you are reading.",
   "shareTpl": "Template",
   "shareTplClassic": "Classic",
@@ -3826,6 +3835,7 @@
   "dailyAyah_sourceReadingHint": "An ayah from the surah you are reading",
   "dailyAyah_sourceSavedHint": "Brings back ayahs you bookmarked or highlighted",
   "dailyAyah_sourceAnyHint": "A different place each day",
+  "dailyAyah_sourceReflectionHint": "The verses on Today, in translation only",
   "dailyAyah_shortOnly": "Short ayahs only",
   "dailyAyah_shortOnlyHint": "So the whole ayah fits on the lock screen",
   "dailyAyah_noRepeat": "No repeats for 30 days",
