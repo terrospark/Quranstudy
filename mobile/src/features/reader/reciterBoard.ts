@@ -40,6 +40,16 @@ export function heroDetail(r: Reciter): string {
   return [note, follows].filter(Boolean).join(' · ');
 }
 
+/**
+ * The line under a reciter in the list: how the text follows the voice, which is what tells reciters
+ * apart, after any style other than the usual Murattal (nearly every recording is Murattal).
+ */
+export function rowLine(person: ReciterPerson, shown: Reciter): string {
+  const timing = reciterTiming(shown.id, shown.kind, shown.source);
+  const follows = timing === 'word' ? copy.reciterTimedWords : timing === 'ayah' ? copy.reciterTimedAyahs : copy.reciterUntimed;
+  return [...stylesOf(person).filter((s) => s !== 'Murattal'), follows].join(' · ');
+}
+
 export function emptyLine(filter: ReciterFilter, query: string): string {
   return filter === 'favourites' && query.trim() === '' ? reciterText.noFavourites : reciterText.noMatch;
 }

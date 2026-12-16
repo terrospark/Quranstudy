@@ -15,7 +15,15 @@ recordings remain copyrighted by their respective reciters; AlQuranCloud's
 Whole-surah recitations with ayah timings are streamed from **mp3quran.net**
 (https://mp3quran.net), limited to complete Hafs ʿan ʿAsim recordings that come with timings, and
 are identified as such in the reciter picker. The recordings remain copyrighted by their
-respective reciters, and removal requests are honored.
+respective reciters, and removal requests are honored. Word timings for mp3quran.net recordings
+come from **quran-word-align** by Voltaro Studio, licensed under the **Creative Commons
+Attribution 4.0 International License (CC BY 4.0)**.
+
+The English translation read aloud is **Sahih International**, recited by **Ibrahim Walk**, with
+audio from **everyayah.com** (https://everyayah.com).
+
+Recitations you download for offline listening are kept on your phone only for your own
+listening; they stay copyrighted by their reciters, as above.
 
 ## Root, morphology and grammar data
 Each word's root and grammatical form come from the **Quranic Arabic Corpus**

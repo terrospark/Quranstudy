@@ -39,6 +39,7 @@ const PEOPLE: readonly { arabic: string; keys: readonly string[] }[] = [
   { arabic: 'ياسر الدوسري', keys: ['mp3quran:92'] },
   { arabic: 'خليفة الطنيجي', keys: ['mp3quran:24'] },
   { arabic: 'أحمد العجمي', keys: ['mp3quran:5'] },
+  { arabic: 'منصور السالمي', keys: ['mp3quran:245'] },
 ];
 
 const BY_KEY = new Map(PEOPLE.flatMap((p, i) => p.keys.map((k) => [k, i] as const)));

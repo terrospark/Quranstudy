@@ -1,4 +1,4 @@
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from '../../navigation/router';
 import { copy } from '../../copy';
@@ -7,6 +7,9 @@ import { useJariya } from '../../theme/theme';
 import { Chips } from '../../ui/Chips';
 import { Icon } from '../../ui/icons';
 import { Slider } from '../../ui/native/Slider';
+import { usePlayRange } from '../../state/playRange';
+import { SurahDownloadRow } from './downloads/SurahDownloadRow';
+import { useReaderSettings } from './readerSettings';
 import { sheet } from './sheetStyles';
 import {
   AUTO_ADVANCE,
@@ -18,9 +21,7 @@ import {
   TRANSLATION_AUDIO,
   usePlaybackSheet,
 } from './usePlaybackSheet';
-import { TRANSLATION_CREDIT_URL } from '../../audio/translation';
 import { MAX_FONT_SCALE } from '../../theme/type';
-import { isRepeatTap } from '../../ui/tapGuard';
 
 /** A labelled number with a minus and a plus, clamped to `min..max`. */
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
@@ -68,6 +69,11 @@ export function PlaybackSheet() {
     primaryDisabled,
     press,
   } = usePlaybackSheet();
+  const readerChapter = usePlayRange((s) => s.chapter);
+  const reciterId = useReaderSettings((s) => s.reciterId);
+  const reciterKind = useReaderSettings((s) => s.reciterKind);
+  const reciterSource = useReaderSettings((s) => s.reciterSource);
+  const downloadRef = { id: reciterId, kind: reciterKind, source: reciterSource };
 
   return (
     <ScrollView contentContainerStyle={sheet.body}>
@@ -90,6 +96,7 @@ export function PlaybackSheet() {
         <Text numberOfLines={2} style={[sheet.rowText, { color: j.ink, textAlign: 'right', flexShrink: 1 }]}>{reciterName}</Text>
         <Icon name="chevron" color={j.soft} size={18} />
       </Pressable>
+      {readerChapter !== null ? <SurahDownloadRow reciter={downloadRef} chapter={readerChapter} /> : null}
 
       <Chips label={copy.playRange} options={RANGES} value={range} onChange={chooseRange} />
       {range === 'custom' && count > 0 && (
@@ -136,11 +143,6 @@ export function PlaybackSheet() {
         value={prefs.translationAudio ? 'on' : 'off'}
         onChange={(v) => choosePrefs({ translationAudio: v === 'on' })}
       />
-      {prefs.translationAudio && (
-        <Pressable accessibilityRole="link" onPress={() => void (isRepeatTap(TRANSLATION_CREDIT_URL) || Linking.openURL(TRANSLATION_CREDIT_URL))} style={styles.credit}>
-          <Text style={[styles.creditText, { color: j.muted }]}>{copy.translationAudioCredit}</Text>
-        </Pressable>
-      )}
 
       <Chips
         label={copy.autoAdvanceSurah}
@@ -179,7 +181,6 @@ const styles = StyleSheet.create({
   position: { fontFamily: 'Inter-Regular', fontSize: 14 },
   reciter: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16 },
   custom: { gap: 4 },
-  credit: { minHeight: 44, justifyContent: 'center' },
   creditText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 17 },
   stepper: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
   step: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
