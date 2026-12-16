@@ -325,7 +325,6 @@ export function ReciterSheetSwift() {
               ))}
             </VStack>
           )}
-          <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.reciterRights}</Text>
         </LazyVStack>
       )}
     </SwiftSheet>

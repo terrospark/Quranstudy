@@ -3,6 +3,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
 import { AUDIO_LISTS_MAX_CHARS, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
 import type { DailyPortionState } from '../types';
+import { refKey } from '../../audio/downloads/manifest';
+import { useDownloads } from '../../audio/downloads/store';
 
 // jest.setup.ts swaps the persister for a no-op; this file checks the real one.
 jest.unmock('@tanstack/query-async-storage-persister');
@@ -156,6 +158,29 @@ describe('recitation lists', () => {
     expect(after.getQueryData(['chapter-recitation', 97, 2])).toEqual([ayah('2:1')]);
     expect(after.getQueryData(['reciters', 'catalog-v8'])).toEqual([{ id: 7, name: 'Mishari Rashid al-Afasy' }]);
     expect(after.getQueryData(['recitation', 7, 3])).toBeUndefined();
+  });
+
+  it('leave out a downloaded surah, whose list is read from the phone and dated there', async () => {
+    const ref = { source: 'qf' as const, id: 7, kind: 'ayah' as const };
+    useDownloads.setState({
+      manifests: {
+        [refKey(ref)]: {
+          ref,
+          surahs: { 2: { chapter: 2, list: [ayah('2:1')], files: [ayah('2:1').url], bytes: 1, syncedAt: Date.now() } },
+        },
+      },
+    });
+    const before = new QueryClient();
+    before.setQueryData(['recitation', 7, 2], [ayah('2:1')]);
+    before.setQueryData(['recitation', 7, 3], [ayah('3:1')]);
+    await persistQueryClientSave({ ...persistOptions, queryClient: before });
+    await flush();
+    useDownloads.setState({ manifests: {} });
+
+    const after = new QueryClient();
+    await persistQueryClientRestore({ ...persistOptions, queryClient: after });
+    expect(after.getQueryData(['recitation', 7, 2])).toBeUndefined();
+    expect(after.getQueryData(['recitation', 7, 3])).toEqual([ayah('3:1')]);
   });
 
   describe('keepRecentAudioLists', () => {

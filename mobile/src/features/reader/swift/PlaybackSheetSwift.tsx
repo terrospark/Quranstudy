@@ -72,9 +72,6 @@ export function PlaybackSheetSwift() {
         value={s.prefs.translationAudio ? 'on' : 'off'}
         onChange={(v) => s.choosePrefs({ translationAudio: v === 'on' })}
       />
-      {s.prefs.translationAudio ? (
-        <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.translationAudioCredit}</Text>
-      ) : null}
 
       <SwiftChips
         label={copy.autoAdvanceSurah}

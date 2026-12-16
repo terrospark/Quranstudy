@@ -50,7 +50,9 @@ reciters.
 Whole-surah recitations from mp3quran.net work the same way: Jariya's server requests their
 reciter list and ayah timings, and when you play one of those recordings your device streams the
 audio from their CDN, which can receive your device IP address and ordinary audio request data.
-These recordings are not cached by the app. Jariya does not send mp3quran.net your account,
+These recordings are not cached by the app unless you download them for offline listening;
+downloaded recitations stay on your phone until you remove them, and the ayah timings that go with
+them are fetched again after a few days. Jariya does not send mp3quran.net your account,
 learner profile or progress data.
 
 ## Reciting aloud

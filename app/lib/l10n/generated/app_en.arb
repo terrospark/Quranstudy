@@ -3599,6 +3599,8 @@
   "reciterList_readingForYou": "Reading for you now",
   "reciterList_playingSample": "Playing a sample",
   "reciterList_ready": "Ready to play at once",
+  "reciterList_loadingSample": "Loading a sample…",
+  "reciterList_sampleFailed": "Couldn't play this sample. Check your connection and try again.",
   "reciterList_stopSample": "Stop the sample",
   "reciterList_hearSample": "Hear a sample of {name}",
   "@reciterList_hearSample": {
@@ -3639,6 +3641,78 @@
   "reciterList_styleMujawwad": "Mujawwad, slow and melodic",
   "reciterList_styleMuallim": "Muallim, slow for learning",
   "reciterList_styleDuri": "Riwayah of ad-Duri",
+  "reciterDownloads_downloadSurah": "Download this surah for offline",
+  "reciterDownloads_downloading": "Downloading, {percent, number}%",
+  "@reciterDownloads_downloading": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "reciterDownloads_downloadingOf": "Downloading, {done} of {total}",
+  "@reciterDownloads_downloadingOf": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "reciterDownloads_onPhone": "On your phone · {size}",
+  "@reciterDownloads_onPhone": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "reciterDownloads_remove": "Remove",
+  "reciterDownloads_removeSurahLabel": "Remove this surah from your phone",
+  "reciterDownloads_waitingWifi": "Waiting for Wi-Fi",
+  "reciterDownloads_waitingOffline": "Waiting for a connection",
+  "reciterDownloads_failed": "Couldn't finish. Tap to try again.",
+  "reciterDownloads_stale": "Connect to refresh your downloads",
+  "reciterDownloads_reciterNone": "Nothing on your phone yet",
+  "reciterDownloads_reciterSome": "On your phone: {count, plural, one {# surah} other {# surahs}}, {size}",
+  "@reciterDownloads_reciterSome": {
+    "placeholders": {
+      "count": {},
+      "size": {}
+    }
+  },
+  "reciterDownloads_downloadAll": "Download all 114",
+  "reciterDownloads_removeAll": "Remove all",
+  "reciterDownloads_cancel": "Stop",
+  "reciterDownloads_allowCellular": "Download over mobile data",
+  "reciterDownloads_cellularHint": "When off, downloads wait for Wi-Fi",
+  "reciterDownloads_mapLabel": "{count, number} of 114 surahs on your phone",
+  "@reciterDownloads_mapLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "reciterDownloads_sizeMb": "{mb, number} MB",
+  "@reciterDownloads_sizeMb": {
+    "placeholders": {
+      "mb": {}
+    }
+  },
+  "reciterDownloads_sizeGb": "{gb, number} GB",
+  "@reciterDownloads_sizeGb": {
+    "placeholders": {
+      "gb": {}
+    }
+  },
+  "reciterDownloads_keptForBasmala": "Kept for the basmala of your other surahs",
+  "reciterDownloads_reciterFailed": "{count, plural, one {# surah} other {# surahs}} couldn't finish",
+  "@reciterDownloads_reciterFailed": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "reciterDownloads_removeAllAsk": "Take {size} of this reciter off your phone?",
+  "@reciterDownloads_removeAllAsk": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "reciterDownloads_removeAllYes": "Remove",
+  "reciterDownloads_removeAllKeep": "Keep",
   "surahChooser_countAll": "{total} surahs, in Mushaf order",
   "@surahChooser_countAll": {
     "placeholders": {
