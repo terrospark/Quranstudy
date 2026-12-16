@@ -210,6 +210,24 @@ const variants = [
   { name: 'SwiftUI', Sheet: ReciterSheetSwift, search: 'reciter-search-swift', option: 'button' as const, idle: 'ready' as const, keepsPlace: false },
 ];
 
+describe('a long reciter list', () => {
+  it('builds the rows that fit the screen first, then the rest', async () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({ id: 1000 + i, name: `Reciter ${i}`, style: null, kind: 'chapter' as const, source: 'mp3quran' as const }));
+    (useReciters as jest.Mock).mockReturnValue({ data: many, isLoading: false, error: null, refetch: jest.fn() });
+    jest.useFakeTimers();
+    try {
+      await render(wrap(<ReciterSheet />));
+      const first = screen.getAllByRole('radio').length;
+      expect(first).toBeLessThanOrEqual(20);
+      // One frame adds one batch of rows.
+      for (let frame = 0; frame < 12; frame++) await act(async () => { jest.advanceTimersByTime(20); });
+      expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(200);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe('reciter samples (React Native)', () => {
   it('shows a sample loading, then says plainly when it could not be played', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
