@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { localDate } from '../../api/queries';
 import { useRootOfTheDay } from '../../api/roots';
 import { copy } from '../../copy';

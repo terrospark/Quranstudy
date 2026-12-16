@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../src/navigation/router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { copy } from '../src/copy';

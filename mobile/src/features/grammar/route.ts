@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 
 /**
  * The Arabic Ladder (ADR 0022, after ADR 0013 and 0015): one course from reading the script to the

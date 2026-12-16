@@ -64,7 +64,7 @@ export function CanRead({ learnerId, done }: { learnerId: string | null; done: r
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
   note: { flex: 1, fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   press: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { fontFamily: font.uiSemiBold, fontSize: 15, lineHeight: 20 },

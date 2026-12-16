@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { localDate } from '../../api/dates';
 import { useHifzDue } from '../../api/hifz';
 import { isRootsUnavailable, useRootOfTheDay } from '../../api/roots';

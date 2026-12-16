@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useState, type ReactNode } from 'react';
 import { Divider, HStack, Image, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {

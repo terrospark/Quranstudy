@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { dateInTimeZone } from '../../api/dates';
 import { useReminderDueCounts } from '../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';

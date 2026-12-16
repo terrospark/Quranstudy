@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useEffect, useState } from 'react';
 import { useActiveLearnerId } from '../../api/queries';
 import { useVocabWords, type VocabWord, type WordsFilter } from '../../api/vocab';

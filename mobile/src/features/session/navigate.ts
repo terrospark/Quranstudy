@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { currentStep, useDailySession } from '../../state/dailySession';
 import { useCelebration } from '../../state/learner';
 import { routeFor } from './steps';

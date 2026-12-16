@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import * as swiftUI from '@expo/ui/swift-ui';

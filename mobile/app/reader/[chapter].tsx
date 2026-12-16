@@ -1,4 +1,5 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { useEffect } from 'react';
 import { ReaderScreen } from '../../src/features/reader/ReaderScreen';
 import { readerSurface, useReaderSettings } from '../../src/features/reader/readerSettings';

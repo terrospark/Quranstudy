@@ -1,5 +1,5 @@
 import { statTiles } from '../../features/today/statTiles';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Button, RNHostView } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';

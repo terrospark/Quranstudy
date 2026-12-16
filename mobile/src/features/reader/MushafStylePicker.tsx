@@ -1,5 +1,5 @@
 import { useSampleAyat } from './useSampleAyat';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { haptics } from '../../haptics';

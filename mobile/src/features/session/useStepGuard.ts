@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useEffect, useRef } from 'react';
 import type { StepKind } from '../../state/dailySession';
 import { useSessionBarVisible } from './SessionBar';

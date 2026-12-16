@@ -1,4 +1,5 @@
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
+import { router } from '../navigation/router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';

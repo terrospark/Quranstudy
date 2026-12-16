@@ -7,6 +7,7 @@ import { removeLearnerQueries } from './family';
 import { localDate } from './queries';
 import { supabase } from './supabase';
 import type { Me } from './types';
+import { onlyOne } from '../ui/tapGuard';
 
 /** Saves the account's data as JSON in the cache, opens the share sheet, returns the file URI. */
 export async function exportMyData(): Promise<string> {
@@ -19,7 +20,7 @@ export async function exportMyData(): Promise<string> {
   file.write(JSON.stringify(data, null, 2));
   const uri = file.uri;
   try {
-    await Sharing.shareAsync(uri, { mimeType: 'application/json', UTI: 'public.json' });
+    await onlyOne('share-sheet', () => Sharing.shareAsync(uri, { mimeType: 'application/json', UTI: 'public.json' }));
   } finally {
     // The export holds personal data; do not leave it in the cache.
     try {

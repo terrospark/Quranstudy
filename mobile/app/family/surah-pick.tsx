@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '../../src/navigation/router';
 import { Pressable, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { useChapters } from '../../src/api/queries';

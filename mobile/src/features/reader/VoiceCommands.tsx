@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { useMemo } from 'react';
 import { useChapters } from '../../api/queries';
 import { listenText } from './listenText';

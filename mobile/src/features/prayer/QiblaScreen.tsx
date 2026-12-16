@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../../navigation/router';
 import { Button, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, monospacedDigit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet } from 'react-native';

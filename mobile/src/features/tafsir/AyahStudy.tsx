@@ -1,5 +1,5 @@
 import { arabicLineHeight } from '../../theme/arabicLine';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { openAyahWords, openWord } from '../reader/ayahActions';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

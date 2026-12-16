@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { alertOnce } from './alertOnce';
 
 export interface ConfirmOptions {
   title: string;
@@ -13,7 +13,7 @@ export interface ConfirmOptions {
 
 /** "Are you sure?" with Cancel and one action. Phones: the system alert. Browser: confirm.web.ts. */
 export function confirmAction(o: ConfirmOptions): void {
-  Alert.alert(o.title, o.body, [
+  alertOnce(o.title, o.body, [
     { text: o.cancel, style: 'cancel', onPress: o.onCancel },
     { text: o.confirm, style: o.destructive ? 'destructive' : 'default', onPress: o.onConfirm },
   ]);

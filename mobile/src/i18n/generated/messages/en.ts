@@ -1215,6 +1215,7 @@ const messages: Record<string, string> = {
   "steadyBack": "Back to the ladder",
   "steadyFrom": "From {step}",
   "learnAlsoTitle": "Also on this tab",
+  "learnFatihahTitle": "Al-Fātiḥah, ayah by ayah",
   "chapterWords": "Words",
   "chapterExamples": "Examples",
   "chapterNotQuran": "Arabic for learning the language, not from the Quran",

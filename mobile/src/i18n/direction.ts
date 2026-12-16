@@ -1,6 +1,7 @@
 import * as Updates from 'expo-updates';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, DevSettings } from 'react-native';
+import { DevSettings } from 'react-native';
+import { alertOnce } from '../platform/alertOnce';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
 import { formatMessage } from './format';
@@ -29,7 +30,7 @@ export function resetRestartPrompt(): void {
 export function askToRestart(code: LanguageCode, onLater?: () => void): void {
   askedFor = isRtl(code);
   const say = (key: MessageKey) => formatMessage(code, key);
-  Alert.alert(say('languageRestartTitle'), say('languageRestartBody'), [
+  alertOnce(say('languageRestartTitle'), say('languageRestartBody'), [
     { text: say('languageRestartLater'), style: 'cancel', onPress: onLater },
     { text: say('languageRestartNow'), onPress: () => void restartForDirection() },
   ]);

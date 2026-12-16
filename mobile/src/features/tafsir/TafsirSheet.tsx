@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import * as Speech from 'expo-speech';
@@ -31,6 +31,7 @@ import { bookFor } from './tafsirBooks';
 import { partHeading, tafsirParts } from './tafsirParts';
 import { TAFSIR_SIZES, sizeStep, useTafsirPrefs } from './tafsirPrefs';
 import { tafsirText } from './tafsirText';
+import { onlyOne } from '../../ui/tapGuard';
 
 /** The page width, in points, from which Tafsir lays out in two columns. */
 /** From this width (every iPad, portrait too) the ayah and its list sit beside the commentary. */
@@ -248,12 +249,12 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       await Clipboard.setStringAsync(passage());
       say(tafsirText.copied(book.name, range.text));
     } catch {
-      await Share.share({ message: passage() });
+      await onlyOne('share-sheet', () => Share.share({ message: passage() }));
     }
   };
 
   const sharePassage = () => {
-    void Share.share({ message: passage() }).catch(() => undefined);
+    void onlyOne('share-sheet', () => Share.share({ message: passage() })).catch(() => undefined);
   };
 
   const close = () => {

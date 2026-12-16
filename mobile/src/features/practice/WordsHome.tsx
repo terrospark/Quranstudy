@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { withSessionLength } from '../settings/studyPrefs';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';

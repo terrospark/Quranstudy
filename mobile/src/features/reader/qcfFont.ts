@@ -104,6 +104,7 @@ interface FsModule {
     exists: boolean;
     create: (opts?: { intermediates?: boolean; idempotent?: boolean }) => void;
     delete?: () => void;
+    list?: () => { name?: string; size?: number | null }[];
   };
   File: {
     new (...uris: unknown[]): {
@@ -156,6 +157,7 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
   const downloaded = await fs.File.downloadFileAsync(url, target, { idempotent: true });
   if (!(await isWholeFontFile(new fs.File(dir, `p${pageNumber}.ttf`)))) {
     try { target.delete?.(); } catch { /* nothing to remove */ }
+    pagesOnDisk = null;
     throw new Error(`QCF page font ${pageNumber} failed its integrity check`);
   }
   return downloaded.uri;
@@ -291,6 +293,7 @@ export function __resetQcfFontsForTests(): void {
   listeners.clear();
   cachedStats = null;
   statsDirty = true;
+  pagesOnDisk = null;
   cancelBatchDownload();
 }
 
@@ -396,12 +399,34 @@ export function juzForPage(pageNumber: number): number {
   return found?.juz ?? 1;
 }
 
+/**
+ * Pages whose font file was on disk when first asked: one directory listing instead of one file
+ * check per page, so the Offline Mushaf sheet (604 pages, 30 Juz rows) opens without a stall.
+ * Pages fetched since are 'loaded' in `statuses`; clearing the cache or a damaged file resets it.
+ */
+let pagesOnDisk: Set<number> | null = null;
+
+function readPagesOnDisk(fs: FsModule): Set<number> | null {
+  const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2');
+  if (!dir.exists) return new Set();
+  if (typeof dir.list !== 'function') return null;
+  const pages = new Set<number>();
+  for (const entry of dir.list()) {
+    const match = /^p(\d+)\.ttf$/.exec(entry.name ?? '');
+    if (match && (entry.size ?? 0) > 1024) pages.add(Number(match[1]));
+  }
+  return pages;
+}
+
 export function isQcfPageCached(pageNumber: number): boolean {
   if (getQcfFontStatus(pageNumber) === 'loaded') return true;
   if (Platform.OS === 'web') return false;
   const fs = loadFsModule();
   if (!fs) return false;
   try {
+    pagesOnDisk ??= readPagesOnDisk(fs);
+    if (pagesOnDisk) return pagesOnDisk.has(pageNumber);
+    // No directory listing on this platform: look at the one file.
     const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2');
     if (!dir.exists) return false;
     const target = new fs.File(dir, `p${pageNumber}.ttf`);
@@ -577,6 +602,8 @@ export async function clearQcfFontCache(): Promise<void> {
   }
   statuses.clear();
   inFlight.clear();
+  pagesOnDisk = null;
+  invalidateOfflineStats();
   emitBatchProgress();
 }
 

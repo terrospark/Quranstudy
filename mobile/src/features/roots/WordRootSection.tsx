@@ -1,7 +1,7 @@
 import { QuranText } from '../../ui/QuranText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import { isRootsUnavailable, useRoot, useWordRoot } from '../../api/roots';
 import { useRootThread } from '../reader/rootThread';
 import { copy } from '../../copy';

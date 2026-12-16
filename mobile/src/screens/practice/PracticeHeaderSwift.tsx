@@ -1,6 +1,6 @@
 import { RNHostView, VStack } from '@expo/ui/swift-ui';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '../../navigation/router';
 import type { VocabSummary } from '../../api/vocab';
 import { copy } from '../../copy';
 import { SwiftError, SwiftLoading } from '../../ui/swift';
