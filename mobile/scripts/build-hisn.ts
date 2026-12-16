@@ -18,7 +18,7 @@ import {
   cleanText,
   countHints,
   dropUnmatchedBrackets,
-  fixAyn,
+  fixEnglish,
   fixTranslit,
   holdsBasmala,
   parseHisnFile,
@@ -120,7 +120,7 @@ const chapterSources = enIndex
     });
     const titleAr = arTitles.get(c.ID);
     if (!titleAr) fail(`chapter ${c.ID} has no Arabic title`);
-    return { id: c.ID, book: bookNumber(c.ID, c.AUDIO_URL), titleAr: titleAr ?? '', titleEn: cleanText(c.TITLE), items };
+    return { id: c.ID, book: bookNumber(c.ID, c.AUDIO_URL), titleAr: titleAr ?? '', titleEn: fixEnglish(cleanText(c.TITLE)), items };
   })
   .sort((a, b) => a.book - b.book);
 chapterSources.forEach((c, i) => {
@@ -180,7 +180,7 @@ for (const d of dropped) {
 const textPart = (s: Source): TextPart => ({
   kind: 'text',
   ar: stripWrappingQuotes(s.ar),
-  en: fixAyn(stripWrappingQuotes(s.en)),
+  en: fixEnglish(stripWrappingQuotes(s.en)),
   translit: droppedIds.has(s.id) ? null : fixTranslit(stripWrappingQuotes(s.translit)),
 });
 
@@ -192,7 +192,7 @@ const textPart = (s: Source): TextPart => ({
 const cutTextPart = (p: TextPart): TextPart => ({
   kind: 'text',
   ar: dropUnmatchedBrackets(p.ar),
-  en: fixAyn(dropUnmatchedBrackets(p.en)),
+  en: fixEnglish(dropUnmatchedBrackets(p.en)),
   translit: fixTranslit(p.translit === null ? null : dropUnmatchedBrackets(p.translit)),
 });
 

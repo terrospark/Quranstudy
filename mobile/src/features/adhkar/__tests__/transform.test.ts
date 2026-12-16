@@ -4,6 +4,7 @@ import {
   countHints,
   dropUnmatchedBrackets,
   fixAyn,
+  fixEnglish,
   fixTranslit,
   holdsBasmala,
   parseHisnFile,
@@ -158,6 +159,29 @@ describe('fixAyn', () => {
   it('spells ʿAishah one way', () => {
     expect(fixAyn("Aaishah said; 'Aa.ishah said")).toBe('ʿAishah said; ʿAishah said');
   });
+});
+
+describe('fixEnglish', () => {
+  it('spells surah the app’s way, not the source’s soorah', () => {
+    expect(fixEnglish('The following three Soorahs should be recited')).toBe('The following three Surahs should be recited');
+    expect(fixEnglish('the last two verses of soorat Al-Baqarah; a Soorah, the soorah')).toBe(
+      'the last two verses of Surah Al-Baqarah; a Surah, the Surah',
+    );
+  });
+
+  it('still writes ʿayn', () => {
+    expect(fixEnglish('AAaishah recited soorat Al-Kahf')).toBe('ʿAishah recited Surah Al-Kahf');
+  });
+
+  it('leaves a word that only holds those letters alone', () => {
+    expect(fixEnglish('wanoorahu, ojoorahuma')).toBe('wanoorahu, ojoorahuma');
+  });
+});
+
+it('no English in the book spells surah as soorah', () => {
+  const english = HISN.flatMap((c) => [c.titleEn, ...c.items.flatMap((i) => i.parts.map((p) => ('en' in p ? p.en : '')))]).join('\n');
+  expect(english).not.toMatch(/\bsoora[ht]s?\b/i);
+  expect(english).toMatch(/\bSurahs?\b/);
 });
 
 describe('dropUnmatchedBrackets', () => {

@@ -35,6 +35,15 @@ export function fixAyn(s: string): string {
 }
 
 /**
+ * The source's English as the app shows it: ʿayn written, and surah spelled the way the rest of the
+ * app spells it (the source has `Soorahs` and `soorat Al-Baqarah`). English only: a transliteration
+ * is the du'a's own sounds and is never respelled.
+ */
+export function fixEnglish(s: string): string {
+  return fixAyn(s).replace(/\bsoora[ht](s?)\b/gi, (_, plural: string) => `Surah${plural}`);
+}
+
+/**
  * Drops each `(` or `)` that has no partner in the string, then tidies the spaces. Used on the edges
  * of a mapped item's text parts, where cutting a quotation around a Quran part leaves one side of
  * its brackets behind.
