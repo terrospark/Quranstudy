@@ -719,6 +719,48 @@ describe('the recordings', () => {
     expect(useDhikrAudio.getState()).toMatchObject({ current: null, all: false });
   });
 
+  it('counting done while the dhikr sounds lets it finish, then turns the page', async () => {
+    jest.useFakeTimers();
+    withAudio(morning.map((i) => i.id));
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+    await flush();
+    await tap(3);
+    await act(() => jest.advanceTimersByTime(2000));
+    expect(screen.getByText(copy.adhkar.ofN(2, morning.length))).toBeTruthy();
+    expect(useDhikrAudio.getState().current).toBe(morning[1]!.id);
+    await act(async () => engine.emit({ didJustFinish: true, playing: false }));
+    expect(screen.getByText(copy.adhkar.ofN(3, morning.length))).toBeTruthy();
+  });
+
+  it('counting done while the chapter is read through leaves the turning to the voice', async () => {
+    jest.useFakeTimers();
+    withAudio(morning.map((i) => i.id));
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAll }));
+    await flush();
+    await tap(3);
+    await act(() => jest.advanceTimersByTime(2000));
+    expect(screen.getByText(copy.adhkar.ofN(2, morning.length))).toBeTruthy();
+    expect(useDhikrAudio.getState()).toMatchObject({ current: morning[1]!.id, all: true });
+  });
+
+  it('a page turned by hand while waiting for the voice drops the pending turn', async () => {
+    jest.useFakeTimers();
+    withAudio(morning.map((i) => i.id));
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+    await flush();
+    await tap(3);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.previous }));
+    await act(async () => engine.emit({ didJustFinish: true, playing: false }));
+    await act(() => jest.advanceTimersByTime(2000));
+    expect(screen.getByText(copy.adhkar.ofN(1, morning.length))).toBeTruthy();
+  });
+
   it('lets go of the player when the chapter closes', async () => {
     withAudio(morning.map((i) => i.id));
     const view = await open({ id: '27', slot: 'morning' });

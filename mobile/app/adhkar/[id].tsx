@@ -163,9 +163,9 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   );
 
   // The pending turn after a finished dhikr: one at a time, and gone when the page changes or the screen closes.
-  const turn = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turn = useRef<(() => void) | null>(null);
   const cancelTurn = useCallback(() => {
-    if (turn.current) clearTimeout(turn.current);
+    turn.current?.();
     turn.current = null;
   }, []);
   useEffect(() => cancelTurn, [index, cancelTurn]);
@@ -198,14 +198,29 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.counterDone);
       if (index >= last || turn.current) return;
       const from = index;
+      const turnOn = () => {
+        turn.current = null;
+        move((cur) => (cur === from ? from + 1 : cur));
+      };
+      const voice = useDhikrAudio.getState();
+      // Reading the chapter through, the voice turns the pages.
+      if (voice.all) return;
+      // Its recording still sounding, the page waits for it to end rather than cutting it off.
+      if (voice.current === item.id) {
+        const unsubscribe = useDhikrAudio.subscribe((s) => {
+          if (s.current === item.id) return;
+          unsubscribe();
+          turnOn();
+        });
+        turn.current = unsubscribe;
+        return;
+      }
       if (reduceMotion) {
         move(from + 1);
         return;
       }
-      turn.current = setTimeout(() => {
-        turn.current = null;
-        move((cur) => (cur === from ? from + 1 : cur));
-      }, ADVANCE_MS);
+      const timer = setTimeout(turnOn, ADVANCE_MS);
+      turn.current = () => clearTimeout(timer);
     } else if (after.step !== before.step) {
       void haptics.tick();
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.step(after.step, after.steps));

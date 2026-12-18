@@ -34,8 +34,22 @@ let engine: AudioEngine | null = null;
 let unsubscribe: (() => void) | null = null;
 let token = 0;
 let sounding = false;
+/** True once the current recording has been heard playing. */
+let heard = false;
 /** The adhkar still to read after the current one, when reading a whole chapter. */
 let queue: DhikrTrack[] = [];
+let endTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * iOS can stop a file at its end without the didJustFinish that should follow (a file whose
+ * length is only estimated). A recording heard playing that then stands still, neither loading
+ * nor buffering, this long has ended; otherwise Listen would only stop a silent recording.
+ */
+export const STILL_END_MS = 700;
+
+function clearEndTimer(): void {
+  if (endTimer) clearTimeout(endTimer);
+  endTimer = null;
+}
 
 function fail(id: number | null): void {
   void haptics.warn();
@@ -44,16 +58,34 @@ function fail(id: number | null): void {
   AccessibilityInfo.announceForAccessibility?.(copy.adhkar.audioError);
 }
 
+function finished(): void {
+  clearEndTimer();
+  const next = queue.shift();
+  if (next) void start(next);
+  else useDhikrAudio.getState().stop();
+}
+
 function onStatus(s: EngineStatus): void {
   if (!sounding) return;
   if (s.error !== null) {
     fail(useDhikrAudio.getState().current);
     return;
   }
-  if (!s.didJustFinish) return;
-  const next = queue.shift();
-  if (next) void start(next);
-  else useDhikrAudio.getState().stop();
+  if (s.didJustFinish) {
+    finished();
+    return;
+  }
+  if (s.playing) {
+    heard = true;
+    clearEndTimer();
+    return;
+  }
+  if (!heard || s.busy || endTimer) return;
+  const mine = token;
+  endTimer = setTimeout(() => {
+    endTimer = null;
+    if (mine === token && sounding) finished();
+  }, STILL_END_MS);
 }
 
 function adopt(next: AudioEngine): AudioEngine {
@@ -74,18 +106,14 @@ export function setDhikrEngine(next: AudioEngine | null): void {
 function halt(): void {
   token += 1;
   sounding = false;
+  heard = false;
+  clearEndTimer();
   engine?.pause();
 }
 
-/** Where to play a recording from: the saved file, else saved now; streamed if saving fails. */
-async function source(track: DhikrTrack): Promise<string> {
-  const saved = savedDhikrAudio(track.id);
-  if (saved) return saved;
-  try {
-    return await saveDhikrAudio(track.id, track.url);
-  } catch {
-    return track.url;
-  }
+/** Keeps a recording on the phone for next time; a failure only means it streams again. */
+function keep(track: DhikrTrack): void {
+  void saveDhikrAudio(track.id, track.url).catch(() => undefined);
 }
 
 async function start(track: DhikrTrack): Promise<void> {
@@ -95,17 +123,19 @@ async function start(track: DhikrTrack): Promise<void> {
   // One voice at a time: a recitation in progress waits, and can be resumed afterwards.
   usePlayer.getState().pause();
   try {
-    const uri = await source(track);
-    if (mine !== token) return;
-    const player = engine ?? adopt(createExpoEngine());
-    await player.load(uri);
+    // Saved on the phone, it plays from there; otherwise it streams at once and is saved meanwhile,
+    // so the voice never waits for a whole file to download.
+    const saved = savedDhikrAudio(track.id);
+    if (!saved) keep(track);
+    const player = engine ?? adopt(createExpoEngine({ keepSession: true }));
+    await player.load(saved ?? track.url);
     if (mine !== token) return;
     sounding = true;
     player.play();
     useDhikrAudio.setState({ sounding: true });
     // Reading a chapter: the next recording is fetched while this one sounds.
     const next = queue[0];
-    if (next) void saveDhikrAudio(next.id, next.url).catch(() => undefined);
+    if (next && !savedDhikrAudio(next.id)) keep(next);
   } catch {
     if (mine === token) fail(track.id);
   }
