@@ -12,7 +12,7 @@ import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOf
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
-import { SwiftCard, SwiftError, SwiftLoading, swiftFont, tappable } from '../../ui/swift';
+import { SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
 
 /** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
 export function RootOfTheDaySwift() {
@@ -21,7 +21,6 @@ export function RootOfTheDaySwift() {
   const ready = card.status === 'ready';
   const line = useRootOfTheDayLine(ready ? card.letters : '', ready ? card.meaning : '');
   if (card.status === 'hidden') return null;
-  if (card.status === 'loading') return <SwiftLoading label="Loading" />;
   return (
     <SwiftCard
       onPress={card.open}
@@ -135,8 +134,8 @@ export function ReflectionSwift() {
   const j = useJariya();
   const reflection = useReflectionText();
   if (reflection.status === 'error') return <SwiftError error={reflection.error} onRetry={reflection.retry} />;
-  if (reflection.status === 'empty') return null;
-  if (reflection.status === 'loading') return <SwiftLoading label="Loading" />;
+  // Today never shows a loading state: the card is left out until its ayahs are here.
+  if (reflection.status === 'hidden' || reflection.status === 'empty') return null;
   const { arabic, translation, credit } = reflection;
   return (
     <SwiftCard testID="reflection-card">

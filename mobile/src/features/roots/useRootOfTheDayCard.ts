@@ -1,6 +1,7 @@
 import { router } from '../../navigation/router';
 import { localDate } from '../../api/queries';
-import { useRootOfTheDay } from '../../api/roots';
+import { dateAfter } from '../../api/reflectionOfDay';
+import { usePrefetchRootOfTheDay, useRootOfTheDay } from '../../api/roots';
 import { copy } from '../../copy';
 import { useReaderPosition } from '../../state/readerPosition';
 
@@ -11,8 +12,8 @@ export function chapterOfPath(path: string | null): number | null {
 }
 
 export type RootOfTheDayCardState =
+  /** Not asked for yet, failed, or no root: the card is left out (Today never shows a loading state). */
   | { status: 'hidden' }
-  | { status: 'loading' }
   | { status: 'ready'; letters: string; meaning: string; words: string; a11yLabel: string; open: () => void };
 
 /**
@@ -21,9 +22,11 @@ export type RootOfTheDayCardState =
  */
 export function useRootOfTheDayCard(): RootOfTheDayCardState {
   const chapter = chapterOfPath(useReaderPosition((s) => s.lastReaderPath));
-  const { data, error, isPending } = useRootOfTheDay(chapter, localDate());
-  if (error) return { status: 'hidden' };
-  if (isPending || !data) return { status: 'loading' };
+  const today = localDate();
+  const { data, error } = useRootOfTheDay(chapter, today);
+  // Tomorrow's root is fetched once today's is here, so a new day opens with its card already drawn.
+  usePrefetchRootOfTheDay(chapter, dateAfter(today, 1), !!data);
+  if (error || !data) return { status: 'hidden' };
   if (data.letters === '') return { status: 'hidden' };
   const letters = data.letters.split('').join(' ');
   const meaning = data.meaning.join(' · ');

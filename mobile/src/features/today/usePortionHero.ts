@@ -1,9 +1,9 @@
-import { useChapters } from '../../api/queries';
+import { useChapters, useVerseRange } from '../../api/queries';
 import type { DailyPortionState, DailyPortionUnit } from '../../api/types';
 import { copy } from '../../copy';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
-import { useVerse } from '../reader/useVerse';
+import { useReaderSettings } from '../reader/readerSettings';
 import { portionCard } from '../river/portionCard';
 
 /** The hero shows the portion's first ayah only when it is this short; a longer ayah is left out, never cut. */
@@ -11,7 +11,8 @@ export const HERO_ARABIC_MAX_WORDS = 10;
 
 /** What the portion hero on Today shows; both renderers draw from this. */
 export type PortionHeroView =
-  | { kind: 'loading' }
+  /** The portion is not on the phone yet: the hero is left out (Today never shows a loading state). */
+  | { kind: 'hidden' }
   | { kind: 'unset' }
   | {
       kind: 'open';
@@ -46,9 +47,13 @@ export function usePortionHero(state: DailyPortionState | undefined): PortionHer
 
   // Minutes have no fixed first ayah, and a read portion shows none: ask for nothing then.
   const firstKey = card?.kind === 'open' && state?.settings?.unit !== 'minutes' ? (state?.portion?.keys[0] ?? '') : '';
-  const { verse } = useVerse(firstKey);
+  // Just that ayah, a small answer kept on the phone, not its whole surah.
+  const [chapter, ayah] = firstKey.split(':').map(Number);
+  const translationId = useReaderSettings((s) => s.translationId);
+  const firstAyah = useVerseRange(chapter || 0, ayah || 0, ayah || 0, translationId).data?.[0];
+  const verse = firstKey ? firstAyah : undefined;
 
-  if (!state || !card) return { kind: 'loading' };
+  if (!state || !card) return { kind: 'hidden' };
   if (card.kind === 'unset' || !state.settings) return { kind: 'unset' };
 
   const { amount, unit } = state.settings;

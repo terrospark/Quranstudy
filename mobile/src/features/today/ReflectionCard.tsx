@@ -6,7 +6,6 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
-import { ShimmerList } from '../../ui/Shimmer';
 import { useReflectionText } from './useReflectionText';
 
 /** The day's few ayahs (one surah) with their translation and reference. */
@@ -17,14 +16,8 @@ export function ReflectionCard() {
   if (reflection.status === 'error') {
     return <ErrorCard error={reflection.error} message={copy.errorReflection} onRetry={reflection.retry} />;
   }
-  if (reflection.status === 'empty') return null;
-  if (reflection.status === 'loading') {
-    return (
-      <View style={styles.pad}>
-        <ShimmerList rows={1} rowHeight={180} />
-      </View>
-    );
-  }
+  // Today never shows a loading state: the card is left out until its ayahs are here.
+  if (reflection.status === 'hidden' || reflection.status === 'empty') return null;
   const { arabic, translation, credit } = reflection;
 
   return (
@@ -47,7 +40,6 @@ export function ReflectionCard() {
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },

@@ -19,6 +19,7 @@ import { introShown, markIntroShown } from '../src/state/intro';
 import { useIsChildDevice } from '../src/state/childDevice';
 import { useSession } from '../src/state/session';
 import { JeemIntro } from '../src/ui/brand/JeemIntro';
+import { useRestoreSettled } from '../src/api/useRestoreSettled';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { useSettleTapsOnNavigation } from '../src/navigation/router';
@@ -84,11 +85,14 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useReminderSync();
   useAyahOfDaySync();
   const languageReady = useStartupDirection();
-  useReminderTaps(!loading && languageReady);
+  // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
+  const answersRead = useRestoreSettled();
+  // Only once the Stack below is drawn: a tap routed before that is lost.
+  useReminderTaps(!loading && languageReady && fontsReady && answersRead);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
   useDocumentLanguage(language);
-  if (loading || !languageReady || !fontsReady) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
+  if (loading || !languageReady || !fontsReady || !answersRead) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
       <WebColumn>

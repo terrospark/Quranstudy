@@ -1,42 +1,42 @@
-import { useChapters, useReflection, useVerses } from '../../api/queries';
+import { localDate } from '../../api/dates';
+import { useChapters, usePrefetchReflections, useReflection, useReflectionVerses } from '../../api/queries';
+import { rangeOf } from '../../api/reflectionOfDay';
 import { copy } from '../../copy';
 import { translationForDisplay } from '../reader/VerseTile';
 import { useReaderSettings } from '../reader/readerSettings';
 
-const split = (key: string): [number, number] => {
-  const [c, v] = key.split(':').map(Number);
-  return [Number.isInteger(c) && c > 0 ? c : 0, Number.isInteger(v) ? v : 0];
-};
-
 export type ReflectionText =
-  | { status: 'loading' }
-  /** A malformed range, or no verses in it: there is nothing to show. */
+  /** Not on the phone yet: Today leaves the card out (it never shows a loading state). */
+  | { status: 'hidden' }
+  /** No reflection today (a malformed range, or no ayahs in it): nothing will come. */
   | { status: 'empty' }
   | { status: 'error'; error: Error; retry: () => void }
   | { status: 'ready'; arabic: string; translation: string; credit: string };
 
-/** The day's few ayahs (one surah) with their translation and reference. */
+/**
+ * The day's few ayahs (one surah) with their translation and reference. The reference is worked
+ * out on the phone (see reflectionOn), only those ayahs are fetched, and the next days' are
+ * fetched ahead so a new day opens with its reflection already here.
+ */
 export function useReflectionText(): ReflectionText {
   const reflection = useReflection();
   const translationId = useReaderSettings((s) => s.translationId);
-  const [chapter, first] = split(reflection.data?.from ?? '');
-  const [, last] = split(reflection.data?.to ?? '');
-  const verses = useVerses(chapter, translationId);
+  const range = rangeOf(reflection.data);
+  const verses = useReflectionVerses(range, translationId);
   const chapters = useChapters().data ?? [];
+  // The next days' ayahs, once today's own are here.
+  usePrefetchReflections(localDate(), translationId, !!verses.data && !verses.isPlaceholderData);
 
-  const error = reflection.error ?? verses.error;
-  if (error) {
-    return {
-      status: 'error',
-      error,
-      retry: () => void (reflection.error ? reflection.refetch() : verses.refetch()),
-    };
+  const picked = verses.data ?? [];
+  if (picked.length === 0) {
+    if (reflection.data && !range.chapter) return { status: 'empty' };
+    // A failure shows only when there is nothing else to show.
+    if (verses.error) return { status: 'error', error: verses.error, retry: () => void verses.refetch() };
+    if (verses.data && !verses.isPlaceholderData) return { status: 'empty' };
+    return { status: 'hidden' };
   }
-  if (reflection.data && chapter === 0) return { status: 'empty' };
-  if (!reflection.data || !verses.data) return { status: 'loading' };
 
-  const picked = verses.data.filter((v) => v.verseNumber >= first && v.verseNumber <= last);
-  if (picked.length === 0) return { status: 'empty' };
+  const { chapter, first, last } = range;
   const arabic = picked.map((v) => v.textUthmani).join(' ');
   const translation = picked
     .map((v) => translationForDisplay(v.translations[0]?.text ?? '').trim())

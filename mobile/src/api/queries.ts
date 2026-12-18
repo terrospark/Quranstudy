@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { HIDDEN_QF_AYAH, POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER, UNLISTED_QF_CHAPTER } from '../features/reader/popularReciters';
 import { router } from '../navigation/router';
@@ -8,6 +9,7 @@ import { createRequestId, writeOrQueue } from '../sync/queue';
 import { ApiError, api } from './client';
 import { queryClient } from './queryClient';
 import { RECITERS_QUERY_KEY } from './recitersKey';
+import { dateAfter, rangeOf, reflectionOn, type ReflectionRange } from './reflectionOfDay';
 import {
   parseChapter,
   parseHifzSummary,
@@ -137,25 +139,27 @@ export function versePagesFor(from: number, to: number): number[] {
  * Ayat from..to of one surah, for a short passage: only the page or two that hold them, asked for
  * together, instead of the whole surah one page after another. Small enough to keep on the phone.
  */
-export const useVerseRange = (chapter: number, from: number, to: number, translationId = 20) =>
-  useQuery<Verse[]>({
-    queryKey: ['verse-range', chapter, from, to, translationId],
-    staleTime: Infinity,
-    enabled: chapter > 0 && from > 0 && to >= from,
-    queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const pages = await Promise.all(
-        versePagesFor(from, to).map(async (page) =>
-          parseVersePage(
-            await api(
-              `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=${VERSES_PER_PAGE}`,
-              { signal },
-            ),
+export const verseRangeQuery = (chapter: number, from: number, to: number, translationId = 20) => ({
+  queryKey: ['verse-range', chapter, from, to, translationId] as const,
+  staleTime: Infinity,
+  enabled: chapter > 0 && from > 0 && to >= from,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Verse[]> => {
+    const pages = await Promise.all(
+      versePagesFor(from, to).map(async (page) =>
+        parseVersePage(
+          await api(
+            `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=${VERSES_PER_PAGE}`,
+            { signal },
           ),
         ),
-      );
-      return pages.flatMap((p) => p.verses).filter((v) => v.verseNumber >= from && v.verseNumber <= to);
-    },
-  });
+      ),
+    );
+    return pages.flatMap((p) => p.verses).filter((v) => v.verseNumber >= from && v.verseNumber <= to);
+  },
+});
+
+export const useVerseRange = (chapter: number, from: number, to: number, translationId = 20) =>
+  useQuery<Verse[]>(verseRangeQuery(chapter, from, to, translationId));
 
 /** One ayah by its key, with its meaning. Shared by `useVerseByKey` and anything that asks for several at once. */
 export const verseByKeyQuery = (key: string, translationId = 20) => ({
@@ -341,13 +345,57 @@ export const useHifzSummary = (learnerId: string | null) => useQuery<HifzSummary
 /** The reflection of a 'YYYY-MM-DD' date: the same for everyone on that day. */
 export const reflectionQuery = (date: string) => ({
   queryKey: ['reflection', date] as const,
-  // One reflection a day, and the key carries the day: no need to ask again on every return.
-  staleTime: Infinity,
+  // Worked out on the phone first (the same pick as the server's), so the card never waits on the
+  // network; dated 0 so the server is still asked once, and its answer wins.
+  initialData: () => reflectionOn(date) ?? undefined,
+  initialDataUpdatedAt: 0,
+  // One reflection a day, and the key carries the day: once the server has answered, no need to ask again.
+  staleTime: (query: { state: { dataUpdatedAt: number } }) => (query.state.dataUpdatedAt === 0 ? 0 : Infinity),
   queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Reflection> =>
     parseReflection(await api(`/v1/reflection?date=${date}`, { signal })),
 });
 
 export const useReflection = () => useQuery<Reflection>(reflectionQuery(localDate()));
+
+/**
+ * The same ayahs already on the phone in another form: the whole surah open in the reader, or the
+ * range in another translation (the translation was just changed). Shown until the right copy arrives.
+ */
+export function versesOnPhone(client: QueryClient, { chapter, first, last }: ReflectionRange, translationId: number): Verse[] | undefined {
+  if (!chapter) return undefined;
+  const surah = client
+    .getQueryData<Verse[]>(['verses', chapter, translationId])
+    ?.filter((v) => v.verseNumber >= first && v.verseNumber <= last);
+  if (surah && surah.length > 0) return surah;
+  for (const [, data] of client.getQueriesData<Verse[]>({ queryKey: ['verse-range', chapter, first, last] })) {
+    if (data && data.length > 0) return data;
+  }
+  return undefined;
+}
+
+/** A reflection's ayahs: just that range, shown from any copy already on the phone until it arrives. */
+export function useReflectionVerses(range: ReflectionRange, translationId: number) {
+  const client = useQueryClient();
+  return useQuery<Verse[]>({
+    ...verseRangeQuery(range.chapter, range.first, range.last, translationId),
+    placeholderData: () => versesOnPhone(client, range, translationId),
+  });
+}
+
+/** How many coming days' reflection ayahs are fetched ahead, so a day opened offline still has its reflection. */
+export const REFLECTION_DAYS_AHEAD = 2;
+
+/** Fetches the coming days' reflection ayahs once `ready` (after today's own, so the two never compete). */
+export function usePrefetchReflections(today: string, translationId: number, ready: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!ready) return;
+    for (let d = 1; d <= REFLECTION_DAYS_AHEAD; d++) {
+      const r = rangeOf(reflectionOn(dateAfter(today, d)));
+      if (r.chapter) void client.prefetchQuery(verseRangeQuery(r.chapter, r.first, r.last, translationId));
+    }
+  }, [client, today, translationId, ready]);
+}
 
 /**
  * The learner in use: the stored choice if it is still in /v1/me, otherwise the

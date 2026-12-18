@@ -71,6 +71,10 @@ function cycleOrder(n: number, cycle: number): number[] {
  * The reflection for a 'YYYY-MM-DD' date. Every entry is shown once per cycle of `n` days (counted
  * from 2026-01-01), in an order shuffled afresh each cycle; the same date gives the same reflection
  * for everyone, and no entry is shown two days running.
+ *
+ * The app works the same pick out on the phone (mobile/src/api/reflectionOfDay.ts, with a copy of
+ * the list in mobile/src/api/reflections.json), so Today shows it at once: change both together.
+ * mobile/src/api/__tests__/reflectionOfDay.test.ts checks the list and these picks match.
  */
 export function reflectionFor(list: Reflections, date: string): { from: string; to: string } {
   const [y, m, d] = date.split('-').map(Number);

@@ -5,7 +5,6 @@ import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../.
 import { usePlayer } from '../../src/audio/player';
 import { copy } from '../../src/copy';
 import { streamFill } from '../../src/features/river/fill';
-import { RIVER_HEIGHT } from '../../src/features/river/layout';
 import { RiverView } from '../../src/features/river/RiverView';
 import { GuestPortionHero, PortionHero } from '../../src/features/today/PortionHero';
 import { RootOfTheDayCard } from '../../src/features/roots/RootOfTheDayCard';
@@ -24,7 +23,6 @@ import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { ProfileButton } from '../../src/ui/ProfileButton';
-import { ShimmerList } from '../../src/ui/Shimmer';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
 import { swiftUIScreens } from '../../src/ui/swift/available';
@@ -65,7 +63,6 @@ export function TodayNative() {
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
-  const settled = dailyPortions.every((w) => w.data || w.error);
 
   // The Family tab's rules: playback never crosses profiles, paused or not.
   const choose = (id: string) => {
@@ -126,11 +123,7 @@ export function TodayNative() {
         <ReviewCard due={cards.reviewDue} />
         {guest ? null : meFailed && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
-        ) : !me.data || !settled ? (
-          <View style={styles.pad}>
-            <ShimmerList rows={1} rowHeight={RIVER_HEIGHT} />
-          </View>
-        ) : learners.length > 1 ? (
+        ) : me.data && learners.length > 1 ? (
           // The river is the family's picture and its learner switcher; one learner has no use for it.
           <RiverView
             learners={learners.map((l, i) => ({
@@ -153,5 +146,4 @@ export function TodayNative() {
 
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 4 },
-  pad: { paddingHorizontal: 20 },
 });

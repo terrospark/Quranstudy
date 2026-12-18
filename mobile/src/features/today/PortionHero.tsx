@@ -13,7 +13,6 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Icon } from '../../ui/icons';
-import { ShimmerList } from '../../ui/Shimmer';
 import { openSignUp } from '../guest/GuestCards';
 import { HeroBackdrop } from './HeroBackdrop';
 import { heroColours } from './heroColours';
@@ -56,13 +55,8 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 
   if (error) return <ErrorCard error={error} message={copy.errorToday} onRetry={onRetry} />;
   if (state?.portionError) return <ErrorCard error={new Error(PASSAGE_ERROR)} message={copy.errorToday} onRetry={onRetry} />;
-  if (view.kind === 'loading') {
-    return (
-      <View style={styles.pad}>
-        <ShimmerList rows={1} rowHeight={150} />
-      </View>
-    );
-  }
+  // Today never shows a loading state: the hero waits off screen until the portion is on the phone.
+  if (view.kind === 'hidden') return null;
 
   const go = (path: string) => {
     void haptics.select();
@@ -206,7 +200,6 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 20 },
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   hero: { marginHorizontal: 20, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, gap: 16, borderRadius: 28, overflow: 'hidden' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
