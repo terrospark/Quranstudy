@@ -52,6 +52,9 @@ The supplications and remembrances are from **Ḥiṣn al-Muslim** (Fortress of 
 **Saʿīd ibn Wahf al-Qaḥṭānī**. The Arabic text, English translation and transliteration come from
 **hisnmuslim.com** (https://www.hisnmuslim.com). The Quran the book quotes is not taken from it:
 it is shown from Quran Foundation like all Quran in Jariya.
+The recordings of each dhikr are hisnmuslim.com's Arabic audio, copied unchanged to the
+foundation's own storage so the app does not lean on their servers. hisnmuslim.com's owner stated
+the book's content is free to use (2026-12-15).
 
 The book was found through the **Islamic Pro - Azkar API** dataset
 (https://github.com/YousefAsalya/Islamic-Pro-azkar-API, commit

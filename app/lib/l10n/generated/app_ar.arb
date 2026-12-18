@@ -2212,5 +2212,10 @@
   "adhkar_openChapters": "كل الأبواب",
   "adhkar_forNow": "لهذا الوقت",
   "adhkar_lastOpened": "حيث توقفت",
-  "adhkar_rowDone": "{label}، تمّ اليوم"
+  "adhkar_rowDone": "{label}، تمّ اليوم",
+  "adhkar_listen": "استمع",
+  "adhkar_audioPause": "إيقاف مؤقت",
+  "adhkar_playAll": "تشغيل الكل",
+  "adhkar_playAllStop": "إيقاف",
+  "adhkar_audioError": "تعذّر تشغيل هذا التسجيل"
 }

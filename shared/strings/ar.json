@@ -2298,6 +2298,11 @@
     "openChapters": "كل الأبواب",
     "forNow": "لهذا الوقت",
     "lastOpened": "حيث توقفت",
-    "rowDone": "{label}، تمّ اليوم"
+    "rowDone": "{label}، تمّ اليوم",
+    "listen": "استمع",
+    "audioPause": "إيقاف مؤقت",
+    "playAll": "تشغيل الكل",
+    "playAllStop": "إيقاف",
+    "audioError": "تعذّر تشغيل هذا التسجيل"
   }
 }

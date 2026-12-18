@@ -606,6 +606,13 @@ const shaped = {
       lastOpened: t("adhkar.lastOpened"),
       /** A row of the book read aloud once its chapter is done today. */
       rowDone: (label: string) => t("adhkar.rowDone", { label }),
+      /** Plays the recording of the dhikr on the page; while it sounds, `audioPause` stops it. */
+      listen: t("adhkar.listen"),
+      audioPause: t("adhkar.audioPause"),
+      /** Reads the chapter aloud from the page shown, turning the pages; `playAllStop` while it does. */
+      playAll: t("adhkar.playAll"),
+      playAllStop: t("adhkar.playAllStop"),
+      audioError: t("adhkar.audioError"),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),

@@ -2212,7 +2212,12 @@ const messages: Record<string, string> = {
   "adhkar.openChapters": "كل الأبواب",
   "adhkar.forNow": "لهذا الوقت",
   "adhkar.lastOpened": "حيث توقفت",
-  "adhkar.rowDone": "{label}، تمّ اليوم"
+  "adhkar.rowDone": "{label}، تمّ اليوم",
+  "adhkar.listen": "استمع",
+  "adhkar.audioPause": "إيقاف مؤقت",
+  "adhkar.playAll": "تشغيل الكل",
+  "adhkar.playAllStop": "إيقاف",
+  "adhkar.audioError": "تعذّر تشغيل هذا التسجيل"
 };
 
 export default messages;

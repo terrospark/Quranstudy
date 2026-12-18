@@ -15,6 +15,8 @@ import { createQuranMeta, type QuranMeta } from './progress/quranMeta.js';
 import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
+import { adhkarAudioBaseUrl, adhkarAudioManifest } from './adhkar/audio.js';
+import { publicAdhkarRoutes } from './adhkar/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
 import { lessonProgressRoutes, publicLessonRoutes } from './lessons/routes.js';
@@ -220,6 +222,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const reflections = deps.reflections ?? loadReflections();
   await app.register(async (scope) => publicReflectionRoutes(scope, reflections), {
+    prefix: '/v1',
+  });
+  const adhkarAudio = adhkarAudioManifest(adhkarAudioBaseUrl(config));
+  await app.register(async (scope) => publicAdhkarRoutes(scope, adhkarAudio), {
     prefix: '/v1',
   });
 

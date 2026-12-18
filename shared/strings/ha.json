@@ -2359,6 +2359,11 @@
     "openChapters": "Dukan babobi",
     "forNow": "Na yanzu",
     "lastOpened": "Inda ka tsaya",
-    "rowDone": "{label}, an gama yau"
+    "rowDone": "{label}, an gama yau",
+    "listen": "Saurara",
+    "audioPause": "Dakata",
+    "playAll": "Kunna duka",
+    "playAllStop": "Tsaya",
+    "audioError": "Ba a iya kunna wannan rikodi ba"
   }
 }

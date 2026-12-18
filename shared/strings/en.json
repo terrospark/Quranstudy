@@ -2359,6 +2359,11 @@
     "openChapters": "All chapters",
     "forNow": "For now",
     "lastOpened": "Where you left off",
-    "rowDone": "{label}, done today"
+    "rowDone": "{label}, done today",
+    "listen": "Listen",
+    "audioPause": "Pause",
+    "playAll": "Play all",
+    "playAllStop": "Stop",
+    "audioError": "Couldn't play this recording"
   }
 }
