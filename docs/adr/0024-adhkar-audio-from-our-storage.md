@@ -9,10 +9,11 @@ dhikr (all 267 of the book's adhkar, about 98 MB at 64 kbps), far too much to bu
 already refuses OTA updates over 1,000 assets.
 
 ## Decision
-- The 267 files are copied unchanged (`<id>.mp3`, the hisnmuslim.com item id) into storage the
-  foundation controls. The API names where: `GET /v1/adhkar/audio` → `{ base_url, ids }`, from
-  `ADHKAR_AUDIO_BASE_URL` (https only; unset → `{ base_url: null, ids: [] }`, and the app shows no
-  play buttons). The list of recorded ids lives in `server/src/adhkar/audioIds.ts`.
+- The 267 files are copied unchanged (`<id>.mp3`, the hisnmuslim.com item id) into the public
+  Supabase Storage bucket `adhkar-audio`. The API names where: `GET /v1/adhkar/audio` →
+  `{ base_url, ids }`. `base_url` is `ADHKAR_AUDIO_BASE_URL` when set (https only), else that bucket
+  of `SUPABASE_URL`; with neither it is null, `ids` is empty, and the app shows no play buttons.
+  The list of recorded ids lives in `server/src/adhkar/audioIds.ts`.
 - The app keeps that answer in the adhkar store (on the phone), asks again at most once an hour,
   and keeps the old answer when offline.
 - A dhikr is streamed the first time and saved to the phone's cache as it plays, so it plays
