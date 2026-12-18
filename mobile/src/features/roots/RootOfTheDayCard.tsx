@@ -7,7 +7,6 @@ import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
-import { Shimmer } from '../../ui/Shimmer';
 import { rootSummary } from './rootSummary';
 import { chapterOfPath, useRootOfTheDayCard } from './useRootOfTheDayCard';
 
@@ -46,13 +45,6 @@ export function RootOfTheDayCard() {
   const line = useRootOfTheDayLine(ready ? card.letters : '', ready ? card.meaning : '');
 
   if (card.status === 'hidden') return null;
-  if (card.status === 'loading') {
-    return (
-      <View style={styles.pad}>
-        <Shimmer testID="root-of-the-day-loading" width="100%" height={92} radius={24} />
-      </View>
-    );
-  }
   return (
     <Pressable
       testID="root-of-the-day"

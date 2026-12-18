@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react-native';
-import { useChapters, useVerses } from '../../../api/queries';
+import { useChapters, useVerseRange } from '../../../api/queries';
 import type { Chapter, DailyPortionState, Verse, Word } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { useThemeSettings } from '../../../theme/settings';
@@ -8,7 +8,7 @@ import { HERO_ARABIC_MAX_WORDS, usePortionHero } from '../usePortionHero';
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
   useChapters: jest.fn(),
-  useVerses: jest.fn(),
+  useVerseRange: jest.fn(),
 }));
 jest.mock('../../../api/supabase', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -44,7 +44,7 @@ const verse = (words: number): Verse =>
     translations: [],
   }) as unknown as Verse;
 
-const verses = (over: object) => (useVerses as jest.Mock).mockReturnValue({ data: undefined, error: null, refetch: jest.fn(), ...over });
+const verses = (over: object) => (useVerseRange as jest.Mock).mockReturnValue({ data: undefined, error: null, refetch: jest.fn(), ...over });
 
 beforeEach(() => {
   useReaderPosition.setState({ lastReaderPath: null });
@@ -70,7 +70,7 @@ it('gives no Arabic for a minutes portion', async () => {
     usePortionHero(state({ settings: { unit: 'minutes', amount: 10, reminderTime: null, timezone: 'UTC' }, portion: null })),
   );
   expect(result.current).toMatchObject({ kind: 'open', amount: '10 minutes', arabic: null });
-  expect(useVerses).toHaveBeenCalledWith(0, expect.anything());
+  expect(useVerseRange).toHaveBeenCalledWith(0, 0, 0, expect.anything());
 });
 
 it('gives no Arabic while the verse is missing or failed, and still an action', async () => {
@@ -86,7 +86,12 @@ it('hides the streak when stats are off', async () => {
   expect((await renderHook(() => usePortionHero(done))).result.current).toMatchObject({ kind: 'done', streak: null });
 });
 
-it('is loading without a state and unset without a Daily Portion', async () => {
-  expect((await renderHook(() => usePortionHero(undefined))).result.current).toEqual({ kind: 'loading' });
+it('asks for just the first ayah, not its surah', async () => {
+  await renderHook(() => usePortionHero(state()));
+  expect(useVerseRange).toHaveBeenCalledWith(34, 18, 18, expect.anything());
+});
+
+it('is hidden without a state and unset without a Daily Portion', async () => {
+  expect((await renderHook(() => usePortionHero(undefined))).result.current).toEqual({ kind: 'hidden' });
   expect((await renderHook(() => usePortionHero(state({ settings: null, portion: null })))).result.current).toEqual({ kind: 'unset' });
 });

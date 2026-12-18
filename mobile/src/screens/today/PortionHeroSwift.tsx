@@ -26,7 +26,7 @@ import { heroColours } from '../../features/today/heroColours';
 import { usePortionHero } from '../../features/today/usePortionHero';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, SwiftLoading, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, swiftFont } from '../../ui/swift';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
@@ -66,7 +66,8 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
 
   if (error) return <SwiftError error={error} onRetry={onRetry} />;
   if (state?.portionError) return <SwiftError error={new Error(PASSAGE_ERROR)} onRetry={onRetry} />;
-  if (view.kind === 'loading') return <SwiftLoading label="Loading" />;
+  // Today never shows a loading state: the hero waits off screen until the portion is on the phone.
+  if (view.kind === 'hidden') return null;
 
   const go = (path: string) => {
     void haptics.select();

@@ -115,14 +115,20 @@ describe('dropPastDays', () => {
     expect(portionForNewDay(state, '2026-12-06')?.portion?.keys).toEqual(['1:1', '1:2', '1:3']);
   });
 
-  it('drops a finished portion counted in pages: the next pages are not known here', () => {
+  it('keeps a finished portion counted in pages as the goal alone: the next pages are not known here', () => {
     const qc = new QueryClient();
     qc.setQueryData(['daily-portion', 'L1'], saved({
       settings: { unit: 'pages', amount: 1, reminderTime: null, timezone: 'UTC' },
       today: { date: '2026-12-05', amountDone: 1, completed: true },
-    }));
+    }), { updatedAt: 1000 });
     dropPastDays(qc, now);
-    expect(qc.getQueryData(['daily-portion', 'L1'])).toBeUndefined();
+    const next = qc.getQueryData<DailyPortionState>(['daily-portion', 'L1']);
+    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false });
+    expect(next?.settings).toEqual({ unit: 'pages', amount: 1, reminderTime: null, timezone: 'UTC' });
+    expect(next?.portion).toBeNull();
+    expect(next?.streak.current).toBe(4);
+    // Still stale, so the server's pages replace it at once.
+    expect(qc.getQueryState(['daily-portion', 'L1'])?.dataUpdatedAt).toBe(1000);
   });
 
   it("reads the day in the learner's time zone", () => {

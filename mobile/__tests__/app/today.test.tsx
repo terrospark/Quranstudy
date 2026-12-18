@@ -14,7 +14,9 @@ import {
   useMe,
   useReflection,
   useVerses,
-  useDailyPortions,
+  useVerseRange,
+  useReflectionVerses,
+useDailyPortions,
 } from '../../src/api/queries';
 import type { Chapter, HifzSummary, Me, Reflection, Verse, DailyPortionState } from '../../src/api/types';
 import { ApiError } from '../../src/api/errors';
@@ -44,6 +46,9 @@ jest.mock('../../src/api/queries', () => ({
   useMe: jest.fn(),
   useReflection: jest.fn(),
   useVerses: jest.fn(),
+  useVerseRange: jest.fn(),
+  useReflectionVerses: jest.fn(),
+  usePrefetchReflections: jest.fn(),
   useDailyPortions: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({
@@ -51,6 +56,7 @@ jest.mock('../../src/api/family', () => ({
   useFamilyWeek: jest.fn(),
 }));
 jest.mock('../../src/api/roots', () => ({
+  usePrefetchRootOfTheDay: jest.fn(),
   useRootOfTheDay: jest.fn(),
   useRoot: jest.fn(() => ({ data: undefined })),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
@@ -180,6 +186,8 @@ beforeEach(() => {
   (useJuzs as jest.Mock).mockReturnValue(query({ data: [{ number: 30, verseMapping: { 78: '1-40', 79: '1-524' } }] }));
   (useReflection as jest.Mock).mockReturnValue(query({ data: reflection }));
   (useVerses as jest.Mock).mockReturnValue(query({ data: [kursi] }));
+  (useVerseRange as jest.Mock).mockReturnValue(query({ data: [kursi] }));
+  (useReflectionVerses as jest.Mock).mockReturnValue(query({ data: [kursi] }));
   (useChapters as jest.Mock).mockReturnValue(query({ data: [mulk, baqarah] }));
   (useRootOfTheDay as jest.Mock).mockReturnValue({ data: undefined, error: null, isPending: true, refetch: jest.fn() });
 });
@@ -306,11 +314,14 @@ describe('Today: the family river', () => {
     expect(screen.getByText('Al-Baqarah 2:255')).toBeTruthy();
   });
 
-  it('shows a shimmer while loading', async () => {
+  it('never shows a loading state: cards wait off screen until their data is here', async () => {
     (useDailyPortions as jest.Mock).mockImplementation((ids: string[]) => ids.map(() => query()));
-    (useReflection as jest.Mock).mockReturnValue(query());
+    (useReflectionVerses as jest.Mock).mockReturnValue(query());
+    (useVerseRange as jest.Mock).mockReturnValue(query());
     await render(ui);
-    expect(screen.getAllByLabelText('Loading').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(screen.queryByTestId('your-stream')).toBeNull();
+    expect(screen.queryByTestId('reflection-card')).toBeNull();
   });
 
   it('refetches every stream, the cards and the reflection on pull to refresh', async () => {
@@ -400,10 +411,10 @@ describe('Today: root of the day', () => {
     expect(screen.queryByTestId('root-of-the-day-loading')).toBeNull();
   });
 
-  it('shows a Shimmer while loading, not a spinner', async () => {
+  it('stays out of sight, with no Shimmer, until the root is here', async () => {
     ready(undefined);
     await render(ui);
-    expect(screen.getByTestId('root-of-the-day-loading')).toBeTruthy();
+    expect(screen.queryByTestId('root-of-the-day-loading')).toBeNull();
     expect(screen.queryByText('Root of the day')).toBeNull();
   });
 });

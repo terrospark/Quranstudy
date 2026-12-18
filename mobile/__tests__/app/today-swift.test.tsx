@@ -14,7 +14,9 @@ import {
   useMe,
   useReflection,
   useVerses,
-  useDailyPortions,
+    useVerseRange,
+  useReflectionVerses,
+useDailyPortions,
 } from '../../src/api/queries';
 import type { Chapter, HifzSummary, Me, Reflection, Verse, DailyPortionState } from '../../src/api/types';
 import { useRootOfTheDay } from '../../src/api/roots';
@@ -45,6 +47,9 @@ jest.mock('../../src/api/queries', () => ({
   useMe: jest.fn(),
   useReflection: jest.fn(),
   useVerses: jest.fn(),
+  useVerseRange: jest.fn(),
+  useReflectionVerses: jest.fn(),
+  usePrefetchReflections: jest.fn(),
   useDailyPortions: jest.fn(),
 }));
 jest.mock('../../src/api/family', () => ({
@@ -52,6 +57,7 @@ jest.mock('../../src/api/family', () => ({
   useFamilyWeek: jest.fn(),
 }));
 jest.mock('../../src/api/roots', () => ({
+  usePrefetchRootOfTheDay: jest.fn(),
   useRootOfTheDay: jest.fn(),
   useRoot: jest.fn(() => ({ data: undefined })),
   isRootsUnavailable: (e: { code?: string } | null) => e?.code === 'roots_unavailable',
@@ -181,6 +187,8 @@ beforeEach(() => {
   (useJuzs as jest.Mock).mockReturnValue(query({ data: [{ number: 30, verseMapping: { 78: '1-40', 79: '1-524' } }] }));
   (useReflection as jest.Mock).mockReturnValue(query({ data: reflection }));
   (useVerses as jest.Mock).mockReturnValue(query({ data: [kursi] }));
+  (useVerseRange as jest.Mock).mockReturnValue(query({ data: [kursi] }));
+  (useReflectionVerses as jest.Mock).mockReturnValue(query({ data: [kursi] }));
   (useChapters as jest.Mock).mockReturnValue(query({ data: [mulk, baqarah] }));
   (useRootOfTheDay as jest.Mock).mockReturnValue({ data: undefined, error: null, isPending: true, refetch: jest.fn() });
 });

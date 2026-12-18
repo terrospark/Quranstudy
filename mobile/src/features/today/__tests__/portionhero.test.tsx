@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useDailyPortionHistory } from '../../../api/family';
-import { useChapters, useVerses } from '../../../api/queries';
+import { useChapters, useVerseRange } from '../../../api/queries';
 import type { Chapter, DailyPortionState, Verse, Word } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { contrast } from '../../../theme/contrast';
@@ -16,7 +16,7 @@ jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
   useChapters: jest.fn(),
-  useVerses: jest.fn(),
+  useVerseRange: jest.fn(),
 }));
 jest.mock('../../../api/family', () => ({ useDailyPortionHistory: jest.fn() }));
 jest.mock('../../../api/supabase', () => ({}));
@@ -54,7 +54,7 @@ beforeEach(() => {
   useReaderPosition.setState({ lastReaderPath: null });
   useThemeSettings.setState({ showStats: true, family: 'lapis', appearance: 'light' });
   (useChapters as jest.Mock).mockReturnValue({ data: chapters });
-  (useVerses as jest.Mock).mockReturnValue({ data: [verse], error: null, refetch: jest.fn() });
+  (useVerseRange as jest.Mock).mockReturnValue({ data: [verse], error: null, refetch: jest.fn() });
   (useDailyPortionHistory as jest.Mock).mockReturnValue({ data: week });
 });
 

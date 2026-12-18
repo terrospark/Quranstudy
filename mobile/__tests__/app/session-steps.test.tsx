@@ -8,7 +8,7 @@ import RootStep from '../../app/session/root';
 import Summary from '../../app/session/summary';
 import { ApiError } from '../../src/api/errors';
 import { localDate } from '../../src/api/dates';
-import { useActiveLearnerId, useChapters, useReflection, useVerses, useDailyPortion } from '../../src/api/queries';
+import { useActiveLearnerId, useChapters, useReflection, useReflectionVerses, useVerses, useDailyPortion } from '../../src/api/queries';
 import { useWordRoot } from '../../src/api/roots';
 import { copy } from '../../src/copy';
 import { verseHighlight } from '../../src/features/reader/highlight';
@@ -24,6 +24,8 @@ jest.mock('../../src/api/queries', () => ({
   useDailyPortion: jest.fn(),
   useReflection: jest.fn(),
   useVerses: jest.fn(),
+  useReflectionVerses: jest.fn(),
+  usePrefetchReflections: jest.fn(),
   useChapters: jest.fn(),
 }));
 jest.mock('../../src/api/roots', () => ({
@@ -150,6 +152,7 @@ describe('reflect step', () => {
   beforeEach(() => {
     (useReflection as jest.Mock).mockReturnValue({ ...ok, data: { from: '2:255', to: '2:255' } });
     (useVerses as jest.Mock).mockReturnValue({ ...ok, data: [kursi] });
+    (useReflectionVerses as jest.Mock).mockReturnValue({ ...ok, data: [kursi] });
     (useChapters as jest.Mock).mockReturnValue({ ...ok, data: [{ id: 2, nameSimple: 'Al-Baqarah' }] });
   });
 
@@ -166,7 +169,7 @@ describe('reflect step', () => {
 
   it('an error shows a retry, and Skip still works', async () => {
     const refetch = jest.fn();
-    (useReflection as jest.Mock).mockReturnValue({ isPending: false, data: undefined, error: new ApiError(0, 'offline', 'Offline'), refetch });
+    (useReflectionVerses as jest.Mock).mockReturnValue({ isPending: false, data: undefined, error: new ApiError(0, 'offline', 'Offline'), refetch });
     start(['reflect']);
     await render(wrap(<Reflect />));
     expect(screen.getByText(copy.errorReflection)).toBeTruthy();
@@ -178,6 +181,7 @@ describe('reflect step', () => {
 
   it('with nothing to show it moves on quietly', async () => {
     (useVerses as jest.Mock).mockReturnValue({ ...ok, data: [] });
+    (useReflectionVerses as jest.Mock).mockReturnValue({ ...ok, data: [] });
     start(['reflect']);
     await render(wrap(<Reflect />));
     expect(states()).toEqual(['done']);

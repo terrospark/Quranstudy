@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError } from './errors';
 
@@ -336,17 +337,27 @@ export const useRoot = (letters: string) =>
       parseRoot(await api(`/v1/roots/${encodeURIComponent(letters)}`, { signal })),
   });
 
+/** Query options for the root of a day, shared by the hook and by the fetch of the next day's ahead of time. */
+export const rootOfTheDayQuery = (chapter: number | null, date: string) => ({
+  queryKey: ['roots', 'day', chapter, date] as const,
+  staleTime: Infinity,
+  retry,
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<RootOfTheDay> =>
+    parseRootOfTheDay(
+      await api(`/v1/roots/of-the-day?date=${date}${chapter ? `&chapter=${chapter}` : ''}`, { signal }),
+    ),
+});
+
 export const useRootOfTheDay = (chapter: number | null, date: string, enabled = true) =>
-  useQuery<RootOfTheDay>({
-    queryKey: ['roots', 'day', chapter, date],
-    staleTime: Infinity,
-    enabled,
-    retry,
-    queryFn: async ({ signal }) =>
-      parseRootOfTheDay(
-        await api(`/v1/roots/of-the-day?date=${date}${chapter ? `&chapter=${chapter}` : ''}`, { signal }),
-      ),
-  });
+  useQuery<RootOfTheDay>({ ...rootOfTheDayQuery(chapter, date), enabled });
+
+/** Fetches the root of `date` once `ready`, so a new day opens with its card already drawn. */
+export function usePrefetchRootOfTheDay(chapter: number | null, date: string, ready: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (ready) void client.prefetchQuery(rootOfTheDayQuery(chapter, date));
+  }, [client, chapter, date, ready]);
+}
 
 /** Query options for one ayah's words, shared by the hook and by `useQueries` over several ayat. */
 export const ayahRootsQuery = (verseKey: string, enabled = true) => ({

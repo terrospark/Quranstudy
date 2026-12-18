@@ -120,13 +120,12 @@ export function keepRecentAudioLists(client: PersistedClient, now = Date.now()):
 const CACHE_SCHEMA = 1;
 
 /**
- * Each app update starts with an empty cache, so a new release never reads answers parsed by an
- * older one. A development run keeps its cache across reloads.
+ * The saved answers outlive an over-the-air update, so the first launch after one still opens on
+ * them instead of loading every card. They are dropped only when CACHE_SCHEMA is bumped or the
+ * native app changes (a new runtime version, from the fingerprint).
  */
 export function cacheBuster(): string {
-  // Expo Go hands every launch a new update id, which emptied the cache each time it opened.
-  const update = __DEV__ ? 'dev' : (Updates.updateId ?? 'embedded');
-  return `${CACHE_SCHEMA}:${Updates.runtimeVersion ?? ''}:${update}`;
+  return `${CACHE_SCHEMA}:${Updates.runtimeVersion ?? ''}`;
 }
 
 export const STORAGE_KEY = 'jariya.query-cache';
@@ -164,18 +163,20 @@ function nextKey(key: string): string | null {
 /**
  * A saved Daily Portion from an earlier day, as the server will answer for `date`: no ayah ticked
  * yet. An unfinished portion carries over unchanged; a finished one moves on by the same number
- * of ayat. Null when that cannot be worked out here (a finished portion counted in pages).
+ * of ayat. Where the next range cannot be worked out here (a finished portion counted in pages)
+ * it has no range, so the hero shows the goal ("Read 2 pages") until the server's answer lands.
  */
-export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState | null {
+export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState {
   const today = { date, amountDone: 0, completed: false };
   const p = state.portion;
-  if (!p) return state.portionError ? null : { ...state, today };
+  const goalOnly: DailyPortionState = { ...state, today, portion: null, portionError: null };
+  if (!p) return goalOnly;
   if (!state.today.completed) return { ...state, today, portion: { ...p, done: [], remaining: p.total } };
-  if (state.settings?.unit !== 'ayahs') return null;
+  if (state.settings?.unit !== 'ayahs') return goalOnly;
   const keys: string[] = [];
   let cur = nextKey(p.to);
   for (let i = 0; i < Math.max(1, Math.floor(state.settings.amount)); i++) {
-    if (!cur) return null;
+    if (!cur) return goalOnly;
     keys.push(cur);
     cur = nextKey(cur);
   }
@@ -186,8 +187,7 @@ export function portionForNewDay(state: DailyPortionState, date: string): DailyP
 /**
  * A saved Daily Portion from an earlier day would show yesterday's ticks until the refetch lands.
  * Today opens on the new day's portion instead, worked out here; the server's answer replaces it.
- * Where it cannot be worked out the saved one is dropped and Today waits. Runs once the saved
- * cache is restored.
+ * Runs once the saved cache is restored.
  */
 export function dropPastDays(qc: QueryClient, now: Date = new Date()): void {
   for (const q of qc.getQueryCache().findAll({ queryKey: ['daily-portion'] })) {
@@ -195,9 +195,8 @@ export function dropPastDays(qc: QueryClient, now: Date = new Date()): void {
     if (!state) continue;
     const date = dateInTimeZone(state.settings?.timezone, now);
     if (state.today?.date === date) continue;
-    const next = state.today ? portionForNewDay(state, date) : null;
     // The old save time is kept, so the query still counts as stale and refetches at once.
-    if (next) qc.setQueryData(q.queryKey, next, { updatedAt: q.state.dataUpdatedAt });
+    if (state.today) qc.setQueryData(q.queryKey, portionForNewDay(state, date), { updatedAt: q.state.dataUpdatedAt });
     else qc.removeQueries({ queryKey: q.queryKey, exact: true });
   }
 }

@@ -13,7 +13,7 @@ import { useTodayCards } from '../../features/today/useTodayCards';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
 import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftError, SwiftLoading, SwiftScreen } from '../../ui/swift';
+import { SwiftError, SwiftScreen } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
@@ -59,7 +59,6 @@ export function TodaySwift() {
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
-  const settled = dailyPortions.every((w) => w.data || w.error);
 
   // The Family tab's rules: playback never crosses profiles, paused or not.
   const choose = (id: string) => {
@@ -104,9 +103,7 @@ export function TodaySwift() {
       <ReviewSwift due={cards.reviewDue} />
       {guest ? null : meFailed && me.error ? (
         <SwiftError error={me.error} onRetry={() => void me.refetch()} />
-      ) : !me.data || !settled ? (
-        <SwiftLoading label="Loading" />
-      ) : learners.length > 1 ? (
+      ) : me.data && learners.length > 1 ? (
         // The river is the family's picture and its learner switcher; one learner has no use for it.
         <>
           <RNHostView matchContents={{ vertical: true }}>
