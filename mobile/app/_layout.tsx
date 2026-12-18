@@ -32,6 +32,7 @@ import { ActionMenuHost } from '../src/ui/ActionMenu';
 import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotificationSync';
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
+import { useAdhkarOfDaySync } from '../src/features/adhkar/useAdhkarOfDaySync';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 import { useContentDimensions } from '../src/ui/primitives/contentWidth';
@@ -84,6 +85,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
   useReminderSync();
   useAyahOfDaySync();
+  useAdhkarOfDaySync();
   const languageReady = useStartupDirection();
   // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
   const answersRead = useRestoreSettled();

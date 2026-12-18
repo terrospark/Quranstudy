@@ -11,6 +11,9 @@ import { useReminderSettings, type AnchorOption, type ReminderRowModel } from '.
 import { useWelcome } from '../../state/welcome';
 import { useAyahOfDay } from '../reminders/ayahOfDay';
 import { dailySummary } from '../reminders/daily/summary';
+import { AdhkarOfDayCard } from '../adhkar/AdhkarOfDayCard';
+import { turnOnAdhkarOfDay, useAdhkarOfDay } from '../adhkar/adhkarOfDay';
+import { useIsChildDevice } from '../../state/childDevice';
 
 /**
  * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
@@ -150,6 +153,39 @@ function AyahOfDayRow() {
   );
 }
 
+/**
+ * Adhkar of the day: the same card the first-run reminders show, smaller. Switching it on asks the
+ * phone for notifications; refused, it stays off and says why. Not offered on a child's device.
+ */
+function AdhkarOfDaySetting() {
+  const j = useJariya();
+  const enabled = useAdhkarOfDay((s) => s.enabled);
+  const child = useIsChildDevice();
+  const [blocked, setBlocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (child) return null;
+  const change = async (on: boolean) => {
+    if (!on) {
+      useAdhkarOfDay.getState().setEnabled(false);
+      useAdhkarOfDay.getState().setAsked(true);
+      setBlocked(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      setBlocked(!(await turnOnAdhkarOfDay()));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View testID="settings-adhkar-of-day" style={styles.adhkar}>
+      <AdhkarOfDayCard compact on={enabled} disabled={busy} onChange={(on) => void change(on)} />
+      {blocked ? <Text style={[styles.rowHint, { color: j.muted }]}>{copy.adhkarOfDay.blocked}</Text> : null}
+    </View>
+  );
+}
+
 export function ReminderSettingsPanel() {
   const j = useJariya();
   const { available, permissionOff, rows, openSystemSettings } = useReminderSettings();
@@ -170,6 +206,7 @@ export function ReminderSettingsPanel() {
           <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderGuest}</Text>
         </View>
         <AyahOfDayRow />
+        <AdhkarOfDaySetting />
         <ShowFirstRunAgain />
       </SettingsGroup>
     );
@@ -191,6 +228,7 @@ export function ReminderSettingsPanel() {
         </View>
       ) : null}
       <AyahOfDayRow />
+      <AdhkarOfDaySetting />
       <ShowFirstRunAgain />
     </SettingsGroup>
   );
@@ -211,6 +249,7 @@ const styles = StyleSheet.create({
   step: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepGlyph: { fontFamily: 'Inter-Medium', fontSize: 22 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 20, minWidth: 72, textAlign: 'center' },
+  adhkar: { paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
   message: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center' },
   note: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   openSettings: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderWidth: 1, borderRadius: 999, justifyContent: 'center' },

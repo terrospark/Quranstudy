@@ -2365,5 +2365,29 @@
     "playAll": "Play all",
     "playAllStop": "Stop",
     "audioError": "Couldn't play this recording"
+  },
+  "adhkarOfDay": {
+    "name": "Adhkar of the day",
+    "note": "One gentle reminder a day, at a different blessed moment each time.",
+    "settingsHint": "Once a day: morning, evening, after a prayer or before sleep",
+    "titleSleep": "Adhkar before sleep",
+    "titleAfter": "Adhkar after {prayer}",
+    "appName": "Jariya",
+    "now": "now",
+    "kindMorning": "Morning",
+    "kindEvening": "Evening",
+    "kindAfter": "After salah",
+    "kindSleep": "Before sleep",
+    "previewLabel": "Example notification: {title}. {body}",
+    "askTitle": "A dua from Hisnul Muslim, once a day",
+    "askLead": "Jariya can send you one reminder a day from Fortress of the Muslim. Each day it comes at a different moment the book ties to the prayers, and opens the right adhkar.",
+    "askOn": "Turn on",
+    "askNotNow": "Not now",
+    "askLater": "You can change this any time in Settings, under Reminders.",
+    "blocked": "Notifications are turned off for Jariya. Allow them in your phone's settings to get these.",
+    "rowOn": "Once a day",
+    "rowOff": "Off",
+    "askDone": "Done",
+    "askOnNote": "It's on. The first one will come at a moment of its own choosing."
   }
 }

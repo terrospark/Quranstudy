@@ -2276,7 +2276,29 @@ const messages: Record<string, string> = {
   "adhkar.audioPause": "Dakata",
   "adhkar.playAll": "Kunna duka",
   "adhkar.playAllStop": "Tsaya",
-  "adhkar.audioError": "Ba a iya kunna wannan rikodi ba"
+  "adhkar.audioError": "Ba a iya kunna wannan rikodi ba",
+  "adhkarOfDay.name": "Adhkar na yini",
+  "adhkarOfDay.note": "Tunatarwa guda mai laushi a kowace rana, a wani lokaci mai albarka daban kowane lokaci.",
+  "adhkarOfDay.settingsHint": "Sau ɗaya a rana: safiya, maraice, bayan salla ko kafin barci",
+  "adhkarOfDay.titleSleep": "Adhkar kafin barci",
+  "adhkarOfDay.titleAfter": "Adhkar bayan {prayer}",
+  "adhkarOfDay.appName": "Jariya",
+  "adhkarOfDay.now": "yanzu",
+  "adhkarOfDay.kindMorning": "Safiya",
+  "adhkarOfDay.kindEvening": "Maraice",
+  "adhkarOfDay.kindAfter": "Bayan salla",
+  "adhkarOfDay.kindSleep": "Kafin barci",
+  "adhkarOfDay.previewLabel": "Misalin sanarwa: {title}. {body}",
+  "adhkarOfDay.askTitle": "Addu'a daga Hisnul Muslim, sau ɗaya a rana",
+  "adhkarOfDay.askLead": "Jariya na iya aiko maka tunatarwa guda a rana daga Hisnul Muslim. Kowace rana tana zuwa a wani lokaci daban da littafin ya danganta da salloli, kuma tana buɗe adhkar ɗin da ya dace.",
+  "adhkarOfDay.askOn": "Kunna",
+  "adhkarOfDay.askNotNow": "Ba yanzu ba",
+  "adhkarOfDay.askLater": "Kana iya canza wannan a kowane lokaci a Saituna, ƙarƙashin Tunatarwa.",
+  "adhkarOfDay.blocked": "An kashe sanarwa don Jariya. Ka ba da izini a saitunan wayarka don samun su.",
+  "adhkarOfDay.rowOn": "Sau ɗaya a rana",
+  "adhkarOfDay.rowOff": "A kashe",
+  "adhkarOfDay.askDone": "Shi ke nan",
+  "adhkarOfDay.askOnNote": "An kunna. Na farko zai zo a lokacin da ya zaɓa."
 };
 
 export default messages;

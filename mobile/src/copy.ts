@@ -634,6 +634,34 @@ const shaped = {
       clearSearch: t("readTab.clearFind"),
     };
   },
+  /** Adhkar of the day: one opt-in Ḥiṣn al-Muslim notification a day, at a prayer-linked moment. */
+  get adhkarOfDay() {
+    return {
+      name: t("adhkarOfDay.name"),
+      note: t("adhkarOfDay.note"),
+      settingsHint: t("adhkarOfDay.settingsHint"),
+      titleSleep: t("adhkarOfDay.titleSleep"),
+      titleAfter: (prayer: string) => t("adhkarOfDay.titleAfter", { prayer }),
+      appName: t("adhkarOfDay.appName"),
+      now: t("adhkarOfDay.now"),
+      kindMorning: t("adhkarOfDay.kindMorning"),
+      kindEvening: t("adhkarOfDay.kindEvening"),
+      kindAfter: t("adhkarOfDay.kindAfter"),
+      kindSleep: t("adhkarOfDay.kindSleep"),
+      previewLabel: (title: string, body: string) =>
+        t("adhkarOfDay.previewLabel", { title, body }),
+      askTitle: t("adhkarOfDay.askTitle"),
+      askLead: t("adhkarOfDay.askLead"),
+      askOn: t("adhkarOfDay.askOn"),
+      askNotNow: t("adhkarOfDay.askNotNow"),
+      askLater: t("adhkarOfDay.askLater"),
+      blocked: t("adhkarOfDay.blocked"),
+      rowOn: t("adhkarOfDay.rowOn"),
+      rowOff: t("adhkarOfDay.rowOff"),
+      askDone: t("adhkarOfDay.askDone"),
+      askOnNote: t("adhkarOfDay.askOnNote"),
+    };
+  },
 };
 
 type Shaped = typeof shaped;

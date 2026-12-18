@@ -2365,5 +2365,29 @@
     "playAll": "Kunna duka",
     "playAllStop": "Tsaya",
     "audioError": "Ba a iya kunna wannan rikodi ba"
+  },
+  "adhkarOfDay": {
+    "name": "Adhkar na yini",
+    "note": "Tunatarwa guda mai laushi a kowace rana, a wani lokaci mai albarka daban kowane lokaci.",
+    "settingsHint": "Sau ɗaya a rana: safiya, maraice, bayan salla ko kafin barci",
+    "titleSleep": "Adhkar kafin barci",
+    "titleAfter": "Adhkar bayan {prayer}",
+    "appName": "Jariya",
+    "now": "yanzu",
+    "kindMorning": "Safiya",
+    "kindEvening": "Maraice",
+    "kindAfter": "Bayan salla",
+    "kindSleep": "Kafin barci",
+    "previewLabel": "Misalin sanarwa: {title}. {body}",
+    "askTitle": "Addu'a daga Hisnul Muslim, sau ɗaya a rana",
+    "askLead": "Jariya na iya aiko maka tunatarwa guda a rana daga Hisnul Muslim. Kowace rana tana zuwa a wani lokaci daban da littafin ya danganta da salloli, kuma tana buɗe adhkar ɗin da ya dace.",
+    "askOn": "Kunna",
+    "askNotNow": "Ba yanzu ba",
+    "askLater": "Kana iya canza wannan a kowane lokaci a Saituna, ƙarƙashin Tunatarwa.",
+    "blocked": "An kashe sanarwa don Jariya. Ka ba da izini a saitunan wayarka don samun su.",
+    "rowOn": "Sau ɗaya a rana",
+    "rowOff": "A kashe",
+    "askDone": "Shi ke nan",
+    "askOnNote": "An kunna. Na farko zai zo a lokacin da ya zaɓa."
   }
 }
