@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useIsRestoring } from '@tanstack/react-query';
 
-/** The longest the screens wait for the saved answers: a storage read that hangs never holds the app. */
+/**
+ * The longest the screens wait for the saved answers: a storage read that hangs never holds the
+ * screens back. (Requests still wait for the read itself: the library starts none while restoring.)
+ */
 export const RESTORE_WAIT_MAX_MS = 2500;
 
 /**

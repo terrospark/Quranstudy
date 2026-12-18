@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
-import { AUDIO_LISTS_MAX_CHARS, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
+import { AUDIO_LISTS_MAX_CHARS, dropOldAnswers, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
 import type { DailyPortionState } from '../types';
 import { refKey } from '../../audio/downloads/manifest';
 import { useDownloads } from '../../audio/downloads/store';
@@ -224,6 +224,55 @@ describe('recitation lists', () => {
       keepRecentAudioLists(given, now);
       expect(given.clientState.queries).toHaveLength(8);
     });
+  });
+});
+
+describe('dropOldAnswers', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const DAY = 24 * 60 * 60 * 1000;
+  const saved = (queryKey: unknown[], ageMs: number) => ({
+    queryKey,
+    queryHash: JSON.stringify(queryKey),
+    state: { data: [], dataUpdatedAt: now - ageMs, status: 'success' },
+  });
+  const client = (queries: ReturnType<typeof saved>[]) =>
+    ({ timestamp: now, buster: 'b', clientState: { mutations: [], queries } }) as unknown as Parameters<typeof dropOldAnswers>[0];
+
+  it('drops an answer fetched more than a week ago, however recent the save', () => {
+    const kept = dropOldAnswers(client([saved(['verse-range', 94, 5, 6, 20], 8 * DAY), saved(['verse-range', 93, 3, 5, 20], 6 * DAY), saved(['reflection', '2026-12-01'], 17 * DAY)]), now);
+    expect(kept.clientState.queries.map((q) => q.queryKey)).toEqual([['verse-range', 93, 3, 5, 20]]);
+  });
+
+  it('keeps the Daily Portion, which holds references only and is dated old on purpose', () => {
+    const kept = dropOldAnswers(client([saved(['daily-portion', 'L1'], 30 * DAY)]), now);
+    expect(kept.clientState.queries).toHaveLength(1);
+  });
+
+  it('is applied when the saved cache is read back', async () => {
+    const old = saved(['verse-range', 94, 5, 6, 20], 30 * DAY);
+    const fresh = saved(['verse-range', 93, 3, 5, 20], DAY);
+    const realNow = Date.now();
+    old.state.dataUpdatedAt = realNow - 30 * DAY;
+    fresh.state.dataUpdatedAt = realNow - DAY;
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ timestamp: realNow, buster: persistOptions.buster, clientState: { mutations: [], queries: [old, fresh] } }));
+    const qc = new QueryClient();
+    await persistQueryClientRestore({ queryClient: qc, ...persistOptions });
+    expect(qc.getQueryData(['verse-range', 94, 5, 6, 20])).toBeUndefined();
+    expect(qc.getQueryData(['verse-range', 93, 3, 5, 20])).toEqual([]);
+    // Its answers' clean-up timers would hold the test run open.
+    qc.clear();
+  });
+
+  it('does not save an answer worked out on the phone that the server has not answered yet', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['reflection', '2026-12-18'], { from: '94:5', to: '94:6' }, { updatedAt: 0 });
+    qc.setQueryData(['reflection', '2026-12-17'], { from: '93:3', to: '93:5' });
+    await persistQueryClientSave({ queryClient: qc, ...persistOptions });
+    await flush();
+    const written = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? '{}');
+    expect(written.clientState.queries.map((q: { queryKey: unknown[] }) => q.queryKey)).toEqual([['reflection', '2026-12-17']]);
+    // Its answers' clean-up timers would hold the test run open.
+    qc.clear();
   });
 });
 

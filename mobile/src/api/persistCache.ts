@@ -76,6 +76,8 @@ export const AUDIO_LISTS_MAX_CHARS = 400_000;
 
 const shouldDehydrateQuery = (query: Query): boolean => {
   if (query.state.status !== 'success') return false;
+  // Worked out on the phone and not yet answered by the server (see reflectionQuery): nothing to keep.
+  if (query.state.dataUpdatedAt === 0) return false;
   const key = query.queryKey;
   if (isSaved(key)) return true;
   // The reciter catalogue is small; it refreshes behind once a day.
@@ -116,6 +118,21 @@ export function keepRecentAudioLists(client: PersistedClient, now = Date.now()):
   };
 }
 
+/**
+ * The saved cache without answers fetched more than a week ago. The library's own `maxAge` only
+ * dates the whole save, which is rewritten at every launch, and an answer that never goes stale
+ * (a reflection's ayahs) is never asked for again: left alone it would be restored for months.
+ * The Daily Portion is the exception: it holds references only, and dropPastDays keeps its old
+ * date on purpose so that it is asked for again.
+ */
+export function dropOldAnswers(client: PersistedClient, now = Date.now()): PersistedClient {
+  const queries = client.clientState.queries.filter(
+    (q) => q.queryKey[0] === 'daily-portion' || now - q.state.dataUpdatedAt <= MAX_AGE_MS,
+  );
+  if (queries.length === client.clientState.queries.length) return client;
+  return { ...client, clientState: { ...client.clientState, queries } };
+}
+
 /** Bump when a saved answer's parsed shape changes in a way that would break an older copy. */
 const CACHE_SCHEMA = 1;
 
@@ -139,7 +156,11 @@ const storagePersister = createAsyncStoragePersister({
 
 export const persister: Persister = {
   ...storagePersister,
-  persistClient: (client) => storagePersister.persistClient(keepRecentAudioLists(client)),
+  persistClient: (client) => storagePersister.persistClient(dropOldAnswers(keepRecentAudioLists(client))),
+  restoreClient: async () => {
+    const client = await storagePersister.restoreClient();
+    return client && dropOldAnswers(client);
+  },
 };
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {

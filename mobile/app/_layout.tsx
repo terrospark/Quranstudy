@@ -85,12 +85,13 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useReminderSync();
   useAyahOfDaySync();
   const languageReady = useStartupDirection();
-  useReminderTaps(!loading && languageReady);
+  // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
+  const answersRead = useRestoreSettled();
+  // Only once the Stack below is drawn: a tap routed before that is lost.
+  useReminderTaps(!loading && languageReady && fontsReady && answersRead);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.
   const language = useLanguageCode();
   useDocumentLanguage(language);
-  // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
-  const answersRead = useRestoreSettled();
   if (loading || !languageReady || !fontsReady || !answersRead) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
