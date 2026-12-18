@@ -5,7 +5,9 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
+import { dhikrAudioUrl, refreshAdhkarAudio } from '../../src/features/adhkar/audioSource';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
+import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
 import { adhkarDay, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
@@ -22,7 +24,7 @@ import { useJariya } from '../../src/theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/type';
 import { useA11y } from '../../src/ui/a11y';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { Icon } from '../../src/ui/icons';
+import { Icon, type IconName } from '../../src/ui/icons';
 
 /** A finished dhikr stays on screen this long, so the full ring is seen, before the page turns. */
 const ADVANCE_MS = 400;
@@ -133,6 +135,33 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
     useAdhkar.getState().opened(chapter.id);
   }, [chapter.id]);
 
+  // The recordings: where they are is asked of the server now and then; each plays from the phone once heard.
+  const audio = useAdhkar((s) => s.audio);
+  const tracks = useMemo(
+    () =>
+      items.flatMap((i): DhikrTrack[] => {
+        const url = dhikrAudioUrl(audio, i.id);
+        return url ? [{ id: i.id, url }] : [];
+      }),
+    [items, audio],
+  );
+  const current = useDhikrAudio((s) => s.current);
+  const reading = useDhikrAudio((s) => s.all);
+  useEffect(() => {
+    void refreshAdhkarAudio();
+    return () => useDhikrAudio.getState().close();
+  }, []);
+  // Reading the chapter through, the page follows the voice.
+  useEffect(
+    () =>
+      useDhikrAudio.subscribe((s, before) => {
+        if (s.current === null || s.current === before.current) return;
+        const at = items.findIndex((i) => i.id === s.current);
+        if (at >= 0) move(at);
+      }),
+    [items, move],
+  );
+
   // The pending turn after a finished dhikr: one at a time, and gone when the page changes or the screen closes.
   const turn = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelTurn = useCallback(() => {
@@ -142,6 +171,14 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   useEffect(() => cancelTurn, [index, cancelTurn]);
 
   const item = items[index]!;
+
+  // A page turned by hand (or by the counter) away from the dhikr sounding ends the recording.
+  useEffect(() => {
+    const sounding = useDhikrAudio.getState().current;
+    if (sounding !== null && sounding !== item.id) useDhikrAudio.getState().stop();
+  }, [item.id]);
+  const track = tracks.find((t) => t.id === item.id) ?? null;
+  const listening = current === item.id;
 
   // Which adhkar are finished, as the header's string of beads shows them. Kept as a short
   // signature so a tap that finishes nothing redraws no bead.
@@ -237,6 +274,32 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
           onNext={index < last ? () => move(index + 1) : null}
           footer={
             <View style={styles.chips}>
+              {track ? (
+                <Chip
+                  testID="adhkar-listen"
+                  icon={listening ? 'pause' : 'play'}
+                  label={listening ? copy.adhkar.audioPause : copy.adhkar.listen}
+                  selected={listening}
+                  onPress={() => {
+                    void haptics.select();
+                    useDhikrAudio.getState().toggle(track);
+                  }}
+                />
+              ) : null}
+              {tracks.length > 1 ? (
+                <Chip
+                  testID="adhkar-play-all"
+                  icon={reading ? 'stop' : 'sound'}
+                  label={reading ? copy.adhkar.playAllStop : copy.adhkar.playAll}
+                  selected={reading}
+                  onPress={() => {
+                    void haptics.select();
+                    // From the page shown to the end of the chapter.
+                    const from = tracks.findIndex((t) => items.findIndex((i) => i.id === t.id) >= index);
+                    useDhikrAudio.getState().playAll(from >= 0 ? tracks.slice(from) : tracks);
+                  }}
+                />
+              ) : null}
               <Chip
                 label={showTranslit ? copy.adhkar.translitHide : copy.adhkar.translitShow}
                 selected={showTranslit}
@@ -285,15 +348,17 @@ function PageTurn({ travel, rtl, children }: { travel: -1 | 0 | 1; rtl: boolean;
   return <Animated.View testID="adhkar-page-turn" style={[styles.page, turn.style]}>{children}</Animated.View>;
 }
 
-function Chip({ label, onPress, selected }: { label: string; onPress: () => void; selected?: boolean }) {
+function Chip({ label, onPress, selected, icon, testID }: { label: string; onPress: () => void; selected?: boolean; icon?: IconName; testID?: string }) {
   const j = useJariya();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, { borderColor: j.cardBorder, backgroundColor: selected ? j.tintFill : 'transparent' }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, icon && styles.chipWithIcon, { borderColor: j.cardBorder, backgroundColor: selected ? j.tintFill : 'transparent' }, pressed && styles.pressed]}
     >
+      {icon ? <Icon name={icon} color={selected ? j.tintInk : j.soft} size={16} /> : null}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: selected ? j.tintInk : j.soft }]}>
         {label}
       </Text>
@@ -345,6 +410,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  chipWithIcon: { flexDirection: 'row', gap: space.xs },
   chipText: { fontFamily: typeTokens.uiMedium, fontSize: size.footnote, lineHeight: 18 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingHorizontal: space.xxl },
   missingText: { fontFamily: typeTokens.ui, ...text.body, textAlign: 'center' },

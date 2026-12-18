@@ -2271,7 +2271,12 @@ const messages: Record<string, string> = {
   "adhkar.openChapters": "All chapters",
   "adhkar.forNow": "For now",
   "adhkar.lastOpened": "Where you left off",
-  "adhkar.rowDone": "{label}, done today"
+  "adhkar.rowDone": "{label}, done today",
+  "adhkar.listen": "Listen",
+  "adhkar.audioPause": "Pause",
+  "adhkar.playAll": "Play all",
+  "adhkar.playAllStop": "Stop",
+  "adhkar.audioError": "Couldn't play this recording"
 };
 
 export default messages;

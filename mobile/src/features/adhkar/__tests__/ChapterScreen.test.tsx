@@ -5,12 +5,15 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ChapterScreen from '../../../../app/adhkar/[id]';
 import type { Verse } from '../../../api/types';
+import type { AudioEngine, EngineStatus } from '../../../audio/engine';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { progressKey, useAdhkar } from '../../../state/adhkar';
 import { usePrayerSettings } from '../../prayer/settings';
 import { AdhkarCard } from '../AdhkarCard';
+import { refreshAdhkarAudio } from '../audioSource';
+import { setDhikrEngine, useDhikrAudio } from '../dhikrAudio';
 import { chapterById, stepsFor, visibleItems } from '../logic';
 import { MAX_STRING } from '../ornament';
 import type { AdhkarSlot, HisnItem } from '../types';
@@ -80,6 +83,33 @@ jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer
 let mockDeviceLocationActive = true;
 jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLocationActive: mockDeviceLocationActive }) }));
 
+jest.mock('../audioSource', () => ({ ...jest.requireActual('../audioSource'), refreshAdhkarAudio: jest.fn(async () => undefined) }));
+jest.mock('../audioFiles', () => ({ savedDhikrAudio: () => null, saveDhikrAudio: async (_id: number, url: string) => url }));
+
+type FakeEngine = AudioEngine & { calls: string[]; emit: (s: Partial<EngineStatus>) => void };
+const fakeEngine = (): FakeEngine => {
+  let listener: ((s: EngineStatus) => void) | null = null;
+  const calls: string[] = [];
+  return {
+    calls,
+    emit: (s) => listener?.({ positionMs: 0, playing: true, didJustFinish: false, error: null, ...s }),
+    load: async (url) => void calls.push(`load ${url}`),
+    play: () => void calls.push('play'),
+    pause: () => void calls.push('pause'),
+    seekTo: async () => undefined,
+    setRate: () => undefined,
+    onStatus: (cb) => {
+      listener = cb;
+      return () => {
+        listener = null;
+      };
+    },
+    release: () => void calls.push('release'),
+    showOnLockScreen: () => undefined,
+    hideFromLockScreen: () => undefined,
+  };
+};
+
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 async function open(params: Record<string, unknown>) {
   mockParams = params;
@@ -115,7 +145,7 @@ beforeEach(() => {
   mockDeviceLocationActive = true;
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
-  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true });
+  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, audio: null, audioCheckedAt: 0 });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
 });
 
@@ -622,5 +652,80 @@ describe('the glow of a dhikr just finished', () => {
     await tap(full(items[items.length - 1]!, null));
     expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
     expect(glow().opacity).toBe(0);
+  });
+});
+
+describe('the recordings', () => {
+  const BASE = 'https://audio.example.org/hisn';
+  let engine: FakeEngine;
+  beforeEach(() => {
+    engine = fakeEngine();
+    setDhikrEngine(engine);
+    useDhikrAudio.getState().stop();
+  });
+  afterEach(() => setDhikrEngine(null));
+  const withAudio = (ids: number[]) => useAdhkar.setState({ audio: { baseUrl: BASE, ids } });
+  const flush = () => act(async () => undefined);
+
+  it('asks where the recordings are, and shows no play button while none are known', async () => {
+    await open({ id: '27', slot: 'morning' });
+    expect(refreshAdhkarAudio).toHaveBeenCalled();
+    expect(screen.queryByTestId('adhkar-listen')).toBeNull();
+    expect(screen.queryByTestId('adhkar-play-all')).toBeNull();
+  });
+
+  it('shows no Listen for a dhikr without a recording', async () => {
+    withAudio([morning[1]!.id, morning[2]!.id]);
+    await open({ id: '27', slot: 'morning' });
+    expect(screen.queryByTestId('adhkar-listen')).toBeNull();
+    expect(screen.getByTestId('adhkar-play-all')).toBeTruthy();
+  });
+
+  it('Listen plays the dhikr on the page, and Pause stops it', async () => {
+    withAudio(morning.map((i) => i.id));
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+    await flush();
+    expect(engine.calls).toEqual(expect.arrayContaining([`load ${BASE}/${morning[0]!.id}.mp3`, 'play']));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.audioPause }));
+    expect(useDhikrAudio.getState().current).toBeNull();
+    expect(screen.getByRole('button', { name: copy.adhkar.listen })).toBeTruthy();
+  });
+
+  it('a page turned by hand stops the recording', async () => {
+    withAudio(morning.map((i) => i.id));
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+    await flush();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(useDhikrAudio.getState().current).toBeNull();
+  });
+
+  it('Play all reads from the page shown, and the page follows the voice', async () => {
+    mockReduceMotion = true;
+    withAudio(morning.map((i) => i.id));
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    expect(screen.getByText(copy.adhkar.ofN(2, morning.length))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAll }));
+    await flush();
+    expect(engine.calls).toContain(`load ${BASE}/${morning[1]!.id}.mp3`);
+    await act(async () => engine.emit({ didJustFinish: true, playing: false }));
+    await flush();
+    expect(engine.calls).toContain(`load ${BASE}/${morning[2]!.id}.mp3`);
+    expect(screen.getByText(copy.adhkar.ofN(3, morning.length))).toBeTruthy();
+    expect(useDhikrAudio.getState().all).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAllStop }));
+    expect(useDhikrAudio.getState()).toMatchObject({ current: null, all: false });
+  });
+
+  it('lets go of the player when the chapter closes', async () => {
+    withAudio(morning.map((i) => i.id));
+    const view = await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+    await flush();
+    await view.unmount();
+    expect(engine.calls).toContain('release');
+    expect(useDhikrAudio.getState().current).toBeNull();
   });
 });

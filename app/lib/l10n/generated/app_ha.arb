@@ -2271,5 +2271,10 @@
   "adhkar_openChapters": "Dukan babobi",
   "adhkar_forNow": "Na yanzu",
   "adhkar_lastOpened": "Inda ka tsaya",
-  "adhkar_rowDone": "{label}, an gama yau"
+  "adhkar_rowDone": "{label}, an gama yau",
+  "adhkar_listen": "Saurara",
+  "adhkar_audioPause": "Dakata",
+  "adhkar_playAll": "Kunna duka",
+  "adhkar_playAllStop": "Tsaya",
+  "adhkar_audioError": "Ba a iya kunna wannan rikodi ba"
 }

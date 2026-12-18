@@ -2271,7 +2271,12 @@ const messages: Record<string, string> = {
   "adhkar.openChapters": "Dukan babobi",
   "adhkar.forNow": "Na yanzu",
   "adhkar.lastOpened": "Inda ka tsaya",
-  "adhkar.rowDone": "{label}, an gama yau"
+  "adhkar.rowDone": "{label}, an gama yau",
+  "adhkar.listen": "Saurara",
+  "adhkar.audioPause": "Dakata",
+  "adhkar.playAll": "Kunna duka",
+  "adhkar.playAllStop": "Tsaya",
+  "adhkar.audioError": "Ba a iya kunna wannan rikodi ba"
 };
 
 export default messages;

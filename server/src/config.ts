@@ -79,6 +79,18 @@ const envSchema = z.object({
 
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 
+  /**
+   * Where the foundation's copy of the Ḥiṣn al-Muslim recordings is served from, one
+   * `<id>.mp3` per dhikr. Unset = the app offers no adhkar audio.
+   */
+  ADHKAR_AUDIO_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .url()
+      .refine((u) => u.startsWith('https://'), { message: 'must be an https:// URL' })
+      .optional(),
+  ),
+
   /** Browser origins allowed to call the API (comma-separated, exact match). Empty = none. */
   CORS_ORIGINS: corsOrigins,
 });

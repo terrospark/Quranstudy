@@ -1,6 +1,7 @@
 /**
- * Device-only Ḥiṣn al-Muslim state: today's tap counts, favourites, last opened chapter.
- * Nothing here is ever sent to a server and nothing here imports api/ or sync/.
+ * Device-only Ḥiṣn al-Muslim state: today's tap counts, favourites, last opened chapter, and where
+ * the recordings are (as the server last said). Nothing here is ever sent to a server and nothing
+ * here imports api/ or sync/.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -30,6 +31,12 @@ export function translitShown(choice: boolean | null, code: LanguageCode): boole
   return choice ?? code !== 'ar';
 }
 
+/** Where the recordings are: `<baseUrl>/<id>.mp3` for each dhikr id in `ids`. */
+export interface AdhkarAudio {
+  baseUrl: string;
+  ids: number[];
+}
+
 interface AdhkarState {
   favourites: number[];
   lastOpened: number | null;
@@ -41,6 +48,11 @@ interface AdhkarState {
   toggleFavourite: (chapterId: number) => void;
   opened: (chapterId: number) => void;
   setShowTranslit: (v: boolean) => void;
+  /** The recordings, kept on the phone so they play offline; null while none are known. */
+  audio: AdhkarAudio | null;
+  /** When the server was last asked about the recordings (ms since epoch); 0 = never. */
+  audioCheckedAt: number;
+  setAudio: (audio: AdhkarAudio | null, at: number) => void;
 }
 
 /** A tap count is always a finite, non-negative integer, whatever storage held. */
@@ -61,6 +73,15 @@ export function dropOldProgress(progress: Progress, today: string): Progress {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
+
+/** A recordings list from storage or the server, or null when it is not one: https only, ids whole and positive. */
+export function cleanAudio(raw: unknown): AdhkarAudio | null {
+  if (!isObject(raw) || typeof raw.baseUrl !== 'string' || !Array.isArray(raw.ids)) return null;
+  const baseUrl = raw.baseUrl.replace(/\/+$/, '');
+  if (!/^https:\/\/[^/\s]+/.test(baseUrl) || /\s/.test(baseUrl)) return null;
+  const ids = [...new Set(raw.ids.filter(isId))];
+  return ids.length > 0 ? { baseUrl, ids } : null;
+}
 
 function cleanProgress(raw: unknown): Progress {
   const out: Progress = {};
@@ -99,6 +120,9 @@ export const useAdhkar = create<AdhkarState>()(
         })),
       opened: (chapterId) => set({ lastOpened: chapterId }),
       setShowTranslit: (v) => set({ showTranslit: v }),
+      audio: null,
+      audioCheckedAt: 0,
+      setAudio: (audio, at) => set({ audio, audioCheckedAt: at }),
     }),
     {
       name: 'jariya.adhkar',
@@ -119,6 +143,11 @@ export const useAdhkar = create<AdhkarState>()(
           favourites: Array.isArray(p.favourites) ? p.favourites.filter(isId) : current.favourites,
           lastOpened: isId(p.lastOpened) ? p.lastOpened : current.lastOpened,
           showTranslit: typeof p.showTranslit === 'boolean' ? p.showTranslit : current.showTranslit,
+          audio: 'audio' in p ? cleanAudio(p.audio) : current.audio,
+          audioCheckedAt:
+            typeof p.audioCheckedAt === 'number' && Number.isFinite(p.audioCheckedAt) && p.audioCheckedAt > 0
+              ? p.audioCheckedAt
+              : current.audioCheckedAt,
           progress: dropOldProgress({ ...current.progress, ...cleanProgress(p.progress) }, localDay(new Date())),
         };
       },

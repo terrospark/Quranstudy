@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { dropOldProgress, localDay, progressKey, translitShown, useAdhkar } from '../adhkar';
+import { cleanAudio, dropOldProgress, localDay, progressKey, translitShown, useAdhkar } from '../adhkar';
 
 const INITIAL = useAdhkar.getInitialState();
 
@@ -227,5 +227,38 @@ describe('translitShown', () => {
   it('follows an explicit choice in every interface', () => {
     expect(translitShown(true, 'ar')).toBe(true);
     expect(translitShown(false, 'en')).toBe(false);
+  });
+});
+
+describe('the recordings list', () => {
+  const audio = { baseUrl: 'https://audio.example.org/hisn', ids: [1, 2, 75] };
+
+  it('keeps an https folder and whole positive ids, once each', () => {
+    expect(cleanAudio({ baseUrl: 'https://audio.example.org/hisn/', ids: [1, 2, 2, 0, -3, 1.5, '4', 75] })).toEqual(audio);
+  });
+
+  it('refuses anything else', () => {
+    expect(cleanAudio(null)).toBeNull();
+    expect(cleanAudio({ baseUrl: 'http://audio.example.org/hisn', ids: [1] })).toBeNull();
+    expect(cleanAudio({ baseUrl: 'javascript:alert(1)', ids: [1] })).toBeNull();
+    expect(cleanAudio({ baseUrl: 'https://audio.example.org/a b', ids: [1] })).toBeNull();
+    expect(cleanAudio({ baseUrl: 'https://audio.example.org/hisn', ids: [] })).toBeNull();
+    expect(cleanAudio({ baseUrl: 'https://audio.example.org/hisn', ids: 'all' })).toBeNull();
+  });
+
+  it('is kept on the phone with when it was asked for', async () => {
+    useAdhkar.getState().setAudio(audio, 1000);
+    await new Promise((r) => setTimeout(r, 0));
+    const saved = JSON.parse((await AsyncStorage.getItem('jariya.adhkar'))!) as { state: unknown; version: number };
+    useAdhkar.setState(INITIAL, true);
+    await rehydrateFrom(saved.state, saved.version);
+    expect(useAdhkar.getState()).toMatchObject({ audio, audioCheckedAt: 1000 });
+  });
+
+  it('drops a bad list from storage, and is unknown in storage written before audio', async () => {
+    await rehydrateFrom({ audio: { baseUrl: 'ftp://x', ids: [1] }, audioCheckedAt: 'soon' }, 2);
+    expect(useAdhkar.getState()).toMatchObject({ audio: null, audioCheckedAt: 0 });
+    await rehydrateFrom({ favourites: [4] }, 2);
+    expect(useAdhkar.getState()).toMatchObject({ audio: null, audioCheckedAt: 0 });
   });
 });
