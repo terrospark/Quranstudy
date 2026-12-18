@@ -2217,7 +2217,10 @@ const messages: Record<string, string> = {
   "adhkar.audioPause": "إيقاف مؤقت",
   "adhkar.playAll": "تشغيل الكل",
   "adhkar.playAllStop": "إيقاف",
-  "adhkar.audioError": "تعذّر تشغيل هذا التسجيل"
+  "adhkar.audioError": "تعذّر تشغيل هذا التسجيل",
+  "adhkar.source": "المصدر",
+  "adhkar.sourceMore": "عرض المزيد",
+  "adhkar.sourceLess": "عرض أقل"
 };
 
 export default messages;

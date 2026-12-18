@@ -2276,7 +2276,10 @@ const messages: Record<string, string> = {
   "adhkar.audioPause": "Pause",
   "adhkar.playAll": "Play all",
   "adhkar.playAllStop": "Stop",
-  "adhkar.audioError": "Couldn't play this recording"
+  "adhkar.audioError": "Couldn't play this recording",
+  "adhkar.source": "Source",
+  "adhkar.sourceMore": "Show more",
+  "adhkar.sourceLess": "Show less"
 };
 
 export default messages;

@@ -20,7 +20,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All praise is for Allah who gave us life after having taken it from us and unto Him is the resurrection.)",
             "translit": "(Alhamdu lillahil-lathee ahyana baʿda ma amatana wa-ilayhin-nushoor.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/113; Muslim 4/2083",
+          "ar": "البخاري مع الفتح 11/ 113 ومسلم 4/ 2083"
+        }
       },
       {
         "id": 2,
@@ -32,7 +36,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone without associate, to Him belongs sovereignty and praise and He is over all things wholly capable. How perfect Allah is, and all praise is for Allah, and none has the right to be worshipped except Allah, Allah is the greatest and there is no power nor might except with Allah, The Most High, The Supreme.O my Lord forgive me)",
             "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, subhanal-lah, walhamdu lillah, wala ilaha illal-lah wallahu akbar, wala hawla wala quwwata illa billahil-ʿaliyyil ʿatheem. Rabbigh-fir lee)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Whoever says this will be forgiven, and if he supplicates Allah, his prayer will be answered; if he performs ablution and prays, his prayer will be accepted. Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/39, among others. The wording here is from Ibn Majah 2/335.",
+          "ar": "البخاري مع الفتح 3/ 144 وغيرها واللفظ لابن ماجه انظر صحيح ابن ماجه 2/ 335"
+        }
       },
       {
         "id": 3,
@@ -44,7 +52,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All praise is for Allah who restored to me my health and returned my soul and has allowed me to remember Him.)",
             "translit": "(Alhamdu lillahil-lathee ʿafanee fee jasadee waradda ʿalayya roohee wa-athina lee bithikrih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/473. See Al-Albani's Sahih Tirmidhi 3/144.",
+          "ar": "التّرمذي 5/ 473 وانظر صحيح التّرمذي 3/ 144"
+        }
       },
       {
         "id": 4,
@@ -56,7 +68,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 190,
             "to": 200
           }
-        ]
+        ],
+        "source": {
+          "en": "Qur'an Āl-'Imran 3: 190-200; Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/237; Muslim 1/530.",
+          "ar": "البخاري مع الفتح 8/ 238 ومسلم 1/ 530"
+        }
       }
     ]
   },
@@ -76,7 +92,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All Praise is for Allah who has clothed me with this garment and provided it for me, with no power nor might from myself.)",
             "translit": "(Alhamdu lillahil-lathee kasanee hatha (aththawb) warazaqaneehi min ghayri hawlin minnee wala quwwah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, Muslim, Abu Dawud, Ibn Majah, At-Tirmidhi. See also 'Irwa'ul-Ghalil 7/47.",
+          "ar": "أخرجه أهل السنن إلا النسائي انظر إرواء الغليل 7/ 47"
+        }
       }
     ]
   },
@@ -96,7 +116,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, for You is all praise, You have clothed me with it (i.e. the garment), I ask You for the good of it and the good for which it was made, and I seek refuge with You from the evil of it and the evil for which it was made.)",
             "translit": "(Allahumma lakal-hamdu anta kasawtaneeh, as-aluka min khayrihi wakhayri ma suniʿa lah, wa-aʿoothu bika min sharrihi washarri ma suniʿa lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud and At-Tirmidhi. See also Al-Albani, Mukhtasar Shama'il At-Tirmidhi, p. 47.",
+          "ar": "أبو داود والتّرمذي والبغوي وانظر مختصر شمائل التّرمذي للألباني ص 47"
+        }
       }
     ]
   },
@@ -116,7 +140,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May you wear it out and Allah تعالى replace it (with another).’ The intended meaning: A supplication for long life.)",
             "translit": "(Tublee wayukhliful-lahu taʿala.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/41. See also Al-Albani Sahih Abu Dawud 2/760.",
+          "ar": "أخرجه أبو داود 4/ 41، وانظر صحيح أبي داود 2/ 760"
+        }
       },
       {
         "id": 8,
@@ -128,7 +156,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Wear anew, live commendably and die a shaheed.)(shaheed:One who dies fighting the kuffar in order to make the word of Allah superior or in defense of Islam. It also has other meanings found in the Sunnah such as: the one who dies defending his life, wealth or family; the woman who passes away due to childbirth; one who drowns…etc.)",
             "translit": "(Ilbas jadeedan waʿish hameedan wamut shaheedan.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Majah 2/1178, Al-Baghawi 12/41. See also Al-Albani, Sahih Ibn Majah 2/275",
+          "ar": "ابن ماجه 2/ 1178 والبغوي 12/ 41 وانظر صحيح ابن ماجة 2/ 275"
+        }
       }
     ]
   },
@@ -148,7 +180,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah.)",
             "translit": "(Bismil-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 2/505, among others. See 'Irwa'ul Ghalil no. 49 and Sahihul-Jami' 3/203",
+          "ar": "التّرمذي 2/ 505 وغيره وانظر الإرواء برقم 49 صحيح الجامع 3/ 203"
+        }
       }
     ]
   },
@@ -168,7 +204,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "((In the name of Allah). O Allah, I take refuge with you from all evil and evil-doers.)",
             "translit": "((Bismil-lah) allahumma innee aʿoothu bika minal-khubthi wal-khaba-ith.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/45, Muslim 1/283. The addition of Bismillah at its beginning was reported by Said bin Mansur. See Fathul-Bari 1/244",
+          "ar": "أخرجه البخاري 1/ 45 ومسلم 1/ 283 وزيادة (بسم الله) في أوله، أخرجها سعيد بن منصور، أنظر فتح الباري 1/ 244"
+        }
       }
     ]
   },
@@ -188,7 +228,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I ask You (Allah) for forgiveness.)",
             "translit": "(Ghufranak.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah and At-Tirmidhi. An-Nasa'i recorded it in 'Amalul-Yawm wal-Laylah. Also see the checking of Ibn Al-Qayyim's Zadul-Ma'ad, 2/387.",
+          "ar": "أخرجه أصحاب السنن إلا النسائي، أخرجه في عمل اليوم والليلة انظر تخريج زاد المعاد 2/ 387"
+        }
       }
     ]
   },
@@ -208,7 +252,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah.)",
             "translit": "(Bismil-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, and Ahmad. See also Al-Albani, 'Irwa'ul-Ghain 1/122.",
+          "ar": "أبو داود وابن ماجه وأحمد وانظر إرواء الغليل 1/ 122"
+        }
       }
     ]
   },
@@ -228,7 +276,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I bear witness that none has the right to be worshipped except Allah, alone without partner, and I bear witness that Muhammad is His slave and Messenger.)",
             "translit": "(Ashhadu an la ilaha illal-lahu wahdahu la shareeka lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/209.",
+          "ar": "رواه مسلم 1/ 209"
+        }
       },
       {
         "id": 14,
@@ -240,7 +292,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, make me of those who return to You often in repentance and make me of those who remain clean and pure.)",
             "translit": "(Allahummaj-ʿalnee minat-tawwabeena wajʿalnee minal-mutatahhireen.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 1/78. See also Al-Albani, Sahih At- Tirmidhi 1/18",
+          "ar": "التّرمذي 1/ 78 وانظر صحيح التّرمذي 1/ 18"
+        }
       },
       {
         "id": 15,
@@ -252,7 +308,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect You are O Allah, and I praise You, I bear witness that none has the right to be worshipped except You, I seek Your forgiveness and turn in repentance to You.)",
             "translit": "(Subhanakal-lahumma wabihamdika ashhadu an la ilaha illa anta astaghfiruka wa-atoobu ilayk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah, p. 173. See also Al-Albani, 'Irwa'ul-Ghalil 1/135 and 2/94.",
+          "ar": "النسائي في عمل اليوم والليلة ص 173 وانظر إرواء الغليل 1/ 135 و 2/ 94"
+        }
       }
     ]
   },
@@ -272,7 +332,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah, I place my trust in Allah, and there is no might nor power except with Allah.)",
             "translit": "(Bismil-lah, tawakkaltu ʿalal-lah, wala hawla wala quwwata illa billah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/325, At-Tirmidhi 5/490. See also Al-Albani, Sahih At-Tirmidhi 3/151",
+          "ar": "أبو داود 4/ 325 والتّرمذي 5/ 490 وانظر صحيح التّرمذي 3/ 151"
+        }
       },
       {
         "id": 17,
@@ -284,7 +348,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge with You lest I should stray or be led astray, or slip or be tripped, or oppress or be oppressed, or behave foolishly or be treated foolishly.)(slip: i.e. to commit a sin unintentionally)",
             "translit": "(Allahumma innee aʿoothu bika an adilla aw odal, aw azilla aw ozall, aw athlima aw othlam, aw ajhala aw yujhala ʿalay.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 3/152 and Sahih Ibn Majah 2/336",
+          "ar": "أهل السنن وانظر صحيح التّرمذي 3/ 152 وصحيح ابن ماجه 2/ 336"
+        }
       }
     ]
   },
@@ -304,7 +372,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah we enter and in the name of Allah we leave, and upon our Lord we place our trust.)",
             "translit": "(Bismil-lahi walajna, wabismil-lahi kharajna, waʿala rabbina tawakkalna.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/325. Muslim (Hadith no. 2018) says that one should mention the Name of Allah when entering the home and when beginning to eat; and that the devil, hearing this, says: \"There is no shelter for us here tonight and no food.\"",
+          "ar": "أخرجه أبو داود 4/ 325، وحسن إسناده العلامة ابن باز في تحفة الأخيار ص 28، وفي الصحيح (إذا دخل الرجل بيته فذكر بيته فذكر الله عند دخوله وعند طعامه قال الشيطان لا مبيت لكم ولا عشاء) مسلم برقم 2018"
+        }
       }
     ]
   },
@@ -324,7 +396,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(‘O Allah, place within my heart light; and upon my tongue light; and within my ears light; and within my eyes light; and place above me light; and beneath me light; and on my right light; and on my left light; and in front of me light; and behind me light; and place light within my soul; and augment light for me; and greaten light for me; and grant me light and make me light. O Allah, bestow upon me light; and place light in my tendons; and light in my flesh; and light in my blood; and in light in my hair and light in my skin.’ [O Allah, place light for me in my grave and light in my bones]. [And increase me with light and increase me with light and increase me with light]. [And grant me light upon light.]’)",
             "translit": "Allaahummaj 'al fee qalbee nooran, wa fee lisaanee nooran, wa fee sam'ee nooran, wa fee basaree nooran, wa min fawqee nooran, wa min tahtee nooran, wa 'an yameenee nooran, wa 'an shimaalee nooran, wa min 'amaamee nooran, wa min khalfee nooran. Wa j'al fee nafsee nooran, wa 'a'dhim lee nooran, wa 'a'dhim lee nooran. Waj'al lee nooran, waj'alnee nooran. Allaahumma a'tineje nooran, waj'al fee 'asabee nooran, wa fee lahmee nooran, wa fee damee nooran, wa fee sha'ree nooran, wa fee basharee nooran.[Allaahummaj'al lee nooran fee qabree, wa nooran fee 'idhaamee.][Wa zidnee nooran, wa zidnee nooran, wa zidnee nooran.][Wa hab lee nooran 'alaa noor.]"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 Up to this point was reported by Al-Bukhari 11/116 (Hadith no. 6316) and by Muslim 1/526, 529-530 (Hadith no. 763).",
+          "ar": "جميع هذه الخصال في البخاري 11/ 116 برقم 6316 ومسلم 1/ 526، 529، 530 برقم 763"
+        }
       }
     ]
   },
@@ -344,7 +420,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge with Allah, The Supreme and with His Noble Face, and His eternal authority from the accursed devil. In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, open the gates of Your mercy for me.)",
             "translit": "(aʿoothu billahil-ʿatheem wabiwajhihil-kareem wasultanihil-qadeem minash-shaytanir-rajeem, [bismil-lah, wassalatu] [wassalamu ʿala rasoolil-lah] , allahumma iftah lee abwaba rahmatik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1. Abu Dawud and Al-Albani, Sahihul-Jami' As-Saghir (Hadith no. 4591). 2. Ibn As-Sunni (Hadith no. 88), graded good by Al-Albani. 3. Abu Dawud 1/126, see also Al-Albani, Sahihul-Jami'As-Saghir 1/528. 4. Muslim 1/494. There is also a report in Sunan Ibn Majah on the authority of Fatimah (RA), : \"O Allah, forgive me my sins and open for me the doors of Your mercy.\" It was graded authentic by Al-Albani due to supporting Ahadith. See Sahih Ibn Majah 1/128-9.",
+          "ar": "* رواه ابن السني برقم 88 وحسنه الألباني\r\n** أبو داود 1/ 126 وانظر صحيح الجامع 1/ 528\r\n*** رواه مسلم 1/ 494. وفي سنن ابن ماجه من حديث فاطمة رضي الله عنها (اللهم اغفر لي ذنوبي وافتح لي أبواب رحمتك) وصححه الألباني لشواهده، انظر صحيح ابن ماجه 1/ 128 - 129"
+        }
       }
     ]
   },
@@ -364,7 +444,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, I ask You from Your favour. O Allah, guard me from the accursed devil.)",
             "translit": "(Bismil-lah wassalatu wassalamu ʿala rasoolil-lah, allahumma innee as-aluka min fadlik, allahumma iʿsimnee minash-shaytanir-rajeem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Same narrations as the previous dua; the addition \"O Allah, protect me from the accursed devil\" is from Ibn Majah. See Al-Albani, Sahih Ibn Majah 1/129.",
+          "ar": "انظر تخريج روايات الحديث السابق رقم 20 وزيادة (اللهم اعصمني من الشيطان الرجيم) لابن ماجه. انظر صحيح ابن ماجه 1/ 129"
+        }
       }
     ]
   },
@@ -384,7 +468,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘One repeats just as the mu-aththin (one who calls to prayer) says, except when he says: Hayya ʿalas-salah (or) hayya ʿalal-falah ‘come to prayer, come to success’ instead, one should say: La hawla wala quwwata illa billah. ‘There is no might nor power except with Allah.’",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/152, Muslim 1/288.",
+          "ar": "البخاري 1/ 152 ومسلم 1/ 288"
+        }
       },
       {
         "id": 23,
@@ -396,7 +484,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "Immediately following the declaration of faith called by the mu-aththin, one says:‘And I too bear witness that none has the right to be worshipped except Allah, alone, without partner, and that Muhammad is His salve and Messenger. I am pleased with Allah as a Lord, and Muhammad as a Messenger and Islam as a religion.’",
             "translit": "Immediately following the declaration of faith called by the mu-aththin, one says:Wa-ana ashhadu an la ilaha illal-lahu wahdahu la shareeka lah, wa-anna Muhammadan ʿabduhu warasooluh, radeetu billahi rabban wabimuhammadin rasoolan wabil-islami deena."
           }
-        ]
+        ],
+        "source": {
+          "en": "1. Muslim 1/290. 2. Ibn Khuzaymah 1/220.",
+          "ar": "مسلم 1/ 290. يقول ذلك عقب تشهد المؤذن (ابن خزيمة 1/ 220)"
+        }
       },
       {
         "id": 24,
@@ -408,7 +500,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘One should then send prayers on the Prophet (sal-Allaahu 'alayhe wa sallam) after answering the call of the mu.adhdhin’.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/288",
+          "ar": "مسلم 1/ 288"
+        }
       },
       {
         "id": 25,
@@ -420,7 +516,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘O Allah, Owner of this perfect call and Owner of this prayer to be performed, bestow upon Muhammad al-waseelah and al-fadeelah and send him upon a praised platform which You have promised him. Verily, You never fail in Your promise.’al-waseelah: A station in paradise.al-fadeelah: A rank above the rest of creation.praised platform: One in which all of creation will praise him on, in order to bring about the account quickly and be relieved from the lengthy standing or the role of intercession.",
             "translit": "Allahumma rabba hathihid-daʿwatit-tammah, wassalatil-qa-imah ati Muhammadan alwaseelata wal-fadeelah, wabʿath-hu maqaman mahmoodan allathee waʿadtah, innaka la tukhliful-meeʿad."
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/152, and the addition between brackets is from Al-Bayhaqi 1/410 with a good (Hasan) chain of narration. See 'Abdul-Azlz bin Baz's Tuhfatul-'Akhyar, pg. 38.",
+          "ar": "البخاري 1/ 152 وما بين المعكوفين للبيهقي 1/ 410 وحسن إسناده العلامة عبد العزيز بن باز في تحفة الأخيار ص 38"
+        }
       },
       {
         "id": 26,
@@ -432,7 +532,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "One should also supplicate for himself during the time between the athan and the iqamah as supplication at such time is not rejected.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, Abu Dawud, Ahmed. See Irwaa Al-Ghalil 1/262",
+          "ar": "التّرمذي وأبو داود وأحمد وانظر إرواء الغليل 1/ 262"
+        }
       }
     ]
   },
@@ -452,7 +556,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, distance me from my sins just as You have distanced The East from The West, O Allah, purify me of my sins as a white robe is purified of filth, O Allah, cleanse me of my sins with snow, water, and ice.)",
             "translit": "(Allahumma baʿid baynee wabayna khatayaya kama baʿadta baynal-mashriqi walmaghrib, allahumma naqqinee min khatayaya kama yunaqqath-thawbul-abyadu minad-danas, allahummagh-silnee min khatayaya biththalji walma/i walbarad.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/181, Muslim 1/419.",
+          "ar": "البخاري 1/ 181 ومسلم 1/ 419"
+        }
       },
       {
         "id": 28,
@@ -464,7 +572,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect You are O Allah, and I praise You. Blessed be Your name, and lofty is Your position and none has the right to be worshipped except You.)",
             "translit": "(Subhanakal-lahumma wabihamdika watabarakas-muka wataʿala jadduka wala ilaha ghayruk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi. See Al-Albani, Sahih At-Tirmidhi 1/77 and Sahih Ibn Majah 1/135.",
+          "ar": "أخرجه أصحاب السنن الأربعة وانظر صحيح التّرمذي 1/ 77 وصحيح ابن ماجه 1/ 135"
+        }
       },
       {
         "id": 29,
@@ -476,7 +588,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I have turned my face sincerely towards He who has brought forth the heavens and the Earth and I am not of those who associate (others with Allah). Indeed my prayer, my sacrifice, my life and my death are for Allah, Lord of the worlds, no partner has He, with this I am commanded and I am of the Muslims. O Allah, You are the Sovereign, none has the right to be worshipped except You. You are my Lord and I am Your servant, I have wronged my own soul and have acknowledged my sin, so forgive me all my sins for no one forgives sins except You. Guide me to the best of characters for none can guide to it other than You, and deliver me from the worst of characters for none can deliver me from it other than You. Here I am, in answer to Your call, happy to serve you. All good is within Your hands and evil does not stem from You. I exist by your will and will return to you. Blessed and High are You, I seek Your forgiveness and repent unto You.)(Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way. Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
             "translit": "(Wajjahtu wajhiya lillathee fataras-samawati wal-arda haneefan wama ana minal-mushrikeen, inna salatee wanusukee wamahyaya wamamatee lillahi rabbil-ʿalameen, la shareeka lahu wabithalika omirtu wa-ana minal-muslimeen. Allahumma antal-maliku la ilaha illa ant. anta rabbee wa-ana ʿabduk, thalamtu nafsee waʿtaraftu bithanbee faghfir lee thunoobee jameeʿan innahu la yaghfiruth-thunooba illa ant.wahdinee li-ahsanil-akhlaqi la yahdee li-ahsaniha illa ant, wasrif ʿannee sayyi-aha la yasrifu ʿannee sayyi-aha illa ant, labbayka wasaʿdayk,walkhayru kulluhu biyadayk, washsharru laysa ilayk, ana bika wa-ilayk, tabarakta wataʿalayt, astaghfiruka wa-atoobu ilayk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/534",
+          "ar": "رواه مسلم 1/ 534"
+        }
       },
       {
         "id": 30,
@@ -488,7 +604,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Lord of Jibra-eel, Meeka-eel and Israfeel (great angles), Creator of the heavens and the Earth, Knower of the seen and the unseen. You are the arbitrator between Your servants in that which they have disputed. Guide me to the truth by Your leave, in that which they have differed, for verily You guide whom You will to a straight path.)",
             "translit": "(Allahumma rabba jibra-eel, wameeka-eel, wa-israfeel fatiras-samawati walard, ʿalimal-ghaybi washshahadah, anta tahkumu bayna ʿibadika feema kanoo feehi yakhtalifoon. ihdinee limakh-tulifa feehi minal-haqqi bi-ithnik, innaka tahdee man tasha-o ila siratin mustaqeem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/534",
+          "ar": "رواه مسلم 1/ 534"
+        }
       },
       {
         "id": 31,
@@ -503,7 +623,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah is Most Great, Allah is Most Great, Allah is Most Great, much praise is for Allah, much praise is for Allah, much praise is for Allah, and I declare the perfection of Allah in the early morning and in the late afternoon.)(I take refuge with Allah from the devil, from his pride, his poetry and his madness.)",
             "translit": "(Allahu akbaru kabeera, Allahu akbaru kabeera, Allahu akbaru kabeera, walhamdu lillahi katheera, walhamdu lillahi katheera, walhamdu lillahi katheera, wasubhanal-lahi bukratan wa-aseela.)(aʿoothu billahi minash-shaytani min nafkhihi wanafthihi wahamzih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/203, Ibn Majah 1/265, ai Ahmad 4/85. Muslim recorded a similar Hadil 1/420.",
+          "ar": "أخرجه أبو داود 1/ 203 وابن ماجه 1/ 265 وأحمد 4/ 85 وأخرجه مسلم عن ابن عمر رضي الله عنهما بنحوه وفيه قصة 1/ 420"
+        }
       },
       {
         "id": 32,
@@ -515,7 +639,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, to You belongs all praise, You are the Light of the heavens and the Earth and all that is within them. To You belongs all praise, You are the Sustainer of the heavens and the Earth and all that is within them. To You belongs all praise. You are Lord of the heavens and the Earth and all that is within them. To You belongs all praise and the kingdom of the heavens and the Earth and all that is within them. To You belongs all praise, You are the King of the heavens and the Earth and to You belongs all praise. You are The Truth, Your promise is true, your Word is true, and the Day in which we will encounter You is true, the Garden of Paradise is true and the Fire is true, and the Prophets are true, Muhammad is true and the Final Hour is true. O Allah, unto You I have submitted, and upon You I have relied, and in You I have believed, and to You I have turned in repentance, and over You I have disputed, and to You I have turned for judgment. So forgive me for what has come to pass of my sins and what will come to pass, and what I have hidden and what I have made public. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You, You are my Deity, none has the right to be worshipped except You.)(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
             "translit": "(Allahumma lakal-hamd anta noorus-samawati wal-ardi waman feehin, walakal-hamd, anta qayyimus-samawati walardi waman feehin, [walakal-hamd, anta rabbus-samawati walardi waman feehin], [walakal-hamd, laka mulkus-samawati walardi waman feehin] [walakal-hamd, anta malikus-samawati walard] [walakal-hamd] [antal-haq, wawaʿdukal-haq, waqawlukal-haq, waliqa-okal-haq, waljannatu haq wannaru haq, wannabiyyoona haq, wa Muhammadun haq, wassaʿatu haq] [allahumma laka aslamt, waʿalayka tawakkalt, wabika amant, wa-ilayka anabt, wabika khasamt, wa-ilayka hakamt, faghfir lee ma qaddamt, wama akhkhart, wama asrart, wama aʿlant] [antal-muqaddim, wa-antal-mu-akhkhir, la ilaha illa ant] [anta ilahee la ilaha illa ant .)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/3 , 11/116, 13/371, 423, 465. See also Muslim for a shorter account, 1/532.",
+          "ar": "البخاري مع الفتح 3/ 3 و 11/ 116 و 13/ 371، 423، 465 ومسلم مختصرًا بنحوه 1/ 532"
+        }
       }
     ]
   },
@@ -535,7 +663,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect my Lord is, The Supreme.’(three times))",
             "translit": "(Subhana rabbiyal-ʿatheem (three times))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, and Ahmad. See Al-Albani's Sahih At-Tirmidhi 1/83.",
+          "ar": "أخرجه أهل السنن وأحمد وانظر صحيح التّرمذي 1/ 83"
+        }
       },
       {
         "id": 34,
@@ -547,7 +679,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect You are O Allah, our Lord and I praise You. O Allah, forgive me.)",
             "translit": "(Subhanakal-lahumma rabbana wabihamdik, allahummagh-fir lee)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/99, Muslim 1/350.",
+          "ar": "البخاري 1/ 199 ومسلم 1/ 350"
+        }
       },
       {
         "id": 35,
@@ -559,7 +695,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).)",
             "translit": "(Subboohun quddoos, rabbul-mala-ikati warrooh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/353, Abu Dawud 1/230.",
+          "ar": "مسلم 1/ 353 وأبو داود 1/ 230"
+        }
       },
       {
         "id": 36,
@@ -571,7 +711,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, unto You I have bowed, and in You I have believed, and to You I have submitted. My hearing, sight, mind, bones, tendons and what my feet carry are humbled before You.)",
             "translit": "(Allahumma laka rakaʿt, wabika amant, walaka aslamt, khashaʿa laka samʿee, wabasaree, wamukhkhee, waʿathmee, waʿasabee, wamas-taqalla bihi qadamee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/534, Abu Dawud, An-Nasa'i and At- Tirmidhi.",
+          "ar": "مسلم 1/ 534 والأربعة إلا ابن ماجه"
+        }
       },
       {
         "id": 37,
@@ -583,7 +727,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.)",
             "translit": "(Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/230, An-Nasa'i and Ahmad. Its chain of narration is good (Hasan).",
+          "ar": "أبو داود 1/ 230 والنسائي وأحمد وإسناده حسن"
+        }
       }
     ]
   },
@@ -603,7 +751,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah answer he who praises Him.)(This supplication is to be made while rising.)",
             "translit": "(Samiʿal-lahu liman hamidah)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/282.",
+          "ar": "البخاري مع الفتح 2/ 282"
+        }
       },
       {
         "id": 39,
@@ -615,7 +767,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Our Lord, for You is all praise, an abundant beautiful blessed praise.)",
             "translit": "(Rabbana walakal-hamdu hamdan katheeran tayyiban mubarakan feeh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/284.",
+          "ar": "البخاري مع الفتح 2/ 284"
+        }
       },
       {
         "id": 40,
@@ -627,7 +783,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The heavens and the Earth and all between them abound with Your praises, and all that You will abounds with Your praises. O Possessor of praise and majesty, the truest thing a slave has said (of You) and we are all Your slaves. O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.)(This supplication is made optionally only in conjunction with the previous one.)",
             "translit": "(Mil-as-samawati wamil-al-ard, wama baynahuma, wamil/a ma shi/ta min shay-in baʿd, ahlath-thana-i walmajd, ahaqqu ma qalal-ʿabd, wakulluna laka ʿabd. Allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/346.",
+          "ar": "مسلم 1/ 346"
+        }
       }
     ]
   },
@@ -647,7 +807,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect my Lord is, The Most High.’(three times))",
             "translit": "(Subhana rabbiyal-aʿla. (three times)))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, and Ahmad. See also Al-Albani, Sahih At-Tirmidhi 1/83.",
+          "ar": "أخرجه أهل السنن وأحمد وانظر صحيح التّرمذي 1/ 83"
+        }
       },
       {
         "id": 42,
@@ -659,7 +823,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect You are O Allah, our Lord, and I praise You. O Allah, forgive me.)",
             "translit": "(Subhanakal-lahumma rabbana wabihamdik, allahummagh- fir lee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari and Muslim, see invocation no. 34 above.",
+          "ar": "البخاري ومسلم وتقدم تخريجه برقم 34"
+        }
       },
       {
         "id": 43,
@@ -671,7 +839,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).)",
             "translit": "(Subbohoon quddos, rabbul-mala-ikati warrooh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/533, see invocation no. 35 above.",
+          "ar": "مسلم 1/ 533 وتقدم برقم 35"
+        }
       },
       {
         "id": 44,
@@ -683,7 +855,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, unto You I have prostrated and in You I have believed, and unto You I have submitted. My face has prostrated before He Who created it and fashioned it, and brought forth its faculties of hearing and seeing. Blessed is Allah, the Best of creators.)",
             "translit": "(Allahumma laka sajadt, wabika amant, walaka aslamt, sajada wajhee lillathee khalaqahu wasawwarahu washaqqa samʿahu wabasarahu, tabarakal-lahu ahsanul-khaliqeen.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/534 and others.",
+          "ar": "مسلم 1/ 534 وغيره"
+        }
       },
       {
         "id": 45,
@@ -695,7 +871,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.)",
             "translit": "(Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/230, An-Nasa'i, Ahmad. See also Al-Albani, Sahih Abu Dawud 1/166, see invocation no. 37 above.",
+          "ar": "أبو داود 1/ 230 وأحمد، والنسائي، وإسناده حسن"
+        }
       },
       {
         "id": 46,
@@ -707,7 +887,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive me all of my sins, the small and great of them, the first and last of them, and the seen and hidden of them.)",
             "translit": "(Allahummagh-fir lee thanbee kullah, diqqahu wajillah, wa-awwalahu wa-akhirah, wa- ʿalaniyyatahu wa-sirrah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/350.",
+          "ar": "مسلم 1/ 350"
+        }
       },
       {
         "id": 47,
@@ -719,7 +903,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise, You are as You have praised Yourself.)",
             "translit": "(Allahumma innee aʿoothu biridaka min sakhatik, wa-bimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/352.",
+          "ar": "مسلم 1/ 352"
+        }
       }
     ]
   },
@@ -739,7 +927,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(My Lord forgive me, My Lord forgive me.)",
             "translit": "(Rabbigh-fir lee, rabbigh-fir lee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/231. See also Al-Albani, Sahihibn Mdjah 1/148.",
+          "ar": "أبو داود 1/ 231 وانظر صحيح ابن ماجة 1/ 148"
+        }
       },
       {
         "id": 49,
@@ -751,7 +943,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive me, have mercy upon me, guide me, enrich me, give me health, grant me sustenance and raise my rank.)",
             "translit": "(Allahummagh-fir lee, warhamnee, wahdinee, wajburnee, waʿafinee, warzuqnee warfaʿnee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/90 and Sahih Ibn Majah 1/148.",
+          "ar": "أخرجه أصحاب السنن إلا النسائي وانظر صحيح التّرمذي 1/ 90 وصحيح ابن ماجه 1/ 148"
+        }
       }
     ]
   },
@@ -779,7 +975,11 @@ export const HISN: readonly HisnChapter[] = [
             "fromWord": 18,
             "toWord": 21
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 2/474, Ahmad 6/30, and Al-Hakim",
+          "ar": "التّرمذي 2/ 474 وأحمد 6/ 30 والحاكم وصححه ووافقه الذهبي 1/ 220 والزيادة له"
+        }
       },
       {
         "id": 51,
@@ -791,7 +991,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, record for me a reward for this (prostration), and remove from me a sin. Save it for me and accept it from me just as You had accepted it from Your servant Dawood.)",
             "translit": "(Allahummak-tub lee biha ʿindaka ajra, wadaʿ ʿannee biha wizra, wajʿalha lee ʿindaka thukhra, wataqabbalha minnee kama taqabbaltaha min ʿabdika Dawood.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 2/473, and Al-Hakim who graded it authentic and Ath-Thahabi agreed 1/219.",
+          "ar": "التّرمذي 2/ 473 والحاكم وصححه ووافقه الذهبي 1/ 219"
+        }
       }
     ]
   },
@@ -811,7 +1015,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(At-tahiyyat is for Allah. All acts of worship and good deeds are for Him. Peace and the mercy and blessings of Allah be upon you O Prophet. Peace be upon us and all of Allah’s righteous servants. I bear witness that none has the right to be worshipped except Allah and I bear witness that Muhammad is His slave and Messenger.)(At-tahiyyat: all words which indicate the glorification of Allah. His eternal existence, His perfection and His sovereignty.)",
             "translit": "(Attahiyyatu lillahi wassalawatu wattayyibat, assalamu ʿalayka ayyuhan-nabiyyu warahmatul-lahi wabarakatuh, assalamu ʿalayna waʿala ʿibadil-lahis-saliheen. Ash-hadu an la ilaha illal-lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, Muslim 1/301. See also Al-Asqalani, Fathul-Bal 1/13",
+          "ar": "البخاري مع الفتح 1/ 13 ومسلم 1/ 301"
+        }
       }
     ]
   },
@@ -831,7 +1039,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, send prayers upon Muhammad and the followers of Muhammad, just as You sent prayers upon Ibraheem and upon the followers of Ibraheem. Verily, You are full of praise and majesty. O Allah, send blessings upon Mohammad and upon the family of Muhammad, just as You sent blessings upon Ibraheem and upon the family of Ibraheem. Verily, You are full of praise and majesty.)(send prayers: praise and exalt him in the highest and superior of gatherings: that of the closest angels to Allah)((al) has been translated in it’s broadest sense: some scholars are of the view that the meaning here is more specific and that it means: his followers from among his family.)",
             "translit": "(Allahumma salli ʿala Muhammad, wa-ʿala ali Muhammad, kama sallayta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed, allahumma barik ʿala Muhammad, wa-ʿala ali Muhammad, kama barakta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/408.",
+          "ar": "البخاري مع الفتح 6/ 408"
+        }
       },
       {
         "id": 54,
@@ -843,7 +1055,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, send prayers upon Muhammad and upon the wives and descendants of Muhammad, just as You sent prayers upon the family of Ibraheem, and send blessings upon Muhammad and upon the wives and descendants of Muhammad, just as You sent blessings upon the family of Ibraheem. Verily, You are full of praise and majesty.)",
             "translit": "(Allahumma salli ʿala Muhammad wa-ʿala azwajihi wathurriyyatihi kama sallayta ʿala ali Ibraheem, wabarik ʿala Muhammad, wa-ʿala azwajihi wathurriyyatih, kama barakta ʿala ali Ibraheem. innaka Hameedun Majeed.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, from Al-Asqalani, Fathul-Bari 6/407, Muslim 1/306.",
+          "ar": "البخاري مع الفتح 6/ 407 ومسلم 1/ 306 واللفظ له"
+        }
       }
     ]
   },
@@ -863,7 +1079,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge in You from the punishment of the grave, from the torment of the Fire, from the trials and tribulations of life and death and from the evil affliction of Al-Maseeh Ad-Dajjal.)(Al-Maseeh Ad-Dajjal: among the great signs of the last hour and the greatest trials to befall mankind, which every Prophet has warned about. Most of mankind will follow him. He will appear from Asbahan, Iran at the time when the Muslims will conquer Constantinople. He will be given special powers and will make the truth seem false and vice versa. He will claim to be righteous and then he will claim prophethood and finally, divinity. From his features is that he will be blind in his right eye which is a definite proof that contradicts his claim to be Allah as it is a sign of imperfection. The word Kafir will be written between his eyes which every believer, literate or illiterate will recognise.)",
             "translit": "(Allahumma innee aʿoothu bika min ʿathabil-qabr, wamin ʿathabi jahannam, wamin fitnatil-mahya walmamat, wamin shari fitnatil-maseehid-dajjal.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 2/102, Muslim 1/412, and this is Muslim's wording.",
+          "ar": "البخاري 2/ 102 ومسلم 1/ 412 واللفظ لمسلم"
+        }
       },
       {
         "id": 56,
@@ -875,7 +1095,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge in You from the punishment of the grave, and I take refuge in You from the temptation and trial of Al-Maseeh Ad-Dajjal, and I take refuge in You from the trials and tribulations of life and death. O Allah, I take refuge in You from sin and debt.)",
             "translit": "(Allahumma innee aʿoothu bika min ʿathabil-qabr, wa-aʿoothu bika min fitnatil-maseehid-dajjal, wa-aʿoothu bika min fitnatil-mahya walmamat. Allahumma innee aʿoothu bika minal-ma/thami walmaghram.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/202, Muslim 1/412.",
+          "ar": "البخاري 1/ 202 ومسلم 1/ 412"
+        }
       },
       {
         "id": 57,
@@ -887,7 +1111,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I have indeed oppressed my soul excessively and none can forgive sin except You, so forgive me a forgiveness from Yourself and have mercy upon me. Surely, You are The Most-Forgiving, The Most-Merciful.)(From Yourself: i.e. from Your innermost grace without deserving it and a forgiveness which is befitting to your tremendous generosity.)",
             "translit": "(Allahumma innee thalamtu nafsee thulman katheeran wala yaghfiruth-thunooba illa ant, faghfir lee maghfiratan min ʿindik warhamnee, innaka antal-Ghafoorur-Raheem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 8/168, Muslim 4/2078.",
+          "ar": "البخاري 8/ 168 ومسلم 4/ 2078"
+        }
       },
       {
         "id": 58,
@@ -899,7 +1127,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive me for those sins which have come to pass as well as those which shall come to pass, and those I have committed in secret as well as those I have made public, and where I have exceeded all bounds as well as those things about which You are more knowledgeable. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You.)(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
             "translit": "(Allahummagh-fir lee ma qaddamtu, wama akhkhart, wama asrartu wama aʿlant, wama asraftt, wama anta aʿlamu bihi minnee, antal-muqaddimu wa-antal-mu-akhkhiru la ilaha illa ant.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/534.",
+          "ar": "مسلم 1/ 534"
+        }
       },
       {
         "id": 59,
@@ -911,7 +1143,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, help me to remember You, to thank You, and to worship You in the best of manners.)",
             "translit": "(Allahumma aʿinnee ʿala thikrik, washukrik, wahusni ʿibadatik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/86, An-Nasa'i 3/53. See also Al-Albani Sahih Abu Dawud 1/284.",
+          "ar": "أبو داود 2/ 86 والنسائي 3/ 53 وصححه الألباني في صحيح أبو داود 1/ 284"
+        }
       },
       {
         "id": 60,
@@ -923,7 +1159,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge in You from miserliness and cowardice, I take refuge in You lest I be returned to the worst of lives “i.e. old age, being weak, incapable and in a state of fear”, and I take refuge in You from the trials and tribulations of this life and the punishment of the grave.)",
             "translit": "(Allahumma innee aʿoothu bika minal-bukhl, wa-aʿoothu bika minal-jubn, wa-aʿoothu bika min an oradda ila arthalil- ʿumur, wa-aʿoothu bika min fitnatid-dunya waʿathabil-qabr.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/35",
+          "ar": "البخاري مع الفتح 6/ 35"
+        }
       },
       {
         "id": 61,
@@ -935,7 +1175,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You to grant me Paradise and I take refuge in You from the Fire.)",
             "translit": "(Allahumma innee as-alukal-jannah, wa-aʿoothu bika minan-nar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud. See also Al-Albani, Sahih Ibn Majah 2/328.",
+          "ar": "أبو داود وانظر صحيح ابن ماجه 2/ 328"
+        }
       },
       {
         "id": 62,
@@ -947,7 +1191,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, by Your knowledge of the unseen and Your power over creation, keep me alive so long as You know such life to be good for me and take me if You know death to be better for me. O Allah, make me fearful of You whether in secret or in public and I ask You to make me true in speech, in times of pleasure and anger.I ask you to make me moderate in times of wealth and poverty and I ask You for everlasting bliss and joy which will never cease.I ask You to make me pleased with what You have decreed and for an easy life after death.I ask You for the sweetness of looking upon Your Face and a longing to encounter You in a manner which does not entail a calamity which will bring about harm nor a trial which will cause deviation. O Allah, beautify us with the adornment of faith and make us of those who guide and are rightly guided.)",
             "translit": "(Allahumma biʿilmikal-ghayb, waqudratika ʿalal-khalq, ahyinee ma ʿalimtal-hayata khayran lee watawaffanee itha ʿalimtal-wafata khayran lee, allahumma innee as-aluka khashyataka fil-ghaybi washshahadah, wa-as-aluka kalimatal-haqqi fir-rida walghadab, wa-as-alukal-qasda fil-ghina walfaqr, wa-as-aluka naʿeeman la yanfad, wa-as-aluka qurrata ʿaynin la tanqatiʿ, wa-as-alukar-rida baʿdal-qada/, wa-as-aluka bardal-ʿayshi baʿdal-mawt, wa-as-aluka laththatan-nathari ila wajhik, washshawqa ila liqa-ik fee ghayri darraa mudirrah, wala fitnatin mudillah, allahumma zayyinna bizeenatil-eeman wajʿalna hudatan muhtadeen.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i 3/54, 55, Ahmad 4/364. See also Al-Albani, Sahih An-Nasa'i 1/281.",
+          "ar": "النسائي 4/ 54، 55 وأحمد 4/ 364 وصححه الألباني في صحيح النسائي 1/ 281"
+        }
       },
       {
         "id": 63,
@@ -959,7 +1207,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You O Allah, as You are The One, The Only, AS-Samad, The One who begets not, nor was He begotten and there is none like unto Him that You forgive me my sins for verily You are The Oft-Forgiving, Most-Merciful.)(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
             "translit": "(Allahumma innee as-aluka ya Allah bi-annakal-wahidul-ahadus-samad, allathee lam yalid walam yoolad, walam yakun lahu kufuwan ahad, an taghfira lee thunoobee innaka antal-Ghafoorur-Raheem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i 3/52, Ahmad 4/338. See also Al-Albani, Sahih An-Nasa'i 1/280 and Sifat Salatun-Nabi, pg. 204.",
+          "ar": "أخرجه النسائي بلفظه 3/ 52 وأحمد 4/ 338 وصححه الألباني في صحيح النسائي 1/ 280"
+        }
       },
       {
         "id": 64,
@@ -971,7 +1223,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You as unto You is all praise, none has the right to be worshipped except You, alone, without partner. You are the Benefactor. O Originator of the heavens and the Earth, O Possessor of majesty and honour, O Ever Living, O Self-Subsisting and Supporter of all, verily I ask You for Paradise and I take refuge with You from the Fire.)",
             "translit": "(Allahumma innee as-aluka bianna lakal-hamd, la ilaha illa ant wahdaka la shareeka lak, almannan, ya badeeʿas-samawati wal-ard, ya thal-jalali wal-ikram, ya hayyu ya qayyoom, innee as-alukal-jannah, wa-aʿoothu bika minan-nar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, An-Nasa'i, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih Ibn Majah 2/329.",
+          "ar": "رواه أهل السنن وانظر صحيح ابن ماجه 2/ 329"
+        }
       },
       {
         "id": 65,
@@ -983,7 +1239,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You, as I bear witness that You are Allah, none has the right to be worshipped except You, The One, AS-Samad Who begets not nor was He begotten and there is none like unto Him.)(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
             "translit": "(Allahumma inne as-aluka biannee ashhadu annaka antal-lah, la ilaha illa ant, al-ahadus-samad, allathee lam yalid walam yoolad walam yakun lahu kufuwan ahad.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/62, Ibn Majah 2/1267, At-Tirmidhi 5/515, Ahmad 5/360. See also Al-Albani, Sahih Ibn Majah 2/329 and Sahih At-Tirmidhi 3/163.",
+          "ar": "أبو داود 2/ 62 والتّرمذي 5/ 515 وابن ماجه 2/ 1267 وأحمد 5/ 360 وانظر صحيح ابن ماجه 2/ 329 وصحيح التّرمذي 3/ 163"
+        }
       }
     ]
   },
@@ -1006,7 +1266,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I ask Allah for forgiveness.(three times) (O Allah, You are As-Salam and from You is all peace, blessed are You, O Possessor of majesty and honour.) (AS-Salam: The One Who is free from all defects and deficiencies.))",
             "translit": "(Astaghfirul-lah (three times) (Allahumma antas-salam waminkas-salam, tabarakta ya thal-jalali wal-ikram.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/414.",
+          "ar": "مسلم 1/ 414"
+        }
       },
       {
         "id": 67,
@@ -1021,7 +1285,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.)",
             "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/255, Muslim 1/414.",
+          "ar": "البخاري 1/ 255 ومسلم 1/ 414"
+        }
       },
       {
         "id": 68,
@@ -1033,7 +1301,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent. There is no might nor power except with Allah, none has the right to be worshipped except Allah and we worship none except Him. For Him is all favour, grace, and glorious praise. None has the right to be worshipped except Allah and we are sincere in faith and devotion to Him although the disbelievers detest it.)",
             "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer. la hawla wala quwwata illa billah, la ilaha illal-lah, wala naʿbudu illa iyyah, lahun-niʿmatu walahul-fadl walahuth-thana-ol- hasan, la ilaha illal-lah mukhliseena lahud-deen walaw karihal-kafiroon.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/415.",
+          "ar": "مسلم 1/ 415"
+        }
       },
       {
         "id": 69,
@@ -1050,7 +1322,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect Allah is, all praise is for Allah, and Allah is the greatest.(thirty-three times) (None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.))",
             "translit": "(Subhanal-lah walhamdu lillah, wallahu akbar (thirty-three times). (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/418, Whoever says this after every prayer will be forgiven his sins even though they be as the foam of the sea.",
+          "ar": "\"من قال ذلك دبر كل صلاة غفرت خطاياه وإن كانت مثل زبد البحر\"مسلم 1/ 418"
+        }
       },
       {
         "id": 70,
@@ -1099,7 +1375,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/86, An-Nasa'i 3/68. See also Al-Albani, Sahih At-Tirmidhi 2/8.",
+          "ar": "أبو داود 2/ 86 والنسائي 3/ 68 وانظر صحيح التّرمذي 2/ 8 والسور الثلاث يقال لها المعوذات وانظر فتح الباري 9/ 62"
+        }
       },
       {
         "id": 71,
@@ -1117,7 +1397,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "It is also from the Sunnah to recite Ayat al-Kursi after each prayer",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah (Hadith no. 100), also Ibn As-Sunni (no. 121). See also Al-Albani, Sahihul-Jami' As-Saghir 5/339 and Silsilatul-Ahadith As-Sahihah 2/697 (no. 972).",
+          "ar": "من قرأها دبر كل صلاة لم يمنعه من دخول الجنة إلا أن يموت . والنسائي في عمل اليوم والليلة برقم 100، وابن السني برقم 121 وصححه الجامع 5/ 339 وسلسلة الأحاديث الصحيحة 2/ 697 برقم 972"
+        }
       },
       {
         "id": 72,
@@ -1133,7 +1417,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, He gives life and causes death and He is over all things omnipotent.(ten times after the maghrib and fajr prayers))",
             "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeet, wahuwa ʿala kulli shayin qadeer.(ten times after the maghrib & fajr prayers))"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/515, Ahmad 4/227. See its checking in Ibn Al-Qayyim Al-Jawziyyah's Zddul-Ma'ad 1/300.",
+          "ar": "رواه التّرمذي 5/ 515 وأحمد 4/ 227 وانظر تخريجه في زاد المعاد 1/ 300"
+        }
       },
       {
         "id": 73,
@@ -1148,7 +1436,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.)(To be said after giving salam for the fajr prayer)",
             "translit": "(Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan.(after salam from fajr prayer))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Majah and others. See Sahih Ibn Majah 1/152 and Majma' Az-Zawa'id 10/111",
+          "ar": "ابن ماجه وغيره وانظر صحيح ابن ماجة 1/ 152 ومجمع الزوائد 10/ 111"
+        }
       }
     ]
   },
@@ -1176,7 +1468,11 @@ export const HISN: readonly HisnChapter[] = [
             "fromWord": 19,
             "toWord": 26
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/162. and Aal-'Imran 3:159.",
+          "ar": "البخاري 7/ 162"
+        }
       }
     ]
   },
@@ -1202,7 +1498,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 255,
             "to": 255
           }
-        ]
+        ],
+        "source": {
+          "en": "(Ayat al-Kursi; Al-Qur'an 2:255)",
+          "ar": "سورة البقرة، آية 255، \"من قالها حين يصبح أجير من الجن حتى يمسي، ومن قالها حين يمسي أجير من الجن حتى يصبح\"أخرجه الحاكم 1/ 562 وصححه الألباني في صحيح الترغيب والترهيب 1/ 273، وعزاه إلى النسائي والطبراني وقال : وإسناد الطبراني جيد"
+        }
       },
       {
         "id": 76,
@@ -1235,7 +1535,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 1,
             "to": 6
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Ikhlas 112:1-4, Al-Falaq 113:1-5, An-Nas 114:1-6. Whoever recites these three times in the morning and in the evening, they will suffice him (as a protection) against everything. The Hadith was reported by Abu Dawud 4/322, and At-Tirmidhi 5/567. See Al-Albani's Sahih At-Tirmidhi 3/182.",
+          "ar": "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء. أبو داود 4/ 322 والتّرمذي 5/ 567 وانظر صحيح التّرمذي 3/ 182"
+        }
       },
       {
         "id": 77,
@@ -1247,7 +1551,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘We have reached the morning and at this very time unto Allah, belongs all sovereignty , and all praise is for Allah. None has the right to be worshipped except Allah, alone, without any partner, to Him belong all sovereignty and praise and He is over all things omnipotent. My Lord, I ask You for the good of this day and the good of what follows it and I take refuge in You from the evil of this day and the evil of what follows it . My Lord, I take refuge in You from laziness and senility. My Lord, I take refuge in You from torment in the Fire and punishment in the grave.’",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "1 When you say this in the evening you should say Amsaynā wa amsal-mulku lillāh: \"We have ended another day and with it, all dominion is Allah's. 2 When you say this in the evening you should say: Rabbi as'aluka khayra mā fī hāthihil-laylati, wa khayra mā ba`dahā, wa a`ūthu bika min sharri mā fī hāthihil-laylati wa sharri mā ba`dahā: \"I ask You for the good things of this night and of the nights that come after it and I seek refuge in You from the evil of this night and of the nights that come after it.\" 3 Muslim 4/2088.",
+          "ar": "مسلم 4/ 2088"
+        }
       },
       {
         "id": 78,
@@ -1259,7 +1567,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, by your leave we have reached the morning and by Your leave we have reached the evening, by Your leave we live and die and unto You is our resurrection.)[In the evening:](O Allah, by Your leave we have reached the evening and by Your leave we have reached the morning, by Your leave we live and die and unto You is our return.)",
             "translit": "(Allahumma bika asbahna wabika amsayna, wabika nahya ,wabika namootu wa-ilaykan-nushoor.)[In the evening:] (Allahumma bika amsayna, wabika asbahna, wabika nahya wabika namootu wa-ilaykal-maseer.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Sahih At-Tirmidhi 3/142.",
+          "ar": "التّرمذي 5/ 466 وانظر صحيح التّرمذي 3/ 142"
+        }
       },
       {
         "id": 79,
@@ -1271,7 +1583,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant and I abide to Your covenant and promise as best I can, I take refuge in You from the evil of which I have committed. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.)",
             "translit": "(Allahumma anta rabbee la ilaha illa ant, khalaqtanee wa-ana ʿabduk, wa-ana ʿala ʿahdika wawaʿdika mas-tataʿt, aʿoothu bika min sharri ma sanaʿt, aboo-o laka biniʿmatika ʿalay, wa-aboo-o bithanbee, faghfir lee fa-innahu la yaghfiruth-thunooba illa ant.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Whoever recites this with conviction in the evening and dies during that night shall enter Paradise, and whoever recites it with conviction in the morning and dies during that day shall enter Paradise, Al-Bukhari 7/150. Other reports are in An-Nasa'i and At-Tirmidhi.",
+          "ar": "من قالها موقنًا بها حين يمسي فمات من ليلته دخل الجنة، وكذلك إذا أصبح أخرجه البخاري 7/ 150"
+        }
       },
       {
         "id": 80,
@@ -1283,7 +1599,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, verily I have reached the morning and call on You, the bearers of Your throne, Your angles, and all of Your creation to witness that You are Allah, none has the right to be worshipped except You, alone, without partner and that Muhammad is Your Servant and Messenger.) (four times in the morning & evening)(Note: for the evening, one reads (amsaytu) instead of (asbahtu).)",
             "translit": "(Allahumma innee asbahtu oshhiduk, wa-oshhidu hamalata ʿarshik, wamala-ikatak, wajameeʿa khalqik, annaka antal-lahu la ilaha illa ant, wahdaka la shareeka lak, wa-anna Muhammadan ʿabduka warasooluk .) (four times in the morning & evening)(Note: for the evening, one reads (amsaytu) instead of (asbahtu).)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 When you say this in the evening you should say, Allāhumma innī amsaytu. . . .: \"O Allah, I have ended another day...\" 2 \"Allah will spare whoever says this four times in the morning or evening from the fire of Hell.\" Abu Dawud 4/317. It was also reported by Al-Bukhari in Al-'Adab Al-Mufrad, An-Nasa'i in 'Amalul-Yawm wal-Laylah and Ibn As-Sunni. Nasa'i's and Abu Dawud's chains of transmission are good (Hasan), Ibn Baz, p. 23.",
+          "ar": "من قالها حين يصبح وحين يمسي أربع مرات أعتقه الله من النار . أخرجه أبو داود 4/ 317 والبخاري في الأدب المفرد برقم 1201 والنسائي في عمل اليوم والليلة برقم 9، وابن السني برقم 70 وحسن سماحة الشيخ ابن باز إسناد النسائي وأبي داود في تحفة الأخيار ص 23"
+        }
       },
       {
         "id": 81,
@@ -1295,7 +1615,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, what blessing I or any of Your creation have risen upon, is from You alone, without partner, so for You is all praise and unto You all thanks.)(…whoever says this in the morning has indeed offered his day’s thanks and whoever says this in the evening has indeed offered his night’s thanks.)(Note: for the evening, one reads (amsa) instead of (asbaha).)",
             "translit": "(Allahumma ma asbaha bee min niʿmatin, aw bi-ahadin min khalqik, faminka wahdaka la shareeka lak, falakal-hamdu walakash-shukr.)(Note: for the evening, one reads (amsa) instead of (asbaha).)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 When you say this in the evening, you should say: Allāhumma mā 'amsā bī...: \"O Allah, as I... enter this evening...\" 2 Whoever recites this in the morning, has completed his obligation to thank Allah for that day; and whoever says it in the evening, has completed his obligation for that night. Abu Dawud 4/318, An-Nasa'i 'Amalul-Yawm wal-Laylah (no. 7), Ibn As-Sunni (no. 41), Ibn Hibban (no. 2361). Its chain of transmission is good (Hasan), Ibn Baz, p. 24.",
+          "ar": "من قالها حين يصبح فقد أدي شكر يومه، ومن قالها حين يمسى فقد أدى شكر ليلته. أخرجه أبو داود 4/ 318، والنسائي في عمل اليوم والليلة برقم 7 وابن السني برقم 41 وابن حبان \"موارد\"رقم 2361 وحسن ابن باز إسناده في تحفة الأخيار ص 24"
+        }
       },
       {
         "id": 82,
@@ -1307,7 +1631,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, grant my body health, O Allah, grant my hearing health, O Allah, grant my sight health. None has the right to be worshipped except You.)(three times) (O Allah, I take refuge with You from disbelief and poverty, and I take refuge with You from the punishment of the grave. None has the right to be worshipped except You. (three times))",
             "translit": "(Allahumma ʿafinee fee badanee, allahumma ʿafinee fee samʿee, allahumma ʿafinee fee basaree, la ilaha illa ant.(three times).)(Allahumma innee aʿoothu bika minal-kufr, walfaqr, wa-aʿoothu bika min ʿathabil-qabr, la ilaha illa ant (three times).)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/324, Ahmad 5/42, An-Nasa'i, 'Amalul-Yawm wal-Laylah (no. 22), Ibn As-Sunni (no. 69), Al-Bukhari Al-'Adab Al-Mufrad. Its chain of transmission is good (Hasan), Ibn Baz, p. 26.",
+          "ar": "أبو داود 4/ 324، وأحمد 5/ 42 والنسائي في عمل اليوم والليلة برقم 22 وابن السني برقم 69 والبخاري في الأدب المفرد، وحسن العلامة ابن باز إسناده في تحفة الأخيار ص 26"
+        }
       },
       {
         "id": 83,
@@ -1319,7 +1647,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "Allah is Sufficient for me, none has the right to be worshipped except Him, upon Him I rely and He is Lord of the exalted throne.’ (Recite seven times in Arabic.)",
             "translit": "(Hasbiyal-lahu la ilaha illa huwa, ʿalayhi tawakkalt, wahuwa rabbul-ʿarshil-ʿatheem (Recite seven times in Arabic.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Allah will grant whoever recites this seven times in the morning or evening whatever he desires from this world or the next, Ibn As-Sunni (no. 71), Abu Dawud 4/321. Both reports are attributed directly to the Prophet (ﷺ) (Marfu'). The chain of transmission is sound (Sahih). Ibn As-Sunni.",
+          "ar": "من قالها حين يصبح ويمسي سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة. أخرجه ابن السني برقم 71 مرفوعًا وأبو موقوف 4/ 321، وصحح إسناده شعيب وعبد القادر الأرناؤوط. انظر زاد المعاد 2/ 376"
+        }
       },
       {
         "id": 84,
@@ -1331,7 +1663,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "O Allah, I ask You for pardon and well-being in this life and the next. O Allah, I ask You for pardon and well-being in my religious and worldly affairs, and my family and my wealth. O Allah, veil my weaknesses and set at ease my dismay. O Allah, preserve me from the front and from behind and on my right and on my left and from above, and I take refuge with You lest I be swallowed up by the earth.",
             "translit": "Allahumma innee as-alukal-ʿafwa walʿafiyah, fid-dunya wal-akhirah, allahumma innee as-alukal-ʿafwa walʿafiyah fee deenee, wadunyaya wa-ahlee, wamalee, allahummas-tur ʿawratee, wa-amin rawʿatee, allahummah-fathnee min bayni yaday, wamin khalfee, waʿan yameenee, waʿan shimalee, wamin fawqee, wa-aʿoothu biʿathamatika an oghtala min tahtee."
           }
-        ]
+        ],
+        "source": {
+          "en": "Sahih Ibn Majah 2/332 and Abu Dawud.",
+          "ar": "أبو داود وابن ماجه وانظر صحيح ابن ماجه 2/ 332"
+        }
       },
       {
         "id": 85,
@@ -1343,7 +1679,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Knower of the unseen and the seen, Creator of the heavens and the Earth, Lord and Sovereign of all things, I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.)(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
             "translit": "(Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, waan aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Sahih At-Tirmidhi 3/142 and AbuDawud.",
+          "ar": "التّرمذي وأبو داود .انظر :صحيح التّرمذي 3/ 142"
+        }
       },
       {
         "id": 86,
@@ -1355,7 +1695,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah with whose name nothing is harmed on earth nor in the heavens and He is The All-Seeing, The All-Knowing.’(three times))",
             "translit": "(Bismil-lahil-lathee la yadurru maʿas-mihi shay-on fil-ardi wala fis-sama-i wahuwas-sameeʿul-ʿaleem. (three times).)"
           }
-        ]
+        ],
+        "source": {
+          "en": "\"Whoever recites it three times in the morning will not be afflicted by any calamity before evening, and whoever recites it three times in the evening will not be overtaken by any calamity before morning.\" Abu Dawud 4/323, At-Tirmidhi 5/465, Ibn Majah 2/332, Ahmad. Ibn Majah's chain of transmission is good (Hasan), Ibn Baz, p. 39.",
+          "ar": "من قالها ثلاثًا إذا أصبح وثلاثًا إذا أمسى لم يضره شيء أخرجه أبو داود 4/ 323 والتّرمذي 5/ 465 وابن ماجه وأحمد. انظر: صحيح ابن ماجه 2/ 332 وحسن إسناده العلامة ابن باز في تحفة الأخيار ص 39"
+        }
       },
       {
         "id": 87,
@@ -1367,7 +1711,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I am pleased with Allah as a Lord, and Islam as a religion and Muhammad as a Prophet.’(three times))",
             "translit": "(Radeetu billahi rabban wabil-islami deenan wabiMuhammadin nabiyya. (three times))"
           }
-        ]
+        ],
+        "source": {
+          "en": "\"Allah has promised that anyone who says this three times every morning or evening will be pleased on the Day of Resurrection.\" Ahmad 4/337, An-Nasa'i, 'Amalul-Yawm wal-Laylah p. 4, Ibn As-Sunni (no. 68), At-Tirmidhi 5/465. Its chain of transmission is good (Hasan), Ibn Baz, p. 39.",
+          "ar": "من قالها ثلاثًا حين يصبح وحين يمسي كان حقًا على الله أن يرضيه يوم القيامة. أحمد 4/ 337 والنسائي في عمل اليوم والليلة برقم 4 وابن السني برقم 68 وأبو داود 4/ 418 والتّرمذي 5/ 465 وحسنه ابن باز في تحفة الأخيار ص 39"
+        }
       },
       {
         "id": 88,
@@ -1379,7 +1727,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Ever Living, O Self-Subsisting and Supporter of all, by Your mercy I seek assistance, rectify for me all of my affairs and do not leave me to myself, even for the blink of an eye.)",
             "translit": "(Ya hayyu ya qayyoom, birahmatika astagheeth, aslih lee sha/nee kullah, wala takilnee ila nafsee tarfata ʿayn.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Its chain of transmission is sound (Sahih), Al-Hakim 1/545, see Albani, Sahihut-Targhib wat-Tarhib, 1/273.",
+          "ar": "الحاكم وصححه ووافقه الذهبي 1/ 545 وانظر صحيح الترغيب والترهيب 1/ 273"
+        }
       },
       {
         "id": 89,
@@ -1391,7 +1743,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(We have reached the morning and at this very time all sovereignty belongs to Allah, Lord of the worlds. O Allah, I ask You for the good of this day, its triumphs and its victories, its light and its blessings and its guidance, and I take refuge in You from the evil of this day and the evil that follows it.)[For the evening, the supplication is read as follows:](We have reached the evening and at this very time all sovereignty belongs to Allah, Lord of the worlds. O Allah, I ask You for the good of tonight, its triumphs and its victories, its light and its blessings and its guidance, and I take refuge in You from the evil of tonight and the evil that follows it.)",
             "translit": "(Asbahna wa-asbahal-mulku lillahi rabbil-ʿalameen, allahumma innee as-aluka khayra hathal-yawm, fat-hahu, wanasrahu, wanoorahu, wabarakatahu, wahudahu, wa-aʿoothu bika min sharri ma feehi, washarri ma baʿdah.)[For the evening, the supplication is read as follows: ](Amsayna wa-amsal-mulku lillahi rabbil-ʿalameen, allahumma innee as-aluka khayra hathihil-laylah, fat-haha, wanasraha, wanooraha, wabarakataha, wahudaha, wa-aʿoothu bika min sharri ma feeha washarri ma baʿdaha.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 For evening recitation, say here: Allāhumma innī as'aluka khayra hāthihil-laylah: \"My Lord, I ask You for the good things of this night.\" 2 Abu Dawud 4/322. Its transmission chain is good (Hasan). See also Ibn Al-Qayyim, Zadul- Ma'ad 2/273.",
+          "ar": "أبو داود 4/ 322 وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد 2/ 273"
+        }
       },
       {
         "id": 90,
@@ -1403,7 +1759,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(We rise upon the fitrah of Islam, and the word of pure faith, and upon the religion of our Prophet Muhammad and the religion of our forefather Ibraheem, who was a Muslim and of true faith and was not of those who associate others with Allah.)(fitrah: the religion of Islam, the way of Ibraheem u.)(Note: for the evening, one reads amsayna instead of asbahna.)",
             "translit": "(Asbahna ʿala fitratil-islam, waʿala kalimatil-ikhlas, waʿala deeni nabiyyina Muhammad waʿala millati abeena Ibraheem, haneefan musliman wama kana minal-mushrikeen.)(Note: for the evening, one reads amsayna instead of asbahna.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 When you say this in the evening, you should say: 'Amsaynā `alā fiṭratil-Islām...: \"We end this day...\" 2 Ahmad 3/406-7, 5/123, An-Nasa'i, 'Amalul- Yawm wal-Laylah (no. 34), At-Tirmidhi 4/209.",
+          "ar": "أحمد 3/ 406 و 407 وابن السني في عمل اليوم والليلة برقم 34 وانظر: صحيح الجامع 4/ 209"
+        }
       },
       {
         "id": 91,
@@ -1415,7 +1775,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect Allah is and I praise Him.)(one hundred times)",
             "translit": "(Subhanal-lahi wabihamdih.)one hundred times)"
           }
-        ]
+        ],
+        "source": {
+          "en": "\"Whoever recites this one hundred times in the morning and in the evening will not be surpassed on the Day of Resurrection by anyone having done better than this except for someone who had recited it more. \" Al-Bukhari 4/2071.",
+          "ar": "من قالها مائة مرة حين يصبح وحين يمسي لم يأت أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد رواه مسلم 4/ 2071"
+        }
       },
       {
         "id": 92,
@@ -1427,7 +1791,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.)( [ten times or once if lazy])",
             "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. [ten times or once if lazy])"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 Allah will write ten Hasanaat (rewards) for whoever recites this ten times in the morning, and forgive him ten misdeeds and give him the reward of freeing ten slaves and protect him from Satan. Whoever recites this ten times in the evening will get this same reward. An-Nasa'i, 'Amalul-Yawm wal-Laylah (no. 24). Its chain of transmission is sound (Sahih). Albani 1/272. Abu Hurayrah (RA) narrated that the Prophet (ﷺ) said: \"Allah will write one hundred Hasanat for whoever says There is no God but Allah alone, He has no partner. To Allah is possession of everything, and to Him all praise is. He is Capable of all things' ten times in the morning, and forgive him one hundred misdeeds. He will have the reward of freeing a slave and will be protected from Satan throughout the day unto dusk. Whoever says it in the evening will have the same reward.\" Ahmad 8/704, 16/293. Its chain of transmission is good (Hasan), Ibn Baz, p. 44. 2 Whoever recites this in the morning, will have the reward of freeing a slave from the Children of Isma'il. Ten Hasanaat (rewards) will be written for him, and he will be forgiven ten misdeeds, raised up ten degrees, and be protected from Satan until evening. Whoever says it in the evening will have the same reward until morning. Abu Dawud 4/319, 3/957, Ahmad 4/60, Ibn Majah 2/331, Ibn Al-Qayyim Zadul-Ma'ad 2/388. Its chain of transmission is sound (Sahih). Al-Albani 1/270.",
+          "ar": "عَشرَ مَرَّاتٍ:\r\nالنسائي في عمل اليوم والليلة برقم 24 وانظر :صحيح الترغيب والترهيب 1/ 272، وتحفة الأخيار لابن باز ص 44 وانظر فضلها في ص 146، حديث رقم 255\r\n\r\nأو مرة واحدة عند الكسل\r\nأبو داود 4/ 319 وابن ماجه وأحمد 4/ 60 وانظر :صحيح الترغيب والترهيب 1/ 270، صحيح أبو داود 3/ 957، وصحيح ابن ماجه 2/ 331 وزاد المعاد 2/ 377"
+        }
       },
       {
         "id": 93,
@@ -1442,7 +1810,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.)((one hundred times every day))",
             "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. (one hundred times every day))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Whoever recites this one hundred times a day will have the reward of freeing ten slaves. One hundred Hasanaat (rewards) will be written for him and one hundred misdeeds will be washed away. He will be shielded from Satan until the evening. No one will be able to present anything better than this except for someone who has recited more than this. Al-Bukhari 4/95, Muslim 4/2071.",
+          "ar": "من قالها مائة مرة في يوم كانت له عدل عشر رقاب، وكتب له مائة حسنة، ومحيت عنه مائة سيئة، وكانت حرزًا من الشيطان يومه ذلك حتى يمسي، ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك. البخاري 4/ 95، ومسلم 4/ 2071"
+        }
       },
       {
         "id": 94,
@@ -1457,7 +1829,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.)(three times)",
             "translit": "(Subhanal-lahi wabihamdih, ʿadada khalqihi warida nafsih, wazinata ʿarshih, wamidada kalimatih.)(three times)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2090.",
+          "ar": "مسلم 4/ 2090"
+        }
       },
       {
         "id": 95,
@@ -1472,7 +1848,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.)",
             "translit": "(Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn As-Sunni, no. 54, Ibn Majah no. 925. Its chain of transmission is good (Hasan), Ibn Al-Qayyim 2/375.",
+          "ar": "أخرجه ابن السني في عمل اليوم والليلة برقم 54 وابن ماجه برقم 925 وحسن إسناده عبد القادر وشعيب الأرناؤوط في تحقيق زاد المعاد 2/ 375"
+        }
       },
       {
         "id": 96,
@@ -1484,7 +1864,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘I seek Allah’s forgiveness and I turn to Him in repentance.’ [one hundred times a day]",
             "translit": "Astaghfirullaaha wa 'atoobu 'ilayhi[one hundred times a day]"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/101, Muslim 4/2075.",
+          "ar": "البخاري مع الفتح 11/ 101، ومسلم 4/ 2075"
+        }
       },
       {
         "id": 97,
@@ -1499,7 +1883,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge in Allah’s perfect words from the evil He has created.)(three times in the evening)",
             "translit": "(aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq.) (three times in the evening)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Whoever recites this three times in the evening will be protected from insect stings, Ahmad 2/290, An-Nasa'i, 'Amalul-Yawm wal-Laylah no. 590, At-Tirmidhi 3/187, Ibn As-Sunni no. 68. According to Al-Albani, Ibn Majah's (2/266) chain of transmission is sound (Sahih), and following Ibn Baz 45, At-Tirmidhi's report is good (Hasan).",
+          "ar": "من قالها حين يمسي ثلاث مرات لم تضره حمة تلك الليلة أخرجه أحمد 2/ 290 والنسائي في عمل اليوم والليلة برقم 590 وابن السني برقم 68 وانظر: صحيح التّرمذي 3/ 187، وصحيح ابن ماجه 2/ 266 وتحفة الأخيار ص 45"
+        }
       },
       {
         "id": 98,
@@ -1511,7 +1899,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘O Allah, send prayers and peace upon our Prophet Muhammad.’ [ten times]",
             "translit": "Allaahumma salli wa sallim 'alaa Nabiyyinaa Muhammadin[ten times]"
           }
-        ]
+        ],
+        "source": {
+          "en": "The Prophet (ﷺ) said: \"Who recites blessings upon me ten times in the morning and ten times in the evening will obtain my intercession on the Day of Resurrection.\" At-Tabarani reported this Hadith together with two chains of transmission. One of them is reliable (Jayyid). See Haythami's Majma'uz-Zawa'id 10/120, and Al-Albani's Sahihut-Targhib wat-Tarhib 1/273.",
+          "ar": "من صلى علي حين يُصبح عشرًا، وحين يُمسي عشرًا أدركتهُ شفاعتي يوم القيامة\r\nأخرجه الطبراني بإسنادين أحدهما جيد، انظر: الزوائد 10/ 120 وصحيح الترغيب والترهيب 1/ 273"
+        }
       }
     ]
   },
@@ -1564,7 +1956,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "and then wipe over his entire body as much as possible with his hands, beginning with his head and face and then all parts of the body, he would do this three times.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 9/62, and Muslim 4/1723.",
+          "ar": "البخاري مع الفتح 9/ 62 ومسلم 4/ 1723"
+        }
       },
       {
         "id": 100,
@@ -1576,7 +1972,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 255,
             "to": 255
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Baqarah 2:255. Whoever reads this when he lies down to sleep will have a guardian from Allah remain with him and Satan will not be able to come near him until he rises in the morning. See Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 4/487.",
+          "ar": "من قرأها إذا أوى إلى فراشه فإنه لن يزال عليه من الله حافظ ولا يقربه شيطان حتى يصبح البخاري مع الفتح 4/ 487"
+        }
       },
       {
         "id": 101,
@@ -1588,7 +1988,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 285,
             "to": 286
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Baqarah 2:285-6. These two Verses will be sufficient for anyone who recites them at night before sleeping. Al-Bukhari, cf. Al-Asqalani, Fathul-Bari.9/94, Muslim 1/554.",
+          "ar": "من قرأهما في ليلة كفتاه، البخاري مع الفتح 9/ 94 ومسلم 1/ 554، والآيتان من سورة البقرة، 285 – 286"
+        }
       },
       {
         "id": 102,
@@ -1600,7 +2004,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In Your name my Lord, I lie down and in Your name I rise, so if You should take my soul then have mercy upon it, and if You should return my soul then protect it in the manner You do so with Your righteous servants.)",
             "translit": "(Bismika rabbee wadaʿtu janbee wabika arfaʿuh, fa-in amsakta nafsee farhamha, wa-in arsaltaha fahfathha bima tahfathu bihi ʿibadakas-saliheen.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 \"If any of you rises from his bed and later returns to it, let him dust off his bed with his waist garment three times and mention the Name of Allah, for he does not know what may have entered the bed after him, and when he lies down he should say. . . \". 2 Al-Bukhari 11/126 and Muslim 4/2084.",
+          "ar": "إذا قام أحدكم من فراشه ثم رجع إليه فلينفض بصنفة إزاره ثلاث مرات وليسم الله فإنه لا يدري ماذا خلفه عليه بعده وإذا اضطجع فليقل ... (الحديث)\r\n\r\nالبخاري 11/ 126. ومسلم 4/ 2084"
+        }
       },
       {
         "id": 103,
@@ -1612,7 +2020,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, verily You have created my soul and You shall take it’s life, to You belongs it’s life and death. If You should keep my soul alive then protect it, and if You should take it’s life then forgive it. O Allah, I ask You to grant me good health.)",
             "translit": "(Allahumma innaka khalaqta nafsee wa-anta tawaffaha, laka mamatuha wamahyaha in ahyaytaha fahfathha, wa-in amattaha faghfir laha. Allahumma innee as-alukal-ʿafiyah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2083 and Ahmad 2/79.",
+          "ar": "أخرجه مسلم 4/ 2083 وأحمد بلفظه 2/ 79"
+        }
       },
       {
         "id": 104,
@@ -1624,7 +2036,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, protect me from Your punishment on the day Your servants are resurrected.)",
             "translit": "(Allahumma qinee ʿathabaka yawma tabʿathu ʿibadak.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 \"When the Prophet (ﷺ) wanted to lie down to sleep, he used to place his right hand under his cheek and say...\" 2 Abu Dawud 4/311. See also Al-Albani, Sahih At-Tirmidhi 3/143.",
+          "ar": "كان رسول الله صلى الله عليه وسلم إذا أراد أن يرقد وضع يده اليمنى تحت خده ثم يقول ... (الحديث)\r\n\r\nأبو داود بلفظه 4/ 311 وانظر صحيح التّرمذي 3/ 143"
+        }
       },
       {
         "id": 105,
@@ -1636,7 +2052,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In Your name O Allah, I live and die.)",
             "translit": "(Bismikal-lahumma amootu wa-ahya.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Here, dying and living are metaphors for sleep and wakefulness. This explains why the normal order of these words has been reversed in this Hadith. In other contexts the living is mentioned before dying. See Qur'an Al-Baqarah 2:258, Aal-'Imran 3:156, Al-A'raf 7:158 among many other examples, (trans.). See also Al-Asqalani, Fathul-Bari 11/113, Muslim 4/2083.",
+          "ar": "البخاري مع الفتح 11/ 113 ومسلم 4/ 2083"
+        }
       },
       {
         "id": 106,
@@ -1652,7 +2072,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How Perfect Allah is. (thirty-three times) All praise is for Allah.(thirty-three times) Allah is the greatest.(thirty-four times))",
             "translit": "(Subhanal-lah. (thirty-three times) Alhamdu lillah. (thirty-three times) Allahu akbar. (thirty-four times))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 7/71, Muslim 4/2091.",
+          "ar": "من قال ذلك عندما يأوي إلى فراشه كان خيرًا له من خادم. البخاري مع الفتح 7/ 71 ومسلم 4/ 2091"
+        }
       },
       {
         "id": 107,
@@ -1664,7 +2088,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Lord of the seven heavens and the exalted throne, our Lord and Lord of all things, Splitter of the seed and the date stone, Revealer of the Tawrah, the Injeel and the Furqan, I take refuge in You from the evil of all things You shall seize by the forelock (i.e. You have total mastery over). O Allah, You are The First so there is nothing before You and You are The Last so there is nothing after You.You are Aththahir so there is nothing above You and You are Al-Batin so there is nothing closer than You.Settle our debt for us and spare us from poverty.)(Tawrah: The book revealed to Moosa u.)(Injeel: The book revealed to Easa u.)(Furqan: One of the many names of the Quran, means: The Criterion which distinguishes between truth and falsehood.)(Aththahir: Indicates the greatness of His attributes and the insignificance of every single creation in respect to His greatness and Highness, for He is above all of His creation as regards His essence and attributes.)(Al-Batin: Indicates His awareness and knowledge of all secrets, of that which is in the hearts and the most intimate of things just as it indicates His closeness and nearness to all in a manner which befits His majesty.)",
             "translit": "(Allahumma rabbas-samawatis-sabʿ, warabbal-ʿarshil-ʿatheem, rabbana warabba kulli shay/, faliqal-habbi wannawa, wamunazzilat-tawra, wal-injeel, walfurqan, aʿoothu bika min sharri kulli shayin anta akhithun binasiyatih. Allahumma antal-awwal, falaysa qablaka shay/, wa-antal-akhir, falaysa baʿdaka shay/, wa-antath-thahir falaysa fawqaka shay/, waantal-batin, falaysa doonaka shay/, iqdi ʿannad-dayna wa-aghnina minal-faqr.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 The Scripture that was revealed to 'Isa (Jesus). 2 See Qur'an Al-'Alaq 96:15, where seizure by the forelock preceeds being cast into Hell. (Translator) 3 Muslim 4/2084.",
+          "ar": "مسلم 4/ 2084"
+        }
       },
       {
         "id": 108,
@@ -1676,7 +2104,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All praise is for Allah, Who fed us and gave us drink, and Who is sufficient for us and has sheltered us, for how many have none to suffice them or shelter them.)",
             "translit": "(Alhamdu lillahil-lathee atʿamana wasaqana, wakafana, wa-awana, fakam mimman la kafiya lahu wala mu'wee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2085.",
+          "ar": "مسلم 4/ 2085"
+        }
       },
       {
         "id": 109,
@@ -1688,7 +2120,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Knower of the seen and the unseen, Creator of the heavens and the earth, Lord and Sovereign of all things I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.)(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
             "translit": "(Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, wa-an aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/317. See also Al-Albani, SahihAt-Tirmidhi 3/142.",
+          "ar": "أبو داود 4/ 317 وانظر صحيح سنن التّرمذي 3/ 142"
+        }
       },
       {
         "id": 110,
@@ -1701,7 +2137,11 @@ export const HISN: readonly HisnChapter[] = [
               67
             ]
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, An-Nasa'i. See also Al-Albani, Sahihul-Jami ' As-Saghir 4/255",
+          "ar": "التّرمذي والنسائي وانظر صحيح الجامع 4/ 255"
+        }
       },
       {
         "id": 111,
@@ -1713,7 +2153,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I submit my soul unto You, and I entrust my affair unto You, and I turn my face towards You, and I totally rely on You, in hope and fear of You.Verily there is no refuge nor safe haven from You except with You. I believe in Your Book which You have revealed and in Your Prophet whom You have sent.)(If you then die, you will die upon the fitrah.)(fitrah: the religion of Islam, the way of Ibraheem u.)",
             "translit": "(Allahumma aslamtu nafsee ilayk, wafawwadtu amree ilayk, wawajjahtu wajhee ilayk, wa-alja/tu thahree ilayk, raghbatan warahbatan ilayk, la maljaa wala manja minka illa ilayk, amantu bikitabikal-lathee anzalt, wabinabiyyikal-lathee arsalt.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 \"Before you go to bed perform ablutions as you would for prayer, then lie down on your right side and say. . . \" The Prophet (ﷺ) said: \"Whoever says this and dies in his sleep, has died in a state of the natural monotheism (Fitrah).\" Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/113, Muslim 4/2081.",
+          "ar": "إذا أخذت مضجعك فتوضأ وضوءك للصلاة ثم اضطجع على شقك الأيمن، وقل: ... (الحديث) قال صلى الله عليه وسلم لمن قال ذلك: فإن متَّ، متَّ على الفطرة البخاري مع الفتح 11/ 113 ومسلم 4/ 2081"
+        }
       }
     ]
   },
@@ -1733,7 +2177,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, The One, AL-Qahhar.Lord of the heavens and the Earth and all between them, The Exalted in Might, The Oft-Forgiving.)(AL-Qahhar:The One Who has subdued all of creation and Whom all of creation are subservient to. All movements occur by His will.)",
             "translit": "(La ilaha illal-lahul-wahidul-qahhar, rabbus-samawati wama baynahuma, alʿazeezul-ghaffar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "This is to be said if you turn over in bed during the night. Al-Hakim graded it authentic and Ath-Thahabi agreed 1/540. Also see An-Nasa'i, 'Amalul-Yawm wal-Laylah, and Ibn As-Sunni. See also Al-Albani, Sahihul-Jami' As-Saghir 4/213.",
+          "ar": "يقول ذلك إذا تقلّب من جنب إلى جنب. أخرجه الحاكم وصححه ووافقه الذّهبي 1/ 540 والنّسائي في عمل اليوم والّيلة، وابن السّني، وانظر صحيح الجامع 4/ 213"
+        }
       }
     ]
   },
@@ -1753,7 +2201,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge in the perfect words of Allah from His anger and punishment, and from the evil of His servants, and from the madness and appearance of devils.)",
             "translit": "(aʿoothu bikalimatil-lahit-tammat min ghadabih,waʿiqabih, washarri ʿibadih, wamin hamazatish-shayateen, wa-an yahduroon.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/12. See also Al-Albani, Sahih At- Tirmidhi 3/171",
+          "ar": "أبو داود 4/ 12 وانظر صحيح التّرمذي 3/ 171"
+        }
       }
     ]
   },
@@ -1773,7 +2225,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "[((Spit on your left three times)(Spit: A form of spitting comprising mainly of air with little spittle)) - (Seek refuge in Allah from shaytan and the evil of what you saw (Three Times)) - (Do not relate it to anyone) - (Turn and sleep on the opposite side to which you were sleeping on previously.) - (Get up and pray if you so desire.) ]",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "1. Muslim 4/1772. 2. Muslim 4/1772, 3. 3. Muslim 4/1772. 4. Muslim 4/1773.",
+          "ar": "مسلم 4/ 1772، 1773"
+        }
       },
       {
         "id": 115,
@@ -1785,7 +2241,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Get up and pray if you so desire.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/1773.",
+          "ar": "مسلم 4/ 1773"
+        }
       }
     ]
   },
@@ -1805,7 +2265,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, guide me along with those whom You have guided, pardon me along with those whom You have pardoned, be an ally to me along with those whom You are an ally to and bless for me that which You have bestowed. Protect me from the evil You have decreed for verily You decree and none can decree over You.For surety, he whom you show allegiance to is never abased and he whom You take as an enemy is never honoured and mighty. O our Lord, Blessed and Exalted are You.)(Evil you have decreed: Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way.Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
             "translit": "(Allahummah-dinee feeman hadayt, waʿafinee feeman ʿafayt, watawallanee feeman tawallayt, wabarik lee feema aʿtayt, waqinee sharra ma qadayt, fa-innaka taqdee wala yuqda ʿalayk, innahu la yathillu man walayt, [wala yaʿizzu man ʿadayt], tabarakta rabbana wataʿalayt.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, Ahmad, Ad-Darimi, Al-Hakim, and Al-Bayhaqi. See also Al-Albani, Sahih At-Tirmidhi 1/144, Sahih Ibn Majah 1/194, and 'Irwa'ul-Ghalil 2/172.",
+          "ar": "أخرجه أصحاب السّنن الأربعة، وأحمد والدّارمي والحاكم والبيهقيّ، ومابين المعكوفين للبيهقي، وانظر صحيح التّرمذي 1/ 144 وصحيح ابن ماجة 1/ 194 وإرواء الغليل للألباني 2/ 172"
+        }
       },
       {
         "id": 117,
@@ -1817,7 +2281,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise. You are as You have praised Yourself.)",
             "translit": "(Allahumma innee aʿoothu biridaka min sakhatik, wabimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, Ahmad. See Al-Albani, Sahih At-Tirmidhi 3/180, Sahih Ibn Majah 1/194, and 'Irwa'ul-Ghalil. 2/175.",
+          "ar": "أخرجه أصحاب السّنن الأربعة، وأحمد. انظر صحيح التّرمذي 3/ 180 وصحيح ابن ماجة 1/ 194، والإرواء 2/ 175"
+        }
       },
       {
         "id": 118,
@@ -1829,7 +2297,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, it is You we worship, and unto You we pray and prostrate, and towards You we hasten and You we serve. We hope for Your mercy and fear Your punishment, verily Your punishment will fall upon the disbelievers.O Allah, we seek Your aid and ask Your pardon, we praise You with all good and do not disbelieve in You.We believe in You and submit unto You, and we disown and reject those who disbelieve in You.)",
             "translit": "(Allahumma iyyaka naʿbud, walaka nusallee wanasjud, wa-ilayka nasʿa wanahfid, narjoo rahmatak, wanakhsha ʿathabak, inna ʿathabaka bilkafireena mulhaq. Allahumma inna nastaʿeenuk, wanastaghfiruk, wanuthnee ʿalaykal- khayr, wala nakfuruk, wanu/minu bik, wanakhdaʿu lak wanakhlaʿu man yakfuruk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bayhaqi graded its chain authentic in As-Sunan Al-Kubra. Al-Albani said in 'Irwa'ul-GhaliL 2/170 that its chain is authentic as a statement of 'Umar.",
+          "ar": "أخرجه البيهقيّ في السّنن الكبرى وصحح إسناده 2/ 211، وقال الشّيخ الألباني في إرواء الغليل: وهذا إسناده صحيح 2/ 170. وهو موقوف على عمر"
+        }
       }
     ]
   },
@@ -1849,7 +2321,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect The King, The Holy One is.(three times) on the third time he would raise his voice, elongate it and add: (Lord of the angles and the Rooh (i.e. Jibra-eel).))",
             "translit": "(Subhanal-malikil-quddoos.(three times).on the third time he would raise his voice, elongate it and add: (Rabbil-mala-ikati warrooh.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i 3/244, Ad-Daraqutni and others. The final addition is from Ad-Daraqutni's version 2/31 and its chain of narration is authentic. See the checking of Zadul-Ma'ad by Shu'aib Al-Arna'ut and 'Abdul-Qadir Al-Arna'ut 1/337.",
+          "ar": "رواه النّسائي 3/ 244 والدّاراقطني وغيرهما، وما بين المعكوفين زيادة للدّاراقطني 2/ 31 وإسناده صحيح. انظر زاد المعاد بتحقيق شعيب الأرناؤوط و عبد القادر الأرناؤوط 1/ 337"
+        }
       }
     ]
   },
@@ -1869,7 +2345,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I am Your servant, son of Your servant, son of Your maidservant, my forelock is in Your hand (i.e. You have total mastery over), Your command over me is forever executed and Your decree over me is just. I ask You by every name belonging to You which You named Yourself with, or revealed in Your Book, or You taught to any of Your creation, or You have preserved in the knowledge of the unseen with You, that You make the Quran the life of my heart and the light of my breast, and a departure for my sorrow and a release for my anxiety.)",
             "translit": "(Allahumma innee ʿabduk, ibnu ʿabdik, ibnu amatik, nasiyatee biyadik, madin fiyya hukmuk, ʿadlun fiyya qada-ok, as-aluka bikulli ismin huwa lak, sammayta bihi nafsak, aw anzaltahu fee kitabik, aw ʿallamtahu ahadan min khalqik awis-ta/tharta bihi fee ʿilmil-ghaybi ʿindak, an tajʿalal-Qurana rabeeʿa qalbee, wanoora sadree, wajalaa huznee wathahaba hammee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 1/391, and Al-Albani graded it authentic.",
+          "ar": "أحمد 1/ 391 وصحّحه الألبانيّ"
+        }
       },
       {
         "id": 121,
@@ -1881,7 +2361,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.)",
             "translit": "(Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasali walbukhli waljubn, wadalʿid-dayni waghalabatir-rijal.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/158. See also Al-Asqalani, Fathul-Bari 11/173.",
+          "ar": "البخاري 7/ 158، كان رسول اللّه صلّى اللّه عليه وسلّم يُكثِر من هذا الدّعاء. انظر البخاري مع الفتح 11/ 173"
+        }
       }
     ]
   },
@@ -1901,7 +2385,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah Forbearing. None has the right to be worshipped except Allah, Lord of the magnificent throne. None has the right to be worshipped except Allah, Lord of the heavens, Lord of the Earth and Lord of the noble throne.)",
             "translit": "(La ilaha illal-lahul-ʿatheemul-haleem, la ilaha illal-lahu rabbul-ʿarshil-ʿatheem, la ilaha illal-lahu rabbus-samawati warabbul-ardi warabbul-ʿarshil-kareem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 8/154, Muslim 4/2092",
+          "ar": "البخاري 7/ 154 ومسلم 4/ 2092"
+        }
       },
       {
         "id": 123,
@@ -1913,7 +2401,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, it is Your mercy that I hope for, so do not leave me in charge of my affairs even for a blink of an eye and rectify for me all of my affairs.None has the right to be worshipped except You.)",
             "translit": "(Allahumma rahmataka arjoo fala takilnee ila nafsee tarfata ʿayn, wa-aslih lee sha/nee kullah, la ilaha illa ant.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/324, Ahmad 5/42. Al-Albani graded it as good in Sahih Abu Dawud 3/959.",
+          "ar": "أبو داود 4/ 324 وأحمد 5/ 42 وحسّنه الألبانيّ في صحيح أبي داود 3/ 959"
+        }
       },
       {
         "id": 124,
@@ -1925,7 +2417,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except You. How perfect You are, verily I was among the wrong-doers.)",
             "translit": "(La ilaha illa anta subhanaka innee kuntu minath-thalimeen.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/529. Al-Hakim declared it authentic and Ath-Thahabi agreed with him 1/505. See also Al-Albani, Sahih At-Tirmidhi 3/168.",
+          "ar": "التّرمذي 5/ 529، والحاكم، وصحّحه ووافقه الذّهبيّ 1/ 505، وانظر صحيح التّرمذي 3/ 168"
+        }
       },
       {
         "id": 125,
@@ -1937,7 +2433,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah, Allah is my Lord, I do not associate anything with Him.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/87. See also Al-Albani, Sahih Ibn Mdjah 2/335.",
+          "ar": "أخرجه أبو داود 2/ 87 وانظر صحيح ابن ماجة 2/ 335"
+        }
       }
     ]
   },
@@ -1957,7 +2457,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, we place You before them and we take refuge in You from their evil.)",
             "translit": "(Allahumma inna najʿaluka fee nuhoorihim wanaʿoothu bika min shuroorihim.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/89, and Al-Hakim graded it authentic and Ath-Thahabi agreed 2/142.",
+          "ar": "أبو داود 2/ 89، وصحّحه الحاكم ووافقه الذّهبيّ 2/ 142"
+        }
       },
       {
         "id": 127,
@@ -1969,7 +2473,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, You are my supporter and You are my helper, by You I move and by You I attack and by You I battle.)",
             "translit": "(Allahumma anta ʿadudee, wa-anta naseeree, bika ajoolu wabika asoolu wabika oqatil)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/42, At-Tirmidhi 5/572. See also Al-Albani, Sahih At-Tirmidhi 3/183.",
+          "ar": "أبو داود 3/ 42 والتّرمذي 5/ 572، وانظر صحيح التّرمذي 3/ 183"
+        }
       },
       {
         "id": 128,
@@ -1981,7 +2489,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah is sufficient for us, and how fine a trustee (He is).)",
             "translit": "(Hasbunal-lahu waniʿmal-wakeel.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, 5/172.",
+          "ar": "البخاري 5/ 172"
+        }
       }
     ]
   },
@@ -2001,7 +2513,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "O Allah, Lord of the seven heavens, Lord of the Magnificent Throne, be for me a support against [such and such a person] and his helpers from among your creatures, lest any of them abuse me or do me wrong. Mighty is your patronage and glorious are your praises. There is none worthy of worship but you.",
             "translit": "Allaahumma rabbas-samaawaatis-sab'i, wa Rabbal-'Arshil-'Adheem, Kun lee jaaran min (here you mention the person's name) wa 'ahzabihi min khalaa'iqika, 'an yafruta 'alayya 'ahadun minhum 'aw yatghaa,'Azza jaaruka, wa jalla thanaa'uka, wa laa 'ilaaha 'illaa 'Anta."
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, Al-'Adab Al-Mufrad (no. 707). Al-Albani graded it authentic in Sahih Al-'Adab Al-Mufrad (no. 545).",
+          "ar": "البخاري في الأدب المفرد برقم 707 وصحّحه الألبانيّ في صحيح الأدب المفرد برقم 545"
+        }
       },
       {
         "id": 130,
@@ -2013,7 +2529,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "Allah is the Most Great, Mightier than all His creation. He is Mightier than what fear and dread. I seek refuge in Allah, Who there is none worthy of worship but Him. He is the One Who holds the seven heavens from falling upon the earth except by His command. [I seek refuge in You Allah] from the evil of Your slave [name of the person], and his helpers, his followers and his supporters from among the jinn and mankind. O Allah, be my support against their evil. Glorious Your praises and mighty is Your patronage. Blessed is Your Name, there is no true God but You. (Recite three times in Arabic)",
             "translit": "Allaahu Akbar, Allaahu 'a'azzu min khalqihi jamee'an, Allaahu 'a'azzu mimmaa 'akhaafu wa 'ahdharu, 'a'oothu billaahil-lathee laa ilaaha illaa huwa, almumsikis-samaawaatis-sab'i 'an yaqa'na 'alaal-'ardhi 'illaa bi'ithnihi, min sharri 'abdika (name of the person) wa junoodihi wa 'atbaa'ihi wa ashyaa'ihi minal-jinni wal'insi, Allaahumma kun lee jaaran min sharrihim, Jalla thanaa'uka wa 'azza aaruka, wa tabaarakasmuka, wa laa ilaaha ghayruka."
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, Al-Adab Al-Mufrad no. 708. Graded authentic by Al-Albani, Sahih Al-Adab Al-Mufrad no. 546.",
+          "ar": "البخاري في الأدب المفرد برقم 708 وصحّحه الألباني في صحيح الأدب المفرد برقم 546"
+        }
       }
     ]
   },
@@ -2033,7 +2553,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Revealer of the Book, Swift at reckoning, defeat the confederates. O Allah, defeat them and convulse them.)",
             "translit": "(Allahumma munzilal-kitab, sareeʿal-hisab, ihzimil-ahzab, allahummah-zimhum wazalzilhum.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 3/1362.",
+          "ar": "مسلم 3/ 1362"
+        }
       }
     ]
   },
@@ -2053,7 +2577,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, protect me from them with what You choose.)",
             "translit": "(Allahummak-fineehim bima shi/.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2300.",
+          "ar": "مسلم 4/ 2300"
+        }
       }
     ]
   },
@@ -2073,7 +2601,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Say:) I seek refuge in Allah. (Then you should desist from doing what you are in doubt about.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/336, Muslim 1/120.",
+          "ar": "البخاري مع الفتح 6/ 336 ومسلم 1/ 120"
+        }
       },
       {
         "id": 134,
@@ -2085,7 +2617,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He should say: (I have believed in Allah and His Messenger.))",
             "translit": "(He should say: ( Amantu billahi warusulih.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim, 1/119-20.",
+          "ar": "مسلم 1/ 119 - 120"
+        }
       },
       {
         "id": 135,
@@ -2103,7 +2639,11 @@ export const HISN: readonly HisnChapter[] = [
             "from": 3,
             "to": 3
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Hadid 57:3, Abu Dawud 4/329. Al-Albani graded it good in SahihAbu Dawud, 3/962.",
+          "ar": "سورة الحديد، الآية: 3. أبو داود 4/ 329 وحسّنه الألبانيّ في صحيح أبي داود 3/ 962"
+        }
       }
     ]
   },
@@ -2123,7 +2663,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, make what is lawful enough for me, as opposed to what is unlawful, and spare me by Your grace, of need of others.)",
             "translit": "(Allahummak-finee bihalalika ʿan haramik, wa-aghninee bifadlika ʿamman siwak.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/560. See also Al-Albani, Sahih At-Tirmidhi 3/180.",
+          "ar": "التّرمذي 5/ 560 وانظر صحيح التّرمذي 3/ 180"
+        }
       },
       {
         "id": 137,
@@ -2135,7 +2679,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.)",
             "translit": "(Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasal, walbukhl, waljubn, wadalʿid-dayni waghalabatir-rijal)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/158.",
+          "ar": "البخاري 7/ 158"
+        }
       }
     ]
   },
@@ -2155,7 +2703,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(othman Ibn Al-ʿAs narrated: I said ‘O Messenger of Allah, verily the devil comes between me and my prayer and recitation making me confused’ The Messenger of Allah replied ‘That is a devil called Khanzab, so if you sense his presence then seek refuge in Allah from him and spit (A form of spitting comprising mainly of air with little spittle) on your left side three times.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/1729.",
+          "ar": "مسلم 4/ 1729 من حديث عثمان بن أبي العاص رضي اللّه عنه، وفيه: ففعلت ذلك فأذهبه اللّه عنّي"
+        }
       }
     ]
   },
@@ -2175,7 +2727,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, there is no ease except in that which You have made easy, and You make the difficulty, if You wish, easy.)",
             "translit": "(Allahumma la sahla illa ma jaʿaltahu sahla, wa-anta tajʿalul- hazana in shi'ta sahla.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Hibban in his Sahih (no. 2427), and Ibn As- Sunni (no. 351). Al-Hafidh (Ibn Hajar) said that this Hadith is authentic. It was also declared authentic by 'Abdul-Qadir Al-Arna'ut in his checking of An-Nawawi's Kitabul-Athkar, p. 106.",
+          "ar": "رواه ابن حبان في صحيحه برقم 2427 (موارد) وابن السّنّي برقم 351 وقال الحافظ: هذا حديث صحيح، وصحّحه عبدالقادر الأرناؤوط في تخريج الأذكار للنّووي ص 106"
+        }
       }
     ]
   },
@@ -2195,7 +2751,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Any servant who commits a sin and as a result, performs ablution, prays two units of prayer (i.e. two rakʿas) and then seeks Allah’s forgiveness, Allah would forgive him.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/86, At-Tirmidhi 2/257. Al-Albani graded it authentic in Sahih Abu Dawud 1/283.",
+          "ar": "أبو داود 2/ 86 والتّرمذي 2/ 257 وصحّحه الألبانيّ في صحيح أبي داود 1/ 283"
+        }
       }
     ]
   },
@@ -2215,7 +2775,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "Seeking refuge from him.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/206, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/77, and Surat Al-Mu'minun, 23:98-9.",
+          "ar": "أبو داود 1/ 206، والتّرمذي، وانظر صحيح التّرمذي 1/ 77، وانظر سورة المؤمنون آية 98 - 99"
+        }
       },
       {
         "id": 142,
@@ -2227,7 +2791,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The Adhaan [call to prayer].",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/291, Al-Bukhari 1/151.",
+          "ar": "مسلم 1/ 291 والبخاري 1/ 151"
+        }
       },
       {
         "id": 143,
@@ -2239,7 +2807,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Recitation of the Quran and the authentic texts of remembrance and supplications.)(e.g. ‘Do not make your homes like the graveyards, indeed the devils flee from the house in which Surah Al-Baqarah has been read’ related by Muslim 1/539, also supplication and remembrance for the morning & evening, before sleep, when getting up, entering and leaving the toilet, entering and leaving the mosque, the recitation of Ayat al-Kursi and the last two verses of Surah Al-Baqarah before sleeping, the athan…etc.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "\"Do not turn your homes into graveyards, surely the Devil flees from the house in which Surat Al-Baqarah is read,\" Muslim 1/539. The Devil is also driven out by the invocations for morning and evening, those that are said before sleeping and upon waking up, those for entering and leaving the house, including those for entering and leaving the mosque, and by many other authentic invocations taught to us by the Prophet (ﷺ) such as the reading of 'Ayatul-Kursi, (Al-Baqarah 2:255), and the last two 'Ayat of Surat Al-Baqarah before going to sleep. Whoever says: \"There is none worthy of worship but Allah alone, Who has no partner, His is the dominion and His is the praise, and he is Able to do all things,\" one hundred times, it will be a protection for him from the Devil throughout the day.",
+          "ar": "{لاتجعلوا بيوتكم مقابر، إنّ الشّيطان ينفر من البيت الذي تقرأ فيه سورة البقرة} رواه مسلم 1/ 539. ومما يطرد الشّيطان أذكار الصّباح والمساء، والنّوم والاستيقاظ، وغير ذلك من الأذكار المشروعة مثل قراءة آية الكرسيّ عند النّوم، والآيتين الأخيرتين من سورة البقرة، ومن قال: لا إله إلّا اللّه وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير مائة مرة كانت له حِرْزًا من الشّيطان يومه كلّه. وكذا الأذان يطرد الشّيطان"
+        }
       }
     ]
   },
@@ -2259,7 +2831,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah has decreed and what He wills, He does.)(for verily ‘If’ lets in the work of the devil.)",
             "translit": "(Qaddaral-lah, wama shaa faʿal.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "\"The strong believer is better and more dear to Allah than the weak believer, and in each of them there is good. Be vigilant for what is to your benefit and seek the help of Allah and do not falter. But when you are striken by some setback, do not say: 'If only I had done such and such,' rather say: 'It is the Decree of Allah and He does whatever He wills.' For verily the saying 'if (i.e. if only I had) begins the work of the Devil.\" Muslim 4/2052.",
+          "ar": "{المؤمن القويّ خير وأحبّ إلى اللّه من المؤمن الضعيف وفي كلّ خير، احرص على ما ينفعك واستعن باللّه ولا تعجز، وإن أصابك شيء فلا تقل لو أنّي فعلت كذا وكذا، ولكن قل: قَدَرُ اللّه. وما شاء فعل، فإنّ لو تفتح عمل الشّيطان} مسلم 4/ 2052"
+        }
       }
     ]
   },
@@ -2279,7 +2855,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "May Allah bless you with His gift to you and may you (the new parent) give thanks, may the child reach the maturity of years, and may you be granted its righteousness. The reply of the person being congratulated is to say: May Allah bless you, and shower His blessings upon you, and may Allah reward you well and bestow upon you its like and reward you abundantly",
             "translit": "Baarakallaahu laka fil-mawhoobi laka, wa shakartal-waahiba, wa balagha 'ashuddahu, wa ruzigta birrahu. The reply of the person being congratulated is to say: Baarakallahu laka wa baaraka 'alayka, wa jazaakallaahu khayran, wa razaqakallaahu mithlahu, wa 'ajzala thawaabaka."
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nawawi, Kitabul-'Athkar, p. 349, and Sahihul-'Athkar 2/713 by Saleem Al-Hilali.",
+          "ar": "انظر الأذكار للنّووي ص 349 وصحيح الأذكار للنّووي لسليم الهلالي 2/ 713"
+        }
       }
     ]
   },
@@ -2299,7 +2879,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(I commend you two to the protection of Allah’s perfect words from every devil, vermin, and every evil eye.))",
             "translit": "(Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(Oʿeethukuma bikalimatil-lahit-tammah, min kulli shaytanin wahammah, wamin kulli ʿaynin lammah.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari4/119.",
+          "ar": "البخاري 4/ 119 من حديث ابن عبّاس رضي اللّه عنهما"
+        }
       }
     ]
   },
@@ -2319,7 +2903,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Never mind, may it (the sickness) be a purification, if Allah wills.)",
             "translit": "(La ba'sa tahoorun in shaal-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani Fathul-Bari 10/118.",
+          "ar": "البخاري مع الفتح 10/ 118"
+        }
       },
       {
         "id": 148,
@@ -2331,7 +2919,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I ask Allah The Supreme, Lord of the magnificent throne to cure you’.(7times) (he (the sick person) will be cured.))",
             "translit": "(Asalul-lahal-ʿatheem rabbal-ʿarshil-ʿatheem an yashfeek (7times).)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, Abu Dawud. See also Al-Albani, Sahih At-Tirmidhi 2/210 and Sahihul-Jami' As-Saghir 5/180.",
+          "ar": "ما من عبد مسلم يعود مريضا لم يحضر أجله فيقول سبع مرّات الحيدث إلّا عوفيَ. أخرجه التّرمذي وأبو داود وانظر صحيح التّرمذي 2/ 210 وصحيح الجامع 5/ 180"
+        }
       }
     ]
   },
@@ -2351,7 +2943,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Ali Ibn Abee Talib related that he heard the Messenger of Allah say: ‘If a man calls on his sick Muslim brother, it is as if he walks reaping the fruits of Paradise until he sits, and when he sits he is showered in mercy, and if this was in the morning, seventy thousand angles send prayers upon him until the evening, and if this was in the evening, seventy thousand angles send prayers upon him until the morning.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, Ibn Majah and Ahmad. See Al-Albani, Sahih Ibn Majah 1/244 and Sahih At-Tirmidhi 1/286; also graded authentic by Ahmad Shakir.",
+          "ar": "رواه التّرمذي وابن ماجة وأحمد وانظر صحيح ابن ماجة 1/ 244 وصحيح التّرمذي 1/ 286 وصحّحه أيضًا أحمد شاكر"
+        }
       }
     ]
   },
@@ -2371,7 +2967,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "‘O Allah, forgive me, have mercy upon me and unite me with the highest companions",
             "translit": "(Allahummagh-fir lee, warhamnee wa-alhiqnee birrafeeqil-aʿla.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari7/10, Muslim 4/1893.",
+          "ar": "البخاري 7/ 10 ومسلم 4/ 1893"
+        }
       },
       {
         "id": 151,
@@ -2383,7 +2983,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "ʿAishah (radhi-yAllaahu 'anhaa) related that The Prophet (sal-Allaahu 'alayhe wa sallam) [during his illness in which he passed away] would dip his hands in water and then he would wipe his face and say: ‘None has the right to be worshipped except Allah, death does indeed contain agony.’",
             "translit": "ʿAishah (radhi-yAllaahu 'anhaa) related that The Prophet (sal-Allaahu 'alayhe wa sallam) [during his illness in which he passed away] would dip his hands in water and then he would wipe his face and say:[La ilaha illal-lah, inna lilmawti lasakarat.] ‘None has the right to be worshipped except Allaah, death does indeed contain agony.’"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/144. The Hadith also mention him using the Siivak (tooth stick).",
+          "ar": "البخاري مع الفتح 8/ 144 وفي الحديث السّواك"
+        }
       },
       {
         "id": 152,
@@ -2395,7 +2999,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah and Allah is the greatest.None has the right to be worshipped except Allah, alone.None has the right to be worshipped except Allah, alone, without partner.None has the right to be worshipped except Allah, to Him belongs all sovereignty and praise. None has the right to be worshipped except Allah and there is no might and no power except with Allah.)",
             "translit": "(La ilaha illal-lah, wallahu akbar, la ilaha illal-lahu wahdah, la shareeka lah, la ilaha illal-lahu lahul-mulku walahul-hamd, la ilaha illal-lah, wala hawla wala quwwata illa billah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi and Ibn Majah. See also Al-Albani, Sahih At-Tirmidhi 3/152 and Sahih Ibn Majah 2/317.",
+          "ar": "أخرجه التّرمذي وابن ماجة وصحّحه الألبانيّ، انظر صحيح التّرمذي 3/ 152 وصحيح ابن ماجة 2/ 317"
+        }
       }
     ]
   },
@@ -2415,7 +3023,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "i.e. those around the sick should instruct and encourage him to say the shahadah. (He whose last words are: (None has the right to be worshipped except Allah.) will enter Paradise.)",
             "translit": "i.e. those around the sick should instruct and encourage him to say the shahadah. (He whose last words are: (La ilaha illal-lah.) will enter Paradise.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/190. See also Al-Albani, Sahihul-Jami' As-Saghir 5/432.",
+          "ar": "أبو داود 3/ 190 وانظر صحيح الجامع 5/ 342"
+        }
       }
     ]
   },
@@ -2435,7 +3047,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(To Allah we belong and unto Him is our return.O Allah, recompense me for my affliction and replace it for me with something better.)",
             "translit": "(Inna lillahi wa-inna ilayhi rajiʿoon, allahumma/- jurnee fee museebatee wakhluf lee khayran minha.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/632.",
+          "ar": "مسلم 2/ 632"
+        }
       }
     ]
   },
@@ -2455,7 +3071,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive -here the name of the deceased is mentioned- and raise his rank among the rightly guided, and be a successor to whom he has left behind, and forgive us and him O Lord of the worlds. Make spacious his grave and illuminate it for him.)(A successor: one who succeeds another due to the latter’s absence or death. This is the correct meaning of the word khaleefah; thus, it is incorrect to believe that Adam is the khaleefah (vicegerent, as is commonly translated) of Allah on earth because Allah is never absent, and will never die. This supplication proves the correct understanding of this term and shows that Allah succeeds us and guards whom we leave behind when we die or are absent (also refer to supplication #198).)",
             "translit": "(Allahummagh-fir li-name the dead- warfaʿ darajatahu fil-mahdiyyeen, wakhlufhu fee ʿaqibihi fil-ghabireen, waghfir lana walahu ya rabbal-ʿalameen wafsah lahu fee qabrih, wanawwir lahu feeh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/634.",
+          "ar": "مسلم 2/ 634"
+        }
       }
     ]
   },
@@ -2475,7 +3095,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive and have mercy upon him, excuse him and pardon him, and make honourable his reception. Expand his entry, and cleanse him with water, snow, and ice, and purify him of sin as a white robe is purified of filth. Exchange his home for a better home, and his family for a better family, and his spouse for a better spouse. Admit him into the Garden, protect him from the punishment of the grave and the torment of the Fire.)",
             "translit": "(Allahummagh-fir lahu warhamh, waʿafihi, waʿfu ʿanh, wa-akrim nuzulah, wawassiʿ mudkhalah, waghsilhu bilma-i waththalji walbarad, wanaqqihi minal-khataya kama naqqaytath-thawbal-abyada minad-danas, wa-abdilhu daran khayran min darih, wa-ahlan khayran min ahlih wazawjan khayran min zawjih, wa-adkhilhul-jannah, wa-aʿithhu min ʿathabil-qabr, waʿathabin-nar)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/663.",
+          "ar": "مسلم 2/ 663"
+        }
       },
       {
         "id": 157,
@@ -2487,7 +3111,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, forgive our living and our dead, those present and those absent, our young and our old, our males and our females. O Allah, whom amongst us You keep alive, then let such a life be upon Islam, and whom amongst us You take unto Yourself, then let such a death be upon faith. O Allah, do not deprive us of his reward and do not let us stray after him.)",
             "translit": "(Allahummagh-fir lihayyina wamayyitina washahidina, wagha-ibina, wasagheerina wakabeerina, wathakarina wa-onthana. Allahumma man ahyaytahu minna fa-ahyihi ʿalal-islam, waman tawaffaytahu minna fatawaffahu ʿalal-eeman, allahumma la tahrimna ajrah, wala tudillana baʿdah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Majah 1/480, Ahmad 2/368. See also Al-Albani, Sahih Ibn Majah 1/251.",
+          "ar": "ابن ماجة 1/ 480 وأحمد 2/ 368 وانظر صحيح ابن ماجة 1/ 251"
+        }
       },
       {
         "id": 158,
@@ -2499,7 +3127,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, so-and-so is under Your care and protection so protect him from the trial of the grave and torment of the Fire. Indeed You are faithful and truthful. Forgive and have mercy upon him, surely You are The Oft-Forgiving, The Most-Merciful.)",
             "translit": "(Allahumma inna -name the dead- fee thimmatik, wahabli jiwarik, faqihi min fitnatil-qabr waʿathabin-nar, wa-anta ahlul-wafa/, walhaq, faghfir lahu warhamh, innaka antal-ghafoorur-raheem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Majah, Abu Dawud 3/211. See also Al Albani, Sahih Ibn Majah 1/251.",
+          "ar": "أخرجه ابن ماجة، انظر صحيح ابن ماجة 1/ 251 ورواه أبو داود 3/ 211"
+        }
       },
       {
         "id": 159,
@@ -2511,7 +3143,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Your servant and the son of Your maidservant is in need of Your mercy and You are without need of his punishment. If he was righteous then increase his reward and if he was wicked then look over his sins.)",
             "translit": "(Allahumma ʿabduka wabnu amatik, ihtaja ila rahmatik, wa-anta ghaniyyun ʿan ʿathabih, in kana muhsinan fazid fee hasanatih, wa-in kana museean fatajawaz ʿanh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Hakim 1/359 who graded it authentic and Ath-Thahabi agreed with him. See also Al-Albani, Ahkamul-Jana'iz, p. 125.",
+          "ar": "أخرجه الحاكم وصحّحه ووافقه الذّهبيّ 1/ 359 وانظر أحكام الجنائز للألبانيّ ص 125"
+        }
       }
     ]
   },
@@ -2531,7 +3167,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "O Allah, protect him from the torment of the grave . [it is also good to say] O Allah, make him a precursor, a forerunner and a treasure for his parents and an answered intercessor. O Allah, make him weigh heavily in their scales (of good) and magnify their reward. Make him join the righteous of the believers. Place him in the care of Ibrahim. Save him by Your mercy from the torment of Hell. Give him a home better than his home and a family better than his family. O Allah, forgive those who have gone (i.e. passed away) before us, our children lost (by death), and those who have preceded us in Faith.",
             "translit": "(Allaahumma 'a'ith-hu min 'athaabil-qabri.) [or say:](Allahummaj-ʿalhu faratan, wathukhran liwalidayh, washafeeʿan mujaban. Allahumma thaqqil bihi mawazeenahuma wa-aʿthim bihi ojoorahuma, wa-alhiqhu bisalihil-mu'mineen, wajʿalhu fee kafalati Ibraheem, waqihi birahmatika ʿathabal-jaheem, wa 'abdilhu daaran khayran min daarihi, wa 'ahlan khayran min 'ahlihi, Allaahum-maghfir li'aslaafinaa, wa afraatinaa wa man sabaqanaa bil'eemaan)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Qudamah, Al-Mughni 3/416 and Ad-Duroosul-Muhimmah li-Aammatil-'Ummah, pg. 15, by Shaikh 'Abdul-'Aziz bin Baz.",
+          "ar": "انظر: المغني لابن قدامة 3/ 416 والدّروس المهمّة لعامة الأمة للشيخ عبد العزيز بن عبداللّه بن باز رحمه اللّه ص 15"
+        }
       },
       {
         "id": 161,
@@ -2543,7 +3183,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, make him for us a precursor,a forerunner and a cause of reward)",
             "translit": "(Allahummaj-ʿalhu lana farata, wasalafan wa-ajra.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Hasan (Al-Basri) used to recite Surat Al-Fatihah for a child's funeral and then say this. Al-Bukhari, Kitabul-Jana'iz, p. 65.",
+          "ar": "كان الحَسَن يقرأ على الطّفل بفاتحة الكتاب ويقول: 'الحديث'. أخرجه البغوي في شرح السّنّة 5/ 357، وعبد الرزّاق برقم 6588، وعلّقه البخاري في كتاب الجنائز 65 باب قراءة فاتحة الكتاب على الجنازة 2/ 113"
+        }
       }
     ]
   },
@@ -2563,7 +3207,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Verily to Allah, belongs what He took and to Him belongs what He gave, and everything with Him has an appointed time…and then he ordered for her to be patient and hope for Allah’s reward.)(The words (faltasbir waltahtasib) are commands in the feminine 3rd person form, so they will need to be changed in respect to whom is being addressed.)",
             "translit": "(Inna lillahi ma akhath, walahu ma aʿta, wakullu shayin ʿindahu bi-ajalin musamma…faltasbir waltahtasib.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "1 Al-Bukhari 2/80, Muslim 2/636. 2 An-Nawawi, Kitabul-'Athkar, p. 126.",
+          "ar": "البخاري 2/ 80 ومسلم 2/ 636"
+        }
       }
     ]
   },
@@ -2583,7 +3231,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah and upon the sunnah of the Messenger of Allah.)",
             "translit": "(Bismil-lahi waʿala sunnati rasoolil-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/314 with an authentic chain. Ahmad also recorded it with the wording: With the Name of Allah, and according to the religion of the Messenger of Allah. Its chain is also authentic.",
+          "ar": "أبو داود 3/ 314 بسند صحيح وأحمد بلفظ: بسم اللّه وعلى ملّة رسول اللّه. وسنده صحيح"
+        }
       }
     ]
   },
@@ -2603,7 +3255,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "O Allah, forgive him. O Allah, strengthen him",
             "translit": "Allaahum-maghfir lahu Allaahumma thabbithu"
           }
-        ]
+        ],
+        "source": {
+          "en": "The Prophet (ﷺ) used to stop after burying the dead and say to the people: \"Ask Allah to forgive your brother and pray for him to be strengthened, for indeed he is now being questioned.\" Abu Dawud 3/315, and Al-Hakim 1/370 who graded it authentic and Ath-Thahabi agreed.",
+          "ar": "كان النّبيّ صلّى اللّه عليه وسلّم إذا فرغ من دفن الميّت وقف عليه وقال: (استغفروا لأخيكم وسلوا له التّثبيت، فإنّه الآن يُسأل). أبو داود 3/ 315، والحاكم وصحّحه ووافقه الذّهبيّ 1/ 370"
+        }
       }
     ]
   },
@@ -2623,7 +3279,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Peace be upon you all, O inhabitants of the graves, amongst the believers and the Muslims. Verily we will, Allah willing, be united with you, we ask Allah for well-being for us and you.)",
             "translit": "(Assalamu ʿalaykum ahlad-diyari minal-mu/mineena walmuslimeen, wa-inna in shaal-lahu bikum lahiqoon, nas-alul-laha lana walakumul-ʿafiyah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/671, Ibn Majah 1/494, the portion brackets is from Muslim 2/671.",
+          "ar": "مسلم 2/ 671، وابن ماجة، واللفظ له 1/ 494 عن بريدة رضي اللّه عنه، وما بين المعكوفين من حديث عائشة رضي اللّه عنها عند مسلم 2/ 671"
+        }
       }
     ]
   },
@@ -2643,7 +3303,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You for it’s goodness and I take refuge with You from it’s evil.)",
             "translit": "(Allahumma innee as-aluka khayraha wa-aʿoothu bika min sharriha.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/326, Ibn Majah 2/1228. See also Al-Albani, Sahih Ibn Majah 2/305.",
+          "ar": "أخرجه أبو داود 4/ 326 وابن ماجة 2/ 1228 وانظر صحيح ابن ماجة 2/ 305"
+        }
       },
       {
         "id": 167,
@@ -2655,7 +3319,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You for it’s goodness, the good within it, and the good it was sent with, and I take refuge with You from it’s evil, the evil within it, and from the evil it was sent with.)",
             "translit": "(Allahumma innee as-aluka khayraha wakhayra ma feeha, wakhayra ma orsilat bih, wa-aʿoothu bika min sharriha, washarri ma feeha washarri ma orsilat bih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/616, Al-Bukhari 4/76.",
+          "ar": "مسلم 2/ 616 والبخاري 4/ 76"
+        }
       }
     ]
   },
@@ -2675,7 +3343,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect He is, (The One) Whom the thunder declares His perfection with His praise, as do the angles out of fear of Him.)",
             "translit": "(Subhanal-lathee yusabbihur-raʿdu bihamdih, walmala-ikatu min kheefatih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Whenever Abdullah bin Zubair (RA) would hear thunder, he would abandon all conversation and say this supplication. See Al-Muwatta' 2/992. It was graded authentic by Al-Albani as a statement of Abdullah bin Zubayr only.",
+          "ar": "كان عبداللّه بن الزّبير رضي اللّه عنهما إذا سَمِعَ الرّعد ترك الحديث وقال: '...'، الموطّأ 2/ 992 وقال الألبانيّ: صحيح الإسناد موقوفا"
+        }
       }
     ]
   },
@@ -2695,7 +3367,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, send upon us helpful, wholesome and healthy rain, beneficial not harmful rain, now, not later.)",
             "translit": "(Allahummas-qina ghaythan mugheethan maree-an mureeʿan, nafiʿan, ghayra dar, ʿajilan ghayra ajil.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/303. See also Al-Albani SahihAbu Dawud 1/216.",
+          "ar": "أبو داود 1/ 303 وصحّحه الألباني في صحيح أبي داود 1/ 216"
+        }
       },
       {
         "id": 170,
@@ -2707,7 +3383,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, relieve us, O Allah, relieve us, O Allah, relieve us.)",
             "translit": "(Allahumma aghithna, allahumma aghithna, allahumma aghithna.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/224, Muslim 2/613.",
+          "ar": "البخاري 1/ 224 ومسلم 2/ 613"
+        }
       },
       {
         "id": 171,
@@ -2719,7 +3399,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, provide water for Your servants and Your cattle, spread out Your mercy and resurrect Your dead land.)",
             "translit": "(Allahummas-qi ʿibadak, wabaha-imak, wanshur rahmatak, wa-ahyi baladakal-mayyit.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 1/305. Al-Albani graded it good in Sahih Abu Dawud 1/218.",
+          "ar": "أبو داود 1/ 305 وحسّنه الألباني في صحيح أبي داود 1/ 218"
+        }
       }
     ]
   },
@@ -2739,7 +3423,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, may it be a beneficial rain cloud.)",
             "translit": "(Allahumma sayyiban nafiʿa.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/518.",
+          "ar": "البخاري مع الفتح 2/ 518"
+        }
       }
     ]
   },
@@ -2759,7 +3447,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(We have been given rain by the grace and mercy of Allah.)",
             "translit": "(Mutirna bifadlil-lahi warahmatih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/205, Muslim 1/83.",
+          "ar": "البخاري 1/ 205 ومسلم 1/ 83"
+        }
       }
     ]
   },
@@ -2779,7 +3471,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, let the rain fall around us and not upon us, O Allah, (let it fall) on the pastures, hills, valleys and the roots of trees.)",
             "translit": "(Allahumma hawalayna wala ʿalayna, allahumma ʿalal-akami waththirab, wabutoonil-awdiyah, wamanabitish-shajar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 1/224, Muslim 1/614",
+          "ar": "البخاري 1/ 224 ومسلم 2/ 614"
+        }
       }
     ]
   },
@@ -2799,7 +3495,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah is the greatest. O Allah, let the crescent loom above us in safety, faith, peace, and Islam, and in agreement with all that You love and pleases You. Our Lord and your Lord is Allah.)",
             "translit": "(Allahu akbar, allahumma ahillahu ʿalayna bil-amni wal-eeman, wassalamati wal-islam, wattawfeeiqi lima tuhibbu watarda, rabbuna warabbukal-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/504, Ad-Darimi 1/336. See also Al-Albani, Sahih At-Tirmidhi 3/157.",
+          "ar": "التّرمذي 5/ 504 والدّارمي بلفظه 1/ 336 وانظر صحيح التّرمذي 3/ 157"
+        }
       }
     ]
   },
@@ -2819,7 +3519,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The thirst has gone and the veins are quenched, and reward is confirmed, if Allah wills.)",
             "translit": "(Thahabath-thama-o wabtallatil-ʿurooq, wathabatal-ajru in shaal-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/306 and others. See also Al- Albani, Sahihul-Jami' As-Saghir 4/209.",
+          "ar": "أخرجه أبو داود 2/ 306 وغيره، وانظر صحيح الجامع 4/ 209"
+        }
       },
       {
         "id": 177,
@@ -2831,7 +3535,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, I ask You by Your mercy which envelopes all things, that You forgive me.)",
             "translit": "(Allahumma inne as-aluka birahmatikal-latee wasiʿat kulla shay, an taghfira lee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn Majah 1/557 from a supplication of Abdullah bin 'Amr. Al-Hafidh graded it as good in his checking of An-Nawawi's Kitabul-'Athkdr. See Sharhul- Athkar 4/342.",
+          "ar": "أخرجه ابن ماجة 1/ 557 من دعاء عبد اللّه بن عمرو رضي اللّه عنهما، وحسّنه الحافظ في تخريج الأذكار انظر شرح الأذكار 4/ 342"
+        }
       }
     ]
   },
@@ -2851,7 +3559,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):In the name of Allah in it’s beginning and end.)",
             "translit": "(When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):Bismil-lahi fee awwalihi wa-akhirih.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/347, At-Tirmidhi 4/288. See Al- Albani's Sahih At-Tirmidhi 2/167.",
+          "ar": "أخرجه أبو داود 3/ 347 والتّرمذي 4/ 288 وانظر صحيح التّرمذي 2/ 167"
+        }
       },
       {
         "id": 179,
@@ -2863,7 +3575,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Whomever Allah feeds, should say:(O Allah, bless it for us and feed us better than it.) and whomever Allah gives milk to drink should say:(O Allah, bless it for usand give us more of it.))",
             "translit": "(Whomever Allah feeds, should say:(Allahumma barik lana feehi wa-atʿimna khayran minh.) and whomever Allah gives milk to drink should say:(Allahumma barik lana feehi wazidna minh.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/506. See also Al-Albani, Sahih At-Tirmidhi 3/158.",
+          "ar": "التّرمذي 5/ 506 وانظر صحيح التّرمذي 3/ 158"
+        }
       }
     ]
   },
@@ -2883,7 +3599,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All praise is for Allah who fed me this and provided it for me without any might nor power from myself.)",
             "translit": "(Alhamdu lillahil-lathee atʿamanee hatha warazaqaneehi min ghayri hawlin minnee wala quwwah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, Abu Dawud, and Ibn Majah. See also Al-Albani, Sahih At-Tirmidhi 3/159.",
+          "ar": "أخرجه أصحاب السّنن إلّا النّسائي، وانظر صحيح التّرمذي 3/ 159"
+        }
       },
       {
         "id": 181,
@@ -2895,7 +3615,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah be praised with an abundant beautiful blessed praise, a never-ending praise, a praise which we will never bid farewell to and an indispensable praise, He is our Lord.)(There are other views as regards to the understanding of this supplication, from them: Allah be praised with an abundant beautiful blessed praise. He is The One Who is sufficient, feeds and is not fed. The One Who is longed for, along with that which is with Him and The One Who is needed, He is our Lord.)",
             "translit": "(Alhamdu lillahi hamdan katheeran tayyiban mubarakan feeh, ghayra makfiyyin wala muwaddaʿin, wala mustaghnan ʿanhu rabbuna.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 6/214, At-Tirmidhi 5/507.",
+          "ar": "البخاري 6/ 214 والتّرمذي بلفظه 5/ 507"
+        }
       }
     ]
   },
@@ -2915,7 +3639,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, bless for them, that which You have provided them, forgive them and have mercy upon them.)",
             "translit": "(Allahumma barik lahum feema razaqtahum, waghfir lahum warhamhum.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 3/1615.",
+          "ar": "مسلم 3/ 1615"
+        }
       }
     ]
   },
@@ -2935,7 +3663,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, feed him who fed me, and provide with drink him who provided me with drink.)",
             "translit": "(Allahumma atʿim man atʿamanee wasqi man saqanee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 3/126.",
+          "ar": "مسلم 3/ 126"
+        }
       }
     ]
   },
@@ -2955,7 +3687,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May the fasting break their fast in your home, and may the dutiful and pious eat your food, and may the angles send prayers upon you.)",
             "translit": "(Aftara ʿindakumus-sa-imoon, wa-akala taʿamakumul-abrar, wasallat ʿalaykumul-mala-ikah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/367, Ibn Majah 1/556, An-Nasa'i, 'Amalul-Yawm wal-Laylah 296-8. Al-Albani graded it authentic in Sahih Abu Dawud 2/730.",
+          "ar": "سنن أبي داود 3/ 367، وابن ماجة 1/ 556، والنّسائي في عمل اليوم واللّيلة برقم: 296 - 298، ونصّ على أنّه صلّى اللّه عليه وسلّم يقوله إذا أفطر عند أهل بيت، وصحّحه الألباني في صحيح أبي داود 2/ 730"
+        }
       }
     ]
   },
@@ -2975,7 +3711,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(If you are not invited (to a meal) then answer. If you happen to be fasting, then supplicate (for those present) and if you are not fasting, then eat.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/1054.",
+          "ar": "مسلم 2/ 1054"
+        }
       }
     ]
   },
@@ -2995,7 +3735,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I am fasting, I am fasting.)",
             "translit": "(Innee sa-im, innee sa-im.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-BAri 4/103, Muslim 2/806.",
+          "ar": "البخاري مع الفتح 4/ 103، ومسلم 2/ 806"
+        }
       }
     ]
   },
@@ -3015,7 +3759,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, bless our fruit for us, bless our town for us, bless our saʿ for us and bless our mudd for us.)(A saʿ is equivalent to four mudds and a mudd is equivalent to a dry measure of an average man’s two palms.)",
             "translit": "(Allahumma barik lana fee thamarina, wabarik lana fee madeenatina, wabarik lana fee saʿina wabarik lana fee muddina.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/1000 (Sa' and Mudd are both dry measures used for agricultural produce by the Arabs in the Prophet's time. Of the two, the So.' was the larger measure.) (Translator)",
+          "ar": "مسلم 2/ 1000"
+        }
       }
     ]
   },
@@ -3035,7 +3783,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(When one of you sneezes he should say:(All praise if for Allah.) and his brother or companion should say to him: (May Allah have mercy upon you.) and he (i.e. the one who sneezed) replies back to him:(May Allah guide you and rectify your condition.))",
             "translit": "(When one of you sneezes he should say:(Alhamdu lillah.) and his brother or companion should say to him: (Yarhamukal-lah.) and he (i.e. the one who sneezed) replies back to him:(Yahdeekumul-lahu wayuslihu balakum.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/125.",
+          "ar": "البخاري 7/ 125"
+        }
       }
     ]
   },
@@ -3055,7 +3807,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah guide you and rectify your condition.)",
             "translit": "(Yahdeekum wayuslihu balakum.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/82, Ahmad 4/400, Abu Dawud 4/308. See also Al-Albani, Sahih At-Tirmidhi 2/354.",
+          "ar": "التّرمذي 5/ 82 وأحمد 4/ 400 وأبو داود 4/ 308، وانظر صحيح التّرمذي 2/ 354"
+        }
       }
     ]
   },
@@ -3075,7 +3831,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah bless for you (your spouse) and bless you, and may He unite both of you in goodness.)",
             "translit": "(Barakal-lahu lak, wabaraka ʿalayk, wajamaʿa baynakuma fee khayr.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah and At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/316.",
+          "ar": "أخرجه أصحاب السّنن إلّا النّسائي وانظر صحيح التّرمذي 1/ 316"
+        }
       }
     ]
   },
@@ -3095,7 +3855,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(when you marry a woman or buy a maidservant, you should say:(O Allah, I ask You for the goodness within her and the goodness that you have made her inclined towards, and I take refuge with You from the evil within her and the evil that you have made her inclined towards.))(and if you buy a camel, then you should take hold of it’s hump and say likewise.)",
             "translit": "(when you marry a woman or buy a maidservant, you should say: (Allahumma innee as-aluka khayraha wakhayra ma jabaltaha ʿalayh, wa-aʿoothu bika min sharriha washarri ma jabaltaha ʿalayh.))(and if you buy a camel, then you should take hold of it’s hump and say likewise.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/248 and Ibn Majah 1/617. See also Al-Albani, Sahih Ibn Majah 1/324.",
+          "ar": "أبو داود 2/ 248 وابن ماجة 1/ 617 وانظر صحيح ابن ماجة 1/ 324"
+        }
       }
     ]
   },
@@ -3115,7 +3879,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah. O Allah, keep the devil away from us and keep the devil away from what you have blessed us with.)",
             "translit": "(Bismil-lah, allahumma jannibnash-shaytan, wajannibish-shaytana ma razaqtana.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 6/141, Muslim 2/1028.",
+          "ar": "البخاري 6/ 141 ومسلم 2/ 1028"
+        }
       }
     ]
   },
@@ -3135,7 +3903,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge with Allah from the accursed devil.)",
             "translit": "(aʿoothu billahi minash-shaytanir-rajeem.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/99, Muslim 4/2015.",
+          "ar": "البخاري 7/ 99 ومسلم 4/ 2015"
+        }
       }
     ]
   },
@@ -3155,7 +3927,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(All praise is for Allah Who saved me from that which He tested you with and Who most certainly favoured me over much of His creation.)",
             "translit": "(Alhamdu lillahil-lathee ʿafanee mimmab-talaka bih, wafaddalanee ʿala katheerin mimman khalaqa tafdeela.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/493,4. See also Al-Albani, Sahih At-Tirmidhi 3/153.",
+          "ar": "التّرمذي 5/ 493 و 494 وانظر صحيح التّرمذي 3/ 153"
+        }
       }
     ]
   },
@@ -3175,7 +3951,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (O my Lord, forgive me and turn towards me (to accept my repentance). Verily You are The Oft-Returning. The Oft-Forgiving.))",
             "translit": "(Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (Rabbigh-fir lee watub ʿalay, innaka antat-tawwabul-ghafoor.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Sahih Ibn Majah 2/321. See also Al-Albani, Sahih At-Tirmidhi 3/153.",
+          "ar": "التّرمذي وغيره وانظر صحيح التّرمذي 3/ 153 وصحيح ابن ماجة 2/ 321 ولفظه للتّرمذي"
+        }
       }
     ]
   },
@@ -3195,7 +3975,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect You are O Allah, and I praise You. I bear witness that None has the right to be worshipped except You. I seek Your forgiveness and turn to You in repentance.)",
             "translit": "(Subhanakal-lahumma wabihamdik, ashhadu an la ilaha illa ant, astaghfiruka wa-atoobu ilayk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, At-Tirmidhi and An-Nasa'i. See also Al-Albani, Sahih At-Tirmidhi 3/153. Aishah (RA) said: \"Allah's Messenger (ﷺ) did not sit in a gathering, and did not recite the Qur'an, and did not perform any prayer without concluding by saying ... (then she quoted the above).\" This was reported by An-Nasa'i in 'Amalul-Yawm wal-Laylah (no.308), and Dr. Farooq Hamadah graded it authentic in his checking of the same book, p. 273. See also Ahmad 6/77",
+          "ar": "أخرجه أصحاب السّنن وانظر صحيح التّرمذي 3/ 153، وقد ثبت أنّ عائشة رضي اللّه عنها قالت: ما جلس رسول اللّه صلّى اللّه عليه وسلّم مجلسا، ولا تلى قرآنا، ولا صلّى صلاة إلّا ختم ذلك بكلمات: '...'، أخرجه النّسائي في عمل اليوم واللّيلة برقم 308، وأحمد 6/ 77 وصحّحه الدّكتور فاروق حمادة في تحقيقه لعمل اليوم واللّيلة للنّسائي ص 273"
+        }
       }
     ]
   },
@@ -3215,7 +3999,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him: (May Allah forgive you, O Messenger of Allah.) he replied: (and you.))",
             "translit": "(ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him:(Ghafaral-lahu laka ya rasoolal-lah.) he replied: (wa-lak))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 5/82, and An-Nasa'i in 'Amalul-Yawm wal-Laylah p. 218, with checking by Dr. Farooq Hamadah.",
+          "ar": "أحمد 5/ 82 والنّسائي في عمل اليوم واللّيلة ص 218 برقم 421 تحقيق الدّكتور فاروق حمادة"
+        }
       }
     ]
   },
@@ -3235,7 +4023,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(If someone does you a favour and you say: (May Allah reward you with goodness.) then you have indeed excelled in praising him.)",
             "translit": "(If someone does you a favour and you say: (Jazakal-lahu khayran.) then you have indeed excelled in praising him.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi (no. 2035). See also Al-Albani, Sahih At-Tirmidhi 2/200 and Sahihul-Jami' (no. 6244).",
+          "ar": "أخرجه التّرمذي رقم 2035 وانظر صحيح الجامع 6244 وصحيح التّرمذي 2/ 200"
+        }
       }
     ]
   },
@@ -3255,7 +4047,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Dajjal: among the great signs of the last hour and the greatest trials to befall mankind, which every Prophet has warned about. Most of mankind will folow him. He will appear from Asbahan, Iran at the time when Muslims will conquer Constantinople. He will be given special powers and will make the truth seem false and vice versa. He will claim to be righteous and then he will claim prophet-hood and finally, divinity. From his features is that he will be blind in his right eye which is a definite proof that contradicts his claim to be Allah as it is a sign of imperfection. The word Kafir will be written between his eyes which every believer, literate or illiterate will recognise.)(Whoever memorises the first ten verses of Surah Al-Kahf will be protected from Dajjal.)(One should also seek refuge with Allah from the tribulations of the Dajjal after the last tashahhud in prayer.(Refer to supplications #55 & #56))",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "1 Muslim 1/555, another version mentions the last ten 'Ayat, Muslim 1/556. 2 See invocations no. 55 and 56 of this book.",
+          "ar": "مسلم 1/ 555، وفي رواية من آخر الكهف 1/ 556"
+        }
       }
     ]
   },
@@ -3275,7 +4071,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May He, for whom you have loved me, love you.)",
             "translit": "(Ahabbakal-lathee ahbabtanee lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/333. Al-Albani graded it good in Sahih Abu Dawud 3/965.",
+          "ar": "أخرجه أبو داود 4/ 333، وحسّنه الألباني في صحيح سنن أبي داود 3/ 965"
+        }
       }
     ]
   },
@@ -3295,7 +4095,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah bless for you, your family and wealth.)",
             "translit": "(Barakal-lahu laka fee ahlika wamalik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-BAri 4/88.",
+          "ar": "البخاري مع الفتح 4/ 88"
+        }
       }
     ]
   },
@@ -3315,7 +4119,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah bless for you, your family and wealth. Surely commendation and payment are the reward for a loan.)",
             "translit": "(Barakal-lahu laka fee ahlika wamalik, innama jaza-os-salafil-hamdu wal-ada'.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah, p. 300, Ibn Majah 2/809. See also Al-Albani, Sahih Ibn Majah 2/55.",
+          "ar": "أخرجه النّسائي في عمل اليوم واللّيلة ص 300 وابن ماجة 2/ 809 وانظر صحيح ابن ماجة 2/ 55"
+        }
       }
     ]
   },
@@ -3335,7 +4143,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)(O Allah, I take refuge in You lest I should commit shirk with You knowingly and I seek Your forgiveness for what I do unknowingly.)",
             "translit": "(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)(Allahumma innee aʿoothu bika an oshrika bika wa-ana aʿlam, wa-astaghfiruka lima la aʿlam.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 4/403. See also Al-Albani, Sahihul-Jami' As-Saghir 3/233 and Sahihut-Targhib wat- Tarhib 1/19.",
+          "ar": "أحمد 4/ 403 وغيره وانظر صحيح الجامع 3/ 233 وصحيح التّرغيب والتّرهيب للألباني 1/ 19"
+        }
       }
     ]
   },
@@ -3355,7 +4167,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (May Allah bless you all.) ʿAishah would then say: (and may Allah bless them.))(we return their supplication in a similar way and our reward remains with us.)",
             "translit": "(ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (Barakal-lahu feekum.) ʿAishah would then say: (Wafeehim barakal-lah.))(we return their supplication in a similar way and our reward remains with us.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn As-Sunni, p. 138, (no. 278). See also Ibn Al-Qayyim, Al-Wdbil As-Sayyib, p. 304, with checking by Basheer Muhammad ?Uyoon.",
+          "ar": "أخرجه ابن السّني ص 138 برقم 278 وانظر الوابل الصّيب لابن القيّم ص 304 تحقيق بشير محمد عيون"
+        }
       }
     ]
   },
@@ -3375,7 +4191,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.)(O Allah, there is no omen but there is reliance on You, there is no good except Your good and none has the right to be worshipped except You.)",
             "translit": "(This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.)(Allahumma la tayra illa tayruk, wala khayra illa khayruk, wala ilaha ghayruk.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 2/220, Ibn As-Sunni (no. 292). See also Al-Albani, Silsilatul-'Ahadlth As-Sahihah 3/54, (no. 1065). As for bodings of good, these used to please the Prophet (ﷺ) and so when he heard good words from someone, he used to say: \"We have taken from you a good portent from your mouth,\" Abu Dawud, Ahmad. See also Al-Albani, Silsilatul-'Ahadith As-Sahihah 2/363, and it is with Abu Ash-Shaikh Al-Asfahani in 'Akhlaqun-Nabiyy, pg. 270.",
+          "ar": "أحمد 2/ 220، وابن السني برقم 292، وصححه الألباني في الأحاديث الصحيحة 3/ 54، رقم 1065، أما الفأل فكان يعجب النّبيّ صلّى اللّه عليه وسلّم ولهذا سمع من رجل كلمة طيّبة فأعجبته فقال: (أخذنا فألك من فيك) أبو داود وأحمد، وصححه الألباني في الصحيحة 2/ 363 عند أبي الشيخ في أخلاق النّبيّ صلّى اللّه عليه وسلّم ص 270"
+        }
       }
     ]
   },
@@ -3408,7 +4228,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "All praise is for Allah, All praise is for Allah, All praise is for Allah, Allah is the greatest, Allah is the greatest, Allah is the greatest. How perfect You are, O Allah, verily I have wronged my soul, so forgive me, for surely none can forgive sins except You.",
             "translit": "alhamdu lillah, alhamdu lillah, alhamdu lillah, Allahu akbar, Allahu akbar, Allahu akbar, subhanakal-lahumma innee thalamtu nafsee faghfir lee fainnahu la yaghfiruth-thunooba illa ant."
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 3/34, At-Tirmidhi 5/501. See also Al-Albani, Sahih At-Tirmidhi3/156.",
+          "ar": "أبو داود 3/ 34 والتّرمذي 5/ 501 وانظر صحيح التّرمذي 3/ 156"
+        }
       }
     ]
   },
@@ -3447,7 +4271,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "upon returning the same supplication is recited with the following addition: (We return, repent, worship and praise our Lord.)",
             "translit": "upon returning the same supplication is recited with the following addition: (Ayiboona, ta-iboona, ʿabidoona, lirabbina hamidoon.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/978.",
+          "ar": "مسلم 2/ 998"
+        }
       }
     ]
   },
@@ -3467,7 +4295,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, Lord of the seven heavens and all that they envelop, Lord of the seven earths and all that they carry, Lord of the devils and all whom they misguide, Lord of the winds and all whom they whisk away. I ask You for the goodness of this village, the goodness of its inhabitants and for all the goodness found within it and I take refuge with You from the evil of this village, the evil of its inhabitants and from all the evil found within it.)",
             "translit": "(Allahumma rabbas-samawatis-sabʿi wama athlaln, warabbal-aradeenas-sabʿi wama aqlaln, warabbash-shayateeni wama adlaln, warabbar-riyahi wama tharayn, as-aluka khayra hathihil-qaryah, wakhayra ahlilha wakhayra ma feeha, wa-aʿoothu bika min sharriha washarri ahliha, washarri ma feeha.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Hakim who graded it authentic and Ath-Tfaahabi agreed 2/100, and Ibn As-Sunni (no. 524). Al-Hafidh graded it good in his checking of Al-'Athkdr 5/154. Ibn Baz said in Tuhfatul-'Akhydr p. 37, that An-Nasa'i recorded it with a good chain of narration.",
+          "ar": "الحاكم وصحّحه ووافقه الذّهبي 2/ 100 وابن السّني برقم 524 وحسّنه الحافظ في تخريج الأذكار 5/ 154، قال ابن باز: ورواه النّسائي بإسناد حسن. انظر تحفة الأخيار ص 37"
+        }
       }
     ]
   },
@@ -3487,7 +4319,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise. He gives life and causes death, and He is living and does not die. In His hand is all good and He is over all things, omnipotent.)",
             "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeetu wahuwa hayyun la yamoot, biyadihil-khayru wahuwa ʿala kulli shayin qadeer.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/291, and Al-Hakim 1/538. Al-Albani graded it good in Sahih Ibn Majah 2/21 and Sahih At-Tirmidhi 3/152.",
+          "ar": "التّرمذي 5/ 491 والحاكم 1/ 538 وحسّنه الألباني في صحيح ابن ماجة 2/ 21 وفي صحيح التّرمذي 3/ 152"
+        }
       }
     ]
   },
@@ -3507,7 +4343,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah.)",
             "translit": "(Bismil-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/296. Al-Albani graded it authentic in Sahih Abu Dawud 3/941.",
+          "ar": "أبو داود 4/ 296 وصحّحه الألباني في صحيح أبي داود 3/ 941"
+        }
       }
     ]
   },
@@ -3527,7 +4367,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I place you in the trust of Allah, whose trust is never misplaced.)",
             "translit": "(Astawdiʿukumul-lah, allathee la tadeeʿu wada-iʿuh.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 2/403, Ibn Majah 2/943. See also Al-Albani, Sahih Ibn Majah 2/133.",
+          "ar": "أحمد 2/ 403 وابن ماجة 2/ 943 وانظر صحيح ابن ماجة 2/ 133"
+        }
       }
     ]
   },
@@ -3547,7 +4391,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I place your religion, your faithfulness and the ends of your deeds in the trust of Allah.)",
             "translit": "(Astawdiʿul-laha deenak, wa-amanatak, wakhawateema ʿamalik.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 2/7, At-Tirmidhi 5/499. See also Al-Albani, Sahih At-Tirmidhi 2/155.",
+          "ar": "أحمد 2/ 7 والتّرمذي 5/ 499 وانظر صحيح التّرمذي 2/ 155"
+        }
       },
       {
         "id": 213,
@@ -3559,7 +4407,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May Allah endow you with taqwa, forgive your sins and facilitate all good for you, wherever you be.)(taqwa: a comprehensive term which refers to all good actions and obedience i.e. performing the commanded actions and avoiding the prohibited actions.)",
             "translit": "(Zawwadakal-lahut-taqwa, waghafara thanbak, wayassara lakal-khayra haythuma kunt.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi. See Al-Albani, Sahih At-Tirmidhi, 3/155.",
+          "ar": "التّرمذي وانظر صحيح التّرمذي 3/ 155"
+        }
       }
     ]
   },
@@ -3579,7 +4431,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "Jabir said: Whenever we went up a hill we would say Allaahu 'Akber (Allah is the Most Great) and when we descended we would say Subhaanallaah (Glory is to Allah)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/135.",
+          "ar": "البخاري مع الفتح 6/ 135"
+        }
       }
     ]
   },
@@ -3599,7 +4455,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(May a witness, be witness to our praise of Allah for His favours and bounties upon us. Our Lord, protect us, show favour on us and deliver us from every evil. I take refuge in Allah from the fire.)",
             "translit": "(Samiʿa samiʿun bihamdil-lahi wahusni bala-ihi ʿalayna. Rabbana sahibna wa-afdil ʿalayna ʿa-ithan billahi minan-nar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2086, the meaning of sami`a sāmi`un (who listens has heard) is that 'a witness has witnessed our praise of Allah due to His blessings and favor upon us.' It could also be read samma`a sāmi`un, in which case it means 'one who has heard this statement of mine will convey it to another and he will say it as well.' This is due to the attention given to the Thikr (remembrance of Allah) and supplications made during the early morning hours. The meaning of his saying 'Our Lord, be with us and bestow Your favor upon us' is: 'Our Lord, protect us and guard us. Bless us with Your numerous bounties, and avert from us every evil.' See An-Nawawi, Sharh Sahih Muslim 17/39.",
+          "ar": "مسلم 4/ 2086 ومعنى سمِع سامع: أي شهد شاهد على حمدنا للّه تعالى على نعمه وحسن بلائه. ومعنى سمَّع سامع: بلّغ سامع قولي هذا لغيره وقال مثله تنبيها على الذِّكر في السّحر والدعاء. وقوله: ربّنا صاحبنا وأفضل علينا: أي احفظنا وحطنا واكلأنا وأفضل علينا بجزيل نعمك واصرف عنّا كلّ مكروه، شرح النّووي 17/ 39"
+        }
       }
     ]
   },
@@ -3619,7 +4479,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge in Allah’s perfect words from the evil that He has created.)",
             "translit": "(aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2080.",
+          "ar": "مسلم 4/ 2080"
+        }
       }
     ]
   },
@@ -3639,7 +4503,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent. We return, repent, worship and praise our Lord. Allah fulfilled His promise, aided His Servant, and single-handedly defeated the allies.))",
             "translit": "(Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, ayiboona ta-iboon, ʿabidoon, lirabbina hamidoon, sadaqal-lahu waʿdah, wanasara ʿabdah, wahazamal-ahzaba wahdah.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Bukhari 7/163, Muslim 2/980. The Prophet (ﷺ) used to say this when returning from a campaign or from Hajj.",
+          "ar": "كان النّبيّ صلّى اللّه عليه وسلّم يقوله إذا قفل من غزو أو حجّ، البخاري 7/ 163 ومسلم 2/ 980"
+        }
       }
     ]
   },
@@ -3659,7 +4527,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "When something happened that pleased him, the Prophet used to say:((Alhamdu lillaahil-lathee bini'matihi tatimmuus-saalihaat)). Praise is to Allah Who by His blessings all good things are perfected. And if something happened that displeased him, he used to say:((Alhamdulillaahi 'alaa kulli haal)).Praise is to Allah in all circumstances.",
             "translit": "When something happened that pleased him, the Prophet used to say:((Alhamdu lillaahil-lathee bini'matihi tatimmuus-saalihaat)).And if something happened that displeased him, he used to say:((Alhamdulillaahi 'alaa kulli haal))."
           }
-        ]
+        ],
+        "source": {
+          "en": "Ibn As-Sunni, 'Amalul-Yawm wal-Laylah, and Al-Hakim who graded it authentic 1/499. See also Al-Albani, Sahihul-Jami' As-Saghir 4/201.",
+          "ar": "أخرجه ابن السّني في عمل اليوم واللّيلة، والحاكم وصحّحه 1/ 499 وصحّحه الألباني رحمه اللّه في صحيح الجامع 4/ 201"
+        }
       }
     ]
   },
@@ -3679,7 +4551,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The Prophet (PBUH) said: ‘Whoever sends a prayer upon me, Allah sends ten upon him.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/288.",
+          "ar": "أخرجه مسلم 1/ 288"
+        }
       },
       {
         "id": 220,
@@ -3691,7 +4567,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He (PBUH) also said: ‘Do not take my grave as a place of habitual ceremony. Send prayers upon me, for verily your prayers reach me wherever you are.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/218, Ahmad 2/367. Al-Albani graded it authentic in Sahih Abu Dawud 2/383.",
+          "ar": "أبو داود 2/ 218 وأحمد 2/ 367 وصحّحه الألباني في صحيح أبي داود 2/ 383"
+        }
       },
       {
         "id": 221,
@@ -3703,7 +4583,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He (PBUH) also said: ‘A miser is one whom when I am mentioned to him, fails to send prayers upon me.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/551 and others. See also Al-Albani, Sahih At-Tirmidhi 3/177 and Sahihul-Jarai' As-Saghir 3/25.",
+          "ar": "التّرمذي 5/ 551 وغيره، وانظر صحيح الجامع 3/ 25 وصحيح التّرمذي 3/ 177"
+        }
       },
       {
         "id": 222,
@@ -3715,7 +4599,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The Prophet [PBUH] said:'Indeed Allah has angels who roam the earth and they convey to me the greetings (or prayers of peace) of my 'Ummah (nation).",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "An-Nasa'i, Al-Hakim 2/421. Al-Albani graded it authentic in Sahih An-Nasa'i 1/274.",
+          "ar": "النّسائي، والحاكم 2/ 421، وصحّحه الألباني في صحيح النّسائي 1/ 274"
+        }
       },
       {
         "id": 223,
@@ -3727,7 +4615,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The Prophet [PBUH] said: 'No one sends greetings (or prayers of peace) upon me but Allah returns my soul to me so that I may return his greetings",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud (no. 2041). Al-Albani graded it good in Sahih Abu Dawud 1/383.",
+          "ar": "أبو داود برقم 2041 وحسّنه الألباني في صحيح أبي داود 1/ 383"
+        }
       }
     ]
   },
@@ -3747,7 +4639,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The Messenger of Allah said: ‘You shall not enter paradise until you believe, and you shall not believe until you love one another. Shall I not inform you of something, if you were to act upon it, you will indeed achieve mutual love for one another? Spread the greeting amongst yourselves.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/74 and others.",
+          "ar": "مسلم 1/ 74 وغيره"
+        }
       },
       {
         "id": 225,
@@ -3759,7 +4655,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Aammar said: ‘Three characteristics, whoever combines them, has completed his faith: to be just, to spread greetings to all people and to spend (charitably) out of the little you have.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/82 as a statement of the Companion 'Ammar (RA).",
+          "ar": "البخاري مع الفتح 1/ 82 عن عمّار رضي اللّه عنه موقوفا معلّقا"
+        }
       },
       {
         "id": 226,
@@ -3771,7 +4671,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Aabdullah Ibn Aamr reported that a man asked the Prophet : ‘Which Islam is the best?’. He replied: Feed (the poor), and greet those whom you know as well as those whom you do not.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/55, Muslim 1/65.",
+          "ar": "البخاري مع الفتح 1/ 55 ومسلم 1/ 65"
+        }
       }
     ]
   },
@@ -3791,7 +4695,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(When the people of the Book greet you, reply by saying: (And upon you.))",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/42, Muslim 4/1705.",
+          "ar": "البخاري مع الفتح 11/ 42، ومسلم 4/ 1705"
+        }
       }
     ]
   },
@@ -3811,7 +4719,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(If you hear the crow of a rooster, ask Allah for his bounty for it has seen an angel and if you hear the braying of an ass, seek refuge in Allah for it has seen a devil.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/350, Muslim 4/2092.",
+          "ar": "البخاري مع الفتح 6/ 350 ومسلم 4/ 2092"
+        }
       }
     ]
   },
@@ -3831,7 +4743,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(If you hear the barking of dogs or the braying of asses at night, seek refuge in Allah for they see what you do not.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 4/327, Ahmad 3/306. Al-Albani graded it authentic in Sahih Abu Dawud 3/961.",
+          "ar": "أبو داود 4/ 327 وأحمد 3/ 306 وصحّحه الألباني في صحيح أبي داود 3/ 961"
+        }
       }
     ]
   },
@@ -3851,7 +4767,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(O Allah, to any believer whom I have insulted, let that be cause to draw him near to You on the Day of Resurrection.)",
             "translit": "(Allahumma fa-ayyuma mu/minin sababtuhu fajʿal thalika lahu qurbatan ilayka yawmal-qiyamah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/171, Muslim 4/2007. The wording in Muslim's report is: 'make it a purification for him and a source of mercy.",
+          "ar": "البخاري مع الفتح 11/ 171 ومسلم 4/ 2007 ولفظه: فاجعلها له زكاة ورحمة"
+        }
       }
     ]
   },
@@ -3871,7 +4791,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He said: ‘If anyone of you is impelled to praise his brother, then he should say: ‘I deem so-and-so to be…and Allah is his reckoner…and I don’t praise anyone, putting it (i.e. my praising) forward, in front of Allah’s commendation, however I assume him so and so’…if he knows that of him.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2296.",
+          "ar": "رواه مسلم 4/ 2296"
+        }
       }
     ]
   },
@@ -3891,7 +4815,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "O Allah, do not call me to account for what they say and forgive me for what they have no knowledge of [and make me better than they imagine].",
             "translit": "Allaahumma laa tu'aakhithnee bimaa yaqooloona, waghfir lee maa laa ya'lamoona [waj'alnee khayram-mimmaa yadhunnoon]"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, Al-'Adabul-Mufrad no. 761. See Al-Albani, Sahih Al-'Adabul-Mufrad (no. 585). The portion between brackets if from Al-Bayhaqi, Shu'ab Al-Iman 4/228, and comes another account.",
+          "ar": "البخاري في الأدب المفرد برقم 761، وصحّح إسناده الألباني في صحيح الأدب المفرد برقم 585، وما بين المعكوفين زيادة للبيهقي في شعب الإيمان 4/ 228 من طريق آخر."
+        }
       }
     ]
   },
@@ -3911,7 +4839,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Here I am O Allah, (in response to Your call), here I am. Here I am, You have no partner, here I am. Verily all praise, grace and sovereignty belong to You. You have no partner.)",
             "translit": "(Labbaykal-lahumma labbayk, labbayka la shareeka laka labbayk, innal-hamda wanniʿmata laka walmulk, la shareeka lak.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/408, Muslim 2/841.",
+          "ar": "البخاري مع الفتح 3/ 408، ومسلم 2/ 841"
+        }
       }
     ]
   },
@@ -3931,7 +4863,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allah is the greatest))",
             "translit": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allahu akbar))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/476. See also 472. The 'something' that was referred to in this Hadith was a cane.",
+          "ar": "البخاري مع الفتح 3/ 476 والمراد بالشيء: المحجن. انظر: البخاري مع الفتح 3/ 472"
+        }
       }
     ]
   },
@@ -3953,7 +4889,11 @@ export const HISN: readonly HisnChapter[] = [
             "fromWord": 4,
             "toWord": 14
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/179, Ahmad 3/411, Al-Baghawi, Sharhus-Sunnah 7/128. Al-Albani graded it good in Sahih Abu Dawud 1/354. The Ayat is from Surat Al-Baqarah, 2:201.",
+          "ar": "أبو داود 2/ 179، وأحمد 3/ 411 والبغوي في شرح السّنّة 7/ 128، وحسّنه الألباني في صحيح أبي داود 1/ 354، والآية من سورة البقرة: 201"
+        }
       }
     ]
   },
@@ -3987,7 +4927,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "I begin with what Allah began with. so he started with Safa and climed it until he could see the Kaʿbah, he then faced it and said: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (None has the right to be worshipped except Allah, alone, without partner.To Him belongs all sovereignty and praise and He is over all things amnipotent. None has the right to be worshipped except Allah alone. He fulfilled His promise, aided His Servant and single-handedly defeated the allies.) (he would repeat this action at Marwah.)",
             "translit": "Abda-o bima badaal-lahu bih. so he started with Safa and climed it until he could see the Kaʿbah, he then faced it and said: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say the following three times making a supplication (one should make a personal supplication) after each time: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, la ilaha illal-lahu wahdah, anjaza waʿdah, wanasara ʿabdah, wahazamal -ahzaba wahdah.)(he would repeat this action at Marwah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/888.",
+          "ar": "مسلم 2/ 888، والآية من سورة البقرة: 158"
+        }
       }
     ]
   },
@@ -4007,7 +4951,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all praise and sovereignty and He is over all things omnipotent.))",
             "translit": "(The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi. Al-Albani graded it good in Sahih At-Tirmidhi 3/184, and also Silsilatul-'Ahadith As-Sahihah 4/6.",
+          "ar": "التّرمذي وحسّنه الألباني في صحيح التّرمذي 3/ 184، وفي الأحاديث الصّحيحة 4/ 6"
+        }
       }
     ]
   },
@@ -4027,7 +4975,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The Prophet rode his camel, Al-Qaswa, until he reached the sacred area (Al-Mash aril Haraam). Then he faced the Qiblah and invoked Allah, and repeatedly said the words: Allaahu Akbar (Allah is the Most Great), Allaahu Ahad (Allah is One) and Laa ilaaha illallaah (There is none worthy of worship but Allah). He remained stationary until the sky became yellow with the dawn, and then pressed on before sunrise.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 2/891.",
+          "ar": "مسلم 2/ 891"
+        }
       }
     ]
   },
@@ -4047,7 +4999,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The Prophet PBUH said Allaahu 'Akbar (Allah is the Most Great) with each pebble he threw at the three pillars. Then he went forward, stood facing the Qiblah and raised his hands and called upon Allah. That was after (stoning) the first and second pillar As for the third, he stoned it and called out Allahu Akbar with every pebble he threw but when he was finished he left without standing at it (for supplications).",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/581, 3, 4, and Muslim",
+          "ar": "البخاري مع الفتح 3/ 583 و 3/ 584، وانظر لفظه هناك. والبخاري مع الفتح 3/ 581 ورواه مسلم أيضا."
+        }
       }
     ]
   },
@@ -4067,7 +5023,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(How perfect Allah is.)",
             "translit": "(Subhanal-lah!.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/210, 390, 414 and Muslim 4/1857.",
+          "ar": "البخاري مع الفتح 1/ 210 و 390 و 414 ومسلم 4/ 1857"
+        }
       },
       {
         "id": 241,
@@ -4079,7 +5039,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Allah is the greatest.)",
             "translit": "(Allahu akbar.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/441. See also Al-Albani, Sahih At-Tirmidhi 2/103, 235, Ahmad 5/218.",
+          "ar": "البخاري مع الفتح 8/ 441 وانظر صحيح التّرمذي 2/ 103 و 2/ 235 ومسند أحمد 5/ 218"
+        }
       }
     ]
   },
@@ -4099,7 +5063,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The Prophet PBUH would prostrate in gratitude to Allah upon receiving news which pleased him or which caused pleasure. )",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih Ibn Majah 1/233, and 'Irwa'ul-Ghalil 2/226.",
+          "ar": "رواه أهل السّنن إلّا النّسائي. انظر صحيح ابن ماجة 1/ 233 وإرواء الغليل 2/ 226"
+        }
       }
     ]
   },
@@ -4122,7 +5090,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Place your hand at the site of the pain and say: (In the name of Allah(three times)) the supplicate seven times: (I take refuge in Allah and within His omnipotence from the evil that I feel and am wary of.))",
             "translit": "(Place your hand at the site of the pain and say: (Bismil-lah (three times)) the supplicate seven times: (aʿoothu billahi waqudratih min sharri ma ajidu wa-ohathir.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/1728.",
+          "ar": "مسلم 4/ 1728"
+        }
       }
     ]
   },
@@ -4142,7 +5114,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "If you see anything of your brother that pleases you, or of his person or of his property [then ask Allah to bless him in it] for the envious eye is real.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 4/447, Ibn Majah, Malik. Al-Albani graded it authentic in Sahihul-Jami' As-Saghir 1/212. Also see Al-Arna'ut's checking of Ibn Al-Qayyim's Zadul-Ma'ad 4/170.",
+          "ar": "مسند أحمد 4/ 447 وابن ماجة، ومالك، وصحّحه الألباني في صحيح الجامع 1/ 212 وانظر تحقيق زاد المعاد للأرناؤوط 4/ 170"
+        }
       }
     ]
   },
@@ -4162,7 +5138,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(None has the right to be worshipped except Allah.)",
             "translit": "(La ilaha illal-lah.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/181, Muslim 4/2208.",
+          "ar": "البخاري مع الفتح 6/ 181، ومسلم 4/ 2208"
+        }
       }
     ]
   },
@@ -4182,7 +5162,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(In the name of Allah, and Allah is the greatest. O Allah, (it is) from You and belongs to You, O Allah, accept this from me.)",
             "translit": "(Bismil-lah wallahu akbar, allahumma minka walak, allahumma taqabbal minnee.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 3/1557, Al-Bayhaqi 9/287.",
+          "ar": "مسلم 3/ 1557، والبيهقي 9/ 287/ ومابين المعكوفين للبيهقي 9/ 287، وغيره والجملة الأخيرة سقتها بالمعنى من رواية مسلم"
+        }
       }
     ]
   },
@@ -4202,7 +5186,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(I take refuge within Allah’s perfect words which no righteous or unrighteous person can transgress, from all the evil that He has created, made and originated. (I take refuge) from the evil that descends from the sky and the evil that rises up to it. (I take refuge) from the evil that is spread on Earth and the evil that springs from her, and I take refuge from the evil of the tribulations of night and day, and the evil of one who visits at night except the one who brings good, O Merciful One.)",
             "translit": "(aʿoothu bikalimatil-lahit-tammat, allatee la yujawizuhunna barrun wala fajir min sharri ma khalaq, wabaraa watharaa, wamin sharri ma yanzilu minas-sama/, wamin sharri ma yaʿruju feeha, wamin sharri ma tharaa fil-ard, wamin sharri ma yakhruju minha, wamin sharri fitnanil-layli wannahar, wamin sharri kulli tariqin illa tariqan yatruqu bikhayrin ya Rahman.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad 3/419, with an authentic chain of narration, and Ibn As-Sunni (no. 637). Al-Arna'ut, graded its chain authentic in his checking of Al-'Aqidah At-Tahawiyyah p. 133. See also Majma'uz-Zawa'id, 10/127.",
+          "ar": "أحمد 3/ 419 بإسناد صحيح وابن السّني برقم 637 وصحّح إسناده الأرناؤوط في تخريجه للطّحاوية ص 133 وانظر مجمع الزوائد 10/ 127"
+        }
       }
     ]
   },
@@ -4222,7 +5210,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(The Messenger of Allah said: ‘By Allah, I seek forgiveness and repent to Allah, more than seventy times a day.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/101.",
+          "ar": "البخاري مع الفتح 11/ 101"
+        }
       },
       {
         "id": 249,
@@ -4234,7 +5226,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He also said: ‘O People, Repent! Verily I repent to Allah, a hundred times a day.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2076.",
+          "ar": "مسلم 4/ 2076"
+        }
       },
       {
         "id": 250,
@@ -4246,7 +5242,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He also said: ‘Whoever says:(I seek Allah’s forgiveness, besides whom, none has the right to be worshipped except He, The Ever Living, The Self-Subsisting and Supporter of all, and I turn to Him in repentance.) Allah would forgive him even if he was one who fled during the advance of an army.)",
             "translit": "(He also said: ‘Whoever says:(Astaghfirul-lahal-lathee la ilaha illa huwal-hayyul-qayyoomu wa-atoobu ilayh.) Allah would forgive him even if he was one who fled during the advance of an army.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud 2/85, At-Tirmidhi 5/569, and Al-Hakim who declared it authentic and Ath-Thahabi agreed with him 1/511. Al-Albani graded it authentic in Sahih At-Tirmidhi 3/182. See also Jami'ul-'Usool li-'Ahdaith Ar-Rasool 4/389-90 checked by Al-Arna'ut.",
+          "ar": "أخرجه أبو داود 2/ 85 والتّرمذي 5/ 569 والحاكم وصحّحه ووافقه الذّهبي 1/ 511 وصحّحه الألباني. انظر صحيح الترمذي 3/ 182 وجامع الأصول لأحاديث الرسول صلّى اللّه عليه وسلّم 4/ 389 - 390 بتحقيق الأرناؤوط"
+        }
       },
       {
         "id": 251,
@@ -4258,7 +5258,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He said: ‘The nearest the Lord comes to His servant is in the middle of the night, so if you are able to be of those who remember Allah at that time, then be so.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi, An-Nasa'i 1/279 and Al-Hakim. See also Al-Albani, Sahih At-Tirmidhi 3/183, and Jami'ul-'Usool with Al-Arna'ut's checking 4/144.",
+          "ar": "أخرجه الترمذي والنسائي 1/ 279، والحاكم وانظر صحيح الترمذي 3/ 183 وجامع الأصول بتحقيق الأرناؤوط 4/ 144"
+        }
       },
       {
         "id": 252,
@@ -4270,7 +5274,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He also said: ‘The nearest a servant is to his Lord is when he is prostrating, so supplicate much therein.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 1/350.",
+          "ar": "مسلم 1/ 350"
+        }
       },
       {
         "id": 253,
@@ -4282,7 +5290,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(He also said: ‘verily my heart becomes preoccupied, and verily I seek Allah’s forgiveness a hundred times a day.)(preoccupied: i.e. in a state of ‘forgetfulness’. The Prophet always used to increase in his remembrance of his Lord, in attaining a nearness to Allah and having consciousness of Allah to the extent that if this intensity lessened in anyway, he would regard it as a sin and would then race to seek forgiveness from Allah.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2075. Ibn 'Athir explains that the Prophet (ﷺ) was always vigilant in his remembrance and drawing near to Allah, and if he forgot to do any of what he normally did from time to time, or it slipped his mind, he felt as if he had wronged himself and so he would begin to seek the forgiveness of Allah. See Jami'ul-'Usool 4/386.",
+          "ar": "أخرجه مسلم 4/ 2075 قال ابن الأثير: (ليغان على قلبي) أي ليغطى ويغشى والمراد به: السهو؛ لأنه كان صلّى اللّه عليه وسلّم لا يزال في مزيد من الذكر والقربة ودوام المراقبة فإذا سها عن شيء منها في بعض الأوقات، أو نسي، عدّه ذنبا على نفسه ففزع إلى الاستغفار. انظر جامع الأصول 4/ 386"
+        }
       }
     ]
   },
@@ -4302,7 +5314,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Whoever says:(How perfect Allah is and I praise Him.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea.)",
             "translit": "(Whoever says:(Subhanal-lahi wabihamdih.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/168, Muslim 4/2071, see also invocation no. 91 of this book.",
+          "ar": "البخاري 7/ 168 ومسلم 4/ 2071، وانظر: فضل من قالها مائة مرّة إذا أصبح وإذا أمسى ص 31 من هذا الكتاب."
+        }
       },
       {
         "id": 255,
@@ -4314,7 +5330,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)",
             "translit": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/67, Muslim 4/2071, see also invocation no. 93 of this book.",
+          "ar": "البخاري 7/ 67 ومسلم بلفظه 4/ 2071، وانظر فضل من قالها في اليوم مائة مرّة ص 33 من هذا الكتاب"
+        }
       },
       {
         "id": 256,
@@ -4326,7 +5346,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (How perfect Allah is and I praise Him. How perfect Allah is, The Supreme.))",
             "translit": "(Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (Subhanal-lahi wabihamdih, wasubhanal-lahil-ʿatheem.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari 7/168, Muslim 4/2072.",
+          "ar": "البخاري 7/ 168 ومسلم 4/ 2072"
+        }
       },
       {
         "id": 257,
@@ -4338,7 +5362,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (How perfect Allah is, and all praise is for Allah. None has the right to be worshipped except Allah, and Allah is the greatest.) is more beloved to me than everything the sun has risen over.)",
             "translit": "(Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (Subhanal-lah, walhamdu lillah, la ilaha illal-lah wallahu akbar.) is more beloved to me than everything the sun has risen over.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2072.",
+          "ar": "مسلم 4/ 2072"
+        }
       },
       {
         "id": 258,
@@ -4350,7 +5378,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (How perfect Allah is.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away.)",
             "translit": "(Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (Subhanal-lah.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2073.",
+          "ar": "مسلم 4/ 2073"
+        }
       },
       {
         "id": 259,
@@ -4362,7 +5394,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Jabbir related that the Prophet said: ‘Whoever says: (How perfect Allah is . The Supreme, and I praise Him.) a palm tree is planted for him in paradise.)",
             "translit": "(Jabbir related that the Prophet said: ‘Whoever says: (Subhanal-lahil-ʿatheemi wabihamdih.) a palm tree is planted for him in paradise.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/511, and Al-Hakim who graded it authentic and Ath-Thahabi agreed 1/501. See also Al-Albani, Sahihul-Jami' As-Saghir 5/531 and Sahih At-Tirmidhi3/160.",
+          "ar": "أخرجه الترمذي 5/ 511 والحاكم 1/ 501 وصحّحه ووافقه الذهبي، وانظر صحيح الجامع 5/ 531 وصحيح الترمذي 3/ 160"
+        }
       },
       {
         "id": 260,
@@ -4374,7 +5410,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (There is no might nor power except with Allah.))",
             "translit": "(ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (La hawla wala quwwata illa billah.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/213, Muslim 4/2076.",
+          "ar": "البخاري مع الفتح 11/ 213 ومسلم 4/ 2076"
+        }
       },
       {
         "id": 261,
@@ -4386,7 +5426,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(the most beloved words to Allah are four: (How perfect Allah is, all praise is for Allah. None has the right to be worshipped except Allah and Allah is the greatest.))(it does not matter which of them you start with.)",
             "translit": "(the most beloved words to Allah are four: (Subhanal-lah, walhamdu lillah, wala ilaha illal-lah, wallahu akbar.))(it does not matter which of them you start with.)"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 3/1685.",
+          "ar": "مسلم 3/ 1685"
+        }
       },
       {
         "id": 262,
@@ -4398,7 +5442,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (None has the right to be worshipped except Allah, alone without partener. Allah is most great and much praise is for Allah. How perfect Allah is, Lord of the worlds. There is no might nor power except with Allah, The Exalted in might, The Wise.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(O Allah, forgive me, have mercy upon me, guide me and grant me sustenance.))",
             "translit": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (La ilaha illal-lah, wahdahu la shareeka lah, Allahu akbaru kabeera, walhamdu lillahi katheera, subhanal-lahi rabbil-ʿalameen, la hawla wala quwwata illa billahil-ʿazeezil-hakeem.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(Allahummagh-fir lee, warhamnee, wahdinee, warzuqnee.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2072, Abu Dawud reports the same Hadith with the addition: and when the Arab left, the Prophet (ﷺ) said: \"He has filled his hands with goodness.\" 1/220.",
+          "ar": "مسلم 4/ 2072 وزَادَ أبو داود: فلمّا ولّى الأعرابي قال النّبي صلّى اللّه عليه وسلّم: (لقد ملأ يديه من الخير) 1/ 220"
+        }
       },
       {
         "id": 263,
@@ -4410,7 +5458,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (O Allah, forgive me, have mercy upon me, guide me, give me health and grant me sustenance.))",
             "translit": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (Allahummagh-fir lee, warhamnee, wahdinee, waʿafinee warzuqnee.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "Muslim 4/2073, and in one of Muslim's reports there is the addition: 'For these words combine [the goodness of] this world and the next.",
+          "ar": "مسلم 4/ 2073 في رواية مسلم: \"فإنّ هؤلاء تجمع لك دنياك وآخرتك\""
+        }
       },
       {
         "id": 264,
@@ -4422,7 +5474,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (All praise is for Allah.) and indeed, the best form of remembrance is: (None has the right to be worshipped except Allah.))",
             "translit": "(Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (Alhamdu lillah) and indeed, the best form of remembrance is: (La ilaha illal-lah.))"
           }
-        ]
+        ],
+        "source": {
+          "en": "At-Tirmidhi 5/462, Ibn Majah 2/1249, and Al-Hakim who graded it authentic and Ath-Tbahabi agreed 1/503. See Al-Albani, Sahihul-Jami' As-Saghir 1/362.",
+          "ar": "الترمذي 5/ 462 وابن ماجة 2/ 1249 والحاكم 1/ 503 وصحّحه ووافقه الذهبي وانظر صحيح الجامع 1/ 362"
+        }
       },
       {
         "id": 265,
@@ -4434,7 +5490,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "The good deeds which endure are 'Glorified is Allah', and 'The praise is for Allah', and 'but There is none worthy of worship Allah', and 'Allah is the Most Great', and 'There is no power and no might except by Allah'",
             "translit": "The good deeds which endure are 'Subhaanallaah.', and 'Walhamdulillaah.', and 'Wa laa ilaaha illallaah'., and 'Wallaahu Akbar',and 'Wa laa hawla wa laa guwawala illaa billaah'."
           }
-        ]
+        ],
+        "source": {
+          "en": "Ahmad (no. 513) (Ahmad Shakir, ed.) and its chain of narration is authentic. See Majma'uz-Zawa'id 1/297. Ibn Hajar mentions it in Bulughul-Maram saying that Ibn Hibban and Al-Hakim considered it authentic.",
+          "ar": "أحمد برقم 513 بترتيب أحمد شاكر وإسناده صحيح وانظر مجمع الزوائد 1/ 297، وعزاه ابن حجر في بلوغ المرام من رواية أبي سعيد إلى النّسائي وقال: صحّحه ابن حبان والحاكم"
+        }
       }
     ]
   },
@@ -4454,7 +5514,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "(Tasbeeh, it means here, to say: (Subhanal-lah, alhamdu lillah, Allahu akbar.)) (ʿAbdullah Ibn ʿAmr said: ’I saw the prophet make tasbeeh with his right hand.)",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Abu Dawud with a different wording 2/81, and At-Tirmidhi 5/521. See also Al-Albani, Sahihul-Jami'As-Saghir 4/271 (no. 4865).",
+          "ar": "أخرجه أبو داود بلفظه 2/ 81 والترمذي 5/ 521 وانظر صحيح الجامع 4/ 271 برقم 4865"
+        }
       }
     ]
   },
@@ -4474,7 +5538,11 @@ export const HISN: readonly HisnChapter[] = [
             "en": "When evening descends, bring your children indoors for the devils scatter out at this hour. Then after the passing of an hour (i.e. the first hour) of the night, (you may) let them (the children) go. Close your doors while mentioning the Name of Allah, for the devil may not open a closed door. Fasten your waterskins mentioning the Name of Allah. Cover your eating vessels mentioning the Name of Allah even if you just put something over it, and extinguish your lamps. Peace and blessing be upon our Prophet, Muhammad, and upon his family and his Companions, all of them.",
             "translit": null
           }
-        ]
+        ],
+        "source": {
+          "en": "Al-Bukhari with Al-Fath 10/88 and Muslim 3/1595.",
+          "ar": "البخاري مع الفتح 10/ 88 ومسلم 3/ 1595"
+        }
       }
     ]
   }

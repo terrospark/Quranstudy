@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { AdhkarSlot, HisnChapter, HisnCount, HisnItem, HisnPart } from '../src/features/adhkar/types';
+import type { AdhkarSlot, HisnChapter, HisnCount, HisnItem, HisnPart, HisnSourceRef } from '../src/features/adhkar/types';
 import {
   arabicCountHints,
   cleanText,
@@ -133,6 +133,8 @@ const overrides = readJson<Override[]>('count-overrides.json');
 const reviewed = readJson<Reviewed[]>('count-reviewed.json');
 const slotted = readJson<Slotted[]>('item-slots.json');
 const dropped = readJson<Dropped[]>('translit-dropped.json');
+/** Where the book took each item from, in English and Arabic (ADR 0025). */
+const references = readJson<{ items: Record<string, { en: string | null; ar: string | null }> }>('references.json').items;
 const slotsById = new Map(slotted.map((s) => [s.item, s.slots]));
 const droppedIds = new Set(dropped.map((d) => d.item));
 const overrideById = new Map(overrides.map((o) => [o.item, o]));
@@ -196,6 +198,13 @@ const cutTextPart = (p: TextPart): TextPart => ({
   translit: fixTranslit(p.translit === null ? null : dropUnmatchedBrackets(p.translit)),
 });
 
+/** An item's reference, or undefined when references.json has neither language for it. */
+function referenceOf(id: number): HisnSourceRef | undefined {
+  const r = references[String(id)];
+  if (!r || (!r.en && !r.ar)) return undefined;
+  return { ...(r.en && { en: r.en }), ...(r.ar && { ar: r.ar }) };
+}
+
 const chapters: HisnChapter[] = chapterSources.map((c) => ({
   id: c.id,
   book: c.book,
@@ -214,11 +223,20 @@ const chapters: HisnChapter[] = chapterSources.map((c) => ({
       ...(o?.countBySlot && { countBySlot: o.countBySlot }),
       ...(slots && { slots }),
       parts,
+      ...(referenceOf(s.id) && { source: referenceOf(s.id) }),
     };
   }),
 }));
 
 // ---- checks ----
+for (const key of Object.keys(references))
+  if (!sources.has(Number(key))) fail(`references.json names unknown item ${key}`);
+for (const id of sources.keys()) {
+  const r = references[String(id)];
+  if (!r?.en || !r.ar) fail(`item ${id} has no ${!r?.en ? 'English' : 'Arabic'} reference in references.json`);
+  // A reference names books and pages; Quran wording never belongs in it (ADR 0023).
+  else if (/[﴿﴾]/.test(r.en + r.ar) || holdsBasmala(r.ar)) fail(`reference of ${id} quotes the Quran`);
+}
 for (const c of chapters)
   c.items.forEach((it, i) => {
     const where = `${c.id}:${i + 1} (id ${it.id})`;
