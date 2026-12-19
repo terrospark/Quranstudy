@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { api } from '../../../api/client';
-import { useVerseAlone } from '../useVerse';
+import { useVerse, useVerseAlone } from '../useVerse';
 
 jest.mock('../../../api/client', () => ({ api: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -39,6 +39,26 @@ describe('useVerseAlone, for an ayah shown on its own', () => {
     client.setQueryData(['verses', 21, 20], [{ verseKey: '21:44' }]);
     const { result } = await renderHook(() => useVerseAlone('21:44'), { wrapper });
     expect(result.current.verse?.verseKey).toBe('21:44');
+    expect(api).not.toHaveBeenCalled();
+  });
+});
+
+describe('useVerse, for the word sheet and ayah actions', () => {
+  it('asks for just that ayah when its surah is not in memory, not the surah page by page', async () => {
+    (api as jest.Mock).mockResolvedValue({ verse: verse('2:255') });
+    const { wrapper } = setup();
+    const { result } = await renderHook(() => useVerse('2:255'), { wrapper });
+    await waitFor(() => expect(result.current.verse?.verseKey).toBe('2:255'));
+    const asked = (api as jest.Mock).mock.calls.map((call) => String(call[0]));
+    expect(asked).toEqual([expect.stringContaining('/v1/content/verses/2:255')]);
+  });
+
+  it('reads the open surah when the reader already has it, and asks for nothing', async () => {
+    const { client, wrapper } = setup();
+    client.setQueryData(['verses', 2, 20], [{ verseKey: '2:255' }]);
+    const { result } = await renderHook(() => useVerse('2:255'), { wrapper });
+    expect(result.current.verse?.verseKey).toBe('2:255');
+    expect(result.current.settled).toBe(true);
     expect(api).not.toHaveBeenCalled();
   });
 });

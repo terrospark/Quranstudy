@@ -17,25 +17,13 @@ export interface VerseLookup {
   refetch: () => void;
 }
 
-/** The verse from the reader's (already cached) verses query for its chapter. */
-export function useVerse(verseKey: string): VerseLookup {
-  const translationId = useReaderSettings((s) => s.translationId);
-  const chapter = chapterOf(verseKey);
-  const { data, error, refetch } = useVerses(chapter, translationId);
-  return {
-    verse: data?.find((v) => v.verseKey === verseKey),
-    settled: chapter === 0 || data !== undefined,
-    error: error ?? null,
-    refetch: () => void refetch(),
-  };
-}
-
 /**
- * An ayah shown on its own, away from its surah (a root's ayat, a word's examples): unless the surah is
- * already in memory it asks for just that ayah. Through `useVerse`, a list of ayat from a hundred surahs
- * loaded a hundred whole surahs, page after page, and each card sat empty until its surah finished.
+ * One ayah (the word sheet, ayah actions, a root's ayat): read from its surah when the
+ * surah is already in memory, otherwise ask for just that ayah. Loading the whole surah instead fetched
+ * it 50 ayat at a time, one page after another: Al-Baqarah took about 2.2 s against 0.43 s for its one
+ * ayah (live API, p50 of 10), and the sheet showed a shimmer until the last page arrived.
  */
-export function useVerseAlone(verseKey: string): VerseLookup {
+export function useVerse(verseKey: string): VerseLookup {
   const translationId = useReaderSettings((s) => s.translationId);
   const chapter = chapterOf(verseKey);
   const client = useQueryClient();
@@ -54,3 +42,6 @@ export function useVerseAlone(verseKey: string): VerseLookup {
     refetch: () => void refetch(),
   };
 }
+
+/** The same lookup, under the name the root and word lists use. */
+export const useVerseAlone = useVerse;
