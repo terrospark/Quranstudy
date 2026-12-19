@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { quranLockNative } from '../../native/quranLock';
+import { clearSelfLockLocal } from './self/bridge';
 
 // Kept free of api/ and state/ imports so state/reset.ts can use it without an
 // import cycle (sync.ts imports the api client, which imports reset).
@@ -16,6 +17,8 @@ export function clearQuranLockLocal(): void {
   } catch {
     // Native module missing or throwing: nothing to stop.
   }
+  // The iPhone self-lock belongs to the signed-out Learner too.
+  clearSelfLockLocal();
   for (const key of [CACHE_KEY, TAMPER_KEY]) {
     try {
       void Promise.resolve(AsyncStorage.removeItem(key)).catch(() => {});

@@ -33,6 +33,7 @@ import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
+import { markSelfLockDone } from '../features/quranLock/self/bridge';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -448,6 +449,12 @@ export function useMarkDone(learnerId: string | null) {
         if (qc.getQueryData<DailyPortionState>(key)?.portion?.remaining === 0) {
           try {
             void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
+          } catch {
+            // ignore
+          }
+          // Same for the iPhone self-lock, when this Learner owns it.
+          try {
+            void Promise.resolve(markSelfLockDone(learnerId)).catch(() => {});
           } catch {
             // ignore
           }

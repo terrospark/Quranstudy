@@ -1,0 +1,71 @@
+import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+jest.mock('expo-modules-core', () => ({ requireOptionalNativeModule: jest.fn() }));
+jest.mock('../../config', () => ({ config: { quranLockEnabled: true } }));
+
+const requireMock = requireOptionalNativeModule as jest.Mock;
+
+function load() {
+  let m!: typeof import('../quranSelfLock');
+  jest.isolateModules(() => {
+    m = require('../quranSelfLock');
+  });
+  return m;
+}
+
+const setOS = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+const realOS = Platform.OS;
+afterEach(() => {
+  setOS(realOS);
+  requireMock.mockReset();
+});
+
+describe('quranSelfLock wrapper', () => {
+  it('is unavailable and harmless without the native module', async () => {
+    setOS('ios');
+    requireMock.mockReturnValue(null);
+    const { isSelfLockAvailable, quranSelfLockNative } = load();
+    expect(isSelfLockAvailable()).toBe(false);
+    expect(await quranSelfLockNative.state()).toBeNull();
+    expect(await quranSelfLockNative.pickJariya({ title: '', done: '', cancel: '' })).toBe(false);
+    await expect(quranSelfLockNative.markDoneToday('2026-12-19')).resolves.toBeUndefined();
+  });
+
+  it('never asks for the module on Android', () => {
+    setOS('android');
+    requireMock.mockReturnValue({ isSupported: () => true });
+    expect(load().isSelfLockAvailable()).toBe(false);
+    expect(requireMock).not.toHaveBeenCalled();
+  });
+
+  it('passes calls through on iOS and turns a native rejection into the fallback', async () => {
+    setOS('ios');
+    const native = {
+      isSupported: () => true,
+      markDoneToday: jest.fn(async () => undefined),
+      requestAuthorization: jest.fn(async () => {
+        throw new Error('boom');
+      }),
+    };
+    requireMock.mockReturnValue(native);
+    const { isSelfLockAvailable, quranSelfLockNative } = load();
+    expect(isSelfLockAvailable()).toBe(true);
+    await quranSelfLockNative.markDoneToday('2026-12-19');
+    expect(native.markDoneToday).toHaveBeenCalledWith('2026-12-19');
+    expect(await quranSelfLockNative.requestAuthorization()).toBe('denied');
+  });
+});
+
+describe('quranSelfLock feature flag', () => {
+  it('is unavailable with EXPO_PUBLIC_QURAN_LOCK off, even with the module', () => {
+    setOS('ios');
+    requireMock.mockReturnValue({ isSupported: () => true });
+    let m!: typeof import('../quranSelfLock');
+    jest.isolateModules(() => {
+      jest.doMock('../../config', () => ({ config: { quranLockEnabled: false } }));
+      m = require('../quranSelfLock');
+    });
+    expect(m.isSelfLockAvailable()).toBe(false);
+  });
+});

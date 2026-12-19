@@ -89,6 +89,17 @@ public final class QuranSelfLockModule: Module {
       self.store.applyShield()
     }
 
+    // Turns the lock off but keeps the picked apps, start time and copy (Daily Portion removed).
+    AsyncFunction("disable") {
+      var state = self.store.state
+      state.enabled = false
+      state.waitStartedMs = nil
+      state.earlyUntilMs = nil
+      self.store.state = state
+      self.store.stopSchedules()
+      self.store.applyShield()
+    }
+
     // The Daily Portion was finished today: open the apps until tomorrow's Lock Start Time.
     AsyncFunction("markDoneToday") { (dateKey: String) in
       var state = self.store.state

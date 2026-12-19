@@ -331,6 +331,18 @@ describe('useReminderTaps', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('opens Today from the iPhone self-lock shield notification', async () => {
+    await renderHook(() => useReminderTaps());
+    await act(async () => listener(response({ jariyaQuranLock: true, route: '/today' })));
+    expect(router.push).toHaveBeenCalledWith('/today');
+  });
+
+  it('ignores a self-lock notification pointing anywhere but Today', async () => {
+    await renderHook(() => useReminderTaps());
+    await act(async () => listener(response({ jariyaQuranLock: true, route: '/settings' })));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('ignores a prayer notification', async () => {
     await renderHook(() => useReminderTaps());
     await act(async () => listener(response({ prayerTimes: true })));

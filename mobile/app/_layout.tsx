@@ -13,6 +13,7 @@ import { startDownloads } from '../src/audio/downloads/queue';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
 import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
+import { useSelfLockSync } from '../src/features/quranLock/self/useSelfLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
 import { introShown, markIntroShown } from '../src/state/intro';
@@ -81,6 +82,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useWarmToday(!!session);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
+  // On an iPhone with the self-lock on, open the apps once the owner's Daily Portion is read.
+  useSelfLockSync();
   // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
   // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
   useReminderSync();
