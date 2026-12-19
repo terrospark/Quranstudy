@@ -94,8 +94,14 @@ export function warmAudio(url: string, opts?: { large?: boolean }): void {
   }
 }
 
-/** The only code that touches expo-audio. */
-export function createExpoEngine(): AudioEngine {
+/**
+ * The only code that touches expo-audio.
+ *
+ * `keepSession` holds the audio session from the first play until the player is released, instead
+ * of letting go of it after every pause or finish: on iOS a pause's release lands 100 ms later and
+ * can take the session from a recording started just after it that is still loading.
+ */
+export function createExpoEngine(opts?: { keepSession?: boolean }): AudioEngine {
   // Loaded lazily so unit tests that inject a fake engine never import the native module.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const audio = require('expo-audio') as typeof import('expo-audio');
@@ -108,7 +114,10 @@ export function createExpoEngine(): AudioEngine {
         modeSet = false;
       });
   }
-  const player = audio.createAudioPlayer(null, { updateInterval: STATUS_INTERVAL_MS });
+  const player = audio.createAudioPlayer(null, {
+    updateInterval: STATUS_INTERVAL_MS,
+    keepAudioSessionActive: opts?.keepSession ?? false,
+  });
   let onLockScreen = false;
   /** The warmed file this player holds now; freed when the player moves on. */
   let warmed: string | null = null;

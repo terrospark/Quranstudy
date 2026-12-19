@@ -51,12 +51,12 @@ beforeEach(() => {
   engine.calls.length = 0;
 });
 
-it('plays a dhikr from the phone once it is saved there, and stops it when asked again', async () => {
+it('streams a dhikr heard for the first time at once, saving it meanwhile, and stops it when asked again', async () => {
   useDhikrAudio.getState().toggle(track(75));
   expect(useDhikrAudio.getState()).toMatchObject({ current: 75, sounding: false });
   await settle();
+  expect(engine.calls).toEqual(['pause', `load ${track(75).url}`, 'play']);
   expect(saveDhikrAudio).toHaveBeenCalledWith(75, track(75).url);
-  expect(engine.calls).toEqual(['pause', 'load file:///d/75.mp3', 'play']);
   expect(useDhikrAudio.getState()).toMatchObject({ current: 75, sounding: true, all: false });
   useDhikrAudio.getState().toggle(track(75));
   expect(useDhikrAudio.getState()).toMatchObject({ current: null, sounding: false });
@@ -70,11 +70,20 @@ it('plays a saved file without downloading', async () => {
   expect(loads(engine)).toEqual(['load file:///d/9.mp3']);
 });
 
-it('streams when the file cannot be saved', async () => {
+it('does not wait for the download: a slow save never holds the voice back', async () => {
+  (saveDhikrAudio as jest.Mock).mockImplementationOnce(() => new Promise(() => undefined));
+  useDhikrAudio.getState().toggle(track(4));
+  await settle();
+  expect(loads(engine)).toEqual([`load ${track(4).url}`]);
+  expect(engine.calls).toContain('play');
+});
+
+it('a failed save is no failure: the stream plays on', async () => {
   (saveDhikrAudio as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
   useDhikrAudio.getState().toggle(track(4));
   await settle();
   expect(loads(engine)).toEqual([`load ${track(4).url}`]);
+  expect(useDhikrAudio.getState()).toMatchObject({ current: 4, failed: null });
 });
 
 it('pauses the Quran recitation: one voice at a time', async () => {
@@ -105,7 +114,7 @@ it('reads a chapter through in order, fetching the next while one sounds, then s
   await settle();
   engine.emit({ didJustFinish: true, playing: false });
   await settle();
-  expect(loads(engine)).toEqual(['load file:///d/1.mp3', 'load file:///d/2.mp3', 'load file:///d/3.mp3']);
+  expect(loads(engine)).toEqual([1, 2, 3].map((id) => `load ${track(id).url}`));
   expect(useDhikrAudio.getState()).toMatchObject({ current: null, all: false });
 });
 
@@ -130,13 +139,49 @@ it('a recording that fails says so, with a buzz and for a screen reader', async 
 });
 
 it('a dhikr chosen while another loads wins', async () => {
-  let release: () => void = () => undefined;
-  (saveDhikrAudio as jest.Mock).mockImplementationOnce(() => new Promise((r) => (release = () => r('file:///d/1.mp3'))));
   useDhikrAudio.getState().toggle(track(1));
   useDhikrAudio.getState().toggle(track(2));
   await settle();
-  release();
-  await settle();
-  expect(loads(engine)).toEqual(['load file:///d/2.mp3']);
+  expect(loads(engine).at(-1)).toBe(`load ${track(2).url}`);
   expect(useDhikrAudio.getState().current).toBe(2);
+});
+
+it('plays again when Listen is pressed after a recording ended', async () => {
+  useDhikrAudio.getState().toggle(track(1));
+  await settle();
+  engine.emit({ didJustFinish: true, playing: false });
+  expect(useDhikrAudio.getState().current).toBeNull();
+  useDhikrAudio.getState().toggle(track(1));
+  await settle();
+  expect(loads(engine)).toHaveLength(2);
+  expect(useDhikrAudio.getState()).toMatchObject({ current: 1, sounding: true });
+});
+
+describe('a recording that ends without saying so', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('still counts as finished once it stands still at its end', async () => {
+    useDhikrAudio.getState().toggle(track(1));
+    await jest.advanceTimersByTimeAsync(0);
+    engine.emit({ playing: true, positionMs: 12000, durationMs: 13000 });
+    engine.emit({ playing: false, positionMs: 13000, durationMs: 13000, busy: false });
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(useDhikrAudio.getState().current).toBeNull();
+    useDhikrAudio.getState().toggle(track(1));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(loads(engine)).toHaveLength(2);
+    expect(useDhikrAudio.getState().current).toBe(1);
+  });
+
+  it('is not confused with one that loads or buffers', async () => {
+    useDhikrAudio.getState().toggle(track(1));
+    await jest.advanceTimersByTimeAsync(0);
+    engine.emit({ playing: false, busy: true });
+    await jest.advanceTimersByTimeAsync(5000);
+    engine.emit({ playing: true });
+    engine.emit({ playing: false, busy: true });
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(useDhikrAudio.getState().current).toBe(1);
+  });
 });
