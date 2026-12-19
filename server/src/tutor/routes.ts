@@ -261,7 +261,8 @@ export async function tutorRoutes(app: FastifyInstance, deps: TutorRouteDeps) {
           [cacheKey, body.verseKey, wordPos, intent, body.lang, answer, JSON.stringify(citations)],
         ),
       ),
-      db.asUser(user.id, (q) =>
+      // The learner was checked above; the count is the server's to keep (no client grant).
+      db.asService((q) =>
         q.query(
           `insert into tutor_daily_usage (learner_id, local_date, count, updated_at)
            values ($1, $2::date, 1, now())
