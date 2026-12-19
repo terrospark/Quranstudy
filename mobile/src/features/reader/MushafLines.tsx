@@ -23,7 +23,7 @@ import {
 import { QCF_INK_OVERHANG_EM } from './qcfInkOverhang';
 import { wordGeometry } from './geometry';
 import { parseTajweed, tajweedColour } from './tajweed';
-import { GLOW_HEX, markStyle, wordFadeMs, type MarkColour } from './highlight';
+import { GLOW_HEX, markGlow, markStyle, wordFadeMs, type MarkColour } from './highlight';
 import { AnimatedGlowText, glowInkPad, glowTextStyle, nearRecited } from './glowText';
 import { useIsDimmed, usePositionNear, useRecitedAmong } from './recitation';
 import { pageWordBackground, tajweedGround, useWordPalette, type Highlight, type WordMarkStyles } from './wordPaint';
@@ -585,7 +585,9 @@ const MushafWord = memo(function MushafWord({
     marginBottom: -padY.bottom,
   };
   const glowMode = highlightStyle === 'glow' && !token.marker;
-  if (glowMode && (live || glowLit)) {
+  // A colour-marked ayah glows in its colour, medallion and all, unless recitation is lighting it.
+  const marked = highlight && !lit ? markGlow(highlight, readerBackground, hl.glow) : null;
+  if ((glowMode && (live || glowLit)) || marked) {
     // The halo needs room past the glyphs, more than the ink overhang alone.
     const pad = glowInkPad(hl.glow);
     inkBox.paddingHorizontal = Math.max(inkBox.paddingHorizontal, pad);
@@ -612,7 +614,6 @@ const MushafWord = memo(function MushafWord({
           isLit
             ? [
                 styles.tokenSurface,
-                mark,
                 {
                   backgroundColor: surfaceBg,
                   borderRadius: 8,
@@ -632,7 +633,10 @@ const MushafWord = memo(function MushafWord({
                   styles.arabic,
                   { fontFamily: resolvedFontFamily, fontSize, lineHeight, ...inkBox },
                   glowTextStyle(hl.glow, { lit: glowLit, live, ink, fadeMs }),
+                  marked,
                 ]
+              : marked
+              ? [styles.arabic, { fontFamily: resolvedFontFamily, fontSize, lineHeight, ...inkBox }, marked]
               : [
                   styles.arabic,
                   {
@@ -656,9 +660,13 @@ const MushafWord = memo(function MushafWord({
                     accessibilityLanguage="ar"
                     style={ruleColor ? {
                       color: ruleColor,
-                      ...((active || highlight) ? {
-                        textShadowColor: withAlpha(segmentGlowTint, active ? 0.55 : 0.38),
-                        textShadowRadius: active ? 8 : 5,
+                      ...(marked ? {
+                        textShadowColor: marked.textShadowColor,
+                        textShadowRadius: marked.textShadowRadius,
+                        textShadowOffset: marked.textShadowOffset,
+                      } : active ? {
+                        textShadowColor: withAlpha(segmentGlowTint, 0.55),
+                        textShadowRadius: 8,
                         textShadowOffset: { width: 0, height: 0 },
                       } : {}),
                     } : undefined}

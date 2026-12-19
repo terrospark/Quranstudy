@@ -1,5 +1,5 @@
 import { palette } from '../../../theme/palettes';
-import { GLOW_HEX, markStyle, verseHighlight } from '../highlight';
+import { GLOW_HEX, markGlow, markStyle, readableOn, verseHighlight } from '../highlight';
 import {
   haloStyle,
   litAyahs,
@@ -10,7 +10,7 @@ import {
   tileWordBackground,
   wordPalette,
 } from '../wordPaint';
-import { withAlpha } from '../../../theme/contrast';
+import { contrast, withAlpha } from '../../../theme/contrast';
 
 const j = palette('lapis', false);
 const tile = wordPalette(j, { surface: 'tile', readerStyle: 'paper', highlightStyle: 'box', glowColour: 'accent' });
@@ -48,12 +48,13 @@ describe('a word-by-word cell', () => {
 describe('a printed word', () => {
   const { hl, markStyles } = page;
   const rest = { active: false, startingVerse: false };
-  it('keeps its highlighter colour even while recited, stronger while previewed', () => {
-    expect(pageWordBackground(hl, 'box', { ...rest, highlight: 'rose', active: true })).toBe(withAlpha(GLOW_HEX.rose, 0.22));
-    expect(pageWordBackground(hl, 'box', { ...rest, highlight: 'rose', preview: true })).toBe(withAlpha(GLOW_HEX.rose, 0.34));
+  it('puts no box behind a colour-marked word: its letters glow instead', () => {
+    expect(pageWordBackground(hl, 'glow', { ...rest, highlight: 'rose' })).toBe('transparent');
+    expect(pageWordBackground(hl, 'glow', { ...rest, highlight: 'rose', preview: true })).toBe('transparent');
+    expect(pageWordBackground(hl, 'box', { ...rest, mark: markStyles.gold })).toBe('transparent');
   });
-  it('shows a mark over the recited box', () => {
-    expect(pageWordBackground(hl, 'box', { ...rest, mark: markStyles.gold, active: true })).toBe(markStyles.gold.backgroundColor);
+  it('still boxes the recited word of a marked ayah in box style', () => {
+    expect(pageWordBackground(hl, 'box', { ...rest, highlight: 'rose', active: true })).toBe(hl.word);
   });
   it('boxes the recited word only in box style', () => {
     expect(pageWordBackground(hl, 'box', { ...rest, active: true })).toBe(hl.word);
@@ -111,5 +112,17 @@ describe('the ayahs lit on a printed page', () => {
   it('wash the Recited ayah in the Glow colour, gold for the accent', () => {
     expect(recitedMark('accent')).toBe('gold');
     expect(recitedMark('rose')).toBe('rose');
+  });
+});
+
+describe('a colour-marked ayah on the page', () => {
+  it('glows in its colour with the recitation glow radius, readable on the page', () => {
+    const glow = markGlow('gold', '#000000', { textShadowRadius: 10 });
+    expect(glow.textShadowRadius).toBe(10);
+    expect(glow.textShadowOffset).toEqual({ width: 0, height: 0 });
+    expect(glow.color).toBe(readableOn(GLOW_HEX.gold, '#000000'));
+    expect(glow.textShadowColor).toBe(withAlpha(glow.color, 0.8));
+    // On a white page gold is darkened until it reads.
+    expect(contrast(markGlow('gold', '#FFFFFF', { textShadowRadius: 10 }).color, '#FFFFFF')).toBeGreaterThanOrEqual(3);
   });
 });

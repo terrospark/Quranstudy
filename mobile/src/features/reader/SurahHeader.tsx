@@ -13,6 +13,7 @@ import { getMushafStyle } from './mushafStyles';
 import { bannerPlace, PlaceMark } from './SurahBanner';
 import { useReaderSettings, type Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const SEAL = 18;
@@ -119,9 +120,13 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                 <View style={styles.cartoucheRow}>
                   {chapter ? (
                     <Text
+                      testID="surah-header-glyph"
                       accessibilityRole="header"
                       accessibilityLanguage="ar"
-                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                      accessibilityLabel={chapter.nameArabic}
+                      // The calligraphy is drawn, like the surah map's names, so it keeps its size.
+                      allowFontScaling={false}
+                      numberOfLines={1}
                       style={[
                         styles.name,
                         compact && styles.compactName,
@@ -133,7 +138,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                         },
                       ]}
                     >
-                      {chapter.nameArabic}
+                      {surahNameGlyph(chapterId) || chapter.nameArabic}
                     </Text>
                   ) : (
                     <Text
@@ -303,17 +308,16 @@ const styles = StyleSheet.create({
   cartoucheChevron: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 12,
-    marginTop: 2,
   },
+  // The SurahNames glyphs sit centred in a line box just over 1em tall (ascent 0.951, descent 0.072).
   name: {
-    fontFamily: 'UthmanicHafs',
-    fontSize: 33,
+    fontFamily: SURAH_NAME_FONT,
+    fontSize: 42,
     lineHeight: 46,
-    writingDirection: 'rtl',
     textAlign: 'center',
     includeFontPadding: false,
   },
-  compactName: { fontSize: 23, lineHeight: 33 },
+  compactName: { fontSize: 30, lineHeight: 33 },
   englishTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16, lineHeight: 20, textAlign: 'center', marginTop: 1 },
   metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.2, textAlign: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

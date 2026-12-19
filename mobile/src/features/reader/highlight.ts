@@ -78,6 +78,25 @@ export function glowFadeMs(fadeMs: number): number {
 export type MarkColour = keyof typeof GLOW_HEX;
 
 /**
+ * A colour-marked ayah on the printed page: its letters lit in the mark colour with a halo, the way
+ * the recited ayah glows, rather than a tinted box behind each word. The colour is nudged until it
+ * reads on the page; `strength` is the recitation glow, so marks match its radius.
+ */
+export function markGlow(
+  colour: MarkColour,
+  page: string,
+  strength: { textShadowRadius: number },
+): { color: string; textShadowColor: string; textShadowRadius: number; textShadowOffset: { width: number; height: number } } {
+  const color = readableOn(GLOW_HEX[colour], page);
+  return {
+    color,
+    textShadowColor: withAlpha(color, 0.8),
+    textShadowRadius: strength.textShadowRadius,
+    textShadowOffset: { width: 0, height: 0 },
+  };
+}
+
+/**
  * The look of a word or ayah the reader marked by hand: a translucent glass tint with a bright
  * hairline edge and a soft glow around it. Kept apart from the follow-along colours so both can
  * show at once.

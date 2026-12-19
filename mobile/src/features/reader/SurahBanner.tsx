@@ -5,6 +5,7 @@ import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { quranLtr } from '../../ui/quranDirection';
+import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
 const CARTOUCHE_MAX_WIDTH = 224;
 const CARTOUCHE_PAD = 16;
@@ -24,9 +25,21 @@ export function estimateNameEm(chars: number): number {
 }
 
 /**
+ * The calligraphic name's size and line box for a cartouche `height` tall. The SurahNames glyphs
+ * (which carry "سورة" themselves) ink from 0.04em to 0.87em above the baseline in a 1.023em line
+ * box, so their ink sits centred within 0.02em. At 0.82 of the cartouche the ink fills 68% of it,
+ * clear of the inner ring; the widest name (2.49em) then needs at most 2.04 × height across.
+ */
+export function glyphNameSize(height: number): { fontSize: number; lineHeight: number } {
+  const fontSize = Math.max(12, Math.round(height * 0.82));
+  return { fontSize, lineHeight: Math.max(fontSize + 1, Math.round(height - 2)) };
+}
+
+/**
  * The printed Madinah surah banner: a layered double-ruled illuminated frame with mirrored
  * arabesque end-panels, 8-pointed khatam star-rosettes, and a dead-center scalloped cartouche
- * holding the surah name in KFGQPC UthmanicHafs calligraphy.
+ * holding the surah name: the SurahNames calligraphy (as in the surah map) when `chapterId` is
+ * given, else the `name` text in KFGQPC UthmanicHafs.
  *
  * When `onPress` is provided, the banner acts as a smart surah-selection chip that opens the
  * Surah & Juz map directly from the Mushaf page.
@@ -39,6 +52,7 @@ export const SurahBanner = memo(function SurahBanner({
   revelationPlace,
   versesCount,
   onPress,
+  chapterId,
 }: {
   name: string;
   height: number;
@@ -52,6 +66,8 @@ export const SurahBanner = memo(function SurahBanner({
   versesCount?: number;
   /** Optional tap handler turning the banner into a smart surah selector chip. */
   onPress?: () => void;
+  /** The surah's number: draws its name in the calligraphy the surah map uses. `name` stays the spoken label. */
+  chapterId?: number;
 }) {
   const s = style ?? styleFromLegacyColor(color);
   const cleanName = name.trim();
@@ -70,6 +86,8 @@ export const SurahBanner = memo(function SurahBanner({
     11,
     Math.min(preferredSize, Math.floor(textRoom(Boolean(onPress)) / estimateNameEm(baseCharCount))),
   );
+  const glyph = chapterId === undefined ? '' : surahNameGlyph(chapterId);
+  const glyphSize = glyphNameSize(cartoucheHeight);
   const earSize = Math.max(6, Math.round(height * 0.22));
   const place = bannerPlace(revelationPlace);
   void versesCount;
@@ -144,27 +162,50 @@ export const SurahBanner = memo(function SurahBanner({
                   ▾
                 </Text>
               )}
-              <Text
-                accessibilityLanguage="ar"
-                allowFontScaling={false}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={[
-                  styles.name,
-                  {
-                    color: s.bannerNameInk,
-                    fontSize: nameSize,
-                    lineHeight: Math.max(16, Math.round(cartoucheHeight - 3)),
-                    textShadowColor: withAlpha(gold, 0.24),
-                    textShadowOffset: { width: 0, height: 0.5 },
-                    textShadowRadius: 1.5,
-                  },
-                ]}
-              >
-                {cleanName}
-              </Text>
+              {glyph ? (
+                <Text
+                  testID="surah-banner-glyph"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                  allowFontScaling={false}
+                  numberOfLines={1}
+                  style={[
+                    styles.glyph,
+                    {
+                      color: s.bannerNameInk,
+                      fontSize: glyphSize.fontSize,
+                      lineHeight: glyphSize.lineHeight,
+                      textShadowColor: withAlpha(gold, 0.24),
+                      textShadowOffset: { width: 0, height: 0.5 },
+                      textShadowRadius: 1.5,
+                    },
+                  ]}
+                >
+                  {glyph}
+                </Text>
+              ) : (
+                <Text
+                  accessibilityLanguage="ar"
+                  allowFontScaling={false}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[
+                    styles.name,
+                    {
+                      color: s.bannerNameInk,
+                      fontSize: nameSize,
+                      lineHeight: Math.max(16, Math.round(cartoucheHeight - 3)),
+                      textShadowColor: withAlpha(gold, 0.24),
+                      textShadowOffset: { width: 0, height: 0.5 },
+                      textShadowRadius: 1.5,
+                    },
+                  ]}
+                >
+                  {cleanName}
+                </Text>
+              )}
             </View>
           </View>
 
@@ -400,6 +441,11 @@ const styles = StyleSheet.create({
     bottom: 2,
     left: 2,
     borderWidth: 0.8,
+  },
+  glyph: {
+    fontFamily: SURAH_NAME_FONT,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   name: {
     fontFamily: 'UthmanicHafs',

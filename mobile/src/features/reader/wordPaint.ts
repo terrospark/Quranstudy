@@ -4,7 +4,7 @@ import { blend, withAlpha } from '../../theme/contrast';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import type { Jariya } from '../../theme/palettes';
 import { useJariya } from '../../theme/theme';
-import { GLOW_HEX, markStyle, verseHighlight, type MarkColour } from './highlight';
+import { markStyle, verseHighlight, type MarkColour } from './highlight';
 import type { Glow } from './glowText';
 import { MUSHAF_HIGHLIGHT_COLOURS, type MushafHighlightColour } from './mushafHighlights';
 import { useReaderSettings, type GlowColour, type HighlightStyle } from './readerSettings';
@@ -81,16 +81,14 @@ export function tileWordBackground(hl: Highlight, state: { lit: boolean; threadT
 }
 
 /**
- * A printed word's fill. A highlighter colour wins, then a Glow-colour mark, then the recited word's
- * box, then the band of the ayah the reader opened at.
+ * A printed word's fill. A colour mark has none: its letters glow instead (`markGlow`). The recited
+ * word's box comes first, then the band of the ayah the reader opened at.
  */
 export function pageWordBackground(
   hl: Highlight,
   highlightStyle: HighlightStyle,
   state: { highlight?: MarkColour; preview?: boolean; mark?: WordMark; active: boolean; startingVerse: boolean },
 ): string {
-  if (state.highlight) return withAlpha(GLOW_HEX[state.highlight], state.preview ? 0.34 : 0.22);
-  if (state.mark?.backgroundColor) return state.mark.backgroundColor;
   if (state.active && highlightStyle === 'box') return hl.word;
   return state.startingVerse ? hl.band : 'transparent';
 }
