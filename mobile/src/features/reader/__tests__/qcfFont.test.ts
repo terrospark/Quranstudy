@@ -23,6 +23,7 @@ import {
 } from '../mushafLayout';
 import { getMushafStyle, MUSHAF_STYLE_IDS } from '../mushafStyles';
 import { SurahBanner } from '../SurahBanner';
+import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
 
 jest.mock('expo-font', () => ({
   isLoaded: jest.fn(() => false),
@@ -259,6 +260,20 @@ describe('Mushaf themes', () => {
     expect(textStyle.fontFamily).toBe('UthmanicHafs');
     expect(textStyle.textAlign).toBe('center');
     expect(textStyle.color).toBe(style.bannerNameInk);
+  });
+
+  it.each(MUSHAF_STYLE_IDS)('draws the real calligraphic name, centred, when the surah is known (%s)', async (styleId) => {
+    const style = getMushafStyle(styleId);
+    await render(React.createElement(SurahBanner, { name: 'سُورَةُ يس', chapterId: 36, height: 38, style }));
+    const glyph = screen.getByTestId('surah-banner-glyph', { includeHiddenElements: true });
+    const textStyle = StyleSheet.flatten(glyph.props.style);
+    expect(glyph.props.children).toBe(surahNameGlyph(36));
+    expect(textStyle.fontFamily).toBe(SURAH_NAME_FONT);
+    expect(textStyle.textAlign).toBe('center');
+    expect(textStyle.color).toBe(style.bannerNameInk);
+    expect(screen.queryByText('سُورَةُ يس')).toBeNull();
+    // Still read out as the surah's name.
+    expect(screen.getByLabelText('Surah سُورَةُ يس')).toBeTruthy();
   });
 
   it.each([

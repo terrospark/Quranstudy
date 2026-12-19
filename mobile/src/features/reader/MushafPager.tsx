@@ -965,6 +965,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
         height={banner}
         revelationPlace={chapter?.revelationPlace}
         versesCount={chapter?.versesCount}
+        chapterId={chapterId}
         onPress={() => {
           void haptics.select();
           router.push('/reader/map');

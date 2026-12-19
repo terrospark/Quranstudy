@@ -38,6 +38,7 @@ import { VerseTile } from '../VerseTile';
 import { useKeepAwake } from 'expo-keep-awake';
 import { withAlpha } from '../../../theme/contrast';
 import { WordSheet } from '../WordSheet';
+import { surahNameGlyph } from '../surahNameGlyph';
 
 let mockSwift = true;
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
@@ -398,7 +399,7 @@ describe('Mushaf glow', () => {
 describe('reader screen', () => {
   it('shows the surah name, words, glosses and the translation without footnotes', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText('الفاتحة')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'الفاتحة' })).toBeTruthy();
     expect(screen.getByText('In (the) name')).toBeTruthy();
     expect(screen.getByText('Translation 1')).toBeTruthy();
   });
@@ -617,7 +618,7 @@ describe('leaving the reader', () => {
 
     expect(screen.getAllByTestId('mushaf-chapter-header')).toHaveLength(1);
     // The name is in the page header as well as the panel; the panel is the one under test here.
-    expect(within(screen.getByTestId('mushaf-chapter-header')).getByText('سُورَةُ البقرة')).toBeTruthy();
+    expect(within(screen.getByTestId('mushaf-chapter-header')).getByTestId('surah-banner-glyph', { includeHiddenElements: true }).props.children).toBe(surahNameGlyph(2));
     expect(screen.getAllByTestId('mushaf-page-surah').length).toBeGreaterThan(0);
     // The page sets the basmala in the Madinah face, so it carries the font's own marks.
     expect(screen.getByText(uthmanicHafsText(BISMILLAH))).toBeTruthy();
