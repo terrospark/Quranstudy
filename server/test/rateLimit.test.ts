@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from '../src/app.js';
+import { addressKind, buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
+import { proxyTrust } from '../src/proxyTrust.js';
 
 const app = () =>
   buildApp({ config: loadConfig({ NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '5' }) });
@@ -39,5 +40,87 @@ describe('rate limits', () => {
     await statuses(a, '/v1/roots/word/1:2:2', 20);
     expect((await a.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
     await a.close();
+  });
+});
+
+describe('client address behind a proxy (TRUST_PROXY)', () => {
+  const build = (trustProxy?: string) =>
+    buildApp({
+      config: loadConfig({
+        NODE_ENV: 'test',
+        RATE_LIMIT_PER_MINUTE: '3',
+        ...(trustProxy ? { TRUST_PROXY: trustProxy } : {}),
+      }),
+    });
+  // What a client sees when every request arrives from the proxy's own address.
+  const from = (a: Awaited<ReturnType<typeof build>>, xff: string) =>
+    a.inject({
+      method: 'GET',
+      url: '/health',
+      remoteAddress: '127.0.0.1',
+      headers: { 'x-forwarded-for': xff },
+    });
+
+  it('with the proxy trusted, each client behind the proxy has its own bucket', async () => {
+    const a = await build('loopback');
+    for (let i = 0; i < 3; i++) expect((await from(a, '198.51.100.1')).statusCode).toBe(200);
+    expect((await from(a, '198.51.100.1')).statusCode).toBe(429);
+    // Another client is not locked out by the first.
+    expect((await from(a, '198.51.100.2')).statusCode).toBe(200);
+    await a.close();
+  });
+
+  it('a caller cannot pick a fresh bucket by sending X-Forwarded-For themselves', async () => {
+    const a = await build('loopback');
+    // The proxy appends the real address; the caller's own entries sit to its left.
+    for (let i = 0; i < 3; i++) await from(a, `10.0.0.${i}, 198.51.100.9`);
+    expect((await from(a, '10.9.9.9, 198.51.100.9')).statusCode).toBe(429);
+    await a.close();
+  });
+
+  it('off by default: the header is ignored', async () => {
+    const a = await build();
+    for (let i = 0; i < 3; i++) await from(a, `198.51.100.${i}`);
+    expect((await from(a, '198.51.100.77')).statusCode).toBe(429);
+    await a.close();
+  });
+
+  it('rejects an entry that is not an address, range or known name', () => {
+    expect(() => loadConfig({ NODE_ENV: 'test', TRUST_PROXY: 'true' })).toThrow();
+    expect(() =>
+      loadConfig({ NODE_ENV: 'test', TRUST_PROXY: 'loopback, proxy.example' }),
+    ).toThrow();
+    expect(
+      loadConfig({ NODE_ENV: 'test', TRUST_PROXY: ' unix, loopback,10.0.0.0/8 ' }).TRUST_PROXY,
+    ).toEqual(['unix', 'loopback', '10.0.0.0/8']);
+  });
+
+  it('`unix` trusts only a Unix-socket peer (no address), and only as the first hop', () => {
+    const trust = proxyTrust(['unix']);
+    expect(trust).not.toBe(false);
+    if (!trust) return;
+    expect(trust(undefined, 0)).toBe(true);
+    expect(trust(undefined, 1)).toBe(false);
+    expect(trust('127.0.0.1', 0)).toBe(false);
+    expect(proxyTrust([])).toBe(false);
+    const both = proxyTrust(['unix', 'loopback']);
+    if (!both) throw new Error('expected a trust function');
+    expect(both('127.0.0.1', 1)).toBe(true);
+    expect(both('203.0.113.7', 1)).toBe(false);
+  });
+
+  it('the proxy-shape log names address kinds, never addresses', () => {
+    expect(addressKind(undefined)).toBe('none');
+    expect(addressKind('127.0.0.1')).toBe('loopback');
+    expect(addressKind('::ffff:127.0.0.1')).toBe('loopback');
+    expect(addressKind('::1')).toBe('loopback');
+    expect(addressKind('10.1.2.3')).toBe('private');
+    expect(addressKind('172.20.0.1')).toBe('private');
+    expect(addressKind('192.168.1.1')).toBe('private');
+    expect(addressKind('100.64.0.1')).toBe('private');
+    expect(addressKind('fd00::1')).toBe('private');
+    expect(addressKind('172.32.0.1')).toBe('public');
+    expect(addressKind('203.0.113.7')).toBe('public');
+    expect(addressKind('2001:db8::1')).toBe('public');
   });
 });

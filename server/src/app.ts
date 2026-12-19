@@ -30,6 +30,7 @@ import { teacherLearnerRoutes, teacherPublicRoutes } from './teacher/routes.js';
 import { createGeminiTutorAdapter, type TutorModelAdapter } from './tutor/provider.js';
 import { tutorRoutes } from './tutor/routes.js';
 import { batchRoutes, internalKey } from './batch/routes.js';
+import { proxyTrust } from './proxyTrust.js';
 
 export interface AppDeps {
   config: Config;
@@ -64,6 +65,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config } = deps;
   const internal = internalKey();
   const app = Fastify({
+    // Named proxies only, never `true`: `true` takes the left-most X-Forwarded-For entry,
+    // which the caller writes, so anyone could give themselves a fresh rate-limit bucket.
+    // (Fastify types the trust function's address as a string; a Unix socket has none.)
+    trustProxy: proxyTrust(config.TRUST_PROXY) as false | ((addr: string, hop: number) => boolean),
     logger:
       config.NODE_ENV === 'test'
         ? false
@@ -115,9 +120,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     (req.url.startsWith('/v1/content/') ||
       req.url.startsWith('/v1/search') ||
       req.url.startsWith('/v1/roots/'));
+  if (config.NODE_ENV !== 'test') logProxyShape(app);
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
+    // req.ip is undefined on a Unix-socket connection with no trusted proxy header.
+    keyGenerator: (req) => req.ip ?? 'unknown',
     // A batch is counted once; the reads it makes for the caller are not counted again.
     allowList: (req) => isCachedRead(req) || internal.isInternal(req),
   });
@@ -304,4 +312,53 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   }
 
   return app;
+}
+
+/** `loopback`, `private`, `public` or `none`: the kind of an address, never the address. */
+export function addressKind(addr: string | undefined): string {
+  if (!addr) return 'none';
+  const a = addr
+    .trim()
+    .replace(/^::ffff:/i, '')
+    .toLowerCase();
+  if (a === '::1' || a.startsWith('127.')) return 'loopback';
+  if (
+    /^10\./.test(a) ||
+    /^192\.168\./.test(a) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(a) ||
+    /^169\.254\./.test(a) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(a) ||
+    /^f[cd][0-9a-f]{2}:/.test(a) ||
+    /^fe80:/.test(a)
+  ) {
+    return 'private';
+  }
+  return 'public';
+}
+
+/**
+ * Logs how the first requests after a start reach the API (the socket and the kinds of
+ * the X-Forwarded-For entries, without any address), so TRUST_PROXY can be set to the real
+ * hop count. Hostinger's runtime log keeps only the message, so it is all in the message.
+ */
+function logProxyShape(app: FastifyInstance, samples = 20): void {
+  let left = samples;
+  app.addHook('onRequest', async (req) => {
+    if (left <= 0) return;
+    left -= 1;
+    const xff = req.headers['x-forwarded-for'];
+    const entries = (Array.isArray(xff) ? xff.join(',') : (xff ?? ''))
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean);
+    const socket = req.socket.remoteAddress === undefined ? 'unix' : 'tcp';
+    const others = ['x-real-ip', 'true-client-ip', 'cf-connecting-ip', 'x-client-ip', 'forwarded']
+      .filter((h) => req.headers[h] !== undefined)
+      .join(',');
+    req.log.info(
+      `proxy shape: socket=${socket} peer=${addressKind(req.socket.remoteAddress)} ` +
+        `xff=[${entries.map(addressKind).join(',')}] ip=${addressKind(req.ip)} ` +
+        `headers=[${others}]`,
+    );
+  });
 }
