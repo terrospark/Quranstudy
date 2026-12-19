@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { QfContentClient, UpstreamError } from '../../src/qf/contentClient.js';
 import type { TokenSource } from '../../src/qf/contentClient.js';
@@ -71,5 +73,29 @@ describe('QfContentClient', () => {
     const err = (await client.get('/chapters/999').catch((e) => e)) as UpstreamError;
     expect(err).toBeInstanceOf(UpstreamError);
     expect(err.status).toBe(404);
+  });
+
+  it('never follows a redirect, so the token is not resent to another host', async () => {
+    const seen: (string | undefined)[] = [];
+    const server = createServer((req, res) => {
+      seen.push(req.headers['x-auth-token'] as string | undefined);
+      if (req.url?.startsWith('/content')) {
+        res.writeHead(302, { location: '/elsewhere' }).end();
+      } else {
+        res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+      }
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const { port } = server.address() as AddressInfo;
+      const client = new QfContentClient({
+        baseUrl: `http://127.0.0.1:${port}/content`,
+        tokens: tokens(),
+      });
+      await expect(client.get('/chapters')).rejects.toThrow();
+      expect(seen).toHaveLength(1);
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
   });
 });

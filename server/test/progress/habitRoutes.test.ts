@@ -182,4 +182,30 @@ describe.skipIf(!TEST_DATABASE_URL)('habit engine + reading sessions (Postgres +
     const res = await call(id, 'GET', '/habits/dashboard', undefined, USER_B);
     expect(res.statusCode).toBe(404);
   });
+
+  it.each([
+    ['older than 30 days', '2026-10-19T10:00:00Z', '2026-10-19T10:20:00Z'],
+    ['in the future', '2026-11-19T11:30:00Z', '2026-11-19T11:40:00Z'],
+    ['longer than a day', '2026-11-17T09:00:00Z', '2026-11-18T09:00:01Z'],
+  ])('refuses a session %s (no filling in missed days)', async (_label, started_at, ended_at) => {
+    const id = await newLearner();
+    await setGoal(id, 3);
+    const res = await call(id, 'POST', '/reading/sessions', {
+      ...session('33333333-3333-4333-8333-333333333333', 3),
+      started_at,
+      ended_at,
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('accepts a session an offline phone queued 29 days ago', async () => {
+    const id = await newLearner();
+    await setGoal(id, 3);
+    const res = await call(id, 'POST', '/reading/sessions', {
+      ...session('44444444-4444-4444-8444-444444444444', 3),
+      started_at: '2026-10-21T10:00:00Z',
+      ended_at: '2026-10-21T10:20:00Z',
+    });
+    expect(res.statusCode).toBe(201);
+  });
 });

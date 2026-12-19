@@ -14,6 +14,8 @@ export class SupabaseAuthAdmin implements AuthAdmin {
       `${this.supabaseUrl.replace(/\/$/, '')}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
       {
         method: 'DELETE',
+        // The credentials are in headers fetch would resend on a cross-site redirect: follow none.
+        redirect: 'error',
         headers: {
           apikey: this.serviceRoleKey,
           Authorization: `Bearer ${this.serviceRoleKey}`,
@@ -36,6 +38,8 @@ export class SupabaseAuthAdmin implements AuthAdmin {
     const password = randomBytes(32).toString('base64url');
     const created = await this.fetchFn(`${base}/auth/v1/admin/users`, {
       method: 'POST',
+      // The credentials are in headers fetch would resend on a cross-site redirect: follow none.
+      redirect: 'error',
       headers,
       body: JSON.stringify({ email, password, email_confirm: true }),
     });
@@ -44,6 +48,8 @@ export class SupabaseAuthAdmin implements AuthAdmin {
     const user = (await created.json()) as { id: string };
     const signedIn = await this.fetchFn(`${base}/auth/v1/token?grant_type=password`, {
       method: 'POST',
+      // The credentials are in headers fetch would resend on a cross-site redirect: follow none.
+      redirect: 'error',
       headers,
       body: JSON.stringify({ email, password }),
     });

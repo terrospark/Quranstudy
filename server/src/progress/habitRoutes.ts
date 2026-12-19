@@ -173,6 +173,9 @@ function weeklyAdjustment(
   return { result, metrics };
 }
 
+/** How old a reading session may be when it reaches the server (an offline phone queues them). */
+export const SESSION_MAX_AGE_DAYS = 30;
+
 export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
   const { db } = deps;
 
@@ -435,8 +438,24 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
         .strict(),
       req.body,
     );
-    if (new Date(b.ended_at).getTime() < new Date(b.started_at).getTime()) {
+    const started = new Date(b.started_at).getTime();
+    const ended = new Date(b.ended_at).getTime();
+    if (ended < started) {
       throw app.httpErrors.badRequest('ended_at precedes started_at');
+    }
+    // A session counts toward the day it started on, so an open-ended start time would let a
+    // client fill in missed days long after (or before) the fact. Allow what an offline phone
+    // can really queue: up to SESSION_MAX_AGE_DAYS old, no session longer than a day, and a
+    // few minutes of clock skew into the future.
+    const nowMs = deps.now().getTime();
+    if (started < nowMs - SESSION_MAX_AGE_DAYS * 86_400_000) {
+      throw app.httpErrors.badRequest(`started_at is more than ${SESSION_MAX_AGE_DAYS} days ago`);
+    }
+    if (ended > nowMs + 10 * 60_000) {
+      throw app.httpErrors.badRequest('ended_at is in the future');
+    }
+    if (ended - started > 86_400_000) {
+      throw app.httpErrors.badRequest('a session may not last more than a day');
     }
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);

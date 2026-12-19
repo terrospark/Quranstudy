@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
-import { auth, buildUserDataApp, tokenFromEmail, USER_A, USER_B } from '../helpers/userDataApp.js';
+import { auth, buildUserDataApp, confirmConsent, USER_A, USER_B } from '../helpers/userDataApp.js';
 import type { Email } from '../../src/email/mailer.js';
 
 const child = {
@@ -68,7 +68,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     for (const u of [USER_A, USER_B]) {
       await call('POST', '/v1/me', auth(u), { role: 'parent', adult_attested: true });
       await call('POST', '/v1/consent/request', auth(u), {});
-      await app.inject(`/v1/consent/confirm?token=${tokenFromEmail(sent.at(-1)!)}`);
+      await confirmConsent(app, sent.at(-1)!);
     }
     learner = (await call('POST', '/v1/learners', parent, child)).json().learner.id;
     otherLearner = (await call('POST', '/v1/learners', auth(USER_B), child)).json().learner.id;

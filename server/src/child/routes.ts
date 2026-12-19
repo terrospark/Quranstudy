@@ -11,16 +11,44 @@ import {
 } from './devices.js';
 import {
   clearFailures,
-  failedTries,
   hasConsent,
   LOCKED,
-  noteFailure,
   pinErrorReply,
+  releaseTries,
+  takeTry,
   verifyParentPin,
+  type TryLimit,
 } from './parentPin.js';
 import { hashPin, verifyPin } from './pin.js';
 
+/** How many usernames a parent may try (and be told are taken) in 15 minutes. */
+export const MAX_USERNAME_TRIES = 10;
+
 const pinSchema = z.string().regex(/^\d{6}$/, 'The PIN must be 6 digits');
+/**
+ * For choosing a new PIN: also refuses the PINs guessed first (one digit repeated, a run up or
+ * down, a repeated pair or triple). Sign-in still accepts them, so existing PINs keep working.
+ */
+const newPinSchema = pinSchema.refine((p) => !isGuessablePin(p), {
+  message: 'That PIN is easy to guess. Choose another.',
+});
+
+export function isGuessablePin(pin: string): boolean {
+  const d = [...pin].map(Number);
+  const steps = d.slice(1).map((x, i) => x - d[i]!);
+  if (steps.every((s) => s === 0)) return true; // 111111
+  if (steps.every((s) => s === 1) || steps.every((s) => s === -1)) return true; // 123456, 654321
+  if (/^(\d\d)\1\1$/.test(pin)) return true; // 121212
+  if (/^(\d\d\d)\1$/.test(pin)) return true; // 123123
+  if (/^(\d)\1(\d)\2(\d)\3$/.test(pin)) return true; // 112233
+  return false;
+}
+
+/**
+ * Failed child sign-ins allowed from one client address in the lock window, across every
+ * username: the per-username limit alone lets one client try a common PIN on many usernames.
+ */
+export const MAX_FAILED_TRIES_PER_CLIENT = 15;
 const usernameSchema = z
   .string()
   .trim()
@@ -32,7 +60,14 @@ const uuid = z.string().uuid();
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const WRONG = { error: { code: 'wrong_credentials', message: 'Wrong username or PIN' } };
 
-type Deps = Pick<AccountRouteDeps, 'db' | 'authAdmin' | 'now'> & { signedIn?: boolean };
+type Deps = Pick<AccountRouteDeps, 'db' | 'authAdmin' | 'now'> & {
+  signedIn?: boolean;
+  /**
+   * True when req.ip is the real client (TRUST_PROXY is set). Otherwise every request has the
+   * proxy's address, and a per-address limit would lock every child out at once.
+   */
+  clientAddressKnown?: boolean;
+};
 
 /** Parent-side child login: usernames, PINs, QR pairings and the device list. */
 export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
@@ -73,8 +108,28 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
   app.put('/learners/:id/login', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, z.object({ id: uuid }), req.params);
-    const body = parseInput(app, z.object({ username: usernameSchema, pin: pinSchema }), req.body);
+    const body = parseInput(
+      app,
+      z.object({ username: usernameSchema, pin: newPinSchema }),
+      req.body,
+    );
     if (!(await guard(user.id, id, reply))) return;
+    // "Taken" tells whether a child username exists, and a username is half of a child's
+    // sign-in. Each try counts until it succeeds, so an account can be told "taken" only
+    // MAX_USERNAME_TRIES times in 15 minutes: enough to find a free name, too few to list them.
+    const tries = await takeTry(
+      db,
+      [{ key: `username:${user.id}`, max: MAX_USERNAME_TRIES }],
+      now(),
+    );
+    if (!tries) {
+      return reply.status(429).send({
+        error: {
+          code: 'locked',
+          message: 'Too many usernames tried. Please wait 15 minutes and try again.',
+        },
+      });
+    }
     const pinHash = await hashPin(body.pin);
     try {
       await db.asService((q) =>
@@ -93,6 +148,7 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
       }
       throw e;
     }
+    await db.asService((q) => releaseTries(q, tries));
     return { username: body.username };
   });
 
@@ -164,7 +220,7 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
 
   app.put('/me/parent-pin', async (req) => {
     const user = currentUser(req);
-    const body = parseInput(app, z.object({ pin: pinSchema }), req.body);
+    const body = parseInput(app, z.object({ pin: newPinSchema }), req.body);
     const pinHash = await hashPin(body.pin);
     await db.asService((q) =>
       q.query(
@@ -268,9 +324,13 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
         );
         const key = `child:${body.username}`;
         const t = now();
-        if ((await db.asService((q) => failedTries(q, key, t))) >= MAX_FAILED_TRIES) {
-          return reply.status(429).send(LOCKED);
+        const limits: TryLimit[] = [{ key, max: MAX_FAILED_TRIES }];
+        if (deps.clientAddressKnown && req.ip) {
+          limits.push({ key: `child-client:${req.ip}`, max: MAX_FAILED_TRIES_PER_CLIENT });
         }
+        // Counted before the (slow) check, so parallel guesses cannot all slip under the limit.
+        const tries = await takeTry(db, limits, t);
+        if (!tries) return reply.status(429).send(LOCKED);
         const found = await db.asService(async (q) => {
           const { rows } = await q.query<{
             learner_id: string;
@@ -285,14 +345,14 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
           return rows[0] ?? null;
         });
         const ok = await verifyPin(body.pin, found?.pin_hash);
-        if (!found || !ok) {
-          await db.asService((q) => noteFailure(q, key, t));
-          return reply.status(401).send(WRONG);
-        }
+        if (!found || !ok) return reply.status(401).send(WRONG);
         if (!(await db.asService((q) => hasConsent(q, found.account_id, t)))) {
           return reply.status(401).send(WRONG);
         }
-        await db.asService((q) => clearFailures(q, key));
+        await db.asService(async (q) => {
+          await releaseTries(q, tries);
+          await clearFailures(q, key);
+        });
         const session = await startDevice(found.learner_id, found.account_id, body.deviceLabel);
         if (session === 'too_many') return reply.status(409).send(tooMany);
         return { session, learnerId: found.learner_id };

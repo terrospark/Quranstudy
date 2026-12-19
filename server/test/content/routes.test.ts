@@ -223,6 +223,18 @@ describe('content routes', () => {
   });
 
   it.each([
+    '/v1/content/pages/1/verses?translations=020',
+    '/v1/content/pages/1/verses?translations=20,20',
+    '/v1/content/pages/1/verses?translations=0',
+    '/v1/content/pages/1/verses?translations=1234567',
+    '/v1/content/pages/1/verses?translations=1,2,3,4',
+  ])('rejects translation ids that would only make another cache key: %s', async (url) => {
+    const { upstream } = await setup(() => json({}));
+    expect((await app.inject(url)).statusCode).toBe(400);
+    expect(upstream()).toHaveLength(0);
+  });
+
+  it.each([
     '/v1/content/chapter-reciters?evil=1',
     '/v1/content/chapter-reciters/0/chapters/1',
     '/v1/content/chapter-reciters/97/chapters/115',

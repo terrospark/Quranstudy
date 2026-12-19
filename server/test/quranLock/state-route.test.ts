@@ -4,7 +4,7 @@ import pg from 'pg';
 import type { QuranMeta } from '../../src/progress/quranMeta.js';
 import type { Email } from '../../src/email/mailer.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
-import { auth, buildUserDataApp, tokenFromEmail, USER_A } from '../helpers/userDataApp.js';
+import { auth, buildUserDataApp, confirmConsent, USER_A } from '../helpers/userDataApp.js';
 
 const fakeMeta: QuranMeta = {
   letterCounts: async () => [],
@@ -83,7 +83,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     ({ app, sent } = await buildUserDataApp(t.db, { now: () => clock, meta: fakeMeta }));
     await call('POST', '/v1/me', parent, { role: 'parent', adult_attested: true });
     await call('POST', '/v1/consent/request', parent, {});
-    await app.inject(`/v1/consent/confirm?token=${tokenFromEmail(sent.at(-1)!)}`);
+    await confirmConsent(app, sent.at(-1)!);
     learner = (await call('POST', '/v1/learners', parent, child)).json().learner.id;
     devA = await pairDevice('Phone A');
     devB = await pairDevice('Phone B');

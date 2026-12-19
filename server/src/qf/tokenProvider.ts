@@ -59,6 +59,8 @@ export class QfTokenProvider {
     const basic = Buffer.from(`${this.opts.clientId}:${this.opts.clientSecret}`).toString('base64');
     const res = await this.fetchFn(url, {
       method: 'POST',
+      // The credentials are in headers fetch would resend on a cross-site redirect: follow none.
+      redirect: 'error',
       headers: {
         Accept: 'application/json',
         Authorization: `Basic ${basic}`,

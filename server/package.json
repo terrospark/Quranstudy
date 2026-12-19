@@ -19,6 +19,7 @@
     "test:live": "QF_LIVE=1 vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
+    "@fastify/proxy-addr": "^5.1.2",
     "@fastify/rate-limit": "^11.2.2",
     "@fastify/sensible": "^6.0.7",
     "@quranjs/api": "3.18.2",
