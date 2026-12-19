@@ -58,7 +58,7 @@ Why (our reading, not yet corrected by the founder): Quran before scrolling. A L
 
 ### Where state lives
 
-All on the phone. The App Group holds: the opaque app selection, Jariya's own token ("always allowed"), enabled flag, Lock Start Time (minutes after local midnight), `doneDate`, known no-portion dates for the coming week, today's unlock count and wait-start time, and the copy/colours. **No new server tables or routes.** The server stays the judge of "done"; the phone unlocks optimistically when the last ayah of the portion is read on it, exactly as the Android path does today (`unlockForToday` in `mobile/src/features/quranLock/sync.ts`, called from the done mutation in `mobile/src/api/queries.ts` when `portion.remaining === 0`), and the outbox reconciles with the server later.
+All on the phone. The App Group holds: the opaque app selection, Jariya's own token ("always allowed"), enabled flag, Lock Start Time (minutes after local midnight), `doneDate`, today's unlock count and wait-start time, and the copy/colours. **No new server tables or routes.** The server stays the judge of "done"; the phone unlocks optimistically when the last ayah of the portion is read on it, exactly as the Android path does today (`unlockForToday` in `mobile/src/features/quranLock/sync.ts`, called from the done mutation in `mobile/src/api/queries.ts` when `portion.remaining === 0`), and the outbox reconciles with the server later.
 
 ### Keeping Jariya open
 
@@ -66,7 +66,7 @@ Apple's app picker gives only opaque tokens, and a Learner may pick a category (
 
 ### Whose portion
 
-The lock belongs to the Learner signed in on this phone who turned it on (the account's own Learner, not a child profile on the same account). Turning it on needs a Daily Portion to be set up. On a day the app knows has no Daily Portion (a rest day, or Daily Portion turned off), nothing is locked; a day the app knows nothing about is locked as usual, and reading unlocks it. The app refreshes the no-portion dates whenever it fetches the Daily Portion.
+The lock belongs to the Learner signed in on this phone who turned it on (the account's own Learner, not a child profile on the same account). Turning it on needs a Daily Portion to be set up. Daily Portions have no rest days, so the only no-portion case is a Learner who removes their Daily Portion: the app then turns the self-lock off. (Planning note 2026-12-19: this replaces the earlier "known no-portion dates" idea.)
 
 ### Day and time
 
