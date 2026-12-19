@@ -115,6 +115,38 @@ async function loadPlan(q: Queryable, learnerId: string, date: string) {
   return { plan, activities };
 }
 
+/**
+ * Every lemma token in the corpus (the contextual-reinforcement candidates are all lemmas of
+ * vocab_lemma_frequency, which is every lemma in quran_words). Corpus data changes only on a
+ * re-import, so it is kept for an hour per database.
+ */
+const CORPUS_TTL_MS = 60 * 60 * 1000;
+const corpusCache = new WeakMap<Db, { at: number; rows: Promise<VerifiedAyahOccurrence[]> }>();
+function corpusOccurrences(db: Db): Promise<VerifiedAyahOccurrence[]> {
+  const hit = corpusCache.get(db);
+  if (hit && Date.now() - hit.at < CORPUS_TTL_MS) return hit.rows;
+  const rows = db
+    .asService(async (sq) => {
+      const { rows } = await sq.query<{
+        chapter: number;
+        verse: number;
+        lemma: string;
+        position: number;
+      }>(`select chapter, verse, lemma, position from quran_words where lemma is not null`);
+      return rows.map((r) => ({
+        verseKey: `${r.chapter}:${r.verse}`,
+        lemma: r.lemma,
+        position: r.position,
+      }));
+    })
+    .catch((err: unknown) => {
+      corpusCache.delete(db);
+      throw err;
+    });
+  corpusCache.set(db, { at: Date.now(), rows });
+  return rows;
+}
+
 async function generate(
   deps: PlanRouteDeps,
   userId: string,
@@ -123,6 +155,11 @@ async function generate(
   force: boolean,
 ): Promise<{ plan: PlanRow; activities: ActivityRow[] }> {
   const cfg = getActiveAlgorithmConfig();
+  // quran_words is service-read only. Read it BEFORE opening the user's transaction: a request
+  // that holds one pool connection while it waits for a second can starve the pool under load.
+  const corpus = cfg.personalisation.contextual_reinforcement
+    ? await corpusOccurrences(deps.db)
+    : [];
   return deps.db.asUser(userId, async (q) => {
     // Serialise generation for this learner/day INSIDE the write transaction so the
     // advisory lock is held until commit (spec :1392 — transactions + idempotency).
@@ -213,26 +250,9 @@ async function generate(
 
     // Contextual candidate ayahs from VERIFIED quran_words (no Arabic text stored).
     // quran_words is service-read only, so use a separate service query for candidates.
-    const occurrences: VerifiedAyahOccurrence[] = cfg.personalisation.contextual_reinforcement
-      ? await deps.db.asService(async (sq) => {
-          const { rows } = await sq.query<{
-            chapter: number;
-            verse: number;
-            lemma: string;
-            position: number;
-          }>(
-            `select chapter, verse, lemma, position
-                 from quran_words
-                where lemma = any($1::text[])`,
-            [newCandidates.map((c) => c.lemma)],
-          );
-          return rows.map((r) => ({
-            verseKey: `${r.chapter}:${r.verse}`,
-            lemma: r.lemma,
-            position: r.position,
-          }));
-        })
-      : [];
+    // Read before this transaction opened (see corpusOccurrences): the candidates are every
+    // lemma in vocab_lemma_frequency, so these are all of the corpus's lemma tokens.
+    const occurrences: VerifiedAyahOccurrence[] = corpus;
 
     // "Due for contextual reinforcement": encountered/recognised but not recalled,
     // or low context score — policy, never a Quranic fact (:1230-1234 flag gates this).
@@ -379,14 +399,15 @@ export async function planRoutes(app: FastifyInstance, deps: PlanRouteDeps) {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
     const qs = parseInput(app, z.object({ date: localDate.optional() }), req.query);
-    return db.asUser(user.id, async (q) => {
+    // generate() opens its own transaction, so it runs after this one has given its
+    // connection back, never inside it.
+    const read = await db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
       const date = await planDate(deps, q, id, qs.date);
-      const found = await loadPlan(q, id, date);
-      if (found) return response(found.plan, found.activities);
-      const generated = await generate(deps, user.id, id, date, false);
-      return response(generated.plan, generated.activities);
+      return { date, found: await loadPlan(q, id, date) };
     });
+    const plan = read.found ?? (await generate(deps, user.id, id, read.date, false));
+    return response(plan.plan, plan.activities);
   });
 
   app.post('/learners/:id/plans/generate', async (req) => {
@@ -400,12 +421,12 @@ export async function planRoutes(app: FastifyInstance, deps: PlanRouteDeps) {
       }),
       req.body ?? {},
     );
-    return db.asUser(user.id, async (q) => {
+    const date = await db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);
-      const date = await planDate(deps, q, id, b.date);
-      const generated = await generate(deps, user.id, id, date, b.force);
-      return response(generated.plan, generated.activities);
+      return planDate(deps, q, id, b.date);
     });
+    const generated = await generate(deps, user.id, id, date, b.force);
+    return response(generated.plan, generated.activities);
   });
 
   app.patch('/learners/:id/plans/activities/:activityId', async (req) => {
