@@ -67,8 +67,16 @@ A rendering of the Quran's meaning in another language, from Quran Foundation, s
 _Avoid_: Interface Language, tafsir (that is commentary)
 
 **Quran Lock**:
-An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
+An opt-in, off-by-default feature that blocks other apps until the Learner's Daily Portion for the day is done. It comes in two kinds: on a Child Device, set up by the Parent (Android); or a Self-lock on the Learner's own iPhone. On a Child Device the lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
 _Avoid_: app blocker, screen lock, parental lock
+
+**Self-lock**:
+A Quran Lock a Learner turns on for their own iPhone, through Apple Screen Time. The Learner chooses the apps and the Lock Start Time; nothing is sent to the server or shown to anyone else. It follows the phone's own clock, and reading the Daily Portion opens it at once, even offline. Up to three Early unlocks a day.
+_Avoid_: personal lock, focus mode
+
+**Early unlock**:
+In a Self-lock, opening the blocked apps for 15 minutes before the Daily Portion is read: the Learner taps once, waits 30 seconds, then taps again. Three a day.
+_Avoid_: snooze, skip, bypass
 
 **Child Device**:
 A phone signed in as one child Learner through a one-time QR pairing from the Parent. A Parent can revoke it, which takes effect at once.
@@ -87,11 +95,11 @@ The 6-digit code a child Learner uses with their username to sign in. It is sepa
 _Avoid_: Child password
 
 **Lock Start Time**:
-The Parent-set time of day, in the Learner's timezone, when a Quran Lock begins for that day.
+The time of day when a Quran Lock begins: set by the Parent, in the Learner's timezone, on a Child Device; set by the Learner, on the phone's clock, in a Self-lock.
 _Avoid_: Curfew, schedule
 
 **Allowlist**:
-The apps that stay usable during a Quran Lock: Jariya, phone, emergency calling and essential system settings, plus any the Parent adds.
+The apps that stay usable during a Quran Lock on a Child Device: Jariya, phone, emergency calling and essential system settings, plus any the Parent adds. A Self-lock has no Allowlist: it blocks only the apps the Learner chose, and Jariya is always left open.
 _Avoid_: Whitelist, exceptions
 
 **Parent Override**:
