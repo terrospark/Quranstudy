@@ -107,6 +107,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // Origin, so the copy a native client (no Origin) primed would reach the browser without a
   // grant. A response a shared cache may keep is public data, so any site may read it.
   app.addHook('onSend', async (_req, reply, payload) => {
+    // An error is never cached. Some routes set `public` before their handler runs, so a 4xx
+    // or 5xx (a bad id, a brief upstream failure) would otherwise be served by the CDN to
+    // everyone for up to a day.
+    if (reply.statusCode >= 400) void reply.header('cache-control', 'no-store');
     const cacheControl = reply.getHeader('cache-control');
     if (typeof cacheControl === 'string' && /^\s*public\b/.test(cacheControl)) {
       void reply.header('access-control-allow-origin', '*');
