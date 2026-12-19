@@ -4,7 +4,7 @@ import { verifyParentPin } from '../../src/child/parentPin.js';
 import { isGuessablePin, MAX_FAILED_TRIES_PER_CLIENT } from '../../src/child/routes.js';
 import { MAX_FAILED_TRIES } from '../../src/child/devices.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
-import { auth, buildUserDataApp, tokenFromEmail, USER_A } from '../helpers/userDataApp.js';
+import { auth, buildUserDataApp, confirmConsent, USER_A } from '../helpers/userDataApp.js';
 
 describe('guessable PINs', () => {
   it.each(['000000', '111111', '123456', '654321', '345678', '121212', '123123', '112233'])(
@@ -53,7 +53,7 @@ describe.skipIf(!TEST_DATABASE_URL)('PIN lock-outs (Postgres)', () => {
       headers: auth(USER_A),
       payload: {},
     });
-    await app.inject(`/v1/consent/confirm?token=${tokenFromEmail(sent.at(-1)!)}`);
+    await confirmConsent(app, sent.at(-1)!);
     const learner = await app.inject({
       method: 'POST',
       url: '/v1/learners',

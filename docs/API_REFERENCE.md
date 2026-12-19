@@ -35,7 +35,8 @@ Public read endpoints (`/v1/content/*`, `/v1/search`, `/v1/roots/*`) use a dedic
 | `GET` | `/v1/me` | Bearer | Active Account, all accessible Learners, and consent status |
 | `POST` | `/v1/account/setup` | Bearer (Adult) | Create initial Account + `self` Learner during onboarding |
 | `POST` | `/v1/account/consent` | Bearer (Adult) | Initiate emailed parental consent under NDPA 2023 |
-| `GET` | `/v1/consent/confirm` | Token query | Confirm parental consent from email link |
+| `GET` | `/v1/consent/confirm` | Token query | Page opened from the consent email; shows a Confirm button (opening it changes nothing) |
+| `POST` | `/v1/consent/confirm` | Token form field | The page's button: confirms parental consent |
 | `DELETE` | `/v1/account/consent` | Bearer (Adult) | Withdraw parental consent (immediately deletes all child Learners) |
 | `GET` | `/v1/account/export` | Bearer (Adult) | Export all Account and Learner data as JSON |
 | `DELETE` | `/v1/account` | Bearer (Adult) | Permanently delete Account and all associated data |

@@ -74,7 +74,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         ? false
         : {
             level: config.LOG_LEVEL,
-            // Never log request bodies, auth headers or query strings that could carry tokens.
+            // Never log request bodies, auth headers or query strings that could carry tokens
+            // (the consent link's token is in its query string).
+            serializers: {
+              req: (req: { method: string; url: string }) => ({
+                method: req.method,
+                url: req.url.split('?')[0],
+              }),
+            },
             redact: [
               'req.headers.authorization',
               'req.headers.cookie',

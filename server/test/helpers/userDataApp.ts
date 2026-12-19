@@ -83,3 +83,15 @@ export function tokenFromEmail(email: Email): string {
   if (!m) throw new Error('no token in email');
   return m[1]!;
 }
+
+/** Confirms consent as the parent does: open the emailed link, then press the button. */
+export async function confirmConsent(app: FastifyInstance, email: Email) {
+  const token = tokenFromEmail(email);
+  await app.inject(`/v1/consent/confirm?token=${token}`);
+  return app.inject({
+    method: 'POST',
+    url: '/v1/consent/confirm',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    payload: `token=${token}`,
+  });
+}

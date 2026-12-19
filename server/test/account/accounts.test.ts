@@ -2,7 +2,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
-import { auth, buildUserDataApp, tokenFromEmail, USER_A, USER_B } from '../helpers/userDataApp.js';
+import {
+  auth,
+  buildUserDataApp,
+  confirmConsent as confirmByButton,
+  tokenFromEmail,
+  USER_A,
+  USER_B,
+} from '../helpers/userDataApp.js';
 import type { Email } from '../../src/email/mailer.js';
 import type { Db } from '../../src/db/db.js';
 
@@ -50,8 +57,7 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
   async function confirmConsent(user: typeof USER_A) {
     const res = await post('/v1/consent/request', user);
     expect(res.statusCode).toBe(202);
-    const token = tokenFromEmail(sent.at(-1)!);
-    return app.inject(`/v1/consent/confirm?token=${token}`);
+    return confirmByButton(app, sent.at(-1)!);
   }
 
   it('rejects requests without a valid token', async () => {
@@ -114,11 +120,33 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(res.body).toMatch(/expired/i);
   });
 
+  it('opening the link only asks; the button confirms (link scanners cannot consent)', async () => {
+    await post('/v1/consent/request', USER_A);
+    const token = tokenFromEmail(sent.at(-1)!);
+    const opened = await app.inject(`/v1/consent/confirm?token=${token}`);
+    expect(opened.statusCode).toBe(200);
+    expect(opened.body).toContain('method="post"');
+    expect(opened.headers['cache-control']).toBe('no-store');
+    expect(opened.headers['content-security-policy']).toContain("form-action 'self'");
+    // Opening it (as a mail scanner would) changes nothing; the next test presses the button.
+    const status = (await app.inject({ url: '/v1/consent', headers: auth(USER_A) })).json();
+    expect(status.status).toBe('pending');
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/v1/consent/confirm',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: 'token=%22%3E%3Cscript%3E',
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.body).not.toContain('<script>');
+  });
+
   it('confirms consent, then allows child profiles with child mode on', async () => {
     const res = await confirmConsent(USER_A);
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/html/);
     expect(res.body).toMatch(/Consent confirmed/);
+    expect(res.body).not.toContain(tokenFromEmail(sent.at(-1)!));
     const created = await post('/v1/learners', USER_A, child);
     expect(created.statusCode).toBe(201);
     expect(created.json().learner.child_mode).toBe(true);

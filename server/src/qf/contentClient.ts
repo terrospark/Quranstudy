@@ -54,6 +54,8 @@ export class QfContentClient {
     const token = await this.opts.tokens.getToken();
     return this.fetchFn(url, {
       method: 'GET',
+      // The credentials are in headers fetch would resend on a cross-site redirect: follow none.
+      redirect: 'error',
       headers: {
         Accept: 'application/json',
         'x-auth-token': token,
