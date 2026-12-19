@@ -53,4 +53,28 @@ describe('ContentCache', () => {
     expect(cache.size).toBe(2);
     expect(cache.has('a')).toBe(false);
   });
+
+  it('evicts by total size, not only by entry count', async () => {
+    const cache = new ContentCache({ ttlSeconds: 60, maxEntries: 10_000, maxBytes: 10_000 });
+    const big = 'x'.repeat(1_000);
+    for (let i = 0; i < 100; i++) await cache.getOrLoad(`k${i}`, async () => big);
+    expect(cache.bytes).toBeLessThanOrEqual(10_000);
+    expect(cache.size).toBeLessThan(100);
+    // The most recent entries are the ones kept.
+    expect(cache.has('k99')).toBe(true);
+    expect(cache.has('k0')).toBe(false);
+  });
+
+  it('serves a response too big to keep without caching it', async () => {
+    const cache = new ContentCache({ ttlSeconds: 60, maxEntries: 10, maxBytes: 8_000 });
+    let loads = 0;
+    const loader = async () => {
+      loads += 1;
+      return 'y'.repeat(2_000); // over an eighth of maxBytes
+    };
+    expect((await cache.getOrLoad('huge', loader)).value).toHaveLength(2_000);
+    await cache.getOrLoad('huge', loader);
+    expect(loads).toBe(2);
+    expect(cache.size).toBe(0);
+  });
 });

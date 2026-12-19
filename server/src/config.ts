@@ -57,6 +57,8 @@ const envSchema = z.object({
     .max(MAX_CONTENT_CACHE_TTL_SECONDS, 'Cache TTL may not exceed 7 days (QF Developer Terms)')
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
+  /** Size cap for each of the content and search caches, in megabytes of JSON. */
+  CONTENT_CACHE_MAX_MB: z.coerce.number().int().positive().max(1024).default(32),
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
