@@ -319,6 +319,18 @@ describe('useReminderTaps', () => {
     expect(router.push).toHaveBeenCalledWith('/review');
   });
 
+  it('opens the adhkar chapter an adhkar-of-the-day notification points to', async () => {
+    await renderHook(() => useReminderTaps());
+    await act(async () => listener(response({ jariyaAdhkar: true, route: '/adhkar/27?slot=evening' })));
+    expect(router.push).toHaveBeenCalledWith('/adhkar/27?slot=evening');
+  });
+
+  it('ignores an adhkar notification whose route is not one of its own', async () => {
+    await renderHook(() => useReminderTaps());
+    await act(async () => listener(response({ jariyaAdhkar: true, route: '/settings' })));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('ignores a prayer notification', async () => {
     await renderHook(() => useReminderTaps());
     await act(async () => listener(response({ prayerTimes: true })));

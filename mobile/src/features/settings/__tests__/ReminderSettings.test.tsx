@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
 import { AYAH_OF_DAY_DEFAULTS, useAyahOfDay } from '../../reminders/ayahOfDay';
+import { useAdhkarOfDay } from '../../adhkar/adhkarOfDay';
+import { useIsChildDevice } from '../../../state/childDevice';
 
 jest.mock('../../reminders/useReminderSettings');
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
@@ -11,6 +13,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+const mockAllow = jest.fn(async (_: { ask: boolean }) => true);
+jest.mock('../../../notifications/permission', () => ({
+  ensureNotificationPermission: (o: { ask: boolean }) => mockAllow(o),
+}));
+jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: jest.fn(() => false) }));
 
 const mocked = useReminderSettings as jest.MockedFunction<typeof useReminderSettings>;
 
@@ -191,5 +199,49 @@ describe('ReminderSettingsPanel', () => {
     await fireEvent.press(screen.getByText(copy.ayahOfDayTitle));
     expect(router.push).toHaveBeenCalledWith('/daily-ayah');
     useAyahOfDay.setState({ ...AYAH_OF_DAY_DEFAULTS, enabled: false });
+  });
+});
+
+describe('adhkar of the day in Settings', () => {
+  beforeEach(() => {
+    mockAllow.mockClear();
+    mockAllow.mockResolvedValue(true);
+    (useIsChildDevice as jest.Mock).mockReturnValue(false);
+    useAdhkarOfDay.setState({ enabled: false, asked: false });
+  });
+
+  it.each(['ready', 'guest'] as const)('is offered, off, to %s learners and turns on once the phone allows it', async (available) => {
+    mocked.mockReturnValue(model({ available }));
+    await render(<ReminderSettingsPanel />);
+    expect(screen.getByTestId('settings-adhkar-of-day')).toBeTruthy();
+    expect(screen.getByTestId('adhkar-of-day-switch').props.value).toBe(false);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    expect(mockAllow).toHaveBeenCalledWith({ ask: true });
+    expect(useAdhkarOfDay.getState()).toMatchObject({ enabled: true, asked: true });
+  });
+
+  it('stays off and says why when the phone refuses', async () => {
+    mockAllow.mockResolvedValue(false);
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    expect(useAdhkarOfDay.getState().enabled).toBe(false);
+    expect(screen.getByText(copy.adhkarOfDay.blocked)).toBeTruthy();
+  });
+
+  it('switches off without asking anything', async () => {
+    useAdhkarOfDay.setState({ enabled: true });
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', false);
+    expect(mockAllow).not.toHaveBeenCalled();
+    expect(useAdhkarOfDay.getState().enabled).toBe(false);
+  });
+
+  it('is not offered on a child device', async () => {
+    (useIsChildDevice as jest.Mock).mockReturnValue(true);
+    mocked.mockReturnValue(model());
+    await render(<ReminderSettingsPanel />);
+    expect(screen.queryByTestId('settings-adhkar-of-day')).toBeNull();
   });
 });

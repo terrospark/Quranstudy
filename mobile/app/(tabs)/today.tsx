@@ -32,6 +32,7 @@ import { PrayerCard } from '../../src/features/prayer/PrayerCard';
 import { AdhkarCard } from '../../src/features/adhkar/AdhkarCard';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 import { FirstRunReminders } from '../../src/features/reminders/FirstRunReminders';
+import { AdhkarOfDayAsk } from '../../src/features/adhkar/AdhkarOfDayAsk';
 
 /** SwiftUI on iOS (spec §4.6); the React Native screen everywhere else. */
 export default function Today() {
@@ -39,6 +40,7 @@ export default function Today() {
     <>
       {swiftUIScreens() ? <TodaySwift /> : <TodayNative />}
       <FirstRunReminders />
+      <AdhkarOfDayAsk />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { copy } from '../../../copy';
 import { useWelcome } from '../../../state/welcome';
+import { useAdhkarOfDay } from '../../adhkar/adhkarOfDay';
 import { usePrayerSettings } from '../../prayer/settings';
 import { useReminderPrefs } from '../prefs';
 import { FirstRunReminders } from '../FirstRunReminders';
@@ -35,6 +36,7 @@ beforeEach(() => {
   useWelcome.setState({ done: true, remindersAsked: false, portionWish: false });
   usePrayerSettings.getState().setNotificationsEnabled(false);
   useReminderPrefs.setState({ byLearner: {} } as never);
+  useAdhkarOfDay.setState({ enabled: false, asked: false });
 });
 
 const portionOn = (id: string) => useReminderPrefs.getState().byLearner?.[id]?.portion?.enabled;
@@ -132,5 +134,51 @@ describe('first-open reminders pop-up', () => {
     expect(screen.getByText(text.placeNotSet)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('first-run-start'));
     expect(screen.queryByTestId('first-run-reminders')).toBeNull();
+  });
+});
+
+describe('adhkar of the day on the first-open pop-up', () => {
+  it('is offered, off, and stays off when left alone', async () => {
+    await render(<FirstRunReminders />);
+    expect(screen.getByTestId('adhkar-of-day-card')).toBeTruthy();
+    expect(screen.getByTestId('adhkar-of-day-switch').props.value).toBe(false);
+    await fireEvent.press(screen.getByTestId('first-run-location'));
+    expect(useAdhkarOfDay.getState().enabled).toBe(false);
+    expect(useAdhkarOfDay.getState().asked).toBe(true);
+  });
+
+  it('switched on, it is turned on once the phone allows notifications, and the summary says so', async () => {
+    await render(<FirstRunReminders />);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('first-run-location'));
+    expect(useAdhkarOfDay.getState().enabled).toBe(true);
+    expect(screen.getByLabelText(`${copy.adhkarOfDay.name}, ${copy.adhkarOfDay.rowOn}`)).toBeTruthy();
+  });
+
+  it('alone, it still asks the phone for notifications', async () => {
+    await render(<FirstRunReminders />);
+    await fireEvent(screen.getByTestId('first-run-salah'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('first-run-portion'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('first-run-location'));
+    expect(mockAllow).toHaveBeenCalledWith({ ask: true });
+    expect(useAdhkarOfDay.getState().enabled).toBe(true);
+    expect(usePrayerSettings.getState().notificationsEnabled).toBe(false);
+  });
+
+  it('stays off when the phone refuses notifications', async () => {
+    mockAllow.mockResolvedValue(false);
+    await render(<FirstRunReminders />);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('first-run-location'));
+    expect(useAdhkarOfDay.getState().enabled).toBe(false);
+  });
+
+  it('Not now leaves it off and never asks about it again', async () => {
+    await render(<FirstRunReminders />);
+    await fireEvent(screen.getByTestId('adhkar-of-day-switch'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('first-run-skip'));
+    expect(useAdhkarOfDay.getState().enabled).toBe(false);
+    expect(useAdhkarOfDay.getState().asked).toBe(true);
   });
 });

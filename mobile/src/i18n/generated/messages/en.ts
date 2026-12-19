@@ -2279,7 +2279,29 @@ const messages: Record<string, string> = {
   "adhkar.audioError": "Couldn't play this recording",
   "adhkar.source": "Source",
   "adhkar.sourceMore": "Show more",
-  "adhkar.sourceLess": "Show less"
+  "adhkar.sourceLess": "Show less",
+  "adhkarOfDay.name": "Adhkar of the day",
+  "adhkarOfDay.note": "One gentle reminder a day, at a different blessed moment each time.",
+  "adhkarOfDay.settingsHint": "Once a day: morning, evening, after a prayer or before sleep",
+  "adhkarOfDay.titleSleep": "Adhkar before sleep",
+  "adhkarOfDay.titleAfter": "Adhkar after {prayer}",
+  "adhkarOfDay.appName": "Jariya",
+  "adhkarOfDay.now": "now",
+  "adhkarOfDay.kindMorning": "Morning",
+  "adhkarOfDay.kindEvening": "Evening",
+  "adhkarOfDay.kindAfter": "After salah",
+  "adhkarOfDay.kindSleep": "Before sleep",
+  "adhkarOfDay.previewLabel": "Example notification: {title}. {body}",
+  "adhkarOfDay.askTitle": "A dua from Hisnul Muslim, once a day",
+  "adhkarOfDay.askLead": "Jariya can send you one reminder a day from Fortress of the Muslim. Each day it comes at a different moment the book ties to the prayers, and opens the right adhkar.",
+  "adhkarOfDay.askOn": "Turn on",
+  "adhkarOfDay.askNotNow": "Not now",
+  "adhkarOfDay.askLater": "You can change this any time in Settings, under Reminders.",
+  "adhkarOfDay.blocked": "Notifications are turned off for Jariya. Allow them in your phone's settings to get these.",
+  "adhkarOfDay.rowOn": "Once a day",
+  "adhkarOfDay.rowOff": "Off",
+  "adhkarOfDay.askDone": "Done",
+  "adhkarOfDay.askOnNote": "It's on. The first one will come at a moment of its own choosing."
 };
 
 export default messages;

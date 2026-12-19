@@ -2220,7 +2220,29 @@ const messages: Record<string, string> = {
   "adhkar.audioError": "تعذّر تشغيل هذا التسجيل",
   "adhkar.source": "المصدر",
   "adhkar.sourceMore": "عرض المزيد",
-  "adhkar.sourceLess": "عرض أقل"
+  "adhkar.sourceLess": "عرض أقل",
+  "adhkarOfDay.name": "أذكار اليوم",
+  "adhkarOfDay.note": "تذكير لطيف واحد في اليوم، في وقت مبارك مختلف كل مرة.",
+  "adhkarOfDay.settingsHint": "مرة في اليوم: صباحًا أو مساءً أو بعد صلاة أو قبل النوم",
+  "adhkarOfDay.titleSleep": "أذكار النوم",
+  "adhkarOfDay.titleAfter": "الأذكار بعد صلاة {prayer}",
+  "adhkarOfDay.appName": "جارية",
+  "adhkarOfDay.now": "الآن",
+  "adhkarOfDay.kindMorning": "الصباح",
+  "adhkarOfDay.kindEvening": "المساء",
+  "adhkarOfDay.kindAfter": "بعد الصلاة",
+  "adhkarOfDay.kindSleep": "قبل النوم",
+  "adhkarOfDay.previewLabel": "مثال على الإشعار: {title}. {body}",
+  "adhkarOfDay.askTitle": "دعاء من حصن المسلم، مرة في اليوم",
+  "adhkarOfDay.askLead": "يمكن لجارية أن ترسل إليك تذكيرًا واحدًا في اليوم من حصن المسلم. يأتي كل يوم في وقت مختلف مما ربطه الكتاب بالصلوات، ويفتح الأذكار المناسبة.",
+  "adhkarOfDay.askOn": "تفعيل",
+  "adhkarOfDay.askNotNow": "ليس الآن",
+  "adhkarOfDay.askLater": "يمكنك تغيير ذلك في أي وقت من الإعدادات، ضمن التذكيرات.",
+  "adhkarOfDay.blocked": "الإشعارات متوقفة لجارية. اسمح بها من إعدادات الهاتف لتصلك.",
+  "adhkarOfDay.rowOn": "مرة في اليوم",
+  "adhkarOfDay.rowOff": "متوقف",
+  "adhkarOfDay.askDone": "تم",
+  "adhkarOfDay.askOnNote": "تم التفعيل. سيأتيك أولها في وقت من أوقاته."
 };
 
 export default messages;
