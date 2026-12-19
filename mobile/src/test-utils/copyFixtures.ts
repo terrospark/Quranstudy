@@ -6,6 +6,12 @@ type Args = Partial<Record<keyof typeof copy, unknown[][]>>;
 
 export const args: Args = {
   daysCount: [[1], [5]],
+  quranSelfLockAppsCount: [[1], [8]],
+  quranSelfLockCategoriesCount: [[1], [2]],
+  quranSelfLockWebsitesCount: [[1], [3]],
+  quranSelfLockStatusBefore: [[{ time: "09:00" }]],
+  quranSelfLockUnlocksLeft: [[0], [1], [3]],
+  quranSelfLockShieldEarly: [[1], [3]],
   firstLessonCard: [[5]],
   nextLessonCard: [[8]],
   learnerSince: [["Al-Fatihah", "Al-Fatihah"]],

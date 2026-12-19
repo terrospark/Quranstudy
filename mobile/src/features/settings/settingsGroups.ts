@@ -14,6 +14,7 @@ import { useReaderSettings, readerSurface } from '../reader/readerSettings';
 import { useAyahOfDay } from '../reminders/ayahOfDay';
 import { useReminderSettings, type ReminderRowModel } from '../reminders/useReminderSettings';
 import { notOnThisPlatform } from '../../platform/webPolicy';
+import { isSelfLockAvailable } from '../../native/quranSelfLock';
 import type { SettingsSection } from './sections';
 import { useReciterName } from './sections';
 import type { SettingsItem } from './SettingsParts';
@@ -80,6 +81,16 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
           label: copy.settingsDailyGoal,
           hint: settingsText.dailyPortionHint,
           onPress: () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }),
+        } satisfies SettingsItem]),
+    // Quran Lock on this iPhone: only where Screen Time is there to do it (iOS build, flag on).
+    ...(guest || !activeId || !isSelfLockAvailable()
+      ? []
+      : [{
+          id: 'quran-lock',
+          icon: 'lock',
+          label: copy.quranLockTitle,
+          hint: copy.quranSelfLockHint,
+          onPress: () => router.push('/quran-self-lock'),
         } satisfies SettingsItem]),
     { id: 'language', icon: 'language', label: copy.settingsLanguage, hint: settingsText.languageHint, value: languageName, onPress: () => router.push('/language?from=settings') },
     ...(notOnThisPlatform('offlineMushaf')

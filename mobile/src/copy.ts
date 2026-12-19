@@ -38,6 +38,17 @@ const shaped = {
   portionReadToday: (n: number, unit: Unit = "ayahs") =>
     t("portionReadToday", { n, unit }),
   allStreamsFlowed: (n: number) => t("allStreamsFlowed", { n }),
+  quranSelfLockAppsCount: (n: number) => t("quranSelfLockAppsCount", { n }),
+  quranSelfLockCategoriesCount: (n: number) =>
+    t("quranSelfLockCategoriesCount", { n }),
+  quranSelfLockWebsitesCount: (n: number) =>
+    t("quranSelfLockWebsitesCount", { n }),
+  quranSelfLockStatusBefore: ({ time }: { time: string }) =>
+    t("quranSelfLockStatusBefore", { time }),
+  quranSelfLockUnlocksLeft: (n: number) =>
+    t("quranSelfLockUnlocksLeft", { n }),
+  quranSelfLockShieldEarly: (n: number) =>
+    t("quranSelfLockShieldEarly", { n }),
   waitingFor: (names: string[]) =>
     names.length === 1
       ? t("waitingForOne", { name: names[0] })
