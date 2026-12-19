@@ -21,6 +21,9 @@ import {
 } from './parentPin.js';
 import { hashPin, verifyPin } from './pin.js';
 
+/** How many usernames a parent may try (and be told are taken) in 15 minutes. */
+export const MAX_USERNAME_TRIES = 10;
+
 const pinSchema = z.string().regex(/^\d{6}$/, 'The PIN must be 6 digits');
 /**
  * For choosing a new PIN: also refuses the PINs guessed first (one digit repeated, a run up or
@@ -111,6 +114,22 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
       req.body,
     );
     if (!(await guard(user.id, id, reply))) return;
+    // "Taken" tells whether a child username exists, and a username is half of a child's
+    // sign-in. Each try counts until it succeeds, so an account can be told "taken" only
+    // MAX_USERNAME_TRIES times in 15 minutes: enough to find a free name, too few to list them.
+    const tries = await takeTry(
+      db,
+      [{ key: `username:${user.id}`, max: MAX_USERNAME_TRIES }],
+      now(),
+    );
+    if (!tries) {
+      return reply.status(429).send({
+        error: {
+          code: 'locked',
+          message: 'Too many usernames tried. Please wait 15 minutes and try again.',
+        },
+      });
+    }
     const pinHash = await hashPin(body.pin);
     try {
       await db.asService((q) =>
@@ -129,6 +148,7 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
       }
       throw e;
     }
+    await db.asService((q) => releaseTries(q, tries));
     return { username: body.username };
   });
 
