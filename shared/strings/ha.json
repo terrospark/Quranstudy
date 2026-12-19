@@ -2364,7 +2364,10 @@
     "audioPause": "Dakata",
     "playAll": "Kunna duka",
     "playAllStop": "Tsaya",
-    "audioError": "Ba a iya kunna wannan rikodi ba"
+    "audioError": "Ba a iya kunna wannan rikodi ba",
+    "source": "Madogara",
+    "sourceMore": "Duba ƙari",
+    "sourceLess": "Rage"
   },
   "adhkarOfDay": {
     "name": "Adhkar na yini",

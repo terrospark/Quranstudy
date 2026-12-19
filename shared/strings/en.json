@@ -2364,7 +2364,10 @@
     "audioPause": "Pause",
     "playAll": "Play all",
     "playAllStop": "Stop",
-    "audioError": "Couldn't play this recording"
+    "audioError": "Couldn't play this recording",
+    "source": "Source",
+    "sourceMore": "Show more",
+    "sourceLess": "Show less"
   },
   "adhkarOfDay": {
     "name": "Adhkar of the day",

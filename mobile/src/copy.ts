@@ -613,6 +613,10 @@ const shaped = {
       playAll: t("adhkar.playAll"),
       playAllStop: t("adhkar.playAllStop"),
       audioError: t("adhkar.audioError"),
+      /** The line under a dhikr naming where the book took it from (ADR 0025); long notes fold to a few lines. */
+      source: t("adhkar.source"),
+      sourceMore: t("adhkar.sourceMore"),
+      sourceLess: t("adhkar.sourceLess"),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),

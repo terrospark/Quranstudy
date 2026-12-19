@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useChapters } from '../../api/queries';
@@ -17,7 +17,7 @@ import { BeadCounter } from './BeadCounter';
 import { BasmalaPart, QuranPart } from './QuranPart';
 import { stepsFor } from './logic';
 import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
-import type { AdhkarSlot, HisnItem, HisnPart } from './types';
+import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
 
 /** The du'a's Arabic on the page: the book's own text, in the lesson face, never the Mushaf's. */
 const AR_SIZE = 26;
@@ -60,6 +60,7 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
               </Fragment>
             );
           })}
+          {item.source && <SourceNote key={item.id} source={item.source} />}
         </View>
         {footer}
       </ScrollView>
@@ -182,6 +183,56 @@ function TurnButton({ toward, label, onPress }: { toward: 'previous' | 'next'; l
   );
 }
 
+/** Longer than this, a reference folds to a few lines: some carry the book's whole footnote. */
+const FOLD_AT = 160;
+const FOLDED_LINES = 3;
+
+/**
+ * Where the book took the dhikr from, at the foot of the leaf like a printed footnote: the Arabic
+ * book's reference in the Arabic interface, the English edition's otherwise (ADR 0025).
+ */
+export function SourceNote({ source }: { source: HisnSourceRef }) {
+  const j = useJariya();
+  const arabic = useLanguageCode() === 'ar';
+  const [open, setOpen] = useState(false);
+  const note = (arabic ? source.ar ?? source.en : source.en ?? source.ar) ?? '';
+  if (!note) return null;
+  const noteIsArabic = note === source.ar;
+  const long = note.length > FOLD_AT;
+  return (
+    <View testID="dhikr-source" style={[styles.source, { borderTopColor: j.cardBorder }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, { color: j.muted }]}>
+        {copy.adhkar.source}
+      </Text>
+      <Text
+        testID="dhikr-source-text"
+        accessibilityLanguage={noteIsArabic ? 'ar' : 'en'}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        numberOfLines={long && !open ? FOLDED_LINES : undefined}
+        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, { color: j.muted }]}
+      >
+        {note}
+      </Text>
+      {long && (
+        <Pressable
+          testID="dhikr-source-toggle"
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          hitSlop={12}
+          onPress={() => {
+            void haptics.select();
+            setOpen((o) => !o);
+          }}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceToggle, { color: j.tintInk }]}>
+            {open ? copy.adhkar.sourceLess : copy.adhkar.sourceMore}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
@@ -198,4 +249,9 @@ const styles = StyleSheet.create({
   counterRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   turn: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
+  source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs, alignItems: 'center' },
+  sourceLabel: { fontFamily: typeTokens.uiMedium, ...text.caption, textTransform: 'uppercase', letterSpacing: 0.6 },
+  sourceText: { fontFamily: typeTokens.ui, ...text.footnote, textAlign: 'center' },
+  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26, writingDirection: 'rtl' },
+  sourceToggle: { fontFamily: typeTokens.uiMedium, ...text.footnote },
 });

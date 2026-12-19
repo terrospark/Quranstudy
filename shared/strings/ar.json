@@ -2303,7 +2303,10 @@
     "audioPause": "إيقاف مؤقت",
     "playAll": "تشغيل الكل",
     "playAllStop": "إيقاف",
-    "audioError": "تعذّر تشغيل هذا التسجيل"
+    "audioError": "تعذّر تشغيل هذا التسجيل",
+    "source": "المصدر",
+    "sourceMore": "عرض المزيد",
+    "sourceLess": "عرض أقل"
   },
   "adhkarOfDay": {
     "name": "أذكار اليوم",

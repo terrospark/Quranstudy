@@ -1,0 +1,1104 @@
+{
+ "_about": "Source references for each Hisnul Muslim item, keyed by hisnmuslim item id (ADR 0025). Read by scripts/build-hisn.ts.",
+ "sources": {
+  "en": {
+   "name": "open-hadith-data hisn.json (sunnah.com Hisn al-Muslim, hisn_reference)",
+   "url": "https://github.com/Jaguar16/open-hadith-data/releases/tag/v1.1.0",
+   "license": "CC0-1.0 (structured data)",
+   "cleaned": "OCR slips fixed (\"Hadithno.\" → \"Hadith no.\", \"j§\" → \"(ﷺ)\", \"7l3\" → \"713\", …), spaces in page numbers removed"
+  },
+  "ar": {
+   "name": "asellam/HisnElMuslim hisn.json (Reference)",
+   "url": "https://github.com/asellam/HisnElMuslim",
+   "license": "MIT, Copyright (c) 2021 Abdellah SELLAM",
+   "matched": "by Arabic text and cited page numbers, chapter by chapter; every match checked against the English reference's numbers"
+  }
+ },
+ "edits": [
+  {
+   "item": 21,
+   "field": "en",
+   "why": "The source has only \"ibid.\"; written out so it reads on its own, from the Arabic reference."
+  },
+  {
+   "item": 130,
+   "field": "en",
+   "why": "The source repeats item 128's \"Al-Bukhari 5/172\"; the Arabic reference (Al-Adab Al-Mufrad no. 708) is the right one, translated here."
+  },
+  {
+   "item": 149,
+   "field": "en",
+   "why": "The source has no English reference; translated from the Arabic."
+  }
+ ],
+ "items": {
+  "1": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/113; Muslim 4/2083",
+   "ar": "البخاري مع الفتح 11/ 113 ومسلم 4/ 2083"
+  },
+  "2": {
+   "en": "Whoever says this will be forgiven, and if he supplicates Allah, his prayer will be answered; if he performs ablution and prays, his prayer will be accepted. Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/39, among others. The wording here is from Ibn Majah 2/335.",
+   "ar": "البخاري مع الفتح 3/ 144 وغيرها واللفظ لابن ماجه انظر صحيح ابن ماجه 2/ 335"
+  },
+  "3": {
+   "en": "At-Tirmidhi 5/473. See Al-Albani's Sahih Tirmidhi 3/144.",
+   "ar": "التّرمذي 5/ 473 وانظر صحيح التّرمذي 3/ 144"
+  },
+  "4": {
+   "en": "Qur'an Āl-'Imran 3: 190-200; Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/237; Muslim 1/530.",
+   "ar": "البخاري مع الفتح 8/ 238 ومسلم 1/ 530"
+  },
+  "5": {
+   "en": "Al-Bukhari, Muslim, Abu Dawud, Ibn Majah, At-Tirmidhi. See also 'Irwa'ul-Ghalil 7/47.",
+   "ar": "أخرجه أهل السنن إلا النسائي انظر إرواء الغليل 7/ 47"
+  },
+  "6": {
+   "en": "Abu Dawud and At-Tirmidhi. See also Al-Albani, Mukhtasar Shama'il At-Tirmidhi, p. 47.",
+   "ar": "أبو داود والتّرمذي والبغوي وانظر مختصر شمائل التّرمذي للألباني ص 47"
+  },
+  "7": {
+   "en": "Abu Dawud 4/41. See also Al-Albani Sahih Abu Dawud 2/760.",
+   "ar": "أخرجه أبو داود 4/ 41، وانظر صحيح أبي داود 2/ 760"
+  },
+  "8": {
+   "en": "Ibn Majah 2/1178, Al-Baghawi 12/41. See also Al-Albani, Sahih Ibn Majah 2/275",
+   "ar": "ابن ماجه 2/ 1178 والبغوي 12/ 41 وانظر صحيح ابن ماجة 2/ 275"
+  },
+  "9": {
+   "en": "At-Tirmidhi 2/505, among others. See 'Irwa'ul Ghalil no. 49 and Sahihul-Jami' 3/203",
+   "ar": "التّرمذي 2/ 505 وغيره وانظر الإرواء برقم 49 صحيح الجامع 3/ 203"
+  },
+  "10": {
+   "en": "Al-Bukhari 1/45, Muslim 1/283. The addition of Bismillah at its beginning was reported by Said bin Mansur. See Fathul-Bari 1/244",
+   "ar": "أخرجه البخاري 1/ 45 ومسلم 1/ 283 وزيادة (بسم الله) في أوله، أخرجها سعيد بن منصور، أنظر فتح الباري 1/ 244"
+  },
+  "11": {
+   "en": "Abu Dawud, Ibn Majah and At-Tirmidhi. An-Nasa'i recorded it in 'Amalul-Yawm wal-Laylah. Also see the checking of Ibn Al-Qayyim's Zadul-Ma'ad, 2/387.",
+   "ar": "أخرجه أصحاب السنن إلا النسائي، أخرجه في عمل اليوم والليلة انظر تخريج زاد المعاد 2/ 387"
+  },
+  "12": {
+   "en": "Abu Dawud, Ibn Majah, and Ahmad. See also Al-Albani, 'Irwa'ul-Ghain 1/122.",
+   "ar": "أبو داود وابن ماجه وأحمد وانظر إرواء الغليل 1/ 122"
+  },
+  "13": {
+   "en": "Muslim 1/209.",
+   "ar": "رواه مسلم 1/ 209"
+  },
+  "14": {
+   "en": "At-Tirmidhi 1/78. See also Al-Albani, Sahih At- Tirmidhi 1/18",
+   "ar": "التّرمذي 1/ 78 وانظر صحيح التّرمذي 1/ 18"
+  },
+  "15": {
+   "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah, p. 173. See also Al-Albani, 'Irwa'ul-Ghalil 1/135 and 2/94.",
+   "ar": "النسائي في عمل اليوم والليلة ص 173 وانظر إرواء الغليل 1/ 135 و 2/ 94"
+  },
+  "16": {
+   "en": "Abu Dawud 4/325, At-Tirmidhi 5/490. See also Al-Albani, Sahih At-Tirmidhi 3/151",
+   "ar": "أبو داود 4/ 325 والتّرمذي 5/ 490 وانظر صحيح التّرمذي 3/ 151"
+  },
+  "17": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 3/152 and Sahih Ibn Majah 2/336",
+   "ar": "أهل السنن وانظر صحيح التّرمذي 3/ 152 وصحيح ابن ماجه 2/ 336"
+  },
+  "18": {
+   "en": "Abu Dawud 4/325. Muslim (Hadith no. 2018) says that one should mention the Name of Allah when entering the home and when beginning to eat; and that the devil, hearing this, says: \"There is no shelter for us here tonight and no food.\"",
+   "ar": "أخرجه أبو داود 4/ 325، وحسن إسناده العلامة ابن باز في تحفة الأخيار ص 28، وفي الصحيح (إذا دخل الرجل بيته فذكر بيته فذكر الله عند دخوله وعند طعامه قال الشيطان لا مبيت لكم ولا عشاء) مسلم برقم 2018"
+  },
+  "19": {
+   "en": "1 Up to this point was reported by Al-Bukhari 11/116 (Hadith no. 6316) and by Muslim 1/526, 529-530 (Hadith no. 763).",
+   "ar": "جميع هذه الخصال في البخاري 11/ 116 برقم 6316 ومسلم 1/ 526، 529، 530 برقم 763"
+  },
+  "20": {
+   "en": "1. Abu Dawud and Al-Albani, Sahihul-Jami' As-Saghir (Hadith no. 4591). 2. Ibn As-Sunni (Hadith no. 88), graded good by Al-Albani. 3. Abu Dawud 1/126, see also Al-Albani, Sahihul-Jami'As-Saghir 1/528. 4. Muslim 1/494. There is also a report in Sunan Ibn Majah on the authority of Fatimah (RA), : \"O Allah, forgive me my sins and open for me the doors of Your mercy.\" It was graded authentic by Al-Albani due to supporting Ahadith. See Sahih Ibn Majah 1/128-9.",
+   "ar": "* رواه ابن السني برقم 88 وحسنه الألباني\r\n** أبو داود 1/ 126 وانظر صحيح الجامع 1/ 528\r\n*** رواه مسلم 1/ 494. وفي سنن ابن ماجه من حديث فاطمة رضي الله عنها (اللهم اغفر لي ذنوبي وافتح لي أبواب رحمتك) وصححه الألباني لشواهده، انظر صحيح ابن ماجه 1/ 128 - 129"
+  },
+  "21": {
+   "en": "Same narrations as the previous dua; the addition \"O Allah, protect me from the accursed devil\" is from Ibn Majah. See Al-Albani, Sahih Ibn Majah 1/129.",
+   "ar": "انظر تخريج روايات الحديث السابق رقم 20 وزيادة (اللهم اعصمني من الشيطان الرجيم) لابن ماجه. انظر صحيح ابن ماجه 1/ 129"
+  },
+  "22": {
+   "en": "Al-Bukhari 1/152, Muslim 1/288.",
+   "ar": "البخاري 1/ 152 ومسلم 1/ 288"
+  },
+  "23": {
+   "en": "1. Muslim 1/290. 2. Ibn Khuzaymah 1/220.",
+   "ar": "مسلم 1/ 290. يقول ذلك عقب تشهد المؤذن (ابن خزيمة 1/ 220)"
+  },
+  "24": {
+   "en": "Muslim 1/288",
+   "ar": "مسلم 1/ 288"
+  },
+  "25": {
+   "en": "Al-Bukhari 1/152, and the addition between brackets is from Al-Bayhaqi 1/410 with a good (Hasan) chain of narration. See 'Abdul-Azlz bin Baz's Tuhfatul-'Akhyar, pg. 38.",
+   "ar": "البخاري 1/ 152 وما بين المعكوفين للبيهقي 1/ 410 وحسن إسناده العلامة عبد العزيز بن باز في تحفة الأخيار ص 38"
+  },
+  "26": {
+   "en": "At-Tirmidhi, Abu Dawud, Ahmed. See Irwaa Al-Ghalil 1/262",
+   "ar": "التّرمذي وأبو داود وأحمد وانظر إرواء الغليل 1/ 262"
+  },
+  "27": {
+   "en": "Al-Bukhari 1/181, Muslim 1/419.",
+   "ar": "البخاري 1/ 181 ومسلم 1/ 419"
+  },
+  "28": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi. See Al-Albani, Sahih At-Tirmidhi 1/77 and Sahih Ibn Majah 1/135.",
+   "ar": "أخرجه أصحاب السنن الأربعة وانظر صحيح التّرمذي 1/ 77 وصحيح ابن ماجه 1/ 135"
+  },
+  "29": {
+   "en": "Muslim 1/534",
+   "ar": "رواه مسلم 1/ 534"
+  },
+  "30": {
+   "en": "Muslim 1/534",
+   "ar": "رواه مسلم 1/ 534"
+  },
+  "31": {
+   "en": "Abu Dawud 1/203, Ibn Majah 1/265, ai Ahmad 4/85. Muslim recorded a similar Hadil 1/420.",
+   "ar": "أخرجه أبو داود 1/ 203 وابن ماجه 1/ 265 وأحمد 4/ 85 وأخرجه مسلم عن ابن عمر رضي الله عنهما بنحوه وفيه قصة 1/ 420"
+  },
+  "32": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/3 , 11/116, 13/371, 423, 465. See also Muslim for a shorter account, 1/532.",
+   "ar": "البخاري مع الفتح 3/ 3 و 11/ 116 و 13/ 371، 423، 465 ومسلم مختصرًا بنحوه 1/ 532"
+  },
+  "33": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, and Ahmad. See Al-Albani's Sahih At-Tirmidhi 1/83.",
+   "ar": "أخرجه أهل السنن وأحمد وانظر صحيح التّرمذي 1/ 83"
+  },
+  "34": {
+   "en": "Al-Bukhari 1/99, Muslim 1/350.",
+   "ar": "البخاري 1/ 199 ومسلم 1/ 350"
+  },
+  "35": {
+   "en": "Muslim 1/353, Abu Dawud 1/230.",
+   "ar": "مسلم 1/ 353 وأبو داود 1/ 230"
+  },
+  "36": {
+   "en": "Muslim 1/534, Abu Dawud, An-Nasa'i and At- Tirmidhi.",
+   "ar": "مسلم 1/ 534 والأربعة إلا ابن ماجه"
+  },
+  "37": {
+   "en": "Abu Dawud 1/230, An-Nasa'i and Ahmad. Its chain of narration is good (Hasan).",
+   "ar": "أبو داود 1/ 230 والنسائي وأحمد وإسناده حسن"
+  },
+  "38": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/282.",
+   "ar": "البخاري مع الفتح 2/ 282"
+  },
+  "39": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/284.",
+   "ar": "البخاري مع الفتح 2/ 284"
+  },
+  "40": {
+   "en": "Muslim 1/346.",
+   "ar": "مسلم 1/ 346"
+  },
+  "41": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, and Ahmad. See also Al-Albani, Sahih At-Tirmidhi 1/83.",
+   "ar": "أخرجه أهل السنن وأحمد وانظر صحيح التّرمذي 1/ 83"
+  },
+  "42": {
+   "en": "Al-Bukhari and Muslim, see invocation no. 34 above.",
+   "ar": "البخاري ومسلم وتقدم تخريجه برقم 34"
+  },
+  "43": {
+   "en": "Muslim 1/533, see invocation no. 35 above.",
+   "ar": "مسلم 1/ 533 وتقدم برقم 35"
+  },
+  "44": {
+   "en": "Muslim 1/534 and others.",
+   "ar": "مسلم 1/ 534 وغيره"
+  },
+  "45": {
+   "en": "Abu Dawud 1/230, An-Nasa'i, Ahmad. See also Al-Albani, Sahih Abu Dawud 1/166, see invocation no. 37 above.",
+   "ar": "أبو داود 1/ 230 وأحمد، والنسائي، وإسناده حسن"
+  },
+  "46": {
+   "en": "Muslim 1/350.",
+   "ar": "مسلم 1/ 350"
+  },
+  "47": {
+   "en": "Muslim 1/352.",
+   "ar": "مسلم 1/ 352"
+  },
+  "48": {
+   "en": "Abu Dawud 1/231. See also Al-Albani, Sahihibn Mdjah 1/148.",
+   "ar": "أبو داود 1/ 231 وانظر صحيح ابن ماجة 1/ 148"
+  },
+  "49": {
+   "en": "Abu Dawud, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/90 and Sahih Ibn Majah 1/148.",
+   "ar": "أخرجه أصحاب السنن إلا النسائي وانظر صحيح التّرمذي 1/ 90 وصحيح ابن ماجه 1/ 148"
+  },
+  "50": {
+   "en": "At-Tirmidhi 2/474, Ahmad 6/30, and Al-Hakim",
+   "ar": "التّرمذي 2/ 474 وأحمد 6/ 30 والحاكم وصححه ووافقه الذهبي 1/ 220 والزيادة له"
+  },
+  "51": {
+   "en": "At-Tirmidhi 2/473, and Al-Hakim who graded it authentic and Ath-Thahabi agreed 1/219.",
+   "ar": "التّرمذي 2/ 473 والحاكم وصححه ووافقه الذهبي 1/ 219"
+  },
+  "52": {
+   "en": "Al-Bukhari, Muslim 1/301. See also Al-Asqalani, Fathul-Bal 1/13",
+   "ar": "البخاري مع الفتح 1/ 13 ومسلم 1/ 301"
+  },
+  "53": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/408.",
+   "ar": "البخاري مع الفتح 6/ 408"
+  },
+  "54": {
+   "en": "Al-Bukhari, from Al-Asqalani, Fathul-Bari 6/407, Muslim 1/306.",
+   "ar": "البخاري مع الفتح 6/ 407 ومسلم 1/ 306 واللفظ له"
+  },
+  "55": {
+   "en": "Al-Bukhari 2/102, Muslim 1/412, and this is Muslim's wording.",
+   "ar": "البخاري 2/ 102 ومسلم 1/ 412 واللفظ لمسلم"
+  },
+  "56": {
+   "en": "Al-Bukhari 1/202, Muslim 1/412.",
+   "ar": "البخاري 1/ 202 ومسلم 1/ 412"
+  },
+  "57": {
+   "en": "Al-Bukhari 8/168, Muslim 4/2078.",
+   "ar": "البخاري 8/ 168 ومسلم 4/ 2078"
+  },
+  "58": {
+   "en": "Muslim 1/534.",
+   "ar": "مسلم 1/ 534"
+  },
+  "59": {
+   "en": "Abu Dawud 2/86, An-Nasa'i 3/53. See also Al-Albani Sahih Abu Dawud 1/284.",
+   "ar": "أبو داود 2/ 86 والنسائي 3/ 53 وصححه الألباني في صحيح أبو داود 1/ 284"
+  },
+  "60": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/35",
+   "ar": "البخاري مع الفتح 6/ 35"
+  },
+  "61": {
+   "en": "Abu Dawud. See also Al-Albani, Sahih Ibn Majah 2/328.",
+   "ar": "أبو داود وانظر صحيح ابن ماجه 2/ 328"
+  },
+  "62": {
+   "en": "An-Nasa'i 3/54, 55, Ahmad 4/364. See also Al-Albani, Sahih An-Nasa'i 1/281.",
+   "ar": "النسائي 4/ 54، 55 وأحمد 4/ 364 وصححه الألباني في صحيح النسائي 1/ 281"
+  },
+  "63": {
+   "en": "An-Nasa'i 3/52, Ahmad 4/338. See also Al-Albani, Sahih An-Nasa'i 1/280 and Sifat Salatun-Nabi, pg. 204.",
+   "ar": "أخرجه النسائي بلفظه 3/ 52 وأحمد 4/ 338 وصححه الألباني في صحيح النسائي 1/ 280"
+  },
+  "64": {
+   "en": "Abu Dawud, An-Nasa'i, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih Ibn Majah 2/329.",
+   "ar": "رواه أهل السنن وانظر صحيح ابن ماجه 2/ 329"
+  },
+  "65": {
+   "en": "Abu Dawud 2/62, Ibn Majah 2/1267, At-Tirmidhi 5/515, Ahmad 5/360. See also Al-Albani, Sahih Ibn Majah 2/329 and Sahih At-Tirmidhi 3/163.",
+   "ar": "أبو داود 2/ 62 والتّرمذي 5/ 515 وابن ماجه 2/ 1267 وأحمد 5/ 360 وانظر صحيح ابن ماجه 2/ 329 وصحيح التّرمذي 3/ 163"
+  },
+  "66": {
+   "en": "Muslim 1/414.",
+   "ar": "مسلم 1/ 414"
+  },
+  "67": {
+   "en": "Al-Bukhari 1/255, Muslim 1/414.",
+   "ar": "البخاري 1/ 255 ومسلم 1/ 414"
+  },
+  "68": {
+   "en": "Muslim 1/415.",
+   "ar": "مسلم 1/ 415"
+  },
+  "69": {
+   "en": "Muslim 1/418, Whoever says this after every prayer will be forgiven his sins even though they be as the foam of the sea.",
+   "ar": "\"من قال ذلك دبر كل صلاة غفرت خطاياه وإن كانت مثل زبد البحر\"مسلم 1/ 418"
+  },
+  "70": {
+   "en": "Abu Dawud 2/86, An-Nasa'i 3/68. See also Al-Albani, Sahih At-Tirmidhi 2/8.",
+   "ar": "أبو داود 2/ 86 والنسائي 3/ 68 وانظر صحيح التّرمذي 2/ 8 والسور الثلاث يقال لها المعوذات وانظر فتح الباري 9/ 62"
+  },
+  "71": {
+   "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah (Hadith no. 100), also Ibn As-Sunni (no. 121). See also Al-Albani, Sahihul-Jami' As-Saghir 5/339 and Silsilatul-Ahadith As-Sahihah 2/697 (no. 972).",
+   "ar": "من قرأها دبر كل صلاة لم يمنعه من دخول الجنة إلا أن يموت . والنسائي في عمل اليوم والليلة برقم 100، وابن السني برقم 121 وصححه الجامع 5/ 339 وسلسلة الأحاديث الصحيحة 2/ 697 برقم 972"
+  },
+  "72": {
+   "en": "At-Tirmidhi 5/515, Ahmad 4/227. See its checking in Ibn Al-Qayyim Al-Jawziyyah's Zddul-Ma'ad 1/300.",
+   "ar": "رواه التّرمذي 5/ 515 وأحمد 4/ 227 وانظر تخريجه في زاد المعاد 1/ 300"
+  },
+  "73": {
+   "en": "Ibn Majah and others. See Sahih Ibn Majah 1/152 and Majma' Az-Zawa'id 10/111",
+   "ar": "ابن ماجه وغيره وانظر صحيح ابن ماجة 1/ 152 ومجمع الزوائد 10/ 111"
+  },
+  "74": {
+   "en": "Al-Bukhari 7/162. and Aal-'Imran 3:159.",
+   "ar": "البخاري 7/ 162"
+  },
+  "75": {
+   "en": "(Ayat al-Kursi; Al-Qur'an 2:255)",
+   "ar": "سورة البقرة، آية 255، \"من قالها حين يصبح أجير من الجن حتى يمسي، ومن قالها حين يمسي أجير من الجن حتى يصبح\"أخرجه الحاكم 1/ 562 وصححه الألباني في صحيح الترغيب والترهيب 1/ 273، وعزاه إلى النسائي والطبراني وقال : وإسناد الطبراني جيد"
+  },
+  "76": {
+   "en": "Al-Ikhlas 112:1-4, Al-Falaq 113:1-5, An-Nas 114:1-6. Whoever recites these three times in the morning and in the evening, they will suffice him (as a protection) against everything. The Hadith was reported by Abu Dawud 4/322, and At-Tirmidhi 5/567. See Al-Albani's Sahih At-Tirmidhi 3/182.",
+   "ar": "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء. أبو داود 4/ 322 والتّرمذي 5/ 567 وانظر صحيح التّرمذي 3/ 182"
+  },
+  "77": {
+   "en": "1 When you say this in the evening you should say Amsaynā wa amsal-mulku lillāh: \"We have ended another day and with it, all dominion is Allah's. 2 When you say this in the evening you should say: Rabbi as'aluka khayra mā fī hāthihil-laylati, wa khayra mā ba`dahā, wa a`ūthu bika min sharri mā fī hāthihil-laylati wa sharri mā ba`dahā: \"I ask You for the good things of this night and of the nights that come after it and I seek refuge in You from the evil of this night and of the nights that come after it.\" 3 Muslim 4/2088.",
+   "ar": "مسلم 4/ 2088"
+  },
+  "78": {
+   "en": "Sahih At-Tirmidhi 3/142.",
+   "ar": "التّرمذي 5/ 466 وانظر صحيح التّرمذي 3/ 142"
+  },
+  "79": {
+   "en": "Whoever recites this with conviction in the evening and dies during that night shall enter Paradise, and whoever recites it with conviction in the morning and dies during that day shall enter Paradise, Al-Bukhari 7/150. Other reports are in An-Nasa'i and At-Tirmidhi.",
+   "ar": "من قالها موقنًا بها حين يمسي فمات من ليلته دخل الجنة، وكذلك إذا أصبح أخرجه البخاري 7/ 150"
+  },
+  "80": {
+   "en": "1 When you say this in the evening you should say, Allāhumma innī amsaytu. . . .: \"O Allah, I have ended another day...\" 2 \"Allah will spare whoever says this four times in the morning or evening from the fire of Hell.\" Abu Dawud 4/317. It was also reported by Al-Bukhari in Al-'Adab Al-Mufrad, An-Nasa'i in 'Amalul-Yawm wal-Laylah and Ibn As-Sunni. Nasa'i's and Abu Dawud's chains of transmission are good (Hasan), Ibn Baz, p. 23.",
+   "ar": "من قالها حين يصبح وحين يمسي أربع مرات أعتقه الله من النار . أخرجه أبو داود 4/ 317 والبخاري في الأدب المفرد برقم 1201 والنسائي في عمل اليوم والليلة برقم 9، وابن السني برقم 70 وحسن سماحة الشيخ ابن باز إسناد النسائي وأبي داود في تحفة الأخيار ص 23"
+  },
+  "81": {
+   "en": "1 When you say this in the evening, you should say: Allāhumma mā 'amsā bī...: \"O Allah, as I... enter this evening...\" 2 Whoever recites this in the morning, has completed his obligation to thank Allah for that day; and whoever says it in the evening, has completed his obligation for that night. Abu Dawud 4/318, An-Nasa'i 'Amalul-Yawm wal-Laylah (no. 7), Ibn As-Sunni (no. 41), Ibn Hibban (no. 2361). Its chain of transmission is good (Hasan), Ibn Baz, p. 24.",
+   "ar": "من قالها حين يصبح فقد أدي شكر يومه، ومن قالها حين يمسى فقد أدى شكر ليلته. أخرجه أبو داود 4/ 318، والنسائي في عمل اليوم والليلة برقم 7 وابن السني برقم 41 وابن حبان \"موارد\"رقم 2361 وحسن ابن باز إسناده في تحفة الأخيار ص 24"
+  },
+  "82": {
+   "en": "Abu Dawud 4/324, Ahmad 5/42, An-Nasa'i, 'Amalul-Yawm wal-Laylah (no. 22), Ibn As-Sunni (no. 69), Al-Bukhari Al-'Adab Al-Mufrad. Its chain of transmission is good (Hasan), Ibn Baz, p. 26.",
+   "ar": "أبو داود 4/ 324، وأحمد 5/ 42 والنسائي في عمل اليوم والليلة برقم 22 وابن السني برقم 69 والبخاري في الأدب المفرد، وحسن العلامة ابن باز إسناده في تحفة الأخيار ص 26"
+  },
+  "83": {
+   "en": "Allah will grant whoever recites this seven times in the morning or evening whatever he desires from this world or the next, Ibn As-Sunni (no. 71), Abu Dawud 4/321. Both reports are attributed directly to the Prophet (ﷺ) (Marfu'). The chain of transmission is sound (Sahih). Ibn As-Sunni.",
+   "ar": "من قالها حين يصبح ويمسي سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة. أخرجه ابن السني برقم 71 مرفوعًا وأبو موقوف 4/ 321، وصحح إسناده شعيب وعبد القادر الأرناؤوط. انظر زاد المعاد 2/ 376"
+  },
+  "84": {
+   "en": "Sahih Ibn Majah 2/332 and Abu Dawud.",
+   "ar": "أبو داود وابن ماجه وانظر صحيح ابن ماجه 2/ 332"
+  },
+  "85": {
+   "en": "Sahih At-Tirmidhi 3/142 and AbuDawud.",
+   "ar": "التّرمذي وأبو داود .انظر :صحيح التّرمذي 3/ 142"
+  },
+  "86": {
+   "en": "\"Whoever recites it three times in the morning will not be afflicted by any calamity before evening, and whoever recites it three times in the evening will not be overtaken by any calamity before morning.\" Abu Dawud 4/323, At-Tirmidhi 5/465, Ibn Majah 2/332, Ahmad. Ibn Majah's chain of transmission is good (Hasan), Ibn Baz, p. 39.",
+   "ar": "من قالها ثلاثًا إذا أصبح وثلاثًا إذا أمسى لم يضره شيء أخرجه أبو داود 4/ 323 والتّرمذي 5/ 465 وابن ماجه وأحمد. انظر: صحيح ابن ماجه 2/ 332 وحسن إسناده العلامة ابن باز في تحفة الأخيار ص 39"
+  },
+  "87": {
+   "en": "\"Allah has promised that anyone who says this three times every morning or evening will be pleased on the Day of Resurrection.\" Ahmad 4/337, An-Nasa'i, 'Amalul-Yawm wal-Laylah p. 4, Ibn As-Sunni (no. 68), At-Tirmidhi 5/465. Its chain of transmission is good (Hasan), Ibn Baz, p. 39.",
+   "ar": "من قالها ثلاثًا حين يصبح وحين يمسي كان حقًا على الله أن يرضيه يوم القيامة. أحمد 4/ 337 والنسائي في عمل اليوم والليلة برقم 4 وابن السني برقم 68 وأبو داود 4/ 418 والتّرمذي 5/ 465 وحسنه ابن باز في تحفة الأخيار ص 39"
+  },
+  "88": {
+   "en": "Its chain of transmission is sound (Sahih), Al-Hakim 1/545, see Albani, Sahihut-Targhib wat-Tarhib, 1/273.",
+   "ar": "الحاكم وصححه ووافقه الذهبي 1/ 545 وانظر صحيح الترغيب والترهيب 1/ 273"
+  },
+  "89": {
+   "en": "1 For evening recitation, say here: Allāhumma innī as'aluka khayra hāthihil-laylah: \"My Lord, I ask You for the good things of this night.\" 2 Abu Dawud 4/322. Its transmission chain is good (Hasan). See also Ibn Al-Qayyim, Zadul- Ma'ad 2/273.",
+   "ar": "أبو داود 4/ 322 وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد 2/ 273"
+  },
+  "90": {
+   "en": "1 When you say this in the evening, you should say: 'Amsaynā `alā fiṭratil-Islām...: \"We end this day...\" 2 Ahmad 3/406-7, 5/123, An-Nasa'i, 'Amalul- Yawm wal-Laylah (no. 34), At-Tirmidhi 4/209.",
+   "ar": "أحمد 3/ 406 و 407 وابن السني في عمل اليوم والليلة برقم 34 وانظر: صحيح الجامع 4/ 209"
+  },
+  "91": {
+   "en": "\"Whoever recites this one hundred times in the morning and in the evening will not be surpassed on the Day of Resurrection by anyone having done better than this except for someone who had recited it more. \" Al-Bukhari 4/2071.",
+   "ar": "من قالها مائة مرة حين يصبح وحين يمسي لم يأت أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد رواه مسلم 4/ 2071"
+  },
+  "92": {
+   "en": "1 Allah will write ten Hasanaat (rewards) for whoever recites this ten times in the morning, and forgive him ten misdeeds and give him the reward of freeing ten slaves and protect him from Satan. Whoever recites this ten times in the evening will get this same reward. An-Nasa'i, 'Amalul-Yawm wal-Laylah (no. 24). Its chain of transmission is sound (Sahih). Albani 1/272. Abu Hurayrah (RA) narrated that the Prophet (ﷺ) said: \"Allah will write one hundred Hasanat for whoever says There is no God but Allah alone, He has no partner. To Allah is possession of everything, and to Him all praise is. He is Capable of all things' ten times in the morning, and forgive him one hundred misdeeds. He will have the reward of freeing a slave and will be protected from Satan throughout the day unto dusk. Whoever says it in the evening will have the same reward.\" Ahmad 8/704, 16/293. Its chain of transmission is good (Hasan), Ibn Baz, p. 44. 2 Whoever recites this in the morning, will have the reward of freeing a slave from the Children of Isma'il. Ten Hasanaat (rewards) will be written for him, and he will be forgiven ten misdeeds, raised up ten degrees, and be protected from Satan until evening. Whoever says it in the evening will have the same reward until morning. Abu Dawud 4/319, 3/957, Ahmad 4/60, Ibn Majah 2/331, Ibn Al-Qayyim Zadul-Ma'ad 2/388. Its chain of transmission is sound (Sahih). Al-Albani 1/270.",
+   "ar": "عَشرَ مَرَّاتٍ:\r\nالنسائي في عمل اليوم والليلة برقم 24 وانظر :صحيح الترغيب والترهيب 1/ 272، وتحفة الأخيار لابن باز ص 44 وانظر فضلها في ص 146، حديث رقم 255\r\n\r\nأو مرة واحدة عند الكسل\r\nأبو داود 4/ 319 وابن ماجه وأحمد 4/ 60 وانظر :صحيح الترغيب والترهيب 1/ 270، صحيح أبو داود 3/ 957، وصحيح ابن ماجه 2/ 331 وزاد المعاد 2/ 377"
+  },
+  "93": {
+   "en": "Whoever recites this one hundred times a day will have the reward of freeing ten slaves. One hundred Hasanaat (rewards) will be written for him and one hundred misdeeds will be washed away. He will be shielded from Satan until the evening. No one will be able to present anything better than this except for someone who has recited more than this. Al-Bukhari 4/95, Muslim 4/2071.",
+   "ar": "من قالها مائة مرة في يوم كانت له عدل عشر رقاب، وكتب له مائة حسنة، ومحيت عنه مائة سيئة، وكانت حرزًا من الشيطان يومه ذلك حتى يمسي، ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك. البخاري 4/ 95، ومسلم 4/ 2071"
+  },
+  "94": {
+   "en": "Muslim 4/2090.",
+   "ar": "مسلم 4/ 2090"
+  },
+  "95": {
+   "en": "Ibn As-Sunni, no. 54, Ibn Majah no. 925. Its chain of transmission is good (Hasan), Ibn Al-Qayyim 2/375.",
+   "ar": "أخرجه ابن السني في عمل اليوم والليلة برقم 54 وابن ماجه برقم 925 وحسن إسناده عبد القادر وشعيب الأرناؤوط في تحقيق زاد المعاد 2/ 375"
+  },
+  "96": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/101, Muslim 4/2075.",
+   "ar": "البخاري مع الفتح 11/ 101، ومسلم 4/ 2075"
+  },
+  "97": {
+   "en": "Whoever recites this three times in the evening will be protected from insect stings, Ahmad 2/290, An-Nasa'i, 'Amalul-Yawm wal-Laylah no. 590, At-Tirmidhi 3/187, Ibn As-Sunni no. 68. According to Al-Albani, Ibn Majah's (2/266) chain of transmission is sound (Sahih), and following Ibn Baz 45, At-Tirmidhi's report is good (Hasan).",
+   "ar": "من قالها حين يمسي ثلاث مرات لم تضره حمة تلك الليلة أخرجه أحمد 2/ 290 والنسائي في عمل اليوم والليلة برقم 590 وابن السني برقم 68 وانظر: صحيح التّرمذي 3/ 187، وصحيح ابن ماجه 2/ 266 وتحفة الأخيار ص 45"
+  },
+  "98": {
+   "en": "The Prophet (ﷺ) said: \"Who recites blessings upon me ten times in the morning and ten times in the evening will obtain my intercession on the Day of Resurrection.\" At-Tabarani reported this Hadith together with two chains of transmission. One of them is reliable (Jayyid). See Haythami's Majma'uz-Zawa'id 10/120, and Al-Albani's Sahihut-Targhib wat-Tarhib 1/273.",
+   "ar": "من صلى علي حين يُصبح عشرًا، وحين يُمسي عشرًا أدركتهُ شفاعتي يوم القيامة\r\nأخرجه الطبراني بإسنادين أحدهما جيد، انظر: الزوائد 10/ 120 وصحيح الترغيب والترهيب 1/ 273"
+  },
+  "99": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 9/62, and Muslim 4/1723.",
+   "ar": "البخاري مع الفتح 9/ 62 ومسلم 4/ 1723"
+  },
+  "100": {
+   "en": "Al-Baqarah 2:255. Whoever reads this when he lies down to sleep will have a guardian from Allah remain with him and Satan will not be able to come near him until he rises in the morning. See Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 4/487.",
+   "ar": "من قرأها إذا أوى إلى فراشه فإنه لن يزال عليه من الله حافظ ولا يقربه شيطان حتى يصبح البخاري مع الفتح 4/ 487"
+  },
+  "101": {
+   "en": "Al-Baqarah 2:285-6. These two Verses will be sufficient for anyone who recites them at night before sleeping. Al-Bukhari, cf. Al-Asqalani, Fathul-Bari.9/94, Muslim 1/554.",
+   "ar": "من قرأهما في ليلة كفتاه، البخاري مع الفتح 9/ 94 ومسلم 1/ 554، والآيتان من سورة البقرة، 285 – 286"
+  },
+  "102": {
+   "en": "1 \"If any of you rises from his bed and later returns to it, let him dust off his bed with his waist garment three times and mention the Name of Allah, for he does not know what may have entered the bed after him, and when he lies down he should say. . . \". 2 Al-Bukhari 11/126 and Muslim 4/2084.",
+   "ar": "إذا قام أحدكم من فراشه ثم رجع إليه فلينفض بصنفة إزاره ثلاث مرات وليسم الله فإنه لا يدري ماذا خلفه عليه بعده وإذا اضطجع فليقل ... (الحديث)\r\n\r\nالبخاري 11/ 126. ومسلم 4/ 2084"
+  },
+  "103": {
+   "en": "Muslim 4/2083 and Ahmad 2/79.",
+   "ar": "أخرجه مسلم 4/ 2083 وأحمد بلفظه 2/ 79"
+  },
+  "104": {
+   "en": "1 \"When the Prophet (ﷺ) wanted to lie down to sleep, he used to place his right hand under his cheek and say...\" 2 Abu Dawud 4/311. See also Al-Albani, Sahih At-Tirmidhi 3/143.",
+   "ar": "كان رسول الله صلى الله عليه وسلم إذا أراد أن يرقد وضع يده اليمنى تحت خده ثم يقول ... (الحديث)\r\n\r\nأبو داود بلفظه 4/ 311 وانظر صحيح التّرمذي 3/ 143"
+  },
+  "105": {
+   "en": "Here, dying and living are metaphors for sleep and wakefulness. This explains why the normal order of these words has been reversed in this Hadith. In other contexts the living is mentioned before dying. See Qur'an Al-Baqarah 2:258, Aal-'Imran 3:156, Al-A'raf 7:158 among many other examples, (trans.). See also Al-Asqalani, Fathul-Bari 11/113, Muslim 4/2083.",
+   "ar": "البخاري مع الفتح 11/ 113 ومسلم 4/ 2083"
+  },
+  "106": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 7/71, Muslim 4/2091.",
+   "ar": "من قال ذلك عندما يأوي إلى فراشه كان خيرًا له من خادم. البخاري مع الفتح 7/ 71 ومسلم 4/ 2091"
+  },
+  "107": {
+   "en": "1 The Scripture that was revealed to 'Isa (Jesus). 2 See Qur'an Al-'Alaq 96:15, where seizure by the forelock preceeds being cast into Hell. (Translator) 3 Muslim 4/2084.",
+   "ar": "مسلم 4/ 2084"
+  },
+  "108": {
+   "en": "Muslim 4/2085.",
+   "ar": "مسلم 4/ 2085"
+  },
+  "109": {
+   "en": "Abu Dawud 4/317. See also Al-Albani, SahihAt-Tirmidhi 3/142.",
+   "ar": "أبو داود 4/ 317 وانظر صحيح سنن التّرمذي 3/ 142"
+  },
+  "110": {
+   "en": "At-Tirmidhi, An-Nasa'i. See also Al-Albani, Sahihul-Jami ' As-Saghir 4/255",
+   "ar": "التّرمذي والنسائي وانظر صحيح الجامع 4/ 255"
+  },
+  "111": {
+   "en": "1 \"Before you go to bed perform ablutions as you would for prayer, then lie down on your right side and say. . . \" The Prophet (ﷺ) said: \"Whoever says this and dies in his sleep, has died in a state of the natural monotheism (Fitrah).\" Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/113, Muslim 4/2081.",
+   "ar": "إذا أخذت مضجعك فتوضأ وضوءك للصلاة ثم اضطجع على شقك الأيمن، وقل: ... (الحديث) قال صلى الله عليه وسلم لمن قال ذلك: فإن متَّ، متَّ على الفطرة البخاري مع الفتح 11/ 113 ومسلم 4/ 2081"
+  },
+  "112": {
+   "en": "This is to be said if you turn over in bed during the night. Al-Hakim graded it authentic and Ath-Thahabi agreed 1/540. Also see An-Nasa'i, 'Amalul-Yawm wal-Laylah, and Ibn As-Sunni. See also Al-Albani, Sahihul-Jami' As-Saghir 4/213.",
+   "ar": "يقول ذلك إذا تقلّب من جنب إلى جنب. أخرجه الحاكم وصححه ووافقه الذّهبي 1/ 540 والنّسائي في عمل اليوم والّيلة، وابن السّني، وانظر صحيح الجامع 4/ 213"
+  },
+  "113": {
+   "en": "Abu Dawud 4/12. See also Al-Albani, Sahih At- Tirmidhi 3/171",
+   "ar": "أبو داود 4/ 12 وانظر صحيح التّرمذي 3/ 171"
+  },
+  "114": {
+   "en": "1. Muslim 4/1772. 2. Muslim 4/1772, 3. 3. Muslim 4/1772. 4. Muslim 4/1773.",
+   "ar": "مسلم 4/ 1772، 1773"
+  },
+  "115": {
+   "en": "Muslim 4/1773.",
+   "ar": "مسلم 4/ 1773"
+  },
+  "116": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, Ahmad, Ad-Darimi, Al-Hakim, and Al-Bayhaqi. See also Al-Albani, Sahih At-Tirmidhi 1/144, Sahih Ibn Majah 1/194, and 'Irwa'ul-Ghalil 2/172.",
+   "ar": "أخرجه أصحاب السّنن الأربعة، وأحمد والدّارمي والحاكم والبيهقيّ، ومابين المعكوفين للبيهقي، وانظر صحيح التّرمذي 1/ 144 وصحيح ابن ماجة 1/ 194 وإرواء الغليل للألباني 2/ 172"
+  },
+  "117": {
+   "en": "Abu Dawud, Ibn Majah, An-Nasa'i, At-Tirmidhi, Ahmad. See Al-Albani, Sahih At-Tirmidhi 3/180, Sahih Ibn Majah 1/194, and 'Irwa'ul-Ghalil. 2/175.",
+   "ar": "أخرجه أصحاب السّنن الأربعة، وأحمد. انظر صحيح التّرمذي 3/ 180 وصحيح ابن ماجة 1/ 194، والإرواء 2/ 175"
+  },
+  "118": {
+   "en": "Al-Bayhaqi graded its chain authentic in As-Sunan Al-Kubra. Al-Albani said in 'Irwa'ul-GhaliL 2/170 that its chain is authentic as a statement of 'Umar.",
+   "ar": "أخرجه البيهقيّ في السّنن الكبرى وصحح إسناده 2/ 211، وقال الشّيخ الألباني في إرواء الغليل: وهذا إسناده صحيح 2/ 170. وهو موقوف على عمر"
+  },
+  "119": {
+   "en": "An-Nasa'i 3/244, Ad-Daraqutni and others. The final addition is from Ad-Daraqutni's version 2/31 and its chain of narration is authentic. See the checking of Zadul-Ma'ad by Shu'aib Al-Arna'ut and 'Abdul-Qadir Al-Arna'ut 1/337.",
+   "ar": "رواه النّسائي 3/ 244 والدّاراقطني وغيرهما، وما بين المعكوفين زيادة للدّاراقطني 2/ 31 وإسناده صحيح. انظر زاد المعاد بتحقيق شعيب الأرناؤوط و عبد القادر الأرناؤوط 1/ 337"
+  },
+  "120": {
+   "en": "Ahmad 1/391, and Al-Albani graded it authentic.",
+   "ar": "أحمد 1/ 391 وصحّحه الألبانيّ"
+  },
+  "121": {
+   "en": "Al-Bukhari 7/158. See also Al-Asqalani, Fathul-Bari 11/173.",
+   "ar": "البخاري 7/ 158، كان رسول اللّه صلّى اللّه عليه وسلّم يُكثِر من هذا الدّعاء. انظر البخاري مع الفتح 11/ 173"
+  },
+  "122": {
+   "en": "Al-Bukhari 8/154, Muslim 4/2092",
+   "ar": "البخاري 7/ 154 ومسلم 4/ 2092"
+  },
+  "123": {
+   "en": "Abu Dawud 4/324, Ahmad 5/42. Al-Albani graded it as good in Sahih Abu Dawud 3/959.",
+   "ar": "أبو داود 4/ 324 وأحمد 5/ 42 وحسّنه الألبانيّ في صحيح أبي داود 3/ 959"
+  },
+  "124": {
+   "en": "At-Tirmidhi 5/529. Al-Hakim declared it authentic and Ath-Thahabi agreed with him 1/505. See also Al-Albani, Sahih At-Tirmidhi 3/168.",
+   "ar": "التّرمذي 5/ 529، والحاكم، وصحّحه ووافقه الذّهبيّ 1/ 505، وانظر صحيح التّرمذي 3/ 168"
+  },
+  "125": {
+   "en": "Abu Dawud 2/87. See also Al-Albani, Sahih Ibn Mdjah 2/335.",
+   "ar": "أخرجه أبو داود 2/ 87 وانظر صحيح ابن ماجة 2/ 335"
+  },
+  "126": {
+   "en": "Abu Dawud 2/89, and Al-Hakim graded it authentic and Ath-Thahabi agreed 2/142.",
+   "ar": "أبو داود 2/ 89، وصحّحه الحاكم ووافقه الذّهبيّ 2/ 142"
+  },
+  "127": {
+   "en": "Abu Dawud 3/42, At-Tirmidhi 5/572. See also Al-Albani, Sahih At-Tirmidhi 3/183.",
+   "ar": "أبو داود 3/ 42 والتّرمذي 5/ 572، وانظر صحيح التّرمذي 3/ 183"
+  },
+  "128": {
+   "en": "Al-Bukhari, 5/172.",
+   "ar": "البخاري 5/ 172"
+  },
+  "129": {
+   "en": "Al-Bukhari, Al-'Adab Al-Mufrad (no. 707). Al-Albani graded it authentic in Sahih Al-'Adab Al-Mufrad (no. 545).",
+   "ar": "البخاري في الأدب المفرد برقم 707 وصحّحه الألبانيّ في صحيح الأدب المفرد برقم 545"
+  },
+  "130": {
+   "en": "Al-Bukhari, Al-Adab Al-Mufrad no. 708. Graded authentic by Al-Albani, Sahih Al-Adab Al-Mufrad no. 546.",
+   "ar": "البخاري في الأدب المفرد برقم 708 وصحّحه الألباني في صحيح الأدب المفرد برقم 546"
+  },
+  "131": {
+   "en": "Muslim 3/1362.",
+   "ar": "مسلم 3/ 1362"
+  },
+  "132": {
+   "en": "Muslim 4/2300.",
+   "ar": "مسلم 4/ 2300"
+  },
+  "133": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/336, Muslim 1/120.",
+   "ar": "البخاري مع الفتح 6/ 336 ومسلم 1/ 120"
+  },
+  "134": {
+   "en": "Muslim, 1/119-20.",
+   "ar": "مسلم 1/ 119 - 120"
+  },
+  "135": {
+   "en": "Al-Hadid 57:3, Abu Dawud 4/329. Al-Albani graded it good in SahihAbu Dawud, 3/962.",
+   "ar": "سورة الحديد، الآية: 3. أبو داود 4/ 329 وحسّنه الألبانيّ في صحيح أبي داود 3/ 962"
+  },
+  "136": {
+   "en": "At-Tirmidhi 5/560. See also Al-Albani, Sahih At-Tirmidhi 3/180.",
+   "ar": "التّرمذي 5/ 560 وانظر صحيح التّرمذي 3/ 180"
+  },
+  "137": {
+   "en": "Al-Bukhari 7/158.",
+   "ar": "البخاري 7/ 158"
+  },
+  "138": {
+   "en": "Muslim 4/1729.",
+   "ar": "مسلم 4/ 1729 من حديث عثمان بن أبي العاص رضي اللّه عنه، وفيه: ففعلت ذلك فأذهبه اللّه عنّي"
+  },
+  "139": {
+   "en": "Ibn Hibban in his Sahih (no. 2427), and Ibn As- Sunni (no. 351). Al-Hafidh (Ibn Hajar) said that this Hadith is authentic. It was also declared authentic by 'Abdul-Qadir Al-Arna'ut in his checking of An-Nawawi's Kitabul-Athkar, p. 106.",
+   "ar": "رواه ابن حبان في صحيحه برقم 2427 (موارد) وابن السّنّي برقم 351 وقال الحافظ: هذا حديث صحيح، وصحّحه عبدالقادر الأرناؤوط في تخريج الأذكار للنّووي ص 106"
+  },
+  "140": {
+   "en": "Abu Dawud 2/86, At-Tirmidhi 2/257. Al-Albani graded it authentic in Sahih Abu Dawud 1/283.",
+   "ar": "أبو داود 2/ 86 والتّرمذي 2/ 257 وصحّحه الألبانيّ في صحيح أبي داود 1/ 283"
+  },
+  "141": {
+   "en": "Abu Dawud 1/206, At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/77, and Surat Al-Mu'minun, 23:98-9.",
+   "ar": "أبو داود 1/ 206، والتّرمذي، وانظر صحيح التّرمذي 1/ 77، وانظر سورة المؤمنون آية 98 - 99"
+  },
+  "142": {
+   "en": "Muslim 1/291, Al-Bukhari 1/151.",
+   "ar": "مسلم 1/ 291 والبخاري 1/ 151"
+  },
+  "143": {
+   "en": "\"Do not turn your homes into graveyards, surely the Devil flees from the house in which Surat Al-Baqarah is read,\" Muslim 1/539. The Devil is also driven out by the invocations for morning and evening, those that are said before sleeping and upon waking up, those for entering and leaving the house, including those for entering and leaving the mosque, and by many other authentic invocations taught to us by the Prophet (ﷺ) such as the reading of 'Ayatul-Kursi, (Al-Baqarah 2:255), and the last two 'Ayat of Surat Al-Baqarah before going to sleep. Whoever says: \"There is none worthy of worship but Allah alone, Who has no partner, His is the dominion and His is the praise, and he is Able to do all things,\" one hundred times, it will be a protection for him from the Devil throughout the day.",
+   "ar": "{لاتجعلوا بيوتكم مقابر، إنّ الشّيطان ينفر من البيت الذي تقرأ فيه سورة البقرة} رواه مسلم 1/ 539. ومما يطرد الشّيطان أذكار الصّباح والمساء، والنّوم والاستيقاظ، وغير ذلك من الأذكار المشروعة مثل قراءة آية الكرسيّ عند النّوم، والآيتين الأخيرتين من سورة البقرة، ومن قال: لا إله إلّا اللّه وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير مائة مرة كانت له حِرْزًا من الشّيطان يومه كلّه. وكذا الأذان يطرد الشّيطان"
+  },
+  "144": {
+   "en": "\"The strong believer is better and more dear to Allah than the weak believer, and in each of them there is good. Be vigilant for what is to your benefit and seek the help of Allah and do not falter. But when you are striken by some setback, do not say: 'If only I had done such and such,' rather say: 'It is the Decree of Allah and He does whatever He wills.' For verily the saying 'if (i.e. if only I had) begins the work of the Devil.\" Muslim 4/2052.",
+   "ar": "{المؤمن القويّ خير وأحبّ إلى اللّه من المؤمن الضعيف وفي كلّ خير، احرص على ما ينفعك واستعن باللّه ولا تعجز، وإن أصابك شيء فلا تقل لو أنّي فعلت كذا وكذا، ولكن قل: قَدَرُ اللّه. وما شاء فعل، فإنّ لو تفتح عمل الشّيطان} مسلم 4/ 2052"
+  },
+  "145": {
+   "en": "An-Nawawi, Kitabul-'Athkar, p. 349, and Sahihul-'Athkar 2/713 by Saleem Al-Hilali.",
+   "ar": "انظر الأذكار للنّووي ص 349 وصحيح الأذكار للنّووي لسليم الهلالي 2/ 713"
+  },
+  "146": {
+   "en": "Al-Bukhari4/119.",
+   "ar": "البخاري 4/ 119 من حديث ابن عبّاس رضي اللّه عنهما"
+  },
+  "147": {
+   "en": "Al-Bukhari, cf. Al-Asqalani Fathul-Bari 10/118.",
+   "ar": "البخاري مع الفتح 10/ 118"
+  },
+  "148": {
+   "en": "At-Tirmidhi, Abu Dawud. See also Al-Albani, Sahih At-Tirmidhi 2/210 and Sahihul-Jami' As-Saghir 5/180.",
+   "ar": "ما من عبد مسلم يعود مريضا لم يحضر أجله فيقول سبع مرّات الحيدث إلّا عوفيَ. أخرجه التّرمذي وأبو داود وانظر صحيح التّرمذي 2/ 210 وصحيح الجامع 5/ 180"
+  },
+  "149": {
+   "en": "At-Tirmidhi, Ibn Majah and Ahmad. See Al-Albani, Sahih Ibn Majah 1/244 and Sahih At-Tirmidhi 1/286; also graded authentic by Ahmad Shakir.",
+   "ar": "رواه التّرمذي وابن ماجة وأحمد وانظر صحيح ابن ماجة 1/ 244 وصحيح التّرمذي 1/ 286 وصحّحه أيضًا أحمد شاكر"
+  },
+  "150": {
+   "en": "Al-Bukhari7/10, Muslim 4/1893.",
+   "ar": "البخاري 7/ 10 ومسلم 4/ 1893"
+  },
+  "151": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/144. The Hadith also mention him using the Siivak (tooth stick).",
+   "ar": "البخاري مع الفتح 8/ 144 وفي الحديث السّواك"
+  },
+  "152": {
+   "en": "At-Tirmidhi and Ibn Majah. See also Al-Albani, Sahih At-Tirmidhi 3/152 and Sahih Ibn Majah 2/317.",
+   "ar": "أخرجه التّرمذي وابن ماجة وصحّحه الألبانيّ، انظر صحيح التّرمذي 3/ 152 وصحيح ابن ماجة 2/ 317"
+  },
+  "153": {
+   "en": "Abu Dawud 3/190. See also Al-Albani, Sahihul-Jami' As-Saghir 5/432.",
+   "ar": "أبو داود 3/ 190 وانظر صحيح الجامع 5/ 342"
+  },
+  "154": {
+   "en": "Muslim 2/632.",
+   "ar": "مسلم 2/ 632"
+  },
+  "155": {
+   "en": "Muslim 2/634.",
+   "ar": "مسلم 2/ 634"
+  },
+  "156": {
+   "en": "Muslim 2/663.",
+   "ar": "مسلم 2/ 663"
+  },
+  "157": {
+   "en": "Ibn Majah 1/480, Ahmad 2/368. See also Al-Albani, Sahih Ibn Majah 1/251.",
+   "ar": "ابن ماجة 1/ 480 وأحمد 2/ 368 وانظر صحيح ابن ماجة 1/ 251"
+  },
+  "158": {
+   "en": "Ibn Majah, Abu Dawud 3/211. See also Al Albani, Sahih Ibn Majah 1/251.",
+   "ar": "أخرجه ابن ماجة، انظر صحيح ابن ماجة 1/ 251 ورواه أبو داود 3/ 211"
+  },
+  "159": {
+   "en": "Al-Hakim 1/359 who graded it authentic and Ath-Thahabi agreed with him. See also Al-Albani, Ahkamul-Jana'iz, p. 125.",
+   "ar": "أخرجه الحاكم وصحّحه ووافقه الذّهبيّ 1/ 359 وانظر أحكام الجنائز للألبانيّ ص 125"
+  },
+  "160": {
+   "en": "Ibn Qudamah, Al-Mughni 3/416 and Ad-Duroosul-Muhimmah li-Aammatil-'Ummah, pg. 15, by Shaikh 'Abdul-'Aziz bin Baz.",
+   "ar": "انظر: المغني لابن قدامة 3/ 416 والدّروس المهمّة لعامة الأمة للشيخ عبد العزيز بن عبداللّه بن باز رحمه اللّه ص 15"
+  },
+  "161": {
+   "en": "Al-Hasan (Al-Basri) used to recite Surat Al-Fatihah for a child's funeral and then say this. Al-Bukhari, Kitabul-Jana'iz, p. 65.",
+   "ar": "كان الحَسَن يقرأ على الطّفل بفاتحة الكتاب ويقول: 'الحديث'. أخرجه البغوي في شرح السّنّة 5/ 357، وعبد الرزّاق برقم 6588، وعلّقه البخاري في كتاب الجنائز 65 باب قراءة فاتحة الكتاب على الجنازة 2/ 113"
+  },
+  "162": {
+   "en": "1 Al-Bukhari 2/80, Muslim 2/636. 2 An-Nawawi, Kitabul-'Athkar, p. 126.",
+   "ar": "البخاري 2/ 80 ومسلم 2/ 636"
+  },
+  "163": {
+   "en": "Abu Dawud 3/314 with an authentic chain. Ahmad also recorded it with the wording: With the Name of Allah, and according to the religion of the Messenger of Allah. Its chain is also authentic.",
+   "ar": "أبو داود 3/ 314 بسند صحيح وأحمد بلفظ: بسم اللّه وعلى ملّة رسول اللّه. وسنده صحيح"
+  },
+  "164": {
+   "en": "The Prophet (ﷺ) used to stop after burying the dead and say to the people: \"Ask Allah to forgive your brother and pray for him to be strengthened, for indeed he is now being questioned.\" Abu Dawud 3/315, and Al-Hakim 1/370 who graded it authentic and Ath-Thahabi agreed.",
+   "ar": "كان النّبيّ صلّى اللّه عليه وسلّم إذا فرغ من دفن الميّت وقف عليه وقال: (استغفروا لأخيكم وسلوا له التّثبيت، فإنّه الآن يُسأل). أبو داود 3/ 315، والحاكم وصحّحه ووافقه الذّهبيّ 1/ 370"
+  },
+  "165": {
+   "en": "Muslim 2/671, Ibn Majah 1/494, the portion brackets is from Muslim 2/671.",
+   "ar": "مسلم 2/ 671، وابن ماجة، واللفظ له 1/ 494 عن بريدة رضي اللّه عنه، وما بين المعكوفين من حديث عائشة رضي اللّه عنها عند مسلم 2/ 671"
+  },
+  "166": {
+   "en": "Abu Dawud 4/326, Ibn Majah 2/1228. See also Al-Albani, Sahih Ibn Majah 2/305.",
+   "ar": "أخرجه أبو داود 4/ 326 وابن ماجة 2/ 1228 وانظر صحيح ابن ماجة 2/ 305"
+  },
+  "167": {
+   "en": "Muslim 2/616, Al-Bukhari 4/76.",
+   "ar": "مسلم 2/ 616 والبخاري 4/ 76"
+  },
+  "168": {
+   "en": "Whenever Abdullah bin Zubair (RA) would hear thunder, he would abandon all conversation and say this supplication. See Al-Muwatta' 2/992. It was graded authentic by Al-Albani as a statement of Abdullah bin Zubayr only.",
+   "ar": "كان عبداللّه بن الزّبير رضي اللّه عنهما إذا سَمِعَ الرّعد ترك الحديث وقال: '...'، الموطّأ 2/ 992 وقال الألبانيّ: صحيح الإسناد موقوفا"
+  },
+  "169": {
+   "en": "Abu Dawud 1/303. See also Al-Albani SahihAbu Dawud 1/216.",
+   "ar": "أبو داود 1/ 303 وصحّحه الألباني في صحيح أبي داود 1/ 216"
+  },
+  "170": {
+   "en": "Al-Bukhari 1/224, Muslim 2/613.",
+   "ar": "البخاري 1/ 224 ومسلم 2/ 613"
+  },
+  "171": {
+   "en": "Abu Dawud 1/305. Al-Albani graded it good in Sahih Abu Dawud 1/218.",
+   "ar": "أبو داود 1/ 305 وحسّنه الألباني في صحيح أبي داود 1/ 218"
+  },
+  "172": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 2/518.",
+   "ar": "البخاري مع الفتح 2/ 518"
+  },
+  "173": {
+   "en": "Al-Bukhari 1/205, Muslim 1/83.",
+   "ar": "البخاري 1/ 205 ومسلم 1/ 83"
+  },
+  "174": {
+   "en": "Al-Bukhari 1/224, Muslim 1/614",
+   "ar": "البخاري 1/ 224 ومسلم 2/ 614"
+  },
+  "175": {
+   "en": "At-Tirmidhi 5/504, Ad-Darimi 1/336. See also Al-Albani, Sahih At-Tirmidhi 3/157.",
+   "ar": "التّرمذي 5/ 504 والدّارمي بلفظه 1/ 336 وانظر صحيح التّرمذي 3/ 157"
+  },
+  "176": {
+   "en": "Abu Dawud 2/306 and others. See also Al- Albani, Sahihul-Jami' As-Saghir 4/209.",
+   "ar": "أخرجه أبو داود 2/ 306 وغيره، وانظر صحيح الجامع 4/ 209"
+  },
+  "177": {
+   "en": "Ibn Majah 1/557 from a supplication of Abdullah bin 'Amr. Al-Hafidh graded it as good in his checking of An-Nawawi's Kitabul-'Athkdr. See Sharhul- Athkar 4/342.",
+   "ar": "أخرجه ابن ماجة 1/ 557 من دعاء عبد اللّه بن عمرو رضي اللّه عنهما، وحسّنه الحافظ في تخريج الأذكار انظر شرح الأذكار 4/ 342"
+  },
+  "178": {
+   "en": "Abu Dawud 3/347, At-Tirmidhi 4/288. See Al- Albani's Sahih At-Tirmidhi 2/167.",
+   "ar": "أخرجه أبو داود 3/ 347 والتّرمذي 4/ 288 وانظر صحيح التّرمذي 2/ 167"
+  },
+  "179": {
+   "en": "At-Tirmidhi 5/506. See also Al-Albani, Sahih At-Tirmidhi 3/158.",
+   "ar": "التّرمذي 5/ 506 وانظر صحيح التّرمذي 3/ 158"
+  },
+  "180": {
+   "en": "At-Tirmidhi, Abu Dawud, and Ibn Majah. See also Al-Albani, Sahih At-Tirmidhi 3/159.",
+   "ar": "أخرجه أصحاب السّنن إلّا النّسائي، وانظر صحيح التّرمذي 3/ 159"
+  },
+  "181": {
+   "en": "Al-Bukhari 6/214, At-Tirmidhi 5/507.",
+   "ar": "البخاري 6/ 214 والتّرمذي بلفظه 5/ 507"
+  },
+  "182": {
+   "en": "Muslim 3/1615.",
+   "ar": "مسلم 3/ 1615"
+  },
+  "183": {
+   "en": "Muslim 3/126.",
+   "ar": "مسلم 3/ 126"
+  },
+  "184": {
+   "en": "Abu Dawud 3/367, Ibn Majah 1/556, An-Nasa'i, 'Amalul-Yawm wal-Laylah 296-8. Al-Albani graded it authentic in Sahih Abu Dawud 2/730.",
+   "ar": "سنن أبي داود 3/ 367، وابن ماجة 1/ 556، والنّسائي في عمل اليوم واللّيلة برقم: 296 - 298، ونصّ على أنّه صلّى اللّه عليه وسلّم يقوله إذا أفطر عند أهل بيت، وصحّحه الألباني في صحيح أبي داود 2/ 730"
+  },
+  "185": {
+   "en": "Muslim 2/1054.",
+   "ar": "مسلم 2/ 1054"
+  },
+  "186": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-BAri 4/103, Muslim 2/806.",
+   "ar": "البخاري مع الفتح 4/ 103، ومسلم 2/ 806"
+  },
+  "187": {
+   "en": "Muslim 2/1000 (Sa' and Mudd are both dry measures used for agricultural produce by the Arabs in the Prophet's time. Of the two, the So.' was the larger measure.) (Translator)",
+   "ar": "مسلم 2/ 1000"
+  },
+  "188": {
+   "en": "Al-Bukhari 7/125.",
+   "ar": "البخاري 7/ 125"
+  },
+  "189": {
+   "en": "At-Tirmidhi 5/82, Ahmad 4/400, Abu Dawud 4/308. See also Al-Albani, Sahih At-Tirmidhi 2/354.",
+   "ar": "التّرمذي 5/ 82 وأحمد 4/ 400 وأبو داود 4/ 308، وانظر صحيح التّرمذي 2/ 354"
+  },
+  "190": {
+   "en": "Abu Dawud, Ibn Majah and At-Tirmidhi. See also Al-Albani, Sahih At-Tirmidhi 1/316.",
+   "ar": "أخرجه أصحاب السّنن إلّا النّسائي وانظر صحيح التّرمذي 1/ 316"
+  },
+  "191": {
+   "en": "Abu Dawud 2/248 and Ibn Majah 1/617. See also Al-Albani, Sahih Ibn Majah 1/324.",
+   "ar": "أبو داود 2/ 248 وابن ماجة 1/ 617 وانظر صحيح ابن ماجة 1/ 324"
+  },
+  "192": {
+   "en": "Al-Bukhari 6/141, Muslim 2/1028.",
+   "ar": "البخاري 6/ 141 ومسلم 2/ 1028"
+  },
+  "193": {
+   "en": "Al-Bukhari 7/99, Muslim 4/2015.",
+   "ar": "البخاري 7/ 99 ومسلم 4/ 2015"
+  },
+  "194": {
+   "en": "At-Tirmidhi 5/493,4. See also Al-Albani, Sahih At-Tirmidhi 3/153.",
+   "ar": "التّرمذي 5/ 493 و 494 وانظر صحيح التّرمذي 3/ 153"
+  },
+  "195": {
+   "en": "Sahih Ibn Majah 2/321. See also Al-Albani, Sahih At-Tirmidhi 3/153.",
+   "ar": "التّرمذي وغيره وانظر صحيح التّرمذي 3/ 153 وصحيح ابن ماجة 2/ 321 ولفظه للتّرمذي"
+  },
+  "196": {
+   "en": "Abu Dawud, Ibn Majah, At-Tirmidhi and An-Nasa'i. See also Al-Albani, Sahih At-Tirmidhi 3/153. Aishah (RA) said: \"Allah's Messenger (ﷺ) did not sit in a gathering, and did not recite the Qur'an, and did not perform any prayer without concluding by saying ... (then she quoted the above).\" This was reported by An-Nasa'i in 'Amalul-Yawm wal-Laylah (no.308), and Dr. Farooq Hamadah graded it authentic in his checking of the same book, p. 273. See also Ahmad 6/77",
+   "ar": "أخرجه أصحاب السّنن وانظر صحيح التّرمذي 3/ 153، وقد ثبت أنّ عائشة رضي اللّه عنها قالت: ما جلس رسول اللّه صلّى اللّه عليه وسلّم مجلسا، ولا تلى قرآنا، ولا صلّى صلاة إلّا ختم ذلك بكلمات: '...'، أخرجه النّسائي في عمل اليوم واللّيلة برقم 308، وأحمد 6/ 77 وصحّحه الدّكتور فاروق حمادة في تحقيقه لعمل اليوم واللّيلة للنّسائي ص 273"
+  },
+  "197": {
+   "en": "Ahmad 5/82, and An-Nasa'i in 'Amalul-Yawm wal-Laylah p. 218, with checking by Dr. Farooq Hamadah.",
+   "ar": "أحمد 5/ 82 والنّسائي في عمل اليوم واللّيلة ص 218 برقم 421 تحقيق الدّكتور فاروق حمادة"
+  },
+  "198": {
+   "en": "At-Tirmidhi (no. 2035). See also Al-Albani, Sahih At-Tirmidhi 2/200 and Sahihul-Jami' (no. 6244).",
+   "ar": "أخرجه التّرمذي رقم 2035 وانظر صحيح الجامع 6244 وصحيح التّرمذي 2/ 200"
+  },
+  "199": {
+   "en": "1 Muslim 1/555, another version mentions the last ten 'Ayat, Muslim 1/556. 2 See invocations no. 55 and 56 of this book.",
+   "ar": "مسلم 1/ 555، وفي رواية من آخر الكهف 1/ 556"
+  },
+  "200": {
+   "en": "Abu Dawud 4/333. Al-Albani graded it good in Sahih Abu Dawud 3/965.",
+   "ar": "أخرجه أبو داود 4/ 333، وحسّنه الألباني في صحيح سنن أبي داود 3/ 965"
+  },
+  "201": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-BAri 4/88.",
+   "ar": "البخاري مع الفتح 4/ 88"
+  },
+  "202": {
+   "en": "An-Nasa'i, 'Amalul-Yawm wal-Laylah, p. 300, Ibn Majah 2/809. See also Al-Albani, Sahih Ibn Majah 2/55.",
+   "ar": "أخرجه النّسائي في عمل اليوم واللّيلة ص 300 وابن ماجة 2/ 809 وانظر صحيح ابن ماجة 2/ 55"
+  },
+  "203": {
+   "en": "Ahmad 4/403. See also Al-Albani, Sahihul-Jami' As-Saghir 3/233 and Sahihut-Targhib wat- Tarhib 1/19.",
+   "ar": "أحمد 4/ 403 وغيره وانظر صحيح الجامع 3/ 233 وصحيح التّرغيب والتّرهيب للألباني 1/ 19"
+  },
+  "204": {
+   "en": "Ibn As-Sunni, p. 138, (no. 278). See also Ibn Al-Qayyim, Al-Wdbil As-Sayyib, p. 304, with checking by Basheer Muhammad ?Uyoon.",
+   "ar": "أخرجه ابن السّني ص 138 برقم 278 وانظر الوابل الصّيب لابن القيّم ص 304 تحقيق بشير محمد عيون"
+  },
+  "205": {
+   "en": "Ahmad 2/220, Ibn As-Sunni (no. 292). See also Al-Albani, Silsilatul-'Ahadlth As-Sahihah 3/54, (no. 1065). As for bodings of good, these used to please the Prophet (ﷺ) and so when he heard good words from someone, he used to say: \"We have taken from you a good portent from your mouth,\" Abu Dawud, Ahmad. See also Al-Albani, Silsilatul-'Ahadith As-Sahihah 2/363, and it is with Abu Ash-Shaikh Al-Asfahani in 'Akhlaqun-Nabiyy, pg. 270.",
+   "ar": "أحمد 2/ 220، وابن السني برقم 292، وصححه الألباني في الأحاديث الصحيحة 3/ 54، رقم 1065، أما الفأل فكان يعجب النّبيّ صلّى اللّه عليه وسلّم ولهذا سمع من رجل كلمة طيّبة فأعجبته فقال: (أخذنا فألك من فيك) أبو داود وأحمد، وصححه الألباني في الصحيحة 2/ 363 عند أبي الشيخ في أخلاق النّبيّ صلّى اللّه عليه وسلّم ص 270"
+  },
+  "206": {
+   "en": "Abu Dawud 3/34, At-Tirmidhi 5/501. See also Al-Albani, Sahih At-Tirmidhi3/156.",
+   "ar": "أبو داود 3/ 34 والتّرمذي 5/ 501 وانظر صحيح التّرمذي 3/ 156"
+  },
+  "207": {
+   "en": "Muslim 2/978.",
+   "ar": "مسلم 2/ 998"
+  },
+  "208": {
+   "en": "Al-Hakim who graded it authentic and Ath-Tfaahabi agreed 2/100, and Ibn As-Sunni (no. 524). Al-Hafidh graded it good in his checking of Al-'Athkdr 5/154. Ibn Baz said in Tuhfatul-'Akhydr p. 37, that An-Nasa'i recorded it with a good chain of narration.",
+   "ar": "الحاكم وصحّحه ووافقه الذّهبي 2/ 100 وابن السّني برقم 524 وحسّنه الحافظ في تخريج الأذكار 5/ 154، قال ابن باز: ورواه النّسائي بإسناد حسن. انظر تحفة الأخيار ص 37"
+  },
+  "209": {
+   "en": "At-Tirmidhi 5/291, and Al-Hakim 1/538. Al-Albani graded it good in Sahih Ibn Majah 2/21 and Sahih At-Tirmidhi 3/152.",
+   "ar": "التّرمذي 5/ 491 والحاكم 1/ 538 وحسّنه الألباني في صحيح ابن ماجة 2/ 21 وفي صحيح التّرمذي 3/ 152"
+  },
+  "210": {
+   "en": "Abu Dawud 4/296. Al-Albani graded it authentic in Sahih Abu Dawud 3/941.",
+   "ar": "أبو داود 4/ 296 وصحّحه الألباني في صحيح أبي داود 3/ 941"
+  },
+  "211": {
+   "en": "Ahmad 2/403, Ibn Majah 2/943. See also Al-Albani, Sahih Ibn Majah 2/133.",
+   "ar": "أحمد 2/ 403 وابن ماجة 2/ 943 وانظر صحيح ابن ماجة 2/ 133"
+  },
+  "212": {
+   "en": "Ahmad 2/7, At-Tirmidhi 5/499. See also Al-Albani, Sahih At-Tirmidhi 2/155.",
+   "ar": "أحمد 2/ 7 والتّرمذي 5/ 499 وانظر صحيح التّرمذي 2/ 155"
+  },
+  "213": {
+   "en": "At-Tirmidhi. See Al-Albani, Sahih At-Tirmidhi, 3/155.",
+   "ar": "التّرمذي وانظر صحيح التّرمذي 3/ 155"
+  },
+  "214": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/135.",
+   "ar": "البخاري مع الفتح 6/ 135"
+  },
+  "215": {
+   "en": "Muslim 4/2086, the meaning of sami`a sāmi`un (who listens has heard) is that 'a witness has witnessed our praise of Allah due to His blessings and favor upon us.' It could also be read samma`a sāmi`un, in which case it means 'one who has heard this statement of mine will convey it to another and he will say it as well.' This is due to the attention given to the Thikr (remembrance of Allah) and supplications made during the early morning hours. The meaning of his saying 'Our Lord, be with us and bestow Your favor upon us' is: 'Our Lord, protect us and guard us. Bless us with Your numerous bounties, and avert from us every evil.' See An-Nawawi, Sharh Sahih Muslim 17/39.",
+   "ar": "مسلم 4/ 2086 ومعنى سمِع سامع: أي شهد شاهد على حمدنا للّه تعالى على نعمه وحسن بلائه. ومعنى سمَّع سامع: بلّغ سامع قولي هذا لغيره وقال مثله تنبيها على الذِّكر في السّحر والدعاء. وقوله: ربّنا صاحبنا وأفضل علينا: أي احفظنا وحطنا واكلأنا وأفضل علينا بجزيل نعمك واصرف عنّا كلّ مكروه، شرح النّووي 17/ 39"
+  },
+  "216": {
+   "en": "Muslim 4/2080.",
+   "ar": "مسلم 4/ 2080"
+  },
+  "217": {
+   "en": "Bukhari 7/163, Muslim 2/980. The Prophet (ﷺ) used to say this when returning from a campaign or from Hajj.",
+   "ar": "كان النّبيّ صلّى اللّه عليه وسلّم يقوله إذا قفل من غزو أو حجّ، البخاري 7/ 163 ومسلم 2/ 980"
+  },
+  "218": {
+   "en": "Ibn As-Sunni, 'Amalul-Yawm wal-Laylah, and Al-Hakim who graded it authentic 1/499. See also Al-Albani, Sahihul-Jami' As-Saghir 4/201.",
+   "ar": "أخرجه ابن السّني في عمل اليوم واللّيلة، والحاكم وصحّحه 1/ 499 وصحّحه الألباني رحمه اللّه في صحيح الجامع 4/ 201"
+  },
+  "219": {
+   "en": "Muslim 1/288.",
+   "ar": "أخرجه مسلم 1/ 288"
+  },
+  "220": {
+   "en": "Abu Dawud 2/218, Ahmad 2/367. Al-Albani graded it authentic in Sahih Abu Dawud 2/383.",
+   "ar": "أبو داود 2/ 218 وأحمد 2/ 367 وصحّحه الألباني في صحيح أبي داود 2/ 383"
+  },
+  "221": {
+   "en": "At-Tirmidhi 5/551 and others. See also Al-Albani, Sahih At-Tirmidhi 3/177 and Sahihul-Jarai' As-Saghir 3/25.",
+   "ar": "التّرمذي 5/ 551 وغيره، وانظر صحيح الجامع 3/ 25 وصحيح التّرمذي 3/ 177"
+  },
+  "222": {
+   "en": "An-Nasa'i, Al-Hakim 2/421. Al-Albani graded it authentic in Sahih An-Nasa'i 1/274.",
+   "ar": "النّسائي، والحاكم 2/ 421، وصحّحه الألباني في صحيح النّسائي 1/ 274"
+  },
+  "223": {
+   "en": "Abu Dawud (no. 2041). Al-Albani graded it good in Sahih Abu Dawud 1/383.",
+   "ar": "أبو داود برقم 2041 وحسّنه الألباني في صحيح أبي داود 1/ 383"
+  },
+  "224": {
+   "en": "Muslim 1/74 and others.",
+   "ar": "مسلم 1/ 74 وغيره"
+  },
+  "225": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/82 as a statement of the Companion 'Ammar (RA).",
+   "ar": "البخاري مع الفتح 1/ 82 عن عمّار رضي اللّه عنه موقوفا معلّقا"
+  },
+  "226": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/55, Muslim 1/65.",
+   "ar": "البخاري مع الفتح 1/ 55 ومسلم 1/ 65"
+  },
+  "227": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/42, Muslim 4/1705.",
+   "ar": "البخاري مع الفتح 11/ 42، ومسلم 4/ 1705"
+  },
+  "228": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/350, Muslim 4/2092.",
+   "ar": "البخاري مع الفتح 6/ 350 ومسلم 4/ 2092"
+  },
+  "229": {
+   "en": "Abu Dawud 4/327, Ahmad 3/306. Al-Albani graded it authentic in Sahih Abu Dawud 3/961.",
+   "ar": "أبو داود 4/ 327 وأحمد 3/ 306 وصحّحه الألباني في صحيح أبي داود 3/ 961"
+  },
+  "230": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/171, Muslim 4/2007. The wording in Muslim's report is: 'make it a purification for him and a source of mercy.",
+   "ar": "البخاري مع الفتح 11/ 171 ومسلم 4/ 2007 ولفظه: فاجعلها له زكاة ورحمة"
+  },
+  "231": {
+   "en": "Muslim 4/2296.",
+   "ar": "رواه مسلم 4/ 2296"
+  },
+  "232": {
+   "en": "Al-Bukhari, Al-'Adabul-Mufrad no. 761. See Al-Albani, Sahih Al-'Adabul-Mufrad (no. 585). The portion between brackets if from Al-Bayhaqi, Shu'ab Al-Iman 4/228, and comes another account.",
+   "ar": "البخاري في الأدب المفرد برقم 761، وصحّح إسناده الألباني في صحيح الأدب المفرد برقم 585، وما بين المعكوفين زيادة للبيهقي في شعب الإيمان 4/ 228 من طريق آخر."
+  },
+  "233": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/408, Muslim 2/841.",
+   "ar": "البخاري مع الفتح 3/ 408، ومسلم 2/ 841"
+  },
+  "234": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/476. See also 472. The 'something' that was referred to in this Hadith was a cane.",
+   "ar": "البخاري مع الفتح 3/ 476 والمراد بالشيء: المحجن. انظر: البخاري مع الفتح 3/ 472"
+  },
+  "235": {
+   "en": "Abu Dawud 2/179, Ahmad 3/411, Al-Baghawi, Sharhus-Sunnah 7/128. Al-Albani graded it good in Sahih Abu Dawud 1/354. The Ayat is from Surat Al-Baqarah, 2:201.",
+   "ar": "أبو داود 2/ 179، وأحمد 3/ 411 والبغوي في شرح السّنّة 7/ 128، وحسّنه الألباني في صحيح أبي داود 1/ 354، والآية من سورة البقرة: 201"
+  },
+  "236": {
+   "en": "Muslim 2/888.",
+   "ar": "مسلم 2/ 888، والآية من سورة البقرة: 158"
+  },
+  "237": {
+   "en": "At-Tirmidhi. Al-Albani graded it good in Sahih At-Tirmidhi 3/184, and also Silsilatul-'Ahadith As-Sahihah 4/6.",
+   "ar": "التّرمذي وحسّنه الألباني في صحيح التّرمذي 3/ 184، وفي الأحاديث الصّحيحة 4/ 6"
+  },
+  "238": {
+   "en": "Muslim 2/891.",
+   "ar": "مسلم 2/ 891"
+  },
+  "239": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 3/581, 3, 4, and Muslim",
+   "ar": "البخاري مع الفتح 3/ 583 و 3/ 584، وانظر لفظه هناك. والبخاري مع الفتح 3/ 581 ورواه مسلم أيضا."
+  },
+  "240": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 1/210, 390, 414 and Muslim 4/1857.",
+   "ar": "البخاري مع الفتح 1/ 210 و 390 و 414 ومسلم 4/ 1857"
+  },
+  "241": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 8/441. See also Al-Albani, Sahih At-Tirmidhi 2/103, 235, Ahmad 5/218.",
+   "ar": "البخاري مع الفتح 8/ 441 وانظر صحيح التّرمذي 2/ 103 و 2/ 235 ومسند أحمد 5/ 218"
+  },
+  "242": {
+   "en": "Abu Dawud, Ibn Majah, At-Tirmidhi. See also Al-Albani, Sahih Ibn Majah 1/233, and 'Irwa'ul-Ghalil 2/226.",
+   "ar": "رواه أهل السّنن إلّا النّسائي. انظر صحيح ابن ماجة 1/ 233 وإرواء الغليل 2/ 226"
+  },
+  "243": {
+   "en": "Muslim 4/1728.",
+   "ar": "مسلم 4/ 1728"
+  },
+  "244": {
+   "en": "Ahmad 4/447, Ibn Majah, Malik. Al-Albani graded it authentic in Sahihul-Jami' As-Saghir 1/212. Also see Al-Arna'ut's checking of Ibn Al-Qayyim's Zadul-Ma'ad 4/170.",
+   "ar": "مسند أحمد 4/ 447 وابن ماجة، ومالك، وصحّحه الألباني في صحيح الجامع 1/ 212 وانظر تحقيق زاد المعاد للأرناؤوط 4/ 170"
+  },
+  "245": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 6/181, Muslim 4/2208.",
+   "ar": "البخاري مع الفتح 6/ 181، ومسلم 4/ 2208"
+  },
+  "246": {
+   "en": "Muslim 3/1557, Al-Bayhaqi 9/287.",
+   "ar": "مسلم 3/ 1557، والبيهقي 9/ 287/ ومابين المعكوفين للبيهقي 9/ 287، وغيره والجملة الأخيرة سقتها بالمعنى من رواية مسلم"
+  },
+  "247": {
+   "en": "Ahmad 3/419, with an authentic chain of narration, and Ibn As-Sunni (no. 637). Al-Arna'ut, graded its chain authentic in his checking of Al-'Aqidah At-Tahawiyyah p. 133. See also Majma'uz-Zawa'id, 10/127.",
+   "ar": "أحمد 3/ 419 بإسناد صحيح وابن السّني برقم 637 وصحّح إسناده الأرناؤوط في تخريجه للطّحاوية ص 133 وانظر مجمع الزوائد 10/ 127"
+  },
+  "248": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/101.",
+   "ar": "البخاري مع الفتح 11/ 101"
+  },
+  "249": {
+   "en": "Muslim 4/2076.",
+   "ar": "مسلم 4/ 2076"
+  },
+  "250": {
+   "en": "Abu Dawud 2/85, At-Tirmidhi 5/569, and Al-Hakim who declared it authentic and Ath-Thahabi agreed with him 1/511. Al-Albani graded it authentic in Sahih At-Tirmidhi 3/182. See also Jami'ul-'Usool li-'Ahdaith Ar-Rasool 4/389-90 checked by Al-Arna'ut.",
+   "ar": "أخرجه أبو داود 2/ 85 والتّرمذي 5/ 569 والحاكم وصحّحه ووافقه الذّهبي 1/ 511 وصحّحه الألباني. انظر صحيح الترمذي 3/ 182 وجامع الأصول لأحاديث الرسول صلّى اللّه عليه وسلّم 4/ 389 - 390 بتحقيق الأرناؤوط"
+  },
+  "251": {
+   "en": "At-Tirmidhi, An-Nasa'i 1/279 and Al-Hakim. See also Al-Albani, Sahih At-Tirmidhi 3/183, and Jami'ul-'Usool with Al-Arna'ut's checking 4/144.",
+   "ar": "أخرجه الترمذي والنسائي 1/ 279، والحاكم وانظر صحيح الترمذي 3/ 183 وجامع الأصول بتحقيق الأرناؤوط 4/ 144"
+  },
+  "252": {
+   "en": "Muslim 1/350.",
+   "ar": "مسلم 1/ 350"
+  },
+  "253": {
+   "en": "Muslim 4/2075. Ibn 'Athir explains that the Prophet (ﷺ) was always vigilant in his remembrance and drawing near to Allah, and if he forgot to do any of what he normally did from time to time, or it slipped his mind, he felt as if he had wronged himself and so he would begin to seek the forgiveness of Allah. See Jami'ul-'Usool 4/386.",
+   "ar": "أخرجه مسلم 4/ 2075 قال ابن الأثير: (ليغان على قلبي) أي ليغطى ويغشى والمراد به: السهو؛ لأنه كان صلّى اللّه عليه وسلّم لا يزال في مزيد من الذكر والقربة ودوام المراقبة فإذا سها عن شيء منها في بعض الأوقات، أو نسي، عدّه ذنبا على نفسه ففزع إلى الاستغفار. انظر جامع الأصول 4/ 386"
+  },
+  "254": {
+   "en": "Al-Bukhari 7/168, Muslim 4/2071, see also invocation no. 91 of this book.",
+   "ar": "البخاري 7/ 168 ومسلم 4/ 2071، وانظر: فضل من قالها مائة مرّة إذا أصبح وإذا أمسى ص 31 من هذا الكتاب."
+  },
+  "255": {
+   "en": "Al-Bukhari 7/67, Muslim 4/2071, see also invocation no. 93 of this book.",
+   "ar": "البخاري 7/ 67 ومسلم بلفظه 4/ 2071، وانظر فضل من قالها في اليوم مائة مرّة ص 33 من هذا الكتاب"
+  },
+  "256": {
+   "en": "Al-Bukhari 7/168, Muslim 4/2072.",
+   "ar": "البخاري 7/ 168 ومسلم 4/ 2072"
+  },
+  "257": {
+   "en": "Muslim 4/2072.",
+   "ar": "مسلم 4/ 2072"
+  },
+  "258": {
+   "en": "Muslim 4/2073.",
+   "ar": "مسلم 4/ 2073"
+  },
+  "259": {
+   "en": "At-Tirmidhi 5/511, and Al-Hakim who graded it authentic and Ath-Thahabi agreed 1/501. See also Al-Albani, Sahihul-Jami' As-Saghir 5/531 and Sahih At-Tirmidhi3/160.",
+   "ar": "أخرجه الترمذي 5/ 511 والحاكم 1/ 501 وصحّحه ووافقه الذهبي، وانظر صحيح الجامع 5/ 531 وصحيح الترمذي 3/ 160"
+  },
+  "260": {
+   "en": "Al-Bukhari, cf. Al-Asqalani, Fathul-Bari 11/213, Muslim 4/2076.",
+   "ar": "البخاري مع الفتح 11/ 213 ومسلم 4/ 2076"
+  },
+  "261": {
+   "en": "Muslim 3/1685.",
+   "ar": "مسلم 3/ 1685"
+  },
+  "262": {
+   "en": "Muslim 4/2072, Abu Dawud reports the same Hadith with the addition: and when the Arab left, the Prophet (ﷺ) said: \"He has filled his hands with goodness.\" 1/220.",
+   "ar": "مسلم 4/ 2072 وزَادَ أبو داود: فلمّا ولّى الأعرابي قال النّبي صلّى اللّه عليه وسلّم: (لقد ملأ يديه من الخير) 1/ 220"
+  },
+  "263": {
+   "en": "Muslim 4/2073, and in one of Muslim's reports there is the addition: 'For these words combine [the goodness of] this world and the next.",
+   "ar": "مسلم 4/ 2073 في رواية مسلم: \"فإنّ هؤلاء تجمع لك دنياك وآخرتك\""
+  },
+  "264": {
+   "en": "At-Tirmidhi 5/462, Ibn Majah 2/1249, and Al-Hakim who graded it authentic and Ath-Tbahabi agreed 1/503. See Al-Albani, Sahihul-Jami' As-Saghir 1/362.",
+   "ar": "الترمذي 5/ 462 وابن ماجة 2/ 1249 والحاكم 1/ 503 وصحّحه ووافقه الذهبي وانظر صحيح الجامع 1/ 362"
+  },
+  "265": {
+   "en": "Ahmad (no. 513) (Ahmad Shakir, ed.) and its chain of narration is authentic. See Majma'uz-Zawa'id 1/297. Ibn Hajar mentions it in Bulughul-Maram saying that Ibn Hibban and Al-Hakim considered it authentic.",
+   "ar": "أحمد برقم 513 بترتيب أحمد شاكر وإسناده صحيح وانظر مجمع الزوائد 1/ 297، وعزاه ابن حجر في بلوغ المرام من رواية أبي سعيد إلى النّسائي وقال: صحّحه ابن حبان والحاكم"
+  },
+  "266": {
+   "en": "Abu Dawud with a different wording 2/81, and At-Tirmidhi 5/521. See also Al-Albani, Sahihul-Jami'As-Saghir 4/271 (no. 4865).",
+   "ar": "أخرجه أبو داود بلفظه 2/ 81 والترمذي 5/ 521 وانظر صحيح الجامع 4/ 271 برقم 4865"
+  },
+  "267": {
+   "en": "Al-Bukhari with Al-Fath 10/88 and Muslim 3/1595.",
+   "ar": "البخاري مع الفتح 10/ 88 ومسلم 3/ 1595"
+  }
+ }
+}
