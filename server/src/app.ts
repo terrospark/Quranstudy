@@ -247,6 +247,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           authAdmin: userData.authAdmin,
           now: userData.now,
           signedIn: false,
+          clientAddressKnown: config.TRUST_PROXY.length > 0,
         }),
       { prefix: '/v1' },
     );
