@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "org.alameenfoundation.jariya",
+      "appleTeamId": "G934C5YX56",
       "usesAppleSignIn": true,
       "supportsTablet": true,
       "requireFullScreen": false,

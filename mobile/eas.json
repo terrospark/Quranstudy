@@ -17,6 +17,13 @@
       "channel": "preview",
       "environment": "preview"
     },
+    "selflock": {
+      "extends": "preview",
+      "channel": "selflock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
