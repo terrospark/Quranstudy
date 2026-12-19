@@ -1,0 +1,1 @@
+../../modules/quran-lock/ios/Shared/LockRules.swift

@@ -1,0 +1,182 @@
+// Quran Lock self-lock state on iPhone, shared by the app and its Screen Time
+// extensions through the App Group. Everything stays on the phone (ADR 0026).
+//
+// Compiled into the QuranSelfLock module and, through symlinks in
+// mobile/targets/*, into each Screen Time extension.
+import DeviceActivity
+import FamilyControls
+import Foundation
+import ManagedSettings
+
+public extension DeviceActivityName {
+  /// Lock Start Time → 23:59, every day.
+  static let jariyaDaily = DeviceActivityName("jariya.daily")
+  /// Ends an early unlock.
+  static let jariyaEarly = DeviceActivityName("jariya.early")
+}
+
+public extension ManagedSettingsStore.Name {
+  static let jariyaSelf = ManagedSettingsStore.Name("jariya.self")
+}
+
+public enum LockStoreError: Error {
+  case schedule(String)
+}
+
+public final class LockStore {
+  public static let appGroup = "group.org.alameenfoundation.jariya"
+
+  enum Key {
+    static let state = "jariya.self.state"
+    static let selection = "jariya.self.selection"
+    static let jariya = "jariya.self.jariyaToken"
+    static let copy = "jariya.self.copy"
+    static let colors = "jariya.self.colors"
+    static let notifications = "jariya.self.notificationsAllowed"
+    static let all = [state, selection, jariya, copy, colors, notifications]
+  }
+
+  let defaults: UserDefaults
+
+  public init(defaults: UserDefaults? = nil) {
+    self.defaults = defaults ?? UserDefaults(suiteName: LockStore.appGroup) ?? .standard
+  }
+
+  // MARK: - Saved values
+
+  public var state: SelfLockState {
+    get { decode(SelfLockState.self, Key.state) ?? .off }
+    set { encode(newValue, Key.state) }
+  }
+
+  /// The apps, categories and websites the Learner chose to block.
+  public var selection: FamilyActivitySelection? {
+    get { decode(FamilyActivitySelection.self, Key.selection) }
+    set { encode(newValue, Key.selection) }
+  }
+
+  /// Jariya itself, chosen by the Learner, so a blocked category never blocks it.
+  public var jariyaToken: ApplicationToken? {
+    get { decode(ApplicationToken.self, Key.jariya) }
+    set { encode(newValue, Key.jariya) }
+  }
+
+  /// Shield and notification copy in the Learner's Interface Language, written by the app.
+  public var copy: [String: String] {
+    get { defaults.dictionary(forKey: Key.copy) as? [String: String] ?? [:] }
+    set { defaults.set(newValue, forKey: Key.copy) }
+  }
+
+  /// Shield colours (#RRGGBB) from the app's theme.
+  public var colors: [String: String] {
+    get { defaults.dictionary(forKey: Key.colors) as? [String: String] ?? [:] }
+    set { defaults.set(newValue, forKey: Key.colors) }
+  }
+
+  public var notificationsAllowed: Bool {
+    get { defaults.bool(forKey: Key.notifications) }
+    set { defaults.set(newValue, forKey: Key.notifications) }
+  }
+
+  // MARK: - Shield
+
+  /// What to block: the chosen apps without Jariya, and the chosen categories with Jariya as
+  /// an exception. Kept apart from the store so the rule is easy to read and check.
+  public static func shieldPlan(
+    selection: FamilyActivitySelection, jariya: ApplicationToken?
+  ) -> (apps: Set<ApplicationToken>, categories: Set<ActivityCategoryToken>, except: Set<ApplicationToken>, webDomains: Set<WebDomainToken>) {
+    var apps = selection.applicationTokens
+    var except = Set<ApplicationToken>()
+    if let jariya {
+      apps.remove(jariya)
+      except.insert(jariya)
+    }
+    return (apps, selection.categoryTokens, except, selection.webDomainTokens)
+  }
+
+  public func lockedNow(_ now: LockNow = .current()) -> Bool {
+    guard let selection, LockRules.shouldShield(state, now) else { return false }
+    return !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
+      || !selection.webDomainTokens.isEmpty
+  }
+
+  /// Puts the shield up or takes it down to match the rules right now.
+  public func applyShield(_ now: LockNow = .current()) {
+    guard lockedNow(now), let selection else {
+      clearShield()
+      return
+    }
+    let plan = LockStore.shieldPlan(selection: selection, jariya: jariyaToken)
+    let store = ManagedSettingsStore(named: .jariyaSelf)
+    store.shield.applications = plan.apps.isEmpty ? nil : plan.apps
+    store.shield.applicationCategories = plan.categories.isEmpty
+      ? nil : .specific(plan.categories, except: plan.except)
+    store.shield.webDomains = plan.webDomains.isEmpty ? nil : plan.webDomains
+    store.shield.webDomainCategories = plan.categories.isEmpty ? nil : .specific(plan.categories)
+  }
+
+  public func clearShield() {
+    ManagedSettingsStore(named: .jariyaSelf).clearAllSettings()
+  }
+
+  // MARK: - Schedules
+
+  /// Starts (or restarts) the daily window from the Lock Start Time to 23:59.
+  /// Apple needs a window of at least 15 minutes, so the latest start is 23:44.
+  public func scheduleDaily() throws {
+    let start = min(max(state.startMinutes, 0), 23 * 60 + 44)
+    let schedule = DeviceActivitySchedule(
+      intervalStart: DateComponents(hour: start / 60, minute: start % 60),
+      intervalEnd: DateComponents(hour: 23, minute: 59),
+      repeats: true)
+    let center = DeviceActivityCenter()
+    center.stopMonitoring([.jariyaDaily])
+    do {
+      try center.startMonitoring(.jariyaDaily, during: schedule)
+    } catch {
+      throw LockStoreError.schedule(String(describing: error))
+    }
+  }
+
+  /// Wakes the monitor when an early unlock ends so the shield goes back up.
+  /// The window starts a minute in the past to stay over Apple's 15-minute minimum.
+  public func scheduleEarlyEnd(untilMs: Double) {
+    let calendar = Calendar.current
+    let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+    let end = Date(timeIntervalSince1970: untilMs / 1000)
+    let start = Date().addingTimeInterval(-60)
+    let schedule = DeviceActivitySchedule(
+      intervalStart: calendar.dateComponents(parts, from: start),
+      intervalEnd: calendar.dateComponents(parts, from: end),
+      repeats: false)
+    let center = DeviceActivityCenter()
+    center.stopMonitoring([.jariyaEarly])
+    try? center.startMonitoring(.jariyaEarly, during: schedule)
+  }
+
+  public func stopSchedules() {
+    DeviceActivityCenter().stopMonitoring([.jariyaDaily, .jariyaEarly])
+  }
+
+  /// Forgets everything: schedules, shield and saved values (sign-out, turn-off).
+  public func clearAll() {
+    stopSchedules()
+    clearShield()
+    for key in Key.all { defaults.removeObject(forKey: key) }
+  }
+
+  // MARK: - Coding
+
+  private func decode<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+    guard let data = defaults.data(forKey: key) else { return nil }
+    return try? JSONDecoder().decode(type, from: data)
+  }
+
+  private func encode<T: Encodable>(_ value: T?, _ key: String) {
+    guard let value, let data = try? JSONEncoder().encode(value) else {
+      defaults.removeObject(forKey: key)
+      return
+    }
+    defaults.set(data, forKey: key)
+  }
+}
