@@ -8,6 +8,7 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { MUSHAF_PAPER_IDS, useMushafStyle, type MushafPaperId, type MushafStyle, type MushafStyleId } from './mushafStyles';
 import { useReaderSettings } from './readerSettings';
 import { quranLtr } from '../../ui/quranDirection';
+import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
 /** A miniature of the printed page: banner, basmala, three lines and an ayah medallion. */
 function Thumbnail({ s }: { s: MushafStyle }) {
@@ -28,15 +29,17 @@ function Thumbnail({ s }: { s: MushafStyle }) {
           <Text
             style={{
               color: s.bannerNameInk,
-              fontSize: 9,
+              fontSize: 12,
               lineHeight: 13,
-              fontFamily: 'UthmanicHafs',
+              fontFamily: SURAH_NAME_FONT,
               textAlign: 'center',
               includeFontPadding: false,
             }}
+            allowFontScaling={false}
             accessibilityLanguage="ar"
+            accessibilityLabel="سُورَةُ الفاتحة"
           >
-            سُورَةُ الفاتحة
+            {surahNameGlyph(1)}
           </Text>
         </View>
       </View>
