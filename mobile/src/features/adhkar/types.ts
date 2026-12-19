@@ -22,12 +22,19 @@ export type HisnPart =
 /** A number of repeats, or steps (e.g. [33, 33, 34]) counted one after another. */
 export type HisnCount = number | number[];
 
+/** Where the book took an item from ("Al-Bukhari 11/113; Muslim 4/2083"), per language (ADR 0025). */
+export interface HisnSourceRef {
+  en?: string;
+  ar?: string;
+}
+
 export interface HisnItem {
   id: number; // hisnmuslim item ID
   count: HisnCount;
   countBySlot?: Partial<Record<AdhkarSlot, HisnCount>>; // 25:5 → { fajr: 3, maghrib: 3 }
   slots?: AdhkarSlot[]; // shown only in these slots: 27's morning-/evening-only items, 25's Fajr/Maghrib ones
   parts: HisnPart[];
+  source?: HisnSourceRef;
 }
 
 /** `id` is the hisnmuslim chapter id; `book` is the chapter's number in the book. */

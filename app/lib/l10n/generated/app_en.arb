@@ -4591,5 +4591,8 @@
   "adhkar_audioPause": "Pause",
   "adhkar_playAll": "Play all",
   "adhkar_playAllStop": "Stop",
-  "adhkar_audioError": "Couldn't play this recording"
+  "adhkar_audioError": "Couldn't play this recording",
+  "adhkar_source": "Source",
+  "adhkar_sourceMore": "Show more",
+  "adhkar_sourceLess": "Show less"
 }

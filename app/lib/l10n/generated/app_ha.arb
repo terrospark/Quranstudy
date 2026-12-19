@@ -2276,5 +2276,8 @@
   "adhkar_audioPause": "Dakata",
   "adhkar_playAll": "Kunna duka",
   "adhkar_playAllStop": "Tsaya",
-  "adhkar_audioError": "Ba a iya kunna wannan rikodi ba"
+  "adhkar_audioError": "Ba a iya kunna wannan rikodi ba",
+  "adhkar_source": "Madogara",
+  "adhkar_sourceMore": "Duba ƙari",
+  "adhkar_sourceLess": "Rage"
 }

@@ -2276,7 +2276,10 @@ const messages: Record<string, string> = {
   "adhkar.audioPause": "Dakata",
   "adhkar.playAll": "Kunna duka",
   "adhkar.playAllStop": "Tsaya",
-  "adhkar.audioError": "Ba a iya kunna wannan rikodi ba"
+  "adhkar.audioError": "Ba a iya kunna wannan rikodi ba",
+  "adhkar.source": "Madogara",
+  "adhkar.sourceMore": "Duba ƙari",
+  "adhkar.sourceLess": "Rage"
 };
 
 export default messages;
