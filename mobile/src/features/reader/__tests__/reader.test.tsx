@@ -41,6 +41,11 @@ import { WordSheet } from '../WordSheet';
 import { surahNameGlyph } from '../surahNameGlyph';
 
 let mockSwift = true;
+let mockMuteFreeroam = false;
+jest.mock('../FreeroamReader', () => {
+  const actual = jest.requireActual<typeof import('../FreeroamReader')>('../FreeroamReader');
+  return { ...actual, FreeroamReader: (props: object) => (mockMuteFreeroam ? null : actual.FreeroamReader(props as never)) };
+});
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 // The reader keeps the shared design on iPhone; these tests still cover its dormant SwiftUI chrome.
@@ -516,6 +521,20 @@ describe('reader screen', () => {
       await render(wrap(<ReaderScreen chapter={1} />));
       await fireEvent.press(await screen.findByRole('button', { name: copy.markPageRead }));
       expect(markDone).toHaveBeenCalledWith({ verseKeys: ['1:2', '1:3'] });
+    });
+
+    it('scrolling Mushaf: offers no page button until the reader has reported where it is', async () => {
+      mockMuteFreeroam = true;
+      try {
+        useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
+        (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
+        (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1']) });
+        await render(wrap(<ReaderScreen chapter={1} />));
+        await act(async () => {});
+        expect(screen.queryByTestId('page-read-button')).toBeNull();
+      } finally {
+        mockMuteFreeroam = false;
+      }
     });
 
     it('Mushaf pages: floats one button for the page in view', async () => {

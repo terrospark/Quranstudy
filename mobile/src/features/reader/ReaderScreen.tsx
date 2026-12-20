@@ -245,10 +245,17 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   const pageTickOn = wantsPageTick(portionState);
   // The continuous Mushaf reports the page at the top of the screen; its ayat come from the same
   // cached page query the pager uses, and are only asked for when "Mark this page read" can show.
-  const [scrollPage, setScrollPage] = useState(initialPage ?? 1);
+  // Null until the reader says where it is: guessing a page (the reader may open on another) could
+  // offer, and tick, the wrong one.
+  const [scrollPage, setScrollPage] = useState<number | null>(null);
+  const [scrollSurface, setScrollSurface] = useState(surface);
+  if (scrollSurface !== surface) {
+    setScrollSurface(surface);
+    setScrollPage(null);
+  }
   const onScrollPosition = useCallback((p: { page: number }) => setScrollPage(p.page), []);
   const scrollPageVerses = useVersesByPage(
-    surface === 'scroll' && pageTickOn ? scrollPage : 0,
+    surface === 'scroll' && pageTickOn ? (scrollPage ?? 0) : 0,
     translationId,
     mushafEdition(script),
   ).data;
