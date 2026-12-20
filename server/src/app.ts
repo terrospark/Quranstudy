@@ -1,8 +1,7 @@
 import { childGuard } from './child/devices.js';
 import { quranLockRoutes } from './quranLock/routes.js';
 import { childDeviceRoutes, childParentRoutes } from './child/routes.js';
-import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
-import { isIP } from 'node:net';
+import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
@@ -350,63 +349,20 @@ export function addressKind(addr: string | undefined): string {
 }
 
 /**
- * The network an address is in: its /24 for IPv4, its /48 for IPv6, written as a CIDR range
- * TRUST_PROXY accepts. Enough to trust a proxy's range without logging any one host.
+ * Logs how the first requests after a start reach the API (the socket and the kinds of
+ * the X-Forwarded-For entries, without any address), so TRUST_PROXY can be set to the real
+ * hop count. Hostinger's runtime log keeps only the message, so it is all in the message.
  */
-export function addressPrefix(addr: string | undefined): string | undefined {
-  if (!addr) return undefined;
-  const a = addr
-    .trim()
-    .replace(/^::ffff:/i, '')
-    .toLowerCase();
-  if (isIP(a) === 4) return `${a.split('.').slice(0, 3).join('.')}.0/24`;
-  if (isIP(a) !== 6 || a.includes('.')) return undefined;
-  const [head = '', tail] = a.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const groups =
-    tail === undefined
-      ? left
-      : [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
-  return `${groups
-    .slice(0, 3)
-    .map((g) => g.replace(/^0+(?=.)/, ''))
-    .join(':')}::/48`;
-}
-
-function forwardedFor(req: FastifyRequest): string[] {
-  const xff = req.headers['x-forwarded-for'];
-  return (Array.isArray(xff) ? xff.join(',') : (xff ?? ''))
-    .split(',')
-    .map((e) => e.trim())
-    .filter(Boolean);
-}
-
-/**
- * Logs how requests reach the API, so TRUST_PROXY can be set from what production shows.
- * Hostinger's runtime log keeps only the message, so it is all in the message.
- *
- * - `proxy shape:` for the first requests after a start: the socket and the kinds of the
- *   X-Forwarded-For entries, never an address.
- * - `proxy hop:` once per new network seen as the last X-Forwarded-For entry when the peer is
- *   loopback. Behind Hostinger that entry is the CDN node LiteSpeed got the request from,
- *   not a visitor, and only its /24 or /48 is logged. Trusting those ranges (plus loopback)
- *   makes the visitor the address the CDN appended.
- */
-function logProxyShape(app: FastifyInstance, samples = 20, maxHops = 200): void {
+function logProxyShape(app: FastifyInstance, samples = 20): void {
   let left = samples;
-  const hops = new Set<string>();
   app.addHook('onRequest', async (req) => {
-    const entries = forwardedFor(req);
-    if (addressKind(req.socket.remoteAddress) === 'loopback' && hops.size < maxHops) {
-      const hop = addressPrefix(entries.at(-1));
-      if (hop && !hops.has(hop)) {
-        hops.add(hop);
-        req.log.info(`proxy hop: ${hop} (xff entries=${entries.length})`);
-      }
-    }
     if (left <= 0) return;
     left -= 1;
+    const xff = req.headers['x-forwarded-for'];
+    const entries = (Array.isArray(xff) ? xff.join(',') : (xff ?? ''))
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean);
     const socket = req.socket.remoteAddress === undefined ? 'unix' : 'tcp';
     const others = ['x-real-ip', 'true-client-ip', 'cf-connecting-ip', 'x-client-ip', 'forwarded']
       .filter((h) => req.headers[h] !== undefined)
