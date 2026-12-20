@@ -412,6 +412,9 @@ export function useActiveLearnerId(): string | null {
 /** What `useMarkDone` accepts: one read ayah (a verse key) or a batch for one way. */
 export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
 
+/** Errors thrown after at least one earlier chunk of a tick was saved or queued. */
+const partialFailures = new WeakSet<object>();
+
 /** The server takes at most this many keys in one done request. */
 export const DONE_KEYS_PER_REQUEST = 300;
 
@@ -447,14 +450,20 @@ export function useMarkDone(learnerId: string | null) {
       let last: ReturnType<typeof parseDailyPortion> | undefined;
       for (const body of bodies) {
         const requestId = body.request_id as string;
-        const { result } = await writeOrQueue(
-          { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
-          async () => parseDailyPortion(await api(path, { method: 'POST', body })),
-          // Offline fallback: nothing to parse optimistically; onMutate already patched the
-          // local daily portion cache, so this value is not applied.
-          undefined as unknown as ReturnType<typeof parseDailyPortion>,
-        );
-        if (result) last = result;
+        try {
+          const { result } = await writeOrQueue(
+            { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
+            async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+            // Offline fallback: nothing to parse optimistically; onMutate already patched the
+            // local daily portion cache, so this value is not applied.
+            undefined as unknown as ReturnType<typeof parseDailyPortion>,
+          );
+          if (result) last = result;
+        } catch (err) {
+          // Earlier chunks are already saved or queued: the pre-tap snapshot would undo them.
+          if (body !== bodies[0] && typeof err === 'object' && err !== null) partialFailures.add(err);
+          throw err;
+        }
       }
       return last as ReturnType<typeof parseDailyPortion>;
     },
@@ -481,8 +490,13 @@ export function useMarkDone(learnerId: string | null) {
       }
       return { previous };
     },
-    onError: (_err, _key, ctx) => {
-      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+    onError: (err, _key, ctx) => {
+      if (typeof err === 'object' && err !== null && partialFailures.has(err)) {
+        // Some chunks went through: show what the server really has instead of the old snapshot.
+        void qc.invalidateQueries({ queryKey: key });
+      } else if (ctx?.previous) {
+        qc.setQueryData(key, ctx.previous);
+      }
       void haptics.warn();
     },
     onSuccess: (state, _key, ctx) => {

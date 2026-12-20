@@ -374,6 +374,31 @@ describe('useMarkDone', () => {
     expect(useCelebration.getState().shown).toEqual({});
   });
 
+  it('a later chunk failing refetches the Daily Portion instead of undoing the chunks already saved', async () => {
+    const keys = Array.from({ length: 650 }, (_, i) => `2:${i + 1}`);
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    apiMock.mockResolvedValueOnce(dailyPortionJson(2, [])).mockRejectedValueOnce(new Error('boom'));
+    const invalidate = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ verseKeys: keys });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['daily-portion', 'a'] });
+  });
+
+  it('a single request failing still rolls back without a refetch', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    apiMock.mockRejectedValueOnce(new Error('boom'));
+    const invalidate = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ verseKeys: ['1:1'] });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['daily-portion', 'a'] });
+  });
+
   it('opens /done once when the goal is crossed', async () => {
     qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
     apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
