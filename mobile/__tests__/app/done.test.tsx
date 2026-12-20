@@ -320,3 +320,58 @@ describe('Go further', () => {
     expect(useRoot).toHaveBeenLastCalledWith('');
   });
 });
+
+describe('ways', () => {
+  const mem = ['67:11', '67:12', '67:13'];
+  const memSlice = { from: '67:11', to: '67:13', keys: mem, total: 3, done: mem, remaining: 0 };
+  const settings = (ways: 'memorize' | 'either') => ({
+    unit: 'ayahs' as const,
+    amount: 10,
+    reminderTime: null,
+    ways,
+    memorizeUnit: 'ayahs' as const,
+    memorizeAmount: 3,
+    memorizeStartPosition: null,
+    timezone: 'Africa/Lagos',
+  });
+
+  it('says the day was done by memorizing and offers reading as an extra', async () => {
+    const readSlice = { from: '67:1', to: '67:10', keys, total: 10, done: [], remaining: 10 };
+    setup(['Aisha'], [dailyPortion(true, {
+      settings: settings('either'),
+      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+      portion: readSlice,
+      memorize: memSlice,
+    })]);
+    await render(ui);
+    expect(screen.getByText('3 ayat memorized today')).toBeTruthy();
+    expect(screen.getByText('Al-Mulk, ayat 11 to 13')).toBeTruthy();
+    expect(screen.getByTestId('done-by').props.children).toBe('Done by memorizing');
+    await fireEvent.press(screen.getByRole('button', { name: 'Read more, as an extra' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/67?verse=1');
+  });
+
+  it('offers memorizing as an extra after reading, and none for a memorize-only day', async () => {
+    setup(['Aisha'], [dailyPortion(true, {
+      settings: settings('either'),
+      today: { date: '2026-11-09', amountDone: 10, completed: true, completedBy: 'read', memorizeDone: 0 },
+      memorize: { ...memSlice, done: [], remaining: 3 },
+    })]);
+    await render(ui);
+    expect(screen.getByTestId('done-by').props.children).toBe('Done by reading');
+    await fireEvent.press(screen.getByRole('button', { name: 'Memorize more, as an extra' }));
+    expect(router.push).toHaveBeenCalledWith('/memorize');
+  });
+
+  it('a memorize-only day has no extra', async () => {
+    setup(['Aisha'], [dailyPortion(true, {
+      settings: settings('memorize'),
+      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+      portion: null,
+      memorize: memSlice,
+    })]);
+    await render(ui);
+    expect(screen.queryByTestId('done-extra')).toBeNull();
+    expect(screen.getByText('3 ayat memorized today')).toBeTruthy();
+  });
+});
