@@ -9,13 +9,13 @@ export interface PortionChoice {
 }
 
 /** The same ceilings as the Daily Portion screen. */
-export const PORTION_MAX: Record<DailyPortionUnit, number> = { ayahs: 300, pages: 40, minutes: 120 };
+export const PORTION_MAX: Record<DailyPortionUnit, number> = { ayahs: 300, pages: 40, juz: 30, minutes: 120 };
 /** Where each unit starts when it is picked. */
-export const PORTION_START: Record<DailyPortionUnit, number> = { ayahs: 5, pages: 1, minutes: 10 };
-export const PORTION_STEP: Record<DailyPortionUnit, number> = { ayahs: 1, pages: 1, minutes: 5 };
+export const PORTION_START: Record<DailyPortionUnit, number> = { ayahs: 5, pages: 1, juz: 1, minutes: 10 };
+export const PORTION_STEP: Record<DailyPortionUnit, number> = { ayahs: 1, pages: 1, juz: 1, minutes: 5 };
 export const PORTION_DEFAULT: PortionChoice = { unit: 'ayahs', amount: PORTION_START.ayahs };
 
-const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'minutes'];
+const UNITS: readonly DailyPortionUnit[] = ['ayahs', 'pages', 'juz', 'minutes'];
 
 export const clampPortion = (unit: DailyPortionUnit, amount: number) =>
   Math.min(PORTION_MAX[unit], Math.max(1, Math.round(amount)));

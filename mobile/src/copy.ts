@@ -5,7 +5,7 @@ import {
   type PlainKey,
 } from "./i18n/generated/catalog";
 
-type Unit = "ayahs" | "pages" | "minutes";
+type Unit = "ayahs" | "pages" | "juz" | "minutes";
 
 /** A JSON array in shared/strings, flattened by the generator to "key.0", "key.1", … */
 const list = (key: string, n: number) =>

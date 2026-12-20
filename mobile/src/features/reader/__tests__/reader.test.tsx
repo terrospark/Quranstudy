@@ -188,10 +188,11 @@ const onEveryPage = (data: readonly Verse[], only: number) => (page: number) => 
 });
 
 const dailyPortion = (done: string[] = []): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
-  today: { date: '2026-11-08', amountDone: done.length, completed: false },
+  settings: { unit: 'ayahs', amount: 3, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+  today: { date: '2026-11-08', amountDone: done.length, completed: false, completedBy: null, memorizeDone: 0 },
   streak: { current: 1, longest: 1, graceAvailable: false, graceUsedOn: null },
   portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done, remaining: 3 - done.length },
+  memorize: null,
   portionError: null,
 });
 

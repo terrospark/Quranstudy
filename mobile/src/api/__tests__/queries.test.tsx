@@ -173,9 +173,10 @@ describe('useReciters', () => {
 function dailyPortion(remaining: number, done: string[], completed = false): DailyPortionState {
   return {
     settings: null,
-    today: { date: '', amountDone: 0, completed },
+    today: { date: '', amountDone: 0, completed, completedBy: null, memorizeDone: 0 },
     streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null },
     portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
+    memorize: null,
     portionError: null,
   };
 }
@@ -198,11 +199,11 @@ describe('done date time zone', () => {
   it('uses the stored daily-portion zone, not the device zone', () => {
     qc.setQueryData(['daily-portion', 'a'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
     });
     qc.setQueryData(['daily-portion', 'b'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Pacific/Honolulu' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Pacific/Honolulu' },
     });
     expect(doneDate(qc, 'a', instant)).toBe('2026-11-24');
     expect(doneDate(qc, 'b', instant)).toBe('2026-11-23');
@@ -214,7 +215,7 @@ describe('done date time zone', () => {
     expect(doneDate(qc, 'a', instant)).toBe(localDate(instant));
     qc.setQueryData(['daily-portion', 'bad'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Not/AZone' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Not/AZone' },
     });
     expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
   });
@@ -232,7 +233,7 @@ describe('done date time zone', () => {
     try {
       qc.setQueryData(['daily-portion', 'a'], {
         ...dailyPortion(2, []),
-        settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+        settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
       });
       apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
       const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
