@@ -31,11 +31,20 @@ export function chapterTitleEn(ch: HisnChapter): string {
  * What the Today card offers at `now`. The first 15 minutes of each prayer win; then morning
  * [Fajr, Dhuhr), evening [Asr, Isha), sleep from Isha through to Fajr, and between Dhuhr and Asr
  * the last opened chapter, else the whole book. Without prayer times: last chapter or the book.
+ *
+ * `opts.approx` says the times are a guess (a city in the phone's time zone, no location fix). The
+ * morning, evening and sleep windows are hours wide, so they still hold; the 15-minute after-salah
+ * window needs the real prayer time and is never offered.
  */
-export function suggestAdhkar(times: PrayerTimesByName | null, now: Date, lastOpened: number | null): Suggestion {
+export function suggestAdhkar(
+  times: PrayerTimesByName | null,
+  now: Date,
+  lastOpened: number | null,
+  opts?: { approx?: boolean },
+): Suggestion {
   if (times) {
     const t = now.getTime();
-    for (const name of PRAYER_NAMES) {
+    for (const name of opts?.approx ? [] : PRAYER_NAMES) {
       const start = times[name].getTime();
       if (t >= start && t < start + AFTER_SALAH_MS) {
         return { kind: 'afterSalah', chapterId: CH_AFTER_SALAH, slot: name.toLowerCase() as PrayerSlot };
