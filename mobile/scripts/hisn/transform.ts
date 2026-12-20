@@ -120,6 +120,32 @@ export function stripWrappingParens(s: string): string {
 }
 
 /**
+ * "(meaning)(note)": 37 meanings and 11 transliterations are two bracketed groups printed back to
+ * back, the second a gloss, an instruction or a further dhikr ("(Wear anew …)(shaheed: One who …)").
+ * The first group loses its brackets and the second starts its own line, still in brackets, so it
+ * reads as an aside. Anything other than exactly two whole groups is returned unchanged.
+ */
+export function splitBracketedNote(s: string): string {
+  const t = s.trim();
+  if (!t.startsWith('(') || t.startsWith('((')) return s;
+  const groups: string[] = [];
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i]!;
+    if (ch === '(') {
+      if (depth++ === 0) start = i;
+    } else if (ch === ')') {
+      if (--depth < 0) return s;
+      if (depth === 0) groups.push(t.slice(start, i + 1));
+    } else if (depth === 0 && !/[\s.]/.test(ch)) return s;
+  }
+  if (depth !== 0 || groups.length !== 2) return s;
+  const first = stripWrappingParens(groups[0]!);
+  return first === groups[0] ? s : `${first}\n${groups[1]}`;
+}
+
+/**
  * Puts a haraka typed apart from its letter back on it: the source's chapter titles 2, 3 and 46 read
  * "دعاء ُلبْس" and "أو ُ غلب", where the damma sits alone before the letter it belongs to. Only a mark
  * standing after whitespace moves, and only onto the Arabic letter that follows it.
