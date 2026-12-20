@@ -11,6 +11,15 @@ import { config } from '../config';
 
 export type ScreenTimeAuthorization = 'notDetermined' | 'denied' | 'approved';
 
+/** Whose permission to ask for: the phone's owner (Self-lock, Soft lock) or a child (Firm lock). */
+export type AuthorizationMember = 'individual' | 'child';
+
+/**
+ * What asking for permission came to. `not_child`: Apple says the Apple account is not a child
+ * account; `conflict`: another app already holds Screen Time; `cancelled`: the Learner backed out.
+ */
+export type AuthorizationResult = ScreenTimeAuthorization | 'cancelled' | 'not_child' | 'conflict';
+
 export interface PickerCopy {
   title: string;
   done: string;
@@ -27,9 +36,18 @@ export interface PickedCounts {
 export interface SelfLockConfig {
   enabled: boolean;
   startMinutes: number;
-  copy: Record<string, string>;
-  colors: Record<string, string>;
-  notificationsAllowed: boolean;
+  /** Absent keeps what the module already stores (the background task has no theme). */
+  copy?: Record<string, string>;
+  colors?: Record<string, string>;
+  notificationsAllowed?: boolean;
+  /** 'child' = the Parent's rules copied from the server (ADR 0027). Absent = 'self'. */
+  mode?: 'self' | 'child';
+  /** Child mode: a Parent Override keeps the apps open until this time (phone clock, ms). */
+  openUntilMs?: number | null;
+  /** Child mode: when the rules were last fetched from the server (ms); null = never. */
+  lastSyncMs?: number | null;
+  /** Child mode: the server says today's Daily Portion is done. Never clears an existing mark. */
+  doneToday?: boolean;
 }
 
 export interface SelfLockNativeState extends PickedCounts {
@@ -40,12 +58,18 @@ export interface SelfLockNativeState extends PickedCounts {
   unlocksLeft: number;
   hasJariya: boolean;
   authorization: ScreenTimeAuthorization;
+  mode: 'self' | 'child';
+  openUntilMs: number | null;
+  lastSyncMs: number | null;
+  /** Which permission Jariya asked for and was given; null when none (or never recorded). */
+  authorizationMember: AuthorizationMember | null;
 }
 
 interface QuranSelfLockModule {
   isSupported(): boolean;
   authorizationStatus(): Promise<ScreenTimeAuthorization>;
-  requestAuthorization(): Promise<ScreenTimeAuthorization>;
+  requestAuthorization(member: AuthorizationMember): Promise<AuthorizationResult>;
+  giveBackAuthorization(): Promise<boolean>;
   pickApps(copy: PickerCopy): Promise<PickedCounts | null>;
   pickJariya(copy: PickerCopy): Promise<boolean>;
   configure(c: SelfLockConfig): Promise<void>;
@@ -86,7 +110,10 @@ export function isSelfLockAvailable(): boolean {
 
 export const quranSelfLockNative = {
   authorizationStatus: () => call((m) => m.authorizationStatus(), 'notDetermined' as ScreenTimeAuthorization),
-  requestAuthorization: () => call((m) => m.requestAuthorization(), 'denied' as ScreenTimeAuthorization),
+  requestAuthorization: (member: AuthorizationMember = 'individual') =>
+    call((m) => m.requestAuthorization(member), 'denied' as AuthorizationResult),
+  /** Hands Screen Time permission back to Apple (letting go of a child lock). False when it could not. */
+  giveBackAuthorization: () => call((m) => m.giveBackAuthorization(), false),
   pickApps: (copy: PickerCopy) => call((m) => m.pickApps(copy), null as PickedCounts | null),
   pickJariya: (copy: PickerCopy) => call((m) => m.pickJariya(copy), false),
   configure: (c: SelfLockConfig) => call((m) => m.configure(c), undefined),

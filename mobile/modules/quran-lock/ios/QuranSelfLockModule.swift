@@ -10,9 +10,15 @@ import UIKit
 struct ConfigureOptions: Record {
   @Field var enabled: Bool = false
   @Field var startMinutes: Int = 540
-  @Field var copy: [String: String] = [:]
-  @Field var colors: [String: String] = [:]
-  @Field var notificationsAllowed: Bool = false
+  // Absent copy, colours or notification flag keep what is stored (the background task has none).
+  @Field var copy: [String: String]?
+  @Field var colors: [String: String]?
+  @Field var notificationsAllowed: Bool?
+  // Child mode (the Parent's rules, copied from the server). Absent mode = the Self-lock.
+  @Field var mode: String?
+  @Field var openUntilMs: Double?
+  @Field var lastSyncMs: Double?
+  @Field var doneToday: Bool?
 }
 
 struct PickerOptions: Record {
@@ -33,14 +39,31 @@ public final class QuranSelfLockModule: Module {
       Self.status(AuthorizationCenter.shared.authorizationStatus)
     }
 
-    AsyncFunction("requestAuthorization") { (promise: Promise) in
+    // member: "individual" (Self-lock, Soft lock) or "child" (Firm lock). Resolves the status, or
+    // "cancelled", "not_child" (Apple account is not a child account) or "conflict".
+    AsyncFunction("requestAuthorization") { (member: String, promise: Promise) in
       Task { @MainActor in
+        let target: FamilyControlsMember = member == "child" ? .child : .individual
         do {
-          try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+          try await AuthorizationCenter.shared.requestAuthorization(for: target)
+          self.store.authMember = member == "child" ? "child" : "individual"
         } catch {
-          // Refused or not available: the status below says which.
+          return promise.resolve(Self.failure(error))
         }
         promise.resolve(Self.status(AuthorizationCenter.shared.authorizationStatus))
+      }
+    }
+
+    // Hands the Screen Time permission back (letting go of a child lock). Resolves false on failure.
+    AsyncFunction("giveBackAuthorization") { (promise: Promise) in
+      AuthorizationCenter.shared.revokeAuthorization { result in
+        switch result {
+        case .success:
+          self.store.authMember = nil
+          promise.resolve(true)
+        case .failure:
+          promise.resolve(false)
+        }
       }
     }
 
@@ -73,20 +96,35 @@ public final class QuranSelfLockModule: Module {
       var state = self.store.state
       state.enabled = options.enabled
       state.startMinutes = options.startMinutes
+      if options.mode == "child" {
+        state.mode = "child"
+        state.openUntilMs = options.openUntilMs
+        state.lastSyncMs = options.lastSyncMs
+        state.waitStartedMs = nil
+        state.earlyUntilMs = nil
+        // Never clears an existing mark for today.
+        if options.doneToday == true { state.doneDate = LockNow.current().dateKey }
+      } else {
+        state.mode = "self"
+        state.openUntilMs = nil
+        state.lastSyncMs = nil
+      }
       if !options.enabled {
         state.waitStartedMs = nil
         state.earlyUntilMs = nil
       }
       self.store.state = state
-      self.store.copy = options.copy
-      self.store.colors = options.colors
-      self.store.notificationsAllowed = options.notificationsAllowed
+      if let copy = options.copy { self.store.copy = copy }
+      if let colors = options.colors { self.store.colors = colors }
+      if let allowed = options.notificationsAllowed { self.store.notificationsAllowed = allowed }
       if options.enabled {
         try self.store.scheduleDaily()
       } else {
         self.store.stopSchedules()
       }
       self.store.applyShield()
+      // Child mode: wake when the Parent Override or the 24 hours without a sync run out.
+      self.store.scheduleWake()
     }
 
     // Turns the lock off but keeps the picked apps, start time and copy (Daily Portion removed).
@@ -114,6 +152,13 @@ public final class QuranSelfLockModule: Module {
       let selection = self.store.selection
       // The extensions may have changed things since the last call; re-apply.
       self.store.applyShield(now)
+      let authorization = Self.status(AuthorizationCenter.shared.authorizationStatus)
+      var openUntil: Any = NSNull()
+      if let value = state.openUntilMs { openUntil = value }
+      var lastSync: Any = NSNull()
+      if let value = state.lastSyncMs { lastSync = value }
+      var member: Any = NSNull()
+      if authorization == "approved", let value = self.store.authMember { member = value }
       return [
         "enabled": state.enabled,
         "startMinutes": state.startMinutes,
@@ -124,7 +169,11 @@ public final class QuranSelfLockModule: Module {
         "categories": selection?.categoryTokens.count ?? 0,
         "websites": selection?.webDomainTokens.count ?? 0,
         "hasJariya": self.store.jariyaToken != nil,
-        "authorization": Self.status(AuthorizationCenter.shared.authorizationStatus),
+        "authorization": authorization,
+        "mode": state.mode,
+        "openUntilMs": openUntil,
+        "lastSyncMs": lastSync,
+        "authorizationMember": member,
       ]
     }
 
@@ -142,6 +191,20 @@ public final class QuranSelfLockModule: Module {
     case .notDetermined: return "notDetermined"
     @unknown default: return "notDetermined"
     }
+  }
+
+  /// Maps a failed permission request to the words the app understands.
+  private static func failure(_ error: Error) -> String {
+    if let e = error as? FamilyControlsError {
+      switch e {
+      case .invalidAccountType: return "not_child"
+      case .authorizationConflict: return "conflict"
+      default: break
+      }
+    }
+    // The cancel case is matched by name so a spelling difference in the SDK cannot break the build.
+    if String(describing: error).lowercased().contains("cancel") { return "cancelled" }
+    return "denied"
   }
 
   private static func counts(_ s: FamilyActivitySelection) -> [String: Int] {

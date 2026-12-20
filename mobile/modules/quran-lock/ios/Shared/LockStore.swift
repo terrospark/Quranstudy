@@ -33,6 +33,9 @@ public final class LockStore {
     static let copy = "jariya.self.copy"
     static let colors = "jariya.self.colors"
     static let notifications = "jariya.self.notificationsAllowed"
+    /// Which Screen Time permission Jariya asked for and was given ("individual" or "child").
+    /// Not in `all`: Apple's permission outlives a clearAll; giving it back clears this.
+    static let authMember = "jariya.self.authMember"
     static let all = [state, selection, jariya, copy, colors, notifications]
   }
 
@@ -76,6 +79,17 @@ public final class LockStore {
   public var notificationsAllowed: Bool {
     get { defaults.bool(forKey: Key.notifications) }
     set { defaults.set(newValue, forKey: Key.notifications) }
+  }
+
+  public var authMember: String? {
+    get { defaults.string(forKey: Key.authMember) }
+    set {
+      if let newValue {
+        defaults.set(newValue, forKey: Key.authMember)
+      } else {
+        defaults.removeObject(forKey: Key.authMember)
+      }
+    }
   }
 
   // MARK: - Shield
@@ -152,6 +166,22 @@ public final class LockStore {
     let center = DeviceActivityCenter()
     center.stopMonitoring([.jariyaEarly])
     try? center.startMonitoring(.jariyaEarly, during: schedule)
+  }
+
+  public func stopEarlySchedule() {
+    DeviceActivityCenter().stopMonitoring([.jariyaEarly])
+  }
+
+  /// Child mode only: wakes the monitor when a Parent Override or the 24 hours without a sync run
+  /// out, so the shield is re-checked without Jariya running. Uses the early-unlock schedule slot
+  /// (the Self-lock's early unlock is not used in child mode); the Self-lock is left alone.
+  public func scheduleWake(_ now: LockNow = .current()) {
+    guard state.mode == "child" else { return }
+    if let wake = LockRules.nextWakeMs(state, now) {
+      scheduleEarlyEnd(untilMs: wake)
+    } else {
+      stopEarlySchedule()
+    }
   }
 
   public func stopSchedules() {

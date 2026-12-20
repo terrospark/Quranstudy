@@ -24,6 +24,8 @@ class ShieldActionExtension: ShieldActionDelegate {
     case .primaryButtonPressed:
       postOpenJariya(store) { done(.close) }
     case .secondaryButtonPressed:
+      // A Child Device has no Early unlock; the button is not drawn, and a stray press changes nothing.
+      if store.state.mode == "child" { return done(.close) }
       let now = LockNow.current()
       let out = LockRules.tapEarlyUnlock(store.state, now)
       store.state = out.state

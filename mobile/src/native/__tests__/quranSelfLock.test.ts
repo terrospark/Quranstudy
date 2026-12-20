@@ -57,6 +57,51 @@ describe('quranSelfLock wrapper', () => {
   });
 });
 
+describe('quranSelfLock child mode', () => {
+  it('asks as an individual by default and as a child on request', async () => {
+    setOS('ios');
+    const native = {
+      isSupported: () => true,
+      requestAuthorization: jest.fn(async (member: string) => (member === 'child' ? 'not_child' : 'approved')),
+    };
+    requireMock.mockReturnValue(native);
+    const { quranSelfLockNative } = load();
+    expect(await quranSelfLockNative.requestAuthorization()).toBe('approved');
+    expect(native.requestAuthorization).toHaveBeenLastCalledWith('individual');
+    expect(await quranSelfLockNative.requestAuthorization('child')).toBe('not_child');
+    expect(native.requestAuthorization).toHaveBeenLastCalledWith('child');
+  });
+
+  it('gives the permission back, and says false when it cannot', async () => {
+    setOS('ios');
+    const native = { isSupported: () => true, giveBackAuthorization: jest.fn(async () => true) };
+    requireMock.mockReturnValue(native);
+    expect(await load().quranSelfLockNative.giveBackAuthorization()).toBe(true);
+    requireMock.mockReturnValue(null);
+    expect(await load().quranSelfLockNative.giveBackAuthorization()).toBe(false);
+  });
+
+  it('passes the child rules to configure untouched', async () => {
+    setOS('ios');
+    const native = { isSupported: () => true, configure: jest.fn(async () => undefined) };
+    requireMock.mockReturnValue(native);
+    const c = { enabled: true, startMinutes: 960, mode: 'child' as const, openUntilMs: null, lastSyncMs: 1, doneToday: false };
+    await load().quranSelfLockNative.configure(c);
+    expect(native.configure).toHaveBeenCalledWith(c);
+  });
+
+  it('every new call is a harmless no-op without the module', async () => {
+    setOS('ios');
+    requireMock.mockReturnValue(null);
+    const { quranSelfLockNative } = load();
+    expect(await quranSelfLockNative.requestAuthorization('child')).toBe('denied');
+    expect(await quranSelfLockNative.giveBackAuthorization()).toBe(false);
+    await expect(
+      quranSelfLockNative.configure({ enabled: true, startMinutes: 960, mode: 'child', lastSyncMs: 1 }),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('quranSelfLock feature flag', () => {
   it('is unavailable with EXPO_PUBLIC_QURAN_LOCK off, even with the module', () => {
     setOS('ios');

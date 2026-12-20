@@ -42,6 +42,11 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     } else {
       secondary = text("early\(left)", "Open for 15 minutes")
     }
+    // A Child Device has no Early unlock: the Parent Override takes its place (no second button).
+    let secondaryLabel: ShieldConfiguration.Label? = state.mode == "child"
+      ? nil
+      : ShieldConfiguration.Label(
+        text: secondary, color: color(colors["secondaryText"]) ?? .secondaryLabel)
     let subtitle = store.notificationsAllowed
       ? text("subtitleLocked", "Read today's Daily Portion in Jariya to open your apps.")
       : text("subtitleNoNotifications", "Open Jariya and read today's Daily Portion to open your apps.")
@@ -57,8 +62,7 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
       primaryButtonLabel: ShieldConfiguration.Label(
         text: text("primary", "Open Jariya"), color: color(colors["primaryText"]) ?? .white),
       primaryButtonBackgroundColor: color(colors["primaryBg"]),
-      secondaryButtonLabel: ShieldConfiguration.Label(
-        text: secondary, color: color(colors["secondaryText"]) ?? .secondaryLabel))
+      secondaryButtonLabel: secondaryLabel)
   }
 
   private func color(_ hex: String?) -> UIColor? {
