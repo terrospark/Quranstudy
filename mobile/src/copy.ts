@@ -630,6 +630,8 @@ const shaped = {
       favouriteRemove: t("adhkar.favouriteRemove"),
       ofN: (n: number, total: number) => t("adhkar.ofN", { n, total }),
       noMatches: t("adhkar.noMatches"),
+      /** Under a chapter the search found by its Arabic text; the Arabic itself is never shown there. */
+      inArabicText: t("adhkar.inArabicText"),
       /** A row of the book read aloud: its place in the book, its title, how many adhkar. */
       chapterRow: (n: number, title: string, items: string) =>
         t("adhkar.chapterRow", { n, title, items }),

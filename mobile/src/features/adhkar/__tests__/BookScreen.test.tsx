@@ -112,27 +112,45 @@ it('the star adds and removes a favourite', async () => {
 it('search narrows the list, hides Favourites, and can be cleared', async () => {
   useAdhkar.setState({ favourites: [1] });
   await render(<Book />);
-  const field = screen.getByLabelText('Search chapters');
+  const field = screen.getByLabelText('Search the book');
   await fireEvent.changeText(field, 'sleep');
   expect(screen.queryByText('Favourites')).toBeNull();
   expect(screen.getByTestId('adhkar-row-all-28')).toBeTruthy();
   expect(screen.queryByTestId(`adhkar-row-all-${first.id}`)).toBeNull();
   await fireEvent.press(screen.getByLabelText('Clear the search'));
-  expect(screen.getByLabelText('Search chapters').props.value).toBe('');
+  expect(screen.getByLabelText('Search the book').props.value).toBe('');
   expect(screen.getByText('Favourites')).toBeTruthy();
 });
 
 it('says so when no chapter matches', async () => {
   await render(<Book />);
-  await fireEvent.changeText(screen.getByLabelText('Search chapters'), 'zzqx');
+  await fireEvent.changeText(screen.getByLabelText('Search the book'), 'zzqx');
   expect(screen.getByText('No chapter matches.')).toBeTruthy();
   expect(screen.queryByTestId(/^adhkar-row-/)).toBeNull();
 });
 
 it('finds a chapter by its Arabic title typed without harakat', async () => {
   await render(<Book />);
-  await fireEvent.changeText(screen.getByLabelText('Search chapters'), 'اذكار النوم');
+  await fireEvent.changeText(screen.getByLabelText('Search the book'), 'اذكار النوم');
   expect(screen.getByTestId('adhkar-row-all-28')).toBeTruthy();
+});
+
+it('finds a chapter by what its adhkar say and shows the matching words under its title', async () => {
+  await render(<Book />);
+  await fireEvent.changeText(screen.getByLabelText('Search the book'), 'ahyana');
+  const row = screen.getByTestId('adhkar-row-all-1');
+  expect(within(row).getByTestId('adhkar-row-note').props.children).toMatch(/ahyana/i);
+  // A title match needs no note.
+  await fireEvent.changeText(screen.getByLabelText('Search the book'), 'before sleeping');
+  expect(within(screen.getByTestId('adhkar-row-all-28')).queryByTestId('adhkar-row-note')).toBeNull();
+});
+
+it('says "In the Arabic text" for a match in the Arabic, without showing any of it', async () => {
+  const text = chapterById(27)!.items.flatMap((i) => i.parts).find((p) => p.kind === 'text')!;
+  const words = (text.kind === 'text' ? text.ar : '').replace(/[ً-ْٰ]/g, '').split(/\s+/);
+  await render(<Book />);
+  await fireEvent.changeText(screen.getByLabelText('Search the book'), words.slice(1, 4).join(' '));
+  expect(within(screen.getByTestId('adhkar-row-all-27')).getByTestId('adhkar-row-note').props.children).toBe('In the Arabic text');
 });
 
 it('in the Arabic interface a row leads with the Arabic title', async () => {

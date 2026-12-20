@@ -4505,7 +4505,8 @@
       "n": {}
     }
   },
-  "adhkar_search": "Search chapters",
+  "adhkar_search": "Search the book",
+  "adhkar_inArabicText": "In the Arabic text",
   "adhkar_favourites": "Favourites",
   "adhkar_items": "{n, plural, one {# dhikr} other {# adhkar}}",
   "@adhkar_items": {
