@@ -115,6 +115,7 @@ cd mobile && bash scripts/build-web.sh && node scripts/check-web-dist.mjs
 ```
 
 ### Production Builds & Store Submission (EAS)
+The full release guide (API, database, app, web, rollback, current state) is [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 Configured in `mobile/eas.json`:
 ```bash
 cd mobile
