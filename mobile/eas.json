@@ -24,6 +24,14 @@
         "EXPO_PUBLIC_QURAN_LOCK": "1"
       }
     },
+    "childlock": {
+      "extends": "preview",
+      "channel": "childlock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
@@ -35,6 +43,14 @@
       "env": {
         "EXPO_PUBLIC_QURAN_LOCK": "1"
       }
+    },
+    "testflight-childlock": {
+      "extends": "production",
+      "channel": "childlock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+      }
     }
   },
   "submit": {
@@ -44,6 +60,9 @@
       }
     },
     "testflight-selflock": {
+      "extends": "production"
+    },
+    "testflight-childlock": {
       "extends": "production"
     }
   }
