@@ -125,9 +125,13 @@ Recent changes on the phone
    after any change made on the phone, and in the existing background task when iOS allows.
    Each successful fetch is also the check-in the Parent sees.
 3. **Window.** Lock Start Time → 23:59 in the phone's local time, every day. A day whose
-   portion is done is never locked.
+   portion is done is never locked. A Daily Portion that cannot be completed (unit minutes, or
+   none) never locks: the state answer says `goalReady: false` and the phone stays open, keeping
+   the app choice and the permission, as if the Parent had turned the lock off.
 4. **Done.** Marked on the phone the moment the portion completes (optimistic), confirmed
-   by the next sync. Same day rules as the Self-lock, including its stale-day guard.
+   by the next sync. The server's `doneToday` is about its `today` (the Learner's day in the
+   Daily Portion time zone); the phone uses it only when `today` equals the phone's own date,
+   otherwise only its own mark counts. Same day rules as the Self-lock, including its stale-day guard.
 5. **Parent Override.** 30 minutes, 1 hour or 2 hours (server maximum stays 240 minutes).
    Given from the Parent's phone it reaches the child's phone at its next sync; in practice
    the Parent says "open Jariya". Given on the child's phone with the Parent PIN it applies
@@ -135,7 +139,9 @@ Recent changes on the phone
    phone's. "Lock again" travels the same way.
 6. **Fail open.** If the phone has had no successful sync for 24 hours, it does not block,
    and it stops blocking when the 24 hours run out. The Parent sees the existing
-   "not heard from this phone" notice. Blocking resumes at the next successful sync.
+   "not heard from this phone" notice. Blocking resumes at the next successful sync. The phone
+   itself re-arms the wake (the end of an override or the 24 hours) every time its interval
+   starts or ends, so the end is not lost if the app never runs again.
 7. **Permission removed.** If the lock is on and Apple's permission is no longer approved,
    the phone reports `screen_time_revoked` at its next sync; the Parent sees it under Recent
    changes and, if chosen, by email (existing limit: one email per 24 hours per Learner).

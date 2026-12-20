@@ -51,6 +51,10 @@ permission) and from ADR 0026's "parent mode on iPhone is later". Android is unt
   early. Given on the child's phone with the Parent PIN it applies at once; given from the
   Parent's phone it arrives at the child's next sync. Its remaining time is computed from the
   server's clock (end minus server now), never the phone's wall time.
+- **The state answer carries `goalReady` and `today`.** A Daily Portion that cannot be completed
+  (minutes, or none) never shields (`goalReady: false`, phone plan = off, permission kept). `doneToday`
+  counts on the phone only when `today` equals the phone's own date. A lock for an iPhone with no
+  strength set on the phone itself answers off.
 - **Fail open after 24 hours.** A phone with no successful sync for `FAIL_OPEN_AFTER_MS`
   (24 h) does not block; a one-off scheduled wake clears the blocking when that or an override
   runs out. Blocking resumes at the next successful sync. The Parent sees the existing "not
