@@ -49,7 +49,8 @@ export function ClosingLeaf({ title, eyebrow, arabic, total, onToday, onBook, on
         <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <LeafCrest />
           <LeafCorners />
-          <BeadString total={total} done={total} testID="adhkar-closing-beads" />
+          {/* One bead alone reads as a stray dot: a chapter of one dhikr (most of the book) has none. */}
+          {total > 1 ? <BeadString total={total} done={total} testID="adhkar-closing-beads" /> : null}
           <View style={styles.words}>
             {eyebrow ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.goldText }]}>

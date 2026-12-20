@@ -1148,6 +1148,7 @@ describe('the closing leaf after the last dhikr', () => {
     expect(screen.getByText(copy.adhkar.completeEyebrow)).toBeTruthy();
     expect(screen.getByText(copy.adhkar.closingBlessing)).toBeTruthy();
     expect(screen.getByText(copy.adhkar.ofN(2, 2))).toBeTruthy();
+    expect(screen.getByTestId('adhkar-closing-beads', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getAllByTestId('adhkar-bead-on', { includeHiddenElements: true })).toHaveLength(2);
     expect(screen.queryAllByTestId('adhkar-bead', { includeHiddenElements: true })).toHaveLength(0);
   });
@@ -1224,6 +1225,17 @@ describe('the closing leaf after the last dhikr', () => {
     expect(router.dismissTo).toHaveBeenLastCalledWith('/(tabs)/today');
     await fireEvent.press(screen.getByTestId('adhkar-closing-book'));
     expect(router.dismissTo).toHaveBeenLastCalledWith('/adhkar');
+  });
+
+  it('draws no bead string for a chapter of one dhikr', async () => {
+    jest.useFakeTimers();
+    const only = visibleItems(chapterById(2)!, null);
+    expect(only).toHaveLength(1);
+    await open({ id: '2' });
+    await tap(full(only[0]!, null));
+    await act(() => jest.advanceTimersByTime(400));
+    expect(closing()).toBeTruthy();
+    expect(screen.queryByTestId('adhkar-closing-beads', { includeHiddenElements: true })).toBeNull();
   });
 });
 
