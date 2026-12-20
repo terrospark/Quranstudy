@@ -301,7 +301,7 @@ function SectionHeading({ title, favourites }: { title: string; favourites: bool
   const j = useJariya();
   return (
     <View style={styles.heading}>
-      {favourites ? <FilledStar color={j.gold} size={14} /> : null}
+      {favourites ? <FilledStar color={j.goldText} size={14} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.headingText, { color: favourites ? j.goldText : j.muted }]}>
         {title}
       </Text>
@@ -395,7 +395,7 @@ const FavouriteTile = memo(function FavouriteTile({
         }}
         style={({ pressed }) => [styles.tileStar, pressed && styles.pressed]}
       >
-        <FilledStar color={j.gold} size={16} />
+        <FilledStar color={j.goldText} size={16} />
       </Pressable>
     </View>
   );
@@ -480,7 +480,7 @@ const ChapterRow = memo(function ChapterRow({
               {String(n)}
             </Text>
             {done ? (
-              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.gold, borderColor: j.bg }]}>
+              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.goldText, borderColor: j.bg }]}>
                 <Icon name="check" color={j.bg} size={9} />
               </View>
             ) : null}
@@ -506,7 +506,7 @@ const ChapterRow = memo(function ChapterRow({
           }}
           style={({ pressed }) => [styles.star, pressed && styles.pressed]}
         >
-          {favourite ? <FilledStar color={j.gold} size={20} /> : <Icon name="star" color={j.muted} size={20} />}
+          {favourite ? <FilledStar color={j.goldText} size={20} /> : <Icon name="star" color={j.muted} size={20} />}
         </Pressable>
       </View>
     </View>
