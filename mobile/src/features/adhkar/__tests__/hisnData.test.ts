@@ -43,7 +43,10 @@ describe('bundled Hisn al-Muslim', () => {
     for (const p of textParts) {
       const all = p.ar + p.en + (p.translit ?? '');
       expect(all).not.toMatch(/[﴿﴾]/);
-      expect(all).not.toMatch(/[\u0000-\u001F\u007F\uFEFF]/);
+      // A line break is allowed only where a bracketed note follows the meaning (splitBracketedNote).
+      expect(all).not.toMatch(/[\u0000-\u0009\u000B-\u001F\u007F\uFEFF]/);
+      expect(p.ar).not.toContain('\n');
+      for (const line of [p.en, p.translit ?? ''].flatMap((x) => x.split('\n').slice(1))) expect(line).toMatch(/^\(.*\)$/);
       // A part is the book's Arabic, or (once, in 25:5) a note the source gives in English alone.
       expect(p.ar.trim() || p.en.trim()).not.toBe('');
       expect(p.translit ?? '').not.toContain('AA');

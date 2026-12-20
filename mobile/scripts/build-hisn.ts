@@ -25,6 +25,7 @@ import {
   parseHisnFile,
   quranSpans,
   spellingFold,
+  splitBracketedNote,
   stripWrappingParens,
   stripWrappingQuotes,
 } from './hisn/transform';
@@ -181,8 +182,8 @@ for (const d of dropped) {
 }
 
 // ---- build ----
-/** The book's outer (( )) quotation marks, then the ( ) it prints round most adhkar. */
-const unwrap = (s: string) => stripWrappingParens(stripWrappingQuotes(s));
+/** The book's outer (( )) quotation marks, then the ( ) it prints round most adhkar or a ( )( ) pair. */
+const unwrap = (s: string) => splitBracketedNote(stripWrappingParens(stripWrappingQuotes(s)));
 
 const textPart = (s: Source): TextPart => ({
   kind: 'text',

@@ -11,6 +11,7 @@ import {
   parseHisnFile,
   quranSpans,
   spellingFold,
+  splitBracketedNote,
   stripWrappingParens,
   stripWrappingQuotes,
 } from '../../../../scripts/hisn/transform';
@@ -84,6 +85,19 @@ describe('stripWrappingParens', () => {
     expect(stripWrappingParens('(a (b)')).toBe('(a (b)');
     expect(stripWrappingParens('plain')).toBe('plain');
     expect(stripWrappingParens('()')).toBe('()');
+  });
+});
+
+describe('splitBracketedNote', () => {
+  it('unwraps the first of two back-to-back groups and puts the second on its own line', () => {
+    expect(splitBracketedNote('(Wear anew.)(shaheed: One who dies.)')).toBe('Wear anew.\n(shaheed: One who dies.)');
+  });
+
+  it('leaves anything other than exactly two whole groups alone', () => {
+    expect(splitBracketedNote('(a)(b)(c)')).toBe('(a)(b)(c)');
+    expect(splitBracketedNote('(a) and (b)')).toBe('(a) and (b)');
+    expect(splitBracketedNote('((a))(b)')).toBe('((a))(b)');
+    expect(splitBracketedNote('plain')).toBe('plain');
   });
 });
 
