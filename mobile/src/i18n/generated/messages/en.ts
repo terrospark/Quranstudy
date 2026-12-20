@@ -2251,6 +2251,8 @@ const messages: Record<string, string> = {
   "adhkar.items": "{n, plural, one {# dhikr} other {# adhkar}}",
   "adhkar.translitShow": "Show transliteration",
   "adhkar.translitHide": "Hide transliteration",
+  "adhkar.meaningShow": "Show meaning",
+  "adhkar.meaningHide": "Hide meaning",
   "adhkar.counterLabel": "{left} left, tap to count",
   "adhkar.counterDone": "Done",
   "adhkar.step": "Step {step} of {steps}",

@@ -2251,6 +2251,8 @@ const messages: Record<string, string> = {
   "adhkar.items": "{n, plural, one {zikiri #} other {azkar #}}",
   "adhkar.translitShow": "Nuna rubutun furuci",
   "adhkar.translitHide": "Ɓoye rubutun furuci",
+  "adhkar.meaningShow": "Nuna ma’ana",
+  "adhkar.meaningHide": "Ɓoye ma’ana",
   "adhkar.counterLabel": "Saura {left}, taɓa don ƙirgawa",
   "adhkar.counterDone": "An gama",
   "adhkar.step": "Mataki {step} daga {steps}",

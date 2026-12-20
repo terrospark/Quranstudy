@@ -25,7 +25,7 @@ import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
 import { haptics } from '../../src/haptics';
 import { isRtl } from '../../src/i18n/language';
 import { useLanguageCode } from '../../src/i18n/store';
-import { progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
+import { meaningShown, progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
 import { useHydrated } from '../../src/state/useHydrated';
 import { radius, size, space, text } from '../../src/theme/scale';
 import { useJariya } from '../../src/theme/theme';
@@ -152,6 +152,8 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   const progress = useAdhkar((s) => s.progress[key]);
   const showTranslit = translitShown(useAdhkar((s) => s.showTranslit), code);
   const setShowTranslit = useAdhkar((s) => s.setShowTranslit);
+  const showMeaning = meaningShown(useAdhkar((s) => s.showMeaning), code);
+  const setShowMeaning = useAdhkar((s) => s.setShowMeaning);
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   const resetChapter = useAdhkar((s) => s.resetChapter);
@@ -435,7 +437,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           onTap={onTap}
           onUntap={onUntap}
           showTranslit={showTranslit}
-          showMeaning={!ar}
+          showMeaning={showMeaning}
           onPrevious={index > 0 ? () => go(index - 1) : null}
           onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
           footer={
@@ -474,6 +476,17 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
                   setShowTranslit(!showTranslit);
                 }}
               />
+              {ar ? (
+                <Chip
+                  testID="adhkar-meaning-toggle"
+                  label={showMeaning ? copy.adhkar.meaningHide : copy.adhkar.meaningShow}
+                  selected={showMeaning}
+                  onPress={() => {
+                    void haptics.select();
+                    setShowMeaning(!showMeaning);
+                  }}
+                />
+              ) : null}
               <Chip label={copy.adhkar.reset} onPress={reset} />
             </View>
           }

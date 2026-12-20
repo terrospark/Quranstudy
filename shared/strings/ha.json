@@ -2339,6 +2339,8 @@
     "items": "{n, plural, one {zikiri #} other {azkar #}}",
     "translitShow": "Nuna rubutun furuci",
     "translitHide": "Ɓoye rubutun furuci",
+    "meaningShow": "Nuna ma’ana",
+    "meaningHide": "Ɓoye ma’ana",
     "counterLabel": "Saura {left}, taɓa don ƙirgawa",
     "counterDone": "An gama",
     "step": "Mataki {step} daga {steps}",

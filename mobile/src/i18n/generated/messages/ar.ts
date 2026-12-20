@@ -2192,6 +2192,8 @@ const messages: Record<string, string> = {
   "adhkar.items": "{n, plural, zero {لا أذكار} one {ذكر واحد} two {ذكران} few {# أذكار} many {# ذكرًا} other {# ذكر}}",
   "adhkar.translitShow": "أظهر الكتابة الصوتية",
   "adhkar.translitHide": "أخفِ الكتابة الصوتية",
+  "adhkar.meaningShow": "أظهر المعنى",
+  "adhkar.meaningHide": "أخفِ المعنى",
   "adhkar.counterLabel": "بقي {left}، انقر للعدّ",
   "adhkar.counterDone": "تمّ",
   "adhkar.step": "الخطوة {step} من {steps}",

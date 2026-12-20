@@ -2339,6 +2339,8 @@
     "items": "{n, plural, one {# dhikr} other {# adhkar}}",
     "translitShow": "Show transliteration",
     "translitHide": "Hide transliteration",
+    "meaningShow": "Show meaning",
+    "meaningHide": "Hide meaning",
     "counterLabel": "{left} left, tap to count",
     "counterDone": "Done",
     "step": "Step {step} of {steps}",

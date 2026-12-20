@@ -2192,6 +2192,8 @@
   "adhkar_items": "{n, plural, zero {لا أذكار} one {ذكر واحد} two {ذكران} few {# أذكار} many {# ذكرًا} other {# ذكر}}",
   "adhkar_translitShow": "أظهر الكتابة الصوتية",
   "adhkar_translitHide": "أخفِ الكتابة الصوتية",
+  "adhkar_meaningShow": "أظهر المعنى",
+  "adhkar_meaningHide": "أخفِ المعنى",
   "adhkar_counterLabel": "بقي {left}، انقر للعدّ",
   "adhkar_counterDone": "تمّ",
   "adhkar_step": "الخطوة {step} من {steps}",
