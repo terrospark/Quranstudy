@@ -35,14 +35,14 @@ export const SHELVES: readonly Shelf[] = [
   { key: 'wuduMosque', chapters: [8, 9, ...range(12, 15)] },
   { key: 'prayer', chapters: [...range(16, 26), 32, 33] },
   // Refuge and protection: worry, enemies, sin, the devil, anger, the False Messiah, shirk, omens.
-  { key: 'hardship', chapters: [...range(34, 46), 82, 88, 92, 94, 106, ...range(122, 126), 128] },
+  { key: 'hardship', chapters: [...range(34, 46), 82, 88, 92, 94, 122, 124, 125, 126, 128] },
   { key: 'lifeDeath', chapters: range(47, 60) },
   { key: 'sky', chapters: range(61, 67) },
   { key: 'food', chapters: [...range(68, 76), 127] },
   { key: 'people', chapters: [...range(77, 81), ...range(83, 87), ...range(89, 91), 93, ...range(108, 114)] },
   { key: 'travel', chapters: range(95, 105) },
   { key: 'hajj', chapters: range(115, 121) },
-  { key: 'remembrance', chapters: [107, ...range(129, 132)] },
+  { key: 'remembrance', chapters: [106, 107, 123, ...range(129, 132)] },
 ];
 
 const SHELF_OF = new Map<number, ShelfKey>(SHELVES.flatMap((s) => s.chapters.map((id) => [id, s.key] as const)));
