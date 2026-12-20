@@ -1,11 +1,13 @@
 import { router } from '../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { PIN_RE } from '../src/api/childLink';
 import { ApiError } from '../src/api/client';
 import { TIME_RE, useQuranLock, useUpdateQuranLock, type QuranLockChanges } from '../src/api/quranLock';
+import { config } from '../src/config';
 import { copy } from '../src/copy';
+import { ChildLockScreen } from '../src/features/quranLock/child/ChildLockScreen';
 import { syncQuranLock } from '../src/features/quranLock/sync';
 import { quranLockNative, type LaunchableApp, type Permissions } from '../src/native/quranLock';
 import { useChildDevice } from '../src/state/childDevice';
@@ -65,7 +67,7 @@ function PermissionRow({ name, granted, openLabel, onOpen }: { name: string; gra
   );
 }
 
-function QuranLockScreen() {
+function AndroidQuranLockScreen() {
   const j = useJariya();
   const supported = quranLockNative.isSupported();
   const learnerId = useChildDevice((s) => s.learnerId);
@@ -288,11 +290,14 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });
 
-/** Browser build: the "this is in the Jariya app" card (src/platform/webPolicy). Phones: the screen. */
+/**
+ * Browser build: the "this is in the Jariya app" card (src/platform/webPolicy). Phones: the screen.
+ * On an iPhone in the child-lock test build it is the Screen Time lock; everywhere else the Android one.
+ */
 export default function QuranLockScreenRoute() {
   return (
     <NativeOnly feature="quranLock">
-      <QuranLockScreen />
+      {Platform.OS === 'ios' && config.quranLockChildEnabled ? <ChildLockScreen /> : <AndroidQuranLockScreen />}
     </NativeOnly>
   );
 }

@@ -40,6 +40,15 @@ describe('Child menu Quran Lock link', () => {
     expect(screen.queryByLabelText('Quran Lock')).toBeNull();
   });
 
+  it('shows with only the child-lock flag on', async () => {
+    config.quranLockEnabled = false;
+    config.quranLockChildEnabled = true;
+    useChildDevice.setState({ learnerId: 'l2' });
+    await render(<ChildMenu />);
+    config.quranLockChildEnabled = false;
+    expect(screen.getByLabelText('Quran Lock')).toBeTruthy();
+  });
+
   it('is not shown on a parent device', async () => {
     useChildDevice.setState({ learnerId: null });
     await render(<ChildMenu />);
