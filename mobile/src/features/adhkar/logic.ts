@@ -137,3 +137,21 @@ export function firstOpenIndex(items: HisnItem[], slot: AdhkarSlot | null, taps:
   const i = items.findIndex((item) => !counterState(stepsFor(item, slot), taps[item.id] ?? 0).done);
   return i < 0 ? 0 : i;
 }
+
+/** The two prayer times that decide morning from evening. */
+export type PrayerTimesLike = Pick<PrayerTimesByName, 'Fajr' | 'Asr'>;
+
+/**
+ * Which half of chapter 27 to open first when no slot was asked for. With the day's prayer times
+ * (true moments of today): evening from Asr until the next Fajr, morning from Fajr to Asr, so
+ * after midnight and before Fajr is still evening. Without them, by the clock: evening from 15:00
+ * until 04:00.
+ */
+export function slotByClock(times: PrayerTimesLike | null, now: Date): 'morning' | 'evening' {
+  if (times) {
+    const t = now.getTime();
+    return t >= times.Asr.getTime() || t < times.Fajr.getTime() ? 'evening' : 'morning';
+  }
+  const hour = now.getHours();
+  return hour >= 15 || hour < 4 ? 'evening' : 'morning';
+}

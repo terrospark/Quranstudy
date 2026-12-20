@@ -12,8 +12,9 @@ import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
+import { halfOf, SlotChooser, type ChapterHalf } from '../../src/features/adhkar/SlotChooser';
 import { UndoBar } from '../../src/features/adhkar/UndoBar';
-import { adhkarDay, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
+import { adhkarDay, CH_MORNING_EVENING, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotByClock, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
 import { useOwnPrayer } from '../../src/features/adhkar/useAdhkarCard';
 import { AR, arLine } from '../../src/features/grammar/arabicFace';
@@ -71,12 +72,28 @@ export default function AdhkarChapter() {
   const raw = params.id;
   const chapter = typeof raw === 'string' && /^\d+$/.test(raw) ? chapterById(Number(raw)) : undefined;
   if (!chapter) return <NotFound />;
-  const slot = slotFor(chapter.id, params.slot);
+  const asked = typeof params.slot === 'string' ? params.slot : undefined;
+  const slot = slotFor(chapter.id, asked);
+  // Chapter 27 holds both halves of the day: opened with no slot it starts at the half the clock
+  // says, with a choice of Morning, Evening or All (`slot=all`) under the header.
+  const chooser = chapter.id === CH_MORNING_EVENING;
+  const preset = chooser && slot === null && asked !== 'all';
   return (
-    <PrayerGuard key={`${chapter.id}:${slot ?? ''}`} fallback={<WithoutPrayer chapter={chapter} slot={slot} />}>
-      <WithPrayer chapter={chapter} slot={slot} />
+    <PrayerGuard
+      key={`${chapter.id}:${slot ?? (chooser && asked === 'all' ? 'all' : '')}`}
+      fallback={<WithoutPrayer chapter={chapter} slot={slot} preset={preset} chooser={chooser} />}
+    >
+      <WithPrayer chapter={chapter} slot={slot} preset={preset} chooser={chooser} />
     </PrayerGuard>
   );
+}
+
+/** What a chapter opens with: the slot asked for, and whether the clock is to choose one (chapter 27 asked for none). */
+interface PageOpening {
+  chapter: HisnChapter;
+  slot: AdhkarSlot | null;
+  preset: boolean;
+  chooser: boolean;
 }
 
 /**
@@ -84,16 +101,18 @@ export default function AdhkarChapter() {
  * card (so both count the same progress), and kept until the screen is opened again: a chapter
  * open across Fajr keeps counting where it began.
  */
-function WithPrayer({ chapter, slot }: { chapter: HisnChapter; slot: AdhkarSlot | null }) {
+function WithPrayer({ chapter, slot, preset, chooser }: PageOpening) {
   const { times, now } = useOwnPrayer();
   const [day] = useState(() => adhkarDay(now, times));
-  return <AfterStorage chapter={chapter} slot={slot} day={day} />;
+  const [opened] = useState(() => (preset ? slotByClock(times, now) : slot));
+  return <AfterStorage chapter={chapter} slot={opened} day={day} chooser={chooser} />;
 }
 
 /** The prayer data cannot be had: the calendar day, as the card's own fallback counts. */
-function WithoutPrayer({ chapter, slot }: { chapter: HisnChapter; slot: AdhkarSlot | null }) {
+function WithoutPrayer({ chapter, slot, preset, chooser }: PageOpening) {
   const [day] = useState(() => adhkarDay(new Date(), null));
-  return <AfterStorage chapter={chapter} slot={slot} day={day} />;
+  const [opened] = useState(() => (preset ? slotByClock(null, new Date()) : slot));
+  return <AfterStorage chapter={chapter} slot={opened} day={day} chooser={chooser} />;
 }
 
 /**
@@ -101,7 +120,7 @@ function WithoutPrayer({ chapter, slot }: { chapter: HisnChapter; slot: AdhkarSl
  * wait until the device has read what it saved (a cold deep link can land first), so nothing is
  * written over it and the chapter never flashes its first page. Until then: the bare screen.
  */
-function AfterStorage(props: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string }) {
+function AfterStorage(props: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string; chooser: boolean }) {
   const read = useHydrated(useAdhkar);
   return read ? <ChapterView {...props} /> : <Waiting />;
 }
@@ -119,7 +138,7 @@ function Waiting() {
   );
 }
 
-const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string }) {
+const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: { chapter: HisnChapter; slot: AdhkarSlot | null; day: string; chooser: boolean }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const code = useLanguageCode();
@@ -308,6 +327,15 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
     router.dismissTo('/adhkar');
   };
 
+  // The choice is the address: the slot goes into the URL, and the page opens again on that half.
+  const choose = useCallback(
+    (next: ChapterHalf) => {
+      if (next === halfOf(slot)) return;
+      router.setParams({ slot: next });
+    },
+    [slot],
+  );
+
   const title = ar ? chapter.titleAr : chapterTitleEn(chapter);
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom, direction: isRtl(code) ? 'rtl' : 'ltr' }]}>
@@ -342,6 +370,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
           </Pressable>
         </View>
       </View>
+      {chooser ? <SlotChooser value={halfOf(slot)} onChange={choose} /> : null}
       {reading ? <KeepAwakeWhileReading /> : null}
       <View style={styles.beads}>
         <PageBeads done={doneFlags} index={index} />
