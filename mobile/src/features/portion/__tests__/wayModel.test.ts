@@ -1,5 +1,6 @@
 import type { Chapter, DailyPortionSlice, DailyPortionState } from '../../../api/types';
-import { closestWay, dayDone, doneByLabel, eitherPlan, wayCard } from '../wayModel';
+import { copy } from '../../../copy';
+import { closestWay, dayDone, doneByLabel, eitherPlan, memorizeRow, wayCard } from '../wayModel';
 
 const slice = (keys: string[], done: string[] = []): DailyPortionSlice => ({
   from: keys[0],
@@ -122,5 +123,26 @@ describe('closestWay', () => {
   it('marks nothing once the day is done', () => {
     const s = state({ today: { ...state().today, completed: true, completedBy: 'read' }, portion: slice(['2:1'], ['2:1']) });
     expect(closestWay(s)).toBeNull();
+  });
+});
+
+describe('memorizeRow', () => {
+  const withWays = (ways: 'read' | 'memorize' | 'either', over: Partial<DailyPortionState> = {}) => {
+    const base = state(over);
+    return { ...base, settings: { ...base.settings!, ways } };
+  };
+  it('shows the title and "n of m" for memorize and either', () => {
+    const row = memorizeRow(withWays('either', { memorize: slice(['3:1', '3:2', '3:3'], ['3:1']) }));
+    expect(row).toEqual({ title: copy.memorizeTodayRowTitle, detail: copy.memorizeTodayRowDetail(1, 3), done: false });
+    expect(memorizeRow(withWays('memorize'))).not.toBeNull();
+  });
+  it('is done when the slice is finished', () => {
+    expect(memorizeRow(withWays('memorize', { memorize: slice(['3:1'], ['3:1']) }))?.done).toBe(true);
+  });
+  it('is hidden for read only, no slice, no settings and no state', () => {
+    expect(memorizeRow(withWays('read'))).toBeNull();
+    expect(memorizeRow(withWays('either', { memorize: null }))).toBeNull();
+    expect(memorizeRow(state({ settings: null }))).toBeNull();
+    expect(memorizeRow(undefined)).toBeNull();
   });
 });

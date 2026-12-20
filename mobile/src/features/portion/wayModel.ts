@@ -88,3 +88,20 @@ export function closestWay(state: DailyPortionState): PortionWay | null {
   const way = nearerWay(state);
   return way && wayProgress(sliceFor(state, way)).fraction > 0 ? way : null;
 }
+
+/** The Memorize tab's "Today's Daily Portion" row. */
+export interface MemorizeRow {
+  title: string;
+  /** "1 of 3 ayat memorized today". */
+  detail: string;
+  /** Today's memorize slice is finished. */
+  done: boolean;
+}
+
+/** Null (no row) unless the Learner's ways include memorize and the server sent a memorize slice. */
+export function memorizeRow(state: DailyPortionState | undefined | null): MemorizeRow | null {
+  if (!state?.settings || !enabledWays(state.settings.ways).includes('memorize')) return null;
+  if (!state.memorize || state.memorize.total <= 0) return null;
+  const p = wayProgress(state.memorize);
+  return { title: copy.memorizeTodayRowTitle, detail: copy.memorizeTodayRowDetail(p.done, p.total), done: p.finished };
+}
