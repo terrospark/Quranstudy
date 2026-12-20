@@ -1,0 +1,217 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createElement, type ReactNode } from 'react';
+import { ApiError } from '../../../../api/errors';
+
+const mockApi = jest.fn();
+jest.mock('../../../../api/client', () => ({
+  api: (...a: unknown[]) => mockApi(...a),
+  ApiError: jest.requireActual('../../../../api/errors').ApiError,
+}));
+jest.mock('../../../../api/supabase', () => ({}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => undefined),
+  removeItem: jest.fn(async () => undefined),
+}));
+jest.mock('../../../../native/quranSelfLock', () => ({
+  quranSelfLockNative: {
+    requestAuthorization: jest.fn(),
+    giveBackAuthorization: jest.fn(),
+    pickApps: jest.fn(),
+    pickJariya: jest.fn(),
+    clearAll: jest.fn(),
+  },
+}));
+const mockNotif = jest.fn();
+jest.mock('../../../../notifications/permission', () => ({ ensureNotificationPermission: (...a: unknown[]) => mockNotif(...a) }));
+const mockSetLearner = jest.fn();
+jest.mock('../bridge', () => ({ setChildLockLearner: (...a: unknown[]) => mockSetLearner(...a) }));
+const mockSync = jest.fn();
+jest.mock('../syncChild', () => ({ syncChildLock: (...a: unknown[]) => mockSync(...a) }));
+jest.mock('../appearance', () => ({
+  useChildAppearance: () => async () => ({ copy: {}, colors: {}, notificationsAllowed: true }),
+}));
+
+import { quranSelfLockNative } from '../../../../native/quranSelfLock';
+import { useChildLockSetup } from '../useChildLockSetup';
+import { FIRM_LOCK_ENABLED, requestStrength } from '../strength';
+
+const mockNative = quranSelfLockNative as unknown as Record<string, jest.Mock>;
+
+let qc: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(QueryClientProvider, { client: qc }, children);
+
+const VIEW = { enabled: true, lockStartTime: '16:00', allowlist: [], device: null, goalReady: true, tamper: [] };
+
+async function toStart(hook: { current: ReturnType<typeof useChildLockSetup> }) {
+  await act(async () => hook.current.begin('246810'));
+  await act(async () => hook.current.agree());
+  await act(async () => { await hook.current.askPermission(); });
+  await act(async () => { await hook.current.chooseApps(); });
+  await act(async () => { await hook.current.chooseJariya(); });
+}
+
+beforeEach(() => {
+  for (const m of [mockApi, mockNotif, mockSetLearner, mockSync, ...Object.values(mockNative)]) m.mockReset();
+  qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  mockNative.requestAuthorization.mockResolvedValue('approved');
+  mockNative.pickApps.mockResolvedValue({ apps: 2, categories: 0, websites: 0 });
+  mockNative.pickJariya.mockResolvedValue(true);
+  mockNative.giveBackAuthorization.mockResolvedValue(true);
+  mockNative.clearAll.mockResolvedValue(undefined);
+  mockNotif.mockResolvedValue(true);
+  mockApi.mockResolvedValue(VIEW);
+  mockSync.mockResolvedValue('on');
+});
+
+describe('strength', () => {
+  it('keeps the Firm lock switched off this phase', () => {
+    expect(FIRM_LOCK_ENABLED).toBe(false);
+  });
+  it('a Soft lock asks for the owner permission and returns soft when approved', async () => {
+    expect(await requestStrength(false)).toEqual({ strength: 'soft' });
+    expect(mockNative.requestAuthorization).toHaveBeenCalledWith('individual');
+  });
+  it('maps what Apple answers to a problem', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('cancelled');
+    expect(await requestStrength(false)).toEqual({ problem: 'cancelled' });
+    mockNative.requestAuthorization.mockResolvedValueOnce('conflict');
+    expect(await requestStrength(false)).toEqual({ problem: 'conflict' });
+    mockNative.requestAuthorization.mockResolvedValueOnce('denied');
+    expect(await requestStrength(false)).toEqual({ problem: 'denied' });
+  });
+  it('a Firm lock asks for the child permission', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('approved');
+    expect(await requestStrength(true)).toEqual({ strength: 'firm' });
+    expect(mockNative.requestAuthorization).toHaveBeenCalledWith('child');
+  });
+});
+
+describe('useChildLockSetup', () => {
+  it('goes pin → disclosure → permission → apps → jariya → start in order', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    expect(result.current.step).toBe('pin');
+    expect(result.current.startMinutes).toBe(960);
+    await act(async () => result.current.begin('246810'));
+    expect(result.current.step).toBe('disclosure');
+    await act(async () => result.current.agree());
+    expect(result.current.step).toBe('permission');
+    await act(async () => { await result.current.askPermission(); });
+    expect(result.current.step).toBe('apps');
+    expect(result.current.strength).toBe('soft');
+    await act(async () => { await result.current.chooseApps(); });
+    expect(result.current.step).toBe('jariya');
+    await act(async () => { await result.current.chooseJariya(); });
+    expect(result.current.step).toBe('start');
+    expect(mockNotif).toHaveBeenCalledWith({ ask: true });
+  });
+
+  it('stays on permission with an error when it is refused', async () => {
+    mockNative.requestAuthorization.mockResolvedValue('denied');
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    expect(result.current.step).toBe('permission');
+    expect(result.current.error).toBe('denied');
+  });
+
+  it('stays on apps when the picker is cancelled', async () => {
+    mockNative.pickApps.mockResolvedValue(null);
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseApps(); });
+    expect(result.current.step).toBe('apps');
+  });
+
+  it('needs Jariya in the choice', async () => {
+    mockNative.pickJariya.mockResolvedValue(false);
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseApps(); });
+    await act(async () => { await result.current.chooseJariya(); });
+    expect(result.current.step).toBe('jariya');
+    expect(result.current.error).toBe('jariya');
+  });
+
+  it('sends the exact body, then marks the learner and syncs, in that order', async () => {
+    const order: string[] = [];
+    mockApi.mockImplementation(async () => { order.push('put'); return VIEW; });
+    mockSetLearner.mockImplementation(async () => { order.push('learner'); });
+    mockSync.mockImplementation(async () => { order.push('sync'); return 'on'; });
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => result.current.setStart(16 * 60));
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).toHaveBeenCalledWith('/v1/learners/l1/quran-lock', {
+      method: 'PUT',
+      body: { enabled: true, lockStartTime: '16:00', iosStrength: 'soft', acknowledgedPolicy: true, parentPin: '246810' },
+    });
+    expect(order).toEqual(['put', 'learner', 'sync']);
+    expect(mockSetLearner).toHaveBeenCalledWith('l1');
+    expect(mockSync).toHaveBeenCalledWith('l1', expect.objectContaining({ appearance: expect.any(Object) }));
+    expect(result.current.step).toBe('done');
+  });
+
+  it('never writes the PIN to storage', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    for (const m of ['setItem'] as const) {
+      expect(JSON.stringify((AsyncStorage[m] as jest.Mock).mock.calls)).not.toContain('246810');
+    }
+  });
+
+  it.each([
+    ['daily_goal_required', 400, 'goal'],
+    ['consent_required', 403, 'consent'],
+  ])('maps %s to the %s error and lets go of the permission', async (code, status, error) => {
+    mockApi.mockRejectedValue(new ApiError(status, code));
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(result.current.error).toBe(error);
+    expect(mockNative.clearAll).toHaveBeenCalled();
+    expect(mockNative.giveBackAuthorization).toHaveBeenCalled();
+    expect(mockSetLearner).not.toHaveBeenCalled();
+  });
+
+  it.each([['wrong_pin', 403], ['locked', 423], ['x', 429]])('%s sends the Learner back to the PIN with it cleared', async (code, status) => {
+    mockApi.mockRejectedValue(new ApiError(status, code));
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(result.current.step).toBe('pin');
+    expect(result.current.error).toBe('needs_pin');
+    expect(mockNative.giveBackAuthorization).toHaveBeenCalled();
+    // The old PIN is gone: a new begin is needed before anything is sent again.
+    mockApi.mockClear();
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).not.toHaveBeenCalled();
+  });
+
+  it('cancel gives the permission back', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.cancel(); });
+    expect(mockNative.clearAll).toHaveBeenCalled();
+    expect(mockNative.giveBackAuthorization).toHaveBeenCalled();
+    expect(result.current.step).toBe('pin');
+  });
+
+  it('cancel before a permission was asked touches nothing native', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => { await result.current.cancel(); });
+    expect(mockNative.giveBackAuthorization).not.toHaveBeenCalled();
+  });
+});
