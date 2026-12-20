@@ -15,7 +15,7 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { AR, arLine } from '../grammar/arabicFace';
 import { BeadCounter } from './BeadCounter';
 import { BasmalaPart, QuranPart } from './QuranPart';
-import { stepsFor } from './logic';
+import { onlySlot, stepsFor } from './logic';
 import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
 import { alignFor, isShortPart, isShortSource, splitNote } from './readingLayout';
 import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
@@ -47,12 +47,23 @@ interface Props {
  */
 export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, onPrevious, onNext, footer }: Props) {
   const j = useJariya();
+  const only = onlySlot(item, slot);
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
         <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <LeafCrest />
           <LeafCorners />
+          {only ? (
+            <Text
+              testID="dhikr-only-slot"
+              accessibilityRole="text"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.onlySlot, { color: j.muted }]}
+            >
+              {only === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening}
+            </Text>
+          ) : null}
           {item.parts.map((part, i) => {
             const prev = item.parts[i - 1];
             // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
@@ -260,6 +271,8 @@ const styles = StyleSheet.create({
   // The top padding leaves room for the crest that stands above the leaf.
   scrollContent: { paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.lg },
   leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
+  // Sits above the first part, in the leaf's flow (its gap spaces it from the text).
+  onlySlot: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: -space.md },
   part: { gap: space.md },
   // Alignment comes from `alignFor`: centred when short, else by the text's language.
   arabic: { fontFamily: AR },

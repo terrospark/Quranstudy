@@ -2325,6 +2325,8 @@
     "slotEvening": "المساء",
     "slotAll": "الكل",
     "slotChooser": "وقت اليوم",
+    "onlyMorning": "للصباح فقط",
+    "onlyEvening": "للمساء فقط",
     "shelf": {
       "dayNight": "اليوم والليلة",
       "homeDress": "البيت واللباس",

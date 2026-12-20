@@ -80,6 +80,16 @@ export function visibleItems(ch: HisnChapter, slot: AdhkarSlot | null): HisnItem
   return ch.items.filter((i) => !i.slots || i.slots.includes(slot));
 }
 
+/**
+ * The half of the day an item is for, when the chapter is read whole (no slot chosen) and the book
+ * limits the item to just one of morning or evening; null when it is said at both times, or a slot
+ * is already chosen (the chapter then only holds what the Learner is reading for).
+ */
+export function onlySlot(item: HisnItem, slot: AdhkarSlot | null): AdhkarSlot | null {
+  if (slot || !item.slots || item.slots.length !== 1) return null;
+  return item.slots[0];
+}
+
 /** The counted steps of an item: the slot's own count if the book gives one, else its default. */
 export function stepsFor(item: HisnItem, slot: AdhkarSlot | null): number[] {
   const count = (slot && item.countBySlot?.[slot]) || item.count;

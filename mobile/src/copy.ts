@@ -640,6 +640,9 @@ const shaped = {
       slotEvening: t("adhkar.slotEvening"),
       slotAll: t("adhkar.slotAll"),
       slotChooser: t("adhkar.slotChooser"),
+      /** A label on an item of chapter 27 that belongs to one half of the day, shown when the chapter is read whole. */
+      onlyMorning: t("adhkar.onlyMorning"),
+      onlyEvening: t("adhkar.onlyEvening"),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),

@@ -2298,6 +2298,8 @@
   "adhkar_slotEvening": "Yamma",
   "adhkar_slotAll": "Duka",
   "adhkar_slotChooser": "Lokacin rana",
+  "adhkar_onlyMorning": "Na safiya kawai",
+  "adhkar_onlyEvening": "Na yamma kawai",
   "adhkar_shelf_dayNight": "Rana da dare",
   "adhkar_shelf_homeDress": "Gida da tufafi",
   "adhkar_shelf_wuduMosque": "Alwala da masallaci",

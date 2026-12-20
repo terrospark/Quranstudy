@@ -2298,6 +2298,8 @@ const messages: Record<string, string> = {
   "adhkar.slotEvening": "Yamma",
   "adhkar.slotAll": "Duka",
   "adhkar.slotChooser": "Lokacin rana",
+  "adhkar.onlyMorning": "Na safiya kawai",
+  "adhkar.onlyEvening": "Na yamma kawai",
   "adhkar.shelf.dayNight": "Rana da dare",
   "adhkar.shelf.homeDress": "Gida da tufafi",
   "adhkar.shelf.wuduMosque": "Alwala da masallaci",

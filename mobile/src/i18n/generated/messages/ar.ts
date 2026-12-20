@@ -2239,6 +2239,8 @@ const messages: Record<string, string> = {
   "adhkar.slotEvening": "المساء",
   "adhkar.slotAll": "الكل",
   "adhkar.slotChooser": "وقت اليوم",
+  "adhkar.onlyMorning": "للصباح فقط",
+  "adhkar.onlyEvening": "للمساء فقط",
   "adhkar.shelf.dayNight": "اليوم والليلة",
   "adhkar.shelf.homeDress": "البيت واللباس",
   "adhkar.shelf.wuduMosque": "الوضوء والمسجد",

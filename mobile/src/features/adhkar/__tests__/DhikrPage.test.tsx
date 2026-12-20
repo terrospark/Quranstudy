@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { Verse } from '../../../api/types';
+import { copy } from '../../../copy';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { DhikrPage, SourceNote } from '../DhikrPage';
 import type { HisnItem } from '../types';
@@ -194,5 +195,36 @@ describe('the source under a dhikr, by length', () => {
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
     await render(<SourceNote source={{ en: 'e'.repeat(120), ar: 'a'.repeat(120) }} />);
     expect(sourceStyle()).toMatchObject({ textAlign: 'auto', writingDirection: 'rtl' });
+  });
+});
+
+describe('the "only" label above the Arabic', () => {
+  const one = (slots?: ('morning' | 'evening')[]): HisnItem =>
+    ({ id: 11, count: 1, ...(slots ? { slots } : {}), parts: [{ kind: 'text', ar: 'short', en: 'Glory.', translit: null }] }) as unknown as HisnItem;
+  const view = (item: HisnItem, slot: 'morning' | 'evening' | null) => (
+    <DhikrPage item={item} slot={slot} taps={0} onTap={() => {}} showTranslit showMeaning />
+  );
+
+  it('says "Morning only" or "Evening only" on the whole chapter, in text and before the Arabic', async () => {
+    const { unmount } = await render(view(one(['morning']), null));
+    expect(screen.getByTestId('dhikr-only-slot')).toHaveTextContent(copy.adhkar.onlyMorning);
+    expect(copy.adhkar.onlyMorning).toMatch(/morning/i);
+    const leaf = screen.getByTestId('dhikr-only-slot').parent!;
+    const order = leaf.children.map((c) => (typeof c === 'string' ? '' : (c as { props: { testID?: string } }).props.testID ?? ''));
+    expect(order.indexOf('dhikr-only-slot')).toBeLessThan(order.findIndex((t) => t === 'dhikr-text-part'));
+    await unmount();
+    await render(view(one(['evening']), null));
+    expect(screen.getByTestId('dhikr-only-slot')).toHaveTextContent(copy.adhkar.onlyEvening);
+  });
+
+  it('is absent when a half is chosen, when the item is for both halves, or when it has no slots', async () => {
+    const { unmount } = await render(view(one(['morning']), 'morning'));
+    expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
+    await unmount();
+    const second = await render(view(one(['morning', 'evening']), null));
+    expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
+    await second.unmount();
+    await render(view(one(), null));
+    expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
   });
 });
