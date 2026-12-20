@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { copy } from '../../src/copy';
 import { FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { HISN } from '../../src/features/adhkar/hisn.generated';
-import { adhkarDay, chapterTitleEn, chaptersDone } from '../../src/features/adhkar/logic';
+import { adhkarDay, CH_MORNING_EVENING, chapterTitleEn, chaptersDone, slotsDone } from '../../src/features/adhkar/logic';
 import { ArchFrame, BeadString, StarMedallion, archCap } from '../../src/features/adhkar/ornament';
 import { searchChapters } from '../../src/features/adhkar/search';
 import type { HisnChapter } from '../../src/features/adhkar/types';
@@ -88,6 +88,11 @@ const BookView = memo(function BookView({ day }: { day: string }) {
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   // A string, so a bead counted in a chapter redraws this list only when a chapter becomes done.
   const doneIds = useAdhkar((s) => chaptersDone(s.progress, day).join(','));
+  // Chapter 27's two marks, as a two-letter string so a tap that finishes neither redraws nothing.
+  const slotMarks = useAdhkar((s) => {
+    const d = slotsDone(s.progress, day);
+    return `${d.morning ? 1 : 0}${d.evening ? 1 : 0}`;
+  });
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
 
@@ -143,11 +148,12 @@ const BookView = memo(function BookView({ day }: { day: string }) {
           ar={ar}
           favourite={saved.has(item.chapter.id)}
           done={done.has(item.chapter.id)}
+          slots={item.chapter.id === CH_MORNING_EVENING ? slotMarks : undefined}
           onToggle={toggleFavourite}
         />
       );
     },
-    [ar, saved, done, toggleFavourite, j.soft],
+    [ar, saved, done, slotMarks, toggleFavourite, j.soft],
   );
 
   return (
@@ -413,6 +419,7 @@ const ChapterRow = memo(function ChapterRow({
   ar,
   favourite,
   done,
+  slots,
   onToggle,
 }: {
   chapter: HisnChapter;
@@ -421,6 +428,8 @@ const ChapterRow = memo(function ChapterRow({
   ar: boolean;
   favourite: boolean;
   done: boolean;
+  /** Chapter 27 only: whether its morning and evening adhkar are done today, as "10", "01"… */
+  slots?: string;
   onToggle: (id: number) => void;
 }) {
   const j = useJariya();
@@ -428,7 +437,13 @@ const ChapterRow = memo(function ChapterRow({
   const numberW = numberWidth(useWindowDimensions().fontScale);
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
-  const label = copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items) + (note ? `. ${note}` : '');
+  const morningDone = slots?.[0] === '1';
+  const eveningDone = slots?.[1] === '1';
+  const label =
+    copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items) +
+    (note ? `. ${note}` : '') +
+    (morningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotMorning)}` : '') +
+    (eveningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotEvening)}` : '');
   const arSize = ar ? AR_TITLE_LEAD : AR_TITLE;
   const arabic = (
     <Text
@@ -493,6 +508,12 @@ const ChapterRow = memo(function ChapterRow({
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.muted }]}>
               {items}
             </Text>
+            {slots === undefined ? null : (
+              <View testID="adhkar-row-slots" style={styles.slots}>
+                <SlotMark id="morning" label={copy.adhkar.slotMorning} done={morningDone} />
+                <SlotMark id="evening" label={copy.adhkar.slotEvening} done={eveningDone} />
+              </View>
+            )}
           </View>
         </Pressable>
         <Pressable
@@ -512,6 +533,22 @@ const ChapterRow = memo(function ChapterRow({
     </View>
   );
 });
+
+/** One of chapter 27's two marks: its name, with a tick once that part has been read through today. */
+function SlotMark({ id, label, done }: { id: 'morning' | 'evening'; label: string; done: boolean }) {
+  const j = useJariya();
+  return (
+    <View testID={`adhkar-slot-${id}`} style={styles.slot}>
+      {done ? <Icon name="check" color={j.goldText} size={12} /> : null}
+      <Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.slotText, { color: done ? j.goldText : j.muted, fontFamily: done ? typeTokens.uiMedium : typeTokens.ui }]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.lg },
@@ -579,6 +616,9 @@ const styles = StyleSheet.create({
   titleAr: { alignSelf: 'flex-start', fontFamily: AR, writingDirection: 'rtl' },
   note: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
   noteStart: { writingDirection: 'auto' },
+  slots: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, marginTop: space.xs },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  slotText: { ...text.footnote },
   count: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -space.sm },
 });

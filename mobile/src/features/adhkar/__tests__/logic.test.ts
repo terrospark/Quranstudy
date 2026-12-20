@@ -11,6 +11,7 @@ import {
   counterState,
   firstOpenIndex,
   slotFor,
+  slotsDone,
   stepsFor,
   suggestAdhkar,
   visibleItems,
@@ -299,5 +300,52 @@ describe('chaptersDone: the chapters read right through on a day', () => {
   it('counts more taps than asked for as done', () => {
     const over = Object.fromEntries(Object.entries(all(1)).map(([k, v]) => [k, v + 3]));
     expect(chaptersDone({ [`${DAY}:1`]: over }, DAY)).toEqual([1]);
+  });
+});
+
+describe('slotsDone: chapter 27 read right through in the morning and in the evening', () => {
+  const DAY = '2026-12-15';
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const tapsFor = (slot: 'morning' | 'evening', short = 0) => {
+    const items = visibleItems(ch, slot);
+    return Object.fromEntries(
+      items.map((it, i) => [it.id, stepsFor(it, slot).reduce((a, b) => a + b, 0) - (i === items.length - 1 ? short : 0)]),
+    );
+  };
+
+  it('is neither with nothing read', () => {
+    expect(slotsDone({}, DAY)).toEqual({ morning: false, evening: false });
+  });
+
+  it('marks each slot on its own', () => {
+    expect(slotsDone({ [`${DAY}:27:morning`]: tapsFor('morning') }, DAY)).toEqual({ morning: true, evening: false });
+    expect(slotsDone({ [`${DAY}:27:evening`]: tapsFor('evening') }, DAY)).toEqual({ morning: false, evening: true });
+    const both = { [`${DAY}:27:morning`]: tapsFor('morning'), [`${DAY}:27:evening`]: tapsFor('evening') };
+    expect(slotsDone(both, DAY)).toEqual({ morning: true, evening: true });
+  });
+
+  it('needs every dhikr the slot shows, counted to its end', () => {
+    expect(slotsDone({ [`${DAY}:27:morning`]: tapsFor('morning', 1) }, DAY).morning).toBe(false);
+    const missing = tapsFor('morning');
+    delete missing[visibleItems(ch, 'morning')[0]!.id];
+    expect(slotsDone({ [`${DAY}:27:morning`]: missing }, DAY).morning).toBe(false);
+  });
+
+  it('is not fooled by the other slot, another day or the whole-chapter tally', () => {
+    // The morning-only items are not in the evening, so evening taps alone never finish the morning.
+    expect(slotsDone({ [`${DAY}:27:evening`]: tapsFor('evening') }, DAY).morning).toBe(false);
+    expect(slotsDone({ ['2026-12-14:27:morning']: tapsFor('morning') }, DAY).morning).toBe(false);
+    const whole = Object.fromEntries(ch.items.map((it) => [it.id, stepsFor(it, null).reduce((a, b) => a + b, 0)]));
+    expect(slotsDone({ [`${DAY}:27`]: whole }, DAY)).toEqual({ morning: false, evening: false });
+  });
+
+  it('counts a slot at its own counts, not the default ones', () => {
+    const own = visibleItems(ch, 'evening').filter((it) => it.countBySlot?.evening);
+    // Whatever the book varies by slot, a tally of the default counts must not finish a slot it falls short of.
+    if (own.length === 0) return;
+    const defaults = Object.fromEntries(visibleItems(ch, 'evening').map((it) => [it.id, stepsFor(it, null).reduce((a, b) => a + b, 0)]));
+    const asSlot = slotsDone({ [`${DAY}:27:evening`]: defaults }, DAY).evening;
+    const need = visibleItems(ch, 'evening').every((it) => stepsFor(it, 'evening').reduce((a, b) => a + b, 0) <= defaults[it.id]!);
+    expect(asSlot).toBe(need);
   });
 });
