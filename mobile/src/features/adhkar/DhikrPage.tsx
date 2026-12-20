@@ -17,6 +17,7 @@ import { BeadCounter } from './BeadCounter';
 import { BasmalaPart, QuranPart } from './QuranPart';
 import { stepsFor } from './logic';
 import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
+import { alignFor, isShortPart, isShortSource, splitNote } from './readingLayout';
 import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
 
 /** The du'a's Arabic on the page: the book's own text, in the lesson face, never the Mushaf's. */
@@ -99,6 +100,9 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string;
   const meaning = showMeaning ? en.trim() : '';
   const arabic = ar.trim();
   if (!arabic && !sound && !meaning) return null;
+  const short = isShortPart({ ar: arabic, meaning, translit: sound });
+  const sounded = splitNote(sound);
+  const meant = splitNote(meaning);
   return (
     <View testID="dhikr-text-part" style={styles.part}>
       {arabic ? (
@@ -106,21 +110,35 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string;
           testID="dhikr-arabic"
           accessibilityLanguage="ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.arabic, { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
+          style={[styles.arabic, alignFor('arabic', short), { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
         >
           {arabic}
         </Text>
       ) : null}
       {arabic && (sound || meaning) ? <OrnamentDivider size={10} /> : null}
       {sound ? (
-        <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
-          {sound}
-        </Text>
+        <>
+          <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, alignFor('latin', short), { color: j.muted }]}>
+            {sounded.main}
+          </Text>
+          {sounded.note ? (
+            <Text testID="dhikr-translit-note" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, styles.translitAside, alignFor('latin', short), { color: j.muted }]}>
+              {sounded.note}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       {meaning ? (
-        <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft }]}>
-          {meaning}
-        </Text>
+        <>
+          <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, alignFor('latin', short), { color: j.soft }]}>
+            {meant.main}
+          </Text>
+          {meant.note ? (
+            <Text testID="dhikr-meaning-note" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, alignFor('latin', short), { color: j.muted }]}>
+              {meant.note}
+            </Text>
+          ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -201,9 +219,10 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
   if (!note) return null;
   const noteIsArabic = note === source.ar;
   const long = note.length > FOLD_AT;
+  const short = isShortSource(note);
   return (
-    <View testID="dhikr-source" style={[styles.source, { borderTopColor: j.cardBorder }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, { color: j.muted }]}>
+    <View testID="dhikr-source" style={[styles.source, short && styles.sourceShort, { borderTopColor: j.cardBorder }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}>
         {copy.adhkar.source}
       </Text>
       <Text
@@ -211,7 +230,7 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
         accessibilityLanguage={noteIsArabic ? 'ar' : 'en'}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         numberOfLines={long && !open ? FOLDED_LINES : undefined}
-        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, { color: j.muted }]}
+        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}
       >
         {note}
       </Text>
@@ -242,18 +261,23 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.lg },
   leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
   part: { gap: space.md },
-  arabic: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
-  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23, textAlign: 'center' },
-  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27, textAlign: 'center' },
+  // Alignment comes from `alignFor`: centred when short, else by the text's language.
+  arabic: { fontFamily: AR },
+  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23 },
+  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27 },
+  // The bracketed aside under a meaning or transliteration: smaller, and muted.
+  aside: { fontFamily: typeTokens.ui, fontSize: fontSize.footnote, lineHeight: 19 },
+  translitAside: { fontStyle: 'italic' },
   read: { gap: space.sm, alignItems: 'center' },
   readButton: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.pill },
   readText: { fontFamily: typeTokens.uiMedium, ...text.body },
   counterRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   turn: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
-  source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs, alignItems: 'center' },
+  source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs },
+  sourceShort: { alignItems: 'center' },
   sourceLabel: { fontFamily: typeTokens.uiMedium, ...text.caption, textTransform: 'uppercase', letterSpacing: 0.6 },
-  sourceText: { fontFamily: typeTokens.ui, ...text.footnote, textAlign: 'center' },
-  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26, writingDirection: 'rtl' },
+  sourceText: { fontFamily: typeTokens.ui, ...text.footnote },
+  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26 },
   sourceToggle: { fontFamily: typeTokens.uiMedium, ...text.footnote },
 });
