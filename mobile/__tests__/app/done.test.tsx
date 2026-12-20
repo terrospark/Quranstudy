@@ -360,7 +360,7 @@ describe('ways', () => {
     await render(ui);
     expect(screen.getByTestId('done-by').props.children).toBe('Done by reading');
     await fireEvent.press(screen.getByRole('button', { name: 'Memorize more, as an extra' }));
-    expect(router.push).toHaveBeenCalledWith('/memorize');
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?.*daily=1/));
   });
 
   it('a memorize-only day has no extra', async () => {

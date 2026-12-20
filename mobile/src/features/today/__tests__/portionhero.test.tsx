@@ -215,7 +215,7 @@ describe('ways', () => {
     expect(screen.getByText('Saba 1 to 3')).toBeTruthy();
     expect(screen.getByLabelText('1 of 3 ayat memorized today')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Continue memorizing' }));
-    expect(router.push).toHaveBeenCalledWith('/memorize');
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?.*daily=1/));
   });
 
   it('either: both progresses, one Choose how button to the chooser', async () => {

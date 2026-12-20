@@ -75,7 +75,7 @@ it('Memorize opens the memorize screen', async () => {
   having(state());
   await render(<PortionTodayRoute />);
   await fireEvent.press(screen.getByRole('button', { name: 'Start memorizing' }));
-  expect(mockPush).toHaveBeenCalledWith('/memorize');
+  expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?.*daily=1/));
 });
 
 it('marks the way that is nearer to done', async () => {
