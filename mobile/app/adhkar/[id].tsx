@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { dhikrAudioUrl, refreshAdhkarAudio } from '../../src/features/adhkar/audioSource';
+import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLeaf';
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
@@ -154,6 +155,8 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   const resetChapter = useAdhkar((s) => s.resetChapter);
   const restoreChapter = useAdhkar((s) => s.restoreChapter);
   const last = items.length - 1;
+  // One page past the last dhikr is the closing leaf.
+  const closingAt = items.length;
   // The page being read, and which way the Learner travelled to reach it (0: it was simply there).
   const [at, setAt] = useState<{ index: number; travel: -1 | 0 | 1 }>(() => ({
     index: firstOpenIndex(items, slot, useAdhkar.getState().progress[key] ?? {}),
@@ -164,10 +167,10 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     (next: number | ((current: number) => number)) =>
       setAt((cur) => {
         const wanted = typeof next === 'function' ? next(cur.index) : next;
-        const to = Math.max(0, Math.min(last, wanted));
+        const to = Math.max(0, Math.min(closingAt, wanted));
         return to === cur.index ? cur : { index: to, travel: to > cur.index ? 1 : -1 };
       }),
-    [last],
+    [closingAt],
   );
 
   useEffect(() => {
@@ -223,7 +226,8 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     [move],
   );
 
-  const item = items[index]!;
+  const closing = index === closingAt;
+  const item = items[Math.min(index, last)]!;
 
   // A page turned by hand (or by the counter) away from the dhikr sounding ends the recording.
   useEffect(() => {
@@ -237,6 +241,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   // signature so a tap that finishes nothing redraws no bead.
   const doneSignature = items.map((i) => (counterState(stepsFor(i, slot), progress?.[i.id] ?? 0).done ? '1' : '0')).join('');
   const doneFlags = useMemo(() => Array.from(doneSignature, (c) => c === '1'), [doneSignature]);
+  const allDone = !doneSignature.includes('0');
 
   const onTap = useCallback(() => {
     if (Date.now() < guardUntil.current) return;
@@ -251,16 +256,21 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     if (after.done) {
       void haptics.success();
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.counterDone);
-      if (index >= last || turn.current) return;
+      if (turn.current) return;
+      // The last dhikr still to be done, whichever page it is on, ends the chapter: its closing leaf.
+      const progressNow = useAdhkar.getState().progress[key] ?? {};
+      const finished = items.every((i) => counterState(stepsFor(i, slot), progressNow[i.id] ?? 0).done);
+      if (index >= last && !finished) return;
       const from = index;
+      const to = finished ? closingAt : from + 1;
       const turnOn = () => {
         turn.current = null;
         guardUntil.current = Date.now() + TAP_GUARD_MS;
-        move((cur) => (cur === from ? from + 1 : cur));
+        move((cur) => (cur === from ? to : cur));
       };
       const voice = useDhikrAudio.getState();
-      // Reading the chapter through, the voice turns the pages.
-      if (voice.all) return;
+      // Reading the chapter through, the voice turns the pages (and has none to turn after the last).
+      if (voice.all && index < last) return;
       // Its recording still sounding, the page waits for it to end rather than cutting it off.
       if (voice.current === item.id) {
         const unsubscribe = useDhikrAudio.subscribe((s) => {
@@ -273,7 +283,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
       }
       if (reduceMotion) {
         guardUntil.current = Date.now() + TAP_GUARD_MS;
-        move(from + 1);
+        move(to);
         return;
       }
       const timer = setTimeout(turnOn, ADVANCE_MS);
@@ -286,7 +296,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
       void haptics.tick();
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.tally(after.inStep, after.stepTarget));
     }
-  }, [item, slot, key, index, last, reduceMotion, move]);
+  }, [item, items, slot, key, index, last, closingAt, reduceMotion, move]);
 
   // One count back, for a tap that came one too many: also on a dhikr already done.
   const onUntap = useCallback(() => {
@@ -307,6 +317,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     const before = useAdhkar.getState().progress[key];
     const started = before && Object.values(before).some((n) => n > 0);
     resetChapter(key);
+    arrived.current = false;
     guardUntil.current = 0;
     move(0);
     setUndo(started ? { snapshot: { ...before }, index } : null);
@@ -322,6 +333,10 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   };
 
   // The portal leads to the book's chapters: back to the book when it lies beneath, else in this page's place.
+  const toToday = () => {
+    void haptics.select();
+    router.dismissTo('/(tabs)/today');
+  };
   const toChapters = () => {
     void haptics.select();
     router.dismissTo('/adhkar');
@@ -335,6 +350,18 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     },
     [slot],
   );
+
+  const closingTitle = closingHeading(chapter.id, slot, ar ? chapter.titleAr : chapterTitleEn(chapter));
+  // The closing leaf is met once as it arrives: a success haptic and its title read out. Going back
+  // to it later, or starting the chapter again, is quiet until the chapter is finished anew.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!closing) return;
+    if (arrived.current) return;
+    arrived.current = true;
+    void haptics.success();
+    AccessibilityInfo.announceForAccessibility?.(closingTitle.title);
+  }, [closing, closingTitle.title]);
 
   const title = ar ? chapter.titleAr : chapterTitleEn(chapter);
   return (
@@ -351,7 +378,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
             {title}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ofN, { color: j.muted }]}>
-            {copy.adhkar.ofN(index + 1, items.length)}
+            {copy.adhkar.ofN(Math.min(index + 1, items.length), items.length)}
           </Text>
         </View>
         <View style={styles.actions}>
@@ -373,10 +400,21 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
       {chooser ? <SlotChooser value={halfOf(slot)} onChange={choose} /> : null}
       {reading ? <KeepAwakeWhileReading /> : null}
       <View style={styles.beads}>
-        <PageBeads done={doneFlags} index={index} />
+        <PageBeads done={doneFlags} index={Math.min(index, last)} />
       </View>
       {undo ? <UndoBar message={copy.adhkar.startedAgain} actionLabel={copy.adhkar.undo} onUndo={undoReset} onExpire={dismissUndo} /> : null}
-      <PageTurn key={item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
+      <PageTurn key={closing ? 'closing' : item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
+        {closing ? (
+          <ClosingLeaf
+            title={closingTitle.title}
+            eyebrow={closingTitle.eyebrow}
+            arabic={ar && closingTitle.eyebrow !== null}
+            total={items.length}
+            onToday={toToday}
+            onBook={toChapters}
+            onAgain={() => go(0)}
+          />
+        ) : (
         <DhikrPage
           item={item}
           slot={slot}
@@ -386,7 +424,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           showTranslit={showTranslit}
           showMeaning={!ar}
           onPrevious={index > 0 ? () => go(index - 1) : null}
-          onNext={index < last ? () => go(index + 1) : null}
+          onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
           footer={
             <View style={styles.chips}>
               {track ? (
@@ -427,6 +465,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
             </View>
           }
         />
+        )}
       </PageTurn>
     </View>
   );
