@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
@@ -38,6 +39,15 @@ const ADVANCE_MS = 400;
  */
 const TAP_GUARD_MS = 600;
 const AR_TITLE = 20;
+
+/**
+ * Rendered only while the chapter is read aloud, so the screen stays lit for as long as the voice
+ * turns the pages and is let go the moment it stops or the Learner leaves.
+ */
+function KeepAwakeWhileReading() {
+  useKeepAwake('jariya-adhkar-play-all');
+  return null;
+}
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -332,6 +342,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
           </Pressable>
         </View>
       </View>
+      {reading ? <KeepAwakeWhileReading /> : null}
       <View style={styles.beads}>
         <PageBeads done={doneFlags} index={index} />
       </View>

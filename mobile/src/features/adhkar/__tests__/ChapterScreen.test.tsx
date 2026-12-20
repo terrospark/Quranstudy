@@ -29,6 +29,19 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
+// The set of keep-awake tags held right now: a tag is held while a component that asked for it is mounted.
+const mockAwake = new Set<string>();
+jest.mock('expo-keep-awake', () => ({
+  useKeepAwake: (tag: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useEffect } = require('react');
+    useEffect(() => {
+      mockAwake.add(tag);
+      return () => void mockAwake.delete(tag);
+    }, [tag]);
+  },
+}));
+
 jest.mock('../../../haptics', () => ({
   haptics: { select: jest.fn(), tick: jest.fn(), success: jest.fn(), refresh: jest.fn(), complete: jest.fn(), reveal: jest.fn(), warn: jest.fn() },
 }));
@@ -717,6 +730,24 @@ describe('the recordings', () => {
     expect(useDhikrAudio.getState().all).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAllStop }));
     expect(useDhikrAudio.getState()).toMatchObject({ current: null, all: false });
+  });
+
+  it('keeps the screen awake while Play all reads, and lets it go when it stops or the screen closes', async () => {
+    mockAwake.clear();
+    mockReduceMotion = true;
+    withAudio(morning.map((i) => i.id));
+    const view = await open({ id: '27', slot: 'morning' });
+    expect(mockAwake.size).toBe(0);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAll }));
+    await flush();
+    expect(mockAwake.has('jariya-adhkar-play-all')).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAllStop }));
+    expect(mockAwake.size).toBe(0);
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.playAll }));
+    await flush();
+    expect(mockAwake.size).toBe(1);
+    await view.unmount();
+    expect(mockAwake.size).toBe(0);
   });
 
   it('counting done while the dhikr sounds lets it finish, then turns the page', async () => {
