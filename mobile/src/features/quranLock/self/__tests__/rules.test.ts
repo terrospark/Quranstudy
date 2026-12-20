@@ -7,6 +7,8 @@ import {
   EARLY_UNLOCK_MS,
   EARLY_WAIT_EXPIRES_MS,
   EARLY_WAIT_MS,
+  FAIL_OPEN_AFTER_MS,
+  nextWakeMs,
   shouldShield,
   tapEarlyUnlock,
   unlocksLeft,
@@ -22,6 +24,7 @@ interface Case {
   expect: {
     shouldShield: boolean;
     unlocksLeft: number;
+    nextWakeMs?: number | null;
     tap?: { result: EarlyTap; state: SelfLockState };
   };
 }
@@ -36,9 +39,16 @@ describe('self-lock rules (shared cases)', () => {
     expect(EARLY_UNLOCKS_PER_DAY).toBe(3);
   });
 
+  it('child mode uses the agreed values', () => {
+    expect(FAIL_OPEN_AFTER_MS).toBe(86_400_000);
+  });
+
   it.each(all.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     expect(shouldShield(c.state, c.now)).toBe(c.expect.shouldShield);
     expect(unlocksLeft(c.state, c.now)).toBe(c.expect.unlocksLeft);
+    if (c.expect.nextWakeMs !== undefined) {
+      expect(nextWakeMs(c.state, c.now)).toBe(c.expect.nextWakeMs);
+    }
     if (c.expect.tap) {
       const before = JSON.stringify(c.state);
       const out = tapEarlyUnlock(c.state, c.now);

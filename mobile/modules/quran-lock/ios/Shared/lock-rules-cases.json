@@ -486,6 +486,396 @@
           }
         }
       }
+    },
+    {
+      "name": "child: before the Lock Start Time: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 959
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: at the Lock Start Time, synced an hour ago: locked",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: Daily Portion done today: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": "2026-12-19",
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: done yesterday still locks today",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": "2026-12-18",
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: Parent Override running: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800001800000,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800001800000
+      }
+    },
+    {
+      "name": "child: Parent Override ended exactly now: locked",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800000000000,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: never synced: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": null
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": null
+      }
+    },
+    {
+      "name": "child: synced 24 h minus 1 ms ago: locked",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799913600001
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800000000001
+      }
+    },
+    {
+      "name": "child: synced exactly 24 h ago: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799913600000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": null
+      }
+    },
+    {
+      "name": "child: Early unlock tap does nothing",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000,
+        "tap": {
+          "result": "none_left",
+          "state": {
+            "enabled": true,
+            "startMinutes": 960,
+            "doneDate": null,
+            "unlocksDate": null,
+            "unlocksUsed": 0,
+            "waitStartedMs": null,
+            "earlyUntilMs": null,
+            "mode": "child",
+            "openUntilMs": null,
+            "lastSyncMs": 1799996400000
+          }
+        }
+      }
+    },
+    {
+      "name": "child: a leftover earlyUntilMs does not open it",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": 1800000600000,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: turned off by the Parent: open",
+      "state": {
+        "enabled": false,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": null
+      }
+    },
+    {
+      "name": "child: override ends before the 24 h run out: wake is the override end",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800003600000,
+        "lastSyncMs": 1799999999000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800003600000
+      }
+    },
+    {
+      "name": "child: the 24 h run out before the override ends: wake is the 24 h mark",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800003600000,
+        "lastSyncMs": 1799913660000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800000060000
+      }
+    },
+    {
+      "name": "self: ignores openUntilMs and lastSyncMs",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "self",
+        "openUntilMs": 1800000001000,
+        "lastSyncMs": 1799827200000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 3,
+        "nextWakeMs": null
+      }
     }
   ]
 }

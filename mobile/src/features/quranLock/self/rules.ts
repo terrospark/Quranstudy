@@ -15,6 +15,8 @@ export const EARLY_WAIT_MS = 30_000;
 export const EARLY_WAIT_EXPIRES_MS = 10 * 60_000;
 /** Early unlocks allowed per day. */
 export const EARLY_UNLOCKS_PER_DAY = 3;
+/** Child mode: with no successful sync for this long the phone stops blocking (ADR 0001, fail open). */
+export const FAIL_OPEN_AFTER_MS = 86_400_000;
 
 export interface SelfLockState {
   enabled: boolean;
@@ -29,6 +31,12 @@ export interface SelfLockState {
   waitStartedMs: number | null;
   /** Apps stay open until this time after an early unlock. */
   earlyUntilMs: number | null;
+  /** 'child' = the Parent's rules, copied from the server (ADR 0027). Absent = 'self'. */
+  mode?: 'self' | 'child';
+  /** Child mode: a Parent Override keeps the apps open until this time. */
+  openUntilMs?: number | null;
+  /** Child mode: when the rules were last fetched from the server; null = never. */
+  lastSyncMs?: number | null;
 }
 
 /** Phone-local now: epoch ms, yyyy-mm-dd, minutes after midnight. */
@@ -41,6 +49,14 @@ export interface Now {
 export type EarlyTap = 'started_wait' | 'still_waiting' | 'unlocked' | 'none_left';
 
 export function shouldShield(s: SelfLockState, now: Now): boolean {
+  if (s.mode === 'child') {
+    if (!s.enabled) return false;
+    if (now.minutes < s.startMinutes) return false;
+    if (s.doneDate === now.dateKey) return false;
+    if (s.openUntilMs != null && s.openUntilMs > now.ms) return false;
+    if (s.lastSyncMs == null || now.ms - s.lastSyncMs >= FAIL_OPEN_AFTER_MS) return false;
+    return true;
+  }
   if (!s.enabled) return false;
   if (now.minutes < s.startMinutes) return false;
   if (s.doneDate === now.dateKey) return false;
@@ -53,10 +69,12 @@ function usedToday(s: SelfLockState, now: Now): number {
 }
 
 export function unlocksLeft(s: SelfLockState, now: Now): number {
+  if (s.mode === 'child') return 0;
   return Math.max(0, EARLY_UNLOCKS_PER_DAY - usedToday(s, now));
 }
 
 export function tapEarlyUnlock(s: SelfLockState, now: Now): { state: SelfLockState; result: EarlyTap } {
+  if (s.mode === 'child') return { state: s, result: 'none_left' };
   const today: SelfLockState = { ...s, unlocksDate: now.dateKey, unlocksUsed: usedToday(s, now) };
   if (today.unlocksUsed >= EARLY_UNLOCKS_PER_DAY) {
     return { state: { ...today, waitStartedMs: null }, result: 'none_left' };
@@ -77,4 +95,18 @@ export function tapEarlyUnlock(s: SelfLockState, now: Now): { state: SelfLockSta
     },
     result: 'unlocked',
   };
+}
+
+/**
+ * Child mode: the next moment the answer of `shouldShield` can change by itself without a new
+ * sync (a Parent Override ends, or the 24 hours without a sync run out). `null` when there is none.
+ */
+export function nextWakeMs(s: SelfLockState, now: Now): number | null {
+  if (s.mode !== 'child' || !s.enabled) return null;
+  const candidates: number[] = [];
+  if (s.openUntilMs != null && s.openUntilMs > now.ms) candidates.push(s.openUntilMs);
+  if (s.lastSyncMs != null && s.lastSyncMs + FAIL_OPEN_AFTER_MS > now.ms) {
+    candidates.push(s.lastSyncMs + FAIL_OPEN_AFTER_MS);
+  }
+  return candidates.length === 0 ? null : Math.min(...candidates);
 }
