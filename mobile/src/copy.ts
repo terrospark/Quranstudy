@@ -45,6 +45,26 @@ const shaped = {
     t("quranSelfLockWebsitesCount", { n }),
   quranSelfLockStatusBefore: ({ time }: { time: string }) =>
     t("quranSelfLockStatusBefore", { time }),
+  quranLockParentLocking: ({ device }: { device: string }) =>
+    t("quranLockParentLocking", { device }),
+  quranLockParentLockingIphone: ({ device, strength }: { device: string; strength: string }) =>
+    t("quranLockParentLockingIphone", { device, strength }),
+  quranLockParentLastCheckin: ({ time }: { time: string }) =>
+    t("quranLockParentLastCheckin", { time }),
+  quranLockParentUse: ({ label }: { label: string }) =>
+    t("quranLockParentUse", { label }),
+  quranLockParentUnlockedUntil: ({ time }: { time: string }) =>
+    t("quranLockParentUnlockedUntil", { time }),
+  quranLockParentRemove: ({ label }: { label: string }) =>
+    t("quranLockParentRemove", { label }),
+  quranLockParentSetupOnPhoneTitle: ({ name }: { name: string }) =>
+    t("quranLockParentSetupOnPhoneTitle", { name }),
+  quranLockParentAppsOnPhone: ({ name }: { name: string }) =>
+    t("quranLockParentAppsOnPhone", { name }),
+  quranLockParentOpenUntil: ({ time }: { time: string }) =>
+    t("quranLockParentOpenUntil", { time }),
+  quranChildStatusOn: ({ strength }: { strength: string }) =>
+    t("quranChildStatusOn", { strength }),
   quranSelfLockUnlocksLeft: (n: number) =>
     t("quranSelfLockUnlocksLeft", { n }),
   quranSelfLockShieldEarly: (n: number) =>
@@ -574,11 +594,18 @@ const shaped = {
   get quranLockParentDisclosure() {
     return list("quranLockParentDisclosure", 5);
   },
+  get quranLockParentSetupOnPhoneSteps() {
+    return list("quranLockParentSetupOnPhoneSteps", 4);
+  },
+  get quranChildDisclosure() {
+    return list("quranChildDisclosure", 5);
+  },
   get quranLockTamper() {
     return {
       usage_access_revoked: t("quranLockTamper.usage_access_revoked"),
       overlay_revoked: t("quranLockTamper.overlay_revoked"),
       service_stopped: t("quranLockTamper.service_stopped"),
+      screen_time_revoked: t("quranLockTamper.screen_time_revoked"),
     };
   },
   /** Ḥiṣn al-Muslim: the Today card, the book and the chapter screens. */

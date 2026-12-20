@@ -39,6 +39,18 @@ function rendered(src: string): string[] {
 }
 
 describe('copy', () => {
+  it('has the words for the child lock on iPhone', () => {
+    expect(copy.quranChildIntro.length).toBeGreaterThan(0);
+    expect(copy.quranLockParentLocking({ device: 'Yusuf’s iPhone' })).toContain('Yusuf’s iPhone');
+    expect(copy.quranLockParentLockingIphone({ device: 'A', strength: copy.quranLockStrengthFirm })).toContain('Firm lock');
+    expect(copy.quranChildStatusOn({ strength: 'Soft lock' })).toContain('Soft lock');
+    expect(copy.quranChildDisclosure).toHaveLength(5);
+    expect(copy.quranLockParentSetupOnPhoneSteps).toHaveLength(4);
+    expect(copy.quranLockTamper.screen_time_revoked.length).toBeGreaterThan(0);
+    expect(copy.quranLockParentUse({ label: 'Maps' })).toContain('Maps');
+    expect(copy.quranLockParentUnlockedUntil({ time: '4:30' })).toContain('4:30');
+  });
+
   it('formats streak and goal copy', () => {
     expect(copy.streakDays(1)).toBe('1 day flowing');
     expect(copy.streakDays(12)).toBe('12 days flowing');
