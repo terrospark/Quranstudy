@@ -22,10 +22,10 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 
-const OVERRIDES = [
-  { minutes: 30, label: 'Unlock for 30 minutes' },
-  { minutes: 60, label: 'Unlock for 1 hour' },
-  { minutes: 120, label: 'Unlock for 2 hours' },
+const overrides = () => [
+  { minutes: 30, label: copy.quranLockParentOverride30 },
+  { minutes: 60, label: copy.quranLockParentOverride60 },
+  { minutes: 120, label: copy.quranLockParentOverride120 },
 ];
 const TAMPER_SHOWN = 10;
 
@@ -64,8 +64,8 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
 function Back() {
   const j = useJariya();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.quranLockParentBack} onPress={leave} style={styles.back}>
+      <Text style={[styles.buttonText, { color: j.accent }]}>{`‹ ${copy.quranLockParentBack}`}</Text>
     </Pressable>
   );
 }
@@ -120,7 +120,7 @@ export default function ParentQuranLockScreen() {
           </Text>
         )}
         {error === copy.quranLockParentPinNeeded && (
-          <Button quiet title="Open Sign in on your child's device" onPress={() => router.push({ pathname: '/family/devices', params: { id } })} />
+          <Button quiet title={copy.quranLockParentOpenSignIn} onPress={() => router.push({ pathname: '/family/devices', params: { id } })} />
         )}
 
         {lock.isError ? (
@@ -128,13 +128,15 @@ export default function ParentQuranLockScreen() {
         ) : !data ? null : (
           <>
             <Glass style={styles.card}>
-              <Text style={[styles.body, { color: j.ink }]}>{data.enabled ? 'Quran Lock is on' : 'Quran Lock is off'}</Text>
+              <Text style={[styles.body, { color: j.ink }]}>{data.enabled ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
               {data.enabled && data.device && (
-                <Text style={[styles.note, { color: j.soft }]}>{`Locking ${data.device.label}`}</Text>
+                <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentLocking({ device: data.device.label })}</Text>
               )}
               {data.enabled && (
                 <Text style={[styles.note, { color: j.soft }]}>
-                  {data.lastCheckinAt ? `Last checked in ${dayAndClock(data.lastCheckinAt)}` : "Hasn't checked in yet"}
+                  {data.lastCheckinAt
+                    ? copy.quranLockParentLastCheckin({ time: dayAndClock(data.lastCheckinAt) })
+                    : copy.quranLockParentNoCheckin}
                 </Text>
               )}
               {data.stale && <Text style={[styles.note, { color: j.error }]}>{copy.quranLockStale}</Text>}
@@ -151,20 +153,20 @@ export default function ParentQuranLockScreen() {
             </Glass>
 
             {data.enabled ? (
-              <Button quiet title="Turn off Quran Lock" disabled={busy} onPress={() => change({ enabled: false })} />
+              <Button quiet title={copy.quranLockParentTurnOff} disabled={busy} onPress={() => change({ enabled: false })} />
             ) : (
               <Glass style={styles.card}>
-                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose the phone to lock</Text>
+                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentChoosePhone}</Text>
                 {phones.length === 0 && (
                   <Text style={[styles.note, { color: j.soft }]}>
-                    {devices.isError ? copy.quranLockGeneric : "No phone is signed in for your child yet."}
+                    {devices.isError ? copy.quranLockGeneric : copy.quranLockParentNoPhone}
                   </Text>
                 )}
                 {phones.map((d) => (
                   <Pressable
                     key={d.id}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Use ${d.label}`}
+                    accessibilityLabel={copy.quranLockParentUse({ label: d.label })}
                     accessibilityState={{ selected: chosen === d.id }}
                     onPress={() => setPicked(d.id)}
                     style={[styles.choice, { borderColor: chosen === d.id ? j.accent : j.outline, backgroundColor: j.surface }]}
@@ -174,7 +176,7 @@ export default function ParentQuranLockScreen() {
                 ))}
                 {moving && <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockMoves}</Text>}
                 <Button
-                  title="Turn on Quran Lock"
+                  title={copy.quranLockParentTurnOn}
                   disabled={busy || !data.goalReady || !chosen}
                   onPress={() => setDisclosing(true)}
                 />
@@ -194,24 +196,24 @@ export default function ParentQuranLockScreen() {
                     chosen && change({ enabled: true, deviceId: chosen, acknowledgedPolicy: true }, () => setDisclosing(false))
                   }
                 />
-                <Button quiet title="Not now" onPress={() => setDisclosing(false)} />
+                <Button quiet title={copy.quranLockParentNotNow} onPress={() => setDisclosing(false)} />
               </Glass>
             )}
 
             {data.enabled && (
               <Glass style={styles.card}>
-                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Unlock for a while</Text>
+                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentUnlockTitle}</Text>
                 {overrideActive && data.overrideUntil ? (
                   <>
-                    <Text style={[styles.note, { color: j.soft }]}>{`Unlocked until ${clock(data.overrideUntil)}`}</Text>
+                    <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentUnlockedUntil({ time: clock(data.overrideUntil) })}</Text>
                     <Button
-                      title="Lock again"
+                      title={copy.quranLockParentLockAgain}
                       disabled={busy}
                       onPress={() => run((cbs) => end.mutate(undefined, cbs))}
                     />
                   </>
                 ) : (
-                  OVERRIDES.map((o) => (
+                  overrides().map((o) => (
                     <Button
                       key={o.minutes}
                       quiet
@@ -225,9 +227,9 @@ export default function ParentQuranLockScreen() {
             )}
 
             <Glass style={styles.card}>
-              <Text style={[styles.label, { color: j.soft }]}>Lock Start Time (24-hour, like 16:00)</Text>
+              <Text style={[styles.label, { color: j.soft }]}>{copy.quranLockParentStartLabel}</Text>
               <TextInput
-                accessibilityLabel="Lock Start Time"
+                accessibilityLabel={copy.quranLockParentStartA11y}
                 placeholderTextColor={j.muted}
                 keyboardType="numbers-and-punctuation"
                 maxLength={5}
@@ -236,21 +238,21 @@ export default function ParentQuranLockScreen() {
                 style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
               />
               <Button
-                title="Save start time"
+                title={copy.quranLockParentSaveStart}
                 disabled={busy || time === null || !TIME_RE.test(time) || time === data.lockStartTime}
                 onPress={() => time && change({ lockStartTime: time }, () => setTime(null))}
               />
             </Glass>
 
             <Glass style={styles.card}>
-              <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Apps that stay open</Text>
+              <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentAppsTitle}</Text>
               {data.allowlist.map((a) => (
                 <View key={a.package} style={styles.row}>
                   <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{a.label}</Text>
-                  <Button quiet title={`Remove ${a.label}`} disabled={busy} onPress={() => change({ allowlistRemove: [a.package] })} />
+                  <Button quiet title={copy.quranLockParentRemove({ label: a.label })} disabled={busy} onPress={() => change({ allowlistRemove: [a.package] })} />
                 </View>
               ))}
-              {data.allowlist.length === 0 && <Text style={[styles.note, { color: j.soft }]}>No apps added yet.</Text>}
+              {data.allowlist.length === 0 && <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentNoApps}</Text>}
               <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockAddOnChild}</Text>
             </Glass>
 
@@ -258,7 +260,7 @@ export default function ParentQuranLockScreen() {
               <View style={styles.row}>
                 <Text style={[styles.note, { color: j.ink, flex: 1 }]}>{copy.quranLockEmailAlerts}</Text>
                 <Switch
-                  accessibilityLabel="Email alerts"
+                  accessibilityLabel={copy.quranLockParentEmailA11y}
                   value={data.emailAlerts}
                   disabled={busy}
                   onValueChange={(on) => change({ emailAlerts: on })}
@@ -268,7 +270,7 @@ export default function ParentQuranLockScreen() {
 
             {data.tamper.length > 0 && (
               <Glass style={styles.card}>
-                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Recent changes on the phone</Text>
+                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentRecent}</Text>
                 {[...data.tamper]
                   .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
                   .slice(0, TAMPER_SHOWN)

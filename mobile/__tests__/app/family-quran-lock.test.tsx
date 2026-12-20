@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { readFileSync } from 'fs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ParentQuranLock from '../../app/family/quran-lock';
 import { ApiError } from '../../src/api/client';
+import { copy } from '../../src/copy';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
@@ -266,5 +268,24 @@ describe('Parent Quran Lock screen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/devices', params: { id: 'l2' } });
     // The disclosure is dismissed so the message is not buried.
     expect(screen.queryByText('Before you turn this on')).toBeNull();
+  });
+
+  it('takes its words from the catalog', async () => {
+    view = { ...view, enabled: false };
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranLockParentOff))).toBeTruthy();
+    view = { ...view, enabled: true, device: DEVICES[0] };
+    qc.clear();
+    await renderScreen();
+    expect(await find(() => screen.getAllByLabelText(copy.quranLockParentOverride30)[0])).toBeTruthy();
+    expect(screen.getAllByLabelText(copy.quranLockParentOverride60).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(copy.quranLockParentOverride120).length).toBeGreaterThan(0);
+  });
+
+  it('has no screen words typed into the file', () => {
+    const src = readFileSync(require.resolve('../../app/family/quran-lock.tsx'), 'utf8');
+    for (const text of ['Unlock for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
+      expect(src).not.toContain(text);
+    }
   });
 });
