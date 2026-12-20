@@ -67,19 +67,27 @@ A rendering of the Quran's meaning in another language, from Quran Foundation, s
 _Avoid_: Interface Language, tafsir (that is commentary)
 
 **Quran Lock**:
-An opt-in, off-by-default feature that blocks other apps until the Learner's Daily Portion for the day is done. It comes in two kinds: on a Child Device, set up by the Parent (Android); or a Self-lock on the Learner's own iPhone. On a Child Device the lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
+An opt-in, off-by-default feature that blocks other apps until the Learner's Daily Portion for the day is done. It comes in two kinds: on a Child Device, set up by the Parent (Android, or iPhone as a Firm lock or Soft lock); or a Self-lock on the Learner's own iPhone. On a Child Device the lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
 _Avoid_: app blocker, screen lock, parental lock
 
 **Self-lock**:
 A Quran Lock a Learner turns on for their own iPhone, through Apple Screen Time. The Learner chooses the apps and the Lock Start Time; nothing is sent to the server or shown to anyone else. It follows the phone's own clock, and reading the Daily Portion opens it at once, even offline. Up to three Early unlocks a day.
 _Avoid_: personal lock, focus mode
 
+**Firm lock**:
+A Quran Lock on a child's iPhone set up through Apple's Family Sharing child permission: the child cannot remove it in iPhone Settings. Built but switched off until it has been tested on a real child iPhone.
+_Avoid_: strict lock, hard lock
+
+**Soft lock**:
+A Quran Lock on a child's iPhone set up with the Parent PIN but without Family Sharing: the child can remove it in iPhone Settings, and Jariya then tells the Parent.
+_Avoid_: weak lock, light lock
+
 **Early unlock**:
-In a Self-lock, opening the blocked apps for 15 minutes before the Daily Portion is read: the Learner taps once, waits 30 seconds, then taps again. Three a day.
+In a Self-lock only (a Child Device has none; the Parent Override takes its place), opening the blocked apps for 15 minutes before the Daily Portion is read: the Learner taps once, waits 30 seconds, then taps again. Three a day.
 _Avoid_: snooze, skip, bypass
 
 **Child Device**:
-A phone signed in as one child Learner through a one-time QR pairing from the Parent. A Parent can revoke it, which takes effect at once.
+A phone (Android or iPhone) signed in as one child Learner, through a one-time QR pairing from the Parent or the child's username and Child PIN. A Parent can revoke it, which takes effect at once. It runs the child Quran Lock, never a Self-lock.
 _Avoid_: Kid's phone, client device
 
 **Pairing**:
@@ -103,7 +111,7 @@ The apps that stay usable during a Quran Lock on a Child Device: Jariya, phone, 
 _Avoid_: Whitelist, exceptions
 
 **Parent Override**:
-A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone.
+A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone, or on the child's phone with the Parent PIN. On an iPhone, one given from the Parent's phone reaches the child's phone at its next sync; one given on the child's phone applies at once.
 _Avoid_: Bypass, emergency unlock
 
 **Fail-open**:
@@ -111,7 +119,7 @@ When a Child Device has not checked in for 24 hours (`FAIL_OPEN_AFTER_MS` in `se
 _Avoid_: Auto-unlock, timeout
 
 **Tamper report**:
-A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
+A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped` on Android, `screen_time_revoked` on iPhone (Screen Time permission removed). It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
 _Avoid_: Violation, breach alert
 
 **Grammar Topic**:
