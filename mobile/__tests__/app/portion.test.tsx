@@ -150,9 +150,20 @@ it('offers Set a Daily Portion, and saves reading 5 ayat, when none is set', asy
 it('shows a failed Save inline and stays on the page', async () => {
   mutateAsync.mockRejectedValueOnce(new Error('Could not save'));
   await render(<PortionRoute />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Increase amount' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Save Daily Portion' }));
   expect(await screen.findByText('Could not save')).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
+});
+
+it('does not offer to save what is already stored', async () => {
+  await render(<PortionRoute />);
+  const save = screen.getByRole('button', { name: 'Save Daily Portion' });
+  expect(save.props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(save);
+  expect(mutateAsync).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Increase amount' }));
+  expect(screen.getByRole('button', { name: 'Save Daily Portion' }).props.accessibilityState.disabled).toBe(false);
 });
 
 it('offers the start as two pills, and a surah list once that pill is picked', async () => {

@@ -46,3 +46,44 @@ it('shows the failure and keeps the draft so the Learner can try again', async (
   await act(async () => result.current.stepRead(1));
   expect(result.current.error).toBeNull();
 });
+
+describe('a settings change that arrives while the page is open', () => {
+  const newer: DailyPortionSettings = { ...current, unit: 'pages', amount: 2, ways: 'either', memorizeUnit: 'ayahs', memorizeAmount: 2 };
+
+  it('follows the stored settings while the Learner has not edited anything', async () => {
+    const save = jest.fn(() => Promise.resolve());
+    const { result, rerender } = await renderHook((p: { c: DailyPortionSettings }) => usePortionDraft(p.c, save), {
+      initialProps: { c: { ...current, unit: 'ayahs' as const, amount: 5 } },
+    });
+    expect(result.current.draft).toMatchObject({ ways: 'read', unit: 'ayahs', amount: 5 });
+    await rerender({ c: newer });
+    expect(result.current.draft).toMatchObject({ ways: 'either', unit: 'pages', amount: 2, memorizeAmount: 2 });
+    // Nothing differs from what is stored, so Save does nothing and does not send the old values back.
+    expect(result.current.dirty).toBe(false);
+    await act(async () => {
+      await result.current.submit();
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Learner’s own edits once they have made one', async () => {
+    const save = jest.fn(() => Promise.resolve());
+    const { result, rerender } = await renderHook((p: { c: DailyPortionSettings }) => usePortionDraft(p.c, save), {
+      initialProps: { c: current },
+    });
+    await act(async () => result.current.stepRead(1));
+    expect(result.current.dirty).toBe(true);
+    await rerender({ c: newer });
+    expect(result.current.draft).toMatchObject({ ways: 'read', unit: 'pages', amount: 3 });
+  });
+
+  it('can always save a first Daily Portion', async () => {
+    const save = jest.fn(() => Promise.resolve());
+    const { result } = await renderHook(() => usePortionDraft(null, save));
+    expect(result.current.dirty).toBe(true);
+    await act(async () => {
+      await result.current.submit();
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});

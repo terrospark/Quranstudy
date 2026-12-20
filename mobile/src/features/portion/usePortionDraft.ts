@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { DailyPortionInput } from '../../api/family';
 import type { DailyPortionSettings, DailyPortionUnit, MemorizeUnit, PortionWays } from '../../api/types';
 import { copy } from '../../copy';
@@ -23,7 +23,14 @@ export function usePortionDraft(
   save: (input: DailyPortionInput) => Promise<unknown>,
   onSaved?: () => void,
 ) {
-  const [draft, setDraft] = useState<PortionDraft>(() => draftFromSettings(current));
+  // The draft follows the stored settings until the Learner edits something; after that it is theirs.
+  const stored = useMemo(() => draftFromSettings(current), [current]);
+  const [edited, setEdited] = useState<PortionDraft | null>(null);
+  const draft = edited ?? stored;
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
+  // Nothing to save when the draft is the stored settings (a first Daily Portion always can be saved).
+  const dirty = !current || (edited !== null && JSON.stringify(edited) !== JSON.stringify(stored));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,11 +38,11 @@ export function usePortionDraft(
   const change = useCallback((fn: (d: PortionDraft) => PortionDraft) => {
     void haptics.select();
     setError(null);
-    setDraft(fn);
+    setEdited((prev) => fn(prev ?? storedRef.current));
   }, []);
 
   const submit = useCallback(async () => {
-    if (saving) return;
+    if (saving || !dirty) return;
     setSaving(true);
     setError(null);
     try {
@@ -48,10 +55,11 @@ export function usePortionDraft(
     } finally {
       setSaving(false);
     }
-  }, [saving, save, draft, current, onSaved]);
+  }, [saving, dirty, save, draft, current, onSaved]);
 
   return {
     draft,
+    dirty,
     saving,
     error,
     submit,

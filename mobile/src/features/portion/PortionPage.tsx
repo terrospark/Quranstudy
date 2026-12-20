@@ -128,10 +128,10 @@ function PortionForm({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={current ? copy.saveGoal : copy.setGoal}
-        accessibilityState={{ disabled: m.saving, busy: m.saving }}
-        disabled={m.saving}
+        accessibilityState={{ disabled: m.saving || !m.dirty, busy: m.saving }}
+        disabled={m.saving || !m.dirty}
         onPress={() => void m.submit()}
-        style={[sheet.button, styles.save, { backgroundColor: j.buttonFill, opacity: m.saving ? 0.6 : 1 }]}
+        style={[sheet.button, styles.save, { backgroundColor: j.buttonFill, opacity: m.saving || !m.dirty ? 0.6 : 1 }]}
       >
         <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{current ? copy.saveGoal : copy.setGoal}</Text>
       </Pressable>
