@@ -48,7 +48,7 @@ type Entry =
   | { kind: 'heading'; key: string; favourites: true }
   | { kind: 'heading'; key: string; favourites: false; count: number }
   | { kind: 'favs'; key: string; chapters: HisnChapter[] }
-  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean }
+  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean; note?: string }
   | { kind: 'empty'; key: string };
 
 /**
@@ -105,7 +105,16 @@ const BookView = memo(function BookView({ day }: { day: string }) {
       return out;
     }
     out.push({ kind: 'heading', key: 'h-all', favourites: false, count: found.length });
-    found.forEach((c, i) => out.push({ kind: 'row', key: `all-${c.id}`, chapter: c, first: i === 0 }));
+    found.forEach((m, i) =>
+      out.push({
+        kind: 'row',
+        key: `all-${m.chapter.id}`,
+        chapter: m.chapter,
+        first: i === 0,
+        // Why a chapter whose title does not hold the query is here.
+        note: m.field === 'arabic' ? copy.adhkar.inArabicText : m.snippet,
+      }),
+    );
     return out;
   }, [query, searching, favourites]);
 
@@ -130,6 +139,7 @@ const BookView = memo(function BookView({ day }: { day: string }) {
         <ChapterRow
           chapter={item.chapter}
           first={item.first}
+          note={item.note}
           ar={ar}
           favourite={saved.has(item.chapter.id)}
           done={done.has(item.chapter.id)}
@@ -399,6 +409,7 @@ const FavouriteTile = memo(function FavouriteTile({
 const ChapterRow = memo(function ChapterRow({
   chapter,
   first,
+  note,
   ar,
   favourite,
   done,
@@ -406,6 +417,7 @@ const ChapterRow = memo(function ChapterRow({
 }: {
   chapter: HisnChapter;
   first: boolean;
+  note?: string;
   ar: boolean;
   favourite: boolean;
   done: boolean;
@@ -416,7 +428,7 @@ const ChapterRow = memo(function ChapterRow({
   const numberW = numberWidth(useWindowDimensions().fontScale);
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
-  const label = copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items);
+  const label = copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items) + (note ? `. ${note}` : '');
   const arSize = ar ? AR_TITLE_LEAD : AR_TITLE;
   const arabic = (
     <Text
@@ -436,6 +448,17 @@ const ChapterRow = memo(function ChapterRow({
       {en}
     </Text>
   );
+  // What the search found in this chapter, when its title is not what matched.
+  const found = note ? (
+    <Text
+      testID="adhkar-row-note"
+      numberOfLines={2}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[styles.note, { color: j.muted }, note === copy.adhkar.inArabicText && styles.noteStart]}
+    >
+      {note}
+    </Text>
+  ) : null;
   const open = () => {
     void haptics.select();
     router.push({ pathname: '/adhkar/[id]', params: { id: String(chapter.id) } });
@@ -464,7 +487,9 @@ const ChapterRow = memo(function ChapterRow({
           </View>
           <View style={styles.titles}>
             {ar ? arabic : english}
+            {ar ? null : found}
             {ar ? english : arabic}
+            {ar ? found : null}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.muted }]}>
               {items}
             </Text>
@@ -552,6 +577,8 @@ const styles = StyleSheet.create({
   titleEn: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.body },
   titleEnQuiet: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
   titleAr: { alignSelf: 'flex-start', fontFamily: AR, writingDirection: 'rtl' },
+  note: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
+  noteStart: { writingDirection: 'auto' },
   count: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -space.sm },
 });
