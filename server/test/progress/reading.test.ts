@@ -10,6 +10,8 @@ const fakeMeta: QuranMeta = {
   verseCounts: async () => [7, 286, 200],
   pageKeys: async (p) => (p === 1 ? range(1, 7) : range(2, 5)),
   pageOf: async (k) => (k.startsWith('1:') ? 1 : 2),
+  juzOf: async () => 1,
+  juzKeys: async () => [],
   letterCounts: async (c) => (c === 1 ? [19, 17, 12, 11, 19, 18, 43] : []),
 };
 

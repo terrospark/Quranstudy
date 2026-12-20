@@ -19,7 +19,17 @@ import { wordPathRoutes } from './wordPath.js';
 import { computeStreak, type Streak } from './streak.js';
 import { streakBadges } from '../lessons/catalog.js';
 import { awardBadges } from '../lessons/routes.js';
-import { ayahPortion, nextPosition, normalizePosition, pagePortion } from './portion.js';
+import {
+  ayahPortion,
+  firstCompleted,
+  groupsDone,
+  juzOfKeys,
+  nextPosition,
+  normalizePosition,
+  pagePortion,
+  wrapRange,
+  type Way,
+} from './portion.js';
 import type { QuranMeta } from './quranMeta.js';
 import { scopeTotal, targetProgress, type ProgressRow, type Target } from './target.js';
 import { getActiveAlgorithmConfig } from './algorithmConfigStore.js';
@@ -40,14 +50,54 @@ type DailyPortionSettings = {
   timezone: string;
   start_position: string | null;
   position: string | null;
+  ways: 'read' | 'memorize' | 'either';
+  memorize_unit: 'ayahs' | 'pages' | null;
+  memorize_amount: number | null;
+  memorize_start_position: string | null;
+  memorize_position: string | null;
 };
 
-/** One day's row as the single-query read returns it. */
-type DayRead = { d: string; amount_done: number; completed: boolean; portion_from: string | null };
-/** What the views would otherwise ask the database for, when a caller has it already. */
-type PortionRead = { day: DayRead | undefined; done: string[] };
+/** The columns of `daily_portion_settings` the app sees. */
+const SETTINGS_COLUMNS = `unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
+  start_position, position, ways, memorize_unit, memorize_amount, memorize_start_position,
+  memorize_position`;
 
-type DayPortion = { from: string; to: string; keys: string[]; pages: string[][] | null };
+/** One day's row as the single-query read returns it. */
+type DayRead = {
+  d: string;
+  amount_done: number;
+  completed: boolean;
+  completed_by: Way | null;
+  memorize_done: number;
+  portion_from: string | null;
+  memorize_from: string | null;
+};
+/** What the views would otherwise ask the database for, when a caller has it already. */
+type PortionRead = { day: DayRead | undefined; done: { k: string; way: Way }[] };
+
+/** `groups` is the pages or juz a portion is made of, one list of keys each; null for ayahs. */
+type DayPortion = { from: string; to: string; keys: string[]; groups: string[][] | null };
+
+/** What one way asks of the day: how much, counted in what, and where it starts and has got to. */
+type Slice = { unit: string; amount: number; start: string | null; position: string | null };
+
+/** Default place to start memorizing: the beginning of the last juz, short surahs first. */
+const DEFAULT_MEMORIZE_START = '78:1';
+
+const waysOf = (s: DailyPortionSettings) => ({
+  read: s.ways !== 'memorize' && s.unit !== 'minutes',
+  memorize: s.ways !== 'read' && s.memorize_unit !== null && s.memorize_amount !== null,
+});
+
+const sliceOf = (s: DailyPortionSettings, way: Way): Slice =>
+  way === 'read'
+    ? { unit: s.unit, amount: s.amount, start: s.start_position, position: s.position }
+    : {
+        unit: s.memorize_unit ?? 'ayahs',
+        amount: s.memorize_amount ?? 1,
+        start: s.memorize_start_position ?? DEFAULT_MEMORIZE_START,
+        position: s.memorize_position,
+      };
 
 const learnerParams = z.object({ id: z.uuid() });
 const verseKey = z
@@ -61,23 +111,43 @@ const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 const status = z.enum(['new', 'learning', 'memorized']);
 const juz = z.number().int().min(1).max(30);
 
+const startPosition = z
+  .string()
+  .regex(/^(\d{1,3}:\d{1,3}|p:\d{1,3})$/)
+  .nullable()
+  .optional();
+
+// Everything is optional: what is not sent keeps its stored value (the route checks the whole).
 const dailyPortionBody = z
   .object({
-    unit: z.enum(['ayahs', 'pages', 'minutes']),
-    amount: z.number().int().min(1).max(604),
+    unit: z.enum(['ayahs', 'pages', 'minutes', 'juz']).optional(),
+    amount: z.number().int().min(1).max(604).optional(),
     reminder_time: z
       .string()
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
       .nullable()
       .optional(),
     timezone: z.string().min(1).max(64).optional(),
-    start_position: z
-      .string()
-      .regex(/^(\d{1,3}:\d{1,3}|p:\d{1,3})$/)
-      .nullable()
-      .optional(),
+    start_position: startPosition,
+    ways: z.enum(['read', 'memorize', 'either']).optional(),
+    memorize_unit: z.enum(['ayahs', 'pages']).optional(),
+    memorize_amount: z.number().int().min(1).max(50).optional(),
+    memorize_start_position: startPosition,
   })
   .strict();
+
+const doneBody = z
+  .object({
+    verse_key: verseKey.optional(),
+    verse_keys: z.array(verseKey).min(1).max(300).optional(),
+    way: z.enum(['read', 'memorize']).default('read'),
+    date: localDate.optional(),
+    request_id: z.uuid().optional(),
+  })
+  .strict()
+  .refine((b) => (b.verse_key === undefined) !== (b.verse_keys === undefined), {
+    message: 'send exactly one of verse_key and verse_keys',
+  });
 
 export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDeps) {
   const { db } = deps;
@@ -95,9 +165,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
 
   async function dailyPortionSettings(q: Queryable, learnerId: string) {
     const { rows } = await q.query<DailyPortionSettings>(
-      `select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
-              start_position, position
-         from daily_portion_settings where learner_id = $1`,
+      `select ${SETTINGS_COLUMNS} from daily_portion_settings where learner_id = $1`,
       [learnerId],
     );
     return rows[0] ?? null;
@@ -200,7 +268,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         settings: DailyPortionSettings | null;
         completed: string[];
         days: DayRead[];
-        done: { d: string; k: string }[];
+        done: { d: string; k: string; way: Way }[];
         streak: {
           current: number;
           longest: number;
@@ -211,17 +279,18 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         `select
            exists(select 1 from learners where id = $1) as own,
            (select row_to_json(s) from (
-              select unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
-                     start_position, position
+              select ${SETTINGS_COLUMNS}
                 from daily_portion_settings where learner_id = $1) s) as settings,
            (select coalesce(json_agg(to_char(local_date, 'YYYY-MM-DD') order by local_date), '[]'::json)
               from daily_portion_days where learner_id = $1 and completed) as completed,
            (select coalesce(json_agg(json_build_object(
                      'd', to_char(local_date, 'YYYY-MM-DD'), 'amount_done', amount_done,
-                     'completed', completed, 'portion_from', portion_from)), '[]'::json)
+                     'completed', completed, 'completed_by', completed_by,
+                     'memorize_done', memorize_done, 'portion_from', portion_from,
+                     'memorize_from', memorize_from)), '[]'::json)
               from daily_portion_days where learner_id = $1 and local_date between $2 and $3) as days,
            (select coalesce(json_agg(json_build_object(
-                     'd', to_char(local_date, 'YYYY-MM-DD'), 'k', verse_key)), '[]'::json)
+                     'd', to_char(local_date, 'YYYY-MM-DD'), 'k', verse_key, 'way', way)), '[]'::json)
               from daily_portion_ayah_done where learner_id = $1 and local_date between $2 and $3) as done,
            (select json_build_object(
                      'current', current_length, 'longest', longest_length,
@@ -247,12 +316,12 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       }
       return dailyPortionView(q, id, r.settings, today, streak, {
         day: r.days.find((x) => x.d === today),
-        done: r.done.filter((x) => x.d === today).map((x) => x.k),
+        done: r.done.filter((x) => x.d === today).map((x) => ({ k: x.k, way: x.way })),
       });
     });
   });
 
-  /** Settings, today's progress, streak and (when it can be computed) today's portion. */
+  /** Settings, today's progress, streak and (when they can be computed) today's slices. */
   async function dailyPortionView(
     q: Queryable,
     id: string,
@@ -261,37 +330,46 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     streak: Streak,
     read?: PortionRead,
   ) {
-    const rows: { amount_done: number; completed: boolean }[] = read
+    const day: DayRead | undefined = read
       ? read.day
-        ? [read.day]
-        : []
       : (
-          await q.query<{ amount_done: number; completed: boolean }>(
-            `select amount_done, completed from daily_portion_days where learner_id = $1 and local_date = $2`,
+          await q.query<DayRead>(
+            `select amount_done, completed, completed_by, memorize_done, portion_from, memorize_from
+               from daily_portion_days where learner_id = $1 and local_date = $2`,
             [id, today],
           )
-        ).rows;
-    let portion: Awaited<ReturnType<typeof portionView>> | null = null;
+        ).rows[0];
+    const slices: Record<Way, Awaited<ReturnType<typeof portionView>> | null> = {
+      read: null,
+      memorize: null,
+    };
     let portion_error: 'content_unavailable' | undefined;
-    if (settings && settings.unit !== 'minutes') {
-      try {
-        const dp = meta ? await dayPortion(q, id, settings, today, meta, read) : null;
-        if (!dp) portion_error = 'content_unavailable';
-        else portion = await portionView(q, id, today, dp, read?.done);
-      } catch (err) {
-        app.log.warn({ err }, 'daily portion unavailable');
-        portion_error = 'content_unavailable';
+    if (settings) {
+      const on = waysOf(settings);
+      for (const way of ['read', 'memorize'] as const) {
+        if (!on[way]) continue;
+        try {
+          const dp = meta ? await dayPortion(q, id, settings, way, today, meta, read) : null;
+          if (!dp) portion_error = 'content_unavailable';
+          else slices[way] = await portionView(q, id, today, way, dp, read?.done);
+        } catch (err) {
+          app.log.warn({ err }, 'daily portion unavailable');
+          portion_error = 'content_unavailable';
+        }
       }
     }
     return {
       settings,
       today: {
         date: today,
-        amount_done: rows[0]?.amount_done ?? 0,
-        completed: rows[0]?.completed ?? false,
+        amount_done: day?.amount_done ?? 0,
+        completed: day?.completed ?? false,
+        completed_by: day?.completed_by ?? null,
+        memorize_done: day?.memorize_done ?? 0,
       },
       streak,
-      portion,
+      portion: slices.read,
+      memorize: slices.memorize,
       ...(portion_error ? { portion_error } : {}),
     };
   }
@@ -300,17 +378,22 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     q: Queryable,
     id: string,
     today: string,
+    way: Way,
     dp: DayPortion,
-    doneKeys?: string[],
+    doneRead?: { k: string; way: Way }[],
   ) {
     const ticked = new Set(
-      doneKeys ??
+      (
+        doneRead ??
         (
-          await q.query<{ verse_key: string }>(
-            `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
+          await q.query<{ k: string; way: Way }>(
+            `select verse_key as k, way from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
             [id, today],
           )
-        ).rows.map((r) => r.verse_key),
+        ).rows
+      )
+        .filter((r) => r.way === way)
+        .map((r) => r.k),
     );
     const done = dp.keys.filter((k) => ticked.has(k));
     return {
@@ -324,36 +407,41 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   }
 
   /**
-   * The portion for a date. The start is anchored on the day's row once the learner has
-   * started it, so advancing `position` on completion does not change a finished day.
+   * One way's portion for a date. The start is anchored on the day's row once the learner has
+   * started that way, so advancing its position on completion does not change a finished day.
    */
   async function dayPortion(
     q: Queryable,
     id: string,
     s: DailyPortionSettings,
+    way: Way,
     date: string,
     m: QuranMeta,
     read?: PortionRead,
   ): Promise<DayPortion | null> {
-    if (s.unit === 'minutes') return null;
+    const slice = sliceOf(s, way);
+    if (slice.unit === 'minutes') return null;
     const counts = await m.verseCounts();
+    const anchorColumn = way === 'read' ? 'portion_from' : 'memorize_from';
     const anchored = read
-      ? (read.day?.portion_from ?? null)
+      ? ((way === 'read' ? read.day?.portion_from : read.day?.memorize_from) ?? null)
       : ((
-          await q.query<{ portion_from: string | null }>(
-            `select portion_from from daily_portion_days where learner_id = $1 and local_date = $2`,
+          await q.query<{ anchor: string | null }>(
+            `select ${anchorColumn} as anchor from daily_portion_days where learner_id = $1 and local_date = $2`,
             [id, date],
           )
-        ).rows[0]?.portion_from ?? null);
-    const start = await resolveStart(anchored ?? s.position ?? s.start_position, m);
-    if (s.unit === 'ayahs') {
-      const p = ayahPortion(start, s.amount, counts);
-      return { ...p, pages: null };
+        ).rows[0]?.anchor ?? null);
+    const start = await resolveStart(anchored ?? slice.position ?? slice.start, m);
+    if (slice.unit === 'ayahs') {
+      const p = ayahPortion(start, slice.amount, counts);
+      return { ...p, groups: null };
     }
-    const first = await m.pageOf(start);
-    const pages: string[][] = [];
-    for (let i = 0; i < s.amount; i++) pages.push(await m.pageKeys(((first - 1 + i) % 604) + 1));
-    return { ...pagePortion(pages), pages };
+    const first = slice.unit === 'juz' ? await m.juzOf(start) : await m.pageOf(start);
+    const groups: string[][] = [];
+    for (const n of wrapRange(first, slice.amount, slice.unit === 'juz' ? 30 : 604)) {
+      groups.push(slice.unit === 'juz' ? await m.juzKeys(n) : await m.pageKeys(n));
+    }
+    return { ...pagePortion(groups), groups };
   }
 
   /** A stored position (`c:v`, `p:N` or null) as a valid `c:v` start key. */
@@ -367,33 +455,28 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return normalizePosition(raw, counts);
   }
 
-  /** The first key of the portion a stored position would produce (page start for pages). */
-  async function portionStartFor(
-    raw: string | null,
-    s: DailyPortionSettings,
-    m: QuranMeta,
-  ): Promise<string> {
+  /** The first key of the portion a stored position would produce (page or juz start for those). */
+  async function portionStartFor(raw: string | null, unit: string, m: QuranMeta): Promise<string> {
     const start = await resolveStart(raw, m);
-    if (s.unit !== 'pages') return start;
-    return (await m.pageKeys(await m.pageOf(start)))[0] ?? start;
+    if (unit === 'pages') return (await m.pageKeys(await m.pageOf(start)))[0] ?? start;
+    if (unit === 'juz') return (await m.juzKeys(await m.juzOf(start)))[0] ?? start;
+    return start;
   }
 
   app.post('/learners/:id/daily-portion/done', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
-    const b = parseInput(
-      app,
-      z
-        .object({
-          verse_key: verseKey,
-          date: localDate.optional(),
-          request_id: z.uuid().optional(),
-        })
-        .strict(),
-      req.body,
-    );
-    const [c, v] = b.verse_key.split(':').map(Number);
-    const key = `${c}:${v}`;
+    const b = parseInput(app, doneBody, req.body);
+    // "01:002" and "1:2" are the same ayah; a key sent twice is one tick.
+    const keys = [
+      ...new Set(
+        (b.verse_keys ?? [b.verse_key!]).map((k) => {
+          const [c, v] = k.split(':').map(Number);
+          return `${c}:${v}`;
+        }),
+      ),
+    ];
+    const way: Way = b.way;
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       // Serialize done taps per learner so concurrent last taps see each other's rows.
@@ -409,62 +492,99 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           const settings = await dailyPortionSettings(q, id);
           if (!settings) throw app.httpErrors.conflict('Set a daily goal first');
           const today = resolveToday(b.date, settings.timezone);
-          if (settings.unit === 'minutes') {
-            throw app.httpErrors.badRequest("verse_key not in today's portion");
+          if (!waysOf(settings)[way]) {
+            throw app.httpErrors.badRequest(
+              way === 'read' && settings.unit === 'minutes'
+                ? "verse_key not in today's portion"
+                : `this Daily Portion is not completed by ${way === 'read' ? 'reading' : 'memorizing'}`,
+            );
           }
           let dp: DayPortion | null = null;
           try {
-            dp = meta ? await dayPortion(q, id, settings, today, meta) : null;
+            dp = meta ? await dayPortion(q, id, settings, way, today, meta) : null;
           } catch (err) {
             app.log.warn({ err }, 'daily portion unavailable');
           }
           if (!dp) throw app.httpErrors.serviceUnavailable('Quran content is unavailable');
-          if (!dp.keys.includes(key)) {
+          const inSlice = new Set(dp.keys);
+          if (!keys.every((k) => inSlice.has(k))) {
             throw app.httpErrors.badRequest("verse_key not in today's portion");
           }
-          await q.query(
-            `insert into daily_portion_ayah_done (learner_id, local_date, verse_key) values ($1, $2, $3)
-             on conflict do nothing`,
-            [id, today, key],
+          const { rows: fresh } = await q.query<{ verse_key: string }>(
+            `insert into daily_portion_ayah_done (learner_id, local_date, verse_key, way)
+             select $1, $2, unnest($3::text[]), $4
+             on conflict do nothing returning verse_key`,
+            [id, today, keys, way],
           );
           const { rows: doneRows } = await q.query<{ verse_key: string }>(
-            `select verse_key from daily_portion_ayah_done where learner_id = $1 and local_date = $2`,
-            [id, today],
+            `select verse_key from daily_portion_ayah_done
+              where learner_id = $1 and local_date = $2 and way = $3`,
+            [id, today, way],
           );
           const doneSet = new Set(doneRows.map((r) => r.verse_key));
           const doneCount = dp.keys.filter((k) => doneSet.has(k)).length;
           const allDone = doneCount === dp.keys.length;
-          const amountDone = dp.pages
-            ? dp.pages.filter((p) => p.every((k) => doneSet.has(k))).length
-            : doneCount;
+          const amountDone = dp.groups ? groupsDone(dp.groups, doneSet) : doneCount;
+          const { rows: before } = await q.query<{ completed_by: Way | null }>(
+            `select completed_by from daily_portion_days where learner_id = $1 and local_date = $2`,
+            [id, today],
+          );
+          // The way that finishes the day first keeps it; the other way is then only extra.
+          const by = firstCompleted(before[0]?.completed_by ?? null, {
+            read: way === 'read' && allDone,
+            memorize: way === 'memorize' && allDone,
+          });
           await q.query(
-            `insert into daily_portion_days (learner_id, local_date, amount_done, completed, portion_from)
-             values ($1, $2, $3, $4, $5)
-             on conflict (learner_id, local_date) do update set amount_done = $3,
-               completed = daily_portion_days.completed or $4,
-               portion_from = coalesce(daily_portion_days.portion_from, $5)`,
-            [id, today, amountDone, allDone, dp.from],
+            `insert into daily_portion_days
+               (learner_id, local_date, amount_done, memorize_done, completed, completed_by,
+                portion_from, memorize_from)
+             values ($1, $2, $3, $4, $5, $6, $7, $8)
+             on conflict (learner_id, local_date) do update set
+               amount_done = case when $9 = 'read' then $3 else daily_portion_days.amount_done end,
+               memorize_done = case when $9 = 'memorize' then $4 else daily_portion_days.memorize_done end,
+               completed = daily_portion_days.completed or $5,
+               completed_by = coalesce(daily_portion_days.completed_by, $6),
+               portion_from = coalesce(daily_portion_days.portion_from, $7),
+               memorize_from = coalesce(daily_portion_days.memorize_from, $8)`,
+            [
+              id,
+              today,
+              way === 'read' ? amountDone : 0,
+              way === 'memorize' ? amountDone : 0,
+              by !== null,
+              by,
+              way === 'read' ? dp.from : null,
+              way === 'memorize' ? dp.from : null,
+              way,
+            ],
           );
           const streak = await recomputeStreak(q, id, today);
           const newBadges = allDone ? await awardBadges(q, id, streakBadges(streak.current)) : [];
           // Advance only while the stored position still yields this portion's start, so a
           // finished portion advances once even if the day was already completed via /daily-portion/log,
-          // and a re-tap on an older day never moves the position back. For page dailyPortions the
-          // position may sit mid-page, so compare the start of its page.
-          const notAdvanced =
+          // and a re-tap on an older day never moves the position back. For page and juz portions the
+          // position may sit mid-page, so compare the start of its page or juz.
+          const slice = sliceOf(settings, way);
+          if (
             allDone &&
-            (await portionStartFor(
-              settings.position ?? settings.start_position,
-              settings,
-              meta!,
-            )) === dp.from;
-          if (notAdvanced) {
-            const counts = await meta!.verseCounts();
+            (await portionStartFor(slice.position ?? slice.start, slice.unit, meta!)) === dp.from
+          ) {
+            const next = nextPosition(dp.to, await meta!.verseCounts());
             await q.query(
-              `update daily_portion_settings set position = $2, updated_at = now() where learner_id = $1`,
-              [id, nextPosition(dp.to, counts)],
+              `update daily_portion_settings set ${way === 'read' ? 'position' : 'memorize_position'} = $2,
+                      updated_at = now() where learner_id = $1`,
+              [id, next],
             );
-            settings.position = nextPosition(dp.to, counts);
+            if (way === 'read') settings.position = next;
+            else settings.memorize_position = next;
+          }
+          if (way === 'memorize') {
+            await startLearning(
+              q,
+              id,
+              fresh.map((r) => r.verse_key),
+              today,
+            );
           }
           return {
             ...(await dailyPortionView(q, id, settings, today, streak)),
@@ -476,6 +596,36 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     });
   });
 
+  /**
+   * Memorizing an ayah starts it: a new or untracked one becomes `learning`, one the Learner already
+   * knows is left alone. Each newly ticked ayah counts once in that day's `hifz_days`.
+   */
+  async function startLearning(q: Queryable, id: string, keys: string[], today: string) {
+    if (keys.length === 0) return;
+    const { rows } = await q.query<{ verse_key: string; status: string }>(
+      `select verse_key, status from ayah_progress where learner_id = $1 and verse_key = any($2::text[])`,
+      [id, keys],
+    );
+    const was = new Map(rows.map((r) => [r.verse_key, r.status]));
+    const starting = keys.filter((k) => !was.has(k) || was.get(k) === 'new');
+    if (starting.length > 0) {
+      // The ayat of a portion run in the Quran's order, so a few lookups tell the juz of all of them.
+      const juzs = await juzOfKeys(starting, (k) => meta!.juzOf(k));
+      const schedule = applyStatus('learning', today);
+      for (const key of starting) {
+        await q.query(
+          `insert into ayah_progress (learner_id, verse_key, chapter, juz, status, box, next_review_on, updated_at)
+           values ($1, $2, $3, $4, 'learning', $5, $6, now())
+           on conflict (learner_id, verse_key) do update set status = 'learning', juz = $4,
+             box = $5, next_review_on = $6, memorized_at = null, updated_at = now()
+           where ayah_progress.status = 'new'`,
+          [id, key, Number(key.split(':')[0]), juzs.get(key), schedule.box, schedule.next_review_on],
+        );
+      }
+    }
+    await addHifzDay(q, id, today, keys.length, (m) => app.log.warn(m));
+  }
+
   app.put('/learners/:id/daily-portion', async (req) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
@@ -484,25 +634,66 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       throw app.httpErrors.badRequest('unknown time zone');
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
-      // A provided start_position that differs from the stored one restarts the reading
-      // position; an omitted one leaves both start_position and position alone.
+      // What is not sent keeps its stored value.
+      const was = await dailyPortionSettings(q, id);
+      const ways = b.ways ?? was?.ways ?? 'read';
+      const memorizeUnit = b.memorize_unit ?? was?.memorize_unit ?? null;
+      const memorizeAmount = b.memorize_amount ?? was?.memorize_amount ?? null;
+      if (ways !== 'read' && (memorizeUnit === null || memorizeAmount === null)) {
+        throw app.httpErrors.badRequest('memorize_unit and memorize_amount are required to memorize');
+      }
+      if (memorizeUnit && memorizeAmount !== null && memorizeAmount > (memorizeUnit === 'pages' ? 10 : 50)) {
+        throw app.httpErrors.badRequest(`memorize_amount is too large for ${memorizeUnit}`);
+      }
+      // A Learner who only memorizes may leave the reading goal out; the row still needs one.
+      let unit = b.unit ?? was?.unit ?? null;
+      let amount = b.amount ?? was?.amount ?? null;
+      if (ways === 'memorize') {
+        unit ??= 'ayahs';
+        amount ??= 1;
+      }
+      if (unit === null || amount === null) {
+        throw app.httpErrors.badRequest('unit and amount are required');
+      }
+      if (unit === 'juz' && amount > 30) throw app.httpErrors.badRequest('juz amount is at most 30');
+      // A provided start that differs from the stored one restarts the position; an omitted one
+      // leaves both the start and the position alone. Memorizing starts at DEFAULT_MEMORIZE_START.
+      const start = b.start_position !== undefined ? b.start_position : (was?.start_position ?? null);
+      const position =
+        b.start_position !== undefined && (was?.start_position ?? null) !== start
+          ? null
+          : (was?.position ?? null);
+      let memorizeStart =
+        b.memorize_start_position !== undefined
+          ? b.memorize_start_position
+          : (was?.memorize_start_position ?? null);
+      if (ways !== 'read') memorizeStart ??= DEFAULT_MEMORIZE_START;
+      const memorizePosition =
+        (was?.memorize_start_position ?? null) !== memorizeStart
+          ? null
+          : (was?.memorize_position ?? null);
       await q.query(
-        `insert into daily_portion_settings (learner_id, unit, amount, reminder_time, timezone, start_position, updated_at)
-         values ($1, $2, $3, $4, coalesce($5, 'Africa/Lagos'), $6, now())
+        `insert into daily_portion_settings
+           (learner_id, unit, amount, reminder_time, timezone, start_position, position, ways,
+            memorize_unit, memorize_amount, memorize_start_position, memorize_position, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
          on conflict (learner_id) do update set unit = $2, amount = $3, reminder_time = $4,
-           timezone = coalesce($5, daily_portion_settings.timezone),
-           start_position = case when $7 then $6 else daily_portion_settings.start_position end,
-           position = case when $7 and daily_portion_settings.start_position is distinct from $6
-                           then null else daily_portion_settings.position end,
+           timezone = $5, start_position = $6, position = $7, ways = $8, memorize_unit = $9,
+           memorize_amount = $10, memorize_start_position = $11, memorize_position = $12,
            updated_at = now()`,
         [
           id,
-          b.unit,
-          b.amount,
-          b.reminder_time ?? null,
-          b.timezone ?? null,
-          b.start_position ?? null,
-          b.start_position !== undefined,
+          unit,
+          amount,
+          b.reminder_time !== undefined ? b.reminder_time : (was?.reminder_time ?? null),
+          b.timezone ?? was?.timezone ?? 'Africa/Lagos',
+          start,
+          position,
+          ways,
+          memorizeUnit,
+          memorizeAmount,
+          memorizeStart,
+          memorizePosition,
         ],
       );
       return { settings: await dailyPortionSettings(q, id) };
@@ -536,12 +727,17 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         mutate: async () => {
           const today = resolveToday(b.date, settings.timezone);
           const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
-            `insert into daily_portion_days (learner_id, local_date, amount_done, completed)
-             values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4)
+            `insert into daily_portion_days (learner_id, local_date, amount_done, completed, completed_by)
+             values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4,
+                     case when greatest($3, 0) >= $4 then 'read' end)
              on conflict (learner_id, local_date) do update set
                amount_done = greatest(daily_portion_days.amount_done + $3, 0),
-               completed = greatest(daily_portion_days.amount_done + $3, 0) >= $4
-             returning amount_done, completed`,
+               completed = greatest(daily_portion_days.amount_done + $3, 0) >= $4,
+               completed_by = case
+                 when greatest(daily_portion_days.amount_done + $3, 0) >= $4
+                   then coalesce(daily_portion_days.completed_by, 'read')
+                 else null end
+             returning amount_done, completed, completed_by`,
             [id, today, b.amount, settings.amount],
           );
           const streak = await recomputeStreak(q, id, today);
@@ -563,7 +759,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, id);
       const { rows } = await q.query(
-        `select to_char(local_date, 'YYYY-MM-DD') as date, amount_done, completed from daily_portion_days
+        `select to_char(local_date, 'YYYY-MM-DD') as date, amount_done, completed, completed_by from daily_portion_days
           where learner_id = $1 and local_date between $2 and $3 order by local_date`,
         [id, r.from, r.to],
       );

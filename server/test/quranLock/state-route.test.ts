@@ -11,6 +11,8 @@ const fakeMeta: QuranMeta = {
   verseCounts: async () => [7, 286, 200],
   pageKeys: async () => [],
   pageOf: async () => 1,
+  juzOf: async () => 1,
+  juzKeys: async () => [],
 };
 const child = {
   kind: 'child',

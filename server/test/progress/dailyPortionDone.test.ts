@@ -16,6 +16,8 @@ const fakeMeta: QuranMeta = {
   },
   pageKeys: async (p) => PAGES[p] ?? [],
   pageOf: async (k) => (k.startsWith('1:') ? 1 : 2),
+  juzOf: async () => 1,
+  juzKeys: async () => [],
 };
 
 describe.skipIf(!TEST_DATABASE_URL)('daily portion and per-ayah done (Postgres + RLS)', () => {

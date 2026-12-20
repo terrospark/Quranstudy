@@ -10,6 +10,8 @@ const fakeMeta: QuranMeta = {
   verseCounts: async () => Array.from({ length: 114 }, (_, i) => (i + 1 >= 78 ? 5 : 10)),
   pageKeys: async () => [],
   pageOf: async () => 1,
+  juzOf: async () => 1,
+  juzKeys: async () => [],
 };
 
 describe.skipIf(!TEST_DATABASE_URL)(
