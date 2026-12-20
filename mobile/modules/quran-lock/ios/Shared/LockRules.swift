@@ -15,8 +15,18 @@ public enum LockRules {
   public static let earlyWaitExpiresMs: Double = 10 * 60_000
   /// Early unlocks allowed per day.
   public static let earlyUnlocksPerDay = 3
+  /// Child mode: with no successful sync for this long the phone stops blocking.
+  public static let failOpenAfterMs: Double = 86_400_000
 
   public static func shouldShield(_ s: SelfLockState, _ now: LockNow) -> Bool {
+    if s.mode == "child" {
+      if !s.enabled { return false }
+      if now.minutes < s.startMinutes { return false }
+      if s.doneDate == now.dateKey { return false }
+      if let until = s.openUntilMs, until > now.ms { return false }
+      guard let last = s.lastSyncMs, now.ms - last < failOpenAfterMs else { return false }
+      return true
+    }
     if !s.enabled { return false }
     if now.minutes < s.startMinutes { return false }
     if s.doneDate == now.dateKey { return false }
@@ -29,6 +39,7 @@ public enum LockRules {
   }
 
   public static func unlocksLeft(_ s: SelfLockState, _ now: LockNow) -> Int {
+    if s.mode == "child" { return 0 }
     max(0, earlyUnlocksPerDay - usedToday(s, now))
   }
 
@@ -39,6 +50,7 @@ public enum LockRules {
   }
 
   public static func tapEarlyUnlock(_ s: SelfLockState, _ now: LockNow) -> (state: SelfLockState, result: EarlyTap) {
+    if s.mode == "child" { return (s, .noneLeft) }
     var today = s
     today.unlocksUsed = usedToday(s, now)
     today.unlocksDate = now.dateKey
@@ -60,6 +72,19 @@ public enum LockRules {
     today.earlyUntilMs = now.ms + earlyUnlockMs
     return (today, .unlocked)
   }
+
+  /// Child mode: the next moment `shouldShield` can change by itself without a new sync (a Parent
+  /// Override ends, or the 24 hours without a sync run out). nil when there is none.
+  public static func nextWakeMs(_ s: SelfLockState, _ now: LockNow) -> Double? {
+    guard s.mode == "child", s.enabled else { return nil }
+    var wake: Double?
+    if let until = s.openUntilMs, until > now.ms { wake = until }
+    if let last = s.lastSyncMs, last + failOpenAfterMs > now.ms {
+      let end = last + failOpenAfterMs
+      wake = min(wake ?? end, end)
+    }
+    return wake
+  }
 }
 
 public struct SelfLockState: Codable, Equatable {
@@ -73,6 +98,12 @@ public struct SelfLockState: Codable, Equatable {
   public var unlocksUsed: Int
   public var waitStartedMs: Double?
   public var earlyUntilMs: Double?
+  /// "self" (the Learner's own lock) or "child" (the Parent's rules, copied from the server).
+  public var mode: String = "self"
+  /// Child mode: a Parent Override keeps the apps open until this time.
+  public var openUntilMs: Double?
+  /// Child mode: when the rules were last fetched from the server; nil = never.
+  public var lastSyncMs: Double?
 
   public static let off = SelfLockState(
     enabled: false, startMinutes: 540, doneDate: nil, unlocksDate: nil,
@@ -81,6 +112,7 @@ public struct SelfLockState: Codable, Equatable {
   // Write nulls explicitly so the JSON matches the TypeScript shape.
   enum CodingKeys: String, CodingKey {
     case enabled, startMinutes, doneDate, unlocksDate, unlocksUsed, waitStartedMs, earlyUntilMs
+    case mode, openUntilMs, lastSyncMs
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -92,6 +124,28 @@ public struct SelfLockState: Codable, Equatable {
     try c.encode(unlocksUsed, forKey: .unlocksUsed)
     try c.encode(waitStartedMs, forKey: .waitStartedMs)
     try c.encode(earlyUntilMs, forKey: .earlyUntilMs)
+    try c.encode(mode, forKey: .mode)
+    try c.encode(openUntilMs, forKey: .openUntilMs)
+    try c.encode(lastSyncMs, forKey: .lastSyncMs)
+  }
+}
+
+// In an extension so the struct keeps its memberwise initializer (used by `off`). State saved by
+// the shipped Self-lock has no mode, openUntilMs or lastSyncMs and must still load.
+public extension SelfLockState {
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      enabled: try c.decode(Bool.self, forKey: .enabled),
+      startMinutes: try c.decode(Int.self, forKey: .startMinutes),
+      doneDate: try c.decodeIfPresent(String.self, forKey: .doneDate),
+      unlocksDate: try c.decodeIfPresent(String.self, forKey: .unlocksDate),
+      unlocksUsed: try c.decode(Int.self, forKey: .unlocksUsed),
+      waitStartedMs: try c.decodeIfPresent(Double.self, forKey: .waitStartedMs),
+      earlyUntilMs: try c.decodeIfPresent(Double.self, forKey: .earlyUntilMs),
+      mode: try c.decodeIfPresent(String.self, forKey: .mode) ?? "self",
+      openUntilMs: try c.decodeIfPresent(Double.self, forKey: .openUntilMs),
+      lastSyncMs: try c.decodeIfPresent(Double.self, forKey: .lastSyncMs))
   }
 }
 
