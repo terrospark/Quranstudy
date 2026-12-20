@@ -17,7 +17,7 @@ jest.mock('expo-task-manager', () => ({
   },
   isTaskRegisteredAsync: jest.fn(async () => false),
 }));
-const mockConfig = { quranLockChildEnabled: false };
+const mockConfig = { quranLockChildEnabled: false, quranLockSpikeEnabled: false };
 jest.mock('../../../config', () => ({ config: mockConfig }));
 
 const setOS = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
@@ -34,8 +34,16 @@ describe('background task run log (Device checks)', () => {
   it('records a run on an iPhone with the child-lock flag on', async () => {
     setOS('ios');
     mockConfig.quranLockChildEnabled = true;
+    mockConfig.quranLockSpikeEnabled = true;
     await handler();
     expect(mockRecord).toHaveBeenCalledTimes(1);
+  });
+  it('records nothing with the child lock on but the spike flag off', async () => {
+    setOS('ios');
+    mockConfig.quranLockChildEnabled = true;
+    mockConfig.quranLockSpikeEnabled = false;
+    await handler();
+    expect(mockRecord).not.toHaveBeenCalled();
   });
   it('records nothing on an iPhone with the flag off', async () => {
     setOS('ios');
@@ -46,6 +54,7 @@ describe('background task run log (Device checks)', () => {
   it('records nothing on Android, even with the flag on', async () => {
     setOS('android');
     mockConfig.quranLockChildEnabled = true;
+    mockConfig.quranLockSpikeEnabled = true;
     await handler();
     expect(mockRecord).not.toHaveBeenCalled();
   });

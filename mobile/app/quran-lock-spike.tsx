@@ -1,7 +1,7 @@
 // "Device checks": a hidden developer tool for the child lock test build (ADR 0027, spike questions).
 // The founder runs it on a real child iPhone and reads the log. It is NOT Learner-facing, so the
 // English here is deliberately hard-coded and outside the string catalog. It is reachable only when
-// the child-lock flag is on, on an iPhone, and is linked from nowhere but the child's Quran Lock screen.
+// the child-lock and spike flags are on, on an iPhone, and is linked from nowhere but the child's Quran Lock screen.
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { config } from '../src/config';
@@ -19,7 +19,7 @@ import { LargeTitle } from '../src/ui/LargeTitle';
 const PICKER = { title: 'Choose apps to test', done: 'Done', cancel: 'Cancel' };
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 /** Open only in the child-lock test build on an iPhone; anything else goes home. */
-const spikeAvailable = () => config.quranLockChildEnabled && Platform.OS === 'ios';
+const spikeAvailable = () => config.quranLockChildEnabled && config.quranLockSpikeEnabled && Platform.OS === 'ios';
 
 function Button({ title, onPress, quiet }: { title: string; onPress: () => void; quiet?: boolean }) {
   const j = useJariya();

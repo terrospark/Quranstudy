@@ -10,6 +10,11 @@ describe('eas.json build profiles', () => {
     for (const n of withFlag) expect(profiles[n].env?.[CHILD]).toBe('1');
   });
 
+  it('only the two child-lock profiles show the Device checks screen', () => {
+    const withSpike = Object.keys(profiles).filter((n) => profiles[n].env?.EXPO_PUBLIC_QURAN_LOCK_SPIKE !== undefined);
+    expect(withSpike.sort()).toEqual(['childlock', 'testflight-childlock']);
+  });
+
   it('both child-lock profiles also switch Quran Lock on', () => {
     expect(profiles.childlock.env?.EXPO_PUBLIC_QURAN_LOCK).toBe('1');
     expect(profiles['testflight-childlock'].env?.EXPO_PUBLIC_QURAN_LOCK).toBe('1');

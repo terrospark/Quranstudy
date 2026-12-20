@@ -29,7 +29,8 @@
       "channel": "childlock",
       "env": {
         "EXPO_PUBLIC_QURAN_LOCK": "1",
-        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_SPIKE": "1"
       }
     },
     "production": {
@@ -49,7 +50,8 @@
       "channel": "childlock",
       "env": {
         "EXPO_PUBLIC_QURAN_LOCK": "1",
-        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_SPIKE": "1"
       }
     }
   },

@@ -37,6 +37,14 @@ describe('config', () => {
     jest.isolateModules(() => expect(read()).toBe(true));
   });
 
+  it('keeps the Device checks screen off unless EXPO_PUBLIC_QURAN_LOCK_SPIKE=1', () => {
+    const read = () => jest.requireActual<typeof import('../config')>('../config').config.quranLockSpikeEnabled;
+    delete process.env.EXPO_PUBLIC_QURAN_LOCK_SPIKE;
+    jest.isolateModules(() => expect(read()).toBe(false));
+    process.env.EXPO_PUBLIC_QURAN_LOCK_SPIKE = '1';
+    jest.isolateModules(() => expect(read()).toBe(true));
+  });
+
   it('the Self-lock flag alone leaves the child lock off', () => {
     delete process.env.EXPO_PUBLIC_QURAN_LOCK_CHILD;
     process.env.EXPO_PUBLIC_QURAN_LOCK = '1';

@@ -55,6 +55,7 @@ beforeEach(async () => {
   await require('@react-native-async-storage/async-storage').clear();
   setOS('ios');
   config.quranLockChildEnabled = true;
+  config.quranLockSpikeEnabled = true;
   native.state.mockResolvedValue({ mode: 'child', authorization: 'approved', lockedNow: true });
   native.authorizationStatus.mockResolvedValue('approved');
   native.requestAuthorization.mockResolvedValue('approved');
@@ -65,10 +66,18 @@ beforeEach(async () => {
 });
 afterAll(() => {
   config.quranLockChildEnabled = false;
+  config.quranLockSpikeEnabled = false;
   setOS(realOS);
 });
 
 describe('hidden Device checks screen', () => {
+  it('goes home when only the spike flag is off', async () => {
+    config.quranLockSpikeEnabled = false;
+    await renderScreen();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
+    expect(screen.queryByLabelText('Block my picks now')).toBeNull();
+  });
+
   it('goes home and shows nothing when the child-lock flag is off', async () => {
     config.quranLockChildEnabled = false;
     await renderScreen();

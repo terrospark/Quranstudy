@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { PIN_RE } from '../../../api/childLink';
 import { ApiError } from '../../../api/errors';
+import { config } from '../../../config';
 import {
   TIME_RE,
   useQuranLock,
@@ -393,8 +394,10 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
             )}
           </>
         )}
-        {/* Testers only: the ADR 0027 spike screen. Plain English on purpose; this component is only drawn in the child-lock test build. */}
-        <Button quiet title="Device checks" onPress={() => router.push('/quran-lock-spike')} />
+        {/* Testers only: the ADR 0027 spike screen. Plain English on purpose; drawn only when EXPO_PUBLIC_QURAN_LOCK_SPIKE=1. */}
+        {config.quranLockSpikeEnabled && (
+          <Button quiet title="Device checks" onPress={() => router.push('/quran-lock-spike')} />
+        )}
       </View>
     </LargeTitle>
   );

@@ -113,6 +113,7 @@ async function unlockWith(pin: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   config.quranLockChildEnabled = true;
+  config.quranLockSpikeEnabled = false;
   qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useChildDevice.setState({ learnerId: 'l2' });
   view = VIEW;
@@ -125,6 +126,7 @@ beforeEach(() => {
 });
 afterAll(() => {
   config.quranLockChildEnabled = false;
+  config.quranLockSpikeEnabled = false;
 });
 
 describe('Quran Lock screen on the child iPhone', () => {
@@ -200,7 +202,14 @@ describe('Quran Lock screen on the child iPhone', () => {
     await waitFor(() => expect(sync).toHaveBeenCalled());
   });
 
+  it('hides the Device checks button unless the spike flag is on', async () => {
+    await renderScreen();
+    await find(() => screen.getByText(copy.quranChildReadOnly));
+    expect(screen.queryByLabelText('Device checks')).toBeNull();
+  });
+
   it('has a small Device checks button for testers that opens the hidden screen', async () => {
+    config.quranLockSpikeEnabled = true;
     await renderScreen();
     await fireEvent.press(await find(() => screen.getByLabelText('Device checks')));
     expect(jest.requireMock('expo-router').router.push).toHaveBeenCalledWith('/quran-lock-spike');
