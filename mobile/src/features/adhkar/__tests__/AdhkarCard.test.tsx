@@ -11,6 +11,7 @@ import { usePrayerSettings } from '../../prayer/settings';
 import { AdhkarCard } from '../AdhkarCard';
 import { chapterById, stepsFor, visibleItems } from '../logic';
 import { beadString } from '../ornament';
+import { MAX_FONT_SCALE } from '../../../theme/type';
 import { RUQAA, RUQAA_SIDE } from '../../grammar/arabicFace';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -65,6 +66,13 @@ it('writes the Arabic title in Ruqʿah, in gold, tall and wide enough that iOS c
   expect(style.lineHeight).toBeGreaterThanOrEqual(Math.ceil(style.fontSize * 1.8));
   expect(style.paddingHorizontal).toBeGreaterThanOrEqual(RUQAA_SIDE);
   expect(title.props.numberOfLines).toBeUndefined();
+});
+
+it('every line on the card stops growing with the phone text size at the app cap', async () => {
+  await render(<AdhkarCard />);
+  const lines = within(screen.getByTestId('adhkar-card')).queryAllByText(/.+/);
+  expect(lines.length).toBeGreaterThanOrEqual(3);
+  for (const text of lines) expect(text.props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
 });
 
 it('never cuts the card short: no line on it is limited, so a long one wraps', async () => {

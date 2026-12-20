@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { MAX_FONT_SCALE } from '../../../theme/type';
 import { useIsChildDevice } from '../../../state/childDevice';
 import { useWelcome } from '../../../state/welcome';
 import { AdhkarOfDayAsk } from '../AdhkarOfDayAsk';
@@ -32,6 +33,14 @@ describe('the one-time adhkar of the day question', () => {
     await render(<AdhkarOfDayAsk />);
     expect(screen.getByTestId('adhkar-of-day-ask')).toBeTruthy();
     expect(screen.getByTestId('adhkar-of-day-card')).toBeTruthy();
+  });
+
+  it('caps every line at the app text scale', async () => {
+    await render(<AdhkarOfDayAsk />);
+    const lines = screen.getAllByText(/.+/);
+    // The question, its lead and note, two buttons, and the sample notification.
+    expect(lines.length).toBeGreaterThanOrEqual(8);
+    for (const text of lines) expect(text.props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
   });
 
   it.each([
