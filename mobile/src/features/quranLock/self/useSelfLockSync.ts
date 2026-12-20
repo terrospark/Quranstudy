@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { dateInTimeZone } from '../../../api/dates';
 import { useDailyPortion } from '../../../api/queries';
+import { useIsChildDevice } from '../../../state/childDevice';
 import { isSelfLockAvailable } from '../../../native/quranSelfLock';
 import { disableSelfLock, markSelfLockDone, selfLockOwner, setSelfLockOwner } from './bridge';
 
@@ -25,7 +26,10 @@ export function useSelfLockOwner() {
  */
 export function useSelfLockSync() {
   const qc = useQueryClient();
-  const { data: owner } = useSelfLockOwner();
+  const { data: savedOwner } = useSelfLockOwner();
+  // One lock per phone: a Child Device runs the child lock, so the Self-lock stays out of it.
+  const childDevice = useIsChildDevice();
+  const owner = childDevice ? null : savedOwner;
   const { data } = useDailyPortion(owner ?? null);
   // A saved answer from an earlier day must not open today's lock: only today's completion counts.
   const isToday = data !== undefined && data.today.date === dateInTimeZone(data.settings?.timezone);
