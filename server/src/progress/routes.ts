@@ -619,7 +619,14 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
            on conflict (learner_id, verse_key) do update set status = 'learning', juz = $4,
              box = $5, next_review_on = $6, memorized_at = null, updated_at = now()
            where ayah_progress.status = 'new'`,
-          [id, key, Number(key.split(':')[0]), juzs.get(key), schedule.box, schedule.next_review_on],
+          [
+            id,
+            key,
+            Number(key.split(':')[0]),
+            juzs.get(key),
+            schedule.box,
+            schedule.next_review_on,
+          ],
         );
       }
     }
@@ -640,9 +647,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       const memorizeUnit = b.memorize_unit ?? was?.memorize_unit ?? null;
       const memorizeAmount = b.memorize_amount ?? was?.memorize_amount ?? null;
       if (ways !== 'read' && (memorizeUnit === null || memorizeAmount === null)) {
-        throw app.httpErrors.badRequest('memorize_unit and memorize_amount are required to memorize');
+        throw app.httpErrors.badRequest(
+          'memorize_unit and memorize_amount are required to memorize',
+        );
       }
-      if (memorizeUnit && memorizeAmount !== null && memorizeAmount > (memorizeUnit === 'pages' ? 10 : 50)) {
+      if (
+        memorizeUnit &&
+        memorizeAmount !== null &&
+        memorizeAmount > (memorizeUnit === 'pages' ? 10 : 50)
+      ) {
         throw app.httpErrors.badRequest(`memorize_amount is too large for ${memorizeUnit}`);
       }
       // A Learner who only memorizes may leave the reading goal out; the row still needs one.
@@ -655,10 +668,12 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       if (unit === null || amount === null) {
         throw app.httpErrors.badRequest('unit and amount are required');
       }
-      if (unit === 'juz' && amount > 30) throw app.httpErrors.badRequest('juz amount is at most 30');
+      if (unit === 'juz' && amount > 30)
+        throw app.httpErrors.badRequest('juz amount is at most 30');
       // A provided start that differs from the stored one restarts the position; an omitted one
       // leaves both the start and the position alone. Memorizing starts at DEFAULT_MEMORIZE_START.
-      const start = b.start_position !== undefined ? b.start_position : (was?.start_position ?? null);
+      const start =
+        b.start_position !== undefined ? b.start_position : (was?.start_position ?? null);
       const position =
         b.start_position !== undefined && (was?.start_position ?? null) !== start
           ? null

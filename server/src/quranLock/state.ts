@@ -150,8 +150,7 @@ export function computeLockState(i: LockInputs): LockState {
  */
 export const isGoalCompletable = (
   goal: { unit: string; ways: string } | null | undefined,
-): boolean =>
-  !!goal && (goal.ways !== 'read' || ['ayahs', 'pages', 'juz'].includes(goal.unit));
+): boolean => !!goal && (goal.ways !== 'read' || ['ayahs', 'pages', 'juz'].includes(goal.unit));
 
 export const isStale = (lastCheckinAt: Date | null, now: Date): boolean =>
   lastCheckinAt === null || now.getTime() - lastCheckinAt.getTime() >= FAIL_OPEN_AFTER_MS;

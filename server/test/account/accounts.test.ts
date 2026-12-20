@@ -257,7 +257,12 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(JSON.stringify(body)).not.toContain('token_hash');
     expect(Array.isArray(body.daily_portion_ayah_done)).toBe(true);
     expect(body.daily_portion_settings).toEqual([
-      expect.objectContaining({ unit: 'juz', ways: 'either', memorize_unit: 'ayahs', memorize_amount: 3 }),
+      expect.objectContaining({
+        unit: 'juz',
+        ways: 'either',
+        memorize_unit: 'ayahs',
+        memorize_amount: 3,
+      }),
     ]);
     expect(body.memorization_targets).toEqual([
       expect.objectContaining({ learner_id: learnerId, scope: 'juz', juz: 30, weekly_pace: 5 }),
