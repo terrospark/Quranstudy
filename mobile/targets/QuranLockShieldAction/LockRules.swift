@@ -40,7 +40,7 @@ public enum LockRules {
 
   public static func unlocksLeft(_ s: SelfLockState, _ now: LockNow) -> Int {
     if s.mode == "child" { return 0 }
-    max(0, earlyUnlocksPerDay - usedToday(s, now))
+    return max(0, earlyUnlocksPerDay - usedToday(s, now))
   }
 
   /// True while a first tap has been made and the second is not yet allowed or still in time.
