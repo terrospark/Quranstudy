@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DailyPortionInput } from '../../api/family';
 import type { DailyPortionSettings, DailyPortionUnit, MemorizeUnit, PortionWays } from '../../api/types';
 import { copy } from '../../copy';
@@ -27,8 +27,6 @@ export function usePortionDraft(
   const stored = useMemo(() => draftFromSettings(current), [current]);
   const [edited, setEdited] = useState<PortionDraft | null>(null);
   const draft = edited ?? stored;
-  const storedRef = useRef(stored);
-  storedRef.current = stored;
   // Nothing to save when the draft is the stored settings (a first Daily Portion always can be saved).
   const dirty = !current || (edited !== null && JSON.stringify(edited) !== JSON.stringify(stored));
   const [saving, setSaving] = useState(false);
@@ -38,8 +36,8 @@ export function usePortionDraft(
   const change = useCallback((fn: (d: PortionDraft) => PortionDraft) => {
     void haptics.select();
     setError(null);
-    setEdited((prev) => fn(prev ?? storedRef.current));
-  }, []);
+    setEdited((prev) => fn(prev ?? stored));
+  }, [stored]);
 
   const submit = useCallback(async () => {
     if (saving || !dirty) return;

@@ -17,6 +17,8 @@ import { config } from '../../src/config';
 import { haptics } from '../../src/haptics';
 import { useLearner } from '../../src/state/learner';
 import { useReaderPosition } from '../../src/state/readerPosition';
+import { copy } from '../../src/copy';
+import { useInterfaceLanguage } from '../../src/i18n/store';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -25,8 +27,6 @@ import { JUZ_SIZES } from '../../src/features/progress/quranIndex';
 
 const mockApi = jest.fn();
 let mockParams: { id?: string; field?: string } = { id: 'l2' };
-import { copy } from '../../src/copy';
-import { useInterfaceLanguage } from '../../src/i18n/store';
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
