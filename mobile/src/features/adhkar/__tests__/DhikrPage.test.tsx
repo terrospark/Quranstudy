@@ -1,10 +1,16 @@
 import { render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { Verse } from '../../../api/types';
-import { DhikrPage } from '../DhikrPage';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import { DhikrPage, SourceNote } from '../DhikrPage';
 import type { HisnItem } from '../types';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../../reader/qcfFont', () => ({
   ...jest.requireActual('../../reader/qcfFont'),
   useQcfPageFont: () => null,
@@ -116,5 +122,77 @@ describe('the page’s ornament', () => {
     await render(page(item));
     expect(screen.getAllByTestId('dhikr-text-part')).toHaveLength(1);
     expect(screen.getByTestId('adhkar-counter')).toBeTruthy();
+  });
+});
+
+beforeEach(() => useInterfaceLanguage.setState({ account: 'en', byLearner: {} }));
+
+describe('how long text sits on the leaf', () => {
+  // Placeholders for the book's Arabic: only their length matters here.
+  const long = (n: number) => 'w'.repeat(n);
+  const one = (ar: string, en: string, translit: string | null = null): HisnItem => ({ id: 7, count: 1, parts: [{ kind: 'text', ar, en, translit }] });
+  const align = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it('centres a short dhikr', async () => {
+    await render(page(one('short', 'Glory is to Allah.', 'Subhan Allah')));
+    for (const id of ['dhikr-arabic', 'dhikr-meaning', 'dhikr-translit']) expect(align(id).textAlign).toBe('center');
+  });
+
+  it('aligns a long dhikr by language: Arabic to the right, English and transliteration to the left', async () => {
+    await render(page(one(long(200), long(300), long(200))));
+    expect(align('dhikr-arabic')).toMatchObject({ textAlign: 'auto', writingDirection: 'rtl' });
+    expect(align('dhikr-meaning')).toMatchObject({ textAlign: 'auto', writingDirection: 'ltr' });
+    expect(align('dhikr-translit')).toMatchObject({ textAlign: 'auto', writingDirection: 'ltr' });
+  });
+
+  it('keeps the Arabic centred when only the hidden meaning was long', async () => {
+    await render(<DhikrPage item={one('short', long(400))} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning={false} />);
+    expect(align('dhikr-arabic').textAlign).toBe('center');
+  });
+
+  it('gives the same alignment whichever way the interface reads, never a physical side', async () => {
+    for (const code of ['en', 'ar'] as const) {
+      useInterfaceLanguage.setState({ account: code, byLearner: {} });
+      const { unmount } = await render(page(one(long(200), long(300))));
+      expect(align('dhikr-arabic').textAlign).toBe('auto');
+      expect(align('dhikr-arabic').writingDirection).toBe('rtl');
+      expect(align('dhikr-meaning').writingDirection).toBe('ltr');
+      await unmount();
+    }
+  });
+
+  it('draws a bracketed second line as its own smaller, muted line, still in its brackets', async () => {
+    await render(page(one('short', 'Glory is to Allah.\n(an aside)', 'Subhan Allah\n(a sound aside)')));
+    expect(screen.getByTestId('dhikr-meaning').props.children).toBe('Glory is to Allah.');
+    const note = screen.getByTestId('dhikr-meaning-note');
+    expect(note.props.children).toBe('(an aside)');
+    expect(screen.getByTestId('dhikr-translit').props.children).toBe('Subhan Allah');
+    expect(screen.getByTestId('dhikr-translit-note').props.children).toBe('(a sound aside)');
+    expect(StyleSheet.flatten(note.props.style).fontSize).toBeLessThan(StyleSheet.flatten(screen.getByTestId('dhikr-meaning').props.style).fontSize!);
+  });
+
+  it('draws no aside line when there is none', async () => {
+    await render(page(one('short', 'Glory is to Allah.')));
+    expect(screen.queryByTestId('dhikr-meaning-note')).toBeNull();
+  });
+});
+
+describe('the source under a dhikr, by length', () => {
+  const sourceStyle = () => StyleSheet.flatten(screen.getByTestId('dhikr-source-text').props.style);
+
+  it('centres a short reference', async () => {
+    useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+    await render(<SourceNote source={{ en: 'Al-Bukhari 11/113' }} />);
+    expect(sourceStyle().textAlign).toBe('center');
+  });
+
+  it('aligns a long reference to the left in English and, in the Arabic interface, to the right', async () => {
+    useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+    const { unmount } = await render(<SourceNote source={{ en: 'e'.repeat(120), ar: 'a'.repeat(120) }} />);
+    expect(sourceStyle()).toMatchObject({ textAlign: 'auto', writingDirection: 'ltr' });
+    await unmount();
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await render(<SourceNote source={{ en: 'e'.repeat(120), ar: 'a'.repeat(120) }} />);
+    expect(sourceStyle()).toMatchObject({ textAlign: 'auto', writingDirection: 'rtl' });
   });
 });
