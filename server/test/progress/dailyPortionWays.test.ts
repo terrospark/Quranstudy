@@ -9,7 +9,11 @@ import { auth, buildUserDataApp, USER_A } from '../helpers/userDataApp.js';
 
 const range = (c: number, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `${c}:${from + i}`);
-const PAGES: Record<number, string[]> = { 1: range(1, 1, 7), 2: range(2, 1, 5), 582: range(78, 1, 5) };
+const PAGES: Record<number, string[]> = {
+  1: range(1, 1, 7),
+  2: range(2, 1, 5),
+  582: range(78, 1, 5),
+};
 // A tiny pretend Quran: juz 1 is 1:1-2:5, juz 2 is 2:6-2:10, juz 3 is 3:1-3:3, juz 30 is 78:1-78:3.
 const JUZ: Record<number, string[]> = {
   1: [...range(1, 1, 7), ...range(2, 1, 5)],
@@ -101,15 +105,20 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
     }
   }
   const status = async (id: string, key: string) =>
-    (await sql<{ status: string }>(
-      'select status from ayah_progress where learner_id = $1 and verse_key = $2',
-      [id, key],
-    ))[0]?.status;
+    (
+      await sql<{ status: string }>(
+        'select status from ayah_progress where learner_id = $1 and verse_key = $2',
+        [id, key],
+      )
+    )[0]?.status;
   const hifzAyat = async (id: string) =>
     Number(
-      (await sql<{ n: string }>('select coalesce(sum(ayat), 0) as n from hifz_days where learner_id = $1', [
-        id,
-      ]))[0]!.n,
+      (
+        await sql<{ n: string }>(
+          'select coalesce(sum(ayat), 0) as n from hifz_days where learner_id = $1',
+          [id],
+        )
+      )[0]!.n,
     );
 
   const memorizeAyahs = { ways: 'memorize', memorize_unit: 'ayahs', memorize_amount: 3 };
@@ -125,7 +134,9 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
   describe('juz reading', () => {
     it('starting mid-juz gives the whole juz', async () => {
       const id = await newLearner();
-      expect((await put(id, { unit: 'juz', amount: 1, start_position: '2:3' })).statusCode).toBe(200);
+      expect((await put(id, { unit: 'juz', amount: 1, start_position: '2:3' })).statusCode).toBe(
+        200,
+      );
       const v = await get(id);
       expect(v.portion).toEqual({
         from: '1:1',
@@ -188,9 +199,15 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
     it('limits memorize amounts: ayahs 50, pages 10', async () => {
       const id = await newLearner();
       const base = { unit: 'ayahs', amount: 5, ways: 'memorize' };
-      expect((await put(id, { ...base, memorize_unit: 'ayahs', memorize_amount: 51 })).statusCode).toBe(400);
-      expect((await put(id, { ...base, memorize_unit: 'pages', memorize_amount: 11 })).statusCode).toBe(400);
-      expect((await put(id, { ...base, memorize_unit: 'pages', memorize_amount: 10 })).statusCode).toBe(200);
+      expect(
+        (await put(id, { ...base, memorize_unit: 'ayahs', memorize_amount: 51 })).statusCode,
+      ).toBe(400);
+      expect(
+        (await put(id, { ...base, memorize_unit: 'pages', memorize_amount: 11 })).statusCode,
+      ).toBe(400);
+      expect(
+        (await put(id, { ...base, memorize_unit: 'pages', memorize_amount: 10 })).statusCode,
+      ).toBe(200);
     });
 
     it('keeps stored values for fields that are not sent', async () => {
@@ -305,7 +322,11 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       const bulk = await tick(id, { verse_keys: ['1:1', '1:2'] });
       expect(bulk.statusCode).toBe(200);
       expect(bulk.json().portion.done).toEqual(['1:1', '1:2']);
-      expect((await tick(id, { verse_key: '1:3' })).json().portion.done).toEqual(['1:1', '1:2', '1:3']);
+      expect((await tick(id, { verse_key: '1:3' })).json().portion.done).toEqual([
+        '1:1',
+        '1:2',
+        '1:3',
+      ]);
       expect(bulk.json().new_badges).toEqual([]);
     });
 
@@ -323,7 +344,9 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       expect((await tick(id, {})).statusCode).toBe(400);
       expect((await tick(id, { verse_key: '1:1', verse_keys: ['1:2'] })).statusCode).toBe(400);
       expect((await tick(id, { verse_keys: [] })).statusCode).toBe(400);
-      expect((await tick(id, { verse_keys: range(2, 1, 100).concat(range(3, 1, 201)) })).statusCode).toBe(400);
+      expect(
+        (await tick(id, { verse_keys: range(2, 1, 100).concat(range(3, 1, 201)) })).statusCode,
+      ).toBe(400);
       expect((await tick(id, { verse_key: '1:1', way: 'dance' })).statusCode).toBe(400);
     });
 
@@ -354,8 +377,16 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
     it('is idempotent on request_id', async () => {
       const id = await newLearner();
       await put(id, { ...memorizeAyahs, memorize_start_position: '1:1' });
-      const a = await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'], request_id: REQ });
-      const b = await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'], request_id: REQ });
+      const a = await tick(id, {
+        way: 'memorize',
+        verse_keys: ['1:1', '1:2', '1:3'],
+        request_id: REQ,
+      });
+      const b = await tick(id, {
+        way: 'memorize',
+        verse_keys: ['1:1', '1:2', '1:3'],
+        request_id: REQ,
+      });
       expect(b.json()).toEqual(a.json());
       expect(await hifzAyat(id)).toBe(3);
     });
@@ -404,7 +435,11 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
     it('turns a new ayah into learning', async () => {
       const id = await newLearner();
       await put(id, { ...memorizeAyahs, memorize_start_position: '1:1' });
-      await call(id, 'POST', '/hifz', { status: 'new', date: D1, items: [{ verse_key: '1:1', juz: 1 }] });
+      await call(id, 'POST', '/hifz', {
+        status: 'new',
+        date: D1,
+        items: [{ verse_key: '1:1', juz: 1 }],
+      });
       expect(await status(id, '1:1')).toBe('new');
       await tick(id, { way: 'memorize', verse_key: '1:1' });
       expect(await status(id, '1:1')).toBe('learning');
@@ -452,7 +487,10 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       expect(j.streak.current).toBe(1);
       expect(j.settings.position).toBe('1:3');
       expect(j.settings.memorize_position).toBe('1:4');
-      expect((await sql('select 1 from streaks where learner_id = $1 and current_length = 1', [id])).length).toBe(1);
+      expect(
+        (await sql('select 1 from streaks where learner_id = $1 and current_length = 1', [id]))
+          .length,
+      ).toBe(1);
     });
 
     it('memorizing first records memorize as the way', async () => {
@@ -502,6 +540,106 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       await put(id, { unit: 'ayahs', amount: 2 });
       await call(id, 'POST', '/daily-portion/log', { date: D1, amount: 2 });
       expect((await get(id)).today).toMatchObject({ completed: true, completed_by: 'read' });
+    });
+  });
+
+  describe('log after memorizing', () => {
+    const log = (id: string, amount: number) =>
+      call(id, 'POST', '/daily-portion/log', { date: D1, amount });
+
+    it('a day finished by memorizing stays completed whatever /log does', async () => {
+      const id = await newLearner();
+      await put(id, either);
+      await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'] });
+      for (const amount of [1, -1, -1]) {
+        const res = await log(id, amount);
+        expect(res.json().today).toMatchObject({ completed: true, completed_by: 'memorize' });
+        expect(res.json().streak.current).toBe(1);
+      }
+      expect((await get(id)).today).toMatchObject({ completed: true, completed_by: 'memorize' });
+    });
+
+    it('logging enough reading after memorizing keeps completed_by memorize', async () => {
+      const id = await newLearner();
+      await put(id, either);
+      await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'] });
+      const res = await log(id, 5);
+      expect(res.json().today).toMatchObject({
+        amount_done: 5,
+        completed: true,
+        completed_by: 'memorize',
+      });
+    });
+
+    it('a day finished by reading can still be un-completed by an undo', async () => {
+      const id = await newLearner();
+      await put(id, either);
+      await log(id, 2);
+      expect((await get(id)).today).toMatchObject({ completed: true, completed_by: 'read' });
+      const res = await log(id, -1);
+      expect(res.json().today).toMatchObject({
+        amount_done: 1,
+        completed: false,
+        completed_by: null,
+      });
+    });
+
+    it('reading amounts never complete the day of a memorize-only Learner', async () => {
+      const id = await newLearner();
+      await put(id, memorizeAyahs);
+      const res = await log(id, 50);
+      expect(res.json().today).toMatchObject({ completed: false, completed_by: null });
+      expect(res.json().streak.current).toBe(0);
+    });
+  });
+
+  describe('memorize ticks are not reading', () => {
+    it('a memorize-only Learner who ticks ayat shows 0 read in stats and profile', async () => {
+      const id = await newLearner();
+      await put(id, memorizeAyahs);
+      await tick(id, { way: 'memorize', verse_keys: ['78:1', '78:2', '78:3'] });
+      const stats = (await call(id, 'GET', '/reading/stats')).json();
+      expect(JSON.stringify(stats)).not.toContain('78');
+      expect(stats.chapters ?? []).toEqual([]);
+      const profile = (await call(id, 'GET', '/profile')).json();
+      expect(JSON.stringify(profile.reading ?? {})).not.toContain('"chapter":78');
+    });
+
+    it('reading ticks still show as read', async () => {
+      const id = await newLearner();
+      await put(id, either);
+      await tick(id, { verse_keys: ['1:1', '1:2'] });
+      await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'] });
+      const stats = (await call(id, 'GET', '/reading/stats')).json();
+      expect(JSON.stringify(stats)).toContain('"read":2');
+    });
+
+    it('the habit view counts only reading as ayat read, but a memorize tick is activity', async () => {
+      const id = await newLearner();
+      await put(id, memorizeAyahs);
+      await tick(id, { way: 'memorize', verse_keys: ['78:1', '78:2', '78:3'] });
+      const rows = await sql<{ n: string }>(
+        `select count(*) as n from daily_portion_ayah_done where learner_id = $1 and way = 'read'`,
+        [id],
+      );
+      expect(rows[0]!.n).toBe('0');
+      const dash = (await call(id, 'GET', `/habits/dashboard?date=${D1}`)).json();
+      expect(JSON.stringify(dash)).not.toContain('"ayahs_read":3');
+    });
+  });
+
+  describe('juz of ayat ticked out of order', () => {
+    it('stores the right juz whatever order the client sends', async () => {
+      const id = await newLearner();
+      await put(id, { ...memorizeAyahs, memorize_amount: 6, memorize_start_position: '2:3' });
+      // 2:3-2:5 are juz 1, 2:6-2:8 are juz 2.
+      await tick(id, { way: 'memorize', verse_keys: ['2:6', '2:3', '2:7', '2:4', '2:8', '2:5'] });
+      const rows = await sql<{ verse_key: string; juz: number }>(
+        'select verse_key, juz from ayah_progress where learner_id = $1',
+        [id],
+      );
+      const juzOf = Object.fromEntries(rows.map((r) => [r.verse_key, r.juz]));
+      expect(juzOf).toEqual({ '2:3': 1, '2:4': 1, '2:5': 1, '2:6': 2, '2:7': 2, '2:8': 2 });
     });
   });
 

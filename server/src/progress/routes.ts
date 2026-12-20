@@ -609,7 +609,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     const was = new Map(rows.map((r) => [r.verse_key, r.status]));
     const starting = keys.filter((k) => !was.has(k) || was.get(k) === 'new');
     if (starting.length > 0) {
-      // The ayat of a portion run in the Quran's order, so a few lookups tell the juz of all of them.
+      // A few lookups tell the juz of all of them, whatever order the client sends them in.
       const juzs = await juzOfKeys(starting, (k) => meta!.juzOf(k));
       const schedule = applyStatus('learning', today);
       for (const key of starting) {
@@ -726,19 +726,24 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         endpoint: 'daily-portion-log',
         mutate: async () => {
           const today = resolveToday(b.date, settings.timezone);
+          // Reading only counts toward the day when reading is a way of completing it, and a day
+          // already finished by memorizing stays finished whatever is logged.
+          const readCounts = settings.ways !== 'memorize';
           const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
             `insert into daily_portion_days (learner_id, local_date, amount_done, completed, completed_by)
-             values ($1, $2, greatest($3, 0), greatest($3, 0) >= $4,
-                     case when greatest($3, 0) >= $4 then 'read' end)
+             values ($1, $2, greatest($3, 0), $5 and greatest($3, 0) >= $4,
+                     case when $5 and greatest($3, 0) >= $4 then 'read' end)
              on conflict (learner_id, local_date) do update set
                amount_done = greatest(daily_portion_days.amount_done + $3, 0),
-               completed = greatest(daily_portion_days.amount_done + $3, 0) >= $4,
+               completed = daily_portion_days.completed_by = 'memorize'
+                 or ($5 and greatest(daily_portion_days.amount_done + $3, 0) >= $4),
                completed_by = case
-                 when greatest(daily_portion_days.amount_done + $3, 0) >= $4
+                 when daily_portion_days.completed_by = 'memorize' then 'memorize'
+                 when $5 and greatest(daily_portion_days.amount_done + $3, 0) >= $4
                    then coalesce(daily_portion_days.completed_by, 'read')
                  else null end
              returning amount_done, completed, completed_by`,
-            [id, today, b.amount, settings.amount],
+            [id, today, b.amount, settings.amount, readCounts],
           );
           const streak = await recomputeStreak(q, id, today);
           const newBadges = await awardBadges(q, id, streakBadges(streak.current));
