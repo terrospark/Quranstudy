@@ -4596,6 +4596,28 @@
   "adhkar_source": "Source",
   "adhkar_sourceMore": "Show more",
   "adhkar_sourceLess": "Show less",
+  "adhkar_shelf_dayNight": "Day and night",
+  "adhkar_shelf_homeDress": "Home and clothing",
+  "adhkar_shelf_wuduMosque": "Ablution and the mosque",
+  "adhkar_shelf_prayer": "Prayer",
+  "adhkar_shelf_hardship": "Hardship and refuge",
+  "adhkar_shelf_lifeDeath": "Life, illness and death",
+  "adhkar_shelf_sky": "Sky and weather",
+  "adhkar_shelf_food": "Food and fasting",
+  "adhkar_shelf_people": "People and manners",
+  "adhkar_shelf_travel": "Travel",
+  "adhkar_shelf_hajj": "Hajj and Umrah",
+  "adhkar_shelf_remembrance": "Remembrance and blessings",
+  "adhkar_viewByMoment": "By moment",
+  "adhkar_viewInOrder": "In order",
+  "adhkar_viewLabel": "Arrange the chapters",
+  "adhkar_shelfLabel": "{name}, {chapters}",
+  "@adhkar_shelfLabel": {
+    "placeholders": {
+      "chapters": {},
+      "name": {}
+    }
+  },
   "adhkarOfDay_name": "Adhkar of the day",
   "adhkarOfDay_note": "One gentle reminder a day, at a different blessed moment each time.",
   "adhkarOfDay_settingsHint": "Once a day: morning, evening, after a prayer or before sleep",

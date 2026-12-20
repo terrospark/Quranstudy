@@ -2368,7 +2368,25 @@
     "audioError": "Couldn't play this recording",
     "source": "Source",
     "sourceMore": "Show more",
-    "sourceLess": "Show less"
+    "sourceLess": "Show less",
+    "shelf": {
+      "dayNight": "Day and night",
+      "homeDress": "Home and clothing",
+      "wuduMosque": "Ablution and the mosque",
+      "prayer": "Prayer",
+      "hardship": "Hardship and refuge",
+      "lifeDeath": "Life, illness and death",
+      "sky": "Sky and weather",
+      "food": "Food and fasting",
+      "people": "People and manners",
+      "travel": "Travel",
+      "hajj": "Hajj and Umrah",
+      "remembrance": "Remembrance and blessings"
+    },
+    "viewByMoment": "By moment",
+    "viewInOrder": "In order",
+    "viewLabel": "Arrange the chapters",
+    "shelfLabel": "{name}, {chapters}"
   },
   "adhkarOfDay": {
     "name": "Adhkar of the day",

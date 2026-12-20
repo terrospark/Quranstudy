@@ -2307,7 +2307,25 @@
     "audioError": "تعذّر تشغيل هذا التسجيل",
     "source": "المصدر",
     "sourceMore": "عرض المزيد",
-    "sourceLess": "عرض أقل"
+    "sourceLess": "عرض أقل",
+    "shelf": {
+      "dayNight": "اليوم والليلة",
+      "homeDress": "البيت واللباس",
+      "wuduMosque": "الوضوء والمسجد",
+      "prayer": "الصلاة",
+      "hardship": "الكرب والاستعاذة",
+      "lifeDeath": "الحياة والمرض والموت",
+      "sky": "السماء والطقس",
+      "food": "الطعام والصيام",
+      "people": "الناس والآداب",
+      "travel": "السفر",
+      "hajj": "الحج والعمرة",
+      "remembrance": "الذكر والصلاة على النبي"
+    },
+    "viewByMoment": "حسب الموقف",
+    "viewInOrder": "بالترتيب",
+    "viewLabel": "ترتيب الأبواب",
+    "shelfLabel": "{name}، {chapters}"
   },
   "adhkarOfDay": {
     "name": "أذكار اليوم",

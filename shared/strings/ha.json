@@ -2368,7 +2368,25 @@
     "audioError": "Ba a iya kunna wannan rikodi ba",
     "source": "Madogara",
     "sourceMore": "Duba ƙari",
-    "sourceLess": "Rage"
+    "sourceLess": "Rage",
+    "shelf": {
+      "dayNight": "Rana da dare",
+      "homeDress": "Gida da tufafi",
+      "wuduMosque": "Alwala da masallaci",
+      "prayer": "Sallah",
+      "hardship": "Wahala da neman tsari",
+      "lifeDeath": "Rayuwa, rashin lafiya da mutuwa",
+      "sky": "Sama da yanayi",
+      "food": "Abinci da azumi",
+      "people": "Mutane da ɗabi’a",
+      "travel": "Tafiya",
+      "hajj": "Hajji da Umra",
+      "remembrance": "Zikiri da salati ga Annabi"
+    },
+    "viewByMoment": "Bisa lokaci",
+    "viewInOrder": "Bisa jeri",
+    "viewLabel": "Tsara babobi",
+    "shelfLabel": "{name}, {chapters}"
   },
   "adhkarOfDay": {
     "name": "Adhkar na yini",
