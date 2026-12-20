@@ -51,7 +51,7 @@ jest.mock('../../src/api/queries', () => ({
 }));
 jest.mock('../../src/api/supabase', () => ({}));
 jest.mock('../../src/haptics', () => ({
-  haptics: { select: jest.fn(), tick: jest.fn(), complete: jest.fn(), warn: jest.fn() },
+  haptics: { select: jest.fn(), tick: jest.fn(), complete: jest.fn(), success: jest.fn(), warn: jest.fn() },
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -337,21 +337,33 @@ describe('Goal sheet', () => {
 });
 
 describe('Daily goal sheet', () => {
-  it('daily-goal sheet PUTs the same body as before on each change', async () => {
+  const save = () => press('Save Daily Portion');
+
+  it('PUTs the same body as before, once, when Save is pressed', async () => {
     await render(wrap(<DailyGoal />));
-    noSaveButton();
     await fireEvent.press(screen.getByRole('radio', { name: 'Pages' }));
+    // Repeated stepper taps are one change on screen; nothing is sent until Save.
+    await press('Increase amount');
+    await press('Increase amount');
+    expect(screen.getByLabelText('3 pages a day')).toBeTruthy();
+    expect(writes('PUT')).toHaveLength(0);
+    await save();
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0]).toEqual([
       '/v1/learners/l2/daily-portion',
-      { method: 'PUT', body: { unit: 'pages', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai' } },
+      { method: 'PUT', body: { unit: 'pages', amount: 3, reminder_time: '06:00', timezone: 'Asia/Dubai' } },
     ]);
-    // Repeated stepper taps are debounced into one request.
-    await press('Increase amount');
-    await press('Increase amount');
-    expect(screen.getByLabelText('7 pages a day')).toBeTruthy();
-    await waitFor(() => expect(writes('PUT')).toHaveLength(2), 120);
-    expect(writes('PUT')[1][1].body).toEqual({ unit: 'pages', amount: 7, reminder_time: '06:00', timezone: 'Asia/Dubai' });
+  });
+
+  it('sends the way, and the memorize side, when the Learner chooses Either', async () => {
+    await render(wrap(<DailyGoal />));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Either' }));
+    await save();
+    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
+    expect(writes('PUT')[0][1].body).toEqual({
+      unit: 'ayahs', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai',
+      ways: 'either', memorize_unit: 'ayahs', memorize_amount: 3,
+    });
   });
 
   it('uses the device timezone when there are no settings yet', async () => {
@@ -361,8 +373,9 @@ describe('Daily goal sheet', () => {
       .mockImplementation(() => ({ resolvedOptions: () => ({ timeZone: 'Asia/Karachi' }) }) as Intl.DateTimeFormat);
     await render(wrap(<DailyGoal />));
     await fireEvent.press(screen.getByRole('radio', { name: 'Minutes' }));
+    await press('Set a Daily Portion');
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
-    expect(writes('PUT')[0][1].body).toEqual({ unit: 'minutes', amount: 5, reminder_time: null, timezone: 'Asia/Karachi' });
+    expect(writes('PUT')[0][1].body).toEqual({ unit: 'minutes', amount: 10, reminder_time: null, timezone: 'Asia/Karachi' });
     spy.mockRestore();
   });
 
@@ -371,6 +384,7 @@ describe('Daily goal sheet', () => {
     await render(wrap(<DailyGoal />));
     expect(screen.getByText('Start from')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: "Where I'm reading" }));
+    await save();
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0][1].body).toEqual({
       unit: 'ayahs', amount: 5, reminder_time: '06:00', timezone: 'Asia/Dubai', start_position: '67:12',
@@ -380,13 +394,13 @@ describe('Daily goal sheet', () => {
   it('starts the portion from a chosen surah', async () => {
     await render(wrap(<DailyGoal />));
     expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
-    // Two start pills; the Choose a surah pill brings up the row that opens the list.
+    // The Choose a surah pill brings up the list.
     await fireEvent.press(screen.getByRole('radio', { name: 'Choose a surah' }));
-    await press('Choose a surah');
     await fireEvent.press(screen.getByRole('radio', { name: /An-Nas/ }));
+    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
+    await save();
     await waitFor(() => expect(writes('PUT')).toHaveLength(1));
     expect(writes('PUT')[0][1].body.start_position).toBe('114:1');
-    expect(screen.queryByRole('radio', { name: /An-Nas/ })).toBeNull();
   });
 
   it('offers no start for a portion counted in minutes', async () => {
@@ -395,24 +409,16 @@ describe('Daily goal sheet', () => {
     expect(screen.queryByText('Start from')).toBeNull();
   });
 
-  it('flushes a pending stepper change when the sheet closes', async () => {
-    const view = await render(wrap(<DailyGoal />));
-    await press('Decrease amount');
-    expect(writes('PUT')).toHaveLength(0);
-    await view.unmount();
-    await waitFor(() => expect(writes('PUT')).toHaveLength(1));
-    expect(writes('PUT')[0][1].body).toEqual({ unit: 'ayahs', amount: 4, reminder_time: '06:00', timezone: 'Asia/Dubai' });
-  });
-
-  it('rolls back and shows the server message when the PUT fails', async () => {
+  it('shows the server message when the PUT fails, and keeps the choice', async () => {
     mockApi.mockImplementation(async (_p: string, opts?: { method?: string }) => {
       if (opts?.method === 'PUT') throw new ApiError(400, 'bad_request', 'Amount too large');
       return {};
     });
     await render(wrap(<DailyGoal />));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pages' }));
+    await save();
     await waitFor(() => expect(screen.getByText('Amount too large')).toBeTruthy());
-    expect(screen.getByRole('radio', { name: 'Ayat' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Pages' }).props.accessibilityState.selected).toBe(true);
     expect(haptics.warn).toHaveBeenCalled();
   });
 });

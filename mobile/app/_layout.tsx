@@ -165,7 +165,9 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/surah-pick" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/goal" options={sheet} />
-          <Stack.Screen name="family/daily-goal" options={sheet} />
+          <Stack.Screen name="family/daily-goal" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          {/* "Your Daily Portion": the same page as family/daily-goal. */}
+          <Stack.Screen name="portion/index" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/name" options={sheet} />
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
@@ -173,6 +175,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="family/quran-lock" />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
+          {/* Today's chooser when the day can be finished by reading or by memorizing; a child's phone has it too. */}
+          <Stack.Screen name="portion/today" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="words/study" />
           {/* The guided daily session's steps (reading and reviewing use their own screens). */}
           <Stack.Screen name="session/root" />

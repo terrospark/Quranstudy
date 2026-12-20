@@ -72,6 +72,7 @@ const messages: Record<string, string> = {
   "startPortionHere": "Start my Daily Portion here",
   "portionStartsHere": "Your Daily Portion starts here",
   "changePortion": "Change",
+  "profileGone": "This profile is no longer on your account.",
   "portionPageTitle": "Your Daily Portion",
   "portionWayHeading": "How will you complete your day?",
   "portionWayRead": "Read",

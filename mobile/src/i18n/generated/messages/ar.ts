@@ -72,6 +72,7 @@ const messages: Record<string, string> = {
   "startPortionHere": "ابدأ وردي اليومي من هنا",
   "portionStartsHere": "وردك اليومي يبدأ من هنا",
   "changePortion": "تغيير",
+  "profileGone": "هذا الملف لم يعد ضمن حسابك.",
   "portionPageTitle": "وردك اليومي",
   "portionWayHeading": "كيف ستُتمّ يومك؟",
   "portionWayRead": "القراءة",

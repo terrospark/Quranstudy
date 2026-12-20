@@ -1429,6 +1429,7 @@ exports[`copy output is unchanged 1`] = `
   "profileDaySpoken(["12","A little"])": "12, A little",
   "profileEdit": "Edit profile",
   "profileFirm": "Firm",
+  "profileGone": "This profile is no longer on your account.",
   "profileHafizOf(["Juz ʿAmma"])": "Ḥāfiẓ of Juz ʿAmma",
   "profileJuzHeld([0])": "0 of 30 juz",
   "profileJuzHeld([1])": "1 of 30 juz",

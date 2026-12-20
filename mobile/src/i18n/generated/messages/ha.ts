@@ -72,6 +72,7 @@ const messages: Record<string, string> = {
   "startPortionHere": "Fara karatuna na yau da kullum daga nan",
   "portionStartsHere": "Karatunka na yau da kullum yana farawa daga nan",
   "changePortion": "Canza",
+  "profileGone": "Wannan bayanin ba ya cikin asusunka kuma.",
   "portionPageTitle": "Karatunka na yau da kullum",
   "portionWayHeading": "Ta yaya za ka kammala ranarka?",
   "portionWayRead": "Karatu",
