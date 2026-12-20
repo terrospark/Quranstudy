@@ -277,6 +277,26 @@ const shaped = {
   hifzRateSpoken: (rating: string) => t("hifzRateSpoken", { rating }),
   weekDrops: (done: number, days: number, open: boolean) =>
     t("weekDrops", { done, days, open: String(open) }),
+  /** "about 7 months": numbers from `pace()`, words from the catalog. */
+  portionSpan: (n: number, period: "days" | "months" | "years") =>
+    t("portionSpan", { n, period }),
+  portionPace: (way: "read" | "memorize", n: number, period: "days" | "months" | "years") =>
+    t(way === "read" ? "portionPaceRead" : "portionPaceMemorize", {
+      span: t("portionSpan", { n, period }),
+    }),
+  portionSummaryRead: (read: string) => t("portionSummaryRead", { read }),
+  portionSummaryMemorize: (memorize: string) =>
+    t("portionSummaryMemorize", { memorize }),
+  portionSummaryEither: (read: string, memorize: string) =>
+    t("portionSummaryEither", { read, memorize }),
+  portionHeroEither: (read: string, memorize: string) =>
+    t("portionHeroEither", { read, memorize }),
+  portionReadProgress: (done: number, total: number) =>
+    t("portionReadProgress", { done, total }),
+  memorizeTodayRowDetail: (done: number, total: number) =>
+    t("memorizeTodayRowDetail", { done, total }),
+  portionMemorizedToday: (n: number, unit: "ayahs" | "pages" = "ayahs") =>
+    t("portionMemorizedToday", { n, unit }),
   continueFrom: (surah: string, ayah: number | null) =>
     ayah ? t("continueFrom", { surah, ayah }) : surah,
   review: (n: number) => t("review", { n }),
