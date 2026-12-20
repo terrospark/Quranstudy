@@ -28,6 +28,13 @@
       "autoIncrement": true,
       "channel": "production",
       "environment": "production"
+    },
+    "testflight-selflock": {
+      "extends": "production",
+      "channel": "selflock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1"
+      }
     }
   },
   "submit": {
@@ -35,6 +42,9 @@
       "ios": {
         "ascAppId": "6843390559"
       }
+    },
+    "testflight-selflock": {
+      "extends": "production"
     }
   }
 }
