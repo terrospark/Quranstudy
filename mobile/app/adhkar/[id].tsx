@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { dhikrAudioUrl, refreshAdhkarAudio } from '../../src/features/adhkar/audioSource';
+import { SwipePages } from '../../src/features/adhkar/SwipePages';
+import type { SwipeTurn } from '../../src/features/adhkar/swipe';
 import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLeaf';
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
@@ -332,6 +334,16 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     setUndo(null);
   };
 
+  // A swipe turns the page as the buttons do, to a page that exists.
+  const swipe = useCallback(
+    (to: SwipeTurn) => {
+      void haptics.select();
+      if (to === 'previous') go(index - 1);
+      else go(index < last ? index + 1 : closingAt);
+    },
+    [go, index, last, closingAt],
+  );
+
   // The portal leads to the book's chapters: back to the book when it lies beneath, else in this page's place.
   const toToday = () => {
     void haptics.select();
@@ -403,6 +415,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         <PageBeads done={doneFlags} index={Math.min(index, last)} />
       </View>
       {undo ? <UndoBar message={copy.adhkar.startedAgain} actionLabel={copy.adhkar.undo} onUndo={undoReset} onExpire={dismissUndo} /> : null}
+      <SwipePages rtl={isRtl(code)} reduceMotion={reduceMotion} canNext={!closing && (index < last || allDone)} canPrevious={index > 0} onTurn={swipe}>
       <PageTurn key={closing ? 'closing' : item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
         {closing ? (
           <ClosingLeaf
@@ -467,6 +480,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         />
         )}
       </PageTurn>
+      </SwipePages>
     </View>
   );
 });

@@ -1217,3 +1217,12 @@ describe('the closing leaf after the last dhikr', () => {
     expect(router.dismissTo).toHaveBeenLastCalledWith('/adhkar');
   });
 });
+
+describe('swiping between adhkar', () => {
+  it('wraps the page, and keeps the buttons', async () => {
+    await open({ id: '37' });
+    expect(screen.getByTestId('adhkar-swipe')).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.next })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.previous })).toBeTruthy();
+  });
+});
