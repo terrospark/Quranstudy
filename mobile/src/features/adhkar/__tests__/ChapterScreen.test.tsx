@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ChapterScreen from '../../../../app/adhkar/[id]';
 import type { Verse } from '../../../api/types';
@@ -769,5 +769,187 @@ describe('the recordings', () => {
     await view.unmount();
     expect(engine.calls).toContain('release');
     expect(useDhikrAudio.getState().current).toBeNull();
+  });
+});
+
+describe('a tap just after a page turned by itself', () => {
+  const taps = (item: HisnItem) => useAdhkar.getState().progress[progressKey(TODAY, 27, 'morning')]?.[item.id] ?? 0;
+
+  it('is ignored for 600 ms, then counts', async () => {
+    jest.useFakeTimers();
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(3);
+    await act(() => jest.advanceTimersByTime(400));
+    expect(screen.getByText(copy.adhkar.ofN(3, morning.length))).toBeTruthy();
+    await tap();
+    expect(taps(morning[2]!)).toBe(0);
+    await act(() => jest.advanceTimersByTime(500));
+    await tap();
+    expect(taps(morning[2]!)).toBe(0);
+    await act(() => jest.advanceTimersByTime(100));
+    await tap();
+    expect(taps(morning[2]!)).toBe(1);
+  });
+
+  it('is ignored with Reduce Motion too, where the page turns at once', async () => {
+    jest.useFakeTimers();
+    mockReduceMotion = true;
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(3);
+    await tap();
+    expect(taps(morning[2]!)).toBe(0);
+    await act(() => jest.advanceTimersByTime(600));
+    await tap();
+    expect(taps(morning[2]!)).toBe(1);
+  });
+
+  it('is not ignored after a page turned by hand', async () => {
+    jest.useFakeTimers();
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(3);
+    await act(() => jest.advanceTimersByTime(400));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    await tap();
+    expect(taps(morning[3]!)).toBe(1);
+  });
+});
+
+describe('taking one count back', () => {
+  const taps = (item: HisnItem) => useAdhkar.getState().progress[progressKey(TODAY, 27, 'morning')]?.[item.id] ?? 0;
+  const longPress = () => fireEvent(counter(), 'longPress');
+
+  it('a long press takes one back, ticks, and says the count that is left', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(2);
+    jest.clearAllMocks();
+    await longPress();
+    expect(taps(morning[1]!)).toBe(1);
+    expect(haptics.select).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith(copy.adhkar.counterLabel(2));
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterLabel(2));
+    announce.mockRestore();
+  });
+
+  it('does nothing on a dhikr with no count', async () => {
+    await open({ id: '37' });
+    jest.clearAllMocks();
+    await longPress();
+    expect(useAdhkar.getState().progress).toEqual({});
+    expect(haptics.select).not.toHaveBeenCalled();
+  });
+
+  it('takes one back from a dhikr already done, which is then no longer done, and holds back the page turn', async () => {
+    jest.useFakeTimers();
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(3);
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
+    await longPress();
+    expect(taps(morning[1]!)).toBe(2);
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterLabel(1));
+    await act(() => jest.advanceTimersByTime(2000));
+    expect(screen.getByText(copy.adhkar.ofN(2, morning.length))).toBeTruthy();
+  });
+
+  it('a tap on a done counter still does nothing, though the counter takes the long press', async () => {
+    doneUpTo(27, 'morning', 2);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.previous }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.previous }));
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
+    await tap(2);
+    expect(taps(morning[0]!)).toBe(full(morning[0]!, 'morning'));
+    expect(counter().props.accessibilityState).toMatchObject({ disabled: true });
+    await longPress();
+    expect(taps(morning[0]!)).toBe(full(morning[0]!, 'morning') - 1);
+  });
+
+  it('is offered to a screen reader as an action named "decrement"', async () => {
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    await tap(2);
+    expect(counter().props.accessibilityActions).toEqual([{ name: 'decrement', label: copy.adhkar.takeOneBack }]);
+    expect(counter().props.accessibilityHint).toBe(copy.adhkar.takeOneBackHint);
+    await fireEvent(counter(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(taps(morning[1]!)).toBe(1);
+    await fireEvent(counter(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(taps(morning[1]!)).toBe(1);
+  });
+});
+
+describe('start again, and its undo', () => {
+  const key = progressKey(TODAY, 27, 'morning');
+  const bar = () => screen.queryByTestId('adhkar-undo-bar');
+
+  it('clears at once, then offers to put the counts back', async () => {
+    jest.useFakeTimers();
+    doneUpTo(27, 'morning', 3);
+    await open({ id: '27', slot: 'morning' });
+    const counts = { ...useAdhkar.getState().progress[key] };
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    expect(useAdhkar.getState().progress[key]).toBeUndefined();
+    expect(within(bar()!).getByText(copy.adhkar.startedAgain)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.undo }));
+    expect(useAdhkar.getState().progress[key]).toEqual(counts);
+    expect(screen.getByText(copy.adhkar.ofN(4, morning.length))).toBeTruthy();
+    expect(bar()).toBeNull();
+  });
+
+  it('goes by itself after five seconds, leaving the chapter cleared', async () => {
+    jest.useFakeTimers();
+    doneUpTo(27, 'morning', 3);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    await act(() => jest.advanceTimersByTime(4900));
+    expect(bar()).not.toBeNull();
+    await act(() => jest.advanceTimersByTime(200));
+    expect(bar()).toBeNull();
+    expect(useAdhkar.getState().progress[key]).toBeUndefined();
+  });
+
+  it('goes at the next tap', async () => {
+    doneUpTo(27, 'morning', 3);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    await tap();
+    expect(bar()).toBeNull();
+  });
+
+  it('is not offered when there was nothing to take back', async () => {
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    expect(bar()).toBeNull();
+  });
+
+  it('is announced, with an undo button at least 44 points tall, and is still without Reduce Motion', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    mockReduceMotion = true;
+    doneUpTo(27, 'morning', 2);
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    expect(announce).toHaveBeenCalledWith(copy.adhkar.startedAgain);
+    expect(StyleSheet.flatten(bar()!.props.style).opacity).toBe(1);
+    expect(StyleSheet.flatten(screen.getByTestId('adhkar-undo').props.style).minHeight).toBeGreaterThanOrEqual(44);
+    announce.mockRestore();
+  });
+
+  it('leaves no timer running when the screen closes', async () => {
+    jest.useFakeTimers();
+    const set = jest.spyOn(global, 'setTimeout');
+    const clear = jest.spyOn(global, 'clearTimeout');
+    doneUpTo(27, 'morning', 2);
+    const view = await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.reset }));
+    const timers = set.mock.calls.flatMap((call, i) => (call[1] === 5000 ? [set.mock.results[i]!.value] : []));
+    expect(timers).toHaveLength(1);
+    await view.unmount();
+    expect(clear).toHaveBeenCalledWith(timers[0]);
+    set.mockRestore();
+    clear.mockRestore();
   });
 });

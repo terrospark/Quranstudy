@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { dhikrAudioUrl, refreshAdhkarAudio } from '../../src/features/adhkar/audioSource';
+import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
+import { UndoBar } from '../../src/features/adhkar/UndoBar';
 import { adhkarDay, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
 import { useOwnPrayer } from '../../src/features/adhkar/useAdhkarCard';
@@ -28,6 +30,12 @@ import { Icon, type IconName } from '../../src/ui/icons';
 
 /** A finished dhikr stays on screen this long, so the full ring is seen, before the page turns. */
 const ADVANCE_MS = 400;
+/**
+ * After a page turns by itself, a tap is ignored this long: the thumb that finished the last dhikr
+ * is still coming down on the counter, which now belongs to the next dhikr. Turning the page by
+ * hand (Previous, Next, a swipe) is the Learner's own and starts no such guard.
+ */
+const TAP_GUARD_MS = 600;
 const AR_TITLE = 20;
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
@@ -114,6 +122,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   const resetChapter = useAdhkar((s) => s.resetChapter);
+  const restoreChapter = useAdhkar((s) => s.restoreChapter);
   const last = items.length - 1;
   // The page being read, and which way the Learner travelled to reach it (0: it was simply there).
   const [at, setAt] = useState<{ index: number; travel: -1 | 0 | 1 }>(() => ({
@@ -170,6 +179,20 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   }, []);
   useEffect(() => cancelTurn, [index, cancelTurn]);
 
+  // Counter taps are ignored until this moment (ms since epoch): set when a page turns by itself.
+  const guardUntil = useRef(0);
+  // What "Start again" cleared, kept a few seconds so it can be put back.
+  const [undo, setUndo] = useState<{ snapshot: Record<number, number>; index: number } | null>(null);
+  const dismissUndo = useCallback(() => setUndo(null), []);
+  /** A page turned by the Learner's own hand: the counter answers at once. */
+  const go = useCallback(
+    (to: number) => {
+      guardUntil.current = 0;
+      move(to);
+    },
+    [move],
+  );
+
   const item = items[index]!;
 
   // A page turned by hand (or by the counter) away from the dhikr sounding ends the recording.
@@ -186,10 +209,12 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
   const doneFlags = useMemo(() => Array.from(doneSignature, (c) => c === '1'), [doneSignature]);
 
   const onTap = useCallback(() => {
+    if (Date.now() < guardUntil.current) return;
     const steps = stepsFor(item, slot);
     const taps = useAdhkar.getState().progress[key]?.[item.id] ?? 0;
     const before = counterState(steps, taps);
     if (before.done) return;
+    setUndo(null);
     useAdhkar.getState().tap(key, item.id);
     const after = counterState(steps, taps + 1);
     void haptics.select();
@@ -200,6 +225,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
       const from = index;
       const turnOn = () => {
         turn.current = null;
+        guardUntil.current = Date.now() + TAP_GUARD_MS;
         move((cur) => (cur === from ? from + 1 : cur));
       };
       const voice = useDhikrAudio.getState();
@@ -216,6 +242,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
         return;
       }
       if (reduceMotion) {
+        guardUntil.current = Date.now() + TAP_GUARD_MS;
         move(from + 1);
         return;
       }
@@ -227,11 +254,37 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
     }
   }, [item, slot, key, index, last, reduceMotion, move]);
 
+  // One count back, for a tap that came one too many: also on a dhikr already done.
+  const onUntap = useCallback(() => {
+    const steps = stepsFor(item, slot);
+    const taps = useAdhkar.getState().progress[key]?.[item.id] ?? 0;
+    if (taps <= 0) return;
+    cancelTurn();
+    setUndo(null);
+    useAdhkar.getState().untap(key, item.id);
+    void haptics.select();
+    AccessibilityInfo.announceForAccessibility?.(counterLabel(steps, taps - 1));
+  }, [item, slot, key, cancelTurn]);
+
+  // "Start again" acts at once; what it cleared is kept for the undo bar.
   const reset = () => {
     void haptics.select();
     cancelTurn();
+    const before = useAdhkar.getState().progress[key];
+    const started = before && Object.values(before).some((n) => n > 0);
     resetChapter(key);
+    guardUntil.current = 0;
     move(0);
+    setUndo(started ? { snapshot: { ...before }, index } : null);
+  };
+  const undoReset = () => {
+    if (!undo) return;
+    void haptics.select();
+    cancelTurn();
+    restoreChapter(key, undo.snapshot);
+    guardUntil.current = 0;
+    move(undo.index);
+    setUndo(null);
   };
 
   // The portal leads to the book's chapters: back to the book when it lies beneath, else in this page's place.
@@ -277,16 +330,18 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
       <View style={styles.beads}>
         <PageBeads done={doneFlags} index={index} />
       </View>
+      {undo ? <UndoBar message={copy.adhkar.startedAgain} actionLabel={copy.adhkar.undo} onUndo={undoReset} onExpire={dismissUndo} /> : null}
       <PageTurn key={item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
         <DhikrPage
           item={item}
           slot={slot}
           taps={progress?.[item.id] ?? 0}
           onTap={onTap}
+          onUntap={onUntap}
           showTranslit={showTranslit}
           showMeaning={!ar}
-          onPrevious={index > 0 ? () => move(index - 1) : null}
-          onNext={index < last ? () => move(index + 1) : null}
+          onPrevious={index > 0 ? () => go(index - 1) : null}
+          onNext={index < last ? () => go(index + 1) : null}
           footer={
             <View style={styles.chips}>
               {track ? (

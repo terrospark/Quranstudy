@@ -262,3 +262,49 @@ describe('the recordings list', () => {
     expect(useAdhkar.getState()).toMatchObject({ audio: null, audioCheckedAt: 0 });
   });
 });
+
+describe('untap and restoreChapter', () => {
+  const KEY = '2026-12-15:27:morning';
+
+  it('takes one count back, and stops at none', () => {
+    const { tap, untap } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 5);
+    untap(KEY, 5);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 1 });
+    untap(KEY, 5);
+    untap(KEY, 5);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 0 });
+  });
+
+  it('leaves an untouched dhikr or chapter alone', () => {
+    const before = useAdhkar.getState().progress;
+    useAdhkar.getState().untap(KEY, 9);
+    expect(useAdhkar.getState().progress).toBe(before);
+  });
+
+  it('touches only the one dhikr', () => {
+    const { tap, untap } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 6);
+    untap(KEY, 6);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 1, 6: 0 });
+  });
+
+  it('puts a chapter back as it was before it was started again', () => {
+    const { tap, resetChapter, restoreChapter } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 5);
+    tap(KEY, 6);
+    const snapshot = { ...useAdhkar.getState().progress[KEY]! };
+    resetChapter(KEY);
+    expect(useAdhkar.getState().progress[KEY]).toBeUndefined();
+    restoreChapter(KEY, snapshot);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 2, 6: 1 });
+  });
+
+  it('keeps what a restore finds clean', () => {
+    useAdhkar.getState().restoreChapter(KEY, { 5: -2, 6: 3 });
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 0, 6: 3 });
+  });
+});
