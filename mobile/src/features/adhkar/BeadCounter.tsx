@@ -24,19 +24,40 @@ export function beadsFor(target: number, inStep: number): { beads: number; fille
   return { beads, filled: Math.min(Math.max(filled, 0), beads) };
 }
 
+/** What a screen reader says of the counter: "Done", or the step and what is left. */
+export function counterLabel(steps: number[], taps: number): string {
+  const s = counterState(steps, taps);
+  if (s.done) return copy.adhkar.counterDone;
+  const stepText = s.steps > 1 ? copy.adhkar.step(s.step, s.steps) : null;
+  return [stepText, copy.adhkar.counterLabel(s.stepTarget - s.inStep)].filter(Boolean).join(', ');
+}
+
+/** The counter's two extras for a hand that over-counted: a long press, and the screen reader's own action, each take one back. */
+export function untapProps(onUntap: (() => void) | undefined) {
+  if (!onUntap) return {};
+  return {
+    onLongPress: onUntap,
+    accessibilityHint: copy.adhkar.takeOneBackHint,
+    accessibilityActions: [{ name: 'decrement', label: copy.adhkar.takeOneBack }],
+    onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+      if (e.nativeEvent.actionName === 'decrement') onUntap();
+    },
+  };
+}
+
 /**
  * The tap counter as a string of prayer beads: one bead per count of the current step (33 at most),
  * strung round a thread with the long leading bead at the top. Each tap fills the next bead; the
  * count shows in the middle ("2 / 3"), then "Done". The whole ring and the space around it is one
- * button, so a thumb finds it without looking. A count of one still waits for its tap.
+ * button, so a thumb finds it without looking. A count of one still waits for its tap. Pressing and
+ * holding takes one count back (also for a dhikr already done), for a tap that came one too many.
  */
-export function BeadCounter({ steps, taps, onTap }: { steps: number[]; taps: number; onTap(): void }) {
+export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; taps: number; onTap(): void; onUntap?(): void }) {
   const j = useJariya();
   const s = counterState(steps, taps);
   const { beads, filled } = beadsFor(s.stepTarget, s.done ? s.stepTarget : s.inStep);
-  const left = s.stepTarget - s.inStep;
   const stepText = s.steps > 1 ? copy.adhkar.step(s.step, s.steps) : null;
-  const label = s.done ? copy.adhkar.counterDone : [stepText, copy.adhkar.counterLabel(left)].filter(Boolean).join(', ');
+  const label = counterLabel(steps, taps);
 
   // The last tap of a dhikr sends one soft ring of gold out from the thread. Only that tap: a
   // dhikr already done when its page opens is simply done, and with Reduce Motion nothing moves.
@@ -79,8 +100,9 @@ export function BeadCounter({ steps, taps, onTap }: { steps: number[]; taps: num
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: s.done }}
-      disabled={s.done}
-      onPress={onTap}
+      // A done counter is not "disabled" to the touch: its long press still takes one back.
+      onPress={s.done ? undefined : onTap}
+      {...untapProps(onUntap)}
       style={({ pressed }) => [styles.zone, pressed && styles.pressed]}
     >
       {stepText ? (
