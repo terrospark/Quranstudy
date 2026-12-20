@@ -1,11 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, processColor, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import BookScreen from '../../../../app/adhkar/index';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { haptics } from '../../../haptics';
 import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
+import { useJariya } from '../../../theme/theme';
 import { usePrayerSettings } from '../../prayer/settings';
 import { HISN } from '../hisn.generated';
 import { chapterById, chapterTitleEn, stepsFor, visibleItems } from '../logic';
@@ -306,6 +307,35 @@ describe('a chapter done today', () => {
     expect(within(row).getByTestId('adhkar-row-done')).toBeTruthy();
     expect(within(row).getByLabelText(new RegExp(`^1\\. ${chapterTitleEn(first)}.*, done today$`))).toBeTruthy();
     expect(screen.getAllByTestId('adhkar-row-done')).toHaveLength(1);
+  });
+
+  it('draws its badge and the filled favourite stars in the readable gold, not the decorative one', async () => {
+    useAdhkar.setState({
+      favourites: [first.id],
+      progress: { [progressKey(TODAY, first.id, null)]: allTaps(first.id) },
+    });
+    const { result } = await renderHook(() => useJariya());
+    const { gold, goldText } = result.current;
+    expect(goldText).not.toBe(gold);
+    await render(<Book />);
+    const badge = StyleSheet.flatten(screen.getByTestId('adhkar-row-done').props.style);
+    expect(badge.backgroundColor).toBe(goldText);
+    // The filled stars (tile, section heading and row) are SVG paths filled with the same colour.
+    const filledWith = (color: string) => {
+      let n = 0;
+      const walk = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(walk);
+        if (node == null || typeof node !== 'object') return;
+        const { props, children } = node as { props?: Record<string, unknown>; children?: unknown };
+        const paint = (v: unknown) => (v as { payload?: unknown } | null)?.payload;
+        if (paint(props?.fill) === processColor(color) && paint(props?.stroke) === processColor(color)) n++;
+        walk(children);
+      };
+      walk(screen.toJSON());
+      return n;
+    };
+    expect(filledWith(goldText)).toBeGreaterThanOrEqual(2);
+    expect(filledWith(gold)).toBe(0);
   });
 
   it('is not marked while a dhikr is still left', async () => {
