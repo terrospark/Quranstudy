@@ -254,7 +254,7 @@ describe('Today: the family river', () => {
     expect(screen.getByRole('button', { name: 'You · Aisha, No Daily Portion yet' })).toBeTruthy();
     expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
   });
 
   it('says plainly what to read today and opens the portion at its first unread ayah', async () => {

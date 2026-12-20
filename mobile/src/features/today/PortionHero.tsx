@@ -15,6 +15,7 @@ import { Card } from '../../ui/primitives/Card';
 import { Icon } from '../../ui/icons';
 import { openSignUp } from '../guest/GuestCards';
 import { HeroBackdrop } from './HeroBackdrop';
+import { runHeroGo, type HeroGo } from './heroGo';
 import { heroColours } from './heroColours';
 import { usePortionHero } from './usePortionHero';
 import { WeekCircles } from './WeekCircles';
@@ -64,7 +65,11 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
   };
   const setUp = () => {
     void haptics.select();
-    router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+    router.push({ pathname: '/portion', params: { id: learnerId } });
+  };
+  const run = (g: HeroGo) => {
+    void haptics.select();
+    runHeroGo(g, state);
   };
   const review = dueCount > 0 ? <ActionButton variant="tinted" label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
 
@@ -93,11 +98,11 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
       </Text>
     </Pressable>
   );
-  const main = (label: string, path: string) => (
+  const main = (label: string, to: HeroGo) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => go(path)}
+      onPress={() => run(to)}
       style={({ pressed }) => [styles.main, { backgroundColor: c.buttonFill }, pressed && styles.pressed]}
     >
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.mainLabel, { color: c.buttonInk }]}>
@@ -128,6 +133,11 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.read, ink]}>
             {view.read}
           </Text>
+          {view.by ? (
+            <Text testID="done-by" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detail, ink]}>
+              {view.by}
+            </Text>
+          ) : null}
           {view.streak ? (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detail, ink]}>
               {view.streak}
@@ -142,13 +152,50 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
         {week.length > 0 ? (
           <WeekCircles days={week} ink={c.ink} fill={c.fill} label={(n, open) => copy.weekDrops(n, week.length, open)} />
         ) : null}
-        {main(copy.keepReading, view.path)}
+        {main(view.action, view.go)}
         {actions}
       </View>
     );
   }
 
-  const { done, goal, unit } = view;
+  if (view.kind === 'either') {
+    return (
+      <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
+        <HeroBackdrop ink={c.ink} metal={j.gold} />
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, ink]}>
+          {copy.todayPortion}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, ink]}>
+          {view.summary}
+        </Text>
+        <View style={styles.rows}>
+          {view.rows.map((r) => (
+            <View
+              key={r.way}
+              testID={`hero-row-${r.way}`}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${r.label}: ${r.progress}`}
+              accessibilityValue={{ min: 0, max: 100, now: Math.round(r.fraction * 100) }}
+              style={styles.row}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detail, ink]}>
+                {r.progress}
+              </Text>
+              <View style={[styles.progressTrack, { backgroundColor: withAlpha(c.ink, 0.25) }]}>
+                <View style={[styles.progressFill, { width: `${r.fraction * 100}%`, backgroundColor: c.ink }]} />
+              </View>
+            </View>
+          ))}
+        </View>
+        {main(view.action, view.go)}
+        {view.chooser ? <View style={styles.actions}>{quiet(copy.portionChooseHow, () => run({ kind: 'choose' }), false)}</View> : null}
+        {actions}
+      </View>
+    );
+  }
+
+  const { done, goal } = view;
   return (
     <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
         <HeroBackdrop ink={c.ink} metal={j.gold} />
@@ -179,7 +226,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
+          accessibilityLabel={view.progressLabel}
           accessibilityValue={{ min: 0, max: goal, now: done }}
           style={[styles.progressTrack, { backgroundColor: withAlpha(c.ink, 0.25) }]}
         >
@@ -189,11 +236,11 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`}
+          accessibilityLabel={view.progressLabel}
           accessibilityValue={{ min: 0, max: goal, now: done }}
         />
       )}
-      {main(view.action, view.path)}
+      {main(view.action, view.go)}
       {actions}
     </View>
   );
@@ -221,5 +268,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   pill: { minHeight: 30, borderRadius: 15, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
   pillLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  rows: { gap: 10 },
+  row: { gap: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

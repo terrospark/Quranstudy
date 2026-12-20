@@ -21,6 +21,7 @@ import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { openSignUp } from '../../features/guest/GuestCards';
 import { HeroBackdrop } from '../../features/today/HeroBackdrop';
+import { runHeroGo, type HeroGo } from '../../features/today/heroGo';
 import { WeekCircles } from '../../features/today/WeekCircles';
 import { heroColours } from '../../features/today/heroColours';
 import { usePortionHero } from '../../features/today/usePortionHero';
@@ -75,7 +76,11 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   };
   const setUp = () => {
     void haptics.select();
-    router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
+    router.push({ pathname: '/portion', params: { id: learnerId } });
+  };
+  const run = (g: HeroGo) => {
+    void haptics.select();
+    runHeroGo(g, state);
   };
   const review = dueCount > 0 ? <SwiftButton variant="tinted" fill={false} label={copy.review(dueCount)} onPress={() => go('/review')} /> : null;
   const eyebrow = <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>{copy.todayPortion}</Text>;
@@ -119,9 +124,9 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       <Text modifiers={[swiftFont('uiSemiBold', 14), ink, frame({ minHeight: 30 })]}>{label}</Text>
     </Button>
   );
-  const main = (label: string, path: string) => (
+  const main = (label: string, to: HeroGo) => (
     <Button
-      onPress={() => go(path)}
+      onPress={() => run(to)}
       modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('large'), tint(c.buttonFill), accessibilityLabel(label)]}
     >
       <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 24 })]}>
@@ -151,6 +156,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
         </HStack>
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[swiftFont('display', 24), ink]}>{view.read}</Text>
+          {view.by ? <Text testID="done-by" modifiers={[swiftFont('ui', 14), soft]}>{view.by}</Text> : null}
           {view.streak ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.streak}</Text> : null}
           {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
         </VStack>
@@ -159,13 +165,37 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
             <WeekCircles days={week} ink={c.ink} fill={c.fill} label={(d, open) => copy.weekDrops(d, week.length, open)} />
           </RNHostView>
         ) : null}
-        {main(copy.keepReading, view.path)}
+        {main(view.action, view.go)}
         {actions}
       </>,
     );
   }
 
-  const { done, goal, unit } = view;
+  if (view.kind === 'either') {
+    return card(
+      <>
+        <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
+        <Text modifiers={[swiftFont('display', 22), ink]}>{view.summary}</Text>
+        {view.rows.map((r) => (
+          <VStack
+            key={r.way}
+            testID={`hero-row-${r.way}`}
+            alignment="leading"
+            spacing={6}
+            modifiers={[accessibilityLabel(`${r.label}: ${r.progress}`)]}
+          >
+            <Text modifiers={[swiftFont('ui', 14), soft]}>{r.progress}</Text>
+            <ProgressView value={r.fraction} modifiers={[progressViewStyle('linear'), tint(c.ink)]} />
+          </VStack>
+        ))}
+        {main(view.action, view.go)}
+        {view.chooser ? <HStack spacing={8}>{quiet(copy.portionChooseHow, () => run({ kind: 'choose' }), false)}</HStack> : null}
+        {actions}
+      </>,
+    );
+  }
+
+  const { done, goal } = view;
   return card(
     <>
       <HStack spacing={8} alignment="center">
@@ -194,12 +224,12 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
           modifiers={[
             progressViewStyle('linear'),
             tint(c.ink),
-            accessibilityLabel(`${done} of ${goal} ${copy.unitLabel(goal, unit)} read`),
+            accessibilityLabel(view.progressLabel),
             accessibilityValue(`${done} of ${goal}`),
           ]}
         />
       ) : null}
-      {main(view.action, view.path)}
+      {main(view.action, view.go)}
       {actions}
     </>,
   );

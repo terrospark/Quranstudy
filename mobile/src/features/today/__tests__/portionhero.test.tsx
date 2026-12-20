@@ -91,7 +91,7 @@ it('unset: Set a Daily Portion opens the sheet', async () => {
   await render(hero(state({ settings: null, portion: null })));
   expect(screen.getByText('No Daily Portion yet')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
 });
 
 it('hero text passes 4.5:1 on both gradient stops, light and dark', () => {
@@ -193,4 +193,66 @@ it('the Done pill passes 4.5:1 in every family', () => {
       }
     }
   }
+});
+
+describe('ways', () => {
+  const sl = (ks: string[], done: string[] = []) => ({ from: ks[0], to: ks[ks.length - 1], keys: ks, total: ks.length, done, remaining: ks.length - done.length });
+  const mem = ['34:1', '34:2', '34:3'];
+  const waysSettings = (ways: 'memorize' | 'either') => ({
+    unit: 'ayahs' as const,
+    amount: 5,
+    reminderTime: null,
+    ways,
+    memorizeUnit: 'ayahs' as const,
+    memorizeAmount: 3,
+    memorizeStartPosition: null,
+    timezone: 'UTC',
+  });
+
+  it('memorize: shows the memorize slice, and the button opens the memorize screen', async () => {
+    await render(hero(state({ settings: waysSettings('memorize'), portion: null, memorize: sl(mem, ['34:1']) })));
+    expect(screen.getByText('3 ayat', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Saba 1 to 3')).toBeTruthy();
+    expect(screen.getByLabelText('1 of 3 ayat memorized today')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue memorizing' }));
+    expect(router.push).toHaveBeenCalledWith('/memorize');
+  });
+
+  it('either: both progresses, one Choose how button to the chooser', async () => {
+    await render(hero(state({ settings: waysSettings('either'), memorize: sl(mem) })));
+    expect(screen.getByText('Read 5 ayat · or memorize 3 ayat')).toBeTruthy();
+    expect(screen.getByLabelText('Read: 0 of 5 ayat read today')).toBeTruthy();
+    expect(screen.getByLabelText('Memorize: 0 of 3 ayat memorized today')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Choose how' })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose how' }));
+    expect(router.push).toHaveBeenCalledWith('/portion/today');
+  });
+
+  it('either with one way started: the main button continues it and a quiet link opens the chooser', async () => {
+    await render(hero(state({ settings: waysSettings('either'), portion: sl(keys, ['34:18']), memorize: sl(mem) })));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/34?verse=19');
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose how' }));
+    expect(router.push).toHaveBeenCalledWith('/portion/today');
+  });
+
+  it('done: says which way finished the day', async () => {
+    await render(
+      hero(
+        state({
+          settings: waysSettings('either'),
+          today: { date: 'd', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+          memorize: sl(mem, mem),
+        }),
+      ),
+    );
+    expect(screen.getByText('Done today')).toBeTruthy();
+    expect(screen.getByTestId('done-by').props.children).toBe('Done by memorizing');
+    expect(screen.getByText('3 ayat memorized today')).toBeTruthy();
+  });
+
+  it('shows a juz amount as juz', async () => {
+    await render(hero(state({ settings: { ...waysSettings('either'), ways: 'read', unit: 'juz', amount: 2 } })));
+    expect(screen.getByText('2 juz')).toBeTruthy();
+  });
 });
