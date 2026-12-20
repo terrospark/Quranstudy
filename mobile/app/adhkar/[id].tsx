@@ -7,6 +7,7 @@ import { copy } from '../../src/copy';
 import { EightPointStar, FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { dhikrAudioUrl, refreshAdhkarAudio } from '../../src/features/adhkar/audioSource';
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
+import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
@@ -251,6 +252,10 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day }: { chapter:
     } else if (after.step !== before.step) {
       void haptics.tick();
       AccessibilityInfo.announceForAccessibility?.(copy.adhkar.step(after.step, after.steps));
+    } else if (atMilestone(after)) {
+      // A long count (66 and up) is told in thirty-threes, a firmer tick at each.
+      void haptics.tick();
+      AccessibilityInfo.announceForAccessibility?.(copy.adhkar.tally(after.inStep, after.stepTarget));
     }
   }, [item, slot, key, index, last, reduceMotion, move]);
 
