@@ -215,3 +215,100 @@ describe('useChildLockSetup', () => {
     expect(mockNative.giveBackAuthorization).not.toHaveBeenCalled();
   });
 });
+
+describe('useChildLockSetup: Firm lock path (injected, the constant stays off)', () => {
+  const toPermission = async (hook: { current: ReturnType<typeof useChildLockSetup> }) => {
+    await act(async () => hook.current.begin('246810'));
+    await act(async () => hook.current.agree());
+  };
+
+  it('with no option the default follows FIRM_LOCK_ENABLED, so today it asks the owner permission', async () => {
+    expect(FIRM_LOCK_ENABLED).toBe(false);
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    expect(mockNative.requestAuthorization).toHaveBeenCalledWith('individual');
+    expect(result.current.strength).toBe('soft');
+  });
+
+  it('firm: asks for the child permission first and saves iosStrength firm', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    expect(mockNative.requestAuthorization).toHaveBeenCalledTimes(1);
+    expect(mockNative.requestAuthorization).toHaveBeenCalledWith('child');
+    expect(result.current.strength).toBe('firm');
+    expect(result.current.step).toBe('apps');
+    await act(async () => { await result.current.chooseApps(); });
+    await act(async () => { await result.current.chooseJariya(); });
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).toHaveBeenCalledWith(
+      '/v1/learners/l1/quran-lock',
+      expect.objectContaining({ method: 'PUT', body: expect.objectContaining({ iosStrength: 'firm' }) }),
+    );
+  });
+
+  it.each(['not_child', 'cancelled', 'conflict'] as const)(
+    'firm: %s explains and offers the Soft lock, and sends nothing',
+    async (problem) => {
+      mockNative.requestAuthorization.mockResolvedValueOnce(problem);
+      const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+      await toPermission(result);
+      await act(async () => { await result.current.askPermission(); });
+      expect(result.current.step).toBe('permission');
+      expect(result.current.softOffer).toBe(problem);
+      expect(result.current.error).toBeNull();
+      expect(result.current.strength).toBeNull();
+      expect(mockApi).not.toHaveBeenCalled();
+    },
+  );
+
+  it('firm: a plain denial is an error with no Soft offer', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('denied');
+    const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    expect(result.current.error).toBe('denied');
+    expect(result.current.softOffer).toBeNull();
+  });
+
+  it('chooseSoft asks the owner permission and carries on as a Soft lock', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('not_child').mockResolvedValueOnce('approved');
+    const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseSoft(); });
+    expect(mockNative.requestAuthorization).toHaveBeenLastCalledWith('individual');
+    expect(result.current.strength).toBe('soft');
+    expect(result.current.softOffer).toBeNull();
+    expect(result.current.step).toBe('apps');
+    await act(async () => { await result.current.chooseApps(); });
+    await act(async () => { await result.current.chooseJariya(); });
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).toHaveBeenCalledWith(
+      '/v1/learners/l1/quran-lock',
+      expect.objectContaining({ body: expect.objectContaining({ iosStrength: 'soft' }) }),
+    );
+  });
+
+  it('chooseSoft refused shows the error and stays put', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('not_child').mockResolvedValueOnce('denied');
+    const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseSoft(); });
+    expect(result.current.step).toBe('permission');
+    expect(result.current.error).toBe('denied');
+    expect(result.current.strength).toBeNull();
+  });
+
+  it('cancel clears the Soft offer', async () => {
+    mockNative.requestAuthorization.mockResolvedValueOnce('not_child');
+    const { result } = await renderHook(() => useChildLockSetup('l1', { firm: true }), { wrapper });
+    await toPermission(result);
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.cancel(); });
+    expect(result.current.softOffer).toBeNull();
+    expect(result.current.step).toBe('pin');
+  });
+});

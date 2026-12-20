@@ -103,9 +103,9 @@ function Stepper({ minutes, disabled, onChange }: { minutes: number; disabled?: 
 }
 
 /** First-time setup on the child's iPhone: a Parent types their PIN, then each step in turn. */
-function SetupPanel({ learnerId }: { learnerId: string }) {
+function SetupPanel({ learnerId, firm }: { learnerId: string; firm?: boolean }) {
   const j = useJariya();
-  const setup = useChildLockSetup(learnerId);
+  const setup = useChildLockSetup(learnerId, { firm });
   const [pin, setPin] = useState('');
   const { step, busy, error } = setup;
 
@@ -142,8 +142,28 @@ function SetupPanel({ learnerId }: { learnerId: string }) {
       )}
       {step === 'permission' && (
         <>
+          {setup.softOffer && (
+            <>
+              {setup.softOffer === 'not_child' ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranChildNotChildTitle}</Text>
+                  <Text style={[styles.note, { color: j.soft }]}>{copy.quranChildNotChildBody}</Text>
+                </>
+              ) : (
+                <Text style={[styles.note, { color: j.soft }]}>
+                  {setup.softOffer === 'conflict' ? copy.quranChildConflict : copy.quranChildDenied}
+                </Text>
+              )}
+              <Button title={copy.quranChildUseSoft} disabled={busy} onPress={() => void setup.chooseSoft()} />
+            </>
+          )}
           <Text style={[styles.note, { color: j.soft }]}>{copy.quranChildPermissionBody}</Text>
-          <Button title={copy.quranChildPermissionTitle} disabled={busy} onPress={() => void setup.askPermission()} />
+          <Button
+            quiet={!!setup.softOffer}
+            title={copy.quranChildPermissionTitle}
+            disabled={busy}
+            onPress={() => void setup.askPermission()}
+          />
         </>
       )}
       {step === 'apps' && <Button title={copy.quranChildPickApps} disabled={busy} onPress={() => void setup.chooseApps()} />}
@@ -168,7 +188,8 @@ function SetupPanel({ learnerId }: { learnerId: string }) {
   );
 }
 
-export function ChildLockScreen() {
+/** `firm` is for tests; the screen follows FIRM_LOCK_ENABLED when it is left out. */
+export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   const j = useJariya();
   const learnerId = useChildDevice((s) => s.learnerId);
   const lock = useQuranLock(learnerId);
@@ -277,7 +298,7 @@ export function ChildLockScreen() {
           <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{friendly(lock.error)}</Text>
         ) : !data ? null : notSetUp && learnerId ? (
           started ? (
-            <SetupPanel learnerId={learnerId} />
+            <SetupPanel learnerId={learnerId} firm={firm} />
           ) : (
             <Button title={copy.quranChildSetupTitle} onPress={() => setStarted(true)} />
           )

@@ -7,7 +7,7 @@ import { ensureNotificationPermission } from '../../../notifications/permission'
 import { clampStart, formatStart } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
 import { setChildLockLearner } from './bridge';
-import { FIRM_LOCK_ENABLED, requestStrength } from './strength';
+import { FIRM_LOCK_ENABLED, requestStrength, type StrengthProblem } from './strength';
 import { syncChildLock } from './syncChild';
 
 export type SetupStep = 'pin' | 'disclosure' | 'permission' | 'apps' | 'jariya' | 'start' | 'saving' | 'done';
@@ -15,6 +15,10 @@ export type SetupError = 'needs_pin' | 'denied' | 'cancelled' | 'conflict' | 'ja
 
 /** A child's phone has the lock start at 16:00 until the Parent says otherwise. */
 export const DEFAULT_CHILD_START_MINUTES = 16 * 60;
+
+/** Why a Firm lock could not be had, when the Soft lock is on offer instead. */
+export type SoftOffer = Extract<StrengthProblem, 'not_child' | 'cancelled' | 'conflict'>;
+const SOFT_OFFERED: ReadonlySet<StrengthProblem> = new Set(['not_child', 'cancelled', 'conflict']);
 
 const pickerCopy = (title: string) => ({ title, done: copy.done, cancel: copy.cancel });
 
@@ -29,6 +33,7 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
   const [strength, setStrength] = useState<'firm' | 'soft' | null>(null);
   const [startMinutes, setStartMinutes] = useState(DEFAULT_CHILD_START_MINUTES);
   const [error, setError] = useState<SetupError | null>(null);
+  const [softOffer, setSoftOffer] = useState<SoftOffer | null>(null);
   const [busy, setBusy] = useState(false);
   const pin = useRef<string | null>(null);
   const granted = useRef(false);
@@ -61,16 +66,39 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
     try {
       const r = await requestStrength(firm);
       if ('problem' in r) {
-        setError(r.problem === 'not_child' ? 'generic' : r.problem);
+        // A Firm lock that Apple would not give is explained, and the Soft lock offered.
+        if (firm && SOFT_OFFERED.has(r.problem)) setSoftOffer(r.problem as SoftOffer);
+        else setError(r.problem === 'not_child' ? 'generic' : r.problem);
         return;
       }
       granted.current = true;
+      setSoftOffer(null);
       setStrength(r.strength);
       setStep('apps');
     } finally {
       setBusy(false);
     }
   }, [firm]);
+
+  /** Carries on with a Soft lock (the owner's permission) after a Firm lock was not possible. */
+  const chooseSoft = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await requestStrength(false);
+      if ('problem' in r) {
+        setSoftOffer(null);
+        setError(r.problem === 'not_child' ? 'generic' : r.problem);
+        return;
+      }
+      granted.current = true;
+      setSoftOffer(null);
+      setStrength('soft');
+      setStep('apps');
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   const chooseApps = useCallback(async () => {
     setBusy(true);
@@ -142,6 +170,7 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
     pin.current = null;
     await letGoOfPermission().catch(() => undefined);
     setStrength(null);
+    setSoftOffer(null);
     setError(null);
     setStep('pin');
   }, [letGoOfPermission]);
@@ -149,12 +178,14 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
   return {
     step,
     strength,
+    softOffer,
     startMinutes,
     error,
     busy,
     begin,
     agree,
     askPermission,
+    chooseSoft,
     chooseApps,
     chooseJariya,
     setStart,

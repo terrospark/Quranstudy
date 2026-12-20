@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import QuranLock from '../../app/quran-lock';
+import { ChildLockScreen } from '../../src/features/quranLock/child/ChildLockScreen';
 import { ApiError } from '../../src/api/errors';
 import { config } from '../../src/config';
 import { copy } from '../../src/copy';
@@ -79,6 +80,14 @@ const renderScreen = async () =>
     <QueryClientProvider client={qc}>
       <SafeAreaProvider initialMetrics={{ frame, insets }}>
         <QuranLock />
+      </SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+const renderChild = async (props: { firm?: boolean }) =>
+  await render(
+    <QueryClientProvider client={qc}>
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <ChildLockScreen {...props} />
       </SafeAreaProvider>
     </QueryClientProvider>,
   );
@@ -195,5 +204,74 @@ describe('Quran Lock screen on the child iPhone', () => {
     await find(() => screen.getByLabelText(copy.quranChildTurnOff));
     expect(screen.queryByText(/early/i)).toBeNull();
     expect(screen.queryByLabelText(/early/i)).toBeNull();
+  });
+});
+
+describe('Strength on the child iPhone', () => {
+  it('says Firm, with its hint, when the phone holds a Firm lock', async () => {
+    view = { ...VIEW, iosStrength: 'firm' };
+    native.state.mockResolvedValue({ ...STATE, authorizationMember: 'child' });
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranChildStatusOn({ strength: copy.quranLockStrengthFirm })))).toBeTruthy();
+    expect(screen.getByText(copy.quranLockStrengthFirmHint)).toBeTruthy();
+  });
+
+  it('says Soft, with its hint, for a Soft lock', async () => {
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranChildStatusOn({ strength: copy.quranLockStrengthSoft })))).toBeTruthy();
+    expect(screen.getByText(copy.quranLockStrengthSoftHint)).toBeTruthy();
+  });
+});
+
+describe('Setup on the child iPhone', () => {
+  async function toPermission(props: { firm?: boolean }) {
+    view = { ...VIEW, enabled: false, iosStrength: null };
+    native.state.mockResolvedValue({ ...STATE, enabled: false, apps: 0 });
+    await renderChild(props);
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildSetupTitle)));
+    await fireEvent.changeText(await find(() => screen.getByLabelText(copy.quranChildPinLabel)), '246810');
+    await fireEvent.press(screen.getByLabelText(copy.quranSelfLockNext));
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildAgree)));
+  }
+
+  it('Firm switched off (the shipped default): asks the owner permission and offers no Soft choice', async () => {
+    await toPermission({});
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildPermissionTitle)));
+    await waitFor(() => expect(native.requestAuthorization).toHaveBeenCalledWith('individual'));
+    expect(await find(() => screen.getByLabelText(copy.quranChildPickApps))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildUseSoft)).toBeNull();
+  });
+
+  it('Firm on, not a child account: explains in plain words and offers the Soft lock', async () => {
+    native.requestAuthorization.mockResolvedValueOnce('not_child');
+    await toPermission({ firm: true });
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildPermissionTitle)));
+    expect(native.requestAuthorization).toHaveBeenCalledWith('child');
+    expect(await find(() => screen.getByText(copy.quranChildNotChildTitle))).toBeTruthy();
+    expect(screen.getByText(copy.quranChildNotChildBody)).toBeTruthy();
+    expect(puts()).toHaveLength(0);
+    native.requestAuthorization.mockResolvedValueOnce('approved');
+    await fireEvent.press(screen.getByLabelText(copy.quranChildUseSoft));
+    await waitFor(() => expect(native.requestAuthorization).toHaveBeenLastCalledWith('individual'));
+    expect(await find(() => screen.getByLabelText(copy.quranChildPickApps))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildUseSoft)).toBeNull();
+  });
+
+  it.each([
+    ['cancelled', copy.quranChildDenied],
+    ['conflict', copy.quranChildConflict],
+  ])('Firm on, %s: says why and offers the Soft lock', async (answer, words) => {
+    native.requestAuthorization.mockResolvedValueOnce(answer);
+    await toPermission({ firm: true });
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildPermissionTitle)));
+    expect(await find(() => screen.getByText(words))).toBeTruthy();
+    expect(screen.getByLabelText(copy.quranChildUseSoft)).toBeTruthy();
+  });
+
+  it('Firm on and approved: goes straight on, with no Soft offer', async () => {
+    await toPermission({ firm: true });
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildPermissionTitle)));
+    expect(await find(() => screen.getByLabelText(copy.quranChildPickApps))).toBeTruthy();
+    expect(native.requestAuthorization).toHaveBeenCalledWith('child');
   });
 });
