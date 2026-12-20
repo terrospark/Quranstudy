@@ -2333,7 +2333,8 @@
     "progress": "{done} daga {total}",
     "slotDone": "An gama {name}",
     "chapters": "{n, plural, one {babi #} other {babobi #}}",
-    "search": "Bincika babobi",
+    "search": "Bincika littafin",
+    "inArabicText": "A cikin rubutun Larabci",
     "favourites": "Waɗanda aka fi so",
     "items": "{n, plural, one {zikiri #} other {azkar #}}",
     "translitShow": "Nuna rubutun furuci",
@@ -2384,7 +2385,25 @@
     "slotMorning": "Safiya",
     "slotEvening": "Yamma",
     "slotAll": "Duka",
-    "slotChooser": "Lokacin rana"
+    "slotChooser": "Lokacin rana",
+    "shelf": {
+      "dayNight": "Rana da dare",
+      "homeDress": "Gida da tufafi",
+      "wuduMosque": "Alwala da masallaci",
+      "prayer": "Sallah",
+      "hardship": "Wahala da neman tsari",
+      "lifeDeath": "Rayuwa, rashin lafiya da mutuwa",
+      "sky": "Sama da yanayi",
+      "food": "Abinci da azumi",
+      "people": "Mutane da ɗabi’a",
+      "travel": "Tafiya",
+      "hajj": "Hajji da Umra",
+      "remembrance": "Zikiri da salati ga Annabi"
+    },
+    "viewByMoment": "Bisa lokaci",
+    "viewInOrder": "Bisa jeri",
+    "viewLabel": "Tsara babobi",
+    "shelfLabel": "{name}, {chapters}"
   },
   "adhkarOfDay": {
     "name": "Adhkar na yini",

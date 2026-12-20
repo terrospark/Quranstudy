@@ -332,9 +332,18 @@ describe('progress counts for the same day as the Today card', () => {
   it('uses the calendar day when the prayer times are not the Learner\'s own', async () => {
     mockPrayer = () => ({ times: TIMES, location: HERE, now: at(4) });
     mockDeviceLocationActive = false;
-    await open({ id: '28' });
-    await tap();
-    expect(Object.keys(useAdhkar.getState().progress)).toEqual([progressKey(TODAY, 28, null)]);
+    // A zone with no city, so there are not even approximate times (whatever zone the tests run in).
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const zone = jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...real.call(this), timeZone: 'Pacific/Fiji' };
+    });
+    try {
+      await open({ id: '28' });
+      await tap();
+      expect(Object.keys(useAdhkar.getState().progress)).toEqual([progressKey(TODAY, 28, null)]);
+    } finally {
+      zone.mockRestore();
+    }
   });
 
   it('still counts when the prayer data cannot be had', async () => {
