@@ -44,7 +44,11 @@ interface AdhkarState {
   showTranslit: boolean | null;
   progress: Progress; // key → itemId → taps
   tap: (key: string, itemId: number) => void;
+  /** Takes one count back, never below none; a dhikr that was done is no longer done when it falls short of its count. */
+  untap: (key: string, itemId: number) => void;
   resetChapter: (key: string) => void;
+  /** Puts a chapter's counts back as a snapshot of them was taken (the undo of `resetChapter`). */
+  restoreChapter: (key: string, snapshot: Record<number, number>) => void;
   toggleFavourite: (chapterId: number) => void;
   opened: (chapterId: number) => void;
   setShowTranslit: (v: boolean) => void;
@@ -107,11 +111,20 @@ export const useAdhkar = create<AdhkarState>()(
           const items = s.progress[key] ?? {};
           return { progress: { ...s.progress, [key]: { ...items, [itemId]: cleanTaps(items[itemId]) + 1 } } };
         }),
+      untap: (key, itemId) =>
+        set((s) => {
+          const items = s.progress[key] ?? {};
+          const taps = cleanTaps(items[itemId]);
+          if (taps === 0) return s;
+          return { progress: { ...s.progress, [key]: { ...items, [itemId]: taps - 1 } } };
+        }),
       resetChapter: (key) =>
         set((s) => {
           const { [key]: _gone, ...rest } = s.progress;
           return { progress: rest };
         }),
+      restoreChapter: (key, snapshot) =>
+        set((s) => ({ progress: { ...s.progress, [key]: Object.fromEntries(Object.entries(snapshot).map(([id, n]) => [id, cleanTaps(n)])) } })),
       toggleFavourite: (chapterId) =>
         set((s) => ({
           favourites: s.favourites.includes(chapterId)

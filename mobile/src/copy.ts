@@ -617,6 +617,28 @@ const shaped = {
       source: t("adhkar.source"),
       sourceMore: t("adhkar.sourceMore"),
       sourceLess: t("adhkar.sourceLess"),
+      /** The counter's long-press: takes one count back. The hint tells a screen-reader user it exists. */
+      takeOneBack: t("adhkar.takeOneBack"),
+      takeOneBackHint: t("adhkar.takeOneBackHint"),
+      /** The bar that follows "Start again": what happened, and the way back. */
+      startedAgain: t("adhkar.startedAgain"),
+      undo: t("adhkar.undo"),
+      /** The compact counter of a dhikr said once. */
+      tapWhenSaid: t("adhkar.tapWhenSaid"),
+      /** The closing leaf after the last dhikr of a chapter. */
+      completeEyebrow: t("adhkar.completeEyebrow"),
+      closingMorning: t("adhkar.closingMorning"),
+      closingEvening: t("adhkar.closingEvening"),
+      closingAfterSalah: t("adhkar.closingAfterSalah"),
+      closingSleep: t("adhkar.closingSleep"),
+      closingBlessing: t("adhkar.closingBlessing"),
+      backToToday: t("adhkar.backToToday"),
+      readAgain: t("adhkar.readAgain"),
+      /** The time-of-day choice at the top of the morning and evening chapter. */
+      slotMorning: t("adhkar.slotMorning"),
+      slotEvening: t("adhkar.slotEvening"),
+      slotAll: t("adhkar.slotAll"),
+      slotChooser: t("adhkar.slotChooser"),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),

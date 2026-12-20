@@ -27,6 +27,8 @@ interface Props {
   slot: AdhkarSlot | null;
   taps: number;
   onTap(): void;
+  /** Takes one count back (the counter's long press); omitted, the counter has no such action. */
+  onUntap?(): void;
   showTranslit: boolean;
   /** The English meaning: hidden in the Arabic interface, which reads the Arabic alone. */
   showMeaning: boolean;
@@ -42,7 +44,7 @@ interface Props {
  * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
  * page-turn buttons, so counting never fights with reading.
  */
-export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, onPrevious, onNext, footer }: Props) {
+export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, onPrevious, onNext, footer }: Props) {
   const j = useJariya();
   return (
     <View style={styles.root}>
@@ -66,7 +68,7 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
       </ScrollView>
       <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
         <TurnButton toward="previous" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
-        <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} />
+        <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} onUntap={onUntap} />
         <TurnButton toward="next" label={copy.adhkar.next} onPress={onNext ?? null} />
       </View>
     </View>
