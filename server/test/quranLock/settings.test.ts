@@ -128,6 +128,26 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     await setGoal('ayahs');
   });
 
+  it('a juz goal, or a goal that can be memorized, can be enabled and is goalReady', async () => {
+    await setGoal('juz');
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(true);
+    // A minutes goal alone is not completable; memorizing makes it completable.
+    await setGoal('minutes');
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(false);
+    const either = await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+      unit: 'minutes',
+      amount: 5,
+      ways: 'either',
+      memorize_unit: 'ayahs',
+      memorize_amount: 2,
+    });
+    expect(either.statusCode).toBe(200);
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(true);
+    await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, { ways: 'read' });
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(false);
+    await setGoal('ayahs');
+  });
+
   it('enable without a device -> 409 device_required; unknown device -> 404', async () => {
     const none = await call('PUT', lock(), parent, { enabled: true, acknowledgedPolicy: true });
     expect(none.statusCode).toBe(409);

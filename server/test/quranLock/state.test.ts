@@ -3,6 +3,7 @@ import {
   FAIL_OPEN_AFTER_MS,
   MAX_OVERRIDE_MINUTES,
   computeLockState,
+  isGoalCompletable,
   isStale,
   type LockInputs,
 } from '../../src/quranLock/state.js';
@@ -144,5 +145,20 @@ describe('isStale', () => {
     expect(isStale(new Date(now.getTime() - FAIL_OPEN_AFTER_MS), now)).toBe(true);
     expect(isStale(new Date(now.getTime() - FAIL_OPEN_AFTER_MS + 1), now)).toBe(false);
     expect(isStale(null, now)).toBe(true);
+  });
+});
+
+describe('isGoalCompletable', () => {
+  it('reading is completable in ayahs, pages or juz, not in minutes or with no goal', () => {
+    for (const unit of ['ayahs', 'pages', 'juz'])
+      expect(isGoalCompletable({ unit, ways: 'read' })).toBe(true);
+    expect(isGoalCompletable({ unit: 'minutes', ways: 'read' })).toBe(false);
+    expect(isGoalCompletable(undefined)).toBe(false);
+    expect(isGoalCompletable(null)).toBe(false);
+  });
+
+  it('a Daily Portion that can be memorized is always completable', () => {
+    expect(isGoalCompletable({ unit: 'minutes', ways: 'either' })).toBe(true);
+    expect(isGoalCompletable({ unit: 'ayahs', ways: 'memorize' })).toBe(true);
   });
 });

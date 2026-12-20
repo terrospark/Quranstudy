@@ -307,6 +307,41 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     expect(alertMails()).toHaveLength(3);
   });
 
+  it('a juz goal locks, and a Learner who can memorize is lockable and unlocked by memorizing', async () => {
+    at('2026-11-27T18:00:00Z');
+    expect((await setGoal('juz')).statusCode).toBe(200);
+    expect((await state()).json().locked).toBe(true);
+    // Reading in minutes cannot be finished, but memorizing one ayah can.
+    const memorize = await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+      unit: 'minutes',
+      amount: 5,
+      ways: 'either',
+      memorize_unit: 'ayahs',
+      memorize_amount: 1,
+      memorize_start_position: '1:1',
+    });
+    expect(memorize.statusCode).toBe(200);
+    expect((await state()).json().locked).toBe(true);
+    const done = await call('POST', `/v1/learners/${learner}/daily-portion/done`, parent, {
+      way: 'memorize',
+      verse_key: '1:1',
+    });
+    expect(done.json().today).toMatchObject({ completed: true, completed_by: 'memorize' });
+    expect((await state()).json().locked).toBe(false);
+    // Back to a reading-only goal that cannot be finished: it never locks.
+    expect(
+      (
+        await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+          unit: 'minutes',
+          amount: 5,
+          ways: 'read',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await state()).json().locked).toBe(false);
+    expect((await setGoal('ayahs')).statusCode).toBe(200);
+  });
+
   it('revoking the lock device: it can no longer call /state, and the settings row survives', async () => {
     expect((await call('DELETE', `/v1/devices/${devA.id}`, parent)).statusCode).toBe(204);
     expect((await state()).statusCode).toBe(401);

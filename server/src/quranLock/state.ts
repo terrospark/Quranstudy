@@ -144,5 +144,14 @@ export function computeLockState(i: LockInputs): LockState {
 }
 
 /** True when the phone has not checked in for 24h or more (or never): the lock then fails open. */
+/**
+ * Whether a Daily Portion can be finished, so that finishing it can open the lock: memorizing can
+ * always be finished, reading only when it is counted in ayahs, pages or juz (not minutes).
+ */
+export const isGoalCompletable = (
+  goal: { unit: string; ways: string } | null | undefined,
+): boolean =>
+  !!goal && (goal.ways !== 'read' || ['ayahs', 'pages', 'juz'].includes(goal.unit));
+
 export const isStale = (lastCheckinAt: Date | null, now: Date): boolean =>
   lastCheckinAt === null || now.getTime() - lastCheckinAt.getTime() >= FAIL_OPEN_AFTER_MS;

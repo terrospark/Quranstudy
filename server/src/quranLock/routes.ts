@@ -12,7 +12,7 @@ import {
   putBody,
   type AllowlistEntry,
 } from './settingsInput.js';
-import { computeLockState, isStale } from './state.js';
+import { computeLockState, isGoalCompletable, isStale } from './state.js';
 
 export interface QuranLockDeps {
   db: Db;
@@ -93,12 +93,12 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     )
   ).rows[0]?.until;
 
-  const unit = (
-    await q.query<{ unit: string }>(
-      'select unit from daily_portion_settings where learner_id = $1',
+  const goal = (
+    await q.query<{ unit: string; ways: string }>(
+      'select unit, ways from daily_portion_settings where learner_id = $1',
       [learnerId],
     )
-  ).rows[0]?.unit;
+  ).rows[0];
 
   const tamper = (
     await q.query<{ id: string; type: TamperType; at: Date }>(
@@ -118,7 +118,7 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     stale: enabled && isStale(lastCheckin, now),
     overrideUntil: override ? override.toISOString() : null,
     emailAlerts: s?.email_alerts ?? false,
-    goalReady: unit === 'ayahs' || unit === 'pages',
+    goalReady: isGoalCompletable(goal),
     tamper: tamper.map((t) => ({ id: t.id, type: t.type, at: t.at.toISOString() })),
   };
 }
@@ -242,13 +242,16 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
             'policy_ack_required',
             'Please confirm you have read how Quran Lock works',
           );
-        const goal = await q.query<{ unit: string }>(
-          'select unit from daily_portion_settings where learner_id = $1',
+        const goal = await q.query<{ unit: string; ways: string }>(
+          'select unit, ways from daily_portion_settings where learner_id = $1',
           [id],
         );
-        const unit = goal.rows[0]?.unit;
-        if (unit !== 'ayahs' && unit !== 'pages')
-          return refuse(409, 'daily_goal_required', 'Set a Daily Portion in ayahs or pages first');
+        if (!isGoalCompletable(goal.rows[0]))
+          return refuse(
+            409,
+            'daily_goal_required',
+            'Set a Daily Portion in ayahs, pages or juz, or one that can be memorized, first',
+          );
         next.policyVersion = deps.policyVersion;
       }
       if (body.enabled !== undefined) next.enabled = body.enabled;
@@ -375,13 +378,14 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       ]);
 
       const goal = (
-        await q.query<{ unit: string; timezone: string }>(
-          'select unit, timezone from daily_portion_settings where learner_id = $1',
+        await q.query<{ unit: string; ways: string; timezone: string }>(
+          'select unit, ways, timezone from daily_portion_settings where learner_id = $1',
           [id],
         )
       ).rows[0];
-      // No goal, or one that cannot be "completed" (minutes), must never leave the phone locked.
-      const goalCompletable = !!goal && goal.unit !== 'minutes';
+      // No goal, or one that cannot be "completed" (reading in minutes only), must never leave
+      // the phone locked. Either way of completing the day opens the lock.
+      const goalCompletable = isGoalCompletable(goal);
       const timezone = goal?.timezone ?? 'UTC';
 
       const overrideUntil =
