@@ -1,7 +1,9 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import { config } from '../../config';
 import { childLockLearner } from './child/bridge';
+import { recordBackgroundRun } from './child/spike';
 import { syncChildLock } from './child/syncChild';
 import { lockedLearnerId, syncQuranLock } from './sync';
 
@@ -11,6 +13,8 @@ export const QURAN_LOCK_TASK = 'jariya-quran-lock-sync';
 TaskManager.defineTask(QURAN_LOCK_TASK, async () => {
   try {
     if (Platform.OS === 'ios') {
+      // Test build only: note when iOS really woke us, for the Device checks screen.
+      if (config.quranLockChildEnabled) await recordBackgroundRun().catch(() => undefined);
       // The child lock of a Child Device's iPhone; no appearance, the module keeps what it has.
       const childId = await childLockLearner();
       if (childId) await syncChildLock(childId);

@@ -362,6 +362,8 @@ export function ChildLockScreen() {
             )}
           </>
         )}
+        {/* Testers only: the ADR 0027 spike screen. Plain English on purpose; this component is only drawn in the child-lock test build. */}
+        <Button quiet title="Device checks" onPress={() => router.push('/quran-lock-spike')} />
       </View>
     </LargeTitle>
   );

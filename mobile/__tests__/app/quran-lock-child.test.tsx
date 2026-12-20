@@ -183,6 +183,12 @@ describe('Quran Lock screen on the child iPhone', () => {
     await waitFor(() => expect(sync).toHaveBeenCalled());
   });
 
+  it('has a small Device checks button for testers that opens the hidden screen', async () => {
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText('Device checks')));
+    expect(jest.requireMock('expo-router').router.push).toHaveBeenCalledWith('/quran-lock-spike');
+  });
+
   it('never offers an early unlock', async () => {
     await renderScreen();
     await unlockWith('123456');
