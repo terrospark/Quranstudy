@@ -21,7 +21,7 @@ import { Glass } from '../../../ui/Glass';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { START_STEP_MINUTES, formatStart, pickedSummary } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
-import { syncChildLock } from './syncChild';
+import { adoptChildLock, syncChildLock } from './syncChild';
 import { useChildLockSetup, type SetupError } from './useChildLockSetup';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
@@ -214,6 +214,16 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
     });
     return () => sub.remove();
   }, [refresh]);
+
+  // Before any setup the server has to hear that this is an iPhone (a phone paired before platforms
+  // existed cannot be set up otherwise); a lock the server holds for this phone is taken over.
+  useEffect(() => {
+    if (!learnerId) return;
+    void (async () => {
+      await adoptChildLock(learnerId, { appearance: await appearance() });
+      refresh();
+    })().catch(() => undefined);
+  }, [learnerId, appearance, refresh]);
 
   const data = lock.data;
   const busy = update.isPending || override.isPending;

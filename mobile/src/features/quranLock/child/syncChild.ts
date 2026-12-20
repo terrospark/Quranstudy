@@ -6,8 +6,8 @@ import { quranSelfLockNative, type SelfLockConfig } from '../../../native/quranS
 import { drainOutbox } from '../../../sync/drain';
 import { currentUserId } from '../../../sync/identity';
 import { localDateKey } from '../self/bridge';
-import { CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, clearChildLockLocal } from './bridge';
-import { parseChildLockState, planChildSync, startMinutesOf } from './model';
+import { CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, childLockLearner, clearChildLockLocal, setChildLockLearner } from './bridge';
+import { parseChildLockState, planChildSync, startMinutesOf, type ChildLockServerState } from './model';
 
 /** What the shield and the notification say; the module keeps what it has when this is left out. */
 export interface Appearance {
@@ -27,6 +27,41 @@ async function postRevoked(learnerId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+const stateUrl = (learnerId: string) => `/v1/learners/${learnerId}/quran-lock/state?platform=ios`;
+
+/**
+ * Tells the server this phone is an iPhone, and reads the lock's state, before any lock is set up
+ * here. The server records the platform on that call, and a phone paired before platforms existed
+ * cannot be set up until it has. Touches nothing on the phone; null when the server cannot be reached.
+ */
+export async function introduceChildPhone(learnerId: string): Promise<ChildLockServerState | null> {
+  try {
+    return parseChildLockState(await api<unknown>(stateUrl(learnerId), {}));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A phone with no stored child lock: introduces it, and when the server says the lock is on for this
+ * phone while the phone still holds its app choice and permission (a setup whose answer was lost),
+ * takes the lock over and syncs it. 'none' when there is nothing to take over.
+ */
+export async function adoptChildLock(
+  learnerId: string,
+  opts: { appearance?: Appearance; now?: () => number } = {},
+): Promise<'adopted' | 'none'> {
+  if ((await childLockLearner()) !== null) return 'none';
+  const server = await introduceChildPhone(learnerId);
+  if (!server || !server.enabled || server.reason === 'moved') return 'none';
+  const native = await quranSelfLockNative.state();
+  const holdsChoice = !!native && native.authorization === 'approved' && native.hasJariya && native.apps + native.categories + native.websites > 0;
+  if (!holdsChoice) return 'none';
+  await setChildLockLearner(learnerId);
+  await syncChildLock(learnerId, opts);
+  return 'adopted';
 }
 
 /** Without news from the server the saved rules still apply: re-arm the shield and the next wake, change nothing. */
@@ -50,7 +85,7 @@ export async function syncChildLock(
 
   let raw: unknown;
   try {
-    raw = await api<unknown>(`/v1/learners/${learnerId}/quran-lock/state?platform=ios`, {});
+    raw = await api<unknown>(stateUrl(learnerId), {});
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
       clearChildLockLocal();

@@ -327,6 +327,16 @@ describe('Parent Quran Lock screen', () => {
       expect(screen.queryByLabelText(copy.quranLockParentTurnOn)).toBeNull();
     });
 
+    it('enabled for an iPhone that is not set up yet shows the setup card, not "on", and keeps Turn off', async () => {
+      view = { ...view, enabled: true, device: IPHONE, iosStrength: null };
+      await renderScreen();
+      expect(await find(() => screen.getByText(copy.quranLockParentSetupOnPhoneTitle({ name: 'Yusuf' })))).toBeTruthy();
+      expect(screen.getByText(copy.quranLockParentOff)).toBeTruthy();
+      expect(screen.queryByText(copy.quranLockParentOn)).toBeNull();
+      expect(screen.queryByText(copy.quranLockParentUnlockTitle)).toBeNull();
+      expect(screen.getByLabelText(copy.quranLockParentTurnOff)).toBeTruthy();
+    });
+
     it('turns on normally once the iPhone has chosen a strength, without sending one', async () => {
       view = { ...view, device: IPHONE, iosStrength: 'soft' };
       await renderScreen();

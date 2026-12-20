@@ -97,6 +97,9 @@ export default function ParentQuranLockScreen() {
   const iphone = data?.device?.platform === 'ios' ? data.device : null;
   const childName = me.data?.learners.find((l) => l.id === id)?.displayName ?? iphone?.label ?? '';
   const strengthLabel = data?.iosStrength === 'firm' ? copy.quranLockStrengthFirm : copy.quranLockStrengthSoft;
+  // Enabled for an iPhone that has not been set up on the phone itself: nothing locks yet.
+  const waitingForPhone = !!data?.enabled && !!iphone && data.iosStrength === null;
+  const isOn = !!data?.enabled && !waitingForPhone;
   const needsSetupOnPhone = !!data && !data.enabled && !!iphone && chosen === iphone.id && data.iosStrength === null;
   const overrideActive = !!data?.overrideUntil && new Date(data.overrideUntil).getTime() > now;
 
@@ -136,20 +139,20 @@ export default function ParentQuranLockScreen() {
         ) : !data ? null : (
           <>
             <Glass style={styles.card}>
-              <Text style={[styles.body, { color: j.ink }]}>{data.enabled ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
-              {data.enabled && data.device && (
+              <Text style={[styles.body, { color: j.ink }]}>{isOn ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
+              {isOn && data.device && (
                 <Text style={[styles.note, { color: j.soft }]}>
                   {iphone && data.iosStrength
                     ? copy.quranLockParentLockingIphone({ device: data.device.label, strength: strengthLabel })
                     : copy.quranLockParentLocking({ device: data.device.label })}
                 </Text>
               )}
-              {data.enabled && iphone && data.iosStrength && (
+              {isOn && iphone && data.iosStrength && (
                 <Text style={[styles.note, { color: j.soft }]}>
                   {data.iosStrength === 'firm' ? copy.quranLockStrengthFirmHint : copy.quranLockStrengthSoftHint}
                 </Text>
               )}
-              {data.enabled && (
+              {isOn && (
                 <Text style={[styles.note, { color: j.soft }]}>
                   {data.lastCheckinAt
                     ? copy.quranLockParentLastCheckin({ time: dayAndClock(data.lastCheckinAt) })
@@ -168,6 +171,17 @@ export default function ParentQuranLockScreen() {
                 </>
               )}
             </Glass>
+
+            {waitingForPhone && (
+              <Glass style={styles.card}>
+                <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+                  {copy.quranLockParentSetupOnPhoneTitle({ name: childName })}
+                </Text>
+                {copy.quranLockParentSetupOnPhoneSteps.map((line) => (
+                  <Text key={line} style={[styles.note, { color: j.ink }]}>{line}</Text>
+                ))}
+              </Glass>
+            )}
 
             {data.enabled ? (
               <Button quiet title={copy.quranLockParentTurnOff} disabled={busy} onPress={() => change({ enabled: false })} />
@@ -228,7 +242,7 @@ export default function ParentQuranLockScreen() {
               </Glass>
             )}
 
-            {data.enabled && (
+            {isOn && (
               <Glass style={styles.card}>
                 <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentUnlockTitle}</Text>
                 {overrideActive && data.overrideUntil ? (

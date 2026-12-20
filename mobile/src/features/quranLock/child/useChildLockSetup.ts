@@ -8,7 +8,8 @@ import { clampStart, formatStart } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
 import { setChildLockLearner } from './bridge';
 import { FIRM_LOCK_ENABLED, requestStrength, type StrengthProblem } from './strength';
-import { syncChildLock } from './syncChild';
+import { startMinutesOf } from './model';
+import { introduceChildPhone, syncChildLock } from './syncChild';
 
 export type SetupStep = 'pin' | 'disclosure' | 'permission' | 'apps' | 'jariya' | 'start' | 'saving' | 'done';
 export type SetupError = 'needs_pin' | 'denied' | 'cancelled' | 'conflict' | 'jariya' | 'goal' | 'consent' | 'generic';
@@ -138,21 +139,40 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
     setError(null);
     setStep('saving');
     try {
-      await update.mutateAsync({
+      // The server must know this is an iPhone before it takes the strength (a phone paired before
+      // platforms existed has no platform yet). Best effort: a refusal below says what is wrong.
+      await introduceChildPhone(learnerId).catch(() => null);
+      const saved = await update.mutateAsync({
         enabled: true,
         lockStartTime: formatStart(startMinutes),
         iosStrength: strength,
         acknowledgedPolicy: true,
         parentPin,
       });
+      // The server's own answer is enough to lock this phone: it does not wait for a second call.
+      const appearanceNow = await appearance();
+      await quranSelfLockNative.configure({
+        mode: 'child',
+        enabled: saved.enabled,
+        startMinutes: startMinutesOf(saved.lockStartTime),
+        lastSyncMs: Date.now(),
+        ...appearanceNow,
+      });
       await setChildLockLearner(learnerId);
-      await syncChildLock(learnerId, { appearance: await appearance() });
+      await syncChildLock(learnerId, { appearance: appearanceNow }).catch(() => 'offline');
       pin.current = null;
       setStep('done');
     } catch (e) {
-      await letGoOfPermission().catch(() => undefined);
       const code = e instanceof ApiError ? e.code : undefined;
       const status = e instanceof ApiError ? e.status : 0;
+      // A lost answer (no connection, or the server failing) is not a refusal: the server may well
+      // have turned the lock on. Keep the app choice and the permission, and let the Learner retry.
+      if (e instanceof ApiError && (status === 0 || status >= 500)) {
+        setError('generic');
+        setStep('start');
+        return;
+      }
+      await letGoOfPermission().catch(() => undefined);
       if (code === 'wrong_pin' || code === 'locked' || status === 429) {
         pin.current = null;
         setError('needs_pin');

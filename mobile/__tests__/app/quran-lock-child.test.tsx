@@ -9,7 +9,7 @@ import { copy } from '../../src/copy';
 import { quranSelfLockNative } from '../../src/native/quranSelfLock';
 import { useChildDevice } from '../../src/state/childDevice';
 import { waitFor } from '../../src/test-utils/waitFor';
-import { syncChildLock } from '../../src/features/quranLock/child/syncChild';
+import { adoptChildLock, syncChildLock } from '../../src/features/quranLock/child/syncChild';
 
 const mockApi = jest.fn();
 jest.mock('expo-router', () => ({
@@ -28,10 +28,13 @@ jest.mock('../../src/native/quranSelfLock', () => ({
     pickApps: jest.fn(),
     pickJariya: jest.fn(),
     clearAll: jest.fn(),
+    configure: jest.fn(),
   },
 }));
 jest.mock('../../src/features/quranLock/child/syncChild', () => ({
   syncChildLock: jest.fn().mockResolvedValue('on'),
+  introduceChildPhone: jest.fn().mockResolvedValue(null),
+  adoptChildLock: jest.fn().mockResolvedValue('none'),
 }));
 jest.mock('../../src/features/quranLock/child/bridge', () => ({ setChildLockLearner: jest.fn() }));
 jest.mock('../../src/notifications/permission', () => ({ ensureNotificationPermission: jest.fn().mockResolvedValue(true) }));
@@ -139,6 +142,11 @@ describe('Quran Lock screen on the child iPhone', () => {
     expect(screen.queryByLabelText(copy.quranChildTurnOn)).toBeNull();
     await fireEvent.press(screen.getByLabelText(copy.quranChildSetupTitle));
     expect(await find(() => screen.getByLabelText(copy.quranChildPinLabel))).toBeTruthy();
+  });
+
+  it('introduces the phone to the server when the screen opens, before any setup', async () => {
+    await renderScreen();
+    await waitFor(() => expect(adoptChildLock).toHaveBeenCalledWith('l2', expect.any(Object)));
   });
 
   it('is read-only until a PIN is typed, and typing it sends nothing', async () => {

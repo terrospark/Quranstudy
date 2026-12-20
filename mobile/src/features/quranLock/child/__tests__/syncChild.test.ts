@@ -3,7 +3,7 @@ import { api } from '../../../../api/client';
 import { quranSelfLockNative } from '../../../../native/quranSelfLock';
 import { drainOutbox } from '../../../../sync/drain';
 import { CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY } from '../bridge';
-import { syncChildLock } from '../syncChild';
+import { adoptChildLock, introduceChildPhone, syncChildLock } from '../syncChild';
 
 jest.mock('../../../../api/client', () => {
   const { ApiError } = jest.requireActual<typeof import('../../../../api/errors')>('../../../../api/errors');
@@ -42,6 +42,8 @@ const answer = {
   reason: null as string | null,
   lockStartTime: '16:00',
   doneToday: false,
+  goalReady: true,
+  today: '1970-01-01',
   allowlist: [],
 };
 const STATE = '/v1/learners/kid/quran-lock/state?platform=ios';
@@ -182,3 +184,58 @@ describe('syncChildLock', () => {
     expect(native.configure).toHaveBeenCalledWith(expect.objectContaining({ doneToday: true }));
   });
 });
+
+describe('introduceChildPhone and adoptChildLock (a phone with no stored child lock)', () => {
+  const holds = { authorization: 'approved', hasJariya: true, apps: 3, categories: 0, websites: 0, doneToday: false, mode: 'child' } as never;
+
+  beforeEach(async () => {
+    await AsyncStorage.removeItem(CHILD_LEARNER_KEY);
+  });
+
+  it('introduce asks for the state with ?platform=ios and touches nothing native', async () => {
+    serve(answer);
+    expect(await introduceChildPhone('kid')).toMatchObject({ enabled: true });
+    expect(apiMock).toHaveBeenCalledWith(STATE, {});
+    expect(native.configure).not.toHaveBeenCalled();
+    expect(native.clearAll).not.toHaveBeenCalled();
+  });
+
+  it('introduce is null when offline or unreadable', async () => {
+    serve(new ApiError(0, 'offline', 'offline'));
+    expect(await introduceChildPhone('kid')).toBeNull();
+    serve({ nope: true });
+    expect(await introduceChildPhone('kid')).toBeNull();
+  });
+
+  it('adopts a lock the server says is on when the phone still holds its app choice', async () => {
+    serve(answer);
+    native.state.mockResolvedValue(holds);
+    await expect(adoptChildLock('kid', { now: () => LOCAL_NOW })).resolves.toBe('adopted');
+    expect(await AsyncStorage.getItem(CHILD_LEARNER_KEY)).toBe('kid');
+    expect(native.configure).toHaveBeenCalledWith(expect.objectContaining({ mode: 'child', enabled: true, lastSyncMs: LOCAL_NOW }));
+  });
+
+  it('does not adopt when the server has the lock off, or it moved, or the phone holds no choice or no permission', async () => {
+    native.state.mockResolvedValue(holds);
+    serve({ ...answer, enabled: false });
+    await expect(adoptChildLock('kid')).resolves.toBe('none');
+    serve({ ...answer, enabled: false, reason: 'moved' });
+    await expect(adoptChildLock('kid')).resolves.toBe('none');
+    serve(answer);
+    native.state.mockResolvedValue({ ...(holds as object), apps: 0 } as never);
+    await expect(adoptChildLock('kid')).resolves.toBe('none');
+    native.state.mockResolvedValue({ ...(holds as object), authorization: 'denied' } as never);
+    await expect(adoptChildLock('kid')).resolves.toBe('none');
+    expect(await AsyncStorage.getItem(CHILD_LEARNER_KEY)).toBeNull();
+    expect(native.configure).not.toHaveBeenCalled();
+  });
+
+  it('leaves a phone that already holds a child lock to the normal sync', async () => {
+    await AsyncStorage.setItem(CHILD_LEARNER_KEY, 'kid');
+    serve(answer);
+    native.state.mockResolvedValue(holds);
+    await expect(adoptChildLock('kid')).resolves.toBe('none');
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+});
+

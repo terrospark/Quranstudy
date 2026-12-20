@@ -22,6 +22,7 @@ jest.mock('../../../../native/quranSelfLock', () => ({
     pickApps: jest.fn(),
     pickJariya: jest.fn(),
     clearAll: jest.fn(),
+    configure: jest.fn(),
   },
 }));
 const mockNotif = jest.fn();
@@ -29,7 +30,11 @@ jest.mock('../../../../notifications/permission', () => ({ ensureNotificationPer
 const mockSetLearner = jest.fn();
 jest.mock('../bridge', () => ({ setChildLockLearner: (...a: unknown[]) => mockSetLearner(...a) }));
 const mockSync = jest.fn();
-jest.mock('../syncChild', () => ({ syncChildLock: (...a: unknown[]) => mockSync(...a) }));
+const mockIntroduce = jest.fn();
+jest.mock('../syncChild', () => ({
+  syncChildLock: (...a: unknown[]) => mockSync(...a),
+  introduceChildPhone: (...a: unknown[]) => mockIntroduce(...a),
+}));
 jest.mock('../appearance', () => ({
   useChildAppearance: () => async () => ({ copy: {}, colors: {}, notificationsAllowed: true }),
 }));
@@ -55,7 +60,7 @@ async function toStart(hook: { current: ReturnType<typeof useChildLockSetup> }) 
 }
 
 beforeEach(() => {
-  for (const m of [mockApi, mockNotif, mockSetLearner, mockSync, ...Object.values(mockNative)]) m.mockReset();
+  for (const m of [mockApi, mockNotif, mockSetLearner, mockSync, mockIntroduce, ...Object.values(mockNative)]) m.mockReset();
   qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   mockNative.requestAuthorization.mockResolvedValue('approved');
   mockNative.pickApps.mockResolvedValue({ apps: 2, categories: 0, websites: 0 });
@@ -65,6 +70,8 @@ beforeEach(() => {
   mockNotif.mockResolvedValue(true);
   mockApi.mockResolvedValue(VIEW);
   mockSync.mockResolvedValue('on');
+  mockIntroduce.mockResolvedValue(null);
+  mockNative.configure.mockResolvedValue(undefined);
 });
 
 describe('strength', () => {
@@ -158,6 +165,46 @@ describe('useChildLockSetup', () => {
     expect(mockSetLearner).toHaveBeenCalledWith('l1');
     expect(mockSync).toHaveBeenCalledWith('l1', expect.objectContaining({ appearance: expect.any(Object) }));
     expect(result.current.step).toBe('done');
+  });
+
+  it('configures the phone from the PUT answer itself, before and without needing the sync', async () => {
+    mockSync.mockResolvedValue('offline');
+    mockApi.mockResolvedValue({ ...VIEW, lockStartTime: '17:30' });
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(mockNative.configure).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'child', enabled: true, startMinutes: 17 * 60 + 30, lastSyncMs: expect.any(Number) }),
+    );
+    expect(mockSetLearner).toHaveBeenCalledWith('l1');
+    expect(result.current.step).toBe('done');
+  });
+
+  it('introduces the phone (platform) before the PUT, so a pre-platform iPhone can be set up', async () => {
+    const order: string[] = [];
+    mockIntroduce.mockImplementation(async () => { order.push('introduce'); return null; });
+    mockApi.mockImplementation(async () => { order.push('put'); return VIEW; });
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(order).toEqual(['introduce', 'put']);
+  });
+
+  it.each([[0, 'offline'], [503, 'unavailable']])('a lost answer (status %s) keeps the app choice and the permission and lets the Learner retry', async (status, code) => {
+    mockApi.mockRejectedValueOnce(new ApiError(status, code));
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(mockNative.clearAll).not.toHaveBeenCalled();
+    expect(mockNative.giveBackAuthorization).not.toHaveBeenCalled();
+    expect(result.current.step).toBe('start');
+    expect(result.current.error).toBe('generic');
+    // Retrying sends the same request again and then completes.
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).toHaveBeenCalledTimes(2);
+    expect(mockApi.mock.calls[1]).toEqual(mockApi.mock.calls[0]);
+    expect(result.current.step).toBe('done');
+    expect(mockSetLearner).toHaveBeenCalledWith('l1');
   });
 
   it('never writes the PIN to storage', async () => {
