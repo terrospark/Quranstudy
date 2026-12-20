@@ -99,7 +99,7 @@ export async function profileRoutes(app: FastifyInstance, deps: ProfileRouteDeps
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from daily_portion_ayah_done where learner_id = $1
+           from daily_portion_ayah_done where learner_id = $1 and way = 'read'
           group by 1 order by max(local_date) desc, 1`,
         [id],
       );
