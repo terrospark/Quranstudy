@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import PortionTodayRoute from '../../app/portion/today';
 import { useActiveLearnerId, useChapters, useDailyPortion } from '../../src/api/queries';
+import { useChildDevice } from '../../src/state/childDevice';
+import { copy } from '../../src/copy';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
 jest.mock('../../src/navigation/router', () => ({
   router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: (...a: unknown[]) => mockPush(...a) },
 }));
@@ -44,6 +47,8 @@ const having = (s: object) => (useDailyPortion as jest.Mock).mockReturnValue({ d
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
+  useChildDevice.setState({ learnerId: null });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({
     data: [
@@ -104,4 +109,29 @@ it('links to change the Daily Portion', async () => {
   await render(<PortionTodayRoute />);
   await fireEvent.press(screen.getByRole('link', { name: 'Change my Daily Portion' }));
   expect(mockPush).toHaveBeenCalledWith('/portion');
+});
+
+describe('Change my Daily Portion', () => {
+  it('opens the settings page for the same Learner', async () => {
+    mockParams = { id: 'l7' };
+    having(state());
+    await render(<PortionTodayRoute />);
+    await fireEvent.press(screen.getByRole('link', { name: copy.portionChange }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l7' } });
+  });
+
+  it('opens it for the active Learner when no id is given', async () => {
+    having(state());
+    await render(<PortionTodayRoute />);
+    await fireEvent.press(screen.getByRole('link', { name: copy.portionChange }));
+    expect(mockPush).toHaveBeenCalledWith('/portion');
+  });
+
+  it('is not offered on a Child Device, where the page is closed', async () => {
+    useChildDevice.setState({ learnerId: 'l1' });
+    having(state());
+    await render(<PortionTodayRoute />);
+    expect(screen.queryByRole('link', { name: copy.portionChange })).toBeNull();
+    expect(screen.getByText('Al-Baqarah 1 to 4')).toBeTruthy();
+  });
 });

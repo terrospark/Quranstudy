@@ -6,6 +6,7 @@ import type { Chapter, DailyPortionState, PortionWay } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { router } from '../../navigation/router';
+import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
@@ -16,10 +17,10 @@ import { openMemorizePortion } from './openMemorizePortion';
 import { closestWay, dayDone, doneByLabel, wayCard, type WayCard as WayCardModel } from './wayModel';
 import { enabledWays } from './ways';
 
-function open(card: WayCardModel, state: DailyPortionState) {
+function open(card: WayCardModel, state: DailyPortionState, learnerId?: string | null) {
   haptics.select();
   if (card.way === 'read') router.push(card.path ?? '/reader/1');
-  else openMemorizePortion(state);
+  else openMemorizePortion(state, learnerId);
 }
 
 /** One way for today: what the slice is, how far along, and one button. */
@@ -29,12 +30,14 @@ function WayChoice({
   closest,
   completedBy,
   dayIsDone,
+  learnerId,
 }: {
   card: WayCardModel;
   state: DailyPortionState;
   closest: boolean;
   completedBy: PortionWay | null;
   dayIsDone: boolean;
+  learnerId: string | null;
 }) {
   const j = useJariya();
   const title = card.way === 'read' ? copy.portionWayRead : copy.portionWayMemorize;
@@ -62,13 +65,15 @@ function WayChoice({
           {badge}
         </Text>
       ) : null}
-      <ActionButton label={label} variant={finishedIt || asExtra ? 'tinted' : closest ? 'filled' : 'tinted'} onPress={() => open(card, state)} />
+      <ActionButton label={label} variant={finishedIt || asExtra ? 'tinted' : closest ? 'filled' : 'tinted'} onPress={() => open(card, state, learnerId)} />
     </View>
   );
 }
 
-function TodayBody({ state, chapters }: { state: DailyPortionState; chapters: Chapter[] }) {
+function TodayBody({ state, chapters, learnerId, id }: { state: DailyPortionState; chapters: Chapter[]; learnerId: string | null; id?: string }) {
   const j = useJariya();
+  // A child does not set their own Daily Portion: /portion is closed on a Child Device.
+  const isChild = useIsChildDevice();
   if (!state.settings) {
     return <Text style={[styles.range, { color: j.soft }]}>{copy.noGoal}</Text>;
   }
@@ -89,16 +94,19 @@ function TodayBody({ state, chapters }: { state: DailyPortionState; chapters: Ch
           closest={closest === w}
           completedBy={state.today.completedBy}
           dayIsDone={done}
+          learnerId={learnerId}
         />
       ))}
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={copy.portionChange}
-        onPress={() => router.push('/portion')}
-        style={styles.change}
-      >
-        <Text style={[styles.changeText, { color: j.accent }]}>{copy.portionChange}</Text>
-      </Pressable>
+      {isChild ? null : (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={copy.portionChange}
+          onPress={() => (id ? router.push({ pathname: '/portion', params: { id } }) : router.push('/portion'))}
+          style={styles.change}
+        >
+          <Text style={[styles.changeText, { color: j.accent }]}>{copy.portionChange}</Text>
+        </Pressable>
+      )}
     </>
   );
 }
@@ -113,7 +121,7 @@ export function PortionToday() {
   let body: React.ReactNode;
   if (!portion.data && portion.error) body = <ErrorCard error={portion.error} onRetry={() => void portion.refetch()} />;
   else if (!portion.data) body = <SheetLoading height={240} />;
-  else body = <TodayBody state={portion.data} chapters={chapters.data ?? []} />;
+  else body = <TodayBody state={portion.data} chapters={chapters.data ?? []} learnerId={learnerId} id={id} />;
   return (
     <ScrollView contentContainerStyle={sheet.body}>
       {body}
