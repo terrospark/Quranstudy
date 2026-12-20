@@ -114,6 +114,8 @@
   "pageRead": "قُرئت الصفحة",
   "memorizePortion": "احفظ ورد اليوم",
   "memorizeNextAyat": "الآيات التالية",
+  "memorizeRunOutsidePortion": "هذه الآيات ليست ضمن ورد اليوم، لذلك لم تُحتسب.",
+  "memorizeRunNotCounted": "تعذّر احتساب هذه الآيات. حاول مرة أخرى.",
   "memorizeTodayRowTitle": "ورد اليوم",
   "memorizeTodayRowDetail": "حُفظت {done} من {total} آيات اليوم",
   "todaysGoal": "ورد اليوم",

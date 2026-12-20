@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiError } from '../../../api/errors';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useHifz, useSetAyahStatus } from '../../../api/hifz';
 import { useChapters, useDailyPortion, useMarkDone, useRecitation, useVerses } from '../../../api/queries';
@@ -89,10 +90,10 @@ beforeEach(() => {
 });
 
 type Props = Partial<React.ComponentProps<typeof MethodSession>>;
-const open = async (props: Props = {}) => {
+const open = async (props: Props = {}, client: QueryClient = new QueryClient()) => {
   const onClose = jest.fn();
   const view = await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MethodSession learnerId="l1" method="kuttab" chapter={2} verseKeys={['2:1']} onClose={onClose} {...props} />
     </QueryClientProvider>,
   );
@@ -500,6 +501,28 @@ describe('a Daily Portion run', () => {
     await press(copy.done);
     await act(async () => {});
     expect(markAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the server refuses the ticks because the ayat are not in today’s slice, and still sends once', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['daily-portion', 'l1'], { memorize: slice(['3:1', '3:2']), portion: null });
+    markAsync.mockRejectedValue(new ApiError(400, 'bad_request', "verse_key not in today's portion"));
+    await open({ daily: true }, client);
+    await toTestStage();
+    await finishTest();
+    await act(async () => {});
+    expect(await screen.findByText(copy.memorizeRunOutsidePortion)).toBeTruthy();
+    expect(markAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps quiet when the ticks go to the outbox (a network or server error is not a refusal)', async () => {
+    markAsync.mockRejectedValue(new ApiError(503, 'unavailable'));
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    await act(async () => {});
+    expect(screen.queryByText(copy.memorizeRunOutsidePortion)).toBeNull();
+    expect(screen.queryByText(copy.memorizeRunNotCounted)).toBeNull();
   });
 
   it('does not tick again when the portion refreshes after the tick', async () => {

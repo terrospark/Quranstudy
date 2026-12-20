@@ -113,6 +113,8 @@
   "pageRead": "Page read",
   "memorizePortion": "Memorize today's portion",
   "memorizeNextAyat": "Next ayat",
+  "memorizeRunOutsidePortion": "These ayat are not in today's Daily Portion, so they were not counted.",
+  "memorizeRunNotCounted": "We could not count these ayat. Please try again.",
   "memorizeTodayRowTitle": "Today's Daily Portion",
   "memorizeTodayRowDetail": "{done} of {total} ayat memorized today",
   "todaysGoal": "Today's portion",

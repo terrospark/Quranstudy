@@ -1,9 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Text } from 'react-native';
 import { dueKey, listKey, summaryKey } from '../../api/hifz';
+import { ApiError } from '../../api/errors';
 import { useDailyPortion, useMarkDone } from '../../api/queries';
+import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { router } from '../../navigation/router';
+import { useJariya } from '../../theme/theme';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { memorizeRun, memorizeRunPath } from '../portion/memorizeRun';
 import { pageTickKeys, sliceFor } from '../portion/ways';
@@ -18,12 +22,17 @@ import type { MethodId } from './methods';
  *    at once, so a second visit to the same run (or a run another phone already counted) sends nothing;
  *  - the server adds only ayat not yet in the slice's done set.
  * It waits for the Learner's daily portion to be in the cache rather than guessing.
+ * A 4xx refusal (the server's slice differs from the cached one) is not swallowed: the Daily Portion
+ * is refetched and the Learner is told, in plain words, that these ayat did not count. Offline and
+ * server errors go through the outbox and never reach here as refusals.
  */
 export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: string[] }) {
   const qc = useQueryClient();
   const state = useDailyPortion(learnerId).data;
   const { mutateAsync } = useMarkDone(learnerId);
   const sent = useRef(false);
+  const j = useJariya();
+  const [refusal, setRefusal] = useState<'outside' | 'failed' | null>(null);
   useEffect(() => {
     if (sent.current || !state) return;
     sent.current = true;
@@ -35,9 +44,24 @@ export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: s
       void qc.invalidateQueries({ queryKey: summaryKey(learnerId) });
       void qc.invalidateQueries({ queryKey: dueKey(learnerId) });
     };
-    mutateAsync({ verseKeys: fresh, way: 'memorize' }).then(refresh, () => undefined);
+    const refused = async (err: unknown) => {
+      if (!(err instanceof ApiError) || err.status < 400 || err.status >= 500) return;
+      const key = ['daily-portion', learnerId];
+      // Say something at once; the refetch below may be slow or fail, and sharpens the wording.
+      setRefusal('failed');
+      await qc.refetchQueries({ queryKey: key }).catch(() => undefined);
+      const now = qc.getQueryData<DailyPortionState>(key);
+      const inSlice = new Set((now ? sliceFor(now, 'memorize') : null)?.keys ?? []);
+      setRefusal(now && !keys.some((k) => inSlice.has(k)) ? 'outside' : 'failed');
+    };
+    mutateAsync({ verseKeys: fresh, way: 'memorize' }).then(refresh, refused);
   }, [state, keys, learnerId, mutateAsync, qc]);
-  return null;
+  if (!refusal) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={{ color: j.ink, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 }}>
+      {refusal === 'outside' ? copy.memorizeRunOutsidePortion : copy.memorizeRunNotCounted}
+    </Text>
+  );
 }
 
 /** "Next ayat": starts the next run of today's memorize slice, when there is one. */

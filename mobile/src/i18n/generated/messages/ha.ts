@@ -114,6 +114,8 @@ const messages: Record<string, string> = {
   "pageRead": "An karanta shafin",
   "memorizePortion": "Haddace karatun yau",
   "memorizeNextAyat": "Ayoyi na gaba",
+  "memorizeRunOutsidePortion": "Waɗannan ayoyin ba na cikin karatun yau ba, don haka ba a ƙidaya su ba.",
+  "memorizeRunNotCounted": "Ba mu iya ƙidaya waɗannan ayoyin ba. Da fatan a sake gwadawa.",
   "memorizeTodayRowTitle": "Karatun yau",
   "memorizeTodayRowDetail": "An haddace ayoyi {done} daga {total} yau",
   "todaysGoal": "Karatun yau",
