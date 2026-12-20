@@ -157,6 +157,21 @@ describe('Child page', () => {
     noSaveButton();
   });
 
+  it('words the Daily Portion card by the Learner’s way, not by the reading goal alone', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue(
+      dailyPortionWith({ ...SETTINGS, ways: 'memorize', memorizeUnit: 'ayahs', memorizeAmount: 3 } as never),
+    );
+    await render(wrap(<Child />));
+    expect(screen.getByText(copy.portionSummaryMemorize('3 ayat'))).toBeTruthy();
+    expect(screen.queryByText('5 ayat a day')).toBeNull();
+    await screen.unmount();
+    (useDailyPortion as jest.Mock).mockReturnValue(
+      dailyPortionWith({ ...SETTINGS, unit: 'pages', amount: 2, ways: 'either', memorizeUnit: 'ayahs', memorizeAmount: 3 } as never),
+    );
+    await render(wrap(<Child />));
+    expect(screen.getByText(copy.portionSummaryEither('2 pages', '3 ayat'))).toBeTruthy();
+  });
+
   it('hides the target tile without a target', async () => {
     await render(wrap(<Child />));
     await waitFor(() => expect(screen.getByLabelText('86 ayat by heart')).toBeTruthy());

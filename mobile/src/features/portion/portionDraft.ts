@@ -85,6 +85,9 @@ function asSettings(d: PortionDraft, current: DailyPortionSettings | null = null
 
 export const amountLabel = (unit: DailyPortionUnit, amount: number) => `${amount} ${copy.unitLabel(amount, unit)}`;
 
+/** The same sentence for settings already saved (the parent's child page). */
+export const settingsSummary = (s: DailyPortionSettings): string => draftSummary(draftFromSettings(s));
+
 /** One sentence: "Each day: read 2 pages, or memorize 3 ayat. The first one you finish completes your day." */
 export function draftSummary(d: PortionDraft): string {
   const { read, memorize } = summaryParts(asSettings(d));
