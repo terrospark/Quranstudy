@@ -5,6 +5,7 @@ import { api, ApiError } from '../../../api/client';
 import { quranSelfLockNative, type SelfLockConfig } from '../../../native/quranSelfLock';
 import { drainOutbox } from '../../../sync/drain';
 import { currentUserId } from '../../../sync/identity';
+import { localDateKey } from '../self/bridge';
 import { CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, clearChildLockLocal } from './bridge';
 import { parseChildLockState, planChildSync, startMinutesOf } from './model';
 
@@ -70,6 +71,7 @@ export async function syncChildLock(
     nativeDoneToday: native?.doneToday ?? false,
     alreadyReportedRevoked: alreadyReported,
     localNowMs: now(),
+    localDateKey: localDateKey(new Date(now())),
   });
   if (plan.kind === 'let_go') {
     clearChildLockLocal();

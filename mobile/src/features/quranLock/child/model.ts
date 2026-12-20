@@ -15,6 +15,10 @@ export interface ChildLockServerState {
   /** 'HH:MM', 24-hour, in the Learner's portion time zone. */
   lockStartTime: string;
   doneToday: boolean;
+  /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. Missing = true. */
+  goalReady: boolean;
+  /** The Learner's day ('YYYY-MM-DD') in the Daily Portion time zone, which `doneToday` is about; null = not said. */
+  today: string | null;
 }
 
 type Json = Record<string, unknown>;
@@ -24,7 +28,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 /** Never throws; null when a required field is missing or wrong. */
 export function parseChildLockState(raw: unknown): ChildLockServerState | null {
   if (!isObj(raw)) return null;
-  const { enabled, locked, lockFromMs, lockUntilMs, unlockedUntilMs, serverNowMs, reason, lockStartTime, doneToday } = raw;
+  const { enabled, locked, lockFromMs, lockUntilMs, unlockedUntilMs, serverNowMs, reason, lockStartTime, doneToday, goalReady, today } = raw;
   if (typeof enabled !== 'boolean' || typeof locked !== 'boolean' || typeof doneToday !== 'boolean') return null;
   if (!num(lockFromMs) || !num(lockUntilMs) || !num(serverNowMs)) return null;
   if (typeof lockStartTime !== 'string' || !TIME_RE.test(lockStartTime)) return null;
@@ -39,6 +43,8 @@ export function parseChildLockState(raw: unknown): ChildLockServerState | null {
     reason: reason === 'moved' ? 'moved' : null,
     lockStartTime,
     doneToday,
+    goalReady: goalReady !== false,
+    today: typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null,
   };
 }
 
@@ -69,16 +75,22 @@ export function planChildSync(i: {
   nativeDoneToday: boolean;
   alreadyReportedRevoked: boolean;
   localNowMs: number;
+  /** The phone's own date key ('YYYY-MM-DD'). */
+  localDateKey: string;
 }): SyncPlan {
   const { server } = i;
   if (server.reason === 'moved') return { kind: 'let_go' };
   if (!server.enabled) return { kind: 'off' };
+  // Nothing can mark a minutes goal (or no goal) done, so the phone must never shield for it. The
+  // app choice and the permission stay, exactly as when the Parent turns the lock off.
+  if (!server.goalReady) return { kind: 'off' };
   return {
     kind: 'on',
     startMinutes: startMinutesOf(server.lockStartTime),
     openUntilMs: localOverrideEndMs(server.unlockedUntilMs, server.serverNowMs, i.localNowMs),
-    // The mark made on the phone stays until the server also says done.
-    doneToday: server.doneToday || i.nativeDoneToday,
+    // The server's `doneToday` is about its own `today` (the Daily Portion's time zone): it counts
+    // only when that is the phone's date too. The mark made on the phone stays either way.
+    doneToday: (server.today === i.localDateKey && server.doneToday) || i.nativeDoneToday,
     reportRevoked: i.authorization !== 'approved' && !i.alreadyReportedRevoked,
   };
 }

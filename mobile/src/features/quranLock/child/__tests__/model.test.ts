@@ -16,6 +16,8 @@ const answer = {
   reason: null,
   lockStartTime: '16:00',
   doneToday: false,
+  goalReady: true,
+  today: '2026-11-25',
   allowlist: [],
 };
 
@@ -31,7 +33,15 @@ describe('parseChildLockState', () => {
       reason: null,
       lockStartTime: '16:00',
       doneToday: false,
+      goalReady: true,
+      today: '2026-11-25',
     });
+  });
+
+  it('reads an older answer with no goalReady or today as ready, day unknown', () => {
+    const { goalReady: _g, today: _t, ...old } = answer;
+    expect(parseChildLockState(old)).toMatchObject({ goalReady: true, today: null });
+    expect(parseChildLockState({ ...answer, goalReady: false })?.goalReady).toBe(false);
   });
 
   it('keeps reason moved and an override end', () => {
@@ -75,7 +85,7 @@ describe('localOverrideEndMs', () => {
 
 describe('planChildSync', () => {
   const server = parseChildLockState(answer) as ChildLockServerState;
-  const base = { server, authorization: 'approved' as const, nativeDoneToday: false, alreadyReportedRevoked: false, localNowMs: 50 };
+  const base = { server, authorization: 'approved' as const, nativeDoneToday: false, alreadyReportedRevoked: false, localNowMs: 50, localDateKey: '2026-11-25' };
 
   it('lets go when the lock moved to another phone', () => {
     expect(planChildSync({ ...base, server: { ...server, reason: 'moved' } })).toEqual({ kind: 'let_go' });
@@ -105,5 +115,17 @@ describe('planChildSync', () => {
   it('keeps an optimistic done mark until the server confirms', () => {
     expect(planChildSync({ ...base, nativeDoneToday: true })).toMatchObject({ doneToday: true });
     expect(planChildSync({ ...base, server: { ...server, doneToday: true } })).toMatchObject({ doneToday: true });
+  });
+
+  it('is off, not shielding, when the Daily Portion cannot be completed (unit changed to minutes while on)', () => {
+    expect(planChildSync({ ...base, server: { ...server, goalReady: false } })).toEqual({ kind: 'off' });
+  });
+
+  it("counts the server's done only for the phone's own date", () => {
+    const done = { ...server, doneToday: true, today: '2026-11-24' };
+    expect(planChildSync({ ...base, server: done })).toMatchObject({ doneToday: false });
+    expect(planChildSync({ ...base, server: done, nativeDoneToday: true })).toMatchObject({ doneToday: true });
+    expect(planChildSync({ ...base, server: { ...done, today: '2026-11-25' } })).toMatchObject({ doneToday: true });
+    expect(planChildSync({ ...base, server: { ...done, today: null } })).toMatchObject({ doneToday: false });
   });
 });
