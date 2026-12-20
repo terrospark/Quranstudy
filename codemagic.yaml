@@ -1,0 +1,45 @@
+# Builds the iPhone app on Codemagic's Macs with `eas build --local`, so it uses neither the Expo plan's
+# cloud builds nor GitHub Actions. Same steps as .github/workflows/ios-build.yml.
+#
+# Signing credentials come from EAS: run `npx eas-cli credentials -p ios` once (interactive, Apple sign-in)
+# so every target has a provisioning profile. In Codemagic, add an environment variable group named
+# `expo` holding EXPO_TOKEN (expo.dev → Account settings → Access tokens), marked secure.
+#
+# Start it by hand from the Codemagic dashboard; there are no automatic triggers. Use a personal
+# Codemagic account: its free macOS minutes are not given to teams.
+workflows:
+  ios-selflock:
+    name: iPhone build (Quran Lock self-lock)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - expo
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Check the Expo token is set
+        script: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+      - name: Install
+        working_directory: mobile
+        script: npm ci
+      - name: Build (selflock)
+        working_directory: mobile
+        script: |
+          npx eas-cli build --local --platform ios --profile selflock --non-interactive \
+            --output "$CM_BUILD_DIR/jariya-selflock.ipa"
+      - name: Upload for install
+        working_directory: mobile
+        script: |
+          npx eas-cli upload --platform ios --build-path "$CM_BUILD_DIR/jariya-selflock.ipa" --non-interactive \
+            | tee "$CM_BUILD_DIR/upload.txt"
+          echo "Install link:"
+          grep -Eo 'https://expo\.dev/[^ ]+' "$CM_BUILD_DIR/upload.txt" | tail -1
+    artifacts:
+      - jariya-selflock.ipa
+      - upload.txt
