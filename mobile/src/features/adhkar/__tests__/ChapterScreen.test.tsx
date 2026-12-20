@@ -659,10 +659,10 @@ describe('the glow of a dhikr just finished', () => {
   it('stays dark with Reduce Motion, though the dhikr is still marked done', async () => {
     jest.useFakeTimers();
     mockReduceMotion = true;
-    // The chapter's last dhikr: there is no page after it to turn to, so the counter stays to be read.
+    // The chapter's last dhikr, with the first still to do: there is no page to turn to, so the counter stays to be read.
     const items = visibleItems(chapterById(37)!, null);
-    doneUpTo(37, null, items.length - 1);
     await open({ id: '37' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
     await tap(full(items[items.length - 1]!, null));
     expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
     expect(glow().opacity).toBe(0);
@@ -1020,6 +1020,7 @@ describe('the compact counter of a dhikr said once', () => {
 
 describe('a long count is told in thirty-threes', () => {
   it('ticks harder at 33 and 66 of a hundred, and says the tally', async () => {
+    jest.useFakeTimers();
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await open({ id: '84' }); // one dhikr, said a hundred times
     await tap(32);
@@ -1034,7 +1035,7 @@ describe('a long count is told in thirty-threes', () => {
     await tap(33);
     expect(haptics.tick).toHaveBeenCalledTimes(3); // 99
     await tap();
-    expect(haptics.success).toHaveBeenCalledTimes(1); // 100: the finishing haptic, not a tick
+    expect(haptics.success).toHaveBeenCalledTimes(1); // 100: the finishing haptic (not a tick); the chapter's closing leaf comes later
     expect(haptics.tick).toHaveBeenCalledTimes(3);
     announce.mockRestore();
   });
@@ -1116,5 +1117,103 @@ describe('chapter 27 opened with no slot: morning, evening or all', () => {
     await view.unmount();
     await open({ id: '37' });
     expect(screen.queryByTestId('adhkar-slot-chooser')).toBeNull();
+  });
+});
+
+describe('the closing leaf after the last dhikr', () => {
+  // Chapter 37's last dhikr is not said once; the count is read from the book.
+  const LAST = full(visibleItems(chapterById(37)!, null)[1]!, null);
+  const closing = () => screen.queryByTestId('adhkar-closing');
+
+  it('shows after the last remaining dhikr is done, 400 ms later, with the chapter named and "N of N"', async () => {
+    jest.useFakeTimers();
+    doneUpTo(37, null, 1);
+    await open({ id: '37' });
+    expect(screen.getByText(copy.adhkar.ofN(2, 2))).toBeTruthy();
+    await tap(LAST);
+    expect(closing()).toBeNull();
+    await act(() => jest.advanceTimersByTime(400));
+    expect(closing()).toBeTruthy();
+    expect(screen.queryByTestId('adhkar-counter')).toBeNull();
+    expect(screen.getByTestId('adhkar-closing-title').props.children).toBe('Invocations against the oppression of rulers');
+    expect(screen.getByText(copy.adhkar.completeEyebrow)).toBeTruthy();
+    expect(screen.getByText(copy.adhkar.closingBlessing)).toBeTruthy();
+    expect(screen.getByText(copy.adhkar.ofN(2, 2))).toBeTruthy();
+    expect(screen.getAllByTestId('adhkar-bead-on', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.queryAllByTestId('adhkar-bead', { includeHiddenElements: true })).toHaveLength(0);
+  });
+
+  it('shows at once with Reduce Motion, after one success haptic and an announcement', async () => {
+    mockReduceMotion = true;
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    doneUpTo(37, null, 1);
+    await open({ id: '37' });
+    await tap(LAST);
+    expect(closing()).toBeTruthy();
+    // one for the dhikr just done, one for the arrival
+    expect(haptics.success).toHaveBeenCalledTimes(2);
+    expect(announce).toHaveBeenLastCalledWith('Invocations against the oppression of rulers');
+    announce.mockRestore();
+  });
+
+  it.each([
+    ['morning', copy.adhkar.closingMorning],
+    ['evening', copy.adhkar.closingEvening],
+  ] as const)('is named for the %s adhkar of chapter 27', async (slot, words) => {
+    const items = visibleItems(ch27, slot);
+    doneUpTo(27, slot, items.length);
+    await open({ id: '27', slot });
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(screen.getByTestId('adhkar-closing-title').props.children).toBe(words);
+    expect(screen.queryByText(copy.adhkar.completeEyebrow)).toBeNull();
+  });
+
+  it('is reached by Next from the last page only when everything is done', async () => {
+    await open({ id: '37' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    const next = screen.getByRole('button', { name: copy.adhkar.next });
+    expect(next.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(next);
+    expect(closing()).toBeNull();
+    expect(screen.getByText(copy.adhkar.ofN(2, 2))).toBeTruthy();
+  });
+
+  it('is reached by Next from the last page when all is done, and arrival is met only once', async () => {
+    doneUpTo(37, null, 2);
+    await open({ id: '37' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(closing()).toBeTruthy();
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('adhkar-closing-again'));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(closing()).toBeTruthy();
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Read again" goes back to the first page with the counts as they were', async () => {
+    mockReduceMotion = true;
+    doneUpTo(37, null, 1);
+    await open({ id: '37' });
+    await tap(LAST);
+    await fireEvent.press(screen.getByTestId('adhkar-closing-again'));
+    expect(closing()).toBeNull();
+    expect(screen.getByText(copy.adhkar.ofN(1, 2))).toBeTruthy();
+    const key = progressKey(TODAY, 37, null);
+    const items = visibleItems(chapterById(37)!, null);
+    expect(useAdhkar.getState().progress[key]).toEqual(Object.fromEntries(items.map((i) => [i.id, full(i, null)])));
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
+  });
+
+  it('goes to Today, or to the book, from its buttons', async () => {
+    doneUpTo(37, null, 2);
+    await open({ id: '37' });
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    await fireEvent.press(screen.getByTestId('adhkar-closing-today'));
+    expect(router.dismissTo).toHaveBeenLastCalledWith('/(tabs)/today');
+    await fireEvent.press(screen.getByTestId('adhkar-closing-book'));
+    expect(router.dismissTo).toHaveBeenLastCalledWith('/adhkar');
   });
 });
