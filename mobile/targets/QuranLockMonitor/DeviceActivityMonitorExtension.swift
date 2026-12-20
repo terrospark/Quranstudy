@@ -6,7 +6,11 @@ import Foundation
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
-    LockStore().applyShield()
+    let store = LockStore()
+    store.applyShield()
+    // Child mode: a new day's window starts, so the next wake (an Override end, or the 24 hours
+    // without a sync) is armed again. Not on the wake window itself: starting it fires this again.
+    if activity == .jariyaDaily { store.scheduleWake() }
   }
 
   override func intervalDidEnd(for activity: DeviceActivityName) {
@@ -18,5 +22,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     } else {
       store.applyShield()
     }
+    // Child mode: whichever interval just ended, arm the next wake (no-op for the Self-lock).
+    store.scheduleWake()
   }
 }

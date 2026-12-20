@@ -146,6 +146,14 @@ public final class QuranSelfLockModule: Module {
       self.store.applyShield()
     }
 
+    // Re-applies the saved rules without changing them: the shield, and in child mode the next wake.
+    // The app calls it when a sync could not reach the server.
+    AsyncFunction("reapply") {
+      let now = LockNow.current()
+      self.store.applyShield(now)
+      self.store.scheduleWake(now)
+    }
+
     AsyncFunction("state") { () -> [String: Any] in
       let now = LockNow.current()
       let state = self.store.state
@@ -157,6 +165,8 @@ public final class QuranSelfLockModule: Module {
       if let value = state.openUntilMs { openUntil = value }
       var lastSync: Any = NSNull()
       if let value = state.lastSyncMs { lastSync = value }
+      var scheduleError: Any = NSNull()
+      if let value = self.store.scheduleError { scheduleError = value }
       var member: Any = NSNull()
       if authorization == "approved", let value = self.store.authMember { member = value }
       return [
@@ -174,6 +184,7 @@ public final class QuranSelfLockModule: Module {
         "openUntilMs": openUntil,
         "lastSyncMs": lastSync,
         "authorizationMember": member,
+        "scheduleError": scheduleError,
       ]
     }
 

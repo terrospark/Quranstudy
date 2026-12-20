@@ -876,6 +876,106 @@
         "unlocksLeft": 3,
         "nextWakeMs": null
       }
+    },
+    {
+      "name": "child: lastSyncMs in the future (clock moved back) still shields; the 24 h count from it",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": null,
+        "lastSyncMs": 1800010800000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": true,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800097200000
+      }
+    },
+    {
+      "name": "child: an override crossing midnight opens the phone until it ends",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800001200000,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 1430
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800001200000
+      }
+    },
+    {
+      "name": "child: after midnight the override is over and it is before the Lock Start Time: open",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": null,
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800001200000,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800001500000,
+        "dateKey": "2026-12-20",
+        "minutes": 5
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800082800000
+      }
+    },
+    {
+      "name": "child: done today with a running override stays open and still wakes at the override end",
+      "state": {
+        "enabled": true,
+        "startMinutes": 960,
+        "doneDate": "2026-12-19",
+        "unlocksDate": null,
+        "unlocksUsed": 0,
+        "waitStartedMs": null,
+        "earlyUntilMs": null,
+        "mode": "child",
+        "openUntilMs": 1800001800000,
+        "lastSyncMs": 1799996400000
+      },
+      "now": {
+        "ms": 1800000000000,
+        "dateKey": "2026-12-19",
+        "minutes": 960
+      },
+      "expect": {
+        "shouldShield": false,
+        "unlocksLeft": 0,
+        "nextWakeMs": 1800001800000
+      }
     }
   ]
 }

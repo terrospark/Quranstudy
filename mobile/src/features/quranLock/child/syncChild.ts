@@ -29,8 +29,11 @@ async function postRevoked(learnerId: string): Promise<boolean> {
   }
 }
 
+/** Without news from the server the saved rules still apply: re-arm the shield and the next wake, change nothing. */
+const reapplyStored = () => quranSelfLockNative.reapply().catch(() => undefined);
+
 /**
- * One sync. 'offline' means nothing was touched: lastSyncMs stays as it was, so a phone that cannot
+ * One sync. 'offline' means no rule was changed: lastSyncMs stays as it was, so a phone that cannot
  * reach the server for 24 hours opens (the rules fail open). Only a successful answer refreshes it.
  */
 export async function syncChildLock(
@@ -53,10 +56,14 @@ export async function syncChildLock(
       clearChildLockLocal();
       return 'let_go';
     }
+    await reapplyStored();
     return 'offline';
   }
   const server = parseChildLockState(raw);
-  if (!server) return 'offline';
+  if (!server) {
+    await reapplyStored();
+    return 'offline';
+  }
 
   const native = await quranSelfLockNative.state();
   const authorization = native?.authorization ?? 'approved';

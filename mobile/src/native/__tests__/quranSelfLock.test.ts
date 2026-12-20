@@ -55,6 +55,17 @@ describe('quranSelfLock wrapper', () => {
     expect(native.markDoneToday).toHaveBeenCalledWith('2026-12-19');
     expect(await quranSelfLockNative.requestAuthorization()).toBe('denied');
   });
+
+  it('reapply is a safe no-op without the module and calls through with it', async () => {
+    setOS('android');
+    requireMock.mockReturnValue(null);
+    await expect(load().quranSelfLockNative.reapply()).resolves.toBeUndefined();
+    setOS('ios');
+    const native = { isSupported: () => true, reapply: jest.fn(async () => undefined) };
+    requireMock.mockReturnValue(native);
+    await load().quranSelfLockNative.reapply();
+    expect(native.reapply).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('quranSelfLock child mode', () => {

@@ -19,6 +19,7 @@ jest.mock('../../../../native/quranSelfLock', () => ({
     clearAll: jest.fn(async () => undefined),
     giveBackAuthorization: jest.fn(async () => true),
     markDoneToday: jest.fn(async () => undefined),
+    reapply: jest.fn(async () => undefined),
   },
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -120,17 +121,19 @@ describe('syncChildLock', () => {
     expect(native.configure).not.toHaveBeenCalled();
   });
 
-  it('offline: touches nothing, so lastSyncMs stays and the 24 hours run out', async () => {
+  it('offline: changes no rule (so lastSyncMs stays and the 24 hours run out) but has the phone re-apply what it holds', async () => {
     serve(new ApiError(0, 'offline', 'offline'));
     await expect(run()).resolves.toBe('offline');
     expect(native.configure).not.toHaveBeenCalled();
     expect(native.clearAll).not.toHaveBeenCalled();
+    expect(native.reapply).toHaveBeenCalledTimes(1);
   });
 
   it('an unreadable answer counts as offline', async () => {
     serve({ nope: true });
     await expect(run()).resolves.toBe('offline');
     expect(native.configure).not.toHaveBeenCalled();
+    expect(native.reapply).toHaveBeenCalledTimes(1);
   });
 
   it('reports a removed Screen Time permission once, then again after it came back', async () => {

@@ -63,6 +63,8 @@ export interface SelfLockNativeState extends PickedCounts {
   lastSyncMs: number | null;
   /** Which permission Jariya asked for and was given; null when none (or never recorded). */
   authorizationMember: AuthorizationMember | null;
+  /** The last time Apple refused to start a schedule (a wake that never came); null when all worked. */
+  scheduleError?: string | null;
 }
 
 interface QuranSelfLockModule {
@@ -77,6 +79,7 @@ interface QuranSelfLockModule {
   markDoneToday(dateKey: string): Promise<void>;
   state(): Promise<SelfLockNativeState>;
   clearAll(): Promise<void>;
+  reapply(): Promise<void>;
 }
 
 function mod(): QuranSelfLockModule | null {
@@ -121,4 +124,6 @@ export const quranSelfLockNative = {
   markDoneToday: (dateKey: string) => call((m) => m.markDoneToday(dateKey), undefined),
   state: () => call((m) => m.state(), null as SelfLockNativeState | null),
   clearAll: () => call((m) => m.clearAll(), undefined),
+  /** Puts the shield and (child mode) the next wake back to match the saved rules, changing nothing. */
+  reapply: () => call((m) => m.reapply(), undefined),
 };

@@ -36,7 +36,9 @@ public final class LockStore {
     /// Which Screen Time permission Jariya asked for and was given ("individual" or "child").
     /// Not in `all`: Apple's permission outlives a clearAll; giving it back clears this.
     static let authMember = "jariya.self.authMember"
-    static let all = [state, selection, jariya, copy, colors, notifications]
+    /// The last time Apple refused to start a schedule, so the app can show why a wake never came.
+    static let scheduleError = "jariya.self.scheduleError"
+    static let all = [state, selection, jariya, copy, colors, notifications, scheduleError]
   }
 
   let defaults: UserDefaults
@@ -88,6 +90,18 @@ public final class LockStore {
         defaults.set(newValue, forKey: Key.authMember)
       } else {
         defaults.removeObject(forKey: Key.authMember)
+      }
+    }
+  }
+
+  /// The last schedule Apple refused to start (nil when the last attempt worked). Never thrown away silently.
+  public var scheduleError: String? {
+    get { defaults.string(forKey: Key.scheduleError) }
+    set {
+      if let newValue {
+        defaults.set(newValue, forKey: Key.scheduleError)
+      } else {
+        defaults.removeObject(forKey: Key.scheduleError)
       }
     }
   }
@@ -147,25 +161,34 @@ public final class LockStore {
     center.stopMonitoring([.jariyaDaily])
     do {
       try center.startMonitoring(.jariyaDaily, during: schedule)
+      scheduleError = nil
     } catch {
+      scheduleError = "daily: \(String(describing: error))"
       throw LockStoreError.schedule(String(describing: error))
     }
   }
 
   /// Wakes the monitor when an early unlock ends so the shield goes back up.
-  /// The window starts a minute in the past to stay over Apple's 15-minute minimum.
+  /// Apple needs a window of at least 15 minutes, so it starts early enough to be 16 minutes long
+  /// even when the end is close (a minute in the past at the least), and it never ends in the past.
+  /// A refusal is kept in `scheduleError` for the app to show.
   public func scheduleEarlyEnd(untilMs: Double) {
     let calendar = Calendar.current
     let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-    let end = Date(timeIntervalSince1970: untilMs / 1000)
-    let start = Date().addingTimeInterval(-60)
+    let now = Date()
+    let end = Date(timeIntervalSince1970: max(untilMs / 1000, now.timeIntervalSince1970 + 60))
+    let start = min(now.addingTimeInterval(-60), end.addingTimeInterval(-16 * 60))
     let schedule = DeviceActivitySchedule(
       intervalStart: calendar.dateComponents(parts, from: start),
       intervalEnd: calendar.dateComponents(parts, from: end),
       repeats: false)
     let center = DeviceActivityCenter()
     center.stopMonitoring([.jariyaEarly])
-    try? center.startMonitoring(.jariyaEarly, during: schedule)
+    do {
+      try center.startMonitoring(.jariyaEarly, during: schedule)
+    } catch {
+      scheduleError = "wake: \(String(describing: error))"
+    }
   }
 
   public func stopEarlySchedule() {
@@ -177,6 +200,7 @@ public final class LockStore {
   /// (the Self-lock's early unlock is not used in child mode); the Self-lock is left alone.
   public func scheduleWake(_ now: LockNow = .current()) {
     guard state.mode == "child" else { return }
+    scheduleError = nil
     if let wake = LockRules.nextWakeMs(state, now) {
       scheduleEarlyEnd(untilMs: wake)
     } else {
