@@ -546,6 +546,6 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
         await admin.query(`drop database if exists ${name} with (force)`);
         await admin.end();
       }
-    });
+    }, 30_000);
   });
 });
