@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { useChildDevices } from '../../src/api/childLogin';
 import { ApiError } from '../../src/api/client';
+import { useMe } from '../../src/api/queries';
 import {
   TIME_RE,
   useEndOverride,
@@ -40,6 +41,7 @@ function friendly(e: unknown): string {
     if (e.code === 'parent_pin_required') return copy.quranLockParentPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockSetGoal;
     if (e.code === 'consent_required') return copy.quranLockParentNoConsent;
+    if (e.code === 'setup_on_device_required') return copy.quranLockSetupOnDevice;
     return e.message || copy.quranLockGeneric;
   }
   return copy.quranLockGeneric;
@@ -75,6 +77,7 @@ export default function ParentQuranLockScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const lock = useQuranLock(id ?? null);
   const devices = useChildDevices(id ?? '');
+  const me = useMe();
   const update = useUpdateQuranLock(id ?? null);
   const start = useStartOverride(id ?? null);
   const end = useEndOverride(id ?? null);
@@ -90,6 +93,11 @@ export default function ParentQuranLockScreen() {
   // The phone that already holds the lock is the starting choice; one lock phone per child.
   const chosen = picked ?? (data?.device && phones.some((d) => d.id === data.device?.id) ? data.device.id : null);
   const moving = !!chosen && !!data?.device && chosen !== data.device.id;
+  // An iPhone chooses its own apps and strength on the child's phone; the Parent only steers it.
+  const iphone = data?.device?.platform === 'ios' ? data.device : null;
+  const childName = me.data?.learners.find((l) => l.id === id)?.displayName ?? iphone?.label ?? '';
+  const strengthLabel = data?.iosStrength === 'firm' ? copy.quranLockStrengthFirm : copy.quranLockStrengthSoft;
+  const needsSetupOnPhone = !!data && !data.enabled && !!iphone && chosen === iphone.id && data.iosStrength === null;
   const overrideActive = !!data?.overrideUntil && new Date(data.overrideUntil).getTime() > now;
 
   // Every action reports through the same calm line; a success clears the last one.
@@ -130,7 +138,16 @@ export default function ParentQuranLockScreen() {
             <Glass style={styles.card}>
               <Text style={[styles.body, { color: j.ink }]}>{data.enabled ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
               {data.enabled && data.device && (
-                <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentLocking({ device: data.device.label })}</Text>
+                <Text style={[styles.note, { color: j.soft }]}>
+                  {iphone && data.iosStrength
+                    ? copy.quranLockParentLockingIphone({ device: data.device.label, strength: strengthLabel })
+                    : copy.quranLockParentLocking({ device: data.device.label })}
+                </Text>
+              )}
+              {data.enabled && iphone && data.iosStrength && (
+                <Text style={[styles.note, { color: j.soft }]}>
+                  {data.iosStrength === 'firm' ? copy.quranLockStrengthFirmHint : copy.quranLockStrengthSoftHint}
+                </Text>
               )}
               {data.enabled && (
                 <Text style={[styles.note, { color: j.soft }]}>
@@ -175,11 +192,22 @@ export default function ParentQuranLockScreen() {
                   </Pressable>
                 ))}
                 {moving && <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockMoves}</Text>}
-                <Button
-                  title={copy.quranLockParentTurnOn}
-                  disabled={busy || !data.goalReady || !chosen}
-                  onPress={() => setDisclosing(true)}
-                />
+                {needsSetupOnPhone ? (
+                  <>
+                    <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
+                      {copy.quranLockParentSetupOnPhoneTitle({ name: childName })}
+                    </Text>
+                    {copy.quranLockParentSetupOnPhoneSteps.map((line) => (
+                      <Text key={line} style={[styles.note, { color: j.ink }]}>{line}</Text>
+                    ))}
+                  </>
+                ) : (
+                  <Button
+                    title={copy.quranLockParentTurnOn}
+                    disabled={busy || !data.goalReady || !chosen}
+                    onPress={() => setDisclosing(true)}
+                  />
+                )}
               </Glass>
             )}
 
@@ -244,6 +272,11 @@ export default function ParentQuranLockScreen() {
               />
             </Glass>
 
+            {iphone ? (
+              <Glass style={styles.card}>
+                <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentAppsOnPhone({ name: childName })}</Text>
+              </Glass>
+            ) : (
             <Glass style={styles.card}>
               <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentAppsTitle}</Text>
               {data.allowlist.map((a) => (
@@ -255,6 +288,7 @@ export default function ParentQuranLockScreen() {
               {data.allowlist.length === 0 && <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentNoApps}</Text>}
               <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockAddOnChild}</Text>
             </Glass>
+            )}
 
             <Glass style={styles.card}>
               <View style={styles.row}>
