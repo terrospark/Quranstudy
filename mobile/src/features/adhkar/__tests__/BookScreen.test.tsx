@@ -6,9 +6,11 @@ import BookScreen from '../../../../app/adhkar/index';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { haptics } from '../../../haptics';
 import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
+import { useAdhkarBook } from '../../../state/adhkarBook';
 import { useJariya } from '../../../theme/theme';
 import { usePrayerSettings } from '../../prayer/settings';
 import { HISN } from '../hisn.generated';
+import { SHELVES } from '../shelves';
 import { chapterById, chapterTitleEn, stepsFor, visibleItems } from '../logic';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() } }));
@@ -60,6 +62,8 @@ beforeEach(() => {
   usePrayerSettings.setState({ useDeviceLocation: true });
   useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
+  // Most of this file reads the plain list; the shelves have their own describe below.
+  useAdhkarBook.setState({ arrangement: 'order' });
 });
 
 it('shows the book title and every chapter, with no Favourites section when there are none', async () => {
@@ -397,5 +401,75 @@ describe('a chapter done today', () => {
       useAdhkar.setState({ progress: { [progressKey(TODAY, first.id, null)]: allTaps(first.id) } });
     });
     expect(within(screen.getByTestId(`adhkar-row-all-${first.id}`)).getByTestId('adhkar-row-done')).toBeTruthy();
+  });
+});
+
+describe('the shelves', () => {
+  beforeEach(() => useAdhkarBook.setState({ arrangement: 'moment' }));
+  const header = (key: string) => screen.getByTestId(`adhkar-shelf-${key}`);
+
+  it('lists the shelves by moment (the list draws the first eight; the rest come as it scrolls), each with its name and chapter count, and no flat heading', async () => {
+    await render(<Book />);
+    expect(screen.getAllByTestId(/^adhkar-shelf-/).length).toBeGreaterThanOrEqual(8);
+    expect(screen.queryByText('132 chapters')).toBeNull();
+    expect(within(header('dayNight')).getByText('Day and night')).toBeTruthy();
+    expect(within(header('dayNight')).getByText('6 chapters')).toBeTruthy();
+    expect(screen.getByTestId('adhkar-arrangement')).toBeTruthy();
+  });
+
+  it('opens the shelf holding the chapter suggested for now, and keeps the rest closed', async () => {
+    // 08:00 suggests chapter 27, on the Day and night shelf.
+    await render(<Book />);
+    expect(header('dayNight').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(header('prayer').props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.getByTestId('adhkar-row-all-27')).toBeTruthy();
+    expect(screen.queryByTestId('adhkar-row-all-16')).toBeNull();
+  });
+
+  it('opens and closes a shelf when its header is pressed', async () => {
+    await render(<Book />);
+    await fireEvent.press(header('prayer'));
+    expect(header('prayer').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByTestId('adhkar-row-all-16')).toBeTruthy();
+    await fireEvent.press(header('prayer'));
+    expect(screen.queryByTestId('adhkar-row-all-16')).toBeNull();
+    // The shelf that opened itself can be closed too.
+    await fireEvent.press(header('dayNight'));
+    expect(screen.queryByTestId('adhkar-row-all-27')).toBeNull();
+  });
+
+  it('gives each shelf header a button label, a 56pt target and a chevron that does not flip by itself', async () => {
+    await render(<Book />);
+    const h = header('hardship');
+    expect(h.props.accessibilityRole).toBe('button');
+    expect(h.props.accessibilityLabel).toBe(`Hardship and refuge, ${SHELVES.find((x) => x.key === 'hardship')!.chapters.length} chapters`);
+    expect(StyleSheet.flatten(h.props.style).minHeight).toBeGreaterThanOrEqual(56);
+    expect(arrowIn(h)).toBe('chevron');
+  });
+
+  it('switches to one numbered list in the book’s order and remembers the choice', async () => {
+    await render(<Book />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'In order' }));
+    expect(useAdhkarBook.getState().arrangement).toBe('order');
+    expect(screen.queryByTestId('adhkar-shelf-prayer')).toBeNull();
+    expect(screen.getByText('132 chapters')).toBeTruthy();
+    expect(screen.getByTestId('adhkar-row-all-1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'By moment' }));
+    expect(useAdhkarBook.getState().arrangement).toBe('moment');
+  });
+
+  it('shows search results as one flat list, shelves or not', async () => {
+    await render(<Book />);
+    await fireEvent.changeText(screen.getByLabelText('Search the book'), 'before sleeping');
+    expect(screen.queryByTestId('adhkar-shelf-dayNight')).toBeNull();
+    expect(screen.queryByTestId('adhkar-arrangement')).toBeNull();
+    expect(screen.getByTestId('adhkar-row-all-28')).toBeTruthy();
+  });
+
+  it('is one scrolling list, so the 132 chapters are not all drawn at once', async () => {
+    useAdhkarBook.setState({ arrangement: 'order' });
+    await render(<Book />);
+    expect(screen.getAllByTestId('large-title-scroll')).toHaveLength(1);
+    expect(screen.getAllByTestId(/^adhkar-row-all-/).length).toBeLessThan(132);
   });
 });

@@ -1,3 +1,4 @@
+import type { ShelfKey } from "./features/adhkar/shelves";
 import { t } from "./i18n/store";
 import {
   plainKeys,
@@ -635,6 +636,13 @@ const shaped = {
       noMatches: t("adhkar.noMatches"),
       /** Under a chapter the search found by its Arabic text; the Arabic itself is never shown there. */
       inArabicText: t("adhkar.inArabicText"),
+      /** The book's shelves: chapters grouped by the moment of life they belong to. */
+      shelf: (key: ShelfKey) => t(`adhkar.shelf.${key}` as MessageKey),
+      viewLabel: t("adhkar.viewLabel"),
+      viewByMoment: t("adhkar.viewByMoment"),
+      viewInOrder: t("adhkar.viewInOrder"),
+      /** A shelf's header read aloud: its name, then how many chapters it holds. */
+      shelfLabel: (name: string, chapters: string) => t("adhkar.shelfLabel", { name, chapters }),
       /** A row of the book read aloud: its place in the book, its title, how many adhkar. */
       chapterRow: (n: number, title: string, items: string) =>
         t("adhkar.chapterRow", { n, title, items }),
