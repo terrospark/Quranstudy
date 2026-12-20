@@ -8,6 +8,7 @@ import { api } from '../client';
 import { useFamilyWeek } from '../family';
 import { unlockForToday } from '../../features/quranLock/sync';
 import { markSelfLockDone } from '../../features/quranLock/self/bridge';
+import { markChildLockDone } from '../../features/quranLock/child/bridge';
 import { dateInTimeZone } from '../dates';
 import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone, useReciters } from '../queries';
 import type { DailyPortionState } from '../types';
@@ -29,6 +30,7 @@ jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('../supabase', () => ({}));
 jest.mock('../../features/quranLock/sync', () => ({ unlockForToday: jest.fn() }));
 jest.mock('../../features/quranLock/self/bridge', () => ({ markSelfLockDone: jest.fn(async () => undefined) }));
+jest.mock('../../features/quranLock/child/bridge', () => ({ markChildLockDone: jest.fn(async () => undefined) }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => undefined),
@@ -260,6 +262,7 @@ describe('useMarkDone quran lock', () => {
     await waitFor(() => expect(unlockForToday).toHaveBeenCalledTimes(1));
     expect((unlockForToday as jest.Mock).mock.calls[0][1]).toBe('a');
     expect(markSelfLockDone).toHaveBeenCalledWith('a');
+    expect(markChildLockDone).toHaveBeenCalledWith('a');
   });
 
   it('opens the iPhone self-lock on the finishing tap even offline, before the server answers', async () => {
@@ -271,6 +274,7 @@ describe('useMarkDone quran lock', () => {
     });
     await waitFor(() => expect(markSelfLockDone).toHaveBeenCalledTimes(1));
     expect(markSelfLockDone).toHaveBeenCalledWith('a');
+    expect(markChildLockDone).toHaveBeenCalledWith('a');
   });
 
   it('does not unlock while ayahs remain', async () => {
@@ -283,6 +287,7 @@ describe('useMarkDone quran lock', () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
     expect(unlockForToday).not.toHaveBeenCalled();
     expect(markSelfLockDone).not.toHaveBeenCalled();
+    expect(markChildLockDone).not.toHaveBeenCalled();
   });
 
   it('does not break marking done when the unlock throws', async () => {

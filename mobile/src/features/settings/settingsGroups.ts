@@ -15,12 +15,21 @@ import { useAyahOfDay } from '../reminders/ayahOfDay';
 import { useReminderSettings, type ReminderRowModel } from '../reminders/useReminderSettings';
 import { notOnThisPlatform } from '../../platform/webPolicy';
 import { isSelfLockAvailable } from '../../native/quranSelfLock';
+import { useIsChildDevice } from '../../state/childDevice';
 import type { SettingsSection } from './sections';
 import { useReciterName } from './sections';
 import type { SettingsItem } from './SettingsParts';
 import { settingsText } from './settingsText';
 import { shareJariya } from './share';
 import { isRepeatTap } from '../../ui/tapGuard';
+
+/**
+ * The Self-lock row: a signed-in adult's iPhone with Screen Time, and never a Child Device
+ * (one lock per phone: a Child Device runs the child lock its Parent set up).
+ */
+export function showSelfLockRow(i: { guest: boolean; activeId: string | null; available: boolean; childDevice: boolean }): boolean {
+  return !i.guest && !!i.activeId && i.available && !i.childDevice;
+}
 
 export type SettingsGroupModel = { id: Exclude<SettingsSection, 'all' | 'look'>; title: string; items: SettingsItem[] };
 
@@ -47,6 +56,7 @@ export function usePrayerPlaceLabel(): string {
 export function useSettingsGroups(times: { open: boolean; toggle: () => void }): { guest: boolean; groups: SettingsGroupModel[]; version: string } {
   const guest = useIsGuest();
   const activeId = useActiveLearnerId();
+  const childDevice = useIsChildDevice();
   const languageName = useLanguageName();
   const reciterName = useReciterName();
   const surface = useReaderSettings((s) => readerSurface(s));
@@ -83,7 +93,7 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
           onPress: () => router.push({ pathname: '/family/daily-goal', params: { id: activeId } }),
         } satisfies SettingsItem]),
     // Quran Lock on this iPhone: only where Screen Time is there to do it (iOS build, flag on).
-    ...(guest || !activeId || !isSelfLockAvailable()
+    ...(!showSelfLockRow({ guest, activeId: activeId ?? null, available: isSelfLockAvailable(), childDevice })
       ? []
       : [{
           id: 'quran-lock',

@@ -34,6 +34,7 @@ import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
 import { markSelfLockDone } from '../features/quranLock/self/bridge';
+import { markChildLockDone } from '../features/quranLock/child/bridge';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -455,6 +456,12 @@ export function useMarkDone(learnerId: string | null) {
           // Same for the iPhone self-lock, when this Learner owns it.
           try {
             void Promise.resolve(markSelfLockDone(learnerId)).catch(() => {});
+          } catch {
+            // ignore
+          }
+          // And the child lock of a Child Device's iPhone, for the Learner it was set up for.
+          try {
+            void Promise.resolve(markChildLockDone(learnerId)).catch(() => {});
           } catch {
             // ignore
           }
