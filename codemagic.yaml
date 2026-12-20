@@ -19,10 +19,23 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Check the Expo token is set
+      - name: Check the Expo token works
+        working_directory: mobile
         script: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+          # Never print the token itself; its length is enough to spot a bad paste.
+          echo "EXPO_TOKEN is ${#EXPO_TOKEN} characters long. An Expo access token is 40."
+          case "$EXPO_TOKEN" in
+            *[[:space:]\"\']*)
+              echo "EXPO_TOKEN contains a space, line break or quote mark. Paste the bare token only."
+              exit 1
+              ;;
+          esac
+          if ! npx --yes eas-cli whoami; then
+            echo "Expo rejected EXPO_TOKEN. Replace the value in the 'expo' group with a current access token."
             exit 1
           fi
       - name: Install
