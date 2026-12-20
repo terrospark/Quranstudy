@@ -228,7 +228,7 @@ describe('the counter', () => {
   it('a count of one still waits for its tap', async () => {
     await open({ id: '37' });
     expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterLabel(1));
-    expect(within(counter()).getByText(copy.adhkar.tally(0, 1), { includeHiddenElements: true })).toBeTruthy();
+    expect(within(counter()).getByText(copy.adhkar.tapWhenSaid, { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('ignores taps once done, and pages on once only', async () => {
@@ -951,5 +951,59 @@ describe('start again, and its undo', () => {
     expect(clear).toHaveBeenCalledWith(timers[0]);
     set.mockRestore();
     clear.mockRestore();
+  });
+});
+
+describe('the compact counter of a dhikr said once', () => {
+  const HIDDEN = { includeHiddenElements: true };
+
+  it('is one bar, tall enough to press, that reads "Tap when said" and then "Done"', async () => {
+    await open({ id: '37' });
+    expect(StyleSheet.flatten(counter().props.style).minHeight).toBeGreaterThanOrEqual(76);
+    expect(within(counter()).getByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeTruthy();
+    expect(within(counter()).getAllByTestId('bead', HIDDEN)).toHaveLength(1);
+    expect(within(counter()).queryByText(copy.adhkar.tally(0, 1), HIDDEN)).toBeNull();
+    await tap();
+    expect(within(counter()).getByText(copy.adhkar.counterDone, HIDDEN)).toBeTruthy();
+    expect(within(counter()).getAllByTestId('bead-on', HIDDEN)).toHaveLength(1);
+    expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the long press like the ring does', async () => {
+    await open({ id: '37' });
+    await tap();
+    await fireEvent(counter(), 'longPress');
+    expect(within(counter()).getByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeTruthy();
+  });
+
+  it('leaves a count of three on the ring', async () => {
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    expect(within(counter()).queryByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeNull();
+    expect(within(counter()).getAllByTestId('bead', HIDDEN)).toHaveLength(3);
+    expect(within(counter()).getByText(copy.adhkar.tally(0, 3), HIDDEN)).toBeTruthy();
+  });
+});
+
+describe('a long count is told in thirty-threes', () => {
+  it('ticks harder at 33 and 66 of a hundred, and says the tally', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    await open({ id: '84' }); // one dhikr, said a hundred times
+    await tap(32);
+    expect(haptics.tick).not.toHaveBeenCalled();
+    await tap();
+    expect(haptics.tick).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenLastCalledWith(copy.adhkar.tally(33, 100));
+    await tap(32);
+    expect(haptics.tick).toHaveBeenCalledTimes(1);
+    await tap();
+    expect(haptics.tick).toHaveBeenCalledTimes(2);
+    await tap(33);
+    expect(haptics.tick).toHaveBeenCalledTimes(3); // 99
+    await tap();
+    expect(haptics.success).toHaveBeenCalledTimes(1); // 100: the finishing haptic, not a tick
+    expect(haptics.tick).toHaveBeenCalledTimes(3);
+    announce.mockRestore();
   });
 });

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { copy } from '../../copy';
-import { size as fontSize, space } from '../../theme/scale';
+import { radius, size as fontSize, space } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { isCompact } from './counting';
 import { counterState } from './logic';
 
 /** A misbaha holds 33 beads; a longer count is told on one ring, filled in proportion. */
@@ -16,6 +17,8 @@ const RING = 168;
 const THREAD = RING / 2 - 12;
 /** The glow of a dhikr just finished: over before the page turns (400 ms after the last tap). */
 const GLOW_MS = 380;
+/** The compact bar of a dhikr said once. */
+const BAR = 76;
 
 /** How many beads the ring has for a step of `target`, and how many of them `inStep` fills. */
 export function beadsFor(target: number, inStep: number): { beads: number; filled: number } {
@@ -85,6 +88,35 @@ export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; 
     };
   }, [s.done, reduceMotion, glow]);
 
+  const press = {
+    testID: 'adhkar-counter',
+    accessibilityRole: 'button' as const,
+    accessibilityLabel: label,
+    accessibilityState: { disabled: s.done },
+    // A done counter is not "disabled" to the touch: its long press still takes one back.
+    onPress: s.done ? undefined : onTap,
+    ...untapProps(onUntap),
+  };
+
+  // A dhikr said once needs no ring: one bar to press, one bead in it.
+  if (isCompact(steps)) {
+    return (
+      <Pressable {...press} style={({ pressed }) => [styles.bar, { borderColor: s.done ? j.goldText : j.outline }, pressed && styles.pressed]}>
+        <Animated.View testID="adhkar-counter-glow" pointerEvents="none" style={[styles.barGlow, { borderColor: j.gold }, glow.style]} />
+        <View style={styles.barBody} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <View
+            testID={s.done ? 'bead-on' : 'bead'}
+            style={[styles.barBead, s.done ? { backgroundColor: j.goldText, borderColor: j.goldText } : { backgroundColor: j.bg, borderColor: j.outline }]}
+          />
+          {s.done ? <Icon name="check" color={j.goldText} size={22} /> : null}
+          <Text maxFontSizeMultiplier={1.4} style={[styles.barText, { color: s.done ? j.goldText : j.ink }]}>
+            {s.done ? copy.adhkar.counterDone : copy.adhkar.tapWhenSaid}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
+
   const c = RING / 2;
   // The leading bead takes the slot at the top; the counted beads share the rest of the thread.
   const slots = beads + 1;
@@ -96,13 +128,7 @@ export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; 
 
   return (
     <Pressable
-      testID="adhkar-counter"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: s.done }}
-      // A done counter is not "disabled" to the touch: its long press still takes one back.
-      onPress={s.done ? undefined : onTap}
-      {...untapProps(onUntap)}
+      {...press}
       style={({ pressed }) => [styles.zone, pressed && styles.pressed]}
     >
       {stepText ? (
@@ -154,6 +180,11 @@ export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; 
 const styles = StyleSheet.create({
   zone: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.sm, minHeight: RING + space.xl },
   pressed: { opacity: 0.78 },
+  bar: { flex: 1, minHeight: BAR, marginHorizontal: space.sm, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth * 2, alignItems: 'center', justifyContent: 'center' },
+  barGlow: { ...StyleSheet.absoluteFill, borderRadius: radius.card, borderWidth: 3 },
+  barBody: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  barBead: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5 },
+  barText: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.body, lineHeight: 22 },
   step: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.footnote, lineHeight: 18, letterSpacing: 0.4, marginBottom: space.xs, ...numeric },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', top: RING / 2 - THREAD, left: RING / 2 - THREAD, width: THREAD * 2, height: THREAD * 2, borderRadius: THREAD, borderWidth: 3 },
