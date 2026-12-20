@@ -1,14 +1,16 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { router } from '../../src/navigation/router';
-import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { copy } from '../../src/copy';
 import { FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
 import { HISN } from '../../src/features/adhkar/hisn.generated';
-import { adhkarDay, chapterTitleEn, chaptersDone } from '../../src/features/adhkar/logic';
+import { adhkarDay, CH_MORNING_EVENING, chapterById, chapterTitleEn, chaptersDone, slotsDone, suggestAdhkar } from '../../src/features/adhkar/logic';
 import { ArchFrame, BeadString, StarMedallion, archCap } from '../../src/features/adhkar/ornament';
 import { searchChapters } from '../../src/features/adhkar/search';
+import { SHELVES, shelfOf, type ShelfKey } from '../../src/features/adhkar/shelves';
 import type { HisnChapter } from '../../src/features/adhkar/types';
 import { useAdhkarCard, useAdhkarCardAt, useOwnPrayer, type AdhkarCardState } from '../../src/features/adhkar/useAdhkarCard';
 import { AR, arLine } from '../../src/features/grammar/arabicFace';
@@ -17,12 +19,14 @@ import { haptics } from '../../src/haptics';
 import { useLanguageCode } from '../../src/i18n/store';
 import { isRtl } from '../../src/i18n/language';
 import { localDay, useAdhkar } from '../../src/state/adhkar';
+import { useAdhkarBook } from '../../src/state/adhkarBook';
 import { radius, size, space, text } from '../../src/theme/scale';
 import { useJariya } from '../../src/theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/type';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { Icon } from '../../src/ui/icons';
+import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Column } from '../../src/ui/primitives/Column';
 import { useLayout } from '../../src/ui/primitives/useLayout';
@@ -48,7 +52,9 @@ type Entry =
   | { kind: 'heading'; key: string; favourites: true }
   | { kind: 'heading'; key: string; favourites: false; count: number }
   | { kind: 'favs'; key: string; chapters: HisnChapter[] }
-  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean }
+  | { kind: 'view'; key: string }
+  | { kind: 'shelf'; key: string; shelf: ShelfKey; count: number; expanded: boolean }
+  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean; note?: string }
   | { kind: 'empty'; key: string };
 
 /**
@@ -57,6 +63,10 @@ type Entry =
  * doorways (in book order), then every chapter with its number in a star, its English and Arabic
  * titles and how many adhkar it holds. A row opens the chapter; the star beside it keeps it among
  * the favourites; a chapter read right through today wears a filled star.
+ *
+ * The chapters sit on twelve shelves by moment of life ("Travel", "Food and fasting"…), the one
+ * holding what this hour suggests open and the rest closed; a switch under the favourites lays
+ * them out in the book's own order instead. A search shows its finds as one plain list.
  *
  * The prayer clock ticks twice a minute. Only the day it gives reaches the page, so a tick redraws
  * nothing here but the one card that follows the hour.
@@ -70,15 +80,22 @@ export default function AdhkarBook() {
 }
 
 function BookByPrayer() {
-  const { times, now } = useOwnPrayer();
-  return <BookView day={adhkarDay(now, times)} />;
+  const { times, now, approx } = useOwnPrayer();
+  const lastOpened = useAdhkar((s) => s.lastOpened);
+  const nowChapter = suggestAdhkar(times, now, lastOpened, { approx }).chapterId ?? null;
+  return <BookView day={adhkarDay(now, times)} nowChapter={nowChapter} />;
 }
 
 function BookByCalendar() {
-  return <BookView day={adhkarDay(new Date(), null)} />;
+  const lastOpened = useAdhkar((s) => s.lastOpened);
+  const nowChapter = suggestAdhkar(null, new Date(), lastOpened).chapterId ?? null;
+  return <BookView day={adhkarDay(new Date(), null)} nowChapter={nowChapter} />;
 }
 
-const BookView = memo(function BookView({ day }: { day: string }) {
+/** The Learner's own opening and closing of shelves: a shelf not in here follows the hour. */
+type Opened = Partial<Record<ShelfKey, boolean>>;
+
+const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowChapter: number | null }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const code = useLanguageCode();
@@ -88,8 +105,17 @@ const BookView = memo(function BookView({ day }: { day: string }) {
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   // A string, so a bead counted in a chapter redraws this list only when a chapter becomes done.
   const doneIds = useAdhkar((s) => chaptersDone(s.progress, day).join(','));
+  // Chapter 27's two marks, as a two-letter string so a tap that finishes neither redraws nothing.
+  const slotMarks = useAdhkar((s) => {
+    const d = slotsDone(s.progress, day);
+    return `${d.morning ? 1 : 0}${d.evening ? 1 : 0}`;
+  });
+  const arrangement = useAdhkarBook((s) => s.arrangement);
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
+  // The shelf that fits the hour when the book opened; it stays put while the page is open.
+  const [nowShelf] = useState(() => shelfOf(nowChapter));
+  const [opened, setOpened] = useState<Opened>({});
 
   const entries = useMemo<Entry[]>(() => {
     const found = searchChapters(HISN, query);
@@ -104,40 +130,80 @@ const BookView = memo(function BookView({ day }: { day: string }) {
       out.push({ kind: 'empty', key: 'empty' });
       return out;
     }
+    if (!searching) out.push({ kind: 'view', key: 'view' });
+    if (!searching && arrangement === 'moment') {
+      for (const shelf of SHELVES) {
+        const expanded = opened[shelf.key] ?? shelf.key === nowShelf;
+        out.push({ kind: 'shelf', key: `shelf-${shelf.key}`, shelf: shelf.key, count: shelf.chapters.length, expanded });
+        if (!expanded) continue;
+        shelf.chapters.forEach((id, i) => {
+          const chapter = chapterById(id);
+          if (chapter) out.push({ kind: 'row', key: `row-${id}`, chapter, first: i === 0 });
+        });
+      }
+      return out;
+    }
     out.push({ kind: 'heading', key: 'h-all', favourites: false, count: found.length });
-    found.forEach((c, i) => out.push({ kind: 'row', key: `all-${c.id}`, chapter: c, first: i === 0 }));
+    found.forEach((m, i) =>
+      out.push({
+        kind: 'row',
+        key: `all-${m.chapter.id}`,
+        chapter: m.chapter,
+        first: i === 0,
+        // Why a chapter whose title does not hold the query is here.
+        note: m.field === 'arabic' ? copy.adhkar.inArabicText : m.snippet,
+      }),
+    );
     return out;
-  }, [query, searching, favourites]);
+  }, [query, searching, favourites, arrangement, opened, nowShelf]);
+
+  const toggleShelf = useCallback(
+    (shelf: ShelfKey, expanded: boolean) => setOpened((o) => ({ ...o, [shelf]: !expanded })),
+    [],
+  );
 
   const saved = useMemo(() => new Set(favourites), [favourites]);
   const done = useMemo(() => new Set(doneIds === '' ? [] : doneIds.split(',').map(Number)), [doneIds]);
 
-  const renderItem = useCallback(
-    ({ item }: { item: Entry }) => {
-      if (item.kind === 'heading') {
-        const title = item.favourites ? copy.adhkar.favourites : copy.adhkar.chapters(item.count);
-        return <SectionHeading title={title} favourites={item.favourites} />;
+  const renderEntry = useCallback(
+    (item: Entry) => {
+      switch (item.kind) {
+        case 'heading': {
+          const title = item.favourites ? copy.adhkar.favourites : copy.adhkar.chapters(item.count);
+          return <SectionHeading title={title} favourites={item.favourites} />;
+        }
+        case 'empty':
+          return (
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.empty, { color: j.soft }]}>
+              {copy.adhkar.noMatches}
+            </Text>
+          );
+        case 'favs':
+          return <Favourites chapters={item.chapters} ar={ar} onToggle={toggleFavourite} />;
+        case 'view':
+          return <ArrangementSwitch />;
+        case 'shelf':
+          return <ShelfHeader shelf={item.shelf} count={item.count} expanded={item.expanded} rtl={rtl} onToggle={toggleShelf} />;
+        case 'row':
+          return (
+            <ChapterRow
+              chapter={item.chapter}
+              first={item.first}
+              note={item.note}
+              ar={ar}
+              favourite={saved.has(item.chapter.id)}
+              done={done.has(item.chapter.id)}
+              slots={item.chapter.id === CH_MORNING_EVENING ? slotMarks : undefined}
+              onToggle={toggleFavourite}
+            />
+          );
       }
-      if (item.kind === 'empty') {
-        return (
-          <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.empty, { color: j.soft }]}>
-            {copy.adhkar.noMatches}
-          </Text>
-        );
-      }
-      if (item.kind === 'favs') return <Favourites chapters={item.chapters} ar={ar} onToggle={toggleFavourite} />;
-      return (
-        <ChapterRow
-          chapter={item.chapter}
-          first={item.first}
-          ar={ar}
-          favourite={saved.has(item.chapter.id)}
-          done={done.has(item.chapter.id)}
-          onToggle={toggleFavourite}
-        />
-      );
     },
-    [ar, saved, done, toggleFavourite, j.soft],
+    [ar, rtl, saved, done, slotMarks, toggleFavourite, toggleShelf, j.soft],
+  );
+  const renderItem = useCallback(
+    ({ item }: { item: Entry }) => <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>{renderEntry(item)}</Column>,
+    [rtl, renderEntry],
   );
 
   return (
@@ -146,25 +212,95 @@ const BookView = memo(function BookView({ day }: { day: string }) {
       header={<BookHeader ar={ar} />}
       top={<HeaderIconButton testID="adhkar-back" icon={rtl ? 'chevron' : 'back'} mirror={false} label={copy.adhkar.back} onPress={leave} />}
       bottomInset={insets.bottom}
-      // The page scrolls (the list does not), so the page is what keeps a tap under the keyboard.
+      // The list is the page, so it is what keeps a tap under the keyboard.
       keyboardShouldPersistTaps="handled"
-    >
-      <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>
-        <SearchField value={query} onChange={setQuery} />
-        {searching ? null : <ForNow />}
-        {/* The page scrolls, not the list: it renders in batches so the first screenful comes at once. */}
-        <FlatList
+      renderList={({ head, scrollProps }) => (
+        // One virtualised list for the whole page: the title, search and "for now" card are its
+        // header, and rows are made as they come into view.
+        <Animated.FlatList
+          {...scrollProps}
           data={entries}
           keyExtractor={(e) => e.key}
           renderItem={renderItem}
-          scrollEnabled={false}
+          ListHeaderComponent={
+            <>
+              {head}
+              <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>
+                <SearchField value={query} onChange={setQuery} />
+                {searching ? null : <ForNow />}
+              </Column>
+            </>
+          }
           initialNumToRender={16}
           maxToRenderPerBatch={24}
           // The copy is read as each cell draws, so a change of interface language redraws them.
           extraData={code}
         />
-      </Column>
-    </LargeTitle>
+      )}
+    />
+  );
+});
+
+/** "By moment" or "In order", under the favourites; the Learner's choice is kept. */
+function ArrangementSwitch() {
+  const arrangement = useAdhkarBook((s) => s.arrangement);
+  const set = useAdhkarBook((s) => s.setArrangement);
+  useLanguageCode(); // the labels are read as it draws, so a change of interface language redraws it
+  const options = [
+    { value: 'moment' as const, label: copy.adhkar.viewByMoment },
+    { value: 'order' as const, label: copy.adhkar.viewInOrder },
+  ];
+  return (
+    <View testID="adhkar-arrangement" style={styles.arrangement}>
+      <SegmentedControl options={options} value={arrangement} onChange={set} label={copy.adhkar.viewLabel} hideLabel />
+    </View>
+  );
+}
+
+/**
+ * A shelf's name, how many chapters it holds and a chevron: one button that opens or closes it.
+ * Closed, the chevron points on (the way the text runs); open, it points down. Nothing slides.
+ */
+const ShelfHeader = memo(function ShelfHeader({
+  shelf,
+  count,
+  expanded,
+  rtl,
+  onToggle,
+}: {
+  shelf: ShelfKey;
+  count: number;
+  expanded: boolean;
+  rtl: boolean;
+  onToggle: (shelf: ShelfKey, expanded: boolean) => void;
+}) {
+  const j = useJariya();
+  const name = copy.adhkar.shelf(shelf);
+  const chapters = copy.adhkar.chapters(count);
+  return (
+    <Pressable
+      testID={`adhkar-shelf-${shelf}`}
+      accessibilityRole="button"
+      accessibilityLabel={copy.adhkar.shelfLabel(name, chapters)}
+      accessibilityState={{ expanded }}
+      onPress={() => {
+        void haptics.select();
+        onToggle(shelf, expanded);
+      }}
+      style={({ pressed }) => [styles.shelf, { borderTopColor: j.glassEdge }, pressed && styles.pressed]}
+    >
+      <View style={styles.shelfTitles}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shelfName, { color: j.ink }]}>
+          {name}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.muted }]}>
+          {chapters}
+        </Text>
+      </View>
+      <View style={expanded ? { transform: [{ rotate: rtl ? '-90deg' : '90deg' }] } : null}>
+        <Icon name={rtl ? 'back' : 'chevron'} mirror={false} color={j.muted} size={20} />
+      </View>
+    </Pressable>
   );
 });
 
@@ -291,7 +427,7 @@ function SectionHeading({ title, favourites }: { title: string; favourites: bool
   const j = useJariya();
   return (
     <View style={styles.heading}>
-      {favourites ? <FilledStar color={j.gold} size={14} /> : null}
+      {favourites ? <FilledStar color={j.goldText} size={14} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.headingText, { color: favourites ? j.goldText : j.muted }]}>
         {title}
       </Text>
@@ -385,7 +521,7 @@ const FavouriteTile = memo(function FavouriteTile({
         }}
         style={({ pressed }) => [styles.tileStar, pressed && styles.pressed]}
       >
-        <FilledStar color={j.gold} size={16} />
+        <FilledStar color={j.goldText} size={16} />
       </Pressable>
     </View>
   );
@@ -399,16 +535,21 @@ const FavouriteTile = memo(function FavouriteTile({
 const ChapterRow = memo(function ChapterRow({
   chapter,
   first,
+  note,
   ar,
   favourite,
   done,
+  slots,
   onToggle,
 }: {
   chapter: HisnChapter;
   first: boolean;
+  note?: string;
   ar: boolean;
   favourite: boolean;
   done: boolean;
+  /** Chapter 27 only: whether its morning and evening adhkar are done today, as "10", "01"… */
+  slots?: string;
   onToggle: (id: number) => void;
 }) {
   const j = useJariya();
@@ -416,7 +557,13 @@ const ChapterRow = memo(function ChapterRow({
   const numberW = numberWidth(useWindowDimensions().fontScale);
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
-  const label = copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items);
+  const morningDone = slots?.[0] === '1';
+  const eveningDone = slots?.[1] === '1';
+  const label =
+    copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items) +
+    (note ? `. ${note}` : '') +
+    (morningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotMorning)}` : '') +
+    (eveningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotEvening)}` : '');
   const arSize = ar ? AR_TITLE_LEAD : AR_TITLE;
   const arabic = (
     <Text
@@ -436,6 +583,17 @@ const ChapterRow = memo(function ChapterRow({
       {en}
     </Text>
   );
+  // What the search found in this chapter, when its title is not what matched.
+  const found = note ? (
+    <Text
+      testID="adhkar-row-note"
+      numberOfLines={2}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[styles.note, { color: j.muted }, note === copy.adhkar.inArabicText && styles.noteStart]}
+    >
+      {note}
+    </Text>
+  ) : null;
   const open = () => {
     void haptics.select();
     router.push({ pathname: '/adhkar/[id]', params: { id: String(chapter.id) } });
@@ -457,17 +615,25 @@ const ChapterRow = memo(function ChapterRow({
               {String(n)}
             </Text>
             {done ? (
-              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.gold, borderColor: j.bg }]}>
+              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.goldText, borderColor: j.bg }]}>
                 <Icon name="check" color={j.bg} size={9} />
               </View>
             ) : null}
           </View>
           <View style={styles.titles}>
             {ar ? arabic : english}
+            {ar ? null : found}
             {ar ? english : arabic}
+            {ar ? found : null}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.muted }]}>
               {items}
             </Text>
+            {slots === undefined ? null : (
+              <View testID="adhkar-row-slots" style={styles.slots}>
+                <SlotMark id="morning" label={copy.adhkar.slotMorning} done={morningDone} />
+                <SlotMark id="evening" label={copy.adhkar.slotEvening} done={eveningDone} />
+              </View>
+            )}
           </View>
         </Pressable>
         <Pressable
@@ -481,12 +647,28 @@ const ChapterRow = memo(function ChapterRow({
           }}
           style={({ pressed }) => [styles.star, pressed && styles.pressed]}
         >
-          {favourite ? <FilledStar color={j.gold} size={20} /> : <Icon name="star" color={j.muted} size={20} />}
+          {favourite ? <FilledStar color={j.goldText} size={20} /> : <Icon name="star" color={j.muted} size={20} />}
         </Pressable>
       </View>
     </View>
   );
 });
+
+/** One of chapter 27's two marks: its name, with a tick once that part has been read through today. */
+function SlotMark({ id, label, done }: { id: 'morning' | 'evening'; label: string; done: boolean }) {
+  const j = useJariya();
+  return (
+    <View testID={`adhkar-slot-${id}`} style={styles.slot}>
+      {done ? <Icon name="check" color={j.goldText} size={12} /> : null}
+      <Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.slotText, { color: done ? j.goldText : j.muted, fontFamily: done ? typeTokens.uiMedium : typeTokens.ui }]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.lg },
@@ -506,6 +688,10 @@ const styles = StyleSheet.create({
   findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -space.md },
   heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.xxl, paddingBottom: space.sm },
   headingText: { fontFamily: typeTokens.uiMedium, ...text.footnote, letterSpacing: 0.4 },
+  arrangement: { paddingTop: space.xl, paddingBottom: space.sm },
+  shelf: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  shelfTitles: { flex: 1, minWidth: 0 },
+  shelfName: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.body },
   empty: { fontFamily: typeTokens.ui, ...text.subhead, textAlign: 'center', paddingVertical: space.xxl },
   divider: { height: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center' },
@@ -552,6 +738,11 @@ const styles = StyleSheet.create({
   titleEn: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.body },
   titleEnQuiet: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
   titleAr: { alignSelf: 'flex-start', fontFamily: AR, writingDirection: 'rtl' },
+  note: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
+  noteStart: { writingDirection: 'auto' },
+  slots: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, marginTop: space.xs },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  slotText: { ...text.footnote },
   count: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -space.sm },
 });

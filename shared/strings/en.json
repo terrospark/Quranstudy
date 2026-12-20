@@ -2333,7 +2333,8 @@
     "progress": "{done} of {total}",
     "slotDone": "{name} done",
     "chapters": "{n, plural, one {# chapter} other {# chapters}}",
-    "search": "Search chapters",
+    "search": "Search the book",
+    "inArabicText": "In the Arabic text",
     "favourites": "Favourites",
     "items": "{n, plural, one {# dhikr} other {# adhkar}}",
     "translitShow": "Show transliteration",
@@ -2384,7 +2385,25 @@
     "slotMorning": "Morning",
     "slotEvening": "Evening",
     "slotAll": "All",
-    "slotChooser": "Time of day"
+    "slotChooser": "Time of day",
+    "shelf": {
+      "dayNight": "Day and night",
+      "homeDress": "Home and clothing",
+      "wuduMosque": "Ablution and the mosque",
+      "prayer": "Prayer",
+      "hardship": "Hardship and refuge",
+      "lifeDeath": "Life, illness and death",
+      "sky": "Sky and weather",
+      "food": "Food and fasting",
+      "people": "People and manners",
+      "travel": "Travel",
+      "hajj": "Hajj and Umrah",
+      "remembrance": "Remembrance and blessings"
+    },
+    "viewByMoment": "By moment",
+    "viewInOrder": "In order",
+    "viewLabel": "Arrange the chapters",
+    "shelfLabel": "{name}, {chapters}"
   },
   "adhkarOfDay": {
     "name": "Adhkar of the day",
