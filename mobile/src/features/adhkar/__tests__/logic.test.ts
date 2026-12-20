@@ -57,6 +57,34 @@ describe('suggestAdhkar', () => {
     expect(suggestAdhkar(times, at(5, 29), null).kind).toBe('sleep');
   });
 
+  describe('with approximate times (a city in the phone\'s time zone, no fix)', () => {
+    const approx = { approx: true };
+
+    it('still suggests morning, evening and sleep', () => {
+      expect(suggestAdhkar(times, at(8, 0), null, approx)).toEqual({ kind: 'morning', chapterId: 27, slot: 'morning' });
+      expect(suggestAdhkar(times, at(16, 0), null, approx)).toEqual({ kind: 'evening', chapterId: 27, slot: 'evening' });
+      expect(suggestAdhkar(times, at(21, 0), null, approx)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
+      expect(suggestAdhkar(times, at(3, 0), null, approx)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
+    });
+
+    it('never offers the 15-minute after-salah window, which needs the real prayer time', () => {
+      expect(suggestAdhkar(times, at(5, 35), null, approx).kind).toBe('morning'); // real times: afterSalah
+      expect(suggestAdhkar(times, at(12, 20), 40, approx)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+      expect(suggestAdhkar(times, at(18, 5), null, approx).kind).toBe('evening');
+      expect(suggestAdhkar(times, at(19, 25), null, approx).kind).toBe('sleep');
+      for (const t of Object.values(times)) expect(suggestAdhkar(times, t, null, approx).kind).not.toBe('afterSalah');
+    });
+
+    it('is the same as real times everywhere outside the after-salah windows', () => {
+      expect(suggestAdhkar(times, at(9, 0), null, approx)).toEqual(suggestAdhkar(times, at(9, 0), null));
+      expect(suggestAdhkar(times, at(22, 0), null, approx)).toEqual(suggestAdhkar(times, at(22, 0), null));
+    });
+
+    it('is no different without times', () => {
+      expect(suggestAdhkar(null, at(8, 0), 40, approx)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+    });
+  });
+
   it('suggests the book when times are missing', () => {
     expect(suggestAdhkar(null, at(8, 0), null)).toEqual({ kind: 'book', chapterId: null, slot: null });
     expect(suggestAdhkar(null, at(8, 0), 40)).toEqual({ kind: 'last', chapterId: 40, slot: null });
