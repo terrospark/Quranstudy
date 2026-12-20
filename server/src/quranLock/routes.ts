@@ -40,9 +40,19 @@ export interface DeviceState {
   serverNowMs: number;
   allowlist: AllowlistEntry[];
   reason: 'moved' | null;
+  /** The configured Lock Start Time, 'HH:MM' ('16:00' when the lock is off). */
+  lockStartTime: string;
+  /** Today's Daily Portion is complete, whether or not an override is running. */
+  doneToday: boolean;
 }
 
-type TamperType = 'usage_access_revoked' | 'overlay_revoked' | 'service_stopped';
+const TAMPER_TYPES = [
+  'usage_access_revoked',
+  'overlay_revoked',
+  'service_stopped',
+  'screen_time_revoked',
+] as const;
+type TamperType = (typeof TAMPER_TYPES)[number];
 
 export interface LockView {
   enabled: boolean;
@@ -60,9 +70,7 @@ export interface LockView {
 
 const DEFAULT_START = '16:00';
 const uuid = z.string().uuid();
-const tamperBody = z
-  .object({ type: z.enum(['usage_access_revoked', 'overlay_revoked', 'service_stopped']) })
-  .strict();
+const tamperBody = z.object({ type: z.enum(TAMPER_TYPES) }).strict();
 
 const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
   reply.status(status).send({ error: { code, message } });
@@ -395,6 +403,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       serverNowMs,
       allowlist: [],
       reason,
+      lockStartTime: DEFAULT_START,
+      doneToday: false,
     });
 
     return db.asService(async (q): Promise<DeviceState> => {
@@ -455,6 +465,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         overrideUntil,
       };
       let lock = computeLockState(inputs);
+      let doneToday = false;
       if (goalCompletable) {
         const done = (
           await q.query<{ completed: boolean }>(
@@ -462,7 +473,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
             [id, lock.localDate],
           )
         ).rows[0]?.completed;
-        if (done) lock = computeLockState({ ...inputs, completedToday: true });
+        doneToday = done === true;
+        if (doneToday) lock = computeLockState({ ...inputs, completedToday: true });
       }
 
       return {
@@ -474,6 +486,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         serverNowMs,
         allowlist: s.allowlist ?? [],
         reason: null,
+        lockStartTime: normaliseTime(s.lock_start_time),
+        doneToday,
       };
     });
   });

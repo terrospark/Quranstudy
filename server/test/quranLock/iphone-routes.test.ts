@@ -195,4 +195,50 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock on iPhone (Postgres)', () => {
     );
     expect(rows[0]).toEqual({ device_id: null, ios_strength: null });
   });
+
+  describe('state and tamper for the phone', () => {
+    const alertMails = () => sent.filter((m) => m.subject === 'Quran Lock needs attention');
+    let phone: Dev;
+    const state = () => call('GET', `${lock()}/state?platform=ios`, phone.headers);
+
+    it('answers with the configured start time, doneToday false, and the phone is recorded', async () => {
+      await reset();
+      phone = await pairDevice('iPhone 3', 'ios');
+      await call('PUT', lock(), phone.headers, {
+        enabled: true,
+        iosStrength: 'soft',
+        lockStartTime: '17:30',
+        acknowledgedPolicy: true,
+        parentPin: PIN,
+      });
+      const s = (await state()).json();
+      expect(s).toMatchObject({ enabled: true, lockStartTime: '17:30', doneToday: false });
+      expect(s.reason).toBeNull();
+    });
+
+    it('reports screen_time_revoked: stored, listed for the Parent, one alert email per 24h', async () => {
+      await call('PUT', lock(), parent, { emailAlerts: true });
+      const before = alertMails().length;
+      const first = await call('POST', `${lock()}/tamper`, phone.headers, {
+        type: 'screen_time_revoked',
+      });
+      expect(first.statusCode).toBe(204);
+      expect((await view()).tamper[0]).toMatchObject({ type: 'screen_time_revoked' });
+      expect(alertMails()).toHaveLength(before + 1);
+      const again = await call('POST', `${lock()}/tamper`, phone.headers, {
+        type: 'screen_time_revoked',
+      });
+      expect(again.statusCode).toBe(204);
+      expect(alertMails()).toHaveLength(before + 1);
+    });
+
+    it('the off answer carries the default start time and doneToday false', async () => {
+      await call('PUT', lock(), parent, { enabled: false });
+      expect((await state()).json()).toMatchObject({
+        enabled: false,
+        lockStartTime: '16:00',
+        doneToday: false,
+      });
+    });
+  });
 });

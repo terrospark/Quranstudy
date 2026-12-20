@@ -22,8 +22,10 @@ const child = {
 const PIN = '246810';
 const STATE_KEYS = [
   'allowlist',
+  'doneToday',
   'enabled',
   'lockFromMs',
+  'lockStartTime',
   'lockUntilMs',
   'locked',
   'reason',
@@ -111,6 +113,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: null,
       allowlist: [],
       serverNowMs: clock.getTime(),
+      lockStartTime: '16:00',
+      doneToday: false,
     });
   });
 
@@ -134,6 +138,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       serverNowMs: clock.getTime(),
       allowlist: [{ package: 'com.whatsapp', label: 'WhatsApp' }],
       reason: null,
+      lockStartTime: '16:00',
+      doneToday: false,
     });
   });
 
@@ -149,6 +155,16 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     const s = (await state()).json();
     expect(s.locked).toBe(false);
     expect(s.enabled).toBe(true);
+    expect(s.doneToday).toBe(true);
+  });
+
+  it('doneToday stays true while a Parent Override runs, and the override end is still reported', async () => {
+    expect((await call('POST', lock('/override'), parent, { minutes: 10 })).statusCode).toBe(200);
+    const s = (await state()).json();
+    expect(s.doneToday).toBe(true);
+    expect(s.unlockedUntilMs).toBe(clock.getTime() + 10 * 60_000);
+    expect((await call('DELETE', lock('/override'), parent)).statusCode).toBe(200);
+    expect((await state()).json().unlockedUntilMs).toBeNull();
   });
 
   it('local midnight rolls over: unlocked until the Lock Start Time, then locked again', async () => {
@@ -215,6 +231,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       enabled: false,
       locked: false,
       reason: 'moved',
+      lockStartTime: '16:00',
+      doneToday: false,
       lockFromMs: 0,
       lockUntilMs: 0,
       unlockedUntilMs: null,
