@@ -233,7 +233,7 @@ export default function ChildPage() {
           />
         )}
 
-        {!own && config.quranLockEnabled && inMvp('quranLock') && (
+        {!own && (config.quranLockEnabled || config.quranLockChildEnabled) && inMvp('quranLock') && (
           <SettingCard
             label={copy.quranLockTitle}
             value={copy.quranLockRowValue}
