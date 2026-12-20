@@ -1,6 +1,7 @@
 import type { PrayerTimesByName } from '../../prayer/times';
 import { HISN } from '../hisn.generated';
 import {
+  slotByClock,
   adhkarDay,
   AFTER_SALAH_MS,
   CH_AFTER_SALAH,
@@ -271,5 +272,39 @@ describe('chaptersDone: the chapters read right through on a day', () => {
   it('counts more taps than asked for as done', () => {
     const over = Object.fromEntries(Object.entries(all(1)).map(([k, v]) => [k, v + 3]));
     expect(chaptersDone({ [`${DAY}:1`]: over }, DAY)).toEqual([1]);
+  });
+});
+
+describe('slotByClock: which half of the morning and evening chapter to open first', () => {
+  const at = (h: number, m = 0, day = 15) => new Date(2026, 11, day, h, m);
+  const times = { Fajr: at(5, 30), Asr: at(15, 0) };
+
+  it('with times: morning from Fajr to Asr, evening from Asr', () => {
+    expect(slotByClock(times, at(5, 30))).toBe('morning');
+    expect(slotByClock(times, at(12, 0))).toBe('morning');
+    expect(slotByClock(times, at(14, 59))).toBe('morning');
+    expect(slotByClock(times, at(15, 0))).toBe('evening');
+    expect(slotByClock(times, at(23, 0))).toBe('evening');
+  });
+
+  it('with times: past midnight and before Fajr is still evening', () => {
+    expect(slotByClock(times, at(0, 30, 16))).toBe('evening');
+    expect(slotByClock(times, at(4, 59, 16))).toBe('evening');
+    // The next Fajr arrives (the times are then the new day's).
+    expect(slotByClock({ Fajr: at(5, 31, 16), Asr: at(15, 1, 16) }, at(5, 31, 16))).toBe('morning');
+  });
+
+  it('follows the real Asr, however early or late it falls', () => {
+    const late = { Fajr: at(4, 0), Asr: at(17, 30) };
+    expect(slotByClock(late, at(16, 0))).toBe('morning');
+    expect(slotByClock(late, at(17, 30))).toBe('evening');
+  });
+
+  it('without times: evening from 15:00 until 04:00', () => {
+    expect(slotByClock(null, at(3, 59))).toBe('evening');
+    expect(slotByClock(null, at(4, 0))).toBe('morning');
+    expect(slotByClock(null, at(14, 59))).toBe('morning');
+    expect(slotByClock(null, at(15, 0))).toBe('evening');
+    expect(slotByClock(null, at(0, 0))).toBe('evening');
   });
 });

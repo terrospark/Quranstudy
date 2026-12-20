@@ -25,7 +25,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 let mockParams: Record<string, unknown> = {};
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), setParams: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -182,15 +182,16 @@ describe('opening a chapter', () => {
     const second = await open({ id: '27', slot: 'evening' });
     expect(screen.getByText(copy.adhkar.ofN(1, evening.length))).toBeTruthy();
     await second.unmount();
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     expect(screen.getByText(copy.adhkar.ofN(1, ch27.items.length))).toBeTruthy();
   });
 
   it('shows the whole chapter for a slot that is not the chapter\'s, and keys progress without it', async () => {
-    await open({ id: '27', slot: 'fajr' });
-    expect(screen.getByText(copy.adhkar.ofN(1, ch27.items.length))).toBeTruthy();
+    const ch = chapterById(9)!;
+    await open({ id: '9', slot: 'fajr' });
+    expect(screen.getByText(copy.adhkar.ofN(1, ch.items.length))).toBeTruthy();
     await tap();
-    expect(useAdhkar.getState().progress[progressKey(TODAY, 27, null)]).toEqual({ [ch27.items[0]!.id]: 1 });
+    expect(useAdhkar.getState().progress[progressKey(TODAY, 9, null)]).toEqual({ [ch.items[0]!.id]: 1 });
   });
 
   it.each([{ id: '9999' }, { id: 'abc' }, { id: '27.5' }, {}, { id: ['27', '28'] }])('shows a calm not-found page for %p', async (params) => {
@@ -520,13 +521,13 @@ describe('the arrows follow the interface language, not the native layout direct
   });
 
   it('point back to the left and on to the right in English', async () => {
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     expect(arrows()).toEqual({ back: 'back', previous: 'back', next: 'chevron' });
   });
 
   it('point back to the right and on to the left in Arabic, even before a restart flips the native layout', async () => {
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     expect(arrows()).toEqual({ back: 'chevron', previous: 'chevron', next: 'back' });
   });
 
@@ -562,7 +563,7 @@ describe('the portal: the small door back to the chapters', () => {
 
   it('is named in Arabic in the Arabic interface', async () => {
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     expect(screen.getByRole('button', { name: 'كل الأبواب' })).toBeTruthy();
   });
 });
@@ -594,7 +595,7 @@ describe('the beads under the header', () => {
   });
 
   it('are hidden from screen readers, and a long chapter never has more than one line of them', async () => {
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     const row = screen.getByTestId('adhkar-page-beads', hidden);
     expect(row.props.accessibilityElementsHidden).toBe(true);
     expect(row.props.importantForAccessibility).toBe('no-hide-descendants');
@@ -617,12 +618,12 @@ describe('turning a page', () => {
   };
 
   it('the first page is simply there', async () => {
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     expect(turn()).toEqual({ opacity: 1, x: 0 });
   });
 
   it('the next page comes in from the far side, the previous from the near side', async () => {
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
     expect(turn().x).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.previous }));
@@ -631,14 +632,14 @@ describe('turning a page', () => {
 
   it('mirrors in Arabic, where the next page lies to the left', async () => {
     useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
     expect(turn().x).toBeLessThan(0);
   });
 
   it('does not move at all with Reduce Motion', async () => {
     mockReduceMotion = true;
-    await open({ id: '27' });
+    await open({ id: '27', slot: 'all' });
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
     expect(screen.getByText(copy.adhkar.ofN(2, visibleItems(ch27, null).length))).toBeTruthy();
     expect(turn()).toEqual({ opacity: 1, x: 0 });
@@ -1036,5 +1037,84 @@ describe('a long count is told in thirty-threes', () => {
     expect(haptics.success).toHaveBeenCalledTimes(1); // 100: the finishing haptic, not a tick
     expect(haptics.tick).toHaveBeenCalledTimes(3);
     announce.mockRestore();
+  });
+});
+
+describe('chapter 27 opened with no slot: morning, evening or all', () => {
+  const choice = (name: string) => screen.getByRole('radio', { name });
+  const selected = (name: string) => choice(name).props.accessibilityState.selected;
+
+  it('starts at the half the clock says, from the prayer times, with the whole chapter a tap away', async () => {
+    await open({ id: '27' }); // 08:00, between Fajr and Asr
+    expect(selected(copy.adhkar.slotMorning)).toBe(true);
+    expect(selected(copy.adhkar.slotEvening)).toBe(false);
+    expect(screen.getByText(copy.adhkar.ofN(1, morning.length))).toBeTruthy();
+    await tap();
+    expect(useAdhkar.getState().progress[progressKey(TODAY, 27, 'morning')]).toEqual({ [morning[0]!.id]: 1 });
+  });
+
+  it('starts at evening from Asr', async () => {
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(16) });
+    await open({ id: '27' });
+    expect(selected(copy.adhkar.slotEvening)).toBe(true);
+    expect(screen.getByText(copy.adhkar.ofN(1, evening.length))).toBeTruthy();
+  });
+
+  it('starts at evening in the small hours, before Fajr', async () => {
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(2) });
+    await open({ id: '27' });
+    expect(selected(copy.adhkar.slotEvening)).toBe(true);
+  });
+
+  it('goes by the clock when there are no prayer times', async () => {
+    mockPrayer = () => {
+      throw new Error('no prayer data');
+    };
+    await open({ id: '27' });
+    expect(screen.getByTestId('adhkar-slot-chooser')).toBeTruthy();
+    expect(selected(new Date().getHours() >= 15 || new Date().getHours() < 4 ? copy.adhkar.slotEvening : copy.adhkar.slotMorning)).toBe(true);
+  });
+
+  it('puts the choice in the address, and each half shows its own adhkar and its own count', async () => {
+    const view = await open({ id: '27' });
+    await fireEvent.press(choice(copy.adhkar.slotEvening));
+    expect(router.setParams).toHaveBeenLastCalledWith({ slot: 'evening' });
+    mockParams = { id: '27', slot: 'evening' };
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ChapterScreen />
+      </SafeAreaProvider>,
+    );
+    expect(selected(copy.adhkar.slotEvening)).toBe(true);
+    expect(screen.getByText(copy.adhkar.ofN(1, evening.length))).toBeTruthy();
+    await tap();
+    expect(useAdhkar.getState().progress[progressKey(TODAY, 27, 'evening')]).toBeDefined();
+
+    await fireEvent.press(choice(copy.adhkar.slotAll));
+    expect(router.setParams).toHaveBeenLastCalledWith({ slot: 'all' });
+    mockParams = { id: '27', slot: 'all' };
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ChapterScreen />
+      </SafeAreaProvider>,
+    );
+    expect(selected(copy.adhkar.slotAll)).toBe(true);
+    expect(screen.getByText(copy.adhkar.ofN(1, ch27.items.length))).toBeTruthy();
+    expect(morning.length).toBeLessThan(ch27.items.length);
+    expect(evening.length).toBeLessThan(ch27.items.length);
+  });
+
+  it('does not ask again for the half already shown', async () => {
+    await open({ id: '27', slot: 'morning' });
+    await fireEvent.press(choice(copy.adhkar.slotMorning));
+    expect(router.setParams).not.toHaveBeenCalled();
+  });
+
+  it('has segments of at least 44 points, and no control at all on other chapters', async () => {
+    const view = await open({ id: '27', slot: 'all' });
+    expect(StyleSheet.flatten(choice(copy.adhkar.slotAll).props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await view.unmount();
+    await open({ id: '37' });
+    expect(screen.queryByTestId('adhkar-slot-chooser')).toBeNull();
   });
 });
