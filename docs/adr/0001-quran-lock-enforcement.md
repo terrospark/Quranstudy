@@ -23,6 +23,8 @@ We chose this for three reasons. Google Play restricts AccessibilityService for 
 
 ## Addendum 2026-11-23: iOS scope and device count
 
+> Superseded in part by [0027](0027-quran-lock-child-lock-on-iphone.md): the iPhone Parent-controlled lock may also be a Soft lock (owner permission plus Parent PIN), not only a child permission.
+
 - **iOS ships as the same feature**, built on Apple Screen Time (Family Controls) after Android. Quran Lock settings on the Child Device are read-only until the Parent enters the Parent PIN, and every change (turning the lock off, Lock Start Time, Allowlist) needs it. The Parent PIN is checked on the server, so this works the same on both platforms. The Family Controls entitlement must be requested early because review takes weeks. The child's Screen Time authorization must be granted as a child through Family Sharing, so the child cannot revoke it from iOS Settings without the parent.
 - **One lock device per Learner.** A Child Device may stay signed in on up to `MAX_DEVICES_PER_CHILD` = 3 devices (`server/src/child/devices.ts:17`), but Quran Lock is enabled on exactly one of them. Turning it on for a second device moves the lock and tells the Parent.
 - **Android spikes** that must pass before the build starts are in `docs/quran-lock-android-spikes.md`.

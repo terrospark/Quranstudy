@@ -1,7 +1,7 @@
 # 0026. Quran Lock as a Self-lock on iPhone
 
 Date: 2026-12-19
-Status: accepted
+Status: accepted. The Parent-controlled lock on a child's iPhone is now in [0027](0027-quran-lock-child-lock-on-iphone.md).
 
 ## Context
 ADR 0001 built Quran Lock for a Child Device on Android: the Parent sets it up, the server decides
