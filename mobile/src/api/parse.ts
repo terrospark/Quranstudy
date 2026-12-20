@@ -27,6 +27,9 @@ import type {
   DailyPortionState,
   DailyPortionToday,
   DailyPortionUnit,
+  MemorizeUnit,
+  PortionWay,
+  PortionWays,
   WordSegment,
   WordText,
 } from "./types";
@@ -53,6 +56,11 @@ const oneOf = <T extends string>(
   all: readonly T[],
   fallback: T,
 ): T => all.find((a) => a === v) ?? fallback;
+const oneOfOrNull = <T extends string>(
+  v: unknown,
+  all: readonly T[],
+  fallback: T | null = null,
+): T | null => all.find((a) => a === v) ?? fallback;
 
 export function parseChapter(json: unknown): Chapter {
   const j = obj(json);
@@ -331,13 +339,20 @@ export function parseChapterAudio(json: unknown): AyahAudio[] {
   return out;
 }
 
-const UNITS: readonly DailyPortionUnit[] = ["ayahs", "pages", "minutes"];
+const UNITS: readonly DailyPortionUnit[] = ["ayahs", "pages", "juz", "minutes"];
+const WAYS: readonly PortionWays[] = ["read", "memorize", "either"];
+const WAY: readonly PortionWay[] = ["read", "memorize"];
+const MEMORIZE_UNITS: readonly MemorizeUnit[] = ["ayahs", "pages"];
 
 export function parseDailyPortionSettings(json: unknown): DailyPortionSettings {
   const j = obj(json);
   return {
     unit: oneOf(j.unit, UNITS, "ayahs"),
     amount: int(j.amount, 1),
+    ways: oneOf(j.ways, WAYS, "read"),
+    memorizeUnit: oneOfOrNull(j.memorize_unit, MEMORIZE_UNITS),
+    memorizeAmount: typeof j.memorize_amount === "number" ? int(j.memorize_amount, 1) : null,
+    memorizeStartPosition: strOrNull(j.memorize_start_position),
     reminderTime: strOrNull(j.reminder_time),
     timezone: typeof j.timezone === "string" ? j.timezone : "Africa/Lagos",
   };
@@ -349,6 +364,12 @@ export function parseDailyPortionToday(json: unknown): DailyPortionToday {
     date: str(j.date),
     amountDone: int(j.amount_done),
     completed: j.completed === true,
+    completedBy: oneOfOrNull(
+      j.completed_by,
+      WAY,
+      j.completed === true ? "read" : null,
+    ),
+    memorizeDone: int(j.memorize_done),
   };
 }
 
@@ -381,6 +402,7 @@ export function parseDailyPortion(json: unknown): DailyPortionState {
     today: parseDailyPortionToday(j.today),
     streak: parseStreak(j.streak),
     portion: isObj(j.portion) ? parseDailyPortionSlice(j.portion) : null,
+    memorize: isObj(j.memorize) ? parseDailyPortionSlice(j.memorize) : null,
     portionError: strOrNull(j.portion_error),
   };
 }

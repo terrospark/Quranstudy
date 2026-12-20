@@ -29,10 +29,11 @@ const chapters = [{ id: 34, nameSimple: 'Saba' }] as Chapter[];
 const keys = ['34:18', '34:19', '34:20', '34:21', '34:22'];
 function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   return {
-    settings: { unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'UTC' },
-    today: { date: '2026-11-27', amountDone: 0, completed: false },
+    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
     streak: { current: 3, longest: 3, graceAvailable: true, graceUsedOn: null },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: [], remaining: 5 },
+    memorize: null,
     portionError: null,
     ...over,
   };
@@ -72,7 +73,7 @@ it('open: amount, title and Start reading', async () => {
 
 it('done: Done today, read amount, week dots and Keep reading', async () => {
   useReaderPosition.setState({ lastReaderPath: '/reader/34?verse=22' });
-  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true } })));
+  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 } })));
   expect(screen.getByText('Done today')).toBeTruthy();
   expect(screen.getByText('5 ayat read today')).toBeTruthy();
   expect(screen.getByText('3 days flowing')).toBeTruthy();
@@ -164,7 +165,7 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
 
 it('open after some reading: the count reads done of goal', async () => {
   await render(hero(state({
-    today: { date: '2026-11-27', amountDone: 2, completed: false },
+    today: { date: '2026-11-27', amountDone: 2, completed: false, completedBy: null, memorizeDone: 0 },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: ['34:18', '34:19'], remaining: 3 },
   })));
   expect(screen.getByText('2/5 ayat')).toBeTruthy();
@@ -172,7 +173,7 @@ it('open after some reading: the count reads done of goal', async () => {
 });
 
 it('done: the same blue card with a gold Done today pill and a white Keep reading', async () => {
-  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true } })));
+  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 } })));
   const c = heroColours(palette('lapis', false));
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
   expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');

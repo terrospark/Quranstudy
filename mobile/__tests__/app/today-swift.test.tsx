@@ -122,8 +122,8 @@ const baqarah: Chapter = { ...mulk, id: 2, nameSimple: 'Al-Baqarah', versesCount
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
 const dailyPortion = (doneCount: number, completed = false): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
-  today: { date: '2026-11-09', amountDone: doneCount, completed },
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+  today: { date: '2026-11-09', amountDone: doneCount, completed, completedBy: null, memorizeDone: 0 },
   streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null },
   portion: {
     from: '67:1',
@@ -133,6 +133,7 @@ const dailyPortion = (doneCount: number, completed = false): DailyPortionState =
     done: keys.slice(0, doneCount),
     remaining: 10 - doneCount,
   },
+  memorize: null,
   portionError: null,
 });
 const noGoal: DailyPortionState = { ...dailyPortion(0), settings: null, portion: null };

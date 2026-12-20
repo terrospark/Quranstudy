@@ -67,6 +67,24 @@ describe('drainOutbox', () => {
     expect(init.body.request_id).toBe('r1');
   });
 
+  it('replays a queued bulk memorize tick with its keys, way and request_id', async () => {
+    await enqueue(USER, {
+      requestId: 'd1',
+      type: 'daily_portion_done',
+      method: 'POST',
+      path: '/v1/learners/l1/daily-portion/done',
+      body: { verse_keys: ['78:1', '78:2'], way: 'memorize', date: '2026-12-20' },
+      learnerId: 'l1',
+      occurredAtUtc: '2026-12-20T10:00:00.000Z',
+    });
+    mockApi.mockResolvedValue({ ok: true });
+    await drainOutbox(USER);
+    expect(mockApi).toHaveBeenCalledWith('/v1/learners/l1/daily-portion/done', {
+      method: 'POST',
+      body: { verse_keys: ['78:1', '78:2'], way: 'memorize', date: '2026-12-20', request_id: 'd1' },
+    });
+  });
+
   it('pauses on 401 without sending later writes and keeps them queued', async () => {
     await enqueue(USER, write('r1'));
     await enqueue(USER, write('r2'));

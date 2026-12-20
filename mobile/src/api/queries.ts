@@ -25,7 +25,7 @@ import {
   parseVersePage,
   parseDailyPortion,
 } from './parse';
-import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
+import type { PortionWay, AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
 
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
@@ -33,6 +33,7 @@ import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
+import { applyTicks } from '../features/portion/ways';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -408,48 +409,73 @@ export function useActiveLearnerId(): string | null {
   return pickDefaultLearner(me.learners, stored)?.id ?? null;
 }
 
-/** Marks one ayah of today's portion as read, updating the cache optimistically. */
+/** What `useMarkDone` accepts: one read ayah (a verse key) or a batch for one way. */
+export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
+
+/** The server takes at most this many keys in one done request. */
+export const DONE_KEYS_PER_REQUEST = 300;
+
+/**
+ * Ticks ayat of today's portion, updating the cache optimistically. A plain verse key ticks
+ * one read ayah (the original request shape). `{ verseKeys, way }` ticks many read ayat or
+ * ayat of the memorize slice (way defaults to read); more than 300 keys go in several requests.
+ */
 export function useMarkDone(learnerId: string | null) {
   const qc = useQueryClient();
   const key = ['daily-portion', learnerId];
   return useMutation({
-    mutationFn: async (verseKey: string) => {
+    mutationFn: async (input: MarkDoneInput) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
       // The server's Quran Lock decides the day in daily_portion_settings.timezone, which
       // can differ from the device zone (travel, clock zone). Send the date in that zone.
       const date = doneDate(qc, learnerId);
-      const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/daily-portion/done`;
-      const body = { verse_key: verseKey, date, request_id: requestId };
-      const { result } = await writeOrQueue(
-        { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
-        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
-        // Offline fallback: nothing to parse optimistically; useMarkDone's onMutate
-        // already patched the local daily portion cache, so this value is not applied.
-        undefined as unknown as ReturnType<typeof parseDailyPortion>,
-      );
-      return result;
+      const bodies: Record<string, unknown>[] = [];
+      if (typeof input === 'string') {
+        bodies.push({ verse_key: input, date, request_id: createRequestId() });
+      } else {
+        const way = input.way ?? 'read';
+        for (let i = 0; i < input.verseKeys.length; i += DONE_KEYS_PER_REQUEST) {
+          bodies.push({
+            verse_keys: input.verseKeys.slice(i, i + DONE_KEYS_PER_REQUEST),
+            way,
+            date,
+            request_id: createRequestId(),
+          });
+        }
+      }
+      let last: ReturnType<typeof parseDailyPortion> | undefined;
+      for (const body of bodies) {
+        const requestId = body.request_id as string;
+        const { result } = await writeOrQueue(
+          { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
+          async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+          // Offline fallback: nothing to parse optimistically; onMutate already patched the
+          // local daily portion cache, so this value is not applied.
+          undefined as unknown as ReturnType<typeof parseDailyPortion>,
+        );
+        if (result) last = result;
+      }
+      return last as ReturnType<typeof parseDailyPortion>;
     },
-    onMutate: async (verseKey: string) => {
+    onMutate: async (input: MarkDoneInput) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<DailyPortionState>(key);
-      if (previous?.portion && !previous.portion.done.includes(verseKey)) {
-        qc.setQueryData<DailyPortionState>(key, {
-          ...previous,
-          portion: {
-            ...previous.portion,
-            done: [...previous.portion.done, verseKey],
-            remaining: Math.max(0, previous.portion.remaining - 1),
-          },
-        });
-        // Goal met on this tap: lift Quran Lock locally right away. The done write is
-        // in the outbox, so the server reconciles on the next check-in. Must never
-        // throw into the mutation, and is a no-op when no lock is active here.
-        if (qc.getQueryData<DailyPortionState>(key)?.portion?.remaining === 0) {
-          try {
-            void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
-          } catch {
-            // ignore
+      if (previous) {
+        const keys = typeof input === 'string' ? [input] : input.verseKeys;
+        const way = typeof input === 'string' ? 'read' : (input.way ?? 'read');
+        const { state: next, completedNow } = applyTicks(previous, keys, way);
+        if (next !== previous) {
+          qc.setQueryData<DailyPortionState>(key, next);
+          // The day just completed on this tap: lift Quran Lock locally right away. The done
+          // write is in the outbox, so the server reconciles on the next check-in. Must never
+          // throw into the mutation, and is a no-op when no lock is active here.
+          if (completedNow) {
+            try {
+              void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
+            } catch {
+              // ignore
+            }
           }
         }
       }

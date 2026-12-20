@@ -268,6 +268,72 @@ describe("parseDailyPortion", () => {
   });
 });
 
+describe("parseDailyPortion ways", () => {
+  const slice = (keys: string[], done: string[] = []) => ({
+    from: keys[0],
+    to: keys[keys.length - 1],
+    keys,
+    total: keys.length,
+    done,
+    remaining: keys.length - done.length,
+  });
+
+  it("defaults an old server response to the read way", () => {
+    const w = parseDailyPortion({
+      settings: { unit: "ayahs", amount: 5 },
+      today: { date: "2026-12-20", amount_done: 0, completed: false },
+    });
+    expect(w.settings).toMatchObject({
+      ways: "read",
+      memorizeUnit: null,
+      memorizeAmount: null,
+      memorizeStartPosition: null,
+    });
+    expect(w.memorize).toBeNull();
+    expect(w.today.completedBy).toBeNull();
+    expect(w.today.memorizeDone).toBe(0);
+  });
+
+  it("treats an old completed day as completed by reading", () => {
+    const w = parseDailyPortion({ today: { completed: true } });
+    expect(w.today.completedBy).toBe("read");
+  });
+
+  it("parses ways, the memorize settings and the memorize slice", () => {
+    const w = parseDailyPortion({
+      settings: {
+        unit: "juz",
+        amount: 2,
+        ways: "either",
+        memorize_unit: "pages",
+        memorize_amount: 1,
+        memorize_start_position: "78:1",
+      },
+      today: { completed: true, completed_by: "memorize", memorize_done: 3 },
+      portion: slice(["1:1", "1:2"]),
+      memorize: slice(["78:1", "78:2", "78:3"], ["78:1"]),
+    });
+    expect(w.settings).toMatchObject({
+      unit: "juz",
+      ways: "either",
+      memorizeUnit: "pages",
+      memorizeAmount: 1,
+      memorizeStartPosition: "78:1",
+    });
+    expect(w.today).toMatchObject({ completedBy: "memorize", memorizeDone: 3 });
+    expect(w.memorize).toMatchObject({ total: 3, remaining: 2, done: ["78:1"] });
+  });
+
+  it("falls back safely on unknown values", () => {
+    const w = parseDailyPortion({
+      settings: { unit: "weeks", amount: 2, ways: "both", memorize_unit: "juz", memorize_amount: 2 },
+      today: { completed: false, completed_by: "teleport" },
+    });
+    expect(w.settings).toMatchObject({ unit: "ayahs", ways: "read", memorizeUnit: null });
+    expect(w.today.completedBy).toBeNull();
+  });
+});
+
 describe("parseVerse", () => {
   const fixture = {
     id: 1001,

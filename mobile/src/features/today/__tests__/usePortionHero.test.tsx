@@ -20,10 +20,11 @@ const chapters = [{ id: 34, nameSimple: 'Saba' }] as Chapter[];
 const keys = ['34:18', '34:19', '34:20', '34:21', '34:22'];
 function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   return {
-    settings: { unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'UTC' },
-    today: { date: '2026-11-27', amountDone: 0, completed: false },
+    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
     streak: { current: 3, longest: 3, graceAvailable: true, graceUsedOn: null },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: [], remaining: 5 },
+    memorize: null,
     portionError: null,
     ...over,
   };
@@ -67,7 +68,7 @@ it('gives no Arabic for a long first ayah', async () => {
 
 it('gives no Arabic for a minutes portion', async () => {
   const { result } = await renderHook(() =>
-    usePortionHero(state({ settings: { unit: 'minutes', amount: 10, reminderTime: null, timezone: 'UTC' }, portion: null })),
+    usePortionHero(state({ settings: { unit: 'minutes', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' }, portion: null })),
   );
   expect(result.current).toMatchObject({ kind: 'open', amount: '10 minutes', arabic: null });
   expect(useVerseRange).toHaveBeenCalledWith(0, 0, 0, expect.anything());
@@ -80,7 +81,7 @@ it('gives no Arabic while the verse is missing or failed, and still an action', 
 });
 
 it('hides the streak when stats are off', async () => {
-  const done = state({ today: { date: '2026-11-27', amountDone: 5, completed: true } });
+  const done = state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 } });
   expect((await renderHook(() => usePortionHero(done))).result.current).toMatchObject({ kind: 'done', read: '5 ayat read today', streak: '3 days flowing', detail: 'Saba 18 to 22' });
   useThemeSettings.setState({ showStats: false });
   expect((await renderHook(() => usePortionHero(done))).result.current).toMatchObject({ kind: 'done', streak: null });

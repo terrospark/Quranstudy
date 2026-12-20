@@ -173,9 +173,10 @@ describe('useReciters', () => {
 function dailyPortion(remaining: number, done: string[], completed = false): DailyPortionState {
   return {
     settings: null,
-    today: { date: '', amountDone: 0, completed },
+    today: { date: '', amountDone: 0, completed, completedBy: null, memorizeDone: 0 },
     streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null },
     portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
+    memorize: null,
     portionError: null,
   };
 }
@@ -198,11 +199,11 @@ describe('done date time zone', () => {
   it('uses the stored daily-portion zone, not the device zone', () => {
     qc.setQueryData(['daily-portion', 'a'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
     });
     qc.setQueryData(['daily-portion', 'b'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Pacific/Honolulu' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Pacific/Honolulu' },
     });
     expect(doneDate(qc, 'a', instant)).toBe('2026-11-24');
     expect(doneDate(qc, 'b', instant)).toBe('2026-11-23');
@@ -214,7 +215,7 @@ describe('done date time zone', () => {
     expect(doneDate(qc, 'a', instant)).toBe(localDate(instant));
     qc.setQueryData(['daily-portion', 'bad'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Not/AZone' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Not/AZone' },
     });
     expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
   });
@@ -232,7 +233,7 @@ describe('done date time zone', () => {
     try {
       qc.setQueryData(['daily-portion', 'a'], {
         ...dailyPortion(2, []),
-        settings: { unit: 'ayahs', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
+        settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
       });
       apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
       const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
@@ -285,6 +286,71 @@ describe('useMarkDone quran lock', () => {
 });
 
 describe('useMarkDone', () => {
+  it('sends one read ayah exactly as before', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:1');
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
+    const body = apiMock.mock.calls[0][1].body;
+    expect(Object.keys(body).sort()).toEqual(['date', 'request_id', 'verse_key']);
+    expect(body.verse_key).toBe('1:1');
+  });
+
+  it('ticks many read ayat in one request and completes the day by read', async () => {
+    qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+    apiMock.mockResolvedValue(dailyPortionJson(0, ['1:1', '1:2']));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ verseKeys: ['1:1', '1:2'] });
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(1));
+    const body = apiMock.mock.calls[0][1].body;
+    expect(body).toMatchObject({ verse_keys: ['1:1', '1:2'], way: 'read' });
+    expect(body.verse_key).toBeUndefined();
+    expect(unlockForToday).toHaveBeenCalledTimes(1);
+  });
+
+  it('ticks memorize ayat on the memorize slice and unlocks once when it finishes the day', async () => {
+    const start = {
+      ...dailyPortion(2, []),
+      memorize: { from: '3:1', to: '3:2', keys: ['3:1', '3:2'], total: 2, done: [], remaining: 2 },
+    };
+    qc.setQueryData(['daily-portion', 'a'], start);
+    let resolve: (v: unknown) => void = () => {};
+    apiMock.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ verseKeys: ['3:1', '3:2'], way: 'memorize' });
+    });
+    await waitFor(() => {
+      const got = qc.getQueryData<DailyPortionState>(['daily-portion', 'a']);
+      expect(got?.memorize).toMatchObject({ done: ['3:1', '3:2'], remaining: 0 });
+      expect(got?.portion).toMatchObject({ done: [], remaining: 2 });
+      expect(got?.today).toMatchObject({ completed: true, completedBy: 'memorize', memorizeDone: 2 });
+    });
+    expect(apiMock.mock.calls[0][1].body).toMatchObject({ verse_keys: ['3:1', '3:2'], way: 'memorize' });
+    expect(unlockForToday).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolve({ ...dailyPortionJson(2, []), today: { date: localDate(), amount_done: 0, completed: true, completed_by: 'memorize', memorize_done: 2 } });
+    });
+  });
+
+  it('splits more than 300 keys into several requests', async () => {
+    const keys = Array.from({ length: 650 }, (_, i) => `2:${i + 1}`);
+    apiMock.mockResolvedValue(dailyPortionJson(2, []));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate({ verseKeys: keys });
+    });
+    await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(3));
+    expect(apiMock.mock.calls.map((c) => c[1].body.verse_keys.length)).toEqual([300, 300, 50]);
+    const ids = apiMock.mock.calls.map((c) => c[1].body.request_id);
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it('updates optimistically, then rolls back and warns on error', async () => {
     qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
     let reject: (e: Error) => void = () => {};

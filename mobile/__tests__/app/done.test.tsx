@@ -61,10 +61,11 @@ const meOf = (...names: string[]): Me => ({
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
 const dailyPortion = (completed = true, over: Partial<DailyPortionState> = {}): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
-  today: { date: '2026-11-09', amountDone: 10, completed },
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+  today: { date: '2026-11-09', amountDone: 10, completed, completedBy: null, memorizeDone: 0 },
   streak: { current: 12, longest: 26, graceAvailable: true, graceUsedOn: null },
   portion: { from: '67:1', to: '67:10', keys, total: 10, done: keys, remaining: 0 },
+  memorize: null,
   portionError: null,
   ...over,
 });
@@ -121,7 +122,7 @@ it('shows the range above the headline, a numbered mark per ayah and the week', 
 });
 
 it('fills the week from the history, Monday first', async () => {
-  setup(['Aisha'], [dailyPortion(true, { today: { date: '2026-11-08', amountDone: 10, completed: true } })]);
+  setup(['Aisha'], [dailyPortion(true, { today: { date: '2026-11-08', amountDone: 10, completed: true, completedBy: null, memorizeDone: 0 } })]);
   (useDailyPortionHistory as jest.Mock).mockReturnValue({
     data: ['02', '03', '04', '05', '06', '07', '08'].map((d, i) => ({
       date: `2026-11-${d}`,
@@ -174,8 +175,8 @@ it('counts pages and minutes from the amount done', async () => {
     ['Aisha'],
     [
       dailyPortion(true, {
-        settings: { unit: 'pages', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' },
-        today: { date: '2026-11-09', amountDone: 2, completed: true },
+        settings: { unit: 'pages', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+        today: { date: '2026-11-09', amountDone: 2, completed: true, completedBy: null, memorizeDone: 0 },
         portion: null,
       }),
     ],
@@ -187,8 +188,8 @@ it('counts pages and minutes from the amount done', async () => {
     ['Aisha'],
     [
       dailyPortion(true, {
-        settings: { unit: 'minutes', amount: 1, reminderTime: null, timezone: 'Africa/Lagos' },
-        today: { date: '2026-11-09', amountDone: 1, completed: true },
+        settings: { unit: 'minutes', amount: 1, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+        today: { date: '2026-11-09', amountDone: 1, completed: true, completedBy: null, memorizeDone: 0 },
         portion: null,
       }),
     ],

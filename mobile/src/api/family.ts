@@ -9,6 +9,8 @@ import type {
   LearningGoal,
   ReadingLevel,
   DailyPortionUnit,
+  MemorizeUnit,
+  PortionWays,
 } from './types';
 
 export type Level = ReadingLevel;
@@ -49,6 +51,12 @@ export interface DailyPortionInput {
   timezone: string;
   /** A verse key to start the portion from; left out, the server keeps the current start. */
   startPosition?: string;
+  /** How the day is completed. Left out, the server keeps the stored way. */
+  ways?: PortionWays;
+  memorizeUnit?: MemorizeUnit;
+  memorizeAmount?: number;
+  /** A verse key to start memorizing from. */
+  memorizeStartPosition?: string;
 }
 
 export type DailyPortionDayStatus = 'done' | 'missed' | 'grace';
@@ -190,6 +198,10 @@ export function useSetDailyPortion(id: string | null) {
           reminder_time: w.reminderTime,
           timezone: w.timezone,
           ...(w.startPosition ? { start_position: w.startPosition } : {}),
+          ...(w.ways ? { ways: w.ways } : {}),
+          ...(w.memorizeUnit ? { memorize_unit: w.memorizeUnit } : {}),
+          ...(w.memorizeAmount !== undefined ? { memorize_amount: w.memorizeAmount } : {}),
+          ...(w.memorizeStartPosition ? { memorize_start_position: w.memorizeStartPosition } : {}),
         },
       });
     },
