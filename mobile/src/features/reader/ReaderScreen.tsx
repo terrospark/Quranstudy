@@ -29,6 +29,8 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { ShimmerList } from '../../ui/Shimmer';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
 import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
+import { PageReadButton } from './PageReadButton';
+import { wantsPageTick } from '../portion/pageTick';
 import { SurahHeader } from './SurahHeader';
 import {
   changeReadingMode,
@@ -72,6 +74,7 @@ const PILL_HEIGHT = 56;
 const WORDS_PER_JUZ = 2581;
 const BOTTOM_CLEARANCE = 56 + 8 + 64 + 16 + 24;
 const EMPTY_VERSES: readonly Verse[] = [];
+const EMPTY_KEYS: string[] = [];
 const EMPTY_LEMMAS: ReadonlySet<string> = new Set();
 
 interface Props {
@@ -237,7 +240,36 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     () => (showKnownWords && knownLemmasKey ? new Set(knownLemmasKey.split(',')) : EMPTY_LEMMAS),
     [showKnownWords, knownLemmasKey],
   );
-  const portion = useDailyPortion(learnerId).data?.portion ?? null;
+  const portionState = useDailyPortion(learnerId).data;
+  const portion = portionState?.portion ?? null;
+  const pageTickOn = wantsPageTick(portionState);
+  // The continuous Mushaf reports the page at the top of the screen; its ayat come from the same
+  // cached page query the pager uses, and are only asked for when "Mark this page read" can show.
+  const [scrollPage, setScrollPage] = useState(initialPage ?? 1);
+  const onScrollPosition = useCallback((p: { page: number }) => setScrollPage(p.page), []);
+  const scrollPageVerses = useVersesByPage(
+    surface === 'scroll' && pageTickOn ? scrollPage : 0,
+    translationId,
+    mushafEdition(script),
+  ).data;
+  const pageTickKeys = useMemo(
+    () => (!pageTickOn ? EMPTY_KEYS : (isMushafMode ? pageVerses : surface === 'scroll' ? scrollPageVerses : undefined)?.map((v) => v.verseKey) ?? EMPTY_KEYS),
+    [pageTickOn, isMushafMode, surface, pageVerses, scrollPageVerses],
+  );
+  // Study list: the last ayah of each printed page (in this surah) carries that page's button.
+  const pageEnds = useMemo(() => {
+    const ends = new Map<string, string[]>();
+    if (!pageTickOn || surface !== 'study' || !verses.data) return ends;
+    let run: string[] = [];
+    verses.data.forEach((v, i) => {
+      run.push(v.verseKey);
+      if (verses.data![i + 1]?.pageNumber !== v.pageNumber) {
+        ends.set(v.verseKey, run);
+        run = [];
+      }
+    });
+    return ends;
+  }, [pageTickOn, surface, verses.data]);
   const { mutate: markDone } = useMarkDone(learnerId);
   // Foreground time in the reader feeds the "time read" stat.
   useReadingTimer(learnerId);
@@ -594,17 +626,24 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
               const first = verses.data?.find((v) => v.pageNumber === item.pageNumber);
               return <MushafPageFooter pageNumber={item.pageNumber} juz={first?.juzNumber} hizb={first?.hizbNumber} />;
             })()
-        : <VerseTile
-            verse={item}
-            dailyPortion={dailyPortionMark(item.verseKey)}
-            fadeMs={fadeMs}
-            onMarkDone={onMarkDone}
-            onPlayAyah={onPlayAyah}
-            learnerId={learnerId}
-            knownLemmas={knownLemmas}
-          />
+        : (
+          <>
+            <VerseTile
+              verse={item}
+              dailyPortion={dailyPortionMark(item.verseKey)}
+              fadeMs={fadeMs}
+              onMarkDone={onMarkDone}
+              onPlayAyah={onPlayAyah}
+              learnerId={learnerId}
+              knownLemmas={knownLemmas}
+            />
+            {pageEnds.has(item.verseKey) && (
+              <PageReadButton inline pageKeys={pageEnds.get(item.verseKey)!} learnerId={learnerId} />
+            )}
+          </>
+        )
     ),
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas, verses.data, surface],
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas, verses.data, surface, pageEnds],
   );
 
   const surahHeader = useMemo(
@@ -701,6 +740,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         onAutoScrollStopped={() => setAutoSpeed('off')}
         onChromeTucked={setScrollTucked}
         revealRequest={scrollReveal}
+        onPositionChange={pageTickOn ? onScrollPosition : undefined}
         onClose={close}
         onOpenMap={() => router.push('/reader/map')}
         onSearch={inMvp('search') ? () => router.navigate('/search') : undefined}
@@ -900,6 +940,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
               {`Return to ${playingVerseKey} ↑`}
             </Text>
           </Pressable>
+        </View>
+      )}
+      {surface !== 'study' && pageTickKeys.length > 0 && (
+        <View style={[styles.returnPillWrap, { bottom: insets.bottom + DOCK_ESTIMATE + 16 }]}>
+          <PageReadButton pageKeys={pageTickKeys} learnerId={learnerId} />
         </View>
       )}
       <ReaderShell
