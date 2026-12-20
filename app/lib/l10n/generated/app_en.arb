@@ -4516,6 +4516,8 @@
   },
   "adhkar_translitShow": "Show transliteration",
   "adhkar_translitHide": "Hide transliteration",
+  "adhkar_meaningShow": "Show meaning",
+  "adhkar_meaningHide": "Hide meaning",
   "adhkar_counterLabel": "{left} left, tap to count",
   "@adhkar_counterLabel": {
     "placeholders": {

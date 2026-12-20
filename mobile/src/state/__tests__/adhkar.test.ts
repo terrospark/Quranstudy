@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanAudio, dropOldProgress, localDay, progressKey, translitShown, useAdhkar } from '../adhkar';
+import { cleanAudio, dropOldProgress, localDay, meaningShown, progressKey, translitShown, useAdhkar } from '../adhkar';
 
 const INITIAL = useAdhkar.getInitialState();
 
@@ -37,6 +37,7 @@ describe('useAdhkar', () => {
   it('starts with no transliteration choice and nothing else', () => {
     const s = useAdhkar.getState();
     expect(s.showTranslit).toBeNull();
+    expect(s.showMeaning).toBeNull();
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.progress).toEqual({});
@@ -164,12 +165,14 @@ describe('rehydrate', () => {
       favourites: 'x',
       lastOpened: 'y',
       showTranslit: 'nope',
+      showMeaning: 'nope',
       progress: { '2026-12-15:27': 'bad', '2026-12-15:28': [1, 2] },
     });
     const s = useAdhkar.getState();
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.showTranslit).toBeNull();
+    expect(s.showMeaning).toBeNull();
     expect(s.progress).toEqual({});
   });
 
@@ -227,6 +230,25 @@ describe('translitShown', () => {
   it('follows an explicit choice in every interface', () => {
     expect(translitShown(true, 'ar')).toBe(true);
     expect(translitShown(false, 'en')).toBe(false);
+  });
+});
+
+describe('meaningShown', () => {
+  it('is off in the Arabic interface until the Learner chooses, and always on in any other', () => {
+    expect(meaningShown(null, 'ar')).toBe(false);
+    expect(meaningShown(true, 'ar')).toBe(true);
+    expect(meaningShown(false, 'ar')).toBe(false);
+    for (const code of ['en', 'ha', 'ur'] as const) {
+      expect(meaningShown(null, code)).toBe(true);
+      expect(meaningShown(false, code)).toBe(true);
+    }
+  });
+
+  it('is remembered across a restart, and a bad stored value is ignored', async () => {
+    await rehydrateFrom({ showMeaning: true }, 2);
+    expect(useAdhkar.getState().showMeaning).toBe(true);
+    await rehydrateFrom({ showMeaning: 'maybe' }, 2);
+    expect(useAdhkar.getState().showMeaning).toBe(true); // keeps what is in memory
   });
 });
 

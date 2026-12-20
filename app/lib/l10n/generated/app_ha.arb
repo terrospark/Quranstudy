@@ -2251,6 +2251,8 @@
   "adhkar_items": "{n, plural, one {zikiri #} other {azkar #}}",
   "adhkar_translitShow": "Nuna rubutun furuci",
   "adhkar_translitHide": "Ɓoye rubutun furuci",
+  "adhkar_meaningShow": "Nuna ma’ana",
+  "adhkar_meaningHide": "Ɓoye ma’ana",
   "adhkar_counterLabel": "Saura {left}, taɓa don ƙirgawa",
   "adhkar_counterDone": "An gama",
   "adhkar_step": "Mataki {step} daga {steps}",

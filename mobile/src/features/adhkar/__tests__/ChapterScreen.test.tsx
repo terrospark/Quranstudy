@@ -158,7 +158,7 @@ beforeEach(() => {
   mockDeviceLocationActive = true;
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
-  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, audio: null, audioCheckedAt: 0 });
+  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, showMeaning: null, audio: null, audioCheckedAt: 0 });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
 });
 
@@ -425,6 +425,42 @@ describe('the page', () => {
     const part = chapterById(37)!.items[0]!.parts[0] as { ar: string; en: string };
     expect(screen.getByText(part.ar)).toBeTruthy();
     expect(screen.queryByText(part.en)).toBeNull();
+  });
+
+  it('ar interface has a meaning toggle, off at first, that shows the meaning and keeps the choice', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+    expect(useAdhkar.getState().showMeaning).toBeNull();
+    expect(screen.queryByText(part.en)).toBeNull();
+    const show = screen.getByRole('button', { name: copy.adhkar.meaningShow });
+    expect(show).toBeTruthy();
+    await fireEvent.press(show);
+    expect(useAdhkar.getState().showMeaning).toBe(true);
+    expect(screen.getByText(part.en)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.meaningHide }));
+    expect(useAdhkar.getState().showMeaning).toBe(false);
+    expect(screen.queryByText(part.en)).toBeNull();
+  });
+
+  it('ar interface shows the meaning from the start once the Learner chose to', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useAdhkar.setState({ showMeaning: true });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+    expect(screen.getByText(part.en)).toBeTruthy();
+  });
+
+  it('has no meaning toggle in English or Hausa, which always show the meaning, whatever was stored', async () => {
+    useAdhkar.setState({ showMeaning: false });
+    for (const account of ['en', 'ha'] as const) {
+      useInterfaceLanguage.setState({ account, byLearner: {} });
+      const { unmount } = await open({ id: '37' });
+      const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+      expect(screen.queryByTestId('adhkar-meaning-toggle')).toBeNull();
+      expect(screen.getByText(part.en)).toBeTruthy();
+      await unmount();
+    }
   });
 
   it('ha interface shows English meaning', async () => {

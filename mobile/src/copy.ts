@@ -589,6 +589,8 @@ const shaped = {
       items: (n: number) => t("adhkar.items", { n }),
       translitShow: t("adhkar.translitShow"),
       translitHide: t("adhkar.translitHide"),
+      meaningShow: t("adhkar.meaningShow"),
+      meaningHide: t("adhkar.meaningHide"),
       counterLabel: (left: number) => t("adhkar.counterLabel", { left }),
       counterDone: t("adhkar.counterDone"),
       step: (step: number, steps: number) =>
