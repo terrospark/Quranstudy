@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressKind, buildApp } from '../src/app.js';
+import { addressKind, addressPrefix, buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { proxyTrust } from '../src/proxyTrust.js';
 
@@ -78,6 +78,20 @@ describe('client address behind a proxy (TRUST_PROXY)', () => {
     await a.close();
   });
 
+  it("behind Hostinger's CDN, trusting its node range keys on the visitor the CDN appended", async () => {
+    // Production shape: [whatever the caller sent..., visitor, (copy)..., CDN node], peer loopback.
+    const a = await build('loopback, 203.0.113.0/24');
+    const cdn = '203.0.113.40';
+    for (let i = 0; i < 3; i++) {
+      expect(
+        (await from(a, `10.0.0.${i}, 198.51.100.9, 10.0.0.${i}, 198.51.100.9, ${cdn}`)).statusCode,
+      ).toBe(200);
+    }
+    expect((await from(a, `198.51.100.9, 198.51.100.9, ${cdn}`)).statusCode).toBe(429);
+    expect((await from(a, `198.51.100.10, 198.51.100.10, ${cdn}`)).statusCode).toBe(200);
+    await a.close();
+  });
+
   it('off by default: the header is ignored', async () => {
     const a = await build();
     for (let i = 0; i < 3; i++) await from(a, `198.51.100.${i}`);
@@ -122,5 +136,21 @@ describe('client address behind a proxy (TRUST_PROXY)', () => {
     expect(addressKind('172.32.0.1')).toBe('public');
     expect(addressKind('203.0.113.7')).toBe('public');
     expect(addressKind('2001:db8::1')).toBe('public');
+  });
+
+  it('the proxy-hop log names a network, never a host', () => {
+    expect(addressPrefix(undefined)).toBeUndefined();
+    expect(addressPrefix('not an ip')).toBeUndefined();
+    expect(addressPrefix('147.79.116.198')).toBe('147.79.116.0/24');
+    expect(addressPrefix('::ffff:147.79.116.198')).toBe('147.79.116.0/24');
+    expect(addressPrefix('2a02:4780:29:eb66:70c1:b694:4eb2:69e6')).toBe('2a02:4780:29::/48');
+    expect(addressPrefix('2a02:4780::1')).toBe('2a02:4780:0::/48');
+    expect(addressPrefix('2A02:04780:0029::')).toBeUndefined();
+    expect(addressPrefix('2a02:0480:0029::')).toBe('2a02:480:29::/48');
+    // Each one is a range TRUST_PROXY accepts.
+    expect(
+      loadConfig({ NODE_ENV: 'test', TRUST_PROXY: 'loopback,147.79.116.0/24,2a02:4780:29::/48' })
+        .TRUST_PROXY,
+    ).toHaveLength(3);
   });
 });
