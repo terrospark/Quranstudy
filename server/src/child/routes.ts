@@ -19,6 +19,7 @@ import {
   verifyParentPin,
   type TryLimit,
 } from './parentPin.js';
+import { PLATFORMS, type Platform } from '../quranLock/iphone.js';
 import { hashPin, verifyPin } from './pin.js';
 
 /** How many usernames a parent may try (and be told are taken) in 15 minutes. */
@@ -248,7 +249,12 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
   const now = deps.now ?? (() => new Date());
 
   /** Creates the hidden login and the device row, or says why not. */
-  async function startDevice(learnerId: string, accountId: string, label: string) {
+  async function startDevice(
+    learnerId: string,
+    accountId: string,
+    label: string,
+    platform?: Platform,
+  ) {
     const active = await db.asService(async (q) => {
       const { rows } = await q.query<{ n: string }>(
         'select count(*) as n from child_devices where learner_id = $1 and revoked_at is null',
@@ -260,9 +266,9 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
     const session = await authAdmin.createDeviceSession();
     await db.asService((q) =>
       q.query(
-        `insert into child_devices (learner_id, parent_account_id, auth_user_id, label, last_seen_at)
-         values ($1, $2, $3, $4, $5)`,
-        [learnerId, accountId, session.userId, label, now()],
+        `insert into child_devices (learner_id, parent_account_id, auth_user_id, label, last_seen_at, platform)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [learnerId, accountId, session.userId, label, now(), platform ?? null],
       ),
     );
     return session;
@@ -282,7 +288,11 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
       async (req, reply) => {
         const body = parseInput(
           app,
-          z.object({ token: z.string().min(20).max(100), deviceLabel: labelSchema }),
+          z.object({
+            token: z.string().min(20).max(100),
+            deviceLabel: labelSchema,
+            platform: z.enum(PLATFORMS).optional(),
+          }),
           req.body,
         );
         const t = now();
@@ -307,7 +317,12 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
             },
           });
         }
-        const session = await startDevice(claimed.learner_id, claimed.account_id, body.deviceLabel);
+        const session = await startDevice(
+          claimed.learner_id,
+          claimed.account_id,
+          body.deviceLabel,
+          body.platform,
+        );
         if (session === 'too_many') return reply.status(409).send(tooMany);
         return { session, learnerId: claimed.learner_id };
       },
@@ -319,7 +334,12 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
       async (req, reply) => {
         const body = parseInput(
           app,
-          z.object({ username: usernameSchema, pin: pinSchema, deviceLabel: labelSchema }),
+          z.object({
+            username: usernameSchema,
+            pin: pinSchema,
+            deviceLabel: labelSchema,
+            platform: z.enum(PLATFORMS).optional(),
+          }),
           req.body,
         );
         const key = `child:${body.username}`;
@@ -353,7 +373,12 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
           await releaseTries(q, tries);
           await clearFailures(q, key);
         });
-        const session = await startDevice(found.learner_id, found.account_id, body.deviceLabel);
+        const session = await startDevice(
+          found.learner_id,
+          found.account_id,
+          body.deviceLabel,
+          body.platform,
+        );
         if (session === 'too_many') return reply.status(409).send(tooMany);
         return { session, learnerId: found.learner_id };
       },

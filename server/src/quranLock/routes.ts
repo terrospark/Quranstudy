@@ -5,6 +5,7 @@ import type { Db, Queryable } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
 import { shouldSendAlertEmail, tamperAlertEmail } from './alerts.js';
+import { platformQuery } from './iphone.js';
 import {
   mergeAllowlist,
   normaliseTime,
@@ -339,6 +340,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
     const child = req.child;
     if (!child) return fail(reply, 403, 'child_device_only', 'Only the child device can read this');
     const { id } = parseInput(app, z.object({ id: uuid }), req.params);
+    const { platform } = platformQuery.parse(req.query);
     const t = now();
     const serverNowMs = t.getTime();
     const off = (reason: 'moved' | null): DeviceState => ({
@@ -353,6 +355,14 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
     });
 
     return db.asService(async (q): Promise<DeviceState> => {
+      // The phone says what it is at every sync, so one paired before platforms existed is
+      // corrected the first time it opens Jariya. A platform already recorded is never overwritten.
+      // Done even when the lock is off: the Parent screen needs to know the phone's kind.
+      if (platform)
+        await q.query('update child_devices set platform = $2 where id = $1 and platform is null', [
+          child.deviceId,
+          platform,
+        ]);
       const s = (
         await q.query<{
           enabled: boolean;
