@@ -1,4 +1,5 @@
 import {
+  attachFloatingMarks,
   arabicCountHints,
   cleanText,
   countHints,
@@ -10,6 +11,7 @@ import {
   parseHisnFile,
   quranSpans,
   spellingFold,
+  stripWrappingParens,
   stripWrappingQuotes,
 } from '../../../../scripts/hisn/transform';
 import { MUSHAF_BISMILLAH, bismillahForScript } from '../../reader/basmala';
@@ -52,6 +54,47 @@ describe('stripWrappingQuotes', () => {
   it('leaves quotes that do not wrap the whole string', () => {
     expect(stripWrappingQuotes('a ((x)) b')).toBe('a ((x)) b');
     expect(stripWrappingQuotes('((a)) b ((c))')).toBe('((a)) b ((c))');
+  });
+});
+
+describe('stripWrappingParens', () => {
+  it('removes ( ) that wrap the whole string, keeping punctuation outside it', () => {
+    expect(stripWrappingParens('(All praise is for Allah.)')).toBe('All praise is for Allah.');
+    expect(stripWrappingParens('(Wear anew).')).toBe('Wear anew.');
+    expect(stripWrappingParens('(Wear anew.).')).toBe('Wear anew.');
+    expect(stripWrappingParens('( اللَّهُمَّ لَكَ الْحَمْدُ )')).toBe('اللَّهُمَّ لَكَ الْحَمْدُ');
+  });
+
+  it('drops a full stop stranded just inside the opening bracket', () => {
+    expect(stripWrappingParens('(.الْحَمْدُ للَّهِ )')).toBe('الْحَمْدُ للَّهِ');
+  });
+
+  it('keeps brackets whose "(" closes before the end', () => {
+    const s = '(He starts with his right foot), then says: ((Bismillah))';
+    expect(stripWrappingParens(s)).toBe(s);
+    expect(stripWrappingParens('(a) and (b)')).toBe('(a) and (b)');
+  });
+
+  it('keeps inner brackets of a wrapped string', () => {
+    expect(stripWrappingParens('(O Allah (the Exalted), forgive me.)')).toBe('O Allah (the Exalted), forgive me.');
+  });
+
+  it('leaves (( )) quotation marks, unbalanced and unwrapped strings alone', () => {
+    expect(stripWrappingParens('((x))')).toBe('((x))');
+    expect(stripWrappingParens('(a (b)')).toBe('(a (b)');
+    expect(stripWrappingParens('plain')).toBe('plain');
+    expect(stripWrappingParens('()')).toBe('()');
+  });
+});
+
+describe('attachFloatingMarks', () => {
+  it('puts a damma typed before its letter back on the letter', () => {
+    expect(attachFloatingMarks('دعاء ُلبْس الثوب')).toBe('دعاء لُبْس الثوب');
+    expect(attachFloatingMarks('أو ُ غلب على أمره')).toBe('أو غُلب على أمره');
+  });
+
+  it('leaves marks already on their letters alone', () => {
+    expect(attachFloatingMarks('الْحَمْدُ لِلَّهِ')).toBe('الْحَمْدُ لِلَّهِ');
   });
 });
 

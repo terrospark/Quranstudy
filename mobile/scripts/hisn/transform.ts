@@ -97,6 +97,37 @@ export function stripWrappingQuotes(s: string): string {
   return inner.trim() + m[2];
 }
 
+/**
+ * Removes one pair of round brackets that wraps the whole string, as the source prints most adhkar
+ * "(…)". Kept: brackets that close before the end ("(He starts with his right foot), then says …"),
+ * so only a wrapper whose "(" pairs with the final ")" goes. Punctuation left outside the wrapper is
+ * kept; punctuation stranded just inside the opening bracket (item 1's Arabic reads "(.الْحَمْدُ")
+ * is dropped. The (( )) quotation marks are stripWrappingQuotes' job and are never touched here.
+ */
+export function stripWrappingParens(s: string): string {
+  const m = /^\s*\(([\s\S]*)\)\s*([.!،,؛]?)\s*$/.exec(s);
+  if (!m || s.trimStart().startsWith('((')) return s;
+  const inner = m[1]!;
+  let depth = 0;
+  for (const ch of inner) {
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth < 0) return s; // the first "(" closes before the end
+  }
+  if (depth !== 0) return s;
+  const body = inner.trim().replace(/^[.،,]\s*/, '');
+  if (!body) return s;
+  return /[.!?،؛…]$/.test(body) ? body : body + m[2]; // never ".."
+}
+
+/**
+ * Puts a haraka typed apart from its letter back on it: the source's chapter titles 2, 3 and 46 read
+ * "دعاء ُلبْس" and "أو ُ غلب", where the damma sits alone before the letter it belongs to. Only a mark
+ * standing after whitespace moves, and only onto the Arabic letter that follows it.
+ */
+export function attachFloatingMarks(s: string): string {
+  return s.replace(/(\s)([\u064B-\u0652])\s?([\u0621-\u064A])/g, '$1$3$2');
+}
+
 /** The contents of each ﴿…﴾ in order. An unclosed ﴿ runs to the end of the string. */
 export function quranSpans(ar: string): string[] {
   const spans: string[] = [];
