@@ -114,7 +114,7 @@ export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; 
         <Animated.View testID="adhkar-counter-glow" pointerEvents="none" style={[styles.glow, { borderColor: j.gold }, glow.style]} />
         <Svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} accessible={false}>
           <Circle cx={c} cy={c} r={THREAD} stroke={j.ringTrack} strokeWidth={1.2} fill="none" />
-          <Ellipse cx={c} cy={c - THREAD} rx={bead * 0.75} ry={bead * 1.5} fill={j.gold} />
+          <Ellipse cx={c} cy={c - THREAD} rx={bead * 0.75} ry={bead * 1.5} fill={j.goldText} />
           {Array.from({ length: beads }, (_, i) => {
             const p = at(i + 1);
             const on = i < filled;
@@ -125,8 +125,8 @@ export function BeadCounter({ steps, taps, onTap, onUntap }: { steps: number[]; 
                 cx={p.x}
                 cy={p.y}
                 r={bead}
-                fill={on ? j.gold : j.bg}
-                stroke={on ? j.gold : j.outline}
+                fill={on ? j.goldText : j.bg}
+                stroke={on ? j.goldText : j.outline}
                 strokeWidth={on ? 0 : 1}
               />
             );
