@@ -81,9 +81,16 @@ export function firstCompleted(
  * juz share it too, so a page of ayat costs a handful of lookups instead of one per ayah.
  */
 export async function juzOfKeys(
-  keys: string[],
+  given: string[],
   juzOf: (key: string) => Promise<number>,
 ): Promise<Map<string, number>> {
+  // Whatever order the caller has them in, look them up in the Quran's order.
+  const at = (k: string) => k.split(':').map(Number) as [number, number];
+  const keys = [...new Set(given)].sort((a, b) => {
+    const [ac, av] = at(a);
+    const [bc, bv] = at(b);
+    return ac - bc || av - bv;
+  });
   const out = new Map<string, number>();
   const known = new Map<string, number>();
   const look = async (k: string) => {

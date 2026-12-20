@@ -89,5 +89,19 @@ describe('portion', () => {
     const same = await juzOfKeys(['2:1', '2:2', '2:3'], async () => 5);
     expect([...same.values()]).toEqual([5, 5, 5]);
     expect((await juzOfKeys([], async () => 1)).size).toBe(0);
+    // Keys in any order, even repeated, still get their own juz.
+    const shuffled = await juzOfKeys(['2:6', '2:1', '2:5', '2:2', '2:6', '2:3', '2:4'], async (k) =>
+      juz(k),
+    );
+    expect([...shuffled.entries()].sort()).toEqual(
+      [
+        ['2:1', 1],
+        ['2:2', 1],
+        ['2:3', 1],
+        ['2:4', 1],
+        ['2:5', 2],
+        ['2:6', 2],
+      ].sort(),
+    );
   });
 });
