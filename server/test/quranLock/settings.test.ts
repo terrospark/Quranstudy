@@ -19,6 +19,7 @@ const GET_KEYS = [
   'emailAlerts',
   'enabled',
   'goalReady',
+  'iosStrength',
   'lastCheckinAt',
   'lockStartTime',
   'overrideUntil',
@@ -161,7 +162,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
       enabled: true,
       lockStartTime: '17:30',
       goalReady: true,
-      device: { id: devA.id, label: 'Phone A' },
+      device: { id: devA.id, label: 'Phone A', platform: 'android' },
       allowlist: [{ package: 'com.whatsapp', label: 'WhatsApp' }],
     });
     const { rows } = await pool.query(
@@ -234,6 +235,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     expect((await call('GET', lock(), parent)).json().device).toEqual({
       id: devB.id,
       label: 'Phone B',
+      platform: 'android',
     });
     const { rows } = await pool.query(
       'select count(*)::int as n from quran_lock_settings where learner_id = $1',

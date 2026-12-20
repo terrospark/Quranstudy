@@ -5,7 +5,13 @@ import type { Db, Queryable } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
 import { shouldSendAlertEmail, tamperAlertEmail } from './alerts.js';
-import { platformQuery } from './iphone.js';
+import {
+  enablingGate,
+  platformQuery,
+  strengthGate,
+  type Platform,
+  type Strength,
+} from './iphone.js';
 import {
   mergeAllowlist,
   normaliseTime,
@@ -42,7 +48,8 @@ export interface LockView {
   enabled: boolean;
   lockStartTime: string;
   allowlist: AllowlistEntry[];
-  device: { id: string; label: string } | null;
+  device: { id: string; label: string; platform: Platform } | null;
+  iosStrength: Strength | null;
   lastCheckinAt: string | null;
   stale: boolean;
   overrideUntil: string | null;
@@ -70,9 +77,10 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
       allowlist: AllowlistEntry[];
       email_alerts: boolean;
       last_checkin_at: Date | null;
+      ios_strength: Strength | null;
     }>(
       `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-              email_alerts, last_checkin_at
+              email_alerts, last_checkin_at, ios_strength
          from quran_lock_settings where learner_id = $1`,
       [learnerId],
     )
@@ -80,8 +88,8 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
 
   const device = s?.device_id
     ? ((
-        await q.query<{ id: string; label: string }>(
-          'select id, label from child_devices where id = $1 and revoked_at is null',
+        await q.query<{ id: string; label: string; platform: Platform | null }>(
+          'select id, label, platform from child_devices where id = $1 and revoked_at is null',
           [s.device_id],
         )
       ).rows[0] ?? null)
@@ -114,7 +122,12 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     enabled,
     lockStartTime: s ? normaliseTime(s.lock_start_time) : DEFAULT_START,
     allowlist: s?.allowlist ?? [],
-    device,
+    device: device && {
+      id: device.id,
+      label: device.label,
+      platform: device.platform ?? 'android',
+    },
+    iosStrength: s?.ios_strength ?? null,
     lastCheckinAt: lastCheckin ? lastCheckin.toISOString() : null,
     stale: enabled && isStale(lastCheckin, now),
     overrideUntil: override ? override.toISOString() : null,
@@ -196,9 +209,10 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           email_alerts: boolean;
           policy_version: string | null;
           last_checkin_at: Date | null;
+          ios_strength: Strength | null;
         }>(
           `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-                  email_alerts, policy_version, last_checkin_at
+                  email_alerts, policy_version, last_checkin_at, ios_strength
              from quran_lock_settings where learner_id = $1 for update`,
           [id],
         )
@@ -212,6 +226,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         emailAlerts: cur?.email_alerts ?? false,
         policyVersion: cur?.policy_version ?? null,
         lastCheckinAt: cur?.last_checkin_at ?? null,
+        iosStrength: cur?.ios_strength ?? null,
       };
       const refuse = (status: number, code: string, message: string) =>
         ({ refused: { status, code, message } }) as const;
@@ -257,9 +272,13 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       // A Child Device can only ever lock itself; a Parent names the device.
       let wanted: string | null | undefined;
       if (req.child)
-        wanted = enabling || body.deviceId !== undefined ? req.child.deviceId : undefined;
+        wanted =
+          enabling || body.deviceId !== undefined || body.iosStrength !== undefined
+            ? req.child.deviceId
+            : undefined;
       else wanted = body.deviceId ?? (enabling ? null : undefined);
       if (wanted === null) return refuse(409, 'device_required', 'Choose the phone to lock');
+      const deviceChanged = wanted !== undefined && wanted !== next.deviceId;
       if (wanted !== undefined) {
         const dev = await q.query(
           `select 1 from child_devices
@@ -267,21 +286,44 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           [wanted, id, user.id],
         );
         if (dev.rows.length === 0) return refuse(404, 'not_found', 'Device not found');
-        if (wanted !== next.deviceId) next.lastCheckinAt = null; // the new phone has not reported yet
+        if (deviceChanged) {
+          next.lastCheckinAt = null; // the new phone has not reported yet
+          next.iosStrength = null; // a strength belongs to one phone's Screen Time setup
+        }
         next.deviceId = wanted;
       }
       if (enabling && !cur?.enabled) next.lastCheckinAt = null;
 
+      // iPhone only: the strength is chosen on the phone, and the lock cannot go on without it.
+      const devicePlatform = next.deviceId
+        ? ((
+            await q.query<{ platform: Platform | null }>(
+              'select platform from child_devices where id = $1',
+              [next.deviceId],
+            )
+          ).rows[0]?.platform ?? null)
+        : null;
+      if (body.iosStrength !== undefined) {
+        const gate = strengthGate({ isChildDevice: !!req.child, devicePlatform });
+        if (gate) return refuse(gate.status, gate.code, gate.message);
+        next.iosStrength = body.iosStrength;
+      }
+      if (next.enabled && (enabling || deviceChanged)) {
+        const gate = enablingGate({ devicePlatform, strength: next.iosStrength });
+        if (gate) return refuse(gate.status, gate.code, gate.message);
+      }
+
       await q.query(
         `insert into quran_lock_settings
            (learner_id, enabled, lock_start_time, device_id, allowlist, email_alerts, policy_version,
-            last_checkin_at, updated_at)
-         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9)
+            last_checkin_at, ios_strength, updated_at)
+         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9, $10)
          on conflict (learner_id) do update set
            enabled = excluded.enabled, lock_start_time = excluded.lock_start_time,
            device_id = excluded.device_id, allowlist = excluded.allowlist,
            email_alerts = excluded.email_alerts, policy_version = excluded.policy_version,
-           last_checkin_at = excluded.last_checkin_at, updated_at = excluded.updated_at`,
+           last_checkin_at = excluded.last_checkin_at, ios_strength = excluded.ios_strength,
+           updated_at = excluded.updated_at`,
         [
           id,
           next.enabled,
@@ -291,6 +333,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           next.emailAlerts,
           next.policyVersion,
           next.lastCheckinAt,
+          next.iosStrength,
           t,
         ],
       );

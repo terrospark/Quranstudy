@@ -43,7 +43,7 @@ export async function revokeDevices(
     // A revoked phone can no longer be the Quran Lock device.
     if (rows.length > 0) {
       await q.query(
-        'update quran_lock_settings set device_id = null, updated_at = $2 where device_id = any($1::uuid[])',
+        'update quran_lock_settings set device_id = null, ios_strength = null, updated_at = $2 where device_id = any($1::uuid[])',
         [rows.map((r) => r.id), now],
       );
     }
