@@ -24,12 +24,14 @@ const STATE_KEYS = [
   'allowlist',
   'doneToday',
   'enabled',
+  'goalReady',
   'lockFromMs',
   'lockStartTime',
   'lockUntilMs',
   'locked',
   'reason',
   'serverNowMs',
+  'today',
   'unlockedUntilMs',
 ];
 const ALERT_SUBJECT = 'Quran Lock needs attention';
@@ -140,6 +142,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: null,
       lockStartTime: '16:00',
       doneToday: false,
+      goalReady: true,
+      today: '2026-11-25',
     });
   });
 
@@ -200,6 +204,24 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     expect((await state()).json().locked).toBe(true);
   });
 
+  it('goalReady says whether the Daily Portion can be completed, so the phone never shields without a way out', async () => {
+    expect((await state()).json().goalReady).toBe(true);
+    expect((await setGoal('minutes')).statusCode).toBe(200); // changed while the lock is on
+    const minutes = (await state()).json();
+    expect(minutes).toMatchObject({ enabled: true, locked: false, goalReady: false });
+    await pool.query('delete from daily_portion_settings where learner_id = $1', [learner]);
+    expect((await state()).json().goalReady).toBe(false);
+    expect((await setGoal('ayahs')).statusCode).toBe(200);
+    expect((await state()).json().goalReady).toBe(true);
+  });
+
+  it("today is the Learner's day in the Daily Portion time zone, not the phone's", async () => {
+    at('2026-11-25T23:30:00Z'); // 00:30 on the 26th in Africa/Lagos
+    expect((await state()).json().today).toBe('2026-11-26');
+    at('2026-11-25T10:00:00Z');
+    expect((await state()).json().today).toBe('2026-11-25');
+  });
+
   it('every state call is a check-in: updates last_checkin_at and clears stale', async () => {
     at('2026-11-26T16:00:00Z');
     await state();
@@ -233,6 +255,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: 'moved',
       lockStartTime: '16:00',
       doneToday: false,
+      goalReady: true,
+      today: '2026-11-27',
       lockFromMs: 0,
       lockUntilMs: 0,
       unlockedUntilMs: null,

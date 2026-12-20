@@ -44,6 +44,10 @@ export interface DeviceState {
   lockStartTime: string;
   /** Today's Daily Portion is complete, whether or not an override is running. */
   doneToday: boolean;
+  /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. */
+  goalReady: boolean;
+  /** The Learner's day ('YYYY-MM-DD') in the Daily Portion time zone; `doneToday` is about this day. */
+  today: string;
 }
 
 const TAMPER_TYPES = [
@@ -405,6 +409,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       reason,
       lockStartTime: DEFAULT_START,
       doneToday: false,
+      goalReady: true,
+      today: t.toISOString().slice(0, 10),
     });
 
     return db.asService(async (q): Promise<DeviceState> => {
@@ -422,8 +428,10 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           lock_start_time: string;
           device_id: string | null;
           allowlist: AllowlistEntry[];
+          ios_strength: Strength | null;
         }>(
-          `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist
+          `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
+                  ios_strength
              from quran_lock_settings where learner_id = $1`,
           [id],
         )
@@ -431,6 +439,15 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       if (!s || !s.enabled) return off(null);
       // Another phone took over the lock (or this one was unpaired): tell this one to let go.
       if (s.device_id !== child.deviceId) return off('moved');
+      // An iPhone with no strength has not been set up on the phone itself (for example a Parent
+      // turned the lock on while the phone looked like an Android): nothing may lock it yet.
+      const thisPlatform = (
+        await q.query<{ platform: Platform | null }>(
+          'select platform from child_devices where id = $1',
+          [child.deviceId],
+        )
+      ).rows[0]?.platform;
+      if (thisPlatform === 'ios' && !s.ios_strength) return off(null);
 
       await q.query('update quran_lock_settings set last_checkin_at = $2 where learner_id = $1', [
         id,
@@ -488,6 +505,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         reason: null,
         lockStartTime: normaliseTime(s.lock_start_time),
         doneToday,
+        goalReady: goalCompletable,
+        today: lock.localDate,
       };
     });
   });

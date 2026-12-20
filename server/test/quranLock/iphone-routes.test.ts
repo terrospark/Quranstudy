@@ -232,6 +232,41 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock on iPhone (Postgres)', () => {
       expect(alertMails()).toHaveLength(before + 1);
     });
 
+    it('an iPhone paired before platforms existed is recognised by its first state call, then can be set up', async () => {
+      await reset();
+      const legacy = ios2; // paired as an iPhone; here its platform is wiped to look like an old pairing
+      await pool.query('update child_devices set platform = null where id = $1', [legacy.id]);
+      const setup = {
+        enabled: true,
+        iosStrength: 'soft',
+        acknowledgedPolicy: true,
+        parentPin: PIN,
+      };
+      const before = await call('PUT', lock(), legacy.headers, setup);
+      expect(before.json().error.code).toBe('not_ios_device');
+      await call('GET', `${lock()}/state?platform=ios`, legacy.headers);
+      expect((await call('PUT', lock(), legacy.headers, setup)).statusCode).toBe(200);
+    });
+
+    it('a lock a Parent turned on for a phone that then reports iOS answers off until set up on the phone', async () => {
+      await reset();
+      const legacy = ios2;
+      await pool.query('update child_devices set platform = null where id = $1', [legacy.id]);
+      const on = await call('PUT', lock(), parent, {
+        enabled: true,
+        deviceId: legacy.id,
+        acknowledgedPolicy: true,
+      });
+      expect(on.statusCode).toBe(200);
+      const s = (await call('GET', `${lock()}/state?platform=ios`, legacy.headers)).json();
+      expect(s).toMatchObject({ enabled: false, locked: false, reason: null });
+      expect(await view()).toMatchObject({
+        enabled: true,
+        iosStrength: null,
+        device: { id: legacy.id, platform: 'ios' },
+      });
+    });
+
     it('the off answer carries the default start time and doneToday false', async () => {
       await call('PUT', lock(), parent, { enabled: false });
       expect((await state()).json()).toMatchObject({
