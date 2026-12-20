@@ -583,9 +583,6 @@ const shaped = {
       progress: (done: number, total: number) =>
         t("adhkar.progress", { done, total }),
       slotDone: (name: string) => t("adhkar.slotDone", { name }),
-      /** The two marks on chapter 27's row; the same words as the adhkar of the day's kinds. */
-      slotMorning: t("adhkarOfDay.kindMorning"),
-      slotEvening: t("adhkarOfDay.kindEvening"),
       chapters: (n: number) => t("adhkar.chapters", { n }),
       search: t("adhkar.search"),
       favourites: t("adhkar.favourites"),
@@ -638,7 +635,7 @@ const shaped = {
       closingBlessing: t("adhkar.closingBlessing"),
       backToToday: t("adhkar.backToToday"),
       readAgain: t("adhkar.readAgain"),
-      /** The time-of-day choice at the top of the morning and evening chapter. */
+      /** Morning and evening: the chooser at the top of chapter 27 and the two marks on its row in the book. */
       slotMorning: t("adhkar.slotMorning"),
       slotEvening: t("adhkar.slotEvening"),
       slotAll: t("adhkar.slotAll"),
