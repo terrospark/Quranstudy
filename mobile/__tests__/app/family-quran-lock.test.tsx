@@ -130,7 +130,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('says the lock will move when another phone is already set', async () => {
-    view = { ...view, device: DEVICES[1] };
+    view = { ...view, device: { ...DEVICES[1], platform: 'android' as const } };
     await renderScreen();
     await find(() => screen.getByLabelText('Turn on Quran Lock'));
     // The current phone is pre-chosen, so there is nothing to move yet.
