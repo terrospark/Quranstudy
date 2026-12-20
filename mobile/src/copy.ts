@@ -582,6 +582,9 @@ const shaped = {
       progress: (done: number, total: number) =>
         t("adhkar.progress", { done, total }),
       slotDone: (name: string) => t("adhkar.slotDone", { name }),
+      /** The two marks on chapter 27's row; the same words as the adhkar of the day's kinds. */
+      slotMorning: t("adhkarOfDay.kindMorning"),
+      slotEvening: t("adhkarOfDay.kindEvening"),
       chapters: (n: number) => t("adhkar.chapters", { n }),
       search: t("adhkar.search"),
       favourites: t("adhkar.favourites"),

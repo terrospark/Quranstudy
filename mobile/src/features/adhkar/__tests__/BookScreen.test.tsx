@@ -338,6 +338,39 @@ describe('a chapter done today', () => {
     expect(filledWith(gold)).toBe(0);
   });
 
+  it("shows chapter 27's morning and evening apart, each ticked once read through", async () => {
+    const slotTaps = (slot: 'morning' | 'evening') =>
+      Object.fromEntries(visibleItems(chapterById(27)!, slot).map((i) => [i.id, 999]));
+    await render(<Book />);
+    // Row 27 is below the first screenful, which the list does not draw until it is scrolled to.
+    await fireEvent.changeText(screen.getByLabelText('Search the book'), chapterTitleEn(chapterById(27)!));
+    const row = screen.getByTestId('adhkar-row-all-27');
+    // Both marks are always there, quiet, with no tick.
+    expect(within(within(row).getByTestId('adhkar-slot-morning')).getByText('Morning')).toBeTruthy();
+    expect(within(within(row).getByTestId('adhkar-slot-evening')).getByText('Evening')).toBeTruthy();
+    expect(within(within(row).getByTestId('adhkar-row-slots')).queryByTestId('icon')).toBeNull();
+    // Only chapter 27 has them.
+    expect(screen.getAllByTestId('adhkar-row-slots')).toHaveLength(1);
+    await act(async () => {
+      useAdhkar.setState({ progress: { [progressKey(TODAY, 27, 'morning')]: slotTaps('morning') } });
+    });
+    expect(within(screen.getByTestId('adhkar-slot-morning')).queryByTestId('icon')).toBeTruthy();
+    expect(within(screen.getByTestId('adhkar-slot-evening')).queryByTestId('icon')).toBeNull();
+    // The row reads the same out loud, and the slot's own tally does not make the whole chapter done.
+    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning done$/)).toBeTruthy();
+    expect(screen.queryByTestId('adhkar-row-done')).toBeNull();
+    await act(async () => {
+      useAdhkar.setState({
+        progress: {
+          [progressKey(TODAY, 27, 'morning')]: slotTaps('morning'),
+          [progressKey(TODAY, 27, 'evening')]: slotTaps('evening'),
+        },
+      });
+    });
+    expect(within(screen.getByTestId('adhkar-slot-evening')).queryByTestId('icon')).toBeTruthy();
+    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning done\. Evening done$/)).toBeTruthy();
+  });
+
   it('is not marked while a dhikr is still left', async () => {
     const taps = allTaps(sleep.id);
     delete taps[sleep.items[0]!.id];
