@@ -2386,6 +2386,8 @@
     "slotEvening": "Yamma",
     "slotAll": "Duka",
     "slotChooser": "Lokacin rana",
+    "onlyMorning": "Na safiya kawai",
+    "onlyEvening": "Na yamma kawai",
     "shelf": {
       "dayNight": "Rana da dare",
       "homeDress": "Gida da tufafi",

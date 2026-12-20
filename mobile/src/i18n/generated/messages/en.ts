@@ -2298,6 +2298,8 @@ const messages: Record<string, string> = {
   "adhkar.slotEvening": "Evening",
   "adhkar.slotAll": "All",
   "adhkar.slotChooser": "Time of day",
+  "adhkar.onlyMorning": "Morning only",
+  "adhkar.onlyEvening": "Evening only",
   "adhkar.shelf.dayNight": "Day and night",
   "adhkar.shelf.homeDress": "Home and clothing",
   "adhkar.shelf.wuduMosque": "Ablution and the mosque",

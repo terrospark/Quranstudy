@@ -1114,6 +1114,18 @@ describe('chapter 27 opened with no slot: morning, evening or all', () => {
     expect(evening.length).toBeLessThan(ch27.items.length);
   });
 
+  it('labels an item that belongs to one half only when the whole chapter is read, and not inside a half', async () => {
+    const onlyOne = ch27.items.findIndex((i) => i.slots?.length === 1);
+    expect(onlyOne).toBeGreaterThan(-1);
+    const view = await open({ id: '27', slot: 'all' });
+    for (let i = 0; i < onlyOne; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    const label = ch27.items[onlyOne]!.slots![0] === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening;
+    expect(screen.getByTestId('dhikr-only-slot')).toHaveTextContent(label);
+    await view.unmount();
+    await open({ id: '27', slot: 'morning' });
+    expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
+  });
+
   it('does not ask again for the half already shown', async () => {
     await open({ id: '27', slot: 'morning' });
     await fireEvent.press(choice(copy.adhkar.slotMorning));

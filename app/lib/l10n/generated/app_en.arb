@@ -4613,6 +4613,8 @@
   "adhkar_slotEvening": "Evening",
   "adhkar_slotAll": "All",
   "adhkar_slotChooser": "Time of day",
+  "adhkar_onlyMorning": "Morning only",
+  "adhkar_onlyEvening": "Evening only",
   "adhkar_shelf_dayNight": "Day and night",
   "adhkar_shelf_homeDress": "Home and clothing",
   "adhkar_shelf_wuduMosque": "Ablution and the mosque",

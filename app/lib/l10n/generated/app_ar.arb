@@ -2239,6 +2239,8 @@
   "adhkar_slotEvening": "المساء",
   "adhkar_slotAll": "الكل",
   "adhkar_slotChooser": "وقت اليوم",
+  "adhkar_onlyMorning": "للصباح فقط",
+  "adhkar_onlyEvening": "للمساء فقط",
   "adhkar_shelf_dayNight": "اليوم والليلة",
   "adhkar_shelf_homeDress": "البيت واللباس",
   "adhkar_shelf_wuduMosque": "الوضوء والمسجد",
