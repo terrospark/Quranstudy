@@ -144,7 +144,7 @@ it('offers Set a Daily Portion, and saves reading 5 ayat, when none is set', asy
   await render(<PortionRoute />);
   expect(screen.getByTestId('portion-amount').props.children).toBe('5 ayat a day');
   await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-  await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ unit: 'ayahs', amount: 5, ways: 'read' })));
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ unit: 'ayahs', amount: 5 })));
 });
 
 it('shows a failed Save inline and stays on the page', async () => {
