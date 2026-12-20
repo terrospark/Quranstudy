@@ -150,8 +150,7 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
               return { rows: [{ ai_ustadh_opt_in: true }] };
             if (/from tutor_daily_usage/i.test(sql)) return { rows: [{ count: usage }] };
             if (/insert into tutor_daily_usage/i.test(sql)) {
-              usage += 1;
-              return { rows: [] };
+              throw new Error('the usage count is written as the service, not the user');
             }
             return { rows: [] };
           },
@@ -166,6 +165,10 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
             if (/select answer_text, citations from tutor_response_cache/i.test(sql)) {
               const hit = cache.get(String(params[0]));
               return { rows: hit ? [hit] : [] };
+            }
+            if (/insert into tutor_daily_usage/i.test(sql)) {
+              usage += 1;
+              return { rows: [] };
             }
             if (/insert into tutor_response_cache/i.test(sql)) {
               cache.set(String(params[0]), {

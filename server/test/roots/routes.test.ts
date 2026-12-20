@@ -340,6 +340,15 @@ describe.skipIf(!TEST_DATABASE_URL)('root routes (Postgres)', () => {
     expect(res.headers['cache-control']).toBe('public, max-age=86400');
   });
 
+  it('never lets a shared cache keep an error', async () => {
+    for (const url of ['/v1/roots/word/abc', '/v1/roots/ayah/99:99']) {
+      const res = await get(app, url);
+      expect(res.statusCode).toBeGreaterThanOrEqual(400);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    }
+  });
+
   it('empty tables give 503 roots_unavailable', async () => {
     const empty = await createTestDb();
     const emptyApp = await app_(empty.db);

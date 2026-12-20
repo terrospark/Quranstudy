@@ -156,6 +156,22 @@ export async function vocabRoutes(
     );
     const today = resolveToday(qs.date, undefined);
     const lemmas = await allLemmas();
+    // Corpus read first, never inside the user's transaction: a request holding one pool
+    // connection while it waits for a second can starve the pool under load.
+    const chapterRows =
+      qs.mode !== 'review' && qs.chapter
+        ? (
+            await db.asService(
+              async (s) =>
+                await s.query<{ lemma: string; location: string }>(
+                  `select distinct on (lemma) lemma, location from quran_words
+                  where chapter = $1 and verse >= $2 and verse <= $3 and lemma is not null and gloss is not null and pos = any($4)
+                  order by lemma, verse, position`,
+                  [qs.chapter, qs.from ?? 1, qs.to ?? 9999, VOCAB_POS],
+                ),
+            )
+          ).rows
+        : [];
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const progress = await progressOf(q, p.id);
@@ -184,16 +200,7 @@ export async function vocabRoutes(
             return c === qs.chapter && (!qs.from || v! >= qs.from) && (!qs.to || v! <= qs.to);
           };
           // The lemma's example may sit elsewhere: look at every token in the range.
-          const { rows } = await db.asService(
-            async (s) =>
-              await s.query<{ lemma: string; location: string }>(
-                `select distinct on (lemma) lemma, location from quran_words
-                  where chapter = $1 and verse >= $2 and verse <= $3 and lemma is not null and gloss is not null and pos = any($4)
-                  order by lemma, verse, position`,
-                [qs.chapter, qs.from ?? 1, qs.to ?? 9999, VOCAB_POS],
-              ),
-          );
-          const here = new Map(rows.map((r) => [r.lemma, r.location]));
+          const here = new Map(chapterRows.map((r) => [r.lemma, r.location]));
           pool = lemmas
             .filter((l) => here.has(l.lemma) || inRange(l))
             .map((l) => ({ ...l, example: here.get(l.lemma) ?? l.example }));
@@ -464,20 +471,23 @@ export async function vocabRoutes(
       req.query,
     );
     const { lemmas, totalOccurrences } = await lemmaData();
+    // Corpus read before the user's transaction, not inside it (one pool connection each).
+    const chapterLemmas: Set<string> | null = qs.chapter
+      ? new Set(
+          (
+            await db.asService(async (s) =>
+              s.query<{ lemma: string }>(
+                `select distinct lemma from quran_words where chapter = $1 and lemma is not null and gloss is not null and pos = any($2)`,
+                [qs.chapter, VOCAB_POS],
+              ),
+            )
+          ).rows.map((r) => r.lemma),
+        )
+      : null;
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
       const progress = await progressOf(q, p.id);
       const needle = qs.q?.trim().toLowerCase();
-      let chapterLemmas: Set<string> | null = null;
-      if (qs.chapter) {
-        const { rows } = await db.asService(async (s) =>
-          s.query<{ lemma: string }>(
-            `select distinct lemma from quran_words where chapter = $1 and lemma is not null and gloss is not null and pos = any($2)`,
-            [qs.chapter, VOCAB_POS],
-          ),
-        );
-        chapterLemmas = new Set(rows.map((r) => r.lemma));
-      }
       const all = lemmas.filter((l) => {
         const state = progress.get(l.lemma)?.state ?? 'new';
         if (qs.state !== 'all' && state !== qs.state) return false;

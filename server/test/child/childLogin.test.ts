@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
-import { auth, buildUserDataApp, tokenFromEmail, USER_A, USER_B } from '../helpers/userDataApp.js';
+import { auth, buildUserDataApp, confirmConsent, USER_A, USER_B } from '../helpers/userDataApp.js';
 import type { Email } from '../../src/email/mailer.js';
 
 const child = {
@@ -38,7 +38,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
     for (const u of [USER_A, USER_B]) {
       await call('POST', '/v1/me', auth(u), { role: 'parent', adult_attested: true });
       await call('POST', '/v1/consent/request', auth(u), {});
-      await app.inject(`/v1/consent/confirm?token=${tokenFromEmail(sent.at(-1)!)}`);
+      await confirmConsent(app, sent.at(-1)!);
     }
     childId = (await call('POST', '/v1/learners', auth(USER_A), child)).json().learner.id;
     otherChildId = (await call('POST', '/v1/learners', auth(USER_B), child)).json().learner.id;
@@ -62,7 +62,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       (
         await call('PUT', `/v1/learners/${childId}/login`, auth(USER_A), {
           username: 'star_1',
-          pin: '123456',
+          pin: '482915',
         })
       ).statusCode,
     ).toBe(200);
@@ -71,7 +71,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       (
         await call('PUT', `/v1/learners/${childId}/login`, auth(USER_B), {
           username: 'x_user',
-          pin: '123456',
+          pin: '482915',
         })
       ).statusCode,
     ).toBe(404);
@@ -79,13 +79,13 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       (
         await call('PUT', `/v1/learners/${otherChildId}/login`, auth(USER_B), {
           username: 'STAR_1',
-          pin: '654321',
+          pin: '730264',
         })
       ).statusCode,
     ).toBe(409);
     await call('PUT', `/v1/learners/${otherChildId}/login`, auth(USER_B), {
       username: 'moon_2',
-      pin: '654321',
+      pin: '730264',
     });
     // the PIN is never returned
     const got = await call('GET', `/v1/learners/${childId}/login`, auth(USER_A));
@@ -102,9 +102,9 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
     for (let i = 0; i < 4; i++) await login('star_1', '000000');
     expect((await login('star_1', '000000')).statusCode).toBe(429);
     // even the right PIN is refused while locked
-    expect((await login('star_1', '123456')).statusCode).toBe(429);
+    expect((await login('star_1', '482915')).statusCode).toBe(429);
     clock = new Date(clock.getTime() + 16 * 60_000);
-    const ok = await login('star_1', '123456');
+    const ok = await login('star_1', '482915');
     expect(ok.statusCode).toBe(200);
     expect(ok.json().learnerId).toBe(childId);
   });
@@ -114,7 +114,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       'POST',
       '/v1/child/login',
       {},
-      { username: 'moon_2', pin: '654321', deviceLabel: 'Phone' },
+      { username: 'moon_2', pin: '730264', deviceLabel: 'Phone' },
     );
     const token = res.json().session.accessToken as string;
     const me = (await call('GET', '/v1/me', bearer(token))).json();
@@ -179,7 +179,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
         'POST',
         '/v1/child/login',
         {},
-        { username: 'moon_2', pin: '654321', deviceLabel: 'Kid phone' },
+        { username: 'moon_2', pin: '730264', deviceLabel: 'Kid phone' },
       )
     ).json();
     const headers = bearer(dev.session.accessToken);
@@ -187,19 +187,19 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       (await call('POST', '/v1/child/sign-out', headers, { parentPin: '111111' })).statusCode,
     ).toBe(401); // no PIN set yet
     expect(
-      (await call('PUT', '/v1/me/parent-pin', auth(USER_B), { pin: '999999' })).statusCode,
+      (await call('PUT', '/v1/me/parent-pin', auth(USER_B), { pin: '905318' })).statusCode,
     ).toBe(200);
     expect((await call('GET', '/v1/me/parent-pin', auth(USER_B))).json()).toEqual({ set: true });
     expect(
       (await call('POST', '/v1/child/sign-out', headers, { parentPin: '111111' })).statusCode,
     ).toBe(401);
     expect(
-      (await call('POST', '/v1/child/sign-out', headers, { parentPin: '999999' })).statusCode,
+      (await call('POST', '/v1/child/sign-out', headers, { parentPin: '905318' })).statusCode,
     ).toBe(204);
     expect((await call('GET', '/v1/me', headers)).statusCode).toBe(401);
     // a parent account is not a child device
     expect(
-      (await call('POST', '/v1/child/sign-out', auth(USER_B), { parentPin: '999999' })).statusCode,
+      (await call('POST', '/v1/child/sign-out', auth(USER_B), { parentPin: '905318' })).statusCode,
     ).toBe(403);
   });
 
@@ -209,7 +209,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
         'POST',
         '/v1/child/login',
         {},
-        { username: 'moon_2', pin: '654321', deviceLabel: 'Again' },
+        { username: 'moon_2', pin: '730264', deviceLabel: 'Again' },
       )
     ).json();
     expect((await call('DELETE', `/v1/learners/${otherChildId}`, auth(USER_B))).statusCode).toBe(
@@ -226,7 +226,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       'POST',
       '/v1/child/login',
       {},
-      { username: 'star_1', pin: '123456', deviceLabel: 'Tablet' },
+      { username: 'star_1', pin: '482915', deviceLabel: 'Tablet' },
     );
     expect(res.statusCode).toBe(401);
   });

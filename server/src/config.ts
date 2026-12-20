@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseProxyTrust, proxyTrust } from './proxyTrust.js';
 
 /** Quran Foundation Developer Terms: API responses may be cached for at most 7 days. */
 export const MAX_CONTENT_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -56,6 +57,8 @@ const envSchema = z.object({
     .max(MAX_CONTENT_CACHE_TTL_SECONDS, 'Cache TTL may not exceed 7 days (QF Developer Terms)')
     .default(24 * 60 * 60),
   CONTENT_CACHE_MAX_ENTRIES: z.coerce.number().int().positive().default(5000),
+  /** Size cap for each of the content and search caches, in megabytes of JSON. */
+  CONTENT_CACHE_MAX_MB: z.coerce.number().int().positive().max(1024).default(32),
   // Supabase (Auth) + Postgres
   /** Direct Postgres connection string (Supabase: Project Settings → Database). */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
@@ -78,6 +81,28 @@ const envSchema = z.object({
   PRIVACY_POLICY_VERSION: z.string().default('2026-11-quran-lock'),
 
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
+
+  /**
+   * Proxies trusted to report the client's address in X-Forwarded-For, comma-separated:
+   * addresses, CIDR ranges, `loopback` / `linklocal` / `uniquelocal`, or `unix` (see
+   * src/proxyTrust.ts). Empty (the default) trusts none. Never list an address a client can
+   * reach directly: it could then write its own X-Forwarded-For and pick its bucket.
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('')
+    .transform(parseProxyTrust)
+    .refine(
+      (entries) => {
+        try {
+          proxyTrust(entries);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: 'must be addresses, CIDR ranges, loopback, linklocal, uniquelocal or unix' },
+    ),
 
   /**
    * Where the foundation's copy of the Ḥiṣn al-Muslim recordings is served from, one

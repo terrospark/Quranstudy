@@ -40,9 +40,12 @@ const verseKey = z
     return c! >= 1 && c! <= 114 && v! >= 1 && v! <= 286;
   }, 'verse key out of range');
 const resourceId = z.coerce.number().int().positive().max(100000);
+// No leading zeros and no repeats: "020" and "20,20" would each be another cache key for the
+// same upstream response.
 const translationIds = z
   .string()
-  .regex(/^\d+(,\d+){0,2}$/, 'translations must be up to 3 comma-separated ids')
+  .regex(/^[1-9]\d{0,5}(,[1-9]\d{0,5}){0,2}$/, 'translations must be up to 3 comma-separated ids')
+  .refine((s) => new Set(s.split(',')).size === s.split(',').length, 'translations must not repeat')
   .optional();
 const pagination = {
   page: z.coerce.number().int().min(1).max(1000).default(1),

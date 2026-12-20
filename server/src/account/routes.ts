@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { QueryResult } from 'pg';
 import { literal, readTogether, type Db } from '../db/db.js';
@@ -480,32 +480,53 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
   });
 }
 
-/** Public route opened from the consent email (no app session needed). */
+/**
+ * Public routes opened from the consent email (no app session needed). Opening the link only
+ * shows a page with a button; the button's POST confirms. Mail scanners and link previews
+ * open links by themselves, and must not give consent in the parent's place.
+ */
 export async function consentConfirmRoute(
   app: FastifyInstance,
   deps: Pick<AccountRouteDeps, 'db' | 'now'>,
 ) {
   const { db } = deps;
   const now = deps.now ?? (() => new Date());
-  app.get('/consent/confirm', async (req, reply) => {
-    const { token } = parseInput(app, z.object({ token: z.string().min(20).max(100) }), req.query);
-    const result = await db.asService(async (q) => {
+  const tokenSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/) });
+
+  // The confirm button posts a plain HTML form.
+  app.addContentTypeParser(
+    'application/x-www-form-urlencoded',
+    { parseAs: 'string', bodyLimit: 1024 },
+    (_req, body, done) => done(null, Object.fromEntries(new URLSearchParams(body as string))),
+  );
+
+  type State = 'pending' | 'confirmed' | 'already' | 'expired' | 'invalid';
+  const lookup = async (token: string, confirm: boolean): Promise<State> =>
+    db.asService(async (q) => {
       const { rows } = await q.query<{ id: string; expires_at: Date; confirmed_at: Date | null }>(
         `select id, expires_at, confirmed_at from parental_consents
-          where token_hash = $1 and revoked_at is null`,
+          where token_hash = $1 and revoked_at is null
+          ${confirm ? 'for update' : ''}`,
         [hashToken(token)],
       );
       const row = rows[0];
       if (!row) return 'invalid';
       if (row.confirmed_at) return 'already';
       if (row.expires_at <= now()) return 'expired';
+      if (!confirm) return 'pending';
       await q.query('update parental_consents set confirmed_at = $2 where id = $1', [
         row.id,
         now(),
       ]);
       return 'confirmed';
     });
-    const messages = {
+
+  const page = (state: State, token: string) => {
+    const messages: Record<State, readonly [string, string]> = {
+      pending: [
+        'Confirm consent',
+        'Press the button to confirm that you are the parent or guardian and agree to the privacy policy described in the email.',
+      ],
       confirmed: [
         'Thank you',
         'Consent confirmed. You can now add child profiles in the Jariya app.',
@@ -513,14 +534,38 @@ export async function consentConfirmRoute(
       already: ['Already confirmed', 'Consent was already confirmed. You can return to the app.'],
       expired: ['Link expired', 'This link has expired. Please request a new one in the app.'],
       invalid: ['Link not valid', 'This link is not valid. Please request a new one in the app.'],
-    } as const;
-    const [title, message] = messages[result];
-    void reply
-      .status(result === 'confirmed' || result === 'already' ? 200 : 400)
+    };
+    const [title, message] = messages[state];
+    // The token is base64url (checked above), so it is safe inside an attribute as is.
+    const form =
+      state === 'pending'
+        ? `<form method="post" action="confirm"><input type="hidden" name="token" value="${token}"><button type="submit" style="font-size:1.1rem;padding:.6rem 1.2rem">Confirm consent</button></form>`
+        : '';
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jariya – ${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>${title}</h1><p>${message}</p>${form}</body></html>`;
+  };
+
+  const send = (reply: FastifyReply, state: State, token: string) =>
+    reply
+      .status(state === 'expired' || state === 'invalid' ? 400 : 200)
       .type('text/html; charset=utf-8')
       .header('cache-control', 'no-store')
-      .header('referrer-policy', 'no-referrer');
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jariya – ${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>${title}</h1><p>${message}</p></body></html>`;
+      .header('referrer-policy', 'no-referrer')
+      .header(
+        'content-security-policy',
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+      )
+      .send(page(state, token));
+
+  app.get('/consent/confirm', async (req, reply) => {
+    const parsed = tokenSchema.safeParse(req.query);
+    if (!parsed.success) return send(reply, 'invalid', '');
+    return send(reply, await lookup(parsed.data.token, false), parsed.data.token);
+  });
+
+  app.post('/consent/confirm', async (req, reply) => {
+    const parsed = tokenSchema.safeParse(req.body);
+    if (!parsed.success) return send(reply, 'invalid', '');
+    return send(reply, await lookup(parsed.data.token, true), '');
   });
 }
 

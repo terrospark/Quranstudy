@@ -231,10 +231,10 @@ describe.skipIf(!TEST_DATABASE_URL)('QHVLE §21 acceptance criteria (Postgres + 
     const id = await newLearner();
     await setGoal(id, 3, { timezone: 'Pacific/Kiritimati' }); // UTC+14
 
-    // 12:00Z is already 02:00 the NEXT day in Kiritimati.
+    // 10:00Z is already 00:00 the NEXT day in Kiritimati (and before the test clock's 11:00Z).
     const sessionLocalNextDay = session('61111111-1111-4111-8111-111111111111', 3, D);
-    sessionLocalNextDay.started_at = `${D}T12:00:00Z`;
-    sessionLocalNextDay.ended_at = `${D}T12:20:00Z`;
+    sessionLocalNextDay.started_at = `${D}T10:00:00Z`;
+    sessionLocalNextDay.ended_at = `${D}T10:20:00Z`;
     const posted = await call(id, 'POST', '/reading/sessions', sessionLocalNextDay);
     expect(posted.statusCode).toBe(201);
 

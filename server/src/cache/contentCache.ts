@@ -4,6 +4,12 @@ import { MAX_CONTENT_CACHE_TTL_SECONDS } from '../config.js';
 export interface ContentCacheOptions {
   ttlSeconds: number;
   maxEntries: number;
+  /**
+   * Cap on the cached responses' total size, counted as JSON characters (a rough stand-in
+   * for memory). Entry count alone does not bound memory: one key can hold a large page.
+   * A response bigger than an eighth of this is served but not kept.
+   */
+  maxBytes?: number;
   now?: () => number;
 }
 
@@ -16,6 +22,16 @@ export interface CacheResult<T> {
   value: T;
   /** Seconds until this entry expires; used for Cache-Control max-age. */
   remainingSeconds: number;
+}
+
+export const DEFAULT_MAX_BYTES = 32 * 1024 * 1024;
+
+function jsonSize(value: unknown): number {
+  try {
+    return Math.max(1, JSON.stringify(value)?.length ?? 1);
+  } catch {
+    return Number.MAX_SAFE_INTEGER; // not serialisable: too big to keep
+  }
 }
 
 /**
@@ -34,11 +50,22 @@ export class ContentCache {
     }
     this.ttlMs = opts.ttlSeconds * 1000;
     this.now = opts.now ?? Date.now;
-    this.lru = new LRUCache<string, Entry>({ max: opts.maxEntries });
+    const maxSize = opts.maxBytes ?? DEFAULT_MAX_BYTES;
+    this.lru = new LRUCache<string, Entry>({
+      max: opts.maxEntries,
+      maxSize,
+      maxEntrySize: Math.max(1, Math.floor(maxSize / 8)),
+      sizeCalculation: (e, key) => key.length + jsonSize(e.value),
+    });
   }
 
   get size(): number {
     return this.lru.size;
+  }
+
+  /** Total size of the cached responses (JSON characters plus keys). */
+  get bytes(): number {
+    return this.lru.calculatedSize;
   }
 
   has(key: string): boolean {

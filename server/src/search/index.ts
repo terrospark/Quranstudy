@@ -130,6 +130,7 @@ export function createSearchDeps(
     cache: new ContentCache({
       ttlSeconds: config.CONTENT_CACHE_TTL_SECONDS,
       maxEntries: config.CONTENT_CACHE_MAX_ENTRIES,
+      maxBytes: config.CONTENT_CACHE_MAX_MB * 1024 * 1024,
     }),
   };
 }
