@@ -27,7 +27,7 @@ const learnerParams = z.object({ id: z.uuid() });
 const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 
 export type GoalSettings = {
-  unit: 'ayahs' | 'pages' | 'minutes';
+  unit: 'ayahs' | 'pages' | 'minutes' | 'juz';
   amount: number;
   fixed_goal: boolean;
   max_daily_target: number | null;
@@ -331,6 +331,9 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
         await q.query('delete from habit_goal_recommendations where learner_id = $1', [id]);
       } else {
         if (b.amount !== undefined) {
+          if (goal.unit === 'juz' && b.amount > 30) {
+            throw app.httpErrors.badRequest('juz amount is at most 30');
+          }
           await q.query(
             `update daily_portion_settings set amount = $2, updated_at = now() where learner_id = $1`,
             [id, b.amount],

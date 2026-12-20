@@ -153,6 +153,16 @@ describe.skipIf(!TEST_DATABASE_URL)('habit engine + reading sessions (Postgres +
     expect((await call(id, 'GET', '/habits/goal')).json().pending).toBeNull();
   });
 
+  it('never proposes a change to a juz goal, and caps the amount at 30', async () => {
+    const id = await newLearner();
+    expect((await call(id, 'PUT', '/daily-portion', { unit: 'juz', amount: 2 })).statusCode).toBe(200);
+    const rec = (await call(id, 'POST', '/habits/recalculate')).json();
+    expect(rec.recommendation.adjustment).toBe('none');
+    expect(rec.recommendation.recommendedAmount).toBe(2);
+    expect((await call(id, 'PATCH', '/habits/goal', { amount: 31 })).statusCode).toBe(400);
+    expect((await call(id, 'PATCH', '/habits/goal', { amount: 3 })).statusCode).toBe(200);
+  });
+
   it('respects a fixed goal and never increases it', async () => {
     const id = await newLearner();
     await setGoal(id, 5);

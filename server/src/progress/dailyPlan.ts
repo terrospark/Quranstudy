@@ -54,7 +54,7 @@ export interface DailyPlanInput {
   habitDays: readonly HabitDay[];
   habitRules: HabitRules;
   goal: {
-    unit: 'ayahs' | 'pages' | 'minutes';
+    unit: 'ayahs' | 'pages' | 'minutes' | 'juz';
     amount: number;
     fixedGoal: boolean;
     maxDailyTarget: number | null;
@@ -80,7 +80,7 @@ export interface DailyPlan {
   date: string;
   algorithmVersion: string;
   readingGoal: {
-    unit: 'ayahs' | 'pages' | 'minutes';
+    unit: 'ayahs' | 'pages' | 'minutes' | 'juz';
     target: number;
     adjusted: boolean;
     reason: string | null;
@@ -103,6 +103,9 @@ function readingMinutes(unit: DailyPlanInput['goal']['unit'], target: number): n
       return target * TIME_POLICY.minutesPerPageRead;
     case 'ayahs':
       return target * TIME_POLICY.minutesPerAyahRead;
+    case 'juz':
+      // A juz is about twenty mushaf pages.
+      return target * 20 * TIME_POLICY.minutesPerPageRead;
   }
 }
 
