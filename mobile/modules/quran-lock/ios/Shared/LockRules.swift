@@ -2,8 +2,8 @@
 // src/features/quranLock/self/rules.ts; both must pass every case in
 // lock-rules-cases.json next to this file. Change the cases first.
 //
-// Compiled into the QuranSelfLock module and, through symlinks in
-// mobile/targets/*, into each Screen Time extension.
+// Compiled into the QuranSelfLock module and into each Screen Time extension: mobile/targets/*
+// hold exact copies of this file (a jest test fails when they differ). Edit this one, then copy.
 import Foundation
 
 public enum LockRules {
@@ -107,7 +107,11 @@ public struct LockNow: Codable, Equatable {
     self.minutes = minutes
   }
 
-  public static func current(_ date: Date = Date(), calendar: Calendar = .current) -> LockNow {
+  /// Always the Gregorian day in the phone's time zone, to match the app's `localDateKey`: a phone
+  /// set to the Hijri calendar must not write a different day and stay locked after reading.
+  public static func current(_ date: Date = Date(), timeZone: TimeZone = .current) -> LockNow {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
     let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
     let key = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     return LockNow(

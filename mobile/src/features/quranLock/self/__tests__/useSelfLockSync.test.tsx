@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { localDate } from '../../../../api/dates';
 import { useDailyPortion } from '../../../../api/queries';
 import { isSelfLockAvailable } from '../../../../native/quranSelfLock';
 import { disableSelfLock, markSelfLockDone, selfLockOwner, setSelfLockOwner } from '../bridge';
@@ -17,8 +18,8 @@ jest.mock('../bridge', () => ({
 
 const portion = useDailyPortion as jest.Mock;
 const settings = { amountType: 'ayat', amount: 5 };
-const state = (completed: boolean, withSettings = true) => ({
-  data: { settings: withSettings ? settings : null, today: { date: '2026-12-19', amountDone: 0, completed } },
+const state = (completed: boolean, withSettings = true, date = localDate()) => ({
+  data: { settings: withSettings ? settings : null, today: { date, amountDone: 0, completed } },
 });
 
 let qc: QueryClient;
@@ -44,6 +45,13 @@ describe('useSelfLockSync', () => {
     expect(portion).toHaveBeenLastCalledWith('L1');
     expect(markSelfLockDone).toHaveBeenCalledWith('L1');
     expect(disableSelfLock).not.toHaveBeenCalled();
+  });
+
+  it("does not open today's lock from a saved answer for an earlier day", async () => {
+    portion.mockReturnValue(state(true, true, '2020-01-01'));
+    await renderHook(() => useSelfLockSync(), { wrapper });
+    await settle();
+    expect(markSelfLockDone).not.toHaveBeenCalled();
   });
 
   it('leaves the lock alone while the portion is still unread', async () => {

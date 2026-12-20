@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { dateInTimeZone } from '../../../api/dates';
 import { useDailyPortion } from '../../../api/queries';
 import { isSelfLockAvailable } from '../../../native/quranSelfLock';
 import { disableSelfLock, markSelfLockDone, selfLockOwner, setSelfLockOwner } from './bridge';
@@ -26,7 +27,9 @@ export function useSelfLockSync() {
   const qc = useQueryClient();
   const { data: owner } = useSelfLockOwner();
   const { data } = useDailyPortion(owner ?? null);
-  const completed = data?.today.completed === true;
+  // A saved answer from an earlier day must not open today's lock: only today's completion counts.
+  const isToday = data !== undefined && data.today.date === dateInTimeZone(data.settings?.timezone);
+  const completed = isToday && data?.today.completed === true;
   const noPortion = data !== undefined && data.settings === null;
 
   useEffect(() => {

@@ -1,8 +1,8 @@
 // Quran Lock self-lock state on iPhone, shared by the app and its Screen Time
 // extensions through the App Group. Everything stays on the phone (ADR 0026).
 //
-// Compiled into the QuranSelfLock module and, through symlinks in
-// mobile/targets/*, into each Screen Time extension.
+// Compiled into the QuranSelfLock module and into each Screen Time extension: mobile/targets/*
+// hold exact copies of this file (a jest test fails when they differ). Edit this one, then copy.
 import DeviceActivity
 import FamilyControls
 import Foundation

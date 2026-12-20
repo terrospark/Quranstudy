@@ -82,6 +82,7 @@
     "start": "expo start --port 8082",
     "test": "jest",
     "typecheck": "tsc --noEmit",
+    "sync:quran-lock-swift": "node scripts/sync-quran-lock-swift.mjs",
     "audit:font": "node scripts/audit-mushaf-font.mjs",
     "audit:lines": "../server/node_modules/.bin/tsx scripts/audit-mushaf-lines.ts",
     "gen:hisn": "../server/node_modules/.bin/tsx scripts/build-hisn.ts",
