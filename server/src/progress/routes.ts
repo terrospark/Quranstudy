@@ -750,7 +750,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
                      case when $5 and greatest($3, 0) >= $4 then 'read' end)
              on conflict (learner_id, local_date) do update set
                amount_done = greatest(daily_portion_days.amount_done + $3, 0),
-               completed = daily_portion_days.completed_by = 'memorize'
+               completed = daily_portion_days.completed_by is not distinct from 'memorize'
                  or ($5 and greatest(daily_portion_days.amount_done + $3, 0) >= $4),
                completed_by = case
                  when daily_portion_days.completed_by = 'memorize' then 'memorize'
