@@ -4518,6 +4518,10 @@
   "adhkar_translitHide": "Hide transliteration",
   "adhkar_meaningShow": "Show meaning",
   "adhkar_meaningHide": "Hide meaning",
+  "adhkar_textSize": "Text size",
+  "adhkar_textSizeSmall": "Small",
+  "adhkar_textSizeMedium": "Medium",
+  "adhkar_textSizeLarge": "Large",
   "adhkar_counterLabel": "{left} left, tap to count",
   "@adhkar_counterLabel": {
     "placeholders": {
