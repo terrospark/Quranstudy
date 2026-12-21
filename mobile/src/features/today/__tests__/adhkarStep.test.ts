@@ -35,13 +35,28 @@ describe('adhkarStepState', () => {
     expect(adhkarStepState(at(16), TIMES, { adhkarMorning: true, adhkarEvening: false }).done).toBe(false);
   });
 
-  it('after Isha shows tomorrow\'s morning adhkar, never done', () => {
+  it('after Isha with the evening adhkar done shows tomorrow\'s morning adhkar, never done', () => {
+    expect(adhkarStepState(at(21), TIMES, { adhkarMorning: false, adhkarEvening: true })).toEqual({
+      slot: 'morning',
+      due: false,
+      done: false,
+      tomorrow: true,
+    });
     expect(adhkarStepState(at(21), TIMES, { adhkarMorning: true, adhkarEvening: true })).toEqual({
       slot: 'morning',
       due: false,
       done: false,
       tomorrow: true,
     });
+  });
+
+  it('after Isha with the morning adhkar done shows tomorrow\'s morning adhkar', () => {
+    expect(adhkarStepState(at(21), TIMES, { adhkarMorning: true, adhkarEvening: false }).tomorrow).toBe(true);
+  });
+
+  it('after Isha with nothing done today the evening adhkar are still due today', () => {
+    expect(adhkarStepState(at(21), TIMES, none)).toEqual({ slot: 'evening', due: true, done: false, tomorrow: false });
+    expect(adhkarStepState(at(23, 59), TIMES, none)).toEqual({ slot: 'evening', due: true, done: false, tomorrow: false });
   });
 
   it('without prayer times: morning before noon, evening from noon', () => {

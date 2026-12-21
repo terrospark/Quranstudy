@@ -8,7 +8,7 @@ export interface AdhkarStep {
   due: boolean;
   /** This slot is marked for today. Tomorrow's morning is never done. */
   done: boolean;
-  /** After Isha the step shows the next morning's adhkar. */
+  /** After Isha, with an adhkar already done today, the step shows the next morning's adhkar. */
   tomorrow: boolean;
 }
 
@@ -18,7 +18,8 @@ export type AdhkarStepTimes = Pick<PrayerTimesByName, 'Fajr' | 'Dhuhr' | 'Asr' |
 /**
  * Which adhkar the day's step shows. Morning is due from Fajr until Dhuhr, evening from Asr until Isha.
  * Between Dhuhr and Asr the evening adhkar show as coming, before Fajr the morning ones do, and after
- * Isha the step moves on to tomorrow's morning. With no prayer times, the clock decides: morning
+ * Isha the step moves on to tomorrow's morning, unless nothing is done today yet: then it stays on
+ * tonight's evening adhkar, due. With no prayer times, the clock decides: morning
  * before 12:00, evening from 12:00.
  */
 export function adhkarStepState(
@@ -34,5 +35,8 @@ export function adhkarStepState(
   if (t < times.Dhuhr.getTime()) return step('morning', true);
   if (t < times.Asr.getTime()) return step('evening', false);
   if (t < times.Isha.getTime()) return step('evening', true);
+  // After Isha, with neither half done today, tonight's evening adhkar are still there to do (the
+  // lock runs until midnight). Once one is done, the row looks ahead to tomorrow's morning.
+  if (!today.adhkarMorning && !today.adhkarEvening) return step('evening', true);
   return { slot: 'morning', due: false, done: false, tomorrow: true };
 }
