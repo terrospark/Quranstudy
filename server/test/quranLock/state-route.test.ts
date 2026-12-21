@@ -55,7 +55,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
   const parent = auth(USER_A);
 
   const call = (
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     headers: Record<string, string>,
     payload?: object,
@@ -465,6 +465,28 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       (await call('GET', `/v1/learners/${learner}/daily-portion`, devA.headers)).statusCode,
     ).toBe(200);
     expect((await setGoal('ayahs')).statusCode).toBe(200);
+  });
+
+  it("a child's phone cannot change the Daily Portion through the habit goal either", async () => {
+    const goal = `/v1/learners/${learner}/habits/goal`;
+    const before = (await call('GET', `/v1/learners/${learner}/daily-portion`, parent)).json();
+    for (const body of [
+      { amount: 1 },
+      { fixed_goal: true },
+      { max_daily_target: 1 },
+      { accept_adjustment: true },
+      { rest_day: true },
+    ]) {
+      const res = await call('PATCH', goal, devA.headers, body);
+      expect(res.statusCode, JSON.stringify(body)).toBe(403);
+      expect(res.json().error.code).toBe('parent_only');
+    }
+    const after = (await call('GET', `/v1/learners/${learner}/daily-portion`, parent)).json();
+    expect(after.settings).toEqual(before.settings);
+    // The child can still read it, and the Parent can still change it.
+    expect((await call('GET', goal, devA.headers)).statusCode).toBe(200);
+    const byParent = await call('PATCH', goal, parent, { amount: before.settings.amount });
+    expect(byParent.statusCode).toBe(200);
   });
 
   it('revoking the lock device: it can no longer call /state, and the lock is turned off', async () => {
