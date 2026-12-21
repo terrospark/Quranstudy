@@ -35,6 +35,7 @@ import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotif
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
 import { useAdhkarOfDaySync } from '../src/features/adhkar/useAdhkarOfDaySync';
+import { usePrefetchAdhkarQuran } from '../src/features/adhkar/prefetchQuran';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 import { useContentDimensions } from '../src/ui/primitives/contentWidth';
@@ -92,6 +93,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useReminderSync();
   useAyahOfDaySync();
   useAdhkarOfDaySync();
+  // The daily adhkar's Quran passages, so morning, evening and sleep adhkar open offline.
+  usePrefetchAdhkarQuran(!!session);
   const languageReady = useStartupDirection();
   // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
   const answersRead = useRestoreSettled();

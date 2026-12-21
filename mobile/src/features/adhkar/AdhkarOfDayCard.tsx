@@ -4,7 +4,7 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
-import { type as font } from '../../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useA11y } from '../../ui/a11y';
 import type { PrayerName } from '../prayer/times';
@@ -103,8 +103,8 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
           <EightPointStar size={compact ? 22 : 26} />
         </Animated.View>
         <View style={styles.headText}>
-          <Text style={[styles.name, { color: j.ink }]}>{copy.adhkarOfDay.name}</Text>
-          {compact ? null : <Text style={[styles.note, { color: j.muted }]}>{copy.adhkarOfDay.note}</Text>}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>{copy.adhkarOfDay.name}</Text>
+          {compact ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.muted }]}>{copy.adhkarOfDay.note}</Text>}
         </View>
         {showSwitch ? (
           <Switch
@@ -129,15 +129,16 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
         <Animated.View style={{ opacity: fade, gap: 4 }}>
           <View style={styles.previewTop}>
             <View style={[styles.appIcon, { backgroundColor: j.accent }]}>
-              <Text style={[styles.appIconText, { color: j.buttonInk }]}>J</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.appIconText, { color: j.buttonInk }]}>J</Text>
             </View>
-            <Text style={[styles.appName, { color: j.muted }]}>{copy.adhkarOfDay.appName.toUpperCase()}</Text>
-            <Text style={[styles.now, { color: j.muted }]}>{copy.adhkarOfDay.now}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.appName, { color: j.muted }]}>{copy.adhkarOfDay.appName.toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.now, { color: j.muted }]}>{copy.adhkarOfDay.now}</Text>
           </View>
-          <Text testID="adhkar-of-day-preview-title" numberOfLines={1} style={[styles.title, { color: j.ink }]}>{title}</Text>
+          <Text testID="adhkar-of-day-preview-title" numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>{title}</Text>
           <Text
             testID="adhkar-of-day-preview-body"
             numberOfLines={compact ? 2 : 3}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             {...(arabic ? { accessibilityLanguage: 'ar' } : null)}
             style={[styles.body, arabic && styles.bodyArabic, { color: j.ink }]}
           >
@@ -165,7 +166,7 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
             <View style={[styles.dot, { backgroundColor: i === index ? (on ? j.gold : j.accent) : j.cardBorder }, i === index && styles.dotOn]} />
           </Pressable>
         ))}
-        <Text style={[styles.kind, { color: j.muted }]}>{kindLabel(sample.kind)}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.kind, { color: j.muted }]}>{kindLabel(sample.kind)}</Text>
       </View>
     </View>
   );

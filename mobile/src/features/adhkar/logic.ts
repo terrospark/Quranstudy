@@ -1,5 +1,5 @@
 /** Pure rules for Ḥiṣn al-Muslim: which chapter to suggest, which items to show, how a tap counter steps. */
-import { localDay } from '../../state/adhkar';
+import { localDay, progressKey } from '../../state/adhkar';
 import { PRAYER_NAMES, type PrayerName, type PrayerTimesByName } from '../prayer/times';
 import { HISN } from './hisn.generated';
 import type { AdhkarSlot, HisnChapter, HisnItem, PrayerSlot } from './types';
@@ -31,11 +31,20 @@ export function chapterTitleEn(ch: HisnChapter): string {
  * What the Today card offers at `now`. The first 15 minutes of each prayer win; then morning
  * [Fajr, Dhuhr), evening [Asr, Isha), sleep from Isha through to Fajr, and between Dhuhr and Asr
  * the last opened chapter, else the whole book. Without prayer times: last chapter or the book.
+ *
+ * `opts.approx` says the times are a guess (a city in the phone's time zone, no location fix). The
+ * morning, evening and sleep windows are hours wide, so they still hold; the 15-minute after-salah
+ * window needs the real prayer time and is never offered.
  */
-export function suggestAdhkar(times: PrayerTimesByName | null, now: Date, lastOpened: number | null): Suggestion {
+export function suggestAdhkar(
+  times: PrayerTimesByName | null,
+  now: Date,
+  lastOpened: number | null,
+  opts?: { approx?: boolean },
+): Suggestion {
   if (times) {
     const t = now.getTime();
-    for (const name of PRAYER_NAMES) {
+    for (const name of opts?.approx ? [] : PRAYER_NAMES) {
       const start = times[name].getTime();
       if (t >= start && t < start + AFTER_SALAH_MS) {
         return { kind: 'afterSalah', chapterId: CH_AFTER_SALAH, slot: name.toLowerCase() as PrayerSlot };
@@ -69,6 +78,16 @@ export function adhkarDay(now: Date, times: PrayerTimesByName | null): string {
 export function visibleItems(ch: HisnChapter, slot: AdhkarSlot | null): HisnItem[] {
   if (!slot) return ch.items;
   return ch.items.filter((i) => !i.slots || i.slots.includes(slot));
+}
+
+/**
+ * The half of the day an item is for, when the chapter is read whole (no slot chosen) and the book
+ * limits the item to just one of morning or evening; null when it is said at both times, or a slot
+ * is already chosen (the chapter then only holds what the Learner is reading for).
+ */
+export function onlySlot(item: HisnItem, slot: AdhkarSlot | null): AdhkarSlot | null {
+  if (slot || !item.slots || item.slots.length !== 1) return null;
+  return item.slots[0];
 }
 
 /** The counted steps of an item: the slot's own count if the book gives one, else its default. */
@@ -132,8 +151,42 @@ export function chaptersDone(progress: Record<string, Record<number, number>>, d
   return out.sort((a, b) => a - b);
 }
 
+/**
+ * Whether chapter 27's morning and evening adhkar are each read right through on `day`: a slot is
+ * done when every dhikr the book shows in it (`visibleItems`, at that slot's own counts) has been
+ * counted to its end under `day:27:<slot>`. The book's row for the chapter shows both.
+ */
+export function slotsDone(progress: Record<string, Record<number, number>>, day: string): { morning: boolean; evening: boolean } {
+  const ch = chapterById(CH_MORNING_EVENING);
+  const done = (slot: 'morning' | 'evening') => {
+    const taps = progress[progressKey(day, CH_MORNING_EVENING, slot)];
+    if (!ch || !taps) return false;
+    const items = visibleItems(ch, slot);
+    return items.length > 0 && items.every((i) => counterState(stepsFor(i, slot), taps[i.id] ?? 0).done);
+  };
+  return { morning: done('morning'), evening: done('evening') };
+}
+
 /** The page a chapter opens at: its first dhikr not yet done today, or the first when all are. */
 export function firstOpenIndex(items: HisnItem[], slot: AdhkarSlot | null, taps: Record<number, number>): number {
   const i = items.findIndex((item) => !counterState(stepsFor(item, slot), taps[item.id] ?? 0).done);
   return i < 0 ? 0 : i;
+}
+
+/** The two prayer times that decide morning from evening. */
+export type PrayerTimesLike = Pick<PrayerTimesByName, 'Fajr' | 'Asr'>;
+
+/**
+ * Which half of chapter 27 to open first when no slot was asked for. With the day's prayer times
+ * (true moments of today): evening from Asr until the next Fajr, morning from Fajr to Asr, so
+ * after midnight and before Fajr is still evening. Without them, by the clock: evening from 15:00
+ * until 04:00.
+ */
+export function slotByClock(times: PrayerTimesLike | null, now: Date): 'morning' | 'evening' {
+  if (times) {
+    const t = now.getTime();
+    return t >= times.Asr.getTime() || t < times.Fajr.getTime() ? 'evening' : 'morning';
+  }
+  const hour = now.getHours();
+  return hour >= 15 || hour < 4 ? 'evening' : 'morning';
 }

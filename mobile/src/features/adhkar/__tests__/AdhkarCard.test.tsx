@@ -11,6 +11,7 @@ import { usePrayerSettings } from '../../prayer/settings';
 import { AdhkarCard } from '../AdhkarCard';
 import { chapterById, stepsFor, visibleItems } from '../logic';
 import { beadString } from '../ornament';
+import { MAX_FONT_SCALE } from '../../../theme/type';
 import { RUQAA, RUQAA_SIDE } from '../../grammar/arabicFace';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -65,6 +66,13 @@ it('writes the Arabic title in Ruqʿah, in gold, tall and wide enough that iOS c
   expect(style.lineHeight).toBeGreaterThanOrEqual(Math.ceil(style.fontSize * 1.8));
   expect(style.paddingHorizontal).toBeGreaterThanOrEqual(RUQAA_SIDE);
   expect(title.props.numberOfLines).toBeUndefined();
+});
+
+it('every line on the card stops growing with the phone text size at the app cap', async () => {
+  await render(<AdhkarCard />);
+  const lines = within(screen.getByTestId('adhkar-card')).queryAllByText(/.+/);
+  expect(lines.length).toBeGreaterThanOrEqual(3);
+  for (const text of lines) expect(text.props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
 });
 
 it('never cuts the card short: no line on it is limited, so a long one wraps', async () => {
@@ -212,8 +220,19 @@ it('the SwiftUI card says the same and opens the same chapter', async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '27', slot: 'morning' } });
 });
 
+/** The phone's time zone, as the prayer feature reads it. */
+const inTimeZone = (timeZone: string) => {
+  const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+  jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+    return { ...real.call(this), timeZone };
+  });
+};
+
 describe('whose prayer times', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('denied location (the London fallback) offers the book, not London\'s morning', async () => {
+    inTimeZone('Pacific/Fiji'); // no city in this zone: the London default is no one's
     mockDeviceLocationActive = false;
     await render(<AdhkarCard />);
     expect(screen.getByText('132 chapters')).toBeTruthy();
@@ -221,10 +240,27 @@ describe('whose prayer times', () => {
   });
 
   it('denied location offers the last chapter opened', async () => {
+    inTimeZone('Pacific/Fiji');
     mockDeviceLocationActive = false;
     useAdhkar.setState({ lastOpened: 1 });
     await render(<AdhkarCard />);
     expect(screen.getByText(/^Supplications for when you wake up · 0 of \d+$/)).toBeTruthy();
+  });
+
+  it('denied location in a zone with a city offers the morning slot from that city\'s approximate times', async () => {
+    inTimeZone('Asia/Dubai');
+    mockDeviceLocationActive = false;
+    await render(<AdhkarCard />);
+    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+  });
+
+  it('approximate times never offer the after-salah window: just after Fajr it is still the morning', async () => {
+    inTimeZone('Asia/Dubai');
+    mockDeviceLocationActive = false;
+    mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
+    await render(<AdhkarCard />);
+    expect(screen.queryByText(/After salah/)).toBeNull();
+    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
   });
 
   it('a chosen city counts: the morning slot is offered', async () => {

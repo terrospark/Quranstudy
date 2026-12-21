@@ -1,6 +1,9 @@
 import type { PrayerTimesByName } from '../../prayer/times';
+import type { HisnItem } from '../types';
 import { HISN } from '../hisn.generated';
 import {
+  onlySlot,
+  slotByClock,
   adhkarDay,
   AFTER_SALAH_MS,
   CH_AFTER_SALAH,
@@ -11,6 +14,7 @@ import {
   counterState,
   firstOpenIndex,
   slotFor,
+  slotsDone,
   stepsFor,
   suggestAdhkar,
   visibleItems,
@@ -55,6 +59,34 @@ describe('suggestAdhkar', () => {
     expect(suggestAdhkar(times, at(19, 40), null)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
     expect(suggestAdhkar(times, at(2, 0), null).kind).toBe('sleep');
     expect(suggestAdhkar(times, at(5, 29), null).kind).toBe('sleep');
+  });
+
+  describe('with approximate times (a city in the phone\'s time zone, no fix)', () => {
+    const approx = { approx: true };
+
+    it('still suggests morning, evening and sleep', () => {
+      expect(suggestAdhkar(times, at(8, 0), null, approx)).toEqual({ kind: 'morning', chapterId: 27, slot: 'morning' });
+      expect(suggestAdhkar(times, at(16, 0), null, approx)).toEqual({ kind: 'evening', chapterId: 27, slot: 'evening' });
+      expect(suggestAdhkar(times, at(21, 0), null, approx)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
+      expect(suggestAdhkar(times, at(3, 0), null, approx)).toEqual({ kind: 'sleep', chapterId: 28, slot: null });
+    });
+
+    it('never offers the 15-minute after-salah window, which needs the real prayer time', () => {
+      expect(suggestAdhkar(times, at(5, 35), null, approx).kind).toBe('morning'); // real times: afterSalah
+      expect(suggestAdhkar(times, at(12, 20), 40, approx)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+      expect(suggestAdhkar(times, at(18, 5), null, approx).kind).toBe('evening');
+      expect(suggestAdhkar(times, at(19, 25), null, approx).kind).toBe('sleep');
+      for (const t of Object.values(times)) expect(suggestAdhkar(times, t, null, approx).kind).not.toBe('afterSalah');
+    });
+
+    it('is the same as real times everywhere outside the after-salah windows', () => {
+      expect(suggestAdhkar(times, at(9, 0), null, approx)).toEqual(suggestAdhkar(times, at(9, 0), null));
+      expect(suggestAdhkar(times, at(22, 0), null, approx)).toEqual(suggestAdhkar(times, at(22, 0), null));
+    });
+
+    it('is no different without times', () => {
+      expect(suggestAdhkar(null, at(8, 0), 40, approx)).toEqual({ kind: 'last', chapterId: 40, slot: null });
+    });
   });
 
   it('suggests the book when times are missing', () => {
@@ -271,5 +303,112 @@ describe('chaptersDone: the chapters read right through on a day', () => {
   it('counts more taps than asked for as done', () => {
     const over = Object.fromEntries(Object.entries(all(1)).map(([k, v]) => [k, v + 3]));
     expect(chaptersDone({ [`${DAY}:1`]: over }, DAY)).toEqual([1]);
+  });
+});
+
+describe('slotByClock: which half of the morning and evening chapter to open first', () => {
+  const at = (h: number, m = 0, day = 15) => new Date(2026, 11, day, h, m);
+  const times = { Fajr: at(5, 30), Asr: at(15, 0) };
+
+  it('with times: morning from Fajr to Asr, evening from Asr', () => {
+    expect(slotByClock(times, at(5, 30))).toBe('morning');
+    expect(slotByClock(times, at(12, 0))).toBe('morning');
+    expect(slotByClock(times, at(14, 59))).toBe('morning');
+    expect(slotByClock(times, at(15, 0))).toBe('evening');
+    expect(slotByClock(times, at(23, 0))).toBe('evening');
+  });
+
+  it('with times: past midnight and before Fajr is still evening', () => {
+    expect(slotByClock(times, at(0, 30, 16))).toBe('evening');
+    expect(slotByClock(times, at(4, 59, 16))).toBe('evening');
+    // The next Fajr arrives (the times are then the new day's).
+    expect(slotByClock({ Fajr: at(5, 31, 16), Asr: at(15, 1, 16) }, at(5, 31, 16))).toBe('morning');
+  });
+
+  it('follows the real Asr, however early or late it falls', () => {
+    const late = { Fajr: at(4, 0), Asr: at(17, 30) };
+    expect(slotByClock(late, at(16, 0))).toBe('morning');
+    expect(slotByClock(late, at(17, 30))).toBe('evening');
+  });
+
+  it('without times: evening from 15:00 until 04:00', () => {
+    expect(slotByClock(null, at(3, 59))).toBe('evening');
+    expect(slotByClock(null, at(4, 0))).toBe('morning');
+    expect(slotByClock(null, at(14, 59))).toBe('morning');
+    expect(slotByClock(null, at(15, 0))).toBe('evening');
+    expect(slotByClock(null, at(0, 0))).toBe('evening');
+  });
+});
+
+describe('slotsDone: chapter 27 read right through in the morning and in the evening', () => {
+  const DAY = '2026-12-15';
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const tapsFor = (slot: 'morning' | 'evening', short = 0) => {
+    const items = visibleItems(ch, slot);
+    return Object.fromEntries(
+      items.map((it, i) => [it.id, stepsFor(it, slot).reduce((a, b) => a + b, 0) - (i === items.length - 1 ? short : 0)]),
+    );
+  };
+
+  it('is neither with nothing read', () => {
+    expect(slotsDone({}, DAY)).toEqual({ morning: false, evening: false });
+  });
+
+  it('marks each slot on its own', () => {
+    expect(slotsDone({ [`${DAY}:27:morning`]: tapsFor('morning') }, DAY)).toEqual({ morning: true, evening: false });
+    expect(slotsDone({ [`${DAY}:27:evening`]: tapsFor('evening') }, DAY)).toEqual({ morning: false, evening: true });
+    const both = { [`${DAY}:27:morning`]: tapsFor('morning'), [`${DAY}:27:evening`]: tapsFor('evening') };
+    expect(slotsDone(both, DAY)).toEqual({ morning: true, evening: true });
+  });
+
+  it('needs every dhikr the slot shows, counted to its end', () => {
+    expect(slotsDone({ [`${DAY}:27:morning`]: tapsFor('morning', 1) }, DAY).morning).toBe(false);
+    const missing = tapsFor('morning');
+    delete missing[visibleItems(ch, 'morning')[0]!.id];
+    expect(slotsDone({ [`${DAY}:27:morning`]: missing }, DAY).morning).toBe(false);
+  });
+
+  it('is not fooled by the other slot, another day or the whole-chapter tally', () => {
+    // The morning-only items are not in the evening, so evening taps alone never finish the morning.
+    expect(slotsDone({ [`${DAY}:27:evening`]: tapsFor('evening') }, DAY).morning).toBe(false);
+    expect(slotsDone({ ['2026-12-14:27:morning']: tapsFor('morning') }, DAY).morning).toBe(false);
+    const whole = Object.fromEntries(ch.items.map((it) => [it.id, stepsFor(it, null).reduce((a, b) => a + b, 0)]));
+    expect(slotsDone({ [`${DAY}:27`]: whole }, DAY)).toEqual({ morning: false, evening: false });
+  });
+
+  it('counts a slot at its own counts, not the default ones', () => {
+    const own = visibleItems(ch, 'evening').filter((it) => it.countBySlot?.evening);
+    // Whatever the book varies by slot, a tally of the default counts must not finish a slot it falls short of.
+    if (own.length === 0) return;
+    const defaults = Object.fromEntries(visibleItems(ch, 'evening').map((it) => [it.id, stepsFor(it, null).reduce((a, b) => a + b, 0)]));
+    const asSlot = slotsDone({ [`${DAY}:27:evening`]: defaults }, DAY).evening;
+    const need = visibleItems(ch, 'evening').every((it) => stepsFor(it, 'evening').reduce((a, b) => a + b, 0) <= defaults[it.id]!);
+    expect(asSlot).toBe(need);
+  });
+});
+
+describe('onlySlot', () => {
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const item = (slots?: ('morning' | 'evening')[]) => ({ id: 1, count: 1, parts: [], ...(slots ? { slots } : {}) }) as unknown as HisnItem;
+
+  it('names the half of the day only when the whole chapter is read and the book limits the item to one half', () => {
+    expect(onlySlot(item(['morning']), null)).toBe('morning');
+    expect(onlySlot(item(['evening']), null)).toBe('evening');
+  });
+
+  it('names nothing for an item said at both times, or one with no slots', () => {
+    expect(onlySlot(item(['morning', 'evening']), null)).toBeNull();
+    expect(onlySlot(item(), null)).toBeNull();
+  });
+
+  it('names nothing once a half is chosen', () => {
+    expect(onlySlot(item(['morning']), 'morning')).toBeNull();
+    expect(onlySlot(item(['evening']), 'evening')).toBeNull();
+  });
+
+  it('finds both kinds in chapter 27 of the book, so the label has something to say', () => {
+    const only = ch.items.map((i) => onlySlot(i, null)).filter(Boolean);
+    expect(only).toContain('morning');
+    expect(only).toContain('evening');
   });
 });

@@ -64,3 +64,23 @@ source disagree with the book's own words in 21 items: 14 take the book's stated
   shipping quietly.
 - The source's English for Quran-only items is a translation of the Quran that is not QF's, so it is
   dropped; Quran parts take their translation and transliteration from QF.
+
+## Update 2026-12-21
+
+The reading screen (`mobile/app/adhkar/[id].tsx`) changed in how a chapter is opened and finished;
+nothing about the bundled text or its sources did.
+
+- **Chapter 27 opened without a slot** (from the book, or any link that names none) no longer
+  shows the whole chapter. It opens on the half the clock says, from the day's own prayer times
+  (`slotByClock` in `logic.ts`: evening from Asr until the next Fajr, morning from Fajr to Asr; with
+  no times, evening from 15:00 until 04:00), with a Morning | Evening | All choice under the header.
+  Morning and Evening are the same pages and the same progress key as the slot route parameter
+  (`progressKey(day, 27, 'morning' | 'evening')`), so they count with the Today card. All is the
+  whole chapter under `progressKey(day, 27, null)`, as the book's own list counts it; it is asked for
+  with `slot=all`. The choice is written to the URL (`router.setParams`).
+- **A closing leaf** ends every chapter once all of its visible adhkar are done: a page after the
+  last dhikr that names what was finished, with "Back to Today", "Open the book" and "Read again".
+  It shows no score or streak; reading alone completes the chapter (ADR 0006).
+- **Counters**: a long press takes one count back (and "Start again" can be undone for five
+  seconds); a dhikr said once has a compact bar instead of the ring. Counts do not change, and the
+  counts stay on the device as before.

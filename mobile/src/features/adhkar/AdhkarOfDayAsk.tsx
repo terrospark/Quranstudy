@@ -5,7 +5,9 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useIsChildDevice } from '../../state/childDevice';
 import { useWelcome } from '../../state/welcome';
+import { radius } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { AdhkarOfDayCard } from './AdhkarOfDayCard';
 import { turnOnAdhkarOfDay, useAdhkarOfDay } from './adhkarOfDay';
@@ -70,7 +72,7 @@ export function AdhkarOfDayAsk() {
       onPress={onPress}
       style={({ pressed }) => [styles.button, kind === 'primary' && { backgroundColor: j.buttonFill }, { opacity: busy ? 0.6 : pressed ? 0.8 : 1 }]}
     >
-      <Text style={[styles.buttonText, { color: kind === 'primary' ? j.buttonInk : j.soft }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: kind === 'primary' ? j.buttonInk : j.soft }]}>{label}</Text>
     </Pressable>
   );
 
@@ -79,8 +81,8 @@ export function AdhkarOfDayAsk() {
       <View style={[styles.scrim, { paddingBottom: insets.bottom + 12, paddingTop: insets.top + 12 }]}>
         <View testID="adhkar-of-day-ask" accessibilityViewIsModal style={[styles.card, { backgroundColor: j.bg, borderColor: j.cardBorder }]}>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.adhkarOfDay.askTitle}</Text>
-            <Text style={[styles.lead, { color: j.soft }]}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>{copy.adhkarOfDay.askTitle}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lead, { color: j.soft }]}>
               {phase === 'on' ? copy.adhkarOfDay.askOnNote : phase === 'blocked' ? copy.adhkarOfDay.blocked : copy.adhkarOfDay.askLead}
             </Text>
             <AdhkarOfDayCard on={phase === 'on'} onChange={() => undefined} showSwitch={false} />
@@ -92,7 +94,7 @@ export function AdhkarOfDayAsk() {
             ) : (
               button(copy.adhkarOfDay.askDone, 'primary', close, 'adhkar-of-day-ask-done')
             )}
-            <Text style={[styles.note, { color: j.muted }]}>{copy.adhkarOfDay.askLater}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.muted }]}>{copy.adhkarOfDay.askLater}</Text>
           </ScrollView>
         </View>
       </View>
@@ -101,13 +103,14 @@ export function AdhkarOfDayAsk() {
 }
 
 const styles = StyleSheet.create({
+  // No scrim token exists; ActionMenu draws the same dim.
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end', paddingHorizontal: 12 },
-  card: { borderRadius: 32, borderWidth: StyleSheet.hairlineWidth, padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center', flexShrink: 1 },
+  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center', flexShrink: 1 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: 12 },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 28 },
-  lead: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
-  note: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
+  title: { fontFamily: typeTokens.display, fontSize: 22, lineHeight: 28 },
+  lead: { fontFamily: typeTokens.ui, fontSize: 15, lineHeight: 21 },
+  note: { fontFamily: typeTokens.ui, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  button: { minHeight: 50, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  buttonText: { fontFamily: typeTokens.uiSemiBold, fontSize: 16 },
 });

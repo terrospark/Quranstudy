@@ -34,6 +34,17 @@ export function restoreOffset(
   ref.current?.scrollTo({ y: y - (Platform.OS === 'ios' ? insetTop : 0), animated });
 }
 
+/** What a scrolling list needs to behave as this screen's page: hand it to `Animated.FlatList`. */
+export interface LargeTitleScrollProps {
+  testID: string;
+  keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
+  contentInsetAdjustmentBehavior: 'automatic';
+  onScroll: ReturnType<typeof useAnimatedScrollHandler>;
+  scrollEventThrottle: number;
+  refreshControl?: ReactElement<RefreshControlProps>;
+  contentContainerStyle: { paddingTop: number; paddingBottom: number };
+}
+
 interface Props {
   title: string;
   /** Replaces the large title text (the collapsed bar still shows `title`). */
@@ -59,6 +70,12 @@ interface Props {
   scrollRef?: RefObject<ScrollViewInstance | null>;
   /** Passed to the scroll view: 'handled' lets a tap on a row land while a search keyboard is up. */
   keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
+  /**
+   * For a long page: draws the page as this list in place of the scroll view, so rows are made as
+   * they come into view. `head` (the back row, the title and anything pinned) goes in the list's
+   * header; `scrollProps` go on the list. `children` are not drawn then.
+   */
+  renderList?: (parts: { head: ReactNode; scrollProps: LargeTitleScrollProps }) => ReactNode;
   children?: ReactNode;
 }
 
@@ -75,6 +92,7 @@ export function LargeTitle({
   pinned,
   scrollRef,
   keyboardShouldPersistTaps,
+  renderList,
   children,
 }: Props) {
   const j = useJariya();
@@ -108,64 +126,74 @@ export function LargeTitle({
   }));
   const toTop = () => restoreOffset(ref, 0, insets.top, true);
 
-  return (
-    <View collapsable={false} style={[styles.root, { backgroundColor: j.bg }]}>
-      <Animated.ScrollView
-        ref={ref}
-        testID="large-title-scroll"
-        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-        contentInsetAdjustmentBehavior="automatic"
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        refreshControl={refreshControl}
-        contentContainerStyle={{ paddingTop: insets.top - systemTop + (Platform.OS === 'web' ? 68 : 8), paddingBottom: bottomInset + 24 }}
-      >
-        {top !== undefined && (
+  const head = (
+    <>
+      {top !== undefined && (
+        <View
+          testID="large-title-top"
+          accessibilityElementsHidden={collapsed}
+          importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+          style={styles.top}
+        >
+          {top}
+        </View>
+      )}
+      <View style={styles.titleRow}>
+        {header !== undefined ? (
           <View
-            testID="large-title-top"
             accessibilityElementsHidden={collapsed}
             importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
-            style={styles.top}
+            style={[styles.titlePress, { opacity: collapsed ? 0 : 1 }]}
           >
-            {top}
+            {header}
           </View>
+        ) : (
+          <Pressable
+            accessibilityRole="header"
+            accessibilityElementsHidden={collapsed}
+            importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+            onPress={toTop}
+            style={styles.titlePress}
+          >
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              numberOfLines={2}
+              style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
+            >
+              {title}
+            </Text>
+          </Pressable>
         )}
-        <View style={styles.titleRow}>
-          {header !== undefined ? (
-            <View
-              accessibilityElementsHidden={collapsed}
-              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
-              style={[styles.titlePress, { opacity: collapsed ? 0 : 1 }]}
-            >
-              {header}
-            </View>
-          ) : (
-            <Pressable
-              accessibilityRole="header"
-              accessibilityElementsHidden={collapsed}
-              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
-              onPress={toTop}
-              style={styles.titlePress}
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                numberOfLines={2}
-                style={[styles.large, { color: j.ink, opacity: collapsed ? 0 : 1 }]}
-              >
-                {title}
-              </Text>
-            </Pressable>
-          )}
-          {right}
+        {right}
+      </View>
+      {pinned !== undefined && (
+        // Hidden once collapsed: the copy under the bar takes over.
+        <View style={[styles.pinned, { opacity: collapsed ? 0 : 1 }]} importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={collapsed}>
+          {pinned}
         </View>
-        {pinned !== undefined && (
-          // Hidden once collapsed: the copy under the bar takes over.
-          <View style={[styles.pinned, { opacity: collapsed ? 0 : 1 }]} importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={collapsed}>
-            {pinned}
-          </View>
-        )}
-        {children}
-      </Animated.ScrollView>
+      )}
+    </>
+  );
+  const scrollProps: LargeTitleScrollProps = {
+    testID: 'large-title-scroll',
+    keyboardShouldPersistTaps,
+    contentInsetAdjustmentBehavior: 'automatic',
+    onScroll: handleScroll,
+    scrollEventThrottle: 16,
+    refreshControl,
+    contentContainerStyle: { paddingTop: insets.top - systemTop + (Platform.OS === 'web' ? 68 : 8), paddingBottom: bottomInset + 24 },
+  };
+
+  return (
+    <View collapsable={false} style={[styles.root, { backgroundColor: j.bg }]}>
+      {renderList ? (
+        renderList({ head, scrollProps })
+      ) : (
+        <Animated.ScrollView ref={ref} {...scrollProps}>
+          {head}
+          {children}
+        </Animated.ScrollView>
+      )}
       {/* After the scroll view, so that stays the first child the system tab bar tracks; zIndex keeps it behind. */}
       {background !== undefined && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.background]}>

@@ -16,9 +16,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(.الْحَمْدُ للَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ )",
-            "en": "(All praise is for Allah who gave us life after having taken it from us and unto Him is the resurrection.)",
-            "translit": "(Alhamdu lillahil-lathee ahyana baʿda ma amatana wa-ilayhin-nushoor.)"
+            "ar": "الْحَمْدُ للَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ",
+            "en": "All praise is for Allah who gave us life after having taken it from us and unto Him is the resurrection.",
+            "translit": "Alhamdu lillahil-lathee ahyana baʿda ma amatana wa-ilayhin-nushoor."
           }
         ],
         "source": {
@@ -33,8 +33,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَريكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، سُبْحَانَ اللَّهِ، وَالْحَمْدُ للَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكبَرُ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ الْعَلِيِّ الْعَظِيمِ، رَبِّ اغْفرْ لِي",
-            "en": "(None has the right to be worshipped except Allah, alone without associate, to Him belongs sovereignty and praise and He is over all things wholly capable. How perfect Allah is, and all praise is for Allah, and none has the right to be worshipped except Allah, Allah is the greatest and there is no power nor might except with Allah, The Most High, The Supreme.O my Lord forgive me)",
-            "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, subhanal-lah, walhamdu lillah, wala ilaha illal-lah wallahu akbar, wala hawla wala quwwata illa billahil-ʿaliyyil ʿatheem. Rabbigh-fir lee)"
+            "en": "None has the right to be worshipped except Allah, alone without associate, to Him belongs sovereignty and praise and He is over all things wholly capable. How perfect Allah is, and all praise is for Allah, and none has the right to be worshipped except Allah, Allah is the greatest and there is no power nor might except with Allah, The Most High, The Supreme.O my Lord forgive me",
+            "translit": "La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, subhanal-lah, walhamdu lillah, wala ilaha illal-lah wallahu akbar, wala hawla wala quwwata illa billahil-ʿaliyyil ʿatheem. Rabbigh-fir lee"
           }
         ],
         "source": {
@@ -48,9 +48,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "( الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لي بِذِكْرِهِ )",
-            "en": "(All praise is for Allah who restored to me my health and returned my soul and has allowed me to remember Him.)",
-            "translit": "(Alhamdu lillahil-lathee ʿafanee fee jasadee waradda ʿalayya roohee wa-athina lee bithikrih.)"
+            "ar": "الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لي بِذِكْرِهِ",
+            "en": "All praise is for Allah who restored to me my health and returned my soul and has allowed me to remember Him.",
+            "translit": "Alhamdu lillahil-lathee ʿafanee fee jasadee waradda ʿalayya roohee wa-athina lee bithikrih."
           }
         ],
         "source": {
@@ -79,7 +79,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 2,
     "book": 3,
-    "titleAr": "دعاء ُلبْس الثوب",
+    "titleAr": "دعاء لُبْس الثوب",
     "titleEn": "Invocation when getting dressed",
     "items": [
       {
@@ -88,9 +88,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(الْحَمْدُ للَّهِ الَّذِي كَسَانِي هَذَا (الثَّوْبَ) وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّة...)",
-            "en": "(All Praise is for Allah who has clothed me with this garment and provided it for me, with no power nor might from myself.)",
-            "translit": "(Alhamdu lillahil-lathee kasanee hatha (aththawb) warazaqaneehi min ghayri hawlin minnee wala quwwah.)"
+            "ar": "الْحَمْدُ للَّهِ الَّذِي كَسَانِي هَذَا (الثَّوْبَ) وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّة...",
+            "en": "All Praise is for Allah who has clothed me with this garment and provided it for me, with no power nor might from myself.",
+            "translit": "Alhamdu lillahil-lathee kasanee hatha (aththawb) warazaqaneehi min ghayri hawlin minnee wala quwwah."
           }
         ],
         "source": {
@@ -103,7 +103,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 3,
     "book": 4,
-    "titleAr": "دعاء ُلبْس الثوب الجديد",
+    "titleAr": "دعاء لُبْس الثوب الجديد",
     "titleEn": "Invocation when putting on new clothes",
     "items": [
       {
@@ -112,9 +112,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "( اللَّهُمَّ لَكَ الْحَمْدُ أَنْتَ كَسَوْتَنِيهِ، أَسْأَلُكَ مِنْ خَيْرِهِ وَخَيْرِ مَا صُنِعَ لَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّهِ وَشَرِّ مَا صُنِعَ لَهُ).",
-            "en": "(O Allah, for You is all praise, You have clothed me with it (i.e. the garment), I ask You for the good of it and the good for which it was made, and I seek refuge with You from the evil of it and the evil for which it was made.)",
-            "translit": "(Allahumma lakal-hamdu anta kasawtaneeh, as-aluka min khayrihi wakhayri ma suniʿa lah, wa-aʿoothu bika min sharrihi washarri ma suniʿa lah.)"
+            "ar": "اللَّهُمَّ لَكَ الْحَمْدُ أَنْتَ كَسَوْتَنِيهِ، أَسْأَلُكَ مِنْ خَيْرِهِ وَخَيْرِ مَا صُنِعَ لَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّهِ وَشَرِّ مَا صُنِعَ لَهُ.",
+            "en": "O Allah, for You is all praise, You have clothed me with it (i.e. the garment), I ask You for the good of it and the good for which it was made, and I seek refuge with You from the evil of it and the evil for which it was made.",
+            "translit": "Allahumma lakal-hamdu anta kasawtaneeh, as-aluka min khayrihi wakhayri ma suniʿa lah, wa-aʿoothu bika min sharrihi washarri ma suniʿa lah."
           }
         ],
         "source": {
@@ -136,9 +136,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(تُبْلِي وَيُخْلِفُ اللَّهُ تَعَالَى)",
-            "en": "(May you wear it out and Allah تعالى replace it (with another).’ The intended meaning: A supplication for long life.)",
-            "translit": "(Tublee wayukhliful-lahu taʿala.)"
+            "ar": "تُبْلِي وَيُخْلِفُ اللَّهُ تَعَالَى",
+            "en": "May you wear it out and Allah تعالى replace it (with another).’ The intended meaning: A supplication for long life.",
+            "translit": "Tublee wayukhliful-lahu taʿala."
           }
         ],
         "source": {
@@ -152,9 +152,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(اِلْبَسْ جَدِيداً وَعِشْ حَمِيداً وَمُتْ شَهِيداً).",
-            "en": "(Wear anew, live commendably and die a shaheed.)(shaheed:One who dies fighting the kuffar in order to make the word of Allah superior or in defense of Islam. It also has other meanings found in the Sunnah such as: the one who dies defending his life, wealth or family; the woman who passes away due to childbirth; one who drowns…etc.)",
-            "translit": "(Ilbas jadeedan waʿish hameedan wamut shaheedan.)"
+            "ar": "اِلْبَسْ جَدِيداً وَعِشْ حَمِيداً وَمُتْ شَهِيداً.",
+            "en": "Wear anew, live commendably and die a shaheed.\n(shaheed:One who dies fighting the kuffar in order to make the word of Allah superior or in defense of Islam. It also has other meanings found in the Sunnah such as: the one who dies defending his life, wealth or family; the woman who passes away due to childbirth; one who drowns…etc.)",
+            "translit": "Ilbas jadeedan waʿish hameedan wamut shaheedan."
           }
         ],
         "source": {
@@ -176,9 +176,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(بِسْمِ اللَّهِ).",
-            "en": "(In the name of Allah.)",
-            "translit": "(Bismil-lah.)"
+            "ar": "بِسْمِ اللَّهِ.",
+            "en": "In the name of Allah.",
+            "translit": "Bismil-lah."
           }
         ],
         "source": {
@@ -200,7 +200,7 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "([بِسْمِ اللَّهِ] اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبْثِ وَالْخَبائِث).",
+            "ar": "[بِسْمِ اللَّهِ] اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبْثِ وَالْخَبائِث.",
             "en": "((In the name of Allah). O Allah, I take refuge with you from all evil and evil-doers.)",
             "translit": "((Bismil-lah) allahumma innee aʿoothu bika minal-khubthi wal-khaba-ith.)"
           }
@@ -224,9 +224,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(غُفْرَانَكَ).",
-            "en": "(I ask You (Allah) for forgiveness.)",
-            "translit": "(Ghufranak.)"
+            "ar": "غُفْرَانَكَ.",
+            "en": "I ask You (Allah) for forgiveness.",
+            "translit": "Ghufranak."
           }
         ],
         "source": {
@@ -248,9 +248,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(بِسْمِ اللَّهِ).",
-            "en": "(In the name of Allah.)",
-            "translit": "(Bismil-lah.)"
+            "ar": "بِسْمِ اللَّهِ.",
+            "en": "In the name of Allah.",
+            "translit": "Bismil-lah."
           }
         ],
         "source": {
@@ -272,9 +272,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ..).",
-            "en": "(I bear witness that none has the right to be worshipped except Allah, alone without partner, and I bear witness that Muhammad is His slave and Messenger.)",
-            "translit": "(Ashhadu an la ilaha illal-lahu wahdahu la shareeka lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh.)"
+            "ar": "أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ..",
+            "en": "I bear witness that none has the right to be worshipped except Allah, alone without partner, and I bear witness that Muhammad is His slave and Messenger.",
+            "translit": "Ashhadu an la ilaha illal-lahu wahdahu la shareeka lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh."
           }
         ],
         "source": {
@@ -288,9 +288,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ)",
-            "en": "(O Allah, make me of those who return to You often in repentance and make me of those who remain clean and pure.)",
-            "translit": "(Allahummaj-ʿalnee minat-tawwabeena wajʿalnee minal-mutatahhireen.)"
+            "ar": "اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ",
+            "en": "O Allah, make me of those who return to You often in repentance and make me of those who remain clean and pure.",
+            "translit": "Allahummaj-ʿalnee minat-tawwabeena wajʿalnee minal-mutatahhireen."
           }
         ],
         "source": {
@@ -304,9 +304,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(سُبْحانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَسْتَغْفِرُكَ وَأَتوبُ إِلَيْكَ).",
-            "en": "(How perfect You are O Allah, and I praise You, I bear witness that none has the right to be worshipped except You, I seek Your forgiveness and turn in repentance to You.)",
-            "translit": "(Subhanakal-lahumma wabihamdika ashhadu an la ilaha illa anta astaghfiruka wa-atoobu ilayk.)"
+            "ar": "سُبْحانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَسْتَغْفِرُكَ وَأَتوبُ إِلَيْكَ.",
+            "en": "How perfect You are O Allah, and I praise You, I bear witness that none has the right to be worshipped except You, I seek Your forgiveness and turn in repentance to You.",
+            "translit": "Subhanakal-lahumma wabihamdika ashhadu an la ilaha illa anta astaghfiruka wa-atoobu ilayk."
           }
         ],
         "source": {
@@ -328,9 +328,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَاَ حَوْلَ وَلَا قُوَّةَ إِلاَّ بِاللَّهِ).",
-            "en": "(In the name of Allah, I place my trust in Allah, and there is no might nor power except with Allah.)",
-            "translit": "(Bismil-lah, tawakkaltu ʿalal-lah, wala hawla wala quwwata illa billah.)"
+            "ar": "بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَاَ حَوْلَ وَلَا قُوَّةَ إِلاَّ بِاللَّهِ.",
+            "en": "In the name of Allah, I place my trust in Allah, and there is no might nor power except with Allah.",
+            "translit": "Bismil-lah, tawakkaltu ʿalal-lah, wala hawla wala quwwata illa billah."
           }
         ],
         "source": {
@@ -344,9 +344,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(اللَّهُمَّ إِنِّي أَعُوذُ بِكَ أَنْ أَضِلَّ، أَوْ أُضَلَّ، أَوْ أَزِلَّ، أَوْ أُزَلَّ، أَوْ أَظْلِمَ، أَوْ أُظْلَمَ، أَوْ أَجْهَلَ، أَوْ يُجْهَلَ عَلَيَّ).",
-            "en": "(O Allah, I take refuge with You lest I should stray or be led astray, or slip or be tripped, or oppress or be oppressed, or behave foolishly or be treated foolishly.)(slip: i.e. to commit a sin unintentionally)",
-            "translit": "(Allahumma innee aʿoothu bika an adilla aw odal, aw azilla aw ozall, aw athlima aw othlam, aw ajhala aw yujhala ʿalay.)"
+            "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ أَنْ أَضِلَّ، أَوْ أُضَلَّ، أَوْ أَزِلَّ، أَوْ أُزَلَّ، أَوْ أَظْلِمَ، أَوْ أُظْلَمَ، أَوْ أَجْهَلَ، أَوْ يُجْهَلَ عَلَيَّ.",
+            "en": "O Allah, I take refuge with You lest I should stray or be led astray, or slip or be tripped, or oppress or be oppressed, or behave foolishly or be treated foolishly.\n(slip: i.e. to commit a sin unintentionally)",
+            "translit": "Allahumma innee aʿoothu bika an adilla aw odal, aw azilla aw ozall, aw athlima aw othlam, aw ajhala aw yujhala ʿalay."
           }
         ],
         "source": {
@@ -368,9 +368,9 @@ export const HISN: readonly HisnChapter[] = [
         "parts": [
           {
             "kind": "text",
-            "ar": "(بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا، ثُمَّ لِيُسَلِّمْ عَلَى أَهْلِهِ).",
-            "en": "(In the name of Allah we enter and in the name of Allah we leave, and upon our Lord we place our trust.)",
-            "translit": "(Bismil-lahi walajna, wabismil-lahi kharajna, waʿala rabbina tawakkalna.)"
+            "ar": "بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا، ثُمَّ لِيُسَلِّمْ عَلَى أَهْلِهِ.",
+            "en": "In the name of Allah we enter and in the name of Allah we leave, and upon our Lord we place our trust.",
+            "translit": "Bismil-lahi walajna, wabismil-lahi kharajna, waʿala rabbina tawakkalna."
           }
         ],
         "source": {
@@ -393,7 +393,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللّهُـمَّ اجْعَـلْ فِي قَلْبـي نُوراً ، وَفي لِسَـانِي نُوراً، وَفِي سَمْعِي نُوراً, وَفِي بَصَرِيِ نُوراً, وَمِنْ فََوْقِي نُوراً , وَ مِنْ تَحْتِي نُوراً, وَ عَنْ يَمِينيِ نُوراَ, وعَنْ شِمَالِي نُوراً, وَمْن أَماَمِي نُوراً, وَمِنْ خَلْفيِ نُوراَ, واجْعَلْ فِي نَفْسِي نُوراً, وأَعْظِمْ لِي نُوراً, وَعظِّمْ لِي نُوراً, وَاجْعَلْ لِي نُوراً, واجْعَلنِي نُوراً, أللَّهُمَّ أَعْطِنِي نُوراً, واجْعَلْ فِي عَصَبِي نُوراً, وَفِي لَحْمِي نُوراً, وَفِي دَمِي نُوراً وَفِي شَعْرِي نُوراً, وفِي بَشَرِي نُوراً (أَللَّهُمَّ اجِعَلْ لِي نُوراً فِي قّبْرِي وَ نُوراَ فِي عِظاَمِي) (وَزِدْنِي نُوراً, وَزِدْنِي نُوراَ , وَزِدْنِي نُوراً) (وَهَبْ لِي نُوراً عَلَى نُوراً )",
-            "en": "(‘O Allah, place within my heart light; and upon my tongue light; and within my ears light; and within my eyes light; and place above me light; and beneath me light; and on my right light; and on my left light; and in front of me light; and behind me light; and place light within my soul; and augment light for me; and greaten light for me; and grant me light and make me light. O Allah, bestow upon me light; and place light in my tendons; and light in my flesh; and light in my blood; and in light in my hair and light in my skin.’ [O Allah, place light for me in my grave and light in my bones]. [And increase me with light and increase me with light and increase me with light]. [And grant me light upon light.]’)",
+            "en": "‘O Allah, place within my heart light; and upon my tongue light; and within my ears light; and within my eyes light; and place above me light; and beneath me light; and on my right light; and on my left light; and in front of me light; and behind me light; and place light within my soul; and augment light for me; and greaten light for me; and grant me light and make me light. O Allah, bestow upon me light; and place light in my tendons; and light in my flesh; and light in my blood; and in light in my hair and light in my skin.’ [O Allah, place light for me in my grave and light in my bones]. [And increase me with light and increase me with light and increase me with light]. [And grant me light upon light.]’",
             "translit": "Allaahummaj 'al fee qalbee nooran, wa fee lisaanee nooran, wa fee sam'ee nooran, wa fee basaree nooran, wa min fawqee nooran, wa min tahtee nooran, wa 'an yameenee nooran, wa 'an shimaalee nooran, wa min 'amaamee nooran, wa min khalfee nooran. Wa j'al fee nafsee nooran, wa 'a'dhim lee nooran, wa 'a'dhim lee nooran. Waj'al lee nooran, waj'alnee nooran. Allaahumma a'tineje nooran, waj'al fee 'asabee nooran, wa fee lahmee nooran, wa fee damee nooran, wa fee sha'ree nooran, wa fee basharee nooran.[Allaahummaj'al lee nooran fee qabree, wa nooran fee 'idhaamee.][Wa zidnee nooran, wa zidnee nooran, wa zidnee nooran.][Wa hab lee nooran 'alaa noor.]"
           }
         ],
@@ -417,8 +417,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "(يَبْدَأُ بِرِجْلِهِ الْيُمْنَى) ، وَيَقُولُ: ((أَعُوذُ بِاللَّهِ العَظِيمِ، وَبِوَجْهِهِ الْكَرِيمِ، وَسُلْطَانِهِ الْقَدِيمِ، مِنَ الشَّيْطَانِ الرَّجِيمِ)) [بِسْمِ اللَّهِ، وَالصَّلَاةُ] [وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ] ((اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ)).",
-            "en": "(I take refuge with Allah, The Supreme and with His Noble Face, and His eternal authority from the accursed devil. In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, open the gates of Your mercy for me.)",
-            "translit": "(aʿoothu billahil-ʿatheem wabiwajhihil-kareem wasultanihil-qadeem minash-shaytanir-rajeem, [bismil-lah, wassalatu] [wassalamu ʿala rasoolil-lah] , allahumma iftah lee abwaba rahmatik.)"
+            "en": "I take refuge with Allah, The Supreme and with His Noble Face, and His eternal authority from the accursed devil. In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, open the gates of Your mercy for me.",
+            "translit": "aʿoothu billahil-ʿatheem wabiwajhihil-kareem wasultanihil-qadeem minash-shaytanir-rajeem, [bismil-lah, wassalatu] [wassalamu ʿala rasoolil-lah] , allahumma iftah lee abwaba rahmatik."
           }
         ],
         "source": {
@@ -441,8 +441,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((يَبْدَأُ بِرِجْلِهِ الْيُسْرَى)) وَيَقُولُ: ((بِسْمِ اللَّهِ وَالصّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِك، اللَّهُمَّ اعْصِمْنِي مِنَ الشَّيْطَانِ الرَّجِيمِ)).",
-            "en": "(In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, I ask You from Your favour. O Allah, guard me from the accursed devil.)",
-            "translit": "(Bismil-lah wassalatu wassalamu ʿala rasoolil-lah, allahumma innee as-aluka min fadlik, allahumma iʿsimnee minash-shaytanir-rajeem.)"
+            "en": "In the name of Allah, and prayers and peace be upon the Messenger of Allah. O Allah, I ask You from Your favour. O Allah, guard me from the accursed devil.",
+            "translit": "Bismil-lah wassalatu wassalamu ʿala rasoolil-lah, allahumma innee as-aluka min fadlik, allahumma iʿsimnee minash-shaytanir-rajeem."
           }
         ],
         "source": {
@@ -553,8 +553,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ بَاعِدْ بَيْنِي وَبَيْنَ خَطَايَايَ كَمَا بَاعَدْتَ بَيْنَ الْمَشْرِقِ وَالْمَغْرِبِ، اللَّهُمَّ نَقِّنِي مِنْ خَطَايَايَ كَمَا يُنَقَّى الثَّوْبُ الْأَبْيَضُ مِنَ الدَّنَسِ، اللَّهُمَّ اغْسِلْني مِنْ خَطَايَايَ، بِالثَّلْجِ وَالْماءِ وَالْبَرَدِ.",
-            "en": "(O Allah, distance me from my sins just as You have distanced The East from The West, O Allah, purify me of my sins as a white robe is purified of filth, O Allah, cleanse me of my sins with snow, water, and ice.)",
-            "translit": "(Allahumma baʿid baynee wabayna khatayaya kama baʿadta baynal-mashriqi walmaghrib, allahumma naqqinee min khatayaya kama yunaqqath-thawbul-abyadu minad-danas, allahummagh-silnee min khatayaya biththalji walma/i walbarad.)"
+            "en": "O Allah, distance me from my sins just as You have distanced The East from The West, O Allah, purify me of my sins as a white robe is purified of filth, O Allah, cleanse me of my sins with snow, water, and ice.",
+            "translit": "Allahumma baʿid baynee wabayna khatayaya kama baʿadta baynal-mashriqi walmaghrib, allahumma naqqinee min khatayaya kama yunaqqath-thawbul-abyadu minad-danas, allahummagh-silnee min khatayaya biththalji walma/i walbarad."
           }
         ],
         "source": {
@@ -569,8 +569,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحانَكَ اللَّهُمَّ وَبِحَمْدِكَ، وَتَبارَكَ اسْمُكَ، وَتَعَالَى جَدُّكَ، وَلاَ إِلَهَ غَيْرُكَ.",
-            "en": "(How perfect You are O Allah, and I praise You. Blessed be Your name, and lofty is Your position and none has the right to be worshipped except You.)",
-            "translit": "(Subhanakal-lahumma wabihamdika watabarakas-muka wataʿala jadduka wala ilaha ghayruk.)"
+            "en": "How perfect You are O Allah, and I praise You. Blessed be Your name, and lofty is Your position and none has the right to be worshipped except You.",
+            "translit": "Subhanakal-lahumma wabihamdika watabarakas-muka wataʿala jadduka wala ilaha ghayruk."
           }
         ],
         "source": {
@@ -585,8 +585,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَجَّهْتُ وَجْهِيَ لِلَّذِي فَطَرَ السَّمَوَاتِ وَالأَرْضَ حَنِيفَاً وَمَا أَنَا مِنَ الْمُشْرِكِينَ، إِنَّ صَلاَتِي، وَنُسُكِي، وَمَحْيَايَ، وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ، لاَ شَرِيكَ لَهُ وَبِذَلِكَ أُمِرْتُ وَأَنَا مِنَ الْمُسْلِمِينَ. اللَّهُمَّ أَنْتَ المَلِكُ لاَ إِلَهَ إِلاَّ أَنْتَ، أَنْتَ رَبِّي وَأَنَا عَبْدُكَ، ظَلَمْتُ نَفْسِي وَاعْتَرَفْتُ بِذَنْبِي فَاغْفِرْ لِي ذُنُوبي جَمِيعَاً إِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ. وَاهْدِنِي لِأَحْسَنِ الأَخْلاقِ لاَ يَهْدِي لِأَحْسَنِها إِلاَّ أَنْتَ، وَاصْرِفْ عَنِّي سَيِّئَهَا، لاَ يَصْرِفُ عَنِّي سَيِّئَهَا إِلاَّ أَنْتَ، لَبَّيْكَ وَسَعْدَيْكَ، وَالخَيْرُ كُلُّهُ بِيَـــــــدَيْكَ، وَالشَّـــــرُّ لَيْسَ إِلَيْــــــكَ، أَنَا بِكَ وَإِلَيْكَ، تَبارَكْتَ وَتَعَالَيْتَ، أَسْتَغْفِرُكَ وَأَتوبُ إِلَيْكَ.",
-            "en": "(I have turned my face sincerely towards He who has brought forth the heavens and the Earth and I am not of those who associate (others with Allah). Indeed my prayer, my sacrifice, my life and my death are for Allah, Lord of the worlds, no partner has He, with this I am commanded and I am of the Muslims. O Allah, You are the Sovereign, none has the right to be worshipped except You. You are my Lord and I am Your servant, I have wronged my own soul and have acknowledged my sin, so forgive me all my sins for no one forgives sins except You. Guide me to the best of characters for none can guide to it other than You, and deliver me from the worst of characters for none can deliver me from it other than You. Here I am, in answer to Your call, happy to serve you. All good is within Your hands and evil does not stem from You. I exist by your will and will return to you. Blessed and High are You, I seek Your forgiveness and repent unto You.)(Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way. Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
-            "translit": "(Wajjahtu wajhiya lillathee fataras-samawati wal-arda haneefan wama ana minal-mushrikeen, inna salatee wanusukee wamahyaya wamamatee lillahi rabbil-ʿalameen, la shareeka lahu wabithalika omirtu wa-ana minal-muslimeen. Allahumma antal-maliku la ilaha illa ant. anta rabbee wa-ana ʿabduk, thalamtu nafsee waʿtaraftu bithanbee faghfir lee thunoobee jameeʿan innahu la yaghfiruth-thunooba illa ant.wahdinee li-ahsanil-akhlaqi la yahdee li-ahsaniha illa ant, wasrif ʿannee sayyi-aha la yasrifu ʿannee sayyi-aha illa ant, labbayka wasaʿdayk,walkhayru kulluhu biyadayk, washsharru laysa ilayk, ana bika wa-ilayk, tabarakta wataʿalayt, astaghfiruka wa-atoobu ilayk.)"
+            "en": "I have turned my face sincerely towards He who has brought forth the heavens and the Earth and I am not of those who associate (others with Allah). Indeed my prayer, my sacrifice, my life and my death are for Allah, Lord of the worlds, no partner has He, with this I am commanded and I am of the Muslims. O Allah, You are the Sovereign, none has the right to be worshipped except You. You are my Lord and I am Your servant, I have wronged my own soul and have acknowledged my sin, so forgive me all my sins for no one forgives sins except You. Guide me to the best of characters for none can guide to it other than You, and deliver me from the worst of characters for none can deliver me from it other than You. Here I am, in answer to Your call, happy to serve you. All good is within Your hands and evil does not stem from You. I exist by your will and will return to you. Blessed and High are You, I seek Your forgiveness and repent unto You.\n(Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way. Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
+            "translit": "Wajjahtu wajhiya lillathee fataras-samawati wal-arda haneefan wama ana minal-mushrikeen, inna salatee wanusukee wamahyaya wamamatee lillahi rabbil-ʿalameen, la shareeka lahu wabithalika omirtu wa-ana minal-muslimeen. Allahumma antal-maliku la ilaha illa ant. anta rabbee wa-ana ʿabduk, thalamtu nafsee waʿtaraftu bithanbee faghfir lee thunoobee jameeʿan innahu la yaghfiruth-thunooba illa ant.wahdinee li-ahsanil-akhlaqi la yahdee li-ahsaniha illa ant, wasrif ʿannee sayyi-aha la yasrifu ʿannee sayyi-aha illa ant, labbayka wasaʿdayk,walkhayru kulluhu biyadayk, washsharru laysa ilayk, ana bika wa-ilayk, tabarakta wataʿalayt, astaghfiruka wa-atoobu ilayk."
           }
         ],
         "source": {
@@ -601,8 +601,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ رَبَّ جِبْرَائِيلَ، وَمِيْكَائِيلَ، وَإِسْرَافِيلَ، فَاطِرَ السَّمَوَاتِ وَالأَرْضِ، عَالِمَ الغَيْبِ وَالشَّهَادَةِ أَنْتَ تَحْكُمُ بَيْنَ عِبَادِكَ فِيمَا كَانُوا فِيهِ يَخْتَلِفُونَ. اهْدِنِي لِمَا اخْتُلِفَ فِيهِ مِنَ الْحَقِّ بِإِذْنِكَ إِنَّكَ تَهْدِي مَنْ تَشَاءُ إِلَى صِرَاطٍ مُسْتَقيمٍ.",
-            "en": "(O Allah, Lord of Jibra-eel, Meeka-eel and Israfeel (great angles), Creator of the heavens and the Earth, Knower of the seen and the unseen. You are the arbitrator between Your servants in that which they have disputed. Guide me to the truth by Your leave, in that which they have differed, for verily You guide whom You will to a straight path.)",
-            "translit": "(Allahumma rabba jibra-eel, wameeka-eel, wa-israfeel fatiras-samawati walard, ʿalimal-ghaybi washshahadah, anta tahkumu bayna ʿibadika feema kanoo feehi yakhtalifoon. ihdinee limakh-tulifa feehi minal-haqqi bi-ithnik, innaka tahdee man tasha-o ila siratin mustaqeem.)"
+            "en": "O Allah, Lord of Jibra-eel, Meeka-eel and Israfeel (great angles), Creator of the heavens and the Earth, Knower of the seen and the unseen. You are the arbitrator between Your servants in that which they have disputed. Guide me to the truth by Your leave, in that which they have differed, for verily You guide whom You will to a straight path.",
+            "translit": "Allahumma rabba jibra-eel, wameeka-eel, wa-israfeel fatiras-samawati walard, ʿalimal-ghaybi washshahadah, anta tahkumu bayna ʿibadika feema kanoo feehi yakhtalifoon. ihdinee limakh-tulifa feehi minal-haqqi bi-ithnik, innaka tahdee man tasha-o ila siratin mustaqeem."
           }
         ],
         "source": {
@@ -620,8 +620,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((اللَّهُ أَكْبَرُ كَبِيرَاً، اللَّهُ أَكْبَرُ كَبِيراً، اللَّهُ أَكْبَرُ كَبِيراً، وَالْحَمْدُ لِلَّهِ كَثيراً، وَالْحَمْدُ لِلَّهِ كَثيراً، وَالْحَمْدُ لِلَّهِ كَثيراً، وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلاً)) ثَلاثاً ((أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ: مِنْ نَفْخِهِ، وَنَفْثِهِ، وَهَمْزِهِ)).",
-            "en": "(Allah is Most Great, Allah is Most Great, Allah is Most Great, much praise is for Allah, much praise is for Allah, much praise is for Allah, and I declare the perfection of Allah in the early morning and in the late afternoon.)(I take refuge with Allah from the devil, from his pride, his poetry and his madness.)",
-            "translit": "(Allahu akbaru kabeera, Allahu akbaru kabeera, Allahu akbaru kabeera, walhamdu lillahi katheera, walhamdu lillahi katheera, walhamdu lillahi katheera, wasubhanal-lahi bukratan wa-aseela.)(aʿoothu billahi minash-shaytani min nafkhihi wanafthihi wahamzih.)"
+            "en": "Allah is Most Great, Allah is Most Great, Allah is Most Great, much praise is for Allah, much praise is for Allah, much praise is for Allah, and I declare the perfection of Allah in the early morning and in the late afternoon.\n(I take refuge with Allah from the devil, from his pride, his poetry and his madness.)",
+            "translit": "Allahu akbaru kabeera, Allahu akbaru kabeera, Allahu akbaru kabeera, walhamdu lillahi katheera, walhamdu lillahi katheera, walhamdu lillahi katheera, wasubhanal-lahi bukratan wa-aseela.\n(aʿoothu billahi minash-shaytani min nafkhihi wanafthihi wahamzih.)"
           }
         ],
         "source": {
@@ -636,8 +636,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ لَكَ الْحَمْدُ، أَنْتَ نُورُ السَّمَوَاتِ وَالأَرْضِ وَمَنْ فِيهِنَّ، وَلَكَ الْحَمْدُ أَنْتَ قَيِّمُ السَّمَوَاتِ وَالأَرْضِ وَمَنْ فِيهِنَّ، [وَلَكَ الْحَمْدُ أَنْتَ رَبُّ السَّمَواتِ وَالأَرْضِ وَمَنْ فِيهِنَّ] [وَلَكَ الْحَمْدُ لَكَ مُلْكُ السَّمَوَاتِ وَالأَرْضِ وَمَنْ فِيهِنَّ] [وَلَكَ الْحَمْدُ أَنْتَ مَلِكُ السَّمَوَاتِ وَالأَرْضِ] [وَلَكَ الْحَمْدُ] [أَنْتَ الْحَقُّ، وَوَعْدُكَ الْحَقُّ، وَقَوْلُكَ الْحَقُّ، وَلِقاؤُكَ الْحَقُّ، وَالْجَنَّةُ حَقٌّ، وَالنَّارُ حَقٌّ، وَالنَّبِيُّونَ حَقٌّ، وَمحَمَّدٌ صلى الله عليه وسلم حَقٌّ، وَالسّاعَةُ حَقٌّ] [اللَّهُمَّ لَكَ أَسْلَمتُ، وَعَلَيْكَ تَوَكَّلْتُ، وَبِكَ آمَنْتُ، وَإِلَيْكَ أَنَبْتُ، وَبِكَ خاصَمْتُ، وَإِلَيْكَ حاكَمْتُ. فَاغْفِرْ لِي مَا قَدَّمْتُ، وَمَا أَخَّرْتُ، وَمَا أَسْرَرْتُ، وَمَا أَعْلَنْتُ] [وَمَا أَنْتَ أَعْلَمُ بِهِ مِنِّي] [أَنْتَ المُقَدِّمُ، وَأَنْتَ المُؤَخِّرُ لاَ إِلَهَ إِلاَّ أَنْتَ] [أَنْتَ إِلَهِي لاَ إِلَهَ إِلاَّ أَنْتَ] [وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ].",
-            "en": "(O Allah, to You belongs all praise, You are the Light of the heavens and the Earth and all that is within them. To You belongs all praise, You are the Sustainer of the heavens and the Earth and all that is within them. To You belongs all praise. You are Lord of the heavens and the Earth and all that is within them. To You belongs all praise and the kingdom of the heavens and the Earth and all that is within them. To You belongs all praise, You are the King of the heavens and the Earth and to You belongs all praise. You are The Truth, Your promise is true, your Word is true, and the Day in which we will encounter You is true, the Garden of Paradise is true and the Fire is true, and the Prophets are true, Muhammad is true and the Final Hour is true. O Allah, unto You I have submitted, and upon You I have relied, and in You I have believed, and to You I have turned in repentance, and over You I have disputed, and to You I have turned for judgment. So forgive me for what has come to pass of my sins and what will come to pass, and what I have hidden and what I have made public. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You, You are my Deity, none has the right to be worshipped except You.)(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
-            "translit": "(Allahumma lakal-hamd anta noorus-samawati wal-ardi waman feehin, walakal-hamd, anta qayyimus-samawati walardi waman feehin, [walakal-hamd, anta rabbus-samawati walardi waman feehin], [walakal-hamd, laka mulkus-samawati walardi waman feehin] [walakal-hamd, anta malikus-samawati walard] [walakal-hamd] [antal-haq, wawaʿdukal-haq, waqawlukal-haq, waliqa-okal-haq, waljannatu haq wannaru haq, wannabiyyoona haq, wa Muhammadun haq, wassaʿatu haq] [allahumma laka aslamt, waʿalayka tawakkalt, wabika amant, wa-ilayka anabt, wabika khasamt, wa-ilayka hakamt, faghfir lee ma qaddamt, wama akhkhart, wama asrart, wama aʿlant] [antal-muqaddim, wa-antal-mu-akhkhir, la ilaha illa ant] [anta ilahee la ilaha illa ant .)"
+            "en": "O Allah, to You belongs all praise, You are the Light of the heavens and the Earth and all that is within them. To You belongs all praise, You are the Sustainer of the heavens and the Earth and all that is within them. To You belongs all praise. You are Lord of the heavens and the Earth and all that is within them. To You belongs all praise and the kingdom of the heavens and the Earth and all that is within them. To You belongs all praise, You are the King of the heavens and the Earth and to You belongs all praise. You are The Truth, Your promise is true, your Word is true, and the Day in which we will encounter You is true, the Garden of Paradise is true and the Fire is true, and the Prophets are true, Muhammad is true and the Final Hour is true. O Allah, unto You I have submitted, and upon You I have relied, and in You I have believed, and to You I have turned in repentance, and over You I have disputed, and to You I have turned for judgment. So forgive me for what has come to pass of my sins and what will come to pass, and what I have hidden and what I have made public. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You, You are my Deity, none has the right to be worshipped except You.\n(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
+            "translit": "Allahumma lakal-hamd anta noorus-samawati wal-ardi waman feehin, walakal-hamd, anta qayyimus-samawati walardi waman feehin, [walakal-hamd, anta rabbus-samawati walardi waman feehin], [walakal-hamd, laka mulkus-samawati walardi waman feehin] [walakal-hamd, anta malikus-samawati walard] [walakal-hamd] [antal-haq, wawaʿdukal-haq, waqawlukal-haq, waliqa-okal-haq, waljannatu haq wannaru haq, wannabiyyoona haq, wa Muhammadun haq, wassaʿatu haq] [allahumma laka aslamt, waʿalayka tawakkalt, wabika amant, wa-ilayka anabt, wabika khasamt, wa-ilayka hakamt, faghfir lee ma qaddamt, wama akhkhart, wama asrart, wama aʿlant] [antal-muqaddim, wa-antal-mu-akhkhir, la ilaha illa ant] [anta ilahee la ilaha illa ant ."
           }
         ],
         "source": {
@@ -660,8 +660,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((سُبْحانَ رَبِّيَ الْعَظِيمِ)). ثلاث مرَّاتٍ.",
-            "en": "(How perfect my Lord is, The Supreme.’(three times))",
-            "translit": "(Subhana rabbiyal-ʿatheem (three times))"
+            "en": "How perfect my Lord is, The Supreme.’(three times)",
+            "translit": "Subhana rabbiyal-ʿatheem (three times)"
           }
         ],
         "source": {
@@ -676,8 +676,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَكَ اللَّهُمَّ رَبَّنَا وَبِحَمْدِكَ، اللَّهُمَّ اغْفِرْ لِي.",
-            "en": "(How perfect You are O Allah, our Lord and I praise You. O Allah, forgive me.)",
-            "translit": "(Subhanakal-lahumma rabbana wabihamdik, allahummagh-fir lee)"
+            "en": "How perfect You are O Allah, our Lord and I praise You. O Allah, forgive me.",
+            "translit": "Subhanakal-lahumma rabbana wabihamdik, allahummagh-fir lee"
           }
         ],
         "source": {
@@ -692,8 +692,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبُّوُحٌ، قُدُّوسٌ، رَبُّ المَلاَئِكَةِ وَالرُّوحِ.",
-            "en": "(Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).)",
-            "translit": "(Subboohun quddoos, rabbul-mala-ikati warrooh.)"
+            "en": "Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).",
+            "translit": "Subboohun quddoos, rabbul-mala-ikati warrooh."
           }
         ],
         "source": {
@@ -708,8 +708,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ لَكَ رَكَعْتُ، وَبِكَ آمَنْتُ، وَلَكَ أَسْلَمْتُ، خَشَعَ لَكَ سَمْعِي، وَبَصَرِي، وَمُخِّي، وَعَــــظْمِي، وَعَصَبِي، [وَمَا استَقَلَّتْ بِهِ قَدَمِي].",
-            "en": "(O Allah, unto You I have bowed, and in You I have believed, and to You I have submitted. My hearing, sight, mind, bones, tendons and what my feet carry are humbled before You.)",
-            "translit": "(Allahumma laka rakaʿt, wabika amant, walaka aslamt, khashaʿa laka samʿee, wabasaree, wamukhkhee, waʿathmee, waʿasabee, wamas-taqalla bihi qadamee.)"
+            "en": "O Allah, unto You I have bowed, and in You I have believed, and to You I have submitted. My hearing, sight, mind, bones, tendons and what my feet carry are humbled before You.",
+            "translit": "Allahumma laka rakaʿt, wabika amant, walaka aslamt, khashaʿa laka samʿee, wabasaree, wamukhkhee, waʿathmee, waʿasabee, wamas-taqalla bihi qadamee."
           }
         ],
         "source": {
@@ -724,8 +724,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ ذِي الْجَبَرُوتِ، وَالْمَلَكُوتِ، وَالْكِبْرِيَاءِ، وَالْعَظَمَةِ.",
-            "en": "(How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.)",
-            "translit": "(Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah.)"
+            "en": "How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.",
+            "translit": "Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah."
           }
         ],
         "source": {
@@ -748,8 +748,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ.",
-            "en": "(May Allah answer he who praises Him.)(This supplication is to be made while rising.)",
-            "translit": "(Samiʿal-lahu liman hamidah)"
+            "en": "May Allah answer he who praises Him.\n(This supplication is to be made while rising.)",
+            "translit": "Samiʿal-lahu liman hamidah"
           }
         ],
         "source": {
@@ -764,8 +764,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "رَبَّنَا وَلَكَ الْحَمْدُ، حَمْداً كَثيراً طَيِّباً مُبارَكاً فِيهِ.",
-            "en": "(Our Lord, for You is all praise, an abundant beautiful blessed praise.)",
-            "translit": "(Rabbana walakal-hamdu hamdan katheeran tayyiban mubarakan feeh.)"
+            "en": "Our Lord, for You is all praise, an abundant beautiful blessed praise.",
+            "translit": "Rabbana walakal-hamdu hamdan katheeran tayyiban mubarakan feeh."
           }
         ],
         "source": {
@@ -780,8 +780,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مِلْءَ السَّمَوَاتِ وَمِلْءَ الأَرْضِ، وَمَا بَيْنَهُمَا، وَمِلْءَ مَا شِئْتَ مِنْ شَيءٍ بَعْدُ. أَهلَ الثَّناءِ وَالْمَجْدِ، أَحَقُّ مَا قَالَ الْعَبْدُ، وَكُلُّنَا لَكَ عَبْدٌ. اللَّهُمَّ لاَ مَانِعَ لِمَا أَعْطَيْتَ، وَلاَ مُعْطِيَ لِمَا مَنَعْتَ، وَلاَ يَنْفَعُ ذَا الجَدِّ مِنْكَ الجَدُّ.",
-            "en": "(The heavens and the Earth and all between them abound with Your praises, and all that You will abounds with Your praises. O Possessor of praise and majesty, the truest thing a slave has said (of You) and we are all Your slaves. O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.)(This supplication is made optionally only in conjunction with the previous one.)",
-            "translit": "(Mil-as-samawati wamil-al-ard, wama baynahuma, wamil/a ma shi/ta min shay-in baʿd, ahlath-thana-i walmajd, ahaqqu ma qalal-ʿabd, wakulluna laka ʿabd. Allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad.)"
+            "en": "The heavens and the Earth and all between them abound with Your praises, and all that You will abounds with Your praises. O Possessor of praise and majesty, the truest thing a slave has said (of You) and we are all Your slaves. O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.\n(This supplication is made optionally only in conjunction with the previous one.)",
+            "translit": "Mil-as-samawati wamil-al-ard, wama baynahuma, wamil/a ma shi/ta min shay-in baʿd, ahlath-thana-i walmajd, ahaqqu ma qalal-ʿabd, wakulluna laka ʿabd. Allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad."
           }
         ],
         "source": {
@@ -804,7 +804,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((سُبْحَانَ رَبِّيَ الأَعْلَى)) ثلاث مرَّاتٍ.",
-            "en": "(How perfect my Lord is, The Most High.’(three times))",
+            "en": "How perfect my Lord is, The Most High.’(three times)",
             "translit": "(Subhana rabbiyal-aʿla. (three times)))"
           }
         ],
@@ -820,8 +820,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَكَ اللَّهُمَّ رَبَّنَا وَبِحَمْدِكَ، اللَّهُمَّ اغْفِرْ لِي.",
-            "en": "(How perfect You are O Allah, our Lord, and I praise You. O Allah, forgive me.)",
-            "translit": "(Subhanakal-lahumma rabbana wabihamdik, allahummagh- fir lee.)"
+            "en": "How perfect You are O Allah, our Lord, and I praise You. O Allah, forgive me.",
+            "translit": "Subhanakal-lahumma rabbana wabihamdik, allahummagh- fir lee."
           }
         ],
         "source": {
@@ -836,8 +836,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبوحٌ، قُدُّوسٌ، رَبُّ الْمَلَائِكَةِ وَالرُّوحِ.",
-            "en": "(Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).)",
-            "translit": "(Subbohoon quddos, rabbul-mala-ikati warrooh.)"
+            "en": "Perfect and Holy (He is), Lord of the angles and the Rooh (i.e. Jibra-eel).",
+            "translit": "Subbohoon quddos, rabbul-mala-ikati warrooh."
           }
         ],
         "source": {
@@ -852,8 +852,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ لَكَ سَجَدْتُ وَبِكَ آمَنْتُ، وَلَكَ أَسْلَمْتُ، سَجَدَ وَجْهِيَ لِلَّذِي خَلَقَهُ، وَصَوَّرَهُ، وَشَقَّ سَمْعَهُ وَبَصَرَهُ، تَبَارَكَ اللَّهُ أَحْسنُ الْخَالِقينَ.",
-            "en": "(O Allah, unto You I have prostrated and in You I have believed, and unto You I have submitted. My face has prostrated before He Who created it and fashioned it, and brought forth its faculties of hearing and seeing. Blessed is Allah, the Best of creators.)",
-            "translit": "(Allahumma laka sajadt, wabika amant, walaka aslamt, sajada wajhee lillathee khalaqahu wasawwarahu washaqqa samʿahu wabasarahu, tabarakal-lahu ahsanul-khaliqeen.)"
+            "en": "O Allah, unto You I have prostrated and in You I have believed, and unto You I have submitted. My face has prostrated before He Who created it and fashioned it, and brought forth its faculties of hearing and seeing. Blessed is Allah, the Best of creators.",
+            "translit": "Allahumma laka sajadt, wabika amant, walaka aslamt, sajada wajhee lillathee khalaqahu wasawwarahu washaqqa samʿahu wabasarahu, tabarakal-lahu ahsanul-khaliqeen."
           }
         ],
         "source": {
@@ -868,8 +868,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ ذِي الْجَبَرُوتِ، وَالْمَلَكُوتِ، وَالْكِبْرِيَاءِ، وَالْعَظَمَةِ.",
-            "en": "(How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.)",
-            "translit": "(Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah.)"
+            "en": "How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.",
+            "translit": "Subhana thil-jabaroot, walmalakoot, walkibriya/, walʿathamah."
           }
         ],
         "source": {
@@ -884,8 +884,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ: دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلاَنِيَّتَهُ وَسِرَّهُ.",
-            "en": "(O Allah, forgive me all of my sins, the small and great of them, the first and last of them, and the seen and hidden of them.)",
-            "translit": "(Allahummagh-fir lee thanbee kullah, diqqahu wajillah, wa-awwalahu wa-akhirah, wa- ʿalaniyyatahu wa-sirrah.)"
+            "en": "O Allah, forgive me all of my sins, the small and great of them, the first and last of them, and the seen and hidden of them.",
+            "translit": "Allahummagh-fir lee thanbee kullah, diqqahu wajillah, wa-awwalahu wa-akhirah, wa- ʿalaniyyatahu wa-sirrah."
           }
         ],
         "source": {
@@ -900,8 +900,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ، وَبِمُعَافَاتِكَ مِنْ عُقوبَتِكَ، وَأَعُوذُ بِكَ مِنْكَ، لاَ أُحْصِي ثَنَاءً عَلَيْكَ، أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ.",
-            "en": "(O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise, You are as You have praised Yourself.)",
-            "translit": "(Allahumma innee aʿoothu biridaka min sakhatik, wa-bimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik.)"
+            "en": "O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise, You are as You have praised Yourself.",
+            "translit": "Allahumma innee aʿoothu biridaka min sakhatik, wa-bimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik."
           }
         ],
         "source": {
@@ -924,8 +924,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي.",
-            "en": "(My Lord forgive me, My Lord forgive me.)",
-            "translit": "(Rabbigh-fir lee, rabbigh-fir lee.)"
+            "en": "My Lord forgive me, My Lord forgive me.",
+            "translit": "Rabbigh-fir lee, rabbigh-fir lee."
           }
         ],
         "source": {
@@ -940,8 +940,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَاجْبُرْنِي، وَعَافِنِي، وَارْزُقْنِي، وَارْفَعْنِي.",
-            "en": "(O Allah, forgive me, have mercy upon me, guide me, enrich me, give me health, grant me sustenance and raise my rank.)",
-            "translit": "(Allahummagh-fir lee, warhamnee, wahdinee, wajburnee, waʿafinee, warzuqnee warfaʿnee.)"
+            "en": "O Allah, forgive me, have mercy upon me, guide me, enrich me, give me health, grant me sustenance and raise my rank.",
+            "translit": "Allahummagh-fir lee, warhamnee, wahdinee, wajburnee, waʿafinee, warzuqnee warfaʿnee."
           }
         ],
         "source": {
@@ -988,8 +988,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اكْتُبْ لِي بِهَا عِنْدَكَ أَجْراً، وَضَعْ عَنِّي بِهَا وِزْراً، وَاجْعَلْهَا لِي عِنْدَكَ ذُخْراً، وَتَقَبَّلْهَا مِنِّي كَمَا تَقَبَّلْتَهَا مِنْ عَبْدِكَ دَاوُدَ.",
-            "en": "(O Allah, record for me a reward for this (prostration), and remove from me a sin. Save it for me and accept it from me just as You had accepted it from Your servant Dawood.)",
-            "translit": "(Allahummak-tub lee biha ʿindaka ajra, wadaʿ ʿannee biha wizra, wajʿalha lee ʿindaka thukhra, wataqabbalha minnee kama taqabbaltaha min ʿabdika Dawood.)"
+            "en": "O Allah, record for me a reward for this (prostration), and remove from me a sin. Save it for me and accept it from me just as You had accepted it from Your servant Dawood.",
+            "translit": "Allahummak-tub lee biha ʿindaka ajra, wadaʿ ʿannee biha wizra, wajʿalha lee ʿindaka thukhra, wataqabbalha minnee kama taqabbaltaha min ʿabdika Dawood."
           }
         ],
         "source": {
@@ -1012,8 +1012,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "التَّحِيَّاتُ لِلَّهِ، وَالصَّلَواتُ، وَالطَّيِّباتُ، السَّلاَمُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلاَمُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ. أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسولُهُ.",
-            "en": "(At-tahiyyat is for Allah. All acts of worship and good deeds are for Him. Peace and the mercy and blessings of Allah be upon you O Prophet. Peace be upon us and all of Allah’s righteous servants. I bear witness that none has the right to be worshipped except Allah and I bear witness that Muhammad is His slave and Messenger.)(At-tahiyyat: all words which indicate the glorification of Allah. His eternal existence, His perfection and His sovereignty.)",
-            "translit": "(Attahiyyatu lillahi wassalawatu wattayyibat, assalamu ʿalayka ayyuhan-nabiyyu warahmatul-lahi wabarakatuh, assalamu ʿalayna waʿala ʿibadil-lahis-saliheen. Ash-hadu an la ilaha illal-lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh.)"
+            "en": "At-tahiyyat is for Allah. All acts of worship and good deeds are for Him. Peace and the mercy and blessings of Allah be upon you O Prophet. Peace be upon us and all of Allah’s righteous servants. I bear witness that none has the right to be worshipped except Allah and I bear witness that Muhammad is His slave and Messenger.\n(At-tahiyyat: all words which indicate the glorification of Allah. His eternal existence, His perfection and His sovereignty.)",
+            "translit": "Attahiyyatu lillahi wassalawatu wattayyibat, assalamu ʿalayka ayyuhan-nabiyyu warahmatul-lahi wabarakatuh, assalamu ʿalayna waʿala ʿibadil-lahis-saliheen. Ash-hadu an la ilaha illal-lah, wa-ashhadu anna Muhammadan ʿabduhu warasooluh."
           }
         ],
         "source": {
@@ -1037,7 +1037,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.",
             "en": "(O Allah, send prayers upon Muhammad and the followers of Muhammad, just as You sent prayers upon Ibraheem and upon the followers of Ibraheem. Verily, You are full of praise and majesty. O Allah, send blessings upon Mohammad and upon the family of Muhammad, just as You sent blessings upon Ibraheem and upon the family of Ibraheem. Verily, You are full of praise and majesty.)(send prayers: praise and exalt him in the highest and superior of gatherings: that of the closest angels to Allah)((al) has been translated in it’s broadest sense: some scholars are of the view that the meaning here is more specific and that it means: his followers from among his family.)",
-            "translit": "(Allahumma salli ʿala Muhammad, wa-ʿala ali Muhammad, kama sallayta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed, allahumma barik ʿala Muhammad, wa-ʿala ali Muhammad, kama barakta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed.)"
+            "translit": "Allahumma salli ʿala Muhammad, wa-ʿala ali Muhammad, kama sallayta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed, allahumma barik ʿala Muhammad, wa-ʿala ali Muhammad, kama barakta ʿala Ibraheema wa-ʿala ali Ibraheem, innaka Hameedun Majeed."
           }
         ],
         "source": {
@@ -1052,8 +1052,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى أَزْوَاجِهِ وَذُرِّيَّتِهِ، كَمَا صَلَّيْتَ عَلَى آلِ إِبْرَاهِيمَ. وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى أَزْواجِهِ وَذُرِّيَّتِهِ، كَمَا بَارَكْتَ عَلَى آلِ إِبْرَاهِيمَ. إِنَّكَ حَمِيدٌ مَجِيدٌ.",
-            "en": "(O Allah, send prayers upon Muhammad and upon the wives and descendants of Muhammad, just as You sent prayers upon the family of Ibraheem, and send blessings upon Muhammad and upon the wives and descendants of Muhammad, just as You sent blessings upon the family of Ibraheem. Verily, You are full of praise and majesty.)",
-            "translit": "(Allahumma salli ʿala Muhammad wa-ʿala azwajihi wathurriyyatihi kama sallayta ʿala ali Ibraheem, wabarik ʿala Muhammad, wa-ʿala azwajihi wathurriyyatih, kama barakta ʿala ali Ibraheem. innaka Hameedun Majeed.)"
+            "en": "O Allah, send prayers upon Muhammad and upon the wives and descendants of Muhammad, just as You sent prayers upon the family of Ibraheem, and send blessings upon Muhammad and upon the wives and descendants of Muhammad, just as You sent blessings upon the family of Ibraheem. Verily, You are full of praise and majesty.",
+            "translit": "Allahumma salli ʿala Muhammad wa-ʿala azwajihi wathurriyyatihi kama sallayta ʿala ali Ibraheem, wabarik ʿala Muhammad, wa-ʿala azwajihi wathurriyyatih, kama barakta ʿala ali Ibraheem. innaka Hameedun Majeed."
           }
         ],
         "source": {
@@ -1076,8 +1076,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُــمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَمِنْ عَذَابِ جَهَنَّمَ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ، وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ.",
-            "en": "(O Allah, I take refuge in You from the punishment of the grave, from the torment of the Fire, from the trials and tribulations of life and death and from the evil affliction of Al-Maseeh Ad-Dajjal.)(Al-Maseeh Ad-Dajjal: among the great signs of the last hour and the greatest trials to befall mankind, which every Prophet has warned about. Most of mankind will follow him. He will appear from Asbahan, Iran at the time when the Muslims will conquer Constantinople. He will be given special powers and will make the truth seem false and vice versa. He will claim to be righteous and then he will claim prophethood and finally, divinity. From his features is that he will be blind in his right eye which is a definite proof that contradicts his claim to be Allah as it is a sign of imperfection. The word Kafir will be written between his eyes which every believer, literate or illiterate will recognise.)",
-            "translit": "(Allahumma innee aʿoothu bika min ʿathabil-qabr, wamin ʿathabi jahannam, wamin fitnatil-mahya walmamat, wamin shari fitnatil-maseehid-dajjal.)"
+            "en": "O Allah, I take refuge in You from the punishment of the grave, from the torment of the Fire, from the trials and tribulations of life and death and from the evil affliction of Al-Maseeh Ad-Dajjal.\n(Al-Maseeh Ad-Dajjal: among the great signs of the last hour and the greatest trials to befall mankind, which every Prophet has warned about. Most of mankind will follow him. He will appear from Asbahan, Iran at the time when the Muslims will conquer Constantinople. He will be given special powers and will make the truth seem false and vice versa. He will claim to be righteous and then he will claim prophethood and finally, divinity. From his features is that he will be blind in his right eye which is a definite proof that contradicts his claim to be Allah as it is a sign of imperfection. The word Kafir will be written between his eyes which every believer, literate or illiterate will recognise.)",
+            "translit": "Allahumma innee aʿoothu bika min ʿathabil-qabr, wamin ʿathabi jahannam, wamin fitnatil-mahya walmamat, wamin shari fitnatil-maseehid-dajjal."
           }
         ],
         "source": {
@@ -1092,8 +1092,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَأَعوذُ بِكَ مِنْ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ، وَأَعوذُ بِكَ مِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ. اللَّهُمَّ إِنِّي أَعوذُ بِكَ مِنَ الْمَأْثَمِ وَالْمَغْرَمِ.",
-            "en": "(O Allah, I take refuge in You from the punishment of the grave, and I take refuge in You from the temptation and trial of Al-Maseeh Ad-Dajjal, and I take refuge in You from the trials and tribulations of life and death. O Allah, I take refuge in You from sin and debt.)",
-            "translit": "(Allahumma innee aʿoothu bika min ʿathabil-qabr, wa-aʿoothu bika min fitnatil-maseehid-dajjal, wa-aʿoothu bika min fitnatil-mahya walmamat. Allahumma innee aʿoothu bika minal-ma/thami walmaghram.)"
+            "en": "O Allah, I take refuge in You from the punishment of the grave, and I take refuge in You from the temptation and trial of Al-Maseeh Ad-Dajjal, and I take refuge in You from the trials and tribulations of life and death. O Allah, I take refuge in You from sin and debt.",
+            "translit": "Allahumma innee aʿoothu bika min ʿathabil-qabr, wa-aʿoothu bika min fitnatil-maseehid-dajjal, wa-aʿoothu bika min fitnatil-mahya walmamat. Allahumma innee aʿoothu bika minal-ma/thami walmaghram."
           }
         ],
         "source": {
@@ -1108,8 +1108,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْماً كَثِيراً، وَلاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي، إِنَّكَ أَنْتَ الغَفورُ الرَّحيمُ.",
-            "en": "(O Allah, I have indeed oppressed my soul excessively and none can forgive sin except You, so forgive me a forgiveness from Yourself and have mercy upon me. Surely, You are The Most-Forgiving, The Most-Merciful.)(From Yourself: i.e. from Your innermost grace without deserving it and a forgiveness which is befitting to your tremendous generosity.)",
-            "translit": "(Allahumma innee thalamtu nafsee thulman katheeran wala yaghfiruth-thunooba illa ant, faghfir lee maghfiratan min ʿindik warhamnee, innaka antal-Ghafoorur-Raheem.)"
+            "en": "O Allah, I have indeed oppressed my soul excessively and none can forgive sin except You, so forgive me a forgiveness from Yourself and have mercy upon me. Surely, You are The Most-Forgiving, The Most-Merciful.\n(From Yourself: i.e. from Your innermost grace without deserving it and a forgiveness which is befitting to your tremendous generosity.)",
+            "translit": "Allahumma innee thalamtu nafsee thulman katheeran wala yaghfiruth-thunooba illa ant, faghfir lee maghfiratan min ʿindik warhamnee, innaka antal-Ghafoorur-Raheem."
           }
         ],
         "source": {
@@ -1124,8 +1124,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِي مَا قَدَّمْتُ، وَمَا أَخَّرْتُ، وَمَا أَسْرَرْتُ، وَمَا أَعْلَنْتُ، وَمَا أَسْرَفْتُ، وَمَا أَنْتَ أَعْلَمُ بِهِ مِنِّي. أَنْتَ الْمُقَدِّمُ، وَأَنْتَ الْمُؤَخِّرُ لاَ إِلَهَ إِلاَّ أَنْتَ.",
-            "en": "(O Allah, forgive me for those sins which have come to pass as well as those which shall come to pass, and those I have committed in secret as well as those I have made public, and where I have exceeded all bounds as well as those things about which You are more knowledgeable. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You.)(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
-            "translit": "(Allahummagh-fir lee ma qaddamtu, wama akhkhart, wama asrartu wama aʿlant, wama asraftt, wama anta aʿlamu bihi minnee, antal-muqaddimu wa-antal-mu-akhkhiru la ilaha illa ant.)"
+            "en": "O Allah, forgive me for those sins which have come to pass as well as those which shall come to pass, and those I have committed in secret as well as those I have made public, and where I have exceeded all bounds as well as those things about which You are more knowledgeable. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You.\n(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.)",
+            "translit": "Allahummagh-fir lee ma qaddamtu, wama akhkhart, wama asrartu wama aʿlant, wama asraftt, wama anta aʿlamu bihi minnee, antal-muqaddimu wa-antal-mu-akhkhiru la ilaha illa ant."
           }
         ],
         "source": {
@@ -1140,8 +1140,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبادَتِكَ.",
-            "en": "(O Allah, help me to remember You, to thank You, and to worship You in the best of manners.)",
-            "translit": "(Allahumma aʿinnee ʿala thikrik, washukrik, wahusni ʿibadatik.)"
+            "en": "O Allah, help me to remember You, to thank You, and to worship You in the best of manners.",
+            "translit": "Allahumma aʿinnee ʿala thikrik, washukrik, wahusni ʿibadatik."
           }
         ],
         "source": {
@@ -1156,8 +1156,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْبُخْلِ، وَأَعوذُ بِكَ مِنَ الْجُبْنِ، وَأَعُوذُ بِكَ مِنْ أَنْ أُرَدَّ إِلَى أَرْذَلِ الْعُمُرِ، وَأَعُوذُ بِكَ مِنْ فِتْنَةِ الدُّنْيَا وَعَذَابِ الْقَبْرِ.",
-            "en": "(O Allah, I take refuge in You from miserliness and cowardice, I take refuge in You lest I be returned to the worst of lives “i.e. old age, being weak, incapable and in a state of fear”, and I take refuge in You from the trials and tribulations of this life and the punishment of the grave.)",
-            "translit": "(Allahumma innee aʿoothu bika minal-bukhl, wa-aʿoothu bika minal-jubn, wa-aʿoothu bika min an oradda ila arthalil- ʿumur, wa-aʿoothu bika min fitnatid-dunya waʿathabil-qabr.)"
+            "en": "O Allah, I take refuge in You from miserliness and cowardice, I take refuge in You lest I be returned to the worst of lives “i.e. old age, being weak, incapable and in a state of fear”, and I take refuge in You from the trials and tribulations of this life and the punishment of the grave.",
+            "translit": "Allahumma innee aʿoothu bika minal-bukhl, wa-aʿoothu bika minal-jubn, wa-aʿoothu bika min an oradda ila arthalil- ʿumur, wa-aʿoothu bika min fitnatid-dunya waʿathabil-qabr."
           }
         ],
         "source": {
@@ -1172,8 +1172,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ.",
-            "en": "(O Allah, I ask You to grant me Paradise and I take refuge in You from the Fire.)",
-            "translit": "(Allahumma innee as-alukal-jannah, wa-aʿoothu bika minan-nar.)"
+            "en": "O Allah, I ask You to grant me Paradise and I take refuge in You from the Fire.",
+            "translit": "Allahumma innee as-alukal-jannah, wa-aʿoothu bika minan-nar."
           }
         ],
         "source": {
@@ -1188,8 +1188,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ بِعِلْمِكَ الغَيْبَ وَقُدْرَتِكَ عَلَى الْخَلقِ أَحْيِنِي مَا عَلِمْتَ الْحَيَاةَ خَيْراً لِي، وَتَوَفَّنِي إِذَا عَلِمْتَ الْوَفَاةَ خَيْراً لِي، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَشْيَتَكَ فِي الْغَيْبِ وَالشَّهَادَةِ، وَأَسْأَلُكَ كَلِمَةَ الْحَقِّ فِي الرِّضَا وَالْغَضَبِ، وَأَسْأَلُكَ الْقَصْدَ فِي الْغِنَى وَالْفَقْرِ، وَأَسْأَلُكَ نَعِيماً لاَ يَنْفَدُ، وَأَسْأَلُكَ قُرَّةَ عَيْنٍ لاَ تَنْقَطِعُ، وَأَسْأَلُكَ الرِّضَا بَعْدَ الْقَضَاءِ، وَأَسْــــأَلُكَ بَرْدَ الْعَيْشِ بَعْدَ الْمَوْتِ، وَأَسْأَلُكَ لَذَّةَ النَّظَرِ إِلَى وَجْهِكَ، وَالشَّوْقَ إِلَى لِقائِكَ فِي غَيرِ ضَرَّاءَ مُضِرَّةٍ، وَلاَ فِتْنَةٍ مُضِلَّةٍ، اللَّهُمَّ زَيِّنَا بِزِينَةِ الإِيمَانِ، وَاجْعَلْنَا هُدَاةً مُهْتَدِينَ.",
-            "en": "(O Allah, by Your knowledge of the unseen and Your power over creation, keep me alive so long as You know such life to be good for me and take me if You know death to be better for me. O Allah, make me fearful of You whether in secret or in public and I ask You to make me true in speech, in times of pleasure and anger.I ask you to make me moderate in times of wealth and poverty and I ask You for everlasting bliss and joy which will never cease.I ask You to make me pleased with what You have decreed and for an easy life after death.I ask You for the sweetness of looking upon Your Face and a longing to encounter You in a manner which does not entail a calamity which will bring about harm nor a trial which will cause deviation. O Allah, beautify us with the adornment of faith and make us of those who guide and are rightly guided.)",
-            "translit": "(Allahumma biʿilmikal-ghayb, waqudratika ʿalal-khalq, ahyinee ma ʿalimtal-hayata khayran lee watawaffanee itha ʿalimtal-wafata khayran lee, allahumma innee as-aluka khashyataka fil-ghaybi washshahadah, wa-as-aluka kalimatal-haqqi fir-rida walghadab, wa-as-alukal-qasda fil-ghina walfaqr, wa-as-aluka naʿeeman la yanfad, wa-as-aluka qurrata ʿaynin la tanqatiʿ, wa-as-alukar-rida baʿdal-qada/, wa-as-aluka bardal-ʿayshi baʿdal-mawt, wa-as-aluka laththatan-nathari ila wajhik, washshawqa ila liqa-ik fee ghayri darraa mudirrah, wala fitnatin mudillah, allahumma zayyinna bizeenatil-eeman wajʿalna hudatan muhtadeen.)"
+            "en": "O Allah, by Your knowledge of the unseen and Your power over creation, keep me alive so long as You know such life to be good for me and take me if You know death to be better for me. O Allah, make me fearful of You whether in secret or in public and I ask You to make me true in speech, in times of pleasure and anger.I ask you to make me moderate in times of wealth and poverty and I ask You for everlasting bliss and joy which will never cease.I ask You to make me pleased with what You have decreed and for an easy life after death.I ask You for the sweetness of looking upon Your Face and a longing to encounter You in a manner which does not entail a calamity which will bring about harm nor a trial which will cause deviation. O Allah, beautify us with the adornment of faith and make us of those who guide and are rightly guided.",
+            "translit": "Allahumma biʿilmikal-ghayb, waqudratika ʿalal-khalq, ahyinee ma ʿalimtal-hayata khayran lee watawaffanee itha ʿalimtal-wafata khayran lee, allahumma innee as-aluka khashyataka fil-ghaybi washshahadah, wa-as-aluka kalimatal-haqqi fir-rida walghadab, wa-as-alukal-qasda fil-ghina walfaqr, wa-as-aluka naʿeeman la yanfad, wa-as-aluka qurrata ʿaynin la tanqatiʿ, wa-as-alukar-rida baʿdal-qada/, wa-as-aluka bardal-ʿayshi baʿdal-mawt, wa-as-aluka laththatan-nathari ila wajhik, washshawqa ila liqa-ik fee ghayri darraa mudirrah, wala fitnatin mudillah, allahumma zayyinna bizeenatil-eeman wajʿalna hudatan muhtadeen."
           }
         ],
         "source": {
@@ -1204,8 +1204,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ يَا أَللَّهُ بِأَنَّكَ الْوَاحِدُ الْأَحَدُ الصَّمَدُ الَّذِي لَمْ يَلِدْ وَلَمْ يولَدْ، وَلَمْ يَكنْ لَهُ كُفُواً أَحَدٌ، أَنْ تَغْفِرَ لِي ذُنُوبِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِّيمُ.",
-            "en": "(O Allah, I ask You O Allah, as You are The One, The Only, AS-Samad, The One who begets not, nor was He begotten and there is none like unto Him that You forgive me my sins for verily You are The Oft-Forgiving, Most-Merciful.)(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
-            "translit": "(Allahumma innee as-aluka ya Allah bi-annakal-wahidul-ahadus-samad, allathee lam yalid walam yoolad, walam yakun lahu kufuwan ahad, an taghfira lee thunoobee innaka antal-Ghafoorur-Raheem.)"
+            "en": "O Allah, I ask You O Allah, as You are The One, The Only, AS-Samad, The One who begets not, nor was He begotten and there is none like unto Him that You forgive me my sins for verily You are The Oft-Forgiving, Most-Merciful.\n(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
+            "translit": "Allahumma innee as-aluka ya Allah bi-annakal-wahidul-ahadus-samad, allathee lam yalid walam yoolad, walam yakun lahu kufuwan ahad, an taghfira lee thunoobee innaka antal-Ghafoorur-Raheem."
           }
         ],
         "source": {
@@ -1220,8 +1220,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ بِأَنَّ لَكَ الْحَمْدَ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، الْمَنَّانُ، يَا بَدِيعَ السَّمَوَاتِ وَالْأَرْضِ يَا ذَا الْجَلاَلِ وَالْإِكْرَامِ، يَا حَيُّ يَا قَيُّومُ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ.",
-            "en": "(O Allah, I ask You as unto You is all praise, none has the right to be worshipped except You, alone, without partner. You are the Benefactor. O Originator of the heavens and the Earth, O Possessor of majesty and honour, O Ever Living, O Self-Subsisting and Supporter of all, verily I ask You for Paradise and I take refuge with You from the Fire.)",
-            "translit": "(Allahumma innee as-aluka bianna lakal-hamd, la ilaha illa ant wahdaka la shareeka lak, almannan, ya badeeʿas-samawati wal-ard, ya thal-jalali wal-ikram, ya hayyu ya qayyoom, innee as-alukal-jannah, wa-aʿoothu bika minan-nar.)"
+            "en": "O Allah, I ask You as unto You is all praise, none has the right to be worshipped except You, alone, without partner. You are the Benefactor. O Originator of the heavens and the Earth, O Possessor of majesty and honour, O Ever Living, O Self-Subsisting and Supporter of all, verily I ask You for Paradise and I take refuge with You from the Fire.",
+            "translit": "Allahumma innee as-aluka bianna lakal-hamd, la ilaha illa ant wahdaka la shareeka lak, almannan, ya badeeʿas-samawati wal-ard, ya thal-jalali wal-ikram, ya hayyu ya qayyoom, innee as-alukal-jannah, wa-aʿoothu bika minan-nar."
           }
         ],
         "source": {
@@ -1236,8 +1236,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((اللَّهُمَّ إِنِّي أَسْأَلُكَ بِأَنَّي أَشْهَدُ أَنَّكَ أَنْتَ اللَّهُ لاَ إِلَهَ إِلاَّ أَنْتَ الْأَحَدُ الصَّمَدُ الَّذِي لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُنْ لَهُ كُفُواً أَحَدٌ)) .",
-            "en": "(O Allah, I ask You, as I bear witness that You are Allah, none has the right to be worshipped except You, The One, AS-Samad Who begets not nor was He begotten and there is none like unto Him.)(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
-            "translit": "(Allahumma inne as-aluka biannee ashhadu annaka antal-lah, la ilaha illa ant, al-ahadus-samad, allathee lam yalid walam yoolad walam yakun lahu kufuwan ahad.)"
+            "en": "O Allah, I ask You, as I bear witness that You are Allah, none has the right to be worshipped except You, The One, AS-Samad Who begets not nor was He begotten and there is none like unto Him.\n(AS-Samad: The Self-Sufficient Master, Possessor of perfect attributes whom all of creation turn to in all their needs.)",
+            "translit": "Allahumma inne as-aluka biannee ashhadu annaka antal-lah, la ilaha illa ant, al-ahadus-samad, allathee lam yalid walam yoolad walam yakun lahu kufuwan ahad."
           }
         ],
         "source": {
@@ -1263,8 +1263,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَسْتَغْفِرُ اللَّهَ (ثَلاَثَاً) اللَّهُمَّ أَنْتَ السَّلاَمُ، وَمِنْكَ السَّلاَمُ، تَبَارَكْتَ يَا ذَا الْجَلاَلِ وَالْإِكْرَامِ.",
-            "en": "(I ask Allah for forgiveness.(three times) (O Allah, You are As-Salam and from You is all peace, blessed are You, O Possessor of majesty and honour.) (AS-Salam: The One Who is free from all defects and deficiencies.))",
-            "translit": "(Astaghfirul-lah (three times) (Allahumma antas-salam waminkas-salam, tabarakta ya thal-jalali wal-ikram.))"
+            "en": "I ask Allah for forgiveness.(three times) (O Allah, You are As-Salam and from You is all peace, blessed are You, O Possessor of majesty and honour.) (AS-Salam: The One Who is free from all defects and deficiencies.)",
+            "translit": "Astaghfirul-lah (three times) (Allahumma antas-salam waminkas-salam, tabarakta ya thal-jalali wal-ikram.)"
           }
         ],
         "source": {
@@ -1282,8 +1282,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ [ثلاثاً]، اللَّهُمَّ لاَ مَانِعَ لِمَا أَعْطَيْتَ، وَلاَ مُعْطِيَ لِمَا مَنَعْتَ، وَلاَ يَنْفَعُ ذَا الْجَدِّ مِنْكَ الجَدُّ.",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.)",
-            "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad.)"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.O Allah, none can prevent what You have willed to bestow and none can bestow what You have willed to prevent, and no wealth or majesty can benefit anyone, as from You is all wealth and majesty.",
+            "translit": "La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer, allahumma la maniʿa lima aʿtayt, wala muʿtiya lima manaʿt, wala yanfaʿu thal-jaddi minkal-jad."
           }
         ],
         "source": {
@@ -1298,8 +1298,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لَا إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ، لاَ إِلَهَ إِلاَّ اللَّهُ، وَلاَ نَعْبُدُ إِلاَّ إِيَّاهُ, لَهُ النِّعْمَةُ وَلَهُ الْفَضْلُ وَلَهُ الثَّنَاءُ الْحَسَنُ، لَا إِلَهَ إِلاَّ اللَّهُ مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الكَافِرُونَ.",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent. There is no might nor power except with Allah, none has the right to be worshipped except Allah and we worship none except Him. For Him is all favour, grace, and glorious praise. None has the right to be worshipped except Allah and we are sincere in faith and devotion to Him although the disbelievers detest it.)",
-            "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer. la hawla wala quwwata illa billah, la ilaha illal-lah, wala naʿbudu illa iyyah, lahun-niʿmatu walahul-fadl walahuth-thana-ol- hasan, la ilaha illal-lah mukhliseena lahud-deen walaw karihal-kafiroon.)"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent. There is no might nor power except with Allah, none has the right to be worshipped except Allah and we worship none except Him. For Him is all favour, grace, and glorious praise. None has the right to be worshipped except Allah and we are sincere in faith and devotion to Him although the disbelievers detest it.",
+            "translit": "La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer. la hawla wala quwwata illa billah, la ilaha illal-lah, wala naʿbudu illa iyyah, lahun-niʿmatu walahul-fadl walahuth-thana-ol- hasan, la ilaha illal-lah mukhliseena lahud-deen walaw karihal-kafiroon."
           }
         ],
         "source": {
@@ -1319,8 +1319,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَاللَّهُ أَكْبَرُ (ثلاثاً وثلاثين) لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
-            "en": "(How perfect Allah is, all praise is for Allah, and Allah is the greatest.(thirty-three times) (None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.))",
-            "translit": "(Subhanal-lah walhamdu lillah, wallahu akbar (thirty-three times). (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.))"
+            "en": "How perfect Allah is, all praise is for Allah, and Allah is the greatest.(thirty-three times) (None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.)",
+            "translit": "Subhanal-lah walhamdu lillah, wallahu akbar (thirty-three times). (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.)"
           }
         ],
         "source": {
@@ -1414,8 +1414,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِي وَيُمِيتُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ)) عَشْرَ مَرّاتٍ بَعْدَ صَلاةِ الْمَغْرِبِ وَالصُّبْحِ.",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, He gives life and causes death and He is over all things omnipotent.(ten times after the maghrib and fajr prayers))",
-            "translit": "(La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeet, wahuwa ʿala kulli shayin qadeer.(ten times after the maghrib & fajr prayers))"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, He gives life and causes death and He is over all things omnipotent.(ten times after the maghrib and fajr prayers)",
+            "translit": "La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeet, wahuwa ʿala kulli shayin qadeer.(ten times after the maghrib & fajr prayers)"
           }
         ],
         "source": {
@@ -1433,8 +1433,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً)) بَعْدَ السّلامِ مِنْ صَلاَةِ الفَجْرِ.",
-            "en": "(O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.)(To be said after giving salam for the fajr prayer)",
-            "translit": "(Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan.(after salam from fajr prayer))"
+            "en": "O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.\n(To be said after giving salam for the fajr prayer)",
+            "translit": "Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan.(after salam from fajr prayer)"
           }
         ],
         "source": {
@@ -1580,8 +1580,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ.",
-            "en": "(O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant and I abide to Your covenant and promise as best I can, I take refuge in You from the evil of which I have committed. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.)",
-            "translit": "(Allahumma anta rabbee la ilaha illa ant, khalaqtanee wa-ana ʿabduk, wa-ana ʿala ʿahdika wawaʿdika mas-tataʿt, aʿoothu bika min sharri ma sanaʿt, aboo-o laka biniʿmatika ʿalay, wa-aboo-o bithanbee, faghfir lee fa-innahu la yaghfiruth-thunooba illa ant.)"
+            "en": "O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant and I abide to Your covenant and promise as best I can, I take refuge in You from the evil of which I have committed. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.",
+            "translit": "Allahumma anta rabbee la ilaha illa ant, khalaqtanee wa-ana ʿabduk, wa-ana ʿala ʿahdika wawaʿdika mas-tataʿt, aʿoothu bika min sharri ma sanaʿt, aboo-o laka biniʿmatika ʿalay, wa-aboo-o bithanbee, faghfir lee fa-innahu la yaghfiruth-thunooba illa ant."
           }
         ],
         "source": {
@@ -1613,7 +1613,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "((اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ)). [وإذا أمسى قال: اللَّهم ما أمسى بي...]",
             "en": "(O Allah, what blessing I or any of Your creation have risen upon, is from You alone, without partner, so for You is all praise and unto You all thanks.)(…whoever says this in the morning has indeed offered his day’s thanks and whoever says this in the evening has indeed offered his night’s thanks.)(Note: for the evening, one reads (amsa) instead of (asbaha).)",
-            "translit": "(Allahumma ma asbaha bee min niʿmatin, aw bi-ahadin min khalqik, faminka wahdaka la shareeka lak, falakal-hamdu walakash-shukr.)(Note: for the evening, one reads (amsa) instead of (asbaha).)"
+            "translit": "Allahumma ma asbaha bee min niʿmatin, aw bi-ahadin min khalqik, faminka wahdaka la shareeka lak, falakal-hamdu walakash-shukr.\n(Note: for the evening, one reads (amsa) instead of (asbaha).)"
           }
         ],
         "source": {
@@ -1629,7 +1629,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "((اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لاَ إِلَهَ إِلاَّ أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ، وَالفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ القَبْرِ، لاَ إِلَهَ إِلاَّ أَنْتَ)) (ثلاثَ مرَّاتٍ).",
             "en": "(O Allah, grant my body health, O Allah, grant my hearing health, O Allah, grant my sight health. None has the right to be worshipped except You.)(three times) (O Allah, I take refuge with You from disbelief and poverty, and I take refuge with You from the punishment of the grave. None has the right to be worshipped except You. (three times))",
-            "translit": "(Allahumma ʿafinee fee badanee, allahumma ʿafinee fee samʿee, allahumma ʿafinee fee basaree, la ilaha illa ant.(three times).)(Allahumma innee aʿoothu bika minal-kufr, walfaqr, wa-aʿoothu bika min ʿathabil-qabr, la ilaha illa ant (three times).)"
+            "translit": "Allahumma ʿafinee fee badanee, allahumma ʿafinee fee samʿee, allahumma ʿafinee fee basaree, la ilaha illa ant.(three times).\n(Allahumma innee aʿoothu bika minal-kufr, walfaqr, wa-aʿoothu bika min ʿathabil-qabr, la ilaha illa ant (three times).)"
           }
         ],
         "source": {
@@ -1676,8 +1676,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ عَالِمَ الغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطانِ وَشَرَكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ.",
-            "en": "(O Allah, Knower of the unseen and the seen, Creator of the heavens and the Earth, Lord and Sovereign of all things, I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.)(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
-            "translit": "(Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, waan aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim.)"
+            "en": "O Allah, Knower of the unseen and the seen, Creator of the heavens and the Earth, Lord and Sovereign of all things, I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.\n(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
+            "translit": "Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, waan aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim."
           }
         ],
         "source": {
@@ -1692,8 +1692,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ)) (ثلاثَ مرَّاتٍ).",
-            "en": "(In the name of Allah with whose name nothing is harmed on earth nor in the heavens and He is The All-Seeing, The All-Knowing.’(three times))",
-            "translit": "(Bismil-lahil-lathee la yadurru maʿas-mihi shay-on fil-ardi wala fis-sama-i wahuwas-sameeʿul-ʿaleem. (three times).)"
+            "en": "In the name of Allah with whose name nothing is harmed on earth nor in the heavens and He is The All-Seeing, The All-Knowing.’(three times)",
+            "translit": "Bismil-lahil-lathee la yadurru maʿas-mihi shay-on fil-ardi wala fis-sama-i wahuwas-sameeʿul-ʿaleem. (three times)."
           }
         ],
         "source": {
@@ -1708,8 +1708,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ صلى الله عليه وسلم نَبِيّاً)) (ثلاثَ مرَّاتٍ).",
-            "en": "(I am pleased with Allah as a Lord, and Islam as a religion and Muhammad as a Prophet.’(three times))",
-            "translit": "(Radeetu billahi rabban wabil-islami deenan wabiMuhammadin nabiyya. (three times))"
+            "en": "I am pleased with Allah as a Lord, and Islam as a religion and Muhammad as a Prophet.’(three times)",
+            "translit": "Radeetu billahi rabban wabil-islami deenan wabiMuhammadin nabiyya. (three times)"
           }
         ],
         "source": {
@@ -1724,8 +1724,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغيثُ أَصْلِحْ لِي شَأْنِيَ كُلَّهُ وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.",
-            "en": "(O Ever Living, O Self-Subsisting and Supporter of all, by Your mercy I seek assistance, rectify for me all of my affairs and do not leave me to myself, even for the blink of an eye.)",
-            "translit": "(Ya hayyu ya qayyoom, birahmatika astagheeth, aslih lee sha/nee kullah, wala takilnee ila nafsee tarfata ʿayn.)"
+            "en": "O Ever Living, O Self-Subsisting and Supporter of all, by Your mercy I seek assistance, rectify for me all of my affairs and do not leave me to myself, even for the blink of an eye.",
+            "translit": "Ya hayyu ya qayyoom, birahmatika astagheeth, aslih lee sha/nee kullah, wala takilnee ila nafsee tarfata ʿayn."
           }
         ],
         "source": {
@@ -1757,7 +1757,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "((أَصْبَحْنا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ)). [وإذا أمسى قال: أمسينا على فطرة الإسلام...]",
             "en": "(We rise upon the fitrah of Islam, and the word of pure faith, and upon the religion of our Prophet Muhammad and the religion of our forefather Ibraheem, who was a Muslim and of true faith and was not of those who associate others with Allah.)(fitrah: the religion of Islam, the way of Ibraheem u.)(Note: for the evening, one reads amsayna instead of asbahna.)",
-            "translit": "(Asbahna ʿala fitratil-islam, waʿala kalimatil-ikhlas, waʿala deeni nabiyyina Muhammad waʿala millati abeena Ibraheem, haneefan musliman wama kana minal-mushrikeen.)(Note: for the evening, one reads amsayna instead of asbahna.)"
+            "translit": "Asbahna ʿala fitratil-islam, waʿala kalimatil-ikhlas, waʿala deeni nabiyyina Muhammad waʿala millati abeena Ibraheem, haneefan musliman wama kana minal-mushrikeen.\n(Note: for the evening, one reads amsayna instead of asbahna.)"
           }
         ],
         "source": {
@@ -1772,7 +1772,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((سُبْحَانَ اللَّهِ وَبِحَمْدِهِ)) (مائة مرَّةٍ).",
-            "en": "(How perfect Allah is and I praise Him.)(one hundred times)",
+            "en": "How perfect Allah is and I praise Him.\n(one hundred times)",
             "translit": "(Subhanal-lahi wabihamdih.)one hundred times)"
           }
         ],
@@ -1788,8 +1788,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ)) (عشرَ مرَّات) ، أَوْ (مرَّةً واحدةً عندَ الكَسَلِ).",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.)( [ten times or once if lazy])",
-            "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. [ten times or once if lazy])"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.\n( [ten times or once if lazy])",
+            "translit": "La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. [ten times or once if lazy]"
           }
         ],
         "source": {
@@ -1807,8 +1807,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ)) (مائةَ مرَّةٍ إذا أصبحَ).",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.)((one hundred times every day))",
-            "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. (one hundred times every day))"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.\n((one hundred times every day))",
+            "translit": "La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer. (one hundred times every day)"
           }
         ],
         "source": {
@@ -1826,8 +1826,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ)) (ثلاثَ مرَّاتٍ إذا أصبحَ).",
-            "en": "(How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.)(three times)",
-            "translit": "(Subhanal-lahi wabihamdih, ʿadada khalqihi warida nafsih, wazinata ʿarshih, wamidada kalimatih.)(three times)"
+            "en": "How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.\n(three times)",
+            "translit": "Subhanal-lahi wabihamdih, ʿadada khalqihi warida nafsih, wazinata ʿarshih, wamidada kalimatih.\n(three times)"
           }
         ],
         "source": {
@@ -1845,8 +1845,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نَافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً)) (إذا أصبحَ).",
-            "en": "(O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.)",
-            "translit": "(Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan.)"
+            "en": "O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.",
+            "translit": "Allahumma innee as-aluka ʿilman nafiʿan, warizqan tayyiban, waʿamalan mutaqabbalan."
           }
         ],
         "source": {
@@ -1880,8 +1880,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ)) (ثلاثَ مرَّاتٍ إذا أمسى).",
-            "en": "(I take refuge in Allah’s perfect words from the evil He has created.)(three times in the evening)",
-            "translit": "(aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq.) (three times in the evening)"
+            "en": "I take refuge in Allah’s perfect words from the evil He has created.\n(three times in the evening)",
+            "translit": "aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq.\n(three times in the evening)"
           }
         ],
         "source": {
@@ -2001,8 +2001,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِن أَمْسَكْتَ نَفْسِي فارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا، بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ.",
-            "en": "(In Your name my Lord, I lie down and in Your name I rise, so if You should take my soul then have mercy upon it, and if You should return my soul then protect it in the manner You do so with Your righteous servants.)",
-            "translit": "(Bismika rabbee wadaʿtu janbee wabika arfaʿuh, fa-in amsakta nafsee farhamha, wa-in arsaltaha fahfathha bima tahfathu bihi ʿibadakas-saliheen.)"
+            "en": "In Your name my Lord, I lie down and in Your name I rise, so if You should take my soul then have mercy upon it, and if You should return my soul then protect it in the manner You do so with Your righteous servants.",
+            "translit": "Bismika rabbee wadaʿtu janbee wabika arfaʿuh, fa-in amsakta nafsee farhamha, wa-in arsaltaha fahfathha bima tahfathu bihi ʿibadakas-saliheen."
           }
         ],
         "source": {
@@ -2017,8 +2017,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنَّكَ خَلَقْتَ نَفْسِي وَأَنْتَ تَوَفَّاهَا، لَكَ مَمَاتُهَا وَمَحْياهَا، إِنْ أَحْيَيْتَهَا فَاحْفَظْهَا، وَإِنْ أَمَتَّهَا فَاغْفِرْ لَهَا. اللَّهُمَّ إِنِّي أَسْأَلُكَ العَافِيَةَ.",
-            "en": "(O Allah, verily You have created my soul and You shall take it’s life, to You belongs it’s life and death. If You should keep my soul alive then protect it, and if You should take it’s life then forgive it. O Allah, I ask You to grant me good health.)",
-            "translit": "(Allahumma innaka khalaqta nafsee wa-anta tawaffaha, laka mamatuha wamahyaha in ahyaytaha fahfathha, wa-in amattaha faghfir laha. Allahumma innee as-alukal-ʿafiyah.)"
+            "en": "O Allah, verily You have created my soul and You shall take it’s life, to You belongs it’s life and death. If You should keep my soul alive then protect it, and if You should take it’s life then forgive it. O Allah, I ask You to grant me good health.",
+            "translit": "Allahumma innaka khalaqta nafsee wa-anta tawaffaha, laka mamatuha wamahyaha in ahyaytaha fahfathha, wa-in amattaha faghfir laha. Allahumma innee as-alukal-ʿafiyah."
           }
         ],
         "source": {
@@ -2033,8 +2033,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.",
-            "en": "(O Allah, protect me from Your punishment on the day Your servants are resurrected.)",
-            "translit": "(Allahumma qinee ʿathabaka yawma tabʿathu ʿibadak.)"
+            "en": "O Allah, protect me from Your punishment on the day Your servants are resurrected.",
+            "translit": "Allahumma qinee ʿathabaka yawma tabʿathu ʿibadak."
           }
         ],
         "source": {
@@ -2049,8 +2049,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.",
-            "en": "(In Your name O Allah, I live and die.)",
-            "translit": "(Bismikal-lahumma amootu wa-ahya.)"
+            "en": "In Your name O Allah, I live and die.",
+            "translit": "Bismikal-lahumma amootu wa-ahya."
           }
         ],
         "source": {
@@ -2069,8 +2069,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ اللَّهِ (ثلاثاً وثلاثين) وَالْحَمْدُ لِلَّهِ (ثلاثاً وثلاثين) وَاللَّهُ أَكْبَرُ (أربعاً وثلاثينَ).",
-            "en": "(How Perfect Allah is. (thirty-three times) All praise is for Allah.(thirty-three times) Allah is the greatest.(thirty-four times))",
-            "translit": "(Subhanal-lah. (thirty-three times) Alhamdu lillah. (thirty-three times) Allahu akbar. (thirty-four times))"
+            "en": "How Perfect Allah is. (thirty-three times) All praise is for Allah.(thirty-three times) Allah is the greatest.(thirty-four times)",
+            "translit": "Subhanal-lah. (thirty-three times) Alhamdu lillah. (thirty-three times) Allahu akbar. (thirty-four times)"
           }
         ],
         "source": {
@@ -2086,7 +2086,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "اللَّهُمَّ رَبَّ السَّمَوَاتِ السَّبْعِ وَرَبَّ الأَرْضِ، وَرَبَّ الْعَرْشِ الْعَظِيمِ، رَبَّنَا وَرَبَّ كُلِّ شَيْءٍ، فَالِقَ الْحَبِّ وَالنَّوَى، وَمُنْزِلَ التَّوْرَاةِ وَالْإِنْجِيلِ، وَالْفُرْقَانِ، أَعُوذُ بِكَ مِنْ شَرِّ كُلِّ شَيْءٍ أَنْتَ آخِذٌ بِنَاصِيَتِهِ. اللَّهُمَّ أَنْتَ الأَوَّلُ فَلَيْسَ قَبْلَكَ شَيْءٌ، وَأَنْتَ الآخِرُ فَلَيسَ بَعْدَكَ شَيْءٌ، وَأَنْتَ الظَّاهِرُ فَلَيْسَ فَوْقَكَ شَيْءٌ، وَأَنْتَ الْبَاطِنُ فَلَيْسَ دُونَكَ شَيْءٌ، اقْضِ عَنَّا الدَّيْنَ وَأَغْنِنَا مِنَ الْفَقْرِ.",
             "en": "(O Allah, Lord of the seven heavens and the exalted throne, our Lord and Lord of all things, Splitter of the seed and the date stone, Revealer of the Tawrah, the Injeel and the Furqan, I take refuge in You from the evil of all things You shall seize by the forelock (i.e. You have total mastery over). O Allah, You are The First so there is nothing before You and You are The Last so there is nothing after You.You are Aththahir so there is nothing above You and You are Al-Batin so there is nothing closer than You.Settle our debt for us and spare us from poverty.)(Tawrah: The book revealed to Moosa u.)(Injeel: The book revealed to Easa u.)(Furqan: One of the many names of the Quran, means: The Criterion which distinguishes between truth and falsehood.)(Aththahir: Indicates the greatness of His attributes and the insignificance of every single creation in respect to His greatness and Highness, for He is above all of His creation as regards His essence and attributes.)(Al-Batin: Indicates His awareness and knowledge of all secrets, of that which is in the hearts and the most intimate of things just as it indicates His closeness and nearness to all in a manner which befits His majesty.)",
-            "translit": "(Allahumma rabbas-samawatis-sabʿ, warabbal-ʿarshil-ʿatheem, rabbana warabba kulli shay/, faliqal-habbi wannawa, wamunazzilat-tawra, wal-injeel, walfurqan, aʿoothu bika min sharri kulli shayin anta akhithun binasiyatih. Allahumma antal-awwal, falaysa qablaka shay/, wa-antal-akhir, falaysa baʿdaka shay/, wa-antath-thahir falaysa fawqaka shay/, waantal-batin, falaysa doonaka shay/, iqdi ʿannad-dayna wa-aghnina minal-faqr.)"
+            "translit": "Allahumma rabbas-samawatis-sabʿ, warabbal-ʿarshil-ʿatheem, rabbana warabba kulli shay/, faliqal-habbi wannawa, wamunazzilat-tawra, wal-injeel, walfurqan, aʿoothu bika min sharri kulli shayin anta akhithun binasiyatih. Allahumma antal-awwal, falaysa qablaka shay/, wa-antal-akhir, falaysa baʿdaka shay/, wa-antath-thahir falaysa fawqaka shay/, waantal-batin, falaysa doonaka shay/, iqdi ʿannad-dayna wa-aghnina minal-faqr."
           }
         ],
         "source": {
@@ -2101,8 +2101,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا، وَكَفَانَا، وَآوَانَا، فَكَمْ مِمَّنْ لاَ كَافِيَ لَهُ وَلاَ مُؤْوِيَ.",
-            "en": "(All praise is for Allah, Who fed us and gave us drink, and Who is sufficient for us and has sheltered us, for how many have none to suffice them or shelter them.)",
-            "translit": "(Alhamdu lillahil-lathee atʿamana wasaqana, wakafana, wa-awana, fakam mimman la kafiya lahu wala mu'wee.)"
+            "en": "All praise is for Allah, Who fed us and gave us drink, and Who is sufficient for us and has sheltered us, for how many have none to suffice them or shelter them.",
+            "translit": "Alhamdu lillahil-lathee atʿamana wasaqana, wakafana, wa-awana, fakam mimman la kafiya lahu wala mu'wee."
           }
         ],
         "source": {
@@ -2117,8 +2117,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ عَالِمَ الغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ.",
-            "en": "(O Allah, Knower of the seen and the unseen, Creator of the heavens and the earth, Lord and Sovereign of all things I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.)(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
-            "translit": "(Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, wa-an aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim.)"
+            "en": "O Allah, Knower of the seen and the unseen, Creator of the heavens and the earth, Lord and Sovereign of all things I bear witness that none has the right to be worshipped except You. I take refuge in You from the evil of my soul and from the evil and shirk of the devil, and from committing wrong against my soul or bringing such upon another Muslim.\n(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)",
+            "translit": "Allahumma ʿalimal-ghaybi washshahadah, fatiras-samawati wal-ard, rabba kulli shayin wamaleekah, ashhadu an la ilaha illa ant, aʿoothu bika min sharri nafsee wamin sharrish-shaytani washirkih, wa-an aqtarifa ʿala nafsee soo-an aw ajurrahu ila muslim."
           }
         ],
         "source": {
@@ -2151,7 +2151,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "اللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ، وَوَجَّهْتُ وَجْهِي إِلَيْكَ، وَأَلْجَأْتُ ظَهْرِي إِلَيْكَ، رَغْبَةً وَرَهْبَةً إِلَيْكَ، لاَ مَلْجَأَ وَلاَ مَنْجَا مِنْكَ إِلاَّ إِلَيْكَ، آمَنْتُ بِكِتَابِكَ الَّذِي أَنْزَلْتَ، وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ.",
             "en": "(O Allah, I submit my soul unto You, and I entrust my affair unto You, and I turn my face towards You, and I totally rely on You, in hope and fear of You.Verily there is no refuge nor safe haven from You except with You. I believe in Your Book which You have revealed and in Your Prophet whom You have sent.)(If you then die, you will die upon the fitrah.)(fitrah: the religion of Islam, the way of Ibraheem u.)",
-            "translit": "(Allahumma aslamtu nafsee ilayk, wafawwadtu amree ilayk, wawajjahtu wajhee ilayk, wa-alja/tu thahree ilayk, raghbatan warahbatan ilayk, la maljaa wala manja minka illa ilayk, amantu bikitabikal-lathee anzalt, wabinabiyyikal-lathee arsalt.)"
+            "translit": "Allahumma aslamtu nafsee ilayk, wafawwadtu amree ilayk, wawajjahtu wajhee ilayk, wa-alja/tu thahree ilayk, raghbatan warahbatan ilayk, la maljaa wala manja minka illa ilayk, amantu bikitabikal-lathee anzalt, wabinabiyyikal-lathee arsalt."
           }
         ],
         "source": {
@@ -2174,8 +2174,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ الْوَاحِدُ الْقَهّارُ، رَبُّ السَّمَوَاتِ وَالْأَرْضِ وَمَا بَيْنَهُمَا الْعَزيزُ الْغَفَّارُ.",
-            "en": "(None has the right to be worshipped except Allah, The One, AL-Qahhar.Lord of the heavens and the Earth and all between them, The Exalted in Might, The Oft-Forgiving.)(AL-Qahhar:The One Who has subdued all of creation and Whom all of creation are subservient to. All movements occur by His will.)",
-            "translit": "(La ilaha illal-lahul-wahidul-qahhar, rabbus-samawati wama baynahuma, alʿazeezul-ghaffar.)"
+            "en": "None has the right to be worshipped except Allah, The One, AL-Qahhar.Lord of the heavens and the Earth and all between them, The Exalted in Might, The Oft-Forgiving.\n(AL-Qahhar:The One Who has subdued all of creation and Whom all of creation are subservient to. All movements occur by His will.)",
+            "translit": "La ilaha illal-lahul-wahidul-qahhar, rabbus-samawati wama baynahuma, alʿazeezul-ghaffar."
           }
         ],
         "source": {
@@ -2198,8 +2198,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ غَضَبِهِ وَعِقَابِهِ، وَشَرِّ عِبَادِهِ، وَمِنْ هَمَزَاتِ الشَّياطِينِ وَأَنْ يَحْضُرُونِ.",
-            "en": "(I take refuge in the perfect words of Allah from His anger and punishment, and from the evil of His servants, and from the madness and appearance of devils.)",
-            "translit": "(aʿoothu bikalimatil-lahit-tammat min ghadabih,waʿiqabih, washarri ʿibadih, wamin hamazatish-shayateen, wa-an yahduroon.)"
+            "en": "I take refuge in the perfect words of Allah from His anger and punishment, and from the evil of His servants, and from the madness and appearance of devils.",
+            "translit": "aʿoothu bikalimatil-lahit-tammat min ghadabih,waʿiqabih, washarri ʿibadih, wamin hamazatish-shayateen, wa-an yahduroon."
           }
         ],
         "source": {
@@ -2238,7 +2238,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "ويَقُومُ يُصَلِّي إِنْ أَرَادَ ذَلِكَ.",
-            "en": "(Get up and pray if you so desire.)",
+            "en": "Get up and pray if you so desire.",
             "translit": null
           }
         ],
@@ -2262,8 +2262,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اهْدِنِي فِيمَنْ هَدَيْتَ، وَعَافِنِي فِيمَنْ عَافَيْتَ، وَتَوَلَّنِي فِيمَنْ تَوَلَّيْتَ، وَبَارِكْ لِي فِيمَا أَعْطَيْتَ، وَقِنِي شَرَّ مَا قَضَيْتَ؛ فَإِنَّكَ تَقْضِي وَلاَ يُقْضَى عَلَيْكَ، إِنَّهُ لاَ يَذِلُّ مَنْ وَالَيْتَ، [وَلاَ يَعِزُّ مَنْ عَادَيْتَ]، تَبارَكْتَ رَبَّنا وَتَعَالَيْتَ.",
-            "en": "(O Allah, guide me along with those whom You have guided, pardon me along with those whom You have pardoned, be an ally to me along with those whom You are an ally to and bless for me that which You have bestowed. Protect me from the evil You have decreed for verily You decree and none can decree over You.For surety, he whom you show allegiance to is never abased and he whom You take as an enemy is never honoured and mighty. O our Lord, Blessed and Exalted are You.)(Evil you have decreed: Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way.Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
-            "translit": "(Allahummah-dinee feeman hadayt, waʿafinee feeman ʿafayt, watawallanee feeman tawallayt, wabarik lee feema aʿtayt, waqinee sharra ma qadayt, fa-innaka taqdee wala yuqda ʿalayk, innahu la yathillu man walayt, [wala yaʿizzu man ʿadayt], tabarakta rabbana wataʿalayt.)"
+            "en": "O Allah, guide me along with those whom You have guided, pardon me along with those whom You have pardoned, be an ally to me along with those whom You are an ally to and bless for me that which You have bestowed. Protect me from the evil You have decreed for verily You decree and none can decree over You.For surety, he whom you show allegiance to is never abased and he whom You take as an enemy is never honoured and mighty. O our Lord, Blessed and Exalted are You.\n(Evil you have decreed: Allah does not create pure evil which does not have any good or contain any benefit, wisdom or mercy at all, nor does He punish anyone without having commited a sin. Something can be good in terms of its creation when viewed in a particular perspective and at the same time be evil when viewed in another way.Allah created the devil and by him, He tests His servants, so there are those who hate the devil, fight him and his way and they stand at enmity towards him and his followers and there are others who are at allegiance with the devil and follow his steps. So evil exists in His creatures by His will and wisdom, not in His actions or act of creating.)",
+            "translit": "Allahummah-dinee feeman hadayt, waʿafinee feeman ʿafayt, watawallanee feeman tawallayt, wabarik lee feema aʿtayt, waqinee sharra ma qadayt, fa-innaka taqdee wala yuqda ʿalayk, innahu la yathillu man walayt, [wala yaʿizzu man ʿadayt], tabarakta rabbana wataʿalayt."
           }
         ],
         "source": {
@@ -2278,8 +2278,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ، وَبِمُعَافَاتِكَ مِنْ عُقُوبَتِكَ، وَأَعُــــوذُ بِكَ مِنْكَ، لاَ أُحْصِي ثَنَاءً عَلَيْكَ، أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ.",
-            "en": "(O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise. You are as You have praised Yourself.)",
-            "translit": "(Allahumma innee aʿoothu biridaka min sakhatik, wabimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik.)"
+            "en": "O Allah, I take refuge within Your pleasure from Your displeasure and within Your pardon from Your punishment, and I take refuge in You from You. I cannot enumerate Your praise. You are as You have praised Yourself.",
+            "translit": "Allahumma innee aʿoothu biridaka min sakhatik, wabimuʿafatika min ʿuqoobatik, wa-aʿoothu bika mink, la ohsee thana-an ʿalayk, anta kama athnayta ʿala nafsik."
           }
         ],
         "source": {
@@ -2294,8 +2294,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِيَّاكَ نعْبُدُ، وَلَكَ نُصَلِّي وَنَسْجُدُ، وَإِلَيْكَ نَسْعَى وَنَحْفِدُ، نَرْجُو رَحْمَتَكَ، وَنَخْشَى عَذَابَكَ، إِنَّ عَذَابَكَ بِالكَافِرِينَ مُلْحَقٌ. اللَّهُمَّ إِنَّا نَسْتَعينُكَ، وَنَسْتَغْفِرُكَ، وَنُثْنِي عَلَيْكَ الْخَيْرَ، وَلاَ نَكْفُرُكَ، وَنُؤْمِنُ بِكَ، وَنَخْضَعُ لَكَ، وَنَخْلَعُ مَنْ يَكْفرُكَ.",
-            "en": "(O Allah, it is You we worship, and unto You we pray and prostrate, and towards You we hasten and You we serve. We hope for Your mercy and fear Your punishment, verily Your punishment will fall upon the disbelievers.O Allah, we seek Your aid and ask Your pardon, we praise You with all good and do not disbelieve in You.We believe in You and submit unto You, and we disown and reject those who disbelieve in You.)",
-            "translit": "(Allahumma iyyaka naʿbud, walaka nusallee wanasjud, wa-ilayka nasʿa wanahfid, narjoo rahmatak, wanakhsha ʿathabak, inna ʿathabaka bilkafireena mulhaq. Allahumma inna nastaʿeenuk, wanastaghfiruk, wanuthnee ʿalaykal- khayr, wala nakfuruk, wanu/minu bik, wanakhdaʿu lak wanakhlaʿu man yakfuruk.)"
+            "en": "O Allah, it is You we worship, and unto You we pray and prostrate, and towards You we hasten and You we serve. We hope for Your mercy and fear Your punishment, verily Your punishment will fall upon the disbelievers.O Allah, we seek Your aid and ask Your pardon, we praise You with all good and do not disbelieve in You.We believe in You and submit unto You, and we disown and reject those who disbelieve in You.",
+            "translit": "Allahumma iyyaka naʿbud, walaka nusallee wanasjud, wa-ilayka nasʿa wanahfid, narjoo rahmatak, wanakhsha ʿathabak, inna ʿathabaka bilkafireena mulhaq. Allahumma inna nastaʿeenuk, wanastaghfiruk, wanuthnee ʿalaykal- khayr, wala nakfuruk, wanu/minu bik, wanakhdaʿu lak wanakhlaʿu man yakfuruk."
           }
         ],
         "source": {
@@ -2318,8 +2318,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((سُبْحَانَ المَلِكِ القُدُّوسِ)) ثلاثَ مرَّاتٍ والثَّالِثَةُ يَجْهَرُ بها ويَمُدُّ بها صَوتَهُ يقولُ: [رَبِّ الْمَلاَئِكَةِ وَالرُّوحِ])).",
-            "en": "(How perfect The King, The Holy One is.(three times) on the third time he would raise his voice, elongate it and add: (Lord of the angles and the Rooh (i.e. Jibra-eel).))",
-            "translit": "(Subhanal-malikil-quddoos.(three times).on the third time he would raise his voice, elongate it and add: (Rabbil-mala-ikati warrooh.))"
+            "en": "How perfect The King, The Holy One is.(three times) on the third time he would raise his voice, elongate it and add: (Lord of the angles and the Rooh (i.e. Jibra-eel).)",
+            "translit": "Subhanal-malikil-quddoos.(three times).on the third time he would raise his voice, elongate it and add: (Rabbil-mala-ikati warrooh.)"
           }
         ],
         "source": {
@@ -2342,8 +2342,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي عَبْدُكَ، ابْنُ عَبْدِكَ، ابْنُ أَمَتِكَ، نَاصِيَتِي بِيَدِكَ، مَاضٍ فِيَّ حُكْمُكَ، عَدْلٌ فِيَّ قَضَاؤُكَ، أَسْأَلُكَ بِكُــــلِّ اسْمٍ هُوَ لَكَ، سَمَّيْتَ بِهِ نَفْسَكَ، أَوْ أَنْزَلْتَهُ فِي كِتَابِكَ، أَوْ عَلَّمْتَهُ أَحَداً مِنْ خَلْقِكَ، أَوِ اسْتَأْثَرْتَ بِهِ فِي عِلْمِ الغَيْبِ عِنْدَكَ، أَنْ تَجْعَلَ القُرْآنَ رَبِيعَ قَلْبِي، وَنُورَ صَدْرِي، وَجَلاَءَ حُزْنِي، وَذَهَابَ هَمِّي.",
-            "en": "(O Allah, I am Your servant, son of Your servant, son of Your maidservant, my forelock is in Your hand (i.e. You have total mastery over), Your command over me is forever executed and Your decree over me is just. I ask You by every name belonging to You which You named Yourself with, or revealed in Your Book, or You taught to any of Your creation, or You have preserved in the knowledge of the unseen with You, that You make the Quran the life of my heart and the light of my breast, and a departure for my sorrow and a release for my anxiety.)",
-            "translit": "(Allahumma innee ʿabduk, ibnu ʿabdik, ibnu amatik, nasiyatee biyadik, madin fiyya hukmuk, ʿadlun fiyya qada-ok, as-aluka bikulli ismin huwa lak, sammayta bihi nafsak, aw anzaltahu fee kitabik, aw ʿallamtahu ahadan min khalqik awis-ta/tharta bihi fee ʿilmil-ghaybi ʿindak, an tajʿalal-Qurana rabeeʿa qalbee, wanoora sadree, wajalaa huznee wathahaba hammee.)"
+            "en": "O Allah, I am Your servant, son of Your servant, son of Your maidservant, my forelock is in Your hand (i.e. You have total mastery over), Your command over me is forever executed and Your decree over me is just. I ask You by every name belonging to You which You named Yourself with, or revealed in Your Book, or You taught to any of Your creation, or You have preserved in the knowledge of the unseen with You, that You make the Quran the life of my heart and the light of my breast, and a departure for my sorrow and a release for my anxiety.",
+            "translit": "Allahumma innee ʿabduk, ibnu ʿabdik, ibnu amatik, nasiyatee biyadik, madin fiyya hukmuk, ʿadlun fiyya qada-ok, as-aluka bikulli ismin huwa lak, sammayta bihi nafsak, aw anzaltahu fee kitabik, aw ʿallamtahu ahadan min khalqik awis-ta/tharta bihi fee ʿilmil-ghaybi ʿindak, an tajʿalal-Qurana rabeeʿa qalbee, wanoora sadree, wajalaa huznee wathahaba hammee."
           }
         ],
         "source": {
@@ -2358,8 +2358,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ.",
-            "en": "(O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.)",
-            "translit": "(Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasali walbukhli waljubn, wadalʿid-dayni waghalabatir-rijal.)"
+            "en": "O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.",
+            "translit": "Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasali walbukhli waljubn, wadalʿid-dayni waghalabatir-rijal."
           }
         ],
         "source": {
@@ -2382,8 +2382,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ الْعَظِيمُ الْحَلِيمُ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لاَ إِلَهَ إِلاَّ اللَّهُ رَبُّ السَّمَوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ.",
-            "en": "(None has the right to be worshipped except Allah Forbearing. None has the right to be worshipped except Allah, Lord of the magnificent throne. None has the right to be worshipped except Allah, Lord of the heavens, Lord of the Earth and Lord of the noble throne.)",
-            "translit": "(La ilaha illal-lahul-ʿatheemul-haleem, la ilaha illal-lahu rabbul-ʿarshil-ʿatheem, la ilaha illal-lahu rabbus-samawati warabbul-ardi warabbul-ʿarshil-kareem.)"
+            "en": "None has the right to be worshipped except Allah Forbearing. None has the right to be worshipped except Allah, Lord of the magnificent throne. None has the right to be worshipped except Allah, Lord of the heavens, Lord of the Earth and Lord of the noble throne.",
+            "translit": "La ilaha illal-lahul-ʿatheemul-haleem, la ilaha illal-lahu rabbul-ʿarshil-ʿatheem, la ilaha illal-lahu rabbus-samawati warabbul-ardi warabbul-ʿarshil-kareem."
           }
         ],
         "source": {
@@ -2398,8 +2398,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لاَ إِلَهَ إِلاَّ أَنْتَ.",
-            "en": "(O Allah, it is Your mercy that I hope for, so do not leave me in charge of my affairs even for a blink of an eye and rectify for me all of my affairs.None has the right to be worshipped except You.)",
-            "translit": "(Allahumma rahmataka arjoo fala takilnee ila nafsee tarfata ʿayn, wa-aslih lee sha/nee kullah, la ilaha illa ant.)"
+            "en": "O Allah, it is Your mercy that I hope for, so do not leave me in charge of my affairs even for a blink of an eye and rectify for me all of my affairs.None has the right to be worshipped except You.",
+            "translit": "Allahumma rahmataka arjoo fala takilnee ila nafsee tarfata ʿayn, wa-aslih lee sha/nee kullah, la ilaha illa ant."
           }
         ],
         "source": {
@@ -2414,8 +2414,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظّالِمِينَ.",
-            "en": "(None has the right to be worshipped except You. How perfect You are, verily I was among the wrong-doers.)",
-            "translit": "(La ilaha illa anta subhanaka innee kuntu minath-thalimeen.)"
+            "en": "None has the right to be worshipped except You. How perfect You are, verily I was among the wrong-doers.",
+            "translit": "La ilaha illa anta subhanaka innee kuntu minath-thalimeen."
           }
         ],
         "source": {
@@ -2430,7 +2430,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُ اللَّهُ رَبِّي لاَ أُشْرِكُ بِهِ شَيْئاً.",
-            "en": "(Allah, Allah is my Lord, I do not associate anything with Him.)",
+            "en": "Allah, Allah is my Lord, I do not associate anything with Him.",
             "translit": null
           }
         ],
@@ -2454,8 +2454,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنَّا نَجْعَلُكَ فِي نُحُورِهِم، وَنَعُوذُ بِكَ مِنْ شُرُورِهِمْ.",
-            "en": "(O Allah, we place You before them and we take refuge in You from their evil.)",
-            "translit": "(Allahumma inna najʿaluka fee nuhoorihim wanaʿoothu bika min shuroorihim.)"
+            "en": "O Allah, we place You before them and we take refuge in You from their evil.",
+            "translit": "Allahumma inna najʿaluka fee nuhoorihim wanaʿoothu bika min shuroorihim."
           }
         ],
         "source": {
@@ -2470,8 +2470,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ أَنْتَ عَضُدِي، وَأَنْتَ نَصِيرِي، بِكَ أَحُولُ وَبِكَ أَصُولُ، وَبِكَ أُقاتِلُ.",
-            "en": "(O Allah, You are my supporter and You are my helper, by You I move and by You I attack and by You I battle.)",
-            "translit": "(Allahumma anta ʿadudee, wa-anta naseeree, bika ajoolu wabika asoolu wabika oqatil)"
+            "en": "O Allah, You are my supporter and You are my helper, by You I move and by You I attack and by You I battle.",
+            "translit": "Allahumma anta ʿadudee, wa-anta naseeree, bika ajoolu wabika asoolu wabika oqatil"
           }
         ],
         "source": {
@@ -2486,8 +2486,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "حَسْبُنا اللَّهُ وَنِعْمَ الْوَكِيلُ.",
-            "en": "(Allah is sufficient for us, and how fine a trustee (He is).)",
-            "translit": "(Hasbunal-lahu waniʿmal-wakeel.)"
+            "en": "Allah is sufficient for us, and how fine a trustee (He is).",
+            "translit": "Hasbunal-lahu waniʿmal-wakeel."
           }
         ],
         "source": {
@@ -2550,8 +2550,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ مُنْزِلَ الْكِتَابِ، سَرِيعَ الْحِسَابِ، اهْزِمِ الأَحْزَابَ، اللَّهُمَّ اهزِمْهُمْ وَزَلْزِلْهُمْ.",
-            "en": "(O Allah, Revealer of the Book, Swift at reckoning, defeat the confederates. O Allah, defeat them and convulse them.)",
-            "translit": "(Allahumma munzilal-kitab, sareeʿal-hisab, ihzimil-ahzab, allahummah-zimhum wazalzilhum.)"
+            "en": "O Allah, Revealer of the Book, Swift at reckoning, defeat the confederates. O Allah, defeat them and convulse them.",
+            "translit": "Allahumma munzilal-kitab, sareeʿal-hisab, ihzimil-ahzab, allahummah-zimhum wazalzilhum."
           }
         ],
         "source": {
@@ -2574,8 +2574,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اكْفِنِيهِمْ بِمَا شِئْتَ.",
-            "en": "(O Allah, protect me from them with what You choose.)",
-            "translit": "(Allahummak-fineehim bima shi/.)"
+            "en": "O Allah, protect me from them with what You choose.",
+            "translit": "Allahummak-fineehim bima shi/."
           }
         ],
         "source": {
@@ -2614,8 +2614,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((يَقُولُ: ((آمَنْتُ بِاللَّهِ وَرُسُلِهِ)).",
-            "en": "(He should say: (I have believed in Allah and His Messenger.))",
-            "translit": "(He should say: ( Amantu billahi warusulih.))"
+            "en": "He should say: (I have believed in Allah and His Messenger.)",
+            "translit": "He should say: ( Amantu billahi warusulih.)"
           }
         ],
         "source": {
@@ -2660,8 +2660,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اكْفِنِي بِحَلاَلِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكِ عَمَّنْ سِوَاكَ.",
-            "en": "(O Allah, make what is lawful enough for me, as opposed to what is unlawful, and spare me by Your grace, of need of others.)",
-            "translit": "(Allahummak-finee bihalalika ʿan haramik, wa-aghninee bifadlika ʿamman siwak.)"
+            "en": "O Allah, make what is lawful enough for me, as opposed to what is unlawful, and spare me by Your grace, of need of others.",
+            "translit": "Allahummak-finee bihalalika ʿan haramik, wa-aghninee bifadlika ʿamman siwak."
           }
         ],
         "source": {
@@ -2676,8 +2676,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ.",
-            "en": "(O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.)",
-            "translit": "(Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasal, walbukhl, waljubn, wadalʿid-dayni waghalabatir-rijal)"
+            "en": "O Allah, I take refuge in You from anxiety and sorrow, weakness and laziness, miserliness and cowardice, the burden of debts and from being over powered by men.",
+            "translit": "Allahumma innee aʿoothu bika minal-hammi walhuzn, walʿajzi walkasal, walbukhl, waljubn, wadalʿid-dayni waghalabatir-rijal"
           }
         ],
         "source": {
@@ -2700,7 +2700,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ، وَاتْفُلْ عَلَى يَسَارِكَ (ثلاثاً).",
-            "en": "(othman Ibn Al-ʿAs narrated: I said ‘O Messenger of Allah, verily the devil comes between me and my prayer and recitation making me confused’ The Messenger of Allah replied ‘That is a devil called Khanzab, so if you sense his presence then seek refuge in Allah from him and spit (A form of spitting comprising mainly of air with little spittle) on your left side three times.)",
+            "en": "othman Ibn Al-ʿAs narrated: I said ‘O Messenger of Allah, verily the devil comes between me and my prayer and recitation making me confused’ The Messenger of Allah replied ‘That is a devil called Khanzab, so if you sense his presence then seek refuge in Allah from him and spit (A form of spitting comprising mainly of air with little spittle) on your left side three times.",
             "translit": null
           }
         ],
@@ -2724,8 +2724,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ لاَ سَهْلَ إِلاَّ مَا جَعَلْتَهُ سَهْلاً، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلاً.",
-            "en": "(O Allah, there is no ease except in that which You have made easy, and You make the difficulty, if You wish, easy.)",
-            "translit": "(Allahumma la sahla illa ma jaʿaltahu sahla, wa-anta tajʿalul- hazana in shi'ta sahla.)"
+            "en": "O Allah, there is no ease except in that which You have made easy, and You make the difficulty, if You wish, easy.",
+            "translit": "Allahumma la sahla illa ma jaʿaltahu sahla, wa-anta tajʿalul- hazana in shi'ta sahla."
           }
         ],
         "source": {
@@ -2748,7 +2748,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مَا مِنْ عَبْدٍ يُذنِبُ ذَنْباً فَيُحْسِنُ الطُّهُورَ، ثُمَّ يَقُومُ فَيُصَلِّي رَكْعَتَيْنِ، ثُمَّ يَسْتَغْفِرُ اللَّهَ إِلاَّ غَفَرَ اللَّهُ لَهُ.",
-            "en": "(Any servant who commits a sin and as a result, performs ablution, prays two units of prayer (i.e. two rakʿas) and then seeks Allah’s forgiveness, Allah would forgive him.)",
+            "en": "Any servant who commits a sin and as a result, performs ablution, prays two units of prayer (i.e. two rakʿas) and then seeks Allah’s forgiveness, Allah would forgive him.",
             "translit": null
           }
         ],
@@ -2804,7 +2804,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "الْأَذْكَارُ وَقِرَاءَةُ الْقُرْآنِ.",
-            "en": "(Recitation of the Quran and the authentic texts of remembrance and supplications.)(e.g. ‘Do not make your homes like the graveyards, indeed the devils flee from the house in which Surah Al-Baqarah has been read’ related by Muslim 1/539, also supplication and remembrance for the morning & evening, before sleep, when getting up, entering and leaving the toilet, entering and leaving the mosque, the recitation of Ayat al-Kursi and the last two verses of Surah Al-Baqarah before sleeping, the athan…etc.)",
+            "en": "Recitation of the Quran and the authentic texts of remembrance and supplications.\n(e.g. ‘Do not make your homes like the graveyards, indeed the devils flee from the house in which Surah Al-Baqarah has been read’ related by Muslim 1/539, also supplication and remembrance for the morning & evening, before sleep, when getting up, entering and leaving the toilet, entering and leaving the mosque, the recitation of Ayat al-Kursi and the last two verses of Surah Al-Baqarah before sleeping, the athan…etc.)",
             "translit": null
           }
         ],
@@ -2818,7 +2818,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 46,
     "book": 47,
-    "titleAr": "الدعاء حينما يقع ما لا يرضاه أو ُ غلب على أمره",
+    "titleAr": "الدعاء حينما يقع ما لا يرضاه أو غُلب على أمره",
     "titleEn": "Invocation for when something you dislike happens, or for when you fail to achieve what you attempt to do",
     "items": [
       {
@@ -2828,8 +2828,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَدَرُ اللَّهُ وَمَا شَاءَ فَعَلَ.",
-            "en": "(Allah has decreed and what He wills, He does.)(for verily ‘If’ lets in the work of the devil.)",
-            "translit": "(Qaddaral-lah, wama shaa faʿal.)"
+            "en": "Allah has decreed and what He wills, He does.\n(for verily ‘If’ lets in the work of the devil.)",
+            "translit": "Qaddaral-lah, wama shaa faʿal."
           }
         ],
         "source": {
@@ -2876,8 +2876,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُعَوِّذُ الحَسَنَ وَالحُسَينَ رضي الله عنهما ((أُعِيذُكُمَا بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ، وَمِنْ كُلِّ عَيْنٍ لاَمَّةٍ)).",
-            "en": "(Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(I commend you two to the protection of Allah’s perfect words from every devil, vermin, and every evil eye.))",
-            "translit": "(Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(Oʿeethukuma bikalimatil-lahit-tammah, min kulli shaytanin wahammah, wamin kulli ʿaynin lammah.))"
+            "en": "Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(I commend you two to the protection of Allah’s perfect words from every devil, vermin, and every evil eye.)",
+            "translit": "Ibn ʿAbbas related that the Messenger of Allah used to commend Al-Hasan and Al-Husayn to Allah’s protection, saying:(Oʿeethukuma bikalimatil-lahit-tammah, min kulli shaytanin wahammah, wamin kulli ʿaynin lammah.)"
           }
         ],
         "source": {
@@ -2900,8 +2900,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ بأْسَ طَهُورٌ إِنْ شَاءَ اللَّهُ.",
-            "en": "(Never mind, may it (the sickness) be a purification, if Allah wills.)",
-            "translit": "(La ba'sa tahoorun in shaal-lah.)"
+            "en": "Never mind, may it (the sickness) be a purification, if Allah wills.",
+            "translit": "La ba'sa tahoorun in shaal-lah."
           }
         ],
         "source": {
@@ -2916,8 +2916,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((أَسْأَلُ اللَّهَ الْعَظيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفيَكَ)) (سبع مرات).",
-            "en": "(I ask Allah The Supreme, Lord of the magnificent throne to cure you’.(7times) (he (the sick person) will be cured.))",
-            "translit": "(Asalul-lahal-ʿatheem rabbal-ʿarshil-ʿatheem an yashfeek (7times).)"
+            "en": "I ask Allah The Supreme, Lord of the magnificent throne to cure you’.(7times) (he (the sick person) will be cured.)",
+            "translit": "Asalul-lahal-ʿatheem rabbal-ʿarshil-ʿatheem an yashfeek (7times)."
           }
         ],
         "source": {
@@ -2940,7 +2940,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((إِذَا عَادَ الرَّجُلُ أَخَاهُ الْمُسْلِمَ مَشَى فِي خِرَافَةِ الْجَنَّةِ حَتَّى يَجْلِسَ، فَإِذَا جَلَسَ غَمَرَتْهُ الرَّحْمَةُ، فَإِنْ كَانَ غُدْوَةً صَلَّى عَلَيْهِ سَبْعُونَ أَلْفَ مَلَكٍ حَتَّى يُمْسِيَ، وَإِنْ كَانَ مَسَاءً صَلَّى عَلَيْهِ سَبْعُونَ أَلْفَ مَلَكٍ حَتَّى يُصْبِحَ)).",
-            "en": "(Ali Ibn Abee Talib related that he heard the Messenger of Allah say: ‘If a man calls on his sick Muslim brother, it is as if he walks reaping the fruits of Paradise until he sits, and when he sits he is showered in mercy, and if this was in the morning, seventy thousand angles send prayers upon him until the evening, and if this was in the evening, seventy thousand angles send prayers upon him until the morning.)",
+            "en": "Ali Ibn Abee Talib related that he heard the Messenger of Allah say: ‘If a man calls on his sick Muslim brother, it is as if he walks reaping the fruits of Paradise until he sits, and when he sits he is showered in mercy, and if this was in the morning, seventy thousand angles send prayers upon him until the evening, and if this was in the evening, seventy thousand angles send prayers upon him until the morning.",
             "translit": null
           }
         ],
@@ -2965,7 +2965,7 @@ export const HISN: readonly HisnChapter[] = [
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَأَلْحِقْنِي بِالرَّفِيقِ الْأَعْلَى.",
             "en": "‘O Allah, forgive me, have mercy upon me and unite me with the highest companions",
-            "translit": "(Allahummagh-fir lee, warhamnee wa-alhiqnee birrafeeqil-aʿla.)"
+            "translit": "Allahummagh-fir lee, warhamnee wa-alhiqnee birrafeeqil-aʿla."
           }
         ],
         "source": {
@@ -2996,8 +2996,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَاللَّهُ أَكْبَرُ، لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ، لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لاَ إِلَهَ إِلاَّ اللَّهُ لَهُ المُلْكُ وَلَهُ الْحَمْدُ، لاَ إِلَهَ إِلاَّ اللَّهُ وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ.",
-            "en": "(None has the right to be worshipped except Allah and Allah is the greatest.None has the right to be worshipped except Allah, alone.None has the right to be worshipped except Allah, alone, without partner.None has the right to be worshipped except Allah, to Him belongs all sovereignty and praise. None has the right to be worshipped except Allah and there is no might and no power except with Allah.)",
-            "translit": "(La ilaha illal-lah, wallahu akbar, la ilaha illal-lahu wahdah, la shareeka lah, la ilaha illal-lahu lahul-mulku walahul-hamd, la ilaha illal-lah, wala hawla wala quwwata illa billah.)"
+            "en": "None has the right to be worshipped except Allah and Allah is the greatest.None has the right to be worshipped except Allah, alone.None has the right to be worshipped except Allah, alone, without partner.None has the right to be worshipped except Allah, to Him belongs all sovereignty and praise. None has the right to be worshipped except Allah and there is no might and no power except with Allah.",
+            "translit": "La ilaha illal-lah, wallahu akbar, la ilaha illal-lahu wahdah, la shareeka lah, la ilaha illal-lahu lahul-mulku walahul-hamd, la ilaha illal-lah, wala hawla wala quwwata illa billah."
           }
         ],
         "source": {
@@ -3044,8 +3044,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اللَّهُمَّ أْجُرْنِي فِي مُصِيبَتِي، وَأَخْلِفْ لِي خَيْرَاً مِنْهَا.",
-            "en": "(To Allah we belong and unto Him is our return.O Allah, recompense me for my affliction and replace it for me with something better.)",
-            "translit": "(Inna lillahi wa-inna ilayhi rajiʿoon, allahumma/- jurnee fee museebatee wakhluf lee khayran minha.)"
+            "en": "To Allah we belong and unto Him is our return.O Allah, recompense me for my affliction and replace it for me with something better.",
+            "translit": "Inna lillahi wa-inna ilayhi rajiʿoon, allahumma/- jurnee fee museebatee wakhluf lee khayran minha."
           }
         ],
         "source": {
@@ -3068,8 +3068,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِفُلاَنٍ (بِاسْمِهِ) وَارْفَعْ دَرَجَتَهُ فِي الْمَهْدِيِّينَ، وَاخْلُفْهُ فِي عَقِبِهِ فِي الْغَابِرِينَ، وَاغْفِرْ لَنَا وَلَهُ يَا رَبَّ الْعَالَمِينَ، وَافْسَحْ لَهُ فِي قَبْرِهِ، وَنَوِّرْ لَهُ فِيهِ.",
-            "en": "(O Allah, forgive -here the name of the deceased is mentioned- and raise his rank among the rightly guided, and be a successor to whom he has left behind, and forgive us and him O Lord of the worlds. Make spacious his grave and illuminate it for him.)(A successor: one who succeeds another due to the latter’s absence or death. This is the correct meaning of the word khaleefah; thus, it is incorrect to believe that Adam is the khaleefah (vicegerent, as is commonly translated) of Allah on earth because Allah is never absent, and will never die. This supplication proves the correct understanding of this term and shows that Allah succeeds us and guards whom we leave behind when we die or are absent (also refer to supplication #198).)",
-            "translit": "(Allahummagh-fir li-name the dead- warfaʿ darajatahu fil-mahdiyyeen, wakhlufhu fee ʿaqibihi fil-ghabireen, waghfir lana walahu ya rabbal-ʿalameen wafsah lahu fee qabrih, wanawwir lahu feeh.)"
+            "en": "O Allah, forgive -here the name of the deceased is mentioned- and raise his rank among the rightly guided, and be a successor to whom he has left behind, and forgive us and him O Lord of the worlds. Make spacious his grave and illuminate it for him.\n(A successor: one who succeeds another due to the latter’s absence or death. This is the correct meaning of the word khaleefah; thus, it is incorrect to believe that Adam is the khaleefah (vicegerent, as is commonly translated) of Allah on earth because Allah is never absent, and will never die. This supplication proves the correct understanding of this term and shows that Allah succeeds us and guards whom we leave behind when we die or are absent (also refer to supplication #198).)",
+            "translit": "Allahummagh-fir li-name the dead- warfaʿ darajatahu fil-mahdiyyeen, wakhlufhu fee ʿaqibihi fil-ghabireen, waghfir lana walahu ya rabbal-ʿalameen wafsah lahu fee qabrih, wanawwir lahu feeh."
           }
         ],
         "source": {
@@ -3092,8 +3092,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ، وَعَافِهِ، وَاعْفُ عَنْهُ، وَأَكْرِمْ نُزُلَهُ، وَوَسِّعْ مُدْخَلَهُ، وَاغْسِلْهُ بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ، وَنَقِّهِ مِنَ الْخَطَايَا كَمَا نَقَّيْتَ الثَّوْبَ الأَبْيَضَ مِنَ الدَّنَسِ، وَأَبْدِلْهُ دَاراً خَيْراً مِنْ دَارِهِ، وَأَهْلاً خَيْراً مِنْ أَهْلِهِ، وَزَوْجَاً خَيْراً مِنْ زَوْجِهِ، وَأَدْخِلْهُ الْجَنَّةَ، وَأَعِذْهُ مِنْ عَذَابِ القَبْرِ [وَعَذَابِ النَّارِ].",
-            "en": "(O Allah, forgive and have mercy upon him, excuse him and pardon him, and make honourable his reception. Expand his entry, and cleanse him with water, snow, and ice, and purify him of sin as a white robe is purified of filth. Exchange his home for a better home, and his family for a better family, and his spouse for a better spouse. Admit him into the Garden, protect him from the punishment of the grave and the torment of the Fire.)",
-            "translit": "(Allahummagh-fir lahu warhamh, waʿafihi, waʿfu ʿanh, wa-akrim nuzulah, wawassiʿ mudkhalah, waghsilhu bilma-i waththalji walbarad, wanaqqihi minal-khataya kama naqqaytath-thawbal-abyada minad-danas, wa-abdilhu daran khayran min darih, wa-ahlan khayran min ahlih wazawjan khayran min zawjih, wa-adkhilhul-jannah, wa-aʿithhu min ʿathabil-qabr, waʿathabin-nar)"
+            "en": "O Allah, forgive and have mercy upon him, excuse him and pardon him, and make honourable his reception. Expand his entry, and cleanse him with water, snow, and ice, and purify him of sin as a white robe is purified of filth. Exchange his home for a better home, and his family for a better family, and his spouse for a better spouse. Admit him into the Garden, protect him from the punishment of the grave and the torment of the Fire.",
+            "translit": "Allahummagh-fir lahu warhamh, waʿafihi, waʿfu ʿanh, wa-akrim nuzulah, wawassiʿ mudkhalah, waghsilhu bilma-i waththalji walbarad, wanaqqihi minal-khataya kama naqqaytath-thawbal-abyada minad-danas, wa-abdilhu daran khayran min darih, wa-ahlan khayran min ahlih wazawjan khayran min zawjih, wa-adkhilhul-jannah, wa-aʿithhu min ʿathabil-qabr, waʿathabin-nar"
           }
         ],
         "source": {
@@ -3108,8 +3108,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اغْفِرْ لِحَيِّنَا وَمَيِّتِنَا، وَشَاهِدِنَا وَغَائِبِنَا، وَصَغِيرِنَا وَكَبيرِنَا، وَذَكَرِنَا وَأُنْثَانَا. اللَّهُمَّ مَنْ أَحْيَيْتَهُ مِنَّا فَأَحْيِهِ عَلَى الْإِسْلاَمِ، وَمَنْ تَوَفَّيْتَهُ مِنَّا فَتَوَفَّهُ عَلَى الإِيمَانِ، اللَّهُمَّ لاَ تَحْرِمْنَا أَجْرَهُ، وَلاَ تُضِلَّنَا بَعْدَهُ.",
-            "en": "(O Allah, forgive our living and our dead, those present and those absent, our young and our old, our males and our females. O Allah, whom amongst us You keep alive, then let such a life be upon Islam, and whom amongst us You take unto Yourself, then let such a death be upon faith. O Allah, do not deprive us of his reward and do not let us stray after him.)",
-            "translit": "(Allahummagh-fir lihayyina wamayyitina washahidina, wagha-ibina, wasagheerina wakabeerina, wathakarina wa-onthana. Allahumma man ahyaytahu minna fa-ahyihi ʿalal-islam, waman tawaffaytahu minna fatawaffahu ʿalal-eeman, allahumma la tahrimna ajrah, wala tudillana baʿdah.)"
+            "en": "O Allah, forgive our living and our dead, those present and those absent, our young and our old, our males and our females. O Allah, whom amongst us You keep alive, then let such a life be upon Islam, and whom amongst us You take unto Yourself, then let such a death be upon faith. O Allah, do not deprive us of his reward and do not let us stray after him.",
+            "translit": "Allahummagh-fir lihayyina wamayyitina washahidina, wagha-ibina, wasagheerina wakabeerina, wathakarina wa-onthana. Allahumma man ahyaytahu minna fa-ahyihi ʿalal-islam, waman tawaffaytahu minna fatawaffahu ʿalal-eeman, allahumma la tahrimna ajrah, wala tudillana baʿdah."
           }
         ],
         "source": {
@@ -3124,8 +3124,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنَّ فُلاَنَ بْنَ فُلاَنٍ فِي ذِمَّتِكَ، وَحَبْلِ جِوَارِكَ، فَقِهِ مِنْ فِتْنَةِ الْقَبْرِ، وَعَذَابِ النَّارِ، وَأَنْتَ أَهْلُ الْوَفَاءِ وَالْحَقِّ، فَاغْفِرْ لَهُ وَارْحَمْهُ إِنَّكَ أَنْتَ الغَفُورُ الرَّحيمُ.",
-            "en": "(O Allah, so-and-so is under Your care and protection so protect him from the trial of the grave and torment of the Fire. Indeed You are faithful and truthful. Forgive and have mercy upon him, surely You are The Oft-Forgiving, The Most-Merciful.)",
-            "translit": "(Allahumma inna -name the dead- fee thimmatik, wahabli jiwarik, faqihi min fitnatil-qabr waʿathabin-nar, wa-anta ahlul-wafa/, walhaq, faghfir lahu warhamh, innaka antal-ghafoorur-raheem.)"
+            "en": "O Allah, so-and-so is under Your care and protection so protect him from the trial of the grave and torment of the Fire. Indeed You are faithful and truthful. Forgive and have mercy upon him, surely You are The Oft-Forgiving, The Most-Merciful.",
+            "translit": "Allahumma inna -name the dead- fee thimmatik, wahabli jiwarik, faqihi min fitnatil-qabr waʿathabin-nar, wa-anta ahlul-wafa/, walhaq, faghfir lahu warhamh, innaka antal-ghafoorur-raheem."
           }
         ],
         "source": {
@@ -3140,8 +3140,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ عَبْدُكَ وَابْنُ أَمَتِكَ احْتَاجَ إِلَى رَحْمَتِكَ، وَأَنْتَ غَنِيٌّ عَنْ عَذَابِهِ، إِنْ كَانَ مُحْسِناً فَزِدْ فِي حَسَنَاتِهِ، وَإِنْ كَانَ مُسِيئاً فَتَجَاوَزْ عَنْهُ.",
-            "en": "(O Allah, Your servant and the son of Your maidservant is in need of Your mercy and You are without need of his punishment. If he was righteous then increase his reward and if he was wicked then look over his sins.)",
-            "translit": "(Allahumma ʿabduka wabnu amatik, ihtaja ila rahmatik, wa-anta ghaniyyun ʿan ʿathabih, in kana muhsinan fazid fee hasanatih, wa-in kana museean fatajawaz ʿanh.)"
+            "en": "O Allah, Your servant and the son of Your maidservant is in need of Your mercy and You are without need of his punishment. If he was righteous then increase his reward and if he was wicked then look over his sins.",
+            "translit": "Allahumma ʿabduka wabnu amatik, ihtaja ila rahmatik, wa-anta ghaniyyun ʿan ʿathabih, in kana muhsinan fazid fee hasanatih, wa-in kana museean fatajawaz ʿanh."
           }
         ],
         "source": {
@@ -3180,8 +3180,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اجْعَلْهُ لَنَا فَرَطاً، وَسَلَفاً، وَأَجْراً.",
-            "en": "(O Allah, make him for us a precursor,a forerunner and a cause of reward)",
-            "translit": "(Allahummaj-ʿalhu lana farata, wasalafan wa-ajra.)"
+            "en": "O Allah, make him for us a precursor,a forerunner and a cause of reward",
+            "translit": "Allahummaj-ʿalhu lana farata, wasalafan wa-ajra."
           }
         ],
         "source": {
@@ -3204,8 +3204,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((إِنَّ للَّهِ مَا أَخَذَ، وَلَهُ مَا أَعْطَى، وَكُلُّ شَيْءٍ عِنْدَهُ بِأَجَلٍ مُسَمَّى... فَلْتَصْبِرْ وَلْتَحْتَسِبْ)). وَإِنْ قَالَ: ((أَعْظَمَ اللَّهُ أَجْرَكَ، وَأَحْسَنَ عَزَاءَكَ، وَغَفَرَ لِمَيِّتِكَ)) فَحَسَنٌ.",
-            "en": "(Verily to Allah, belongs what He took and to Him belongs what He gave, and everything with Him has an appointed time…and then he ordered for her to be patient and hope for Allah’s reward.)(The words (faltasbir waltahtasib) are commands in the feminine 3rd person form, so they will need to be changed in respect to whom is being addressed.)",
-            "translit": "(Inna lillahi ma akhath, walahu ma aʿta, wakullu shayin ʿindahu bi-ajalin musamma…faltasbir waltahtasib.)"
+            "en": "Verily to Allah, belongs what He took and to Him belongs what He gave, and everything with Him has an appointed time…and then he ordered for her to be patient and hope for Allah’s reward.\n(The words (faltasbir waltahtasib) are commands in the feminine 3rd person form, so they will need to be changed in respect to whom is being addressed.)",
+            "translit": "Inna lillahi ma akhath, walahu ma aʿta, wakullu shayin ʿindahu bi-ajalin musamma…faltasbir waltahtasib."
           }
         ],
         "source": {
@@ -3228,8 +3228,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِسْمِ اللَّهِ وَعَلَى سُنَّةِ رَسُولِ اللَّهِ.",
-            "en": "(In the name of Allah and upon the sunnah of the Messenger of Allah.)",
-            "translit": "(Bismil-lahi waʿala sunnati rasoolil-lah.)"
+            "en": "In the name of Allah and upon the sunnah of the Messenger of Allah.",
+            "translit": "Bismil-lahi waʿala sunnati rasoolil-lah."
           }
         ],
         "source": {
@@ -3276,8 +3276,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "السَّلاَمُ عَلَيْكُمْ أَهْلَ الدِّيَارِ، مِنَ الْمُؤْمِنِينَ وَالْمُسْلِمِينَ، وَإِنَّا إِنْ شَاءَ اللَّهُ بِكُمْ لاَحِقُونَ، [وَيَرْحَمُ اللَّهُ الْمُسْتَقدِمِينَ مِنَّا وَالْمُسْتأْخِرِينَ] أَسْاَلُ اللَّهَ لَنَا وَلَكُمُ الْعَافِيَةَ.",
-            "en": "(Peace be upon you all, O inhabitants of the graves, amongst the believers and the Muslims. Verily we will, Allah willing, be united with you, we ask Allah for well-being for us and you.)",
-            "translit": "(Assalamu ʿalaykum ahlad-diyari minal-mu/mineena walmuslimeen, wa-inna in shaal-lahu bikum lahiqoon, nas-alul-laha lana walakumul-ʿafiyah.)"
+            "en": "Peace be upon you all, O inhabitants of the graves, amongst the believers and the Muslims. Verily we will, Allah willing, be united with you, we ask Allah for well-being for us and you.",
+            "translit": "Assalamu ʿalaykum ahlad-diyari minal-mu/mineena walmuslimeen, wa-inna in shaal-lahu bikum lahiqoon, nas-alul-laha lana walakumul-ʿafiyah."
           }
         ],
         "source": {
@@ -3300,8 +3300,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْــــــأَلُكَ خَيْرَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّهَا.",
-            "en": "(O Allah, I ask You for it’s goodness and I take refuge with You from it’s evil.)",
-            "translit": "(Allahumma innee as-aluka khayraha wa-aʿoothu bika min sharriha.)"
+            "en": "O Allah, I ask You for it’s goodness and I take refuge with You from it’s evil.",
+            "translit": "Allahumma innee as-aluka khayraha wa-aʿoothu bika min sharriha."
           }
         ],
         "source": {
@@ -3316,8 +3316,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا، وَخَيْرَ مَا فِيهَا، وَخَيْرَ مَا أُرْسِلَتْ بِهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا، وَشَرِّ مَا فِيهَا، وَشَرِّ مَا أُرْسِلَتْ بِهِ.",
-            "en": "(O Allah, I ask You for it’s goodness, the good within it, and the good it was sent with, and I take refuge with You from it’s evil, the evil within it, and from the evil it was sent with.)",
-            "translit": "(Allahumma innee as-aluka khayraha wakhayra ma feeha, wakhayra ma orsilat bih, wa-aʿoothu bika min sharriha, washarri ma feeha washarri ma orsilat bih.)"
+            "en": "O Allah, I ask You for it’s goodness, the good within it, and the good it was sent with, and I take refuge with You from it’s evil, the evil within it, and from the evil it was sent with.",
+            "translit": "Allahumma innee as-aluka khayraha wakhayra ma feeha, wakhayra ma orsilat bih, wa-aʿoothu bika min sharriha, washarri ma feeha washarri ma orsilat bih."
           }
         ],
         "source": {
@@ -3340,8 +3340,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ الَّذِي يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ وَالْمَلاَئِكةُ مِنْ خِيفَتِهِ.",
-            "en": "(How perfect He is, (The One) Whom the thunder declares His perfection with His praise, as do the angles out of fear of Him.)",
-            "translit": "(Subhanal-lathee yusabbihur-raʿdu bihamdih, walmala-ikatu min kheefatih.)"
+            "en": "How perfect He is, (The One) Whom the thunder declares His perfection with His praise, as do the angles out of fear of Him.",
+            "translit": "Subhanal-lathee yusabbihur-raʿdu bihamdih, walmala-ikatu min kheefatih."
           }
         ],
         "source": {
@@ -3364,8 +3364,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اسْقِنَا غَيْثاً مُغِيثاً مَرِيئاً مَرِيعاً، نَافِعاً غَيْرَ ضَارٍّ، عَاجِلاً غَيْرَ آجِلٍ.",
-            "en": "(O Allah, send upon us helpful, wholesome and healthy rain, beneficial not harmful rain, now, not later.)",
-            "translit": "(Allahummas-qina ghaythan mugheethan maree-an mureeʿan, nafiʿan, ghayra dar, ʿajilan ghayra ajil.)"
+            "en": "O Allah, send upon us helpful, wholesome and healthy rain, beneficial not harmful rain, now, not later.",
+            "translit": "Allahummas-qina ghaythan mugheethan maree-an mureeʿan, nafiʿan, ghayra dar, ʿajilan ghayra ajil."
           }
         ],
         "source": {
@@ -3380,8 +3380,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا، اللَّهُمَّ أَغِثْنَا.",
-            "en": "(O Allah, relieve us, O Allah, relieve us, O Allah, relieve us.)",
-            "translit": "(Allahumma aghithna, allahumma aghithna, allahumma aghithna.)"
+            "en": "O Allah, relieve us, O Allah, relieve us, O Allah, relieve us.",
+            "translit": "Allahumma aghithna, allahumma aghithna, allahumma aghithna."
           }
         ],
         "source": {
@@ -3396,8 +3396,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ اسْقِ عِبَادَكَ، وَبَهَائِمَكَ، وَانْشُرْ رَحْمَتَكَ، وَأَحْيِي بَلَدَكَ الْمَيِّتَ.",
-            "en": "(O Allah, provide water for Your servants and Your cattle, spread out Your mercy and resurrect Your dead land.)",
-            "translit": "(Allahummas-qi ʿibadak, wabaha-imak, wanshur rahmatak, wa-ahyi baladakal-mayyit.)"
+            "en": "O Allah, provide water for Your servants and Your cattle, spread out Your mercy and resurrect Your dead land.",
+            "translit": "Allahummas-qi ʿibadak, wabaha-imak, wanshur rahmatak, wa-ahyi baladakal-mayyit."
           }
         ],
         "source": {
@@ -3420,8 +3420,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ صَيِّباً نَافِعاً.",
-            "en": "(O Allah, may it be a beneficial rain cloud.)",
-            "translit": "(Allahumma sayyiban nafiʿa.)"
+            "en": "O Allah, may it be a beneficial rain cloud.",
+            "translit": "Allahumma sayyiban nafiʿa."
           }
         ],
         "source": {
@@ -3444,8 +3444,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ.",
-            "en": "(We have been given rain by the grace and mercy of Allah.)",
-            "translit": "(Mutirna bifadlil-lahi warahmatih.)"
+            "en": "We have been given rain by the grace and mercy of Allah.",
+            "translit": "Mutirna bifadlil-lahi warahmatih."
           }
         ],
         "source": {
@@ -3468,8 +3468,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ حَوَالَيْنَا وَلاَ عَلَيْنَا، اللَّهُمَّ عَلَى الآكَامِ وَالظِّرَابِ، وَبُطُونِ الْأَوْدِيَةِ، وَمَنَابِتِ الشَّجَرِ.",
-            "en": "(O Allah, let the rain fall around us and not upon us, O Allah, (let it fall) on the pastures, hills, valleys and the roots of trees.)",
-            "translit": "(Allahumma hawalayna wala ʿalayna, allahumma ʿalal-akami waththirab, wabutoonil-awdiyah, wamanabitish-shajar.)"
+            "en": "O Allah, let the rain fall around us and not upon us, O Allah, (let it fall) on the pastures, hills, valleys and the roots of trees.",
+            "translit": "Allahumma hawalayna wala ʿalayna, allahumma ʿalal-akami waththirab, wabutoonil-awdiyah, wamanabitish-shajar."
           }
         ],
         "source": {
@@ -3492,8 +3492,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُ أَكْبَرُ، اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْأَمْنِ وَالْإِيمَانِ، وَالسَّلاَمَةِ وَالْإِسْلاَمِ، وَالتَّوْفِيقِ لِمَا تُحِبُّ رَبَّنَا وَتَرْضَى، رَبُّنَا وَرَبُّكَ اللَّهُ.",
-            "en": "(Allah is the greatest. O Allah, let the crescent loom above us in safety, faith, peace, and Islam, and in agreement with all that You love and pleases You. Our Lord and your Lord is Allah.)",
-            "translit": "(Allahu akbar, allahumma ahillahu ʿalayna bil-amni wal-eeman, wassalamati wal-islam, wattawfeeiqi lima tuhibbu watarda, rabbuna warabbukal-lah.)"
+            "en": "Allah is the greatest. O Allah, let the crescent loom above us in safety, faith, peace, and Islam, and in agreement with all that You love and pleases You. Our Lord and your Lord is Allah.",
+            "translit": "Allahu akbar, allahumma ahillahu ʿalayna bil-amni wal-eeman, wassalamati wal-islam, wattawfeeiqi lima tuhibbu watarda, rabbuna warabbukal-lah."
           }
         ],
         "source": {
@@ -3516,8 +3516,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ العُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ.",
-            "en": "(The thirst has gone and the veins are quenched, and reward is confirmed, if Allah wills.)",
-            "translit": "(Thahabath-thama-o wabtallatil-ʿurooq, wathabatal-ajru in shaal-lah.)"
+            "en": "The thirst has gone and the veins are quenched, and reward is confirmed, if Allah wills.",
+            "translit": "Thahabath-thama-o wabtallatil-ʿurooq, wathabatal-ajru in shaal-lah."
           }
         ],
         "source": {
@@ -3532,8 +3532,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ بِرَحْمَتِكَ الَّتِي وَسِعَتْ كُلَّ شَيْءٍ أَنْ تَغْفِرَ لِي.",
-            "en": "(O Allah, I ask You by Your mercy which envelopes all things, that You forgive me.)",
-            "translit": "(Allahumma inne as-aluka birahmatikal-latee wasiʿat kulla shay, an taghfira lee.)"
+            "en": "O Allah, I ask You by Your mercy which envelopes all things, that You forgive me.",
+            "translit": "Allahumma inne as-aluka birahmatikal-latee wasiʿat kulla shay, an taghfira lee."
           }
         ],
         "source": {
@@ -3556,8 +3556,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِذَا أَكَلَ أَحَدُكُمْ طَعَاماً فَلْيَقُلْ بِسْمِ اللَّهِ، فَإِنْ نَسِيَ فِي أَوَّلِهِ فَلْيَقُلْ بسمِ اللَّهِ فِي أَوَّلِهِ وَآخِرِهِ.",
-            "en": "(When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):In the name of Allah in it’s beginning and end.)",
-            "translit": "(When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):Bismil-lahi fee awwalihi wa-akhirih.)"
+            "en": "When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):In the name of Allah in it’s beginning and end.",
+            "translit": "When you are about to eat, you should say:(Bismil-lah.)and if you forget to say it before starting, then you should say (when you remember):Bismil-lahi fee awwalihi wa-akhirih."
           }
         ],
         "source": {
@@ -3572,8 +3572,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مَنْ أَطْعَمَهُ اللَّهُ الطَّعَامَ فَلْيَقُلْ: اللَّهُمَّ بَارِكْ لَنَا فِيهِ وَأَطْعِمْنَا خَيْراً مِنْهُ، وَمَنْ سَقَاهُ اللَّهُ لَبَناً فَلْيَقُلْ اللَّهُمَّ بَارِكْ لَنَا فِيهِ وَزِدْنَا مِنْهُ.",
-            "en": "(Whomever Allah feeds, should say:(O Allah, bless it for us and feed us better than it.) and whomever Allah gives milk to drink should say:(O Allah, bless it for usand give us more of it.))",
-            "translit": "(Whomever Allah feeds, should say:(Allahumma barik lana feehi wa-atʿimna khayran minh.) and whomever Allah gives milk to drink should say:(Allahumma barik lana feehi wazidna minh.))"
+            "en": "Whomever Allah feeds, should say:(O Allah, bless it for us and feed us better than it.) and whomever Allah gives milk to drink should say:(O Allah, bless it for usand give us more of it.)",
+            "translit": "Whomever Allah feeds, should say:(Allahumma barik lana feehi wa-atʿimna khayran minh.) and whomever Allah gives milk to drink should say:(Allahumma barik lana feehi wazidna minh.)"
           }
         ],
         "source": {
@@ -3596,8 +3596,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ.",
-            "en": "(All praise is for Allah who fed me this and provided it for me without any might nor power from myself.)",
-            "translit": "(Alhamdu lillahil-lathee atʿamanee hatha warazaqaneehi min ghayri hawlin minnee wala quwwah.)"
+            "en": "All praise is for Allah who fed me this and provided it for me without any might nor power from myself.",
+            "translit": "Alhamdu lillahil-lathee atʿamanee hatha warazaqaneehi min ghayri hawlin minnee wala quwwah."
           }
         ],
         "source": {
@@ -3612,8 +3612,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "الْحَمْدُ لِلَّهِ حَمْداً كَثِيراً طَيِّباً مُبَارَكاً فِيهِ، غَيْرَ [مَكْفِيٍّ وَلاَ ] مُوَدَّعٍ، وَلاَ مُسْتَغْنَىً عَنْهُ رَبَّنَا.",
-            "en": "(Allah be praised with an abundant beautiful blessed praise, a never-ending praise, a praise which we will never bid farewell to and an indispensable praise, He is our Lord.)(There are other views as regards to the understanding of this supplication, from them: Allah be praised with an abundant beautiful blessed praise. He is The One Who is sufficient, feeds and is not fed. The One Who is longed for, along with that which is with Him and The One Who is needed, He is our Lord.)",
-            "translit": "(Alhamdu lillahi hamdan katheeran tayyiban mubarakan feeh, ghayra makfiyyin wala muwaddaʿin, wala mustaghnan ʿanhu rabbuna.)"
+            "en": "Allah be praised with an abundant beautiful blessed praise, a never-ending praise, a praise which we will never bid farewell to and an indispensable praise, He is our Lord.\n(There are other views as regards to the understanding of this supplication, from them: Allah be praised with an abundant beautiful blessed praise. He is The One Who is sufficient, feeds and is not fed. The One Who is longed for, along with that which is with Him and The One Who is needed, He is our Lord.)",
+            "translit": "Alhamdu lillahi hamdan katheeran tayyiban mubarakan feeh, ghayra makfiyyin wala muwaddaʿin, wala mustaghnan ʿanhu rabbuna."
           }
         ],
         "source": {
@@ -3636,8 +3636,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ بَارِكْ لَهُمْ فِيمَا رَزَقْتَهُم، وَاغْفِرْ لَهُمْ وَارْحَمْهُمْ.",
-            "en": "(O Allah, bless for them, that which You have provided them, forgive them and have mercy upon them.)",
-            "translit": "(Allahumma barik lahum feema razaqtahum, waghfir lahum warhamhum.)"
+            "en": "O Allah, bless for them, that which You have provided them, forgive them and have mercy upon them.",
+            "translit": "Allahumma barik lahum feema razaqtahum, waghfir lahum warhamhum."
           }
         ],
         "source": {
@@ -3660,8 +3660,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ أَطْعِمْ مَنْ أَطْعَمَنِي، وَاسْقِ مَنْ سَقَانِي.",
-            "en": "(O Allah, feed him who fed me, and provide with drink him who provided me with drink.)",
-            "translit": "(Allahumma atʿim man atʿamanee wasqi man saqanee.)"
+            "en": "O Allah, feed him who fed me, and provide with drink him who provided me with drink.",
+            "translit": "Allahumma atʿim man atʿamanee wasqi man saqanee."
           }
         ],
         "source": {
@@ -3684,8 +3684,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ، وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ، وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ.",
-            "en": "(May the fasting break their fast in your home, and may the dutiful and pious eat your food, and may the angles send prayers upon you.)",
-            "translit": "(Aftara ʿindakumus-sa-imoon, wa-akala taʿamakumul-abrar, wasallat ʿalaykumul-mala-ikah.)"
+            "en": "May the fasting break their fast in your home, and may the dutiful and pious eat your food, and may the angles send prayers upon you.",
+            "translit": "Aftara ʿindakumus-sa-imoon, wa-akala taʿamakumul-abrar, wasallat ʿalaykumul-mala-ikah."
           }
         ],
         "source": {
@@ -3708,7 +3708,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((إِذَا دُعِيَ أَحَدُكُمْ فَلْيُجِبْ، فَإِنْ كَانَ صَائِماً فَلْيُصَلِّ، وَإِنْ كَانَ مُفْطِراً فَلْيَطْعَمْ)) ، وَمَعْنَى فَلْيُصَلِّ أَيْ فَلْيَدْعُ.",
-            "en": "(If you are not invited (to a meal) then answer. If you happen to be fasting, then supplicate (for those present) and if you are not fasting, then eat.)",
+            "en": "If you are not invited (to a meal) then answer. If you happen to be fasting, then supplicate (for those present) and if you are not fasting, then eat.",
             "translit": null
           }
         ],
@@ -3732,8 +3732,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِنِّي صَائِمٌ، إِنِّي صَائِمٌ.",
-            "en": "(I am fasting, I am fasting.)",
-            "translit": "(Innee sa-im, innee sa-im.)"
+            "en": "I am fasting, I am fasting.",
+            "translit": "Innee sa-im, innee sa-im."
           }
         ],
         "source": {
@@ -3756,8 +3756,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ بَارِكْ لَنَا فِي ثَمَرِنَا، وَبَارِكْ لَنَا فِي مَدِينَتِنَا، وَبَارِكْ لَنَا فِي صَاعِنَا، وَبَارِكْ لَنَا فِي مُدِّنَا.",
-            "en": "(O Allah, bless our fruit for us, bless our town for us, bless our saʿ for us and bless our mudd for us.)(A saʿ is equivalent to four mudds and a mudd is equivalent to a dry measure of an average man’s two palms.)",
-            "translit": "(Allahumma barik lana fee thamarina, wabarik lana fee madeenatina, wabarik lana fee saʿina wabarik lana fee muddina.)"
+            "en": "O Allah, bless our fruit for us, bless our town for us, bless our saʿ for us and bless our mudd for us.\n(A saʿ is equivalent to four mudds and a mudd is equivalent to a dry measure of an average man’s two palms.)",
+            "translit": "Allahumma barik lana fee thamarina, wabarik lana fee madeenatina, wabarik lana fee saʿina wabarik lana fee muddina."
           }
         ],
         "source": {
@@ -3780,8 +3780,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِذَا عَطَسَ أَحَدُكُم فَلْيَقُلِ الْحَمْدُ لِلَّهِ، وَلْيَقُلْ لَهُ أَخُوهُ أَوْ صَاحِبُهُ: يَرْحَمُكَ اللَّهُ، فَإِذَا قَالَ لَهُ: يَرحَمُكَ اللَّهُ، فَلْيَقُلْ: يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ.",
-            "en": "(When one of you sneezes he should say:(All praise if for Allah.) and his brother or companion should say to him: (May Allah have mercy upon you.) and he (i.e. the one who sneezed) replies back to him:(May Allah guide you and rectify your condition.))",
-            "translit": "(When one of you sneezes he should say:(Alhamdu lillah.) and his brother or companion should say to him: (Yarhamukal-lah.) and he (i.e. the one who sneezed) replies back to him:(Yahdeekumul-lahu wayuslihu balakum.))"
+            "en": "When one of you sneezes he should say:(All praise if for Allah.) and his brother or companion should say to him: (May Allah have mercy upon you.) and he (i.e. the one who sneezed) replies back to him:(May Allah guide you and rectify your condition.)",
+            "translit": "When one of you sneezes he should say:(Alhamdu lillah.) and his brother or companion should say to him: (Yarhamukal-lah.) and he (i.e. the one who sneezed) replies back to him:(Yahdeekumul-lahu wayuslihu balakum.)"
           }
         ],
         "source": {
@@ -3804,8 +3804,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ.",
-            "en": "(May Allah guide you and rectify your condition.)",
-            "translit": "(Yahdeekum wayuslihu balakum.)"
+            "en": "May Allah guide you and rectify your condition.",
+            "translit": "Yahdeekum wayuslihu balakum."
           }
         ],
         "source": {
@@ -3828,8 +3828,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بَارَكَ اللَّهُ لَكَ، وَبَارَكَ عَلَيْكَ، وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ.",
-            "en": "(May Allah bless for you (your spouse) and bless you, and may He unite both of you in goodness.)",
-            "translit": "(Barakal-lahu lak, wabaraka ʿalayk, wajamaʿa baynakuma fee khayr.)"
+            "en": "May Allah bless for you (your spouse) and bless you, and may He unite both of you in goodness.",
+            "translit": "Barakal-lahu lak, wabaraka ʿalayk, wajamaʿa baynakuma fee khayr."
           }
         ],
         "source": {
@@ -3852,8 +3852,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِذَا تَزَوَّجَ أَحَدُكُمُ امْرَأَةً، أَوْ إِذَا اشْتَرَى خَادِماً فَلْيَقُلْ: ((اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا، وَخَيْرَ مَا جَبَلْتَهَا عَلَيْهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا، وَشَرِّ مَا جَبَلْتَهَا عَلَيْهِ، وَإِذَا اشْتَرَى بَعِيراً فَلْيَأْخُذْ بِذِرْوَةِ سَنَامِهِ وَلْيَقُلْ مِثْلَ ذَلِكَ)).",
-            "en": "(when you marry a woman or buy a maidservant, you should say:(O Allah, I ask You for the goodness within her and the goodness that you have made her inclined towards, and I take refuge with You from the evil within her and the evil that you have made her inclined towards.))(and if you buy a camel, then you should take hold of it’s hump and say likewise.)",
-            "translit": "(when you marry a woman or buy a maidservant, you should say: (Allahumma innee as-aluka khayraha wakhayra ma jabaltaha ʿalayh, wa-aʿoothu bika min sharriha washarri ma jabaltaha ʿalayh.))(and if you buy a camel, then you should take hold of it’s hump and say likewise.)"
+            "en": "when you marry a woman or buy a maidservant, you should say:(O Allah, I ask You for the goodness within her and the goodness that you have made her inclined towards, and I take refuge with You from the evil within her and the evil that you have made her inclined towards.)\n(and if you buy a camel, then you should take hold of it’s hump and say likewise.)",
+            "translit": "when you marry a woman or buy a maidservant, you should say: (Allahumma innee as-aluka khayraha wakhayra ma jabaltaha ʿalayh, wa-aʿoothu bika min sharriha washarri ma jabaltaha ʿalayh.)\n(and if you buy a camel, then you should take hold of it’s hump and say likewise.)"
           }
         ],
         "source": {
@@ -3876,8 +3876,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِسْمِ اللَّهِ، اللَّهُمَّ جَنِّبْنَا الشَّيْطَانَ، وَجَنِّبِ الشَّيْطَانَ مَا رَزَقْتَنَا.",
-            "en": "(In the name of Allah. O Allah, keep the devil away from us and keep the devil away from what you have blessed us with.)",
-            "translit": "(Bismil-lah, allahumma jannibnash-shaytan, wajannibish-shaytana ma razaqtana.)"
+            "en": "In the name of Allah. O Allah, keep the devil away from us and keep the devil away from what you have blessed us with.",
+            "translit": "Bismil-lah, allahumma jannibnash-shaytan, wajannibish-shaytana ma razaqtana."
           }
         ],
         "source": {
@@ -3900,8 +3900,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ.",
-            "en": "(I take refuge with Allah from the accursed devil.)",
-            "translit": "(aʿoothu billahi minash-shaytanir-rajeem.)"
+            "en": "I take refuge with Allah from the accursed devil.",
+            "translit": "aʿoothu billahi minash-shaytanir-rajeem."
           }
         ],
         "source": {
@@ -3924,8 +3924,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي مِمَّا ابْتَلاَكَ بِهِ، وَفَضَّلَنِي عَلَى كَثِيرٍ مِمَّنْ خَلَقَ تَفْضِيلاً.",
-            "en": "(All praise is for Allah Who saved me from that which He tested you with and Who most certainly favoured me over much of His creation.)",
-            "translit": "(Alhamdu lillahil-lathee ʿafanee mimmab-talaka bih, wafaddalanee ʿala katheerin mimman khalaqa tafdeela.)"
+            "en": "All praise is for Allah Who saved me from that which He tested you with and Who most certainly favoured me over much of His creation.",
+            "translit": "Alhamdu lillahil-lathee ʿafanee mimmab-talaka bih, wafaddalanee ʿala katheerin mimman khalaqa tafdeela."
           }
         ],
         "source": {
@@ -3948,8 +3948,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "((عَنِ ابْنِ عُمَرَ رضي الله عنه قَاَلَ: كَانَ يُعَدُّ لِرَسُولِ اللَّهِ صلى الله عليه وسلم فِي الْمَجْلِسِ الوَاحِدِ مِائَةُ مَرَّةٍ مِنْ قَبْلِ أَنْ يَقُومَ: ((رَبِّ اغْفِرْ لِي، وَتُبْ عَلَيَّ، إِنَّكَ أَنْتَ التَّوَّابُ الغَفُورُ)).",
-            "en": "(Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (O my Lord, forgive me and turn towards me (to accept my repentance). Verily You are The Oft-Returning. The Oft-Forgiving.))",
-            "translit": "(Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (Rabbigh-fir lee watub ʿalay, innaka antat-tawwabul-ghafoor.))"
+            "en": "Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (O my Lord, forgive me and turn towards me (to accept my repentance). Verily You are The Oft-Returning. The Oft-Forgiving.)",
+            "translit": "Ibn ʿUmar said: It would be counted that the Messenger of Allah would say one hundred times at any one sitting before getting up: (Rabbigh-fir lee watub ʿalay, innaka antat-tawwabul-ghafoor.)"
           }
         ],
         "source": {
@@ -3972,8 +3972,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ.",
-            "en": "(How perfect You are O Allah, and I praise You. I bear witness that None has the right to be worshipped except You. I seek Your forgiveness and turn to You in repentance.)",
-            "translit": "(Subhanakal-lahumma wabihamdik, ashhadu an la ilaha illa ant, astaghfiruka wa-atoobu ilayk.)"
+            "en": "How perfect You are O Allah, and I praise You. I bear witness that None has the right to be worshipped except You. I seek Your forgiveness and turn to You in repentance.",
+            "translit": "Subhanakal-lahumma wabihamdik, ashhadu an la ilaha illa ant, astaghfiruka wa-atoobu ilayk."
           }
         ],
         "source": {
@@ -3996,8 +3996,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَلَكَ.",
-            "en": "(ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him: (May Allah forgive you, O Messenger of Allah.) he replied: (and you.))",
-            "translit": "(ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him:(Ghafaral-lahu laka ya rasoolal-lah.) he replied: (wa-lak))"
+            "en": "ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him: (May Allah forgive you, O Messenger of Allah.) he replied: (and you.)",
+            "translit": "ʿAbdullah Ibn Sarjis said: ‘I went to see the Prophet and ate from his food and then said to him:(Ghafaral-lahu laka ya rasoolal-lah.) he replied: (wa-lak)"
           }
         ],
         "source": {
@@ -4020,8 +4020,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "جَزَاكَ اللَّهُ خَيْراً.",
-            "en": "(If someone does you a favour and you say: (May Allah reward you with goodness.) then you have indeed excelled in praising him.)",
-            "translit": "(If someone does you a favour and you say: (Jazakal-lahu khayran.) then you have indeed excelled in praising him.)"
+            "en": "If someone does you a favour and you say: (May Allah reward you with goodness.) then you have indeed excelled in praising him.",
+            "translit": "If someone does you a favour and you say: (Jazakal-lahu khayran.) then you have indeed excelled in praising him."
           }
         ],
         "source": {
@@ -4068,8 +4068,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَحَبَّكَ الَّذِي أَحْبَبْتَنِي لَهُ.",
-            "en": "(May He, for whom you have loved me, love you.)",
-            "translit": "(Ahabbakal-lathee ahbabtanee lah.)"
+            "en": "May He, for whom you have loved me, love you.",
+            "translit": "Ahabbakal-lathee ahbabtanee lah."
           }
         ],
         "source": {
@@ -4092,8 +4092,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بَارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ.",
-            "en": "(May Allah bless for you, your family and wealth.)",
-            "translit": "(Barakal-lahu laka fee ahlika wamalik.)"
+            "en": "May Allah bless for you, your family and wealth.",
+            "translit": "Barakal-lahu laka fee ahlika wamalik."
           }
         ],
         "source": {
@@ -4116,8 +4116,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بارَكَ اللَّهُ لَكَ فِي أَهْلِكَ وَمَالِكَ، إِنَّمَا جَزَاءُ السَّلَفِ الْحَمْدُ وَالأَدَاءُ.",
-            "en": "(May Allah bless for you, your family and wealth. Surely commendation and payment are the reward for a loan.)",
-            "translit": "(Barakal-lahu laka fee ahlika wamalik, innama jaza-os-salafil-hamdu wal-ada'.)"
+            "en": "May Allah bless for you, your family and wealth. Surely commendation and payment are the reward for a loan.",
+            "translit": "Barakal-lahu laka fee ahlika wamalik, innama jaza-os-salafil-hamdu wal-ada'."
           }
         ],
         "source": {
@@ -4140,8 +4140,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ أَنْ أُشْرِكَ بِكَ وَأَنَا أَعْلَمُ، وَأَسْتَغْفِرُكَ لِمَا لاَ أَعْلَمُ.",
-            "en": "(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)(O Allah, I take refuge in You lest I should commit shirk with You knowingly and I seek Your forgiveness for what I do unknowingly.)",
-            "translit": "(shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.)(Allahumma innee aʿoothu bika an oshrika bika wa-ana aʿlam, wa-astaghfiruka lima la aʿlam.)"
+            "en": "shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.\n(O Allah, I take refuge in You lest I should commit shirk with You knowingly and I seek Your forgiveness for what I do unknowingly.)",
+            "translit": "shirk: to associate others with Allah in those things which are specific to Him. This can occur in (1) belief, e.g. to believe that other than Allah has the power to benefit or harm, (2) speech, e.g. to swear by other than Allah and (3) action, e.g. to bow or prostrate to other than Allah.\n(Allahumma innee aʿoothu bika an oshrika bika wa-ana aʿlam, wa-astaghfiruka lima la aʿlam.)"
           }
         ],
         "source": {
@@ -4164,8 +4164,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَفِيكَ بَارَكَ اللَّهُ.",
-            "en": "(ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (May Allah bless you all.) ʿAishah would then say: (and may Allah bless them.))(we return their supplication in a similar way and our reward remains with us.)",
-            "translit": "(ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (Barakal-lahu feekum.) ʿAishah would then say: (Wafeehim barakal-lah.))(we return their supplication in a similar way and our reward remains with us.)"
+            "en": "ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (May Allah bless you all.) ʿAishah would then say: (and may Allah bless them.)\n(we return their supplication in a similar way and our reward remains with us.)",
+            "translit": "ʿAishah reported that the Messenger of Allah was given a sheep and he ordered for it’s distribution. When the servant would come back (from distributing it), ʿAishah would ask: ‘What did they say?’, he replied: They would supplicate: (Barakal-lahu feekum.) ʿAishah would then say: (Wafeehim barakal-lah.)\n(we return their supplication in a similar way and our reward remains with us.)"
           }
         ],
         "source": {
@@ -4188,8 +4188,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ لاَ طَيْرَ إِلاَّ طَيْرُكَ، وَلاَ خَيْرَ إِلاَّ خَيْرُكَ، وَلاَ إِلَهَ غَيْرُكَ.",
-            "en": "(This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.)(O Allah, there is no omen but there is reliance on You, there is no good except Your good and none has the right to be worshipped except You.)",
-            "translit": "(This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.)(Allahumma la tayra illa tayruk, wala khayra illa khayruk, wala ilaha ghayruk.)"
+            "en": "This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.\n(O Allah, there is no omen but there is reliance on You, there is no good except Your good and none has the right to be worshipped except You.)",
+            "translit": "This supplication is used whenever one initially thinks a casual event or occurrence to foretell good or evil, using it as a basis to determine which action he should undertake, but he then denounces such a link, relies on Allah and then says this supplication as an expiation for this act, since it falls under the category of shirk.\n(Allahumma la tayra illa tayruk, wala khayra illa khayruk, wala ilaha ghayruk.)"
           }
         ],
         "source": {
@@ -4292,8 +4292,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُمَّ رَبَّ السَّمَوَاتِ السَّبْعِ وَمَا أَظْلَلْنَ، وَرَبَّ الأَرَضِينَ السَّبْعِ وَمَا أَقْلَلْنَ، وَرَبَّ الشَّياطِينِ وَمَا أَضْلَلْنَ، وَرَبَّ الرِّيَاحِ وَمَا ذَرَيْنَ، أَسْأَلُكَ خَيْرَ هَذِهِ الْقَرْيَةِ، وَخَيْرَ أَهْلِهَا، وَخَيْرَ مَا فِيهَا، وَأَعُوذُ بِكَ مِنْ شَرِّهَا، وَشَرِّ أَهْلِهَا، وَشَرِّ مَا فِيهَا.",
-            "en": "(O Allah, Lord of the seven heavens and all that they envelop, Lord of the seven earths and all that they carry, Lord of the devils and all whom they misguide, Lord of the winds and all whom they whisk away. I ask You for the goodness of this village, the goodness of its inhabitants and for all the goodness found within it and I take refuge with You from the evil of this village, the evil of its inhabitants and from all the evil found within it.)",
-            "translit": "(Allahumma rabbas-samawatis-sabʿi wama athlaln, warabbal-aradeenas-sabʿi wama aqlaln, warabbash-shayateeni wama adlaln, warabbar-riyahi wama tharayn, as-aluka khayra hathihil-qaryah, wakhayra ahlilha wakhayra ma feeha, wa-aʿoothu bika min sharriha washarri ahliha, washarri ma feeha.)"
+            "en": "O Allah, Lord of the seven heavens and all that they envelop, Lord of the seven earths and all that they carry, Lord of the devils and all whom they misguide, Lord of the winds and all whom they whisk away. I ask You for the goodness of this village, the goodness of its inhabitants and for all the goodness found within it and I take refuge with You from the evil of this village, the evil of its inhabitants and from all the evil found within it.",
+            "translit": "Allahumma rabbas-samawatis-sabʿi wama athlaln, warabbal-aradeenas-sabʿi wama aqlaln, warabbash-shayateeni wama adlaln, warabbar-riyahi wama tharayn, as-aluka khayra hathihil-qaryah, wakhayra ahlilha wakhayra ma feeha, wa-aʿoothu bika min sharriha washarri ahliha, washarri ma feeha."
           }
         ],
         "source": {
@@ -4316,8 +4316,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ حَيٌّ لاِ يَمُوتُ، بِيَدِهِ الْخَيْرُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
-            "en": "(None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise. He gives life and causes death, and He is living and does not die. In His hand is all good and He is over all things, omnipotent.)",
-            "translit": "(La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeetu wahuwa hayyun la yamoot, biyadihil-khayru wahuwa ʿala kulli shayin qadeer.)"
+            "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise. He gives life and causes death, and He is living and does not die. In His hand is all good and He is over all things, omnipotent.",
+            "translit": "La ilaha illal-lah, wahdahu la shareeka lah, lahul-mulku walahul-hamd, yuhyee wayumeetu wahuwa hayyun la yamoot, biyadihil-khayru wahuwa ʿala kulli shayin qadeer."
           }
         ],
         "source": {
@@ -4340,8 +4340,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِسْمِ اللَّهِ.",
-            "en": "(In the name of Allah.)",
-            "translit": "(Bismil-lah.)"
+            "en": "In the name of Allah.",
+            "translit": "Bismil-lah."
           }
         ],
         "source": {
@@ -4364,8 +4364,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَسْتَوْدِعُكُمُ اللَّهَ الَّذِي لاَ تَضِيعُ وَدَائِعُهُ.",
-            "en": "(I place you in the trust of Allah, whose trust is never misplaced.)",
-            "translit": "(Astawdiʿukumul-lah, allathee la tadeeʿu wada-iʿuh.)"
+            "en": "I place you in the trust of Allah, whose trust is never misplaced.",
+            "translit": "Astawdiʿukumul-lah, allathee la tadeeʿu wada-iʿuh."
           }
         ],
         "source": {
@@ -4388,8 +4388,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَسْتَوْدِعُ اللَّهَ دِينَكَ، وَأَمَانَتَكَ، وَخَوَاتِيمَ عَمَلِكَ.",
-            "en": "(I place your religion, your faithfulness and the ends of your deeds in the trust of Allah.)",
-            "translit": "(Astawdiʿul-laha deenak, wa-amanatak, wakhawateema ʿamalik.)"
+            "en": "I place your religion, your faithfulness and the ends of your deeds in the trust of Allah.",
+            "translit": "Astawdiʿul-laha deenak, wa-amanatak, wakhawateema ʿamalik."
           }
         ],
         "source": {
@@ -4404,8 +4404,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "زَوَّدَكَ اللَّهُ التَّقْوَى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الخَيْرَ حَيْثُ ما كُنْتَ.",
-            "en": "(May Allah endow you with taqwa, forgive your sins and facilitate all good for you, wherever you be.)(taqwa: a comprehensive term which refers to all good actions and obedience i.e. performing the commanded actions and avoiding the prohibited actions.)",
-            "translit": "(Zawwadakal-lahut-taqwa, waghafara thanbak, wayassara lakal-khayra haythuma kunt.)"
+            "en": "May Allah endow you with taqwa, forgive your sins and facilitate all good for you, wherever you be.\n(taqwa: a comprehensive term which refers to all good actions and obedience i.e. performing the commanded actions and avoiding the prohibited actions.)",
+            "translit": "Zawwadakal-lahut-taqwa, waghafara thanbak, wayassara lakal-khayra haythuma kunt."
           }
         ],
         "source": {
@@ -4452,8 +4452,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سَمَّعَ سَامِعٌ بِحَمْدِ اللَّهِ، وَحُسْنِ بَلاَئِهِ عَلَيْنَا، رَبَّنَا صاحِبْنَا، وَأَفْضِلْ عَلَيْنَا، عَائِذاً بِاللَّهِ مِنَ النَّارِ.",
-            "en": "(May a witness, be witness to our praise of Allah for His favours and bounties upon us. Our Lord, protect us, show favour on us and deliver us from every evil. I take refuge in Allah from the fire.)",
-            "translit": "(Samiʿa samiʿun bihamdil-lahi wahusni bala-ihi ʿalayna. Rabbana sahibna wa-afdil ʿalayna ʿa-ithan billahi minan-nar.)"
+            "en": "May a witness, be witness to our praise of Allah for His favours and bounties upon us. Our Lord, protect us, show favour on us and deliver us from every evil. I take refuge in Allah from the fire.",
+            "translit": "Samiʿa samiʿun bihamdil-lahi wahusni bala-ihi ʿalayna. Rabbana sahibna wa-afdil ʿalayna ʿa-ithan billahi minan-nar."
           }
         ],
         "source": {
@@ -4476,8 +4476,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.",
-            "en": "(I take refuge in Allah’s perfect words from the evil that He has created.)",
-            "translit": "(aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq.)"
+            "en": "I take refuge in Allah’s perfect words from the evil that He has created.",
+            "translit": "aʿoothu bikalimatil-lahit-tammati min sharri ma khalaq."
           }
         ],
         "source": {
@@ -4500,8 +4500,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "يُكَبِّرُ عَلَى كُلِّ شَرَفٍ ثَلاَثَ تَكْبِيرَاتٍ ثُمَّ يَقُولُ: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، آيِبُونَ، تَائِبُونَ، عَابِدُونَ، لِرَبِّنا حَامِدُونَ، صَدَقَ اللَّهُ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزابَ وَحْدَهُ.",
-            "en": "(Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent. We return, repent, worship and praise our Lord. Allah fulfilled His promise, aided His Servant, and single-handedly defeated the allies.))",
-            "translit": "(Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, ayiboona ta-iboon, ʿabidoon, lirabbina hamidoon, sadaqal-lahu waʿdah, wanasara ʿabdah, wahazamal-ahzaba wahdah.))"
+            "en": "Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allah is the greatest, Allah is the greatest, Allah is the greatest.) and then he would say: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent. We return, repent, worship and praise our Lord. Allah fulfilled His promise, aided His Servant, and single-handedly defeated the allies.)",
+            "translit": "Ibn ʿUmar reported that the Messenger of Allah on return from a battle or from performing the pilgrimage would say at every high point: (Allahu akbar, Allahu akbar, Allahu akbar.) and then he would say: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shay-in qadeer, ayiboona ta-iboon, ʿabidoon, lirabbina hamidoon, sadaqal-lahu waʿdah, wanasara ʿabdah, wahazamal-ahzaba wahdah.)"
           }
         ],
         "source": {
@@ -4548,7 +4548,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((مَنْ صَلَّى عَلَيَّ صَلاَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْراً)).",
-            "en": "(The Prophet (PBUH) said: ‘Whoever sends a prayer upon me, Allah sends ten upon him.)",
+            "en": "The Prophet (PBUH) said: ‘Whoever sends a prayer upon me, Allah sends ten upon him.",
             "translit": null
           }
         ],
@@ -4564,7 +4564,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((لاَ تَجْعَلُوا قَبْرِي عِيداً وَصَلُّوا عَلَيَّ؛ فَإِنَّ صَلاَتَكُم تَبْلُغُنِي حَيْثُ كُنْتُمْ)).",
-            "en": "(He (PBUH) also said: ‘Do not take my grave as a place of habitual ceremony. Send prayers upon me, for verily your prayers reach me wherever you are.)",
+            "en": "He (PBUH) also said: ‘Do not take my grave as a place of habitual ceremony. Send prayers upon me, for verily your prayers reach me wherever you are.",
             "translit": null
           }
         ],
@@ -4580,7 +4580,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((الْبَخِيلُ مَنْ ذُكِرْتُ عِنْدَهُ فَلَمْ يُصَلِّ عَلَيَّ)).",
-            "en": "(He (PBUH) also said: ‘A miser is one whom when I am mentioned to him, fails to send prayers upon me.)",
+            "en": "He (PBUH) also said: ‘A miser is one whom when I am mentioned to him, fails to send prayers upon me.",
             "translit": null
           }
         ],
@@ -4636,7 +4636,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم: ((لاَ تَدْخُلُوا الْجَنَّةَ حَتَّى تُؤْمِنُوا، وَلاَ تُؤْمِنُوا حَتَّى تَحَابُّوا، أَوَلاَ أَدُلُّكُم عَلَى شَيْءٍ إِذَا فَعَلْتُمُوهُ تَحَابَبْتُم، أَفْشُوا السَّلاَمَ بَيْنَكُمْ)).",
-            "en": "(The Messenger of Allah said: ‘You shall not enter paradise until you believe, and you shall not believe until you love one another. Shall I not inform you of something, if you were to act upon it, you will indeed achieve mutual love for one another? Spread the greeting amongst yourselves.)",
+            "en": "The Messenger of Allah said: ‘You shall not enter paradise until you believe, and you shall not believe until you love one another. Shall I not inform you of something, if you were to act upon it, you will indeed achieve mutual love for one another? Spread the greeting amongst yourselves.",
             "translit": null
           }
         ],
@@ -4652,7 +4652,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "ثَلاَثٌ مَنْ جَمَعَهُنَّ فَقَدْ جَمَعَ الْإِيمَانَ: الْإِنْصَافُ مِنْ نَفْسِكَ، وَبَذْلُ السَّلاَمِ لِلْعَالَمِ، وَالْإِنْفَاقُ مِنَ الإِقْتَارِ.",
-            "en": "(Aammar said: ‘Three characteristics, whoever combines them, has completed his faith: to be just, to spread greetings to all people and to spend (charitably) out of the little you have.)",
+            "en": "Aammar said: ‘Three characteristics, whoever combines them, has completed his faith: to be just, to spread greetings to all people and to spend (charitably) out of the little you have.",
             "translit": null
           }
         ],
@@ -4668,7 +4668,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَعَنْ عَبْدِ اللَّهِ بْنِ عُمَرَ رَضِيَ اللَّهُ عَنْهُمَا: أنَّ رَجُلاً سَأَلَ النَّبِيَّ صلى الله عليه وسلم أيُّ الْإِسْلاَمِ خَيْرٌ قَالَ: ((تُطْعِمُ الطَّعَامَ، وَتَقْرأُ السَّلاَمَ عَلَى مَنْ عَرَفْتَ وَمَنْ لَمْ تَعْرِفْ)).",
-            "en": "(Aabdullah Ibn Aamr reported that a man asked the Prophet : ‘Which Islam is the best?’. He replied: Feed (the poor), and greet those whom you know as well as those whom you do not.)",
+            "en": "Aabdullah Ibn Aamr reported that a man asked the Prophet : ‘Which Islam is the best?’. He replied: Feed (the poor), and greet those whom you know as well as those whom you do not.",
             "translit": null
           }
         ],
@@ -4692,7 +4692,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إذَا سَلَّمَ عَلَيْكُمْ أَهْلُ الْكِتَابِ فَقُولُوا: وَعَلَيْكُمْ.",
-            "en": "(When the people of the Book greet you, reply by saying: (And upon you.))",
+            "en": "When the people of the Book greet you, reply by saying: (And upon you.)",
             "translit": null
           }
         ],
@@ -4716,7 +4716,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِذَا سَمِعْتُمْ صِيَاحَ الدِّيَكَةِ فَاسْأَلُوا اللَّهَ مِنْ فَضْلِهِ؛ فَإِنَّهَا رَأَتْ مَلَكاً وَإِذَا سَمِعْتُمْ نَهِيقَ الْحِمَارِ فَتَعَوَّذُوا بِاللَّهِ مِنَ الشَّيطَانِ؛ فَإِنَّهُ رَأَى شَيْطَاناً.",
-            "en": "(If you hear the crow of a rooster, ask Allah for his bounty for it has seen an angel and if you hear the braying of an ass, seek refuge in Allah for it has seen a devil.)",
+            "en": "If you hear the crow of a rooster, ask Allah for his bounty for it has seen an angel and if you hear the braying of an ass, seek refuge in Allah for it has seen a devil.",
             "translit": null
           }
         ],
@@ -4740,7 +4740,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِذَا سَمِعْتُمْ نُبَاحَ الْكِلاَبِ وَنَهِيقَ الْحَمِيرِ بِاللَّيْلِ فَتَعَوَّذُوا بِاللَّهِ مِنْهُنَّ؛ فَإِنَّهُنَّ يَرَيْنَ مَا لاَ تَرَوْنَ.",
-            "en": "(If you hear the barking of dogs or the braying of asses at night, seek refuge in Allah for they see what you do not.)",
+            "en": "If you hear the barking of dogs or the braying of asses at night, seek refuge in Allah for they see what you do not.",
             "translit": null
           }
         ],
@@ -4764,8 +4764,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((اللَّهُمَّ فَأَيُّمَا مُؤْمِنٍ سَبَبْتُهُ فَاجْعَلْ ذَلِكَ لَهُ قُرْبَةً إِلَيْكَ يَوْمَ الْقِيَامَةِ)).",
-            "en": "(O Allah, to any believer whom I have insulted, let that be cause to draw him near to You on the Day of Resurrection.)",
-            "translit": "(Allahumma fa-ayyuma mu/minin sababtuhu fajʿal thalika lahu qurbatan ilayka yawmal-qiyamah.)"
+            "en": "O Allah, to any believer whom I have insulted, let that be cause to draw him near to You on the Day of Resurrection.",
+            "translit": "Allahumma fa-ayyuma mu/minin sababtuhu fajʿal thalika lahu qurbatan ilayka yawmal-qiyamah."
           }
         ],
         "source": {
@@ -4788,7 +4788,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((إِذَا كَانَ أَحَدُكُم مَادِحاً صَاحِبَهُ لاَ مَحَالَةَ فَلْيَقُلْ: أَحْسِبُ فُلاَناً وَاللَّهُ حَسِيبُهُ، وَلاَ أُزَكِّي عَلَى اللَّهِ أَحَداً، أَحْسِبُهُ – إِنْ كَانَ يَعْلَمُ ذَاكَ – كَذَا وَكَذَا)).",
-            "en": "(He said: ‘If anyone of you is impelled to praise his brother, then he should say: ‘I deem so-and-so to be…and Allah is his reckoner…and I don’t praise anyone, putting it (i.e. my praising) forward, in front of Allah’s commendation, however I assume him so and so’…if he knows that of him.)",
+            "en": "He said: ‘If anyone of you is impelled to praise his brother, then he should say: ‘I deem so-and-so to be…and Allah is his reckoner…and I don’t praise anyone, putting it (i.e. my praising) forward, in front of Allah’s commendation, however I assume him so and so’…if he knows that of him.",
             "translit": null
           }
         ],
@@ -4836,8 +4836,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لاَ شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ، وَالنِّعْمَةَ، لَكَ وَالْمُلْكَ، لاَ شَرِيكَ لَكَ.",
-            "en": "(Here I am O Allah, (in response to Your call), here I am. Here I am, You have no partner, here I am. Verily all praise, grace and sovereignty belong to You. You have no partner.)",
-            "translit": "(Labbaykal-lahumma labbayk, labbayka la shareeka laka labbayk, innal-hamda wanniʿmata laka walmulk, la shareeka lak.)"
+            "en": "Here I am O Allah, (in response to Your call), here I am. Here I am, You have no partner, here I am. Verily all praise, grace and sovereignty belong to You. You have no partner.",
+            "translit": "Labbaykal-lahumma labbayk, labbayka la shareeka laka labbayk, innal-hamda wanniʿmata laka walmulk, la shareeka lak."
           }
         ],
         "source": {
@@ -4860,8 +4860,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "طَافَ النَّبيُّ صلى الله عليه وسلم بِالْبَيْتِ عَلَى بَعِيرٍ كُلَّمَا أَتَى الرُّكْنَ أَشَارَ إِلَيْهِ بِشَيْءٍ عِنْدَهُ وَكَبَّرَ.",
-            "en": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allah is the greatest))",
-            "translit": "(The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allahu akbar))"
+            "en": "The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allah is the greatest)",
+            "translit": "The Prophet circled the Kaʿbah on a camel, every time he reached the black stone he would point to it with his staff and say: (Allahu akbar)"
           }
         ],
         "source": {
@@ -4948,8 +4948,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ النَّبِيُّ صلى الله عليه وسلم: ((خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبيُّونَ مِنْ قَبْلِي: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ)).",
-            "en": "(The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all praise and sovereignty and He is over all things omnipotent.))",
-            "translit": "(The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.))"
+            "en": "The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all praise and sovereignty and He is over all things omnipotent.)",
+            "translit": "The best of supplications is the supplication on the day of ʿArafah and the best which I and the Prophets before me have said (is): (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.)"
           }
         ],
         "source": {
@@ -5020,8 +5020,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "سُبْحَانَ اللَّهِ!.",
-            "en": "(How perfect Allah is.)",
-            "translit": "(Subhanal-lah!.)"
+            "en": "How perfect Allah is.",
+            "translit": "Subhanal-lah!."
           }
         ],
         "source": {
@@ -5036,8 +5036,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "اللَّهُ أَكْبَرُ!.",
-            "en": "(Allah is the greatest.)",
-            "translit": "(Allahu akbar.)"
+            "en": "Allah is the greatest.",
+            "translit": "Allahu akbar."
           }
         ],
         "source": {
@@ -5060,7 +5060,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "كَانَ النَّبيُّ صلى الله عليه وسلم إِذَا أَتَاهُ أَمْرٌ يَسُرُّهُ أَوْ يُسَرُّ بِهِ خَرَّ سَاجِداً شُكْراً لِلَّهِ تَبَارَكَ وَتَعَالَى.",
-            "en": "(The Prophet PBUH would prostrate in gratitude to Allah upon receiving news which pleased him or which caused pleasure. )",
+            "en": "The Prophet PBUH would prostrate in gratitude to Allah upon receiving news which pleased him or which caused pleasure.",
             "translit": null
           }
         ],
@@ -5087,8 +5087,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "ضَعْ يَدَكَ عَلَى الَّذِي تَألَّمَ مِنْ جَسَدِكَ وَقُلْ: بِسْمِ اللَّهِ، ثَلاَثاً، وَقُلْ سَبْعَ مَرَّاتٍ: أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ.",
-            "en": "(Place your hand at the site of the pain and say: (In the name of Allah(three times)) the supplicate seven times: (I take refuge in Allah and within His omnipotence from the evil that I feel and am wary of.))",
-            "translit": "(Place your hand at the site of the pain and say: (Bismil-lah (three times)) the supplicate seven times: (aʿoothu billahi waqudratih min sharri ma ajidu wa-ohathir.))"
+            "en": "Place your hand at the site of the pain and say: (In the name of Allah(three times)) the supplicate seven times: (I take refuge in Allah and within His omnipotence from the evil that I feel and am wary of.)",
+            "translit": "Place your hand at the site of the pain and say: (Bismil-lah (three times)) the supplicate seven times: (aʿoothu billahi waqudratih min sharri ma ajidu wa-ohathir.)"
           }
         ],
         "source": {
@@ -5135,8 +5135,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ!.",
-            "en": "(None has the right to be worshipped except Allah.)",
-            "translit": "(La ilaha illal-lah.)"
+            "en": "None has the right to be worshipped except Allah.",
+            "translit": "La ilaha illal-lah."
           }
         ],
         "source": {
@@ -5159,8 +5159,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "بِسْمِ اللَّهِ وَاللَّهُ أَكْبَرُ [اللَّهُمَّ مِنْكَ وَلَكَ] اللَّهُمَّ تَقَبَّلْ مِنِّي.",
-            "en": "(In the name of Allah, and Allah is the greatest. O Allah, (it is) from You and belongs to You, O Allah, accept this from me.)",
-            "translit": "(Bismil-lah wallahu akbar, allahumma minka walak, allahumma taqabbal minnee.)"
+            "en": "In the name of Allah, and Allah is the greatest. O Allah, (it is) from You and belongs to You, O Allah, accept this from me.",
+            "translit": "Bismil-lah wallahu akbar, allahumma minka walak, allahumma taqabbal minnee."
           }
         ],
         "source": {
@@ -5183,8 +5183,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "أَعُوذُ بكَلِمَاتِ اللَّهِ التَّامَّاتِ الَّتِي لاَ يُجَاوِزُهُنَّ بَرٌّ وَلاَ فَاجِرٌ: مِنْ شَرِّ مَا خَلَقَ، وَبَرَأَ وَذَرَأَ، وَمِنْ شَرِّ مَا يَنْزِلُ مِنَ السَّمَاءِ، وَمِنْ شَرِّ مَا يَعْرُجُ فيهَا، وَمِنْ شَرِّ مَا ذَرَأَ فِي الْأَرْضِ، وَمِنْ شَرِّ مَا يَخْرُجُ مِنْهَا، وَمِنْ شَرِّ فِتَنِ اللَّيْلِ وَالنَّهَارِ، وَمِنْ شَرِّ كُلِّ طَارِقٍ إِلاَّ طَارِقاً يَطْرُقُ بِخَيْرٍ يَا رَحْمَنُ.",
-            "en": "(I take refuge within Allah’s perfect words which no righteous or unrighteous person can transgress, from all the evil that He has created, made and originated. (I take refuge) from the evil that descends from the sky and the evil that rises up to it. (I take refuge) from the evil that is spread on Earth and the evil that springs from her, and I take refuge from the evil of the tribulations of night and day, and the evil of one who visits at night except the one who brings good, O Merciful One.)",
-            "translit": "(aʿoothu bikalimatil-lahit-tammat, allatee la yujawizuhunna barrun wala fajir min sharri ma khalaq, wabaraa watharaa, wamin sharri ma yanzilu minas-sama/, wamin sharri ma yaʿruju feeha, wamin sharri ma tharaa fil-ard, wamin sharri ma yakhruju minha, wamin sharri fitnanil-layli wannahar, wamin sharri kulli tariqin illa tariqan yatruqu bikhayrin ya Rahman.)"
+            "en": "I take refuge within Allah’s perfect words which no righteous or unrighteous person can transgress, from all the evil that He has created, made and originated. (I take refuge) from the evil that descends from the sky and the evil that rises up to it. (I take refuge) from the evil that is spread on Earth and the evil that springs from her, and I take refuge from the evil of the tribulations of night and day, and the evil of one who visits at night except the one who brings good, O Merciful One.",
+            "translit": "aʿoothu bikalimatil-lahit-tammat, allatee la yujawizuhunna barrun wala fajir min sharri ma khalaq, wabaraa watharaa, wamin sharri ma yanzilu minas-sama/, wamin sharri ma yaʿruju feeha, wamin sharri ma tharaa fil-ard, wamin sharri ma yakhruju minha, wamin sharri fitnanil-layli wannahar, wamin sharri kulli tariqin illa tariqan yatruqu bikhayrin ya Rahman."
           }
         ],
         "source": {
@@ -5207,7 +5207,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم: ((وَاللَّهِ إِنِّي لأَسْتَغفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ فِي الْيَوْمِ أَكْثَرَ مِنْ سَبْعِينَ مَرَّةٍ)).",
-            "en": "(The Messenger of Allah said: ‘By Allah, I seek forgiveness and repent to Allah, more than seventy times a day.)",
+            "en": "The Messenger of Allah said: ‘By Allah, I seek forgiveness and repent to Allah, more than seventy times a day.",
             "translit": null
           }
         ],
@@ -5223,7 +5223,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((يَا أَيُّهَا النَّاسُ تُوبُوا إِلَى اللَّهِ فَإِنِّي أَتُوبُ فِي الْيَوْمِ إِلَيْهِ مِائَةَ مَرَّةٍ)).",
-            "en": "(He also said: ‘O People, Repent! Verily I repent to Allah, a hundred times a day.)",
+            "en": "He also said: ‘O People, Repent! Verily I repent to Allah, a hundred times a day.",
             "translit": null
           }
         ],
@@ -5239,8 +5239,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((مَنْ قَالَ أَسْتَغْفِرُ اللَّهَ الْعَظيمَ الَّذِي لاَ إِلَهَ إِلاَّ هُوَ الْحَيُّ القَيّوُمُ وَأَتُوبُ إِلَيهِ، غَفَرَ اللَّهُ لَهُ وَإِنْ كَانَ فَرَّ مِنَ الزَّحْفِ)).",
-            "en": "(He also said: ‘Whoever says:(I seek Allah’s forgiveness, besides whom, none has the right to be worshipped except He, The Ever Living, The Self-Subsisting and Supporter of all, and I turn to Him in repentance.) Allah would forgive him even if he was one who fled during the advance of an army.)",
-            "translit": "(He also said: ‘Whoever says:(Astaghfirul-lahal-lathee la ilaha illa huwal-hayyul-qayyoomu wa-atoobu ilayh.) Allah would forgive him even if he was one who fled during the advance of an army.)"
+            "en": "He also said: ‘Whoever says:(I seek Allah’s forgiveness, besides whom, none has the right to be worshipped except He, The Ever Living, The Self-Subsisting and Supporter of all, and I turn to Him in repentance.) Allah would forgive him even if he was one who fled during the advance of an army.",
+            "translit": "He also said: ‘Whoever says:(Astaghfirul-lahal-lathee la ilaha illa huwal-hayyul-qayyoomu wa-atoobu ilayh.) Allah would forgive him even if he was one who fled during the advance of an army."
           }
         ],
         "source": {
@@ -5255,7 +5255,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((أَقْرَبُ مَا يَكُونُ الرَّبُّ مِنَ الْعَبْدِ فِي جَوْفِ اللَّيْلِ الآخِرِ فَإِنِ اسْتَطَعْتَ أَنْ تَكُونَ مِمَّنْ يَذْكُرُ اللَّهَ فِي تِلْكَ السَّاعَةِ فَكُنْ)).",
-            "en": "(He said: ‘The nearest the Lord comes to His servant is in the middle of the night, so if you are able to be of those who remember Allah at that time, then be so.)",
+            "en": "He said: ‘The nearest the Lord comes to His servant is in the middle of the night, so if you are able to be of those who remember Allah at that time, then be so.",
             "translit": null
           }
         ],
@@ -5271,7 +5271,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ فَأَكثِرُوا الدُّعَاءَ)).",
-            "en": "(He also said: ‘The nearest a servant is to his Lord is when he is prostrating, so supplicate much therein.)",
+            "en": "He also said: ‘The nearest a servant is to his Lord is when he is prostrating, so supplicate much therein.",
             "translit": null
           }
         ],
@@ -5287,7 +5287,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((إِنَّهُ لَيُغَانُ عَلَى قَلْبِي وَإِنِّي لأَسْتَغْفِرُ اللَّهَ فِي الْيَوْمِ مِائَةَ مَرَّةٍ)).",
-            "en": "(He also said: ‘verily my heart becomes preoccupied, and verily I seek Allah’s forgiveness a hundred times a day.)(preoccupied: i.e. in a state of ‘forgetfulness’. The Prophet always used to increase in his remembrance of his Lord, in attaining a nearness to Allah and having consciousness of Allah to the extent that if this intensity lessened in anyway, he would regard it as a sin and would then race to seek forgiveness from Allah.)",
+            "en": "He also said: ‘verily my heart becomes preoccupied, and verily I seek Allah’s forgiveness a hundred times a day.\n(preoccupied: i.e. in a state of ‘forgetfulness’. The Prophet always used to increase in his remembrance of his Lord, in attaining a nearness to Allah and having consciousness of Allah to the extent that if this intensity lessened in anyway, he would regard it as a sin and would then race to seek forgiveness from Allah.)",
             "translit": null
           }
         ],
@@ -5311,8 +5311,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "قَالَ صلى الله عليه وسلم مَنْ قَالَ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ وَلَوْ كَانَتْ مِثْلَ زَبَدِ الْبَحْر)).",
-            "en": "(Whoever says:(How perfect Allah is and I praise Him.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea.)",
-            "translit": "(Whoever says:(Subhanal-lahi wabihamdih.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea.)"
+            "en": "Whoever says:(How perfect Allah is and I praise Him.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea.",
+            "translit": "Whoever says:(Subhanal-lahi wabihamdih.) a hundred times during the day, his sins are wiped away, even if they are like the foam of the sea."
           }
         ],
         "source": {
@@ -5327,8 +5327,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((مَنْ قَالَ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ عَشْرَ مِرَارٍ، كَانَ كَمَنْ أَعْتَقَ أَرْبَعَةَ أَنْفُسٍ مِنْ وَلَدِ إِسْمَاعِيلَ)).",
-            "en": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)",
-            "translit": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)"
+            "en": "Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.",
+            "translit": "Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa ʿala kulli shayin qadeer.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more."
           }
         ],
         "source": {
@@ -5343,8 +5343,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحانَ اللَّهِ الْعَظِيمِ)).",
-            "en": "(Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (How perfect Allah is and I praise Him. How perfect Allah is, The Supreme.))",
-            "translit": "(Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (Subhanal-lahi wabihamdih, wasubhanal-lahil-ʿatheem.))"
+            "en": "Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (How perfect Allah is and I praise Him. How perfect Allah is, The Supreme.)",
+            "translit": "Aboo Hurayrah reported that the Messenger of Allah said:’(There are) Two words, (which are ) light on the tongue, heavy on the Scale and beloved to The Most Gracious: (Subhanal-lahi wabihamdih, wasubhanal-lahil-ʿatheem.)"
           }
         ],
         "source": {
@@ -5359,8 +5359,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((لَأَنْ أَقُولَ سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، أَحَبُّ إِلَيَّ مِمَّا طَلَعَتْ عَلَيْهِ الشَّمسُ)).",
-            "en": "(Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (How perfect Allah is, and all praise is for Allah. None has the right to be worshipped except Allah, and Allah is the greatest.) is more beloved to me than everything the sun has risen over.)",
-            "translit": "(Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (Subhanal-lah, walhamdu lillah, la ilaha illal-lah wallahu akbar.) is more beloved to me than everything the sun has risen over.)"
+            "en": "Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (How perfect Allah is, and all praise is for Allah. None has the right to be worshipped except Allah, and Allah is the greatest.) is more beloved to me than everything the sun has risen over.",
+            "translit": "Aboo Hurayrah reported that the Messenger of Allah said: ‘Saying: (Subhanal-lah, walhamdu lillah, la ilaha illal-lah wallahu akbar.) is more beloved to me than everything the sun has risen over."
           }
         ],
         "source": {
@@ -5375,8 +5375,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((أَيَعْجِزُ أَحَدُكُم أَنْ يَكْسِبَ كُلَّ يَوْمٍ أَلْفَ حَسَنَةٍ)) فَسَأَلَهُ سَائِلٌ مِنْ جُلَسَائِهِ كَيْفَ يَكْسِبُ أَحَدُنَا أَلْفَ حَسَنَةٍ؟ قَالَ: ((يُسَبِّحُ مِائَةَ تَسْبِيحَةٍ، فَيُكتَبُ لَهُ أَلْفُ حَسَنَةٍ أَوْ يُحَطُّ عَنْهُ أَلْفُ خَطِيئَةٍ)).",
-            "en": "(Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (How perfect Allah is.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away.)",
-            "translit": "(Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (Subhanal-lah.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away.)"
+            "en": "Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (How perfect Allah is.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away.",
+            "translit": "Sa’d said: ‘We were sitting with the Messenger of Allah , and he said: ‘Are any of you unable to gain a thousand good deeds each day?’ Somebody then asked him : How does one achieve a thousand good deeds? He replied: ‘He should say: (Subhanal-lah.) one hundred times, for a thousand good deeds are recorded for him or a thousand bad deeds are wiped away."
           }
         ],
         "source": {
@@ -5391,8 +5391,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "مَنْ قَالَ: سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ غُرِسَتْ لَهُ نَخْلَةٌ فِي الْجَنَّةِ.",
-            "en": "(Jabbir related that the Prophet said: ‘Whoever says: (How perfect Allah is . The Supreme, and I praise Him.) a palm tree is planted for him in paradise.)",
-            "translit": "(Jabbir related that the Prophet said: ‘Whoever says: (Subhanal-lahil-ʿatheemi wabihamdih.) a palm tree is planted for him in paradise.)"
+            "en": "Jabbir related that the Prophet said: ‘Whoever says: (How perfect Allah is . The Supreme, and I praise Him.) a palm tree is planted for him in paradise.",
+            "translit": "Jabbir related that the Prophet said: ‘Whoever says: (Subhanal-lahil-ʿatheemi wabihamdih.) a palm tree is planted for him in paradise."
           }
         ],
         "source": {
@@ -5407,8 +5407,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((يَا عَبْدَ اللَّهِ بْنَ قَيْسٍ أَلاَ أَدُلُّكَ عَلَى كَنْزٍ مِنْ كُنُوزِ الْجَنَّةِ))؟ فَقُلْتُ: بَلَى يَا رَسُولَ اللَّهِ، قَالَ: ((قُلْ لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ)).",
-            "en": "(ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (There is no might nor power except with Allah.))",
-            "translit": "(ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (La hawla wala quwwata illa billah.))"
+            "en": "ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (There is no might nor power except with Allah.)",
+            "translit": "ʿAbdullah Ibn Qays related that the Prophet said to him: ‘ O ‘ʿAbdullah Ibn Qays, shall I not inform you of a treasure from the treasures of paradise?’ He then said: ‘Say: (La hawla wala quwwata illa billah.)"
           }
         ],
         "source": {
@@ -5423,8 +5423,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "وَقَالَ صلى الله عليه وسلم: ((أَحَبُّ الْكَلاَمِ إِلَى اللَّهِ أَرْبَعٌ: سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، لاَ يَضُرُّكَ بِأَيِّهِنَّ بَدَأتَ)).",
-            "en": "(the most beloved words to Allah are four: (How perfect Allah is, all praise is for Allah. None has the right to be worshipped except Allah and Allah is the greatest.))(it does not matter which of them you start with.)",
-            "translit": "(the most beloved words to Allah are four: (Subhanal-lah, walhamdu lillah, wala ilaha illal-lah, wallahu akbar.))(it does not matter which of them you start with.)"
+            "en": "the most beloved words to Allah are four: (How perfect Allah is, all praise is for Allah. None has the right to be worshipped except Allah and Allah is the greatest.)\n(it does not matter which of them you start with.)",
+            "translit": "the most beloved words to Allah are four: (Subhanal-lah, walhamdu lillah, wala ilaha illal-lah, wallahu akbar.)\n(it does not matter which of them you start with.)"
           }
         ],
         "source": {
@@ -5439,8 +5439,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "جَاءَ أَعْرَابِيٌّ إِلَى رَسُولِ اللَّهِ صلى الله عليه وسلم فَقَالَ: عَلِّمْنِي كَلاماً أَقُولُهُ: قَالَ: ((قُلْ: لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، اللَّهُ أَكْبَرُ كَبِيراً، وَالْحَمْدُ لِلَّهِ كَثِيراً، سُبْحَانَ اللَّهِ رَبِّ العَالَمِينَ، لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ الْعَزِيزِ الْحَكِيمِ)) قَالَ: فَهَؤُلاَءِ لِرَبِّي، فَمَا لِي؟ قَالَ: ((قُلْ: اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَارْزُقْنِي)).",
-            "en": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (None has the right to be worshipped except Allah, alone without partener. Allah is most great and much praise is for Allah. How perfect Allah is, Lord of the worlds. There is no might nor power except with Allah, The Exalted in might, The Wise.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(O Allah, forgive me, have mercy upon me, guide me and grant me sustenance.))",
-            "translit": "(Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (La ilaha illal-lah, wahdahu la shareeka lah, Allahu akbaru kabeera, walhamdu lillahi katheera, subhanal-lahi rabbil-ʿalameen, la hawla wala quwwata illa billahil-ʿazeezil-hakeem.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(Allahummagh-fir lee, warhamnee, wahdinee, warzuqnee.))"
+            "en": "Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (None has the right to be worshipped except Allah, alone without partener. Allah is most great and much praise is for Allah. How perfect Allah is, Lord of the worlds. There is no might nor power except with Allah, The Exalted in might, The Wise.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(O Allah, forgive me, have mercy upon me, guide me and grant me sustenance.)",
+            "translit": "Saʿd Ibn Abee Waqqas narrated that a man came to the Messenger of Allah and said to him: ‘Teach me something which I should say?’ He said: ‘Say: (La ilaha illal-lah, wahdahu la shareeka lah, Allahu akbaru kabeera, walhamdu lillahi katheera, subhanal-lahi rabbil-ʿalameen, la hawla wala quwwata illa billahil-ʿazeezil-hakeem.) the man then said: ‘These are for my Lord, and what is for me?’ He replied: ‘Say:(Allahummagh-fir lee, warhamnee, wahdinee, warzuqnee.)"
           }
         ],
         "source": {
@@ -5455,8 +5455,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "كَانَ الرَّجُلُ إِذَا أَسْلَمَ عَلَّمَهُ النَّبيُّ صلى الله عليه وسلم الصَّلاَةَ ثُمَّ أَمَرَهُ أَنْ يَدْعُوَ بِهَؤُلاَءِ الْكَلِمَاتِ: ((اللَّهُمَّ اغْفِرِ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي وَارْزُقْنِي)).",
-            "en": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (O Allah, forgive me, have mercy upon me, guide me, give me health and grant me sustenance.))",
-            "translit": "(Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (Allahummagh-fir lee, warhamnee, wahdinee, waʿafinee warzuqnee.))"
+            "en": "Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (O Allah, forgive me, have mercy upon me, guide me, give me health and grant me sustenance.)",
+            "translit": "Tariq Al-Ashjaʿee said: ‘When someone would embrace Islam, the Prophet would teach him how to perform prayer and then order him to supplicate with the following words: (Allahummagh-fir lee, warhamnee, wahdinee, waʿafinee warzuqnee.)"
           }
         ],
         "source": {
@@ -5471,8 +5471,8 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "إِنَّ أَفْضَلَ الدُّعَاءِ الْحَمْدُ لِلَّهِ، وَأَفْضَلَ الذِّكْرِ لاَ إِلَهَ إِلاَّ اللَّهُ.",
-            "en": "(Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (All praise is for Allah.) and indeed, the best form of remembrance is: (None has the right to be worshipped except Allah.))",
-            "translit": "(Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (Alhamdu lillah) and indeed, the best form of remembrance is: (La ilaha illal-lah.))"
+            "en": "Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (All praise is for Allah.) and indeed, the best form of remembrance is: (None has the right to be worshipped except Allah.)",
+            "translit": "Jabir Ibn ‘ʿAbdullah related that the Messenger of Allah said: ‘Verily, the best supplication is: (Alhamdu lillah) and indeed, the best form of remembrance is: (La ilaha illal-lah.)"
           }
         ],
         "source": {
@@ -5511,7 +5511,7 @@ export const HISN: readonly HisnChapter[] = [
           {
             "kind": "text",
             "ar": "عَنْ عَبْدِ اللَّهِ بْنِ عَمْرٍو رضي الله عنه قَالَ: ((رَأَيْتُ النَّبيَّ صلى الله عليه وسلم يَعْقِدُ التَّسْبِيحَ)) وفي زيادةٍ: ((بِيَمِينِهِ)).",
-            "en": "(Tasbeeh, it means here, to say: (Subhanal-lah, alhamdu lillah, Allahu akbar.)) (ʿAbdullah Ibn ʿAmr said: ’I saw the prophet make tasbeeh with his right hand.)",
+            "en": "Tasbeeh, it means here, to say: (Subhanal-lah, alhamdu lillah, Allahu akbar.)\n(ʿAbdullah Ibn ʿAmr said: ’I saw the prophet make tasbeeh with his right hand.)",
             "translit": null
           }
         ],
