@@ -761,6 +761,7 @@ describe('the recordings', () => {
     engine = fakeEngine();
     setDhikrEngine(engine);
     useDhikrAudio.getState().stop();
+    useDhikrAudio.setState({ failed: null });
   });
   afterEach(() => setDhikrEngine(null));
   const withAudio = (ids: number[]) => useAdhkar.setState({ audio: { baseUrl: BASE, ids } });
@@ -789,6 +790,74 @@ describe('the recordings', () => {
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.audioPause }));
     expect(useDhikrAudio.getState().current).toBeNull();
     expect(screen.getByRole('button', { name: copy.adhkar.listen })).toBeTruthy();
+  });
+
+  describe('the audio dock above the counter', () => {
+    const dock = () => screen.getByTestId('adhkar-audio-dock');
+
+    it('sits outside the scroll, between the page and the counter, with 44-point buttons', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      const scroll = screen.getByTestId(`dhikr-page-${morning[0]!.id}`);
+      expect(within(scroll).queryByTestId('adhkar-listen')).toBeNull();
+      expect(within(scroll).queryByTestId('adhkar-play-all')).toBeNull();
+      const siblings = dock().parent!.children.map((c) => (typeof c === 'string' ? '' : (c as { props: { testID?: string } }).props.testID ?? ''));
+      expect(siblings.indexOf(`dhikr-page-${morning[0]!.id}`)).toBeLessThan(siblings.indexOf('adhkar-audio-dock'));
+      for (const id of ['adhkar-listen', 'adhkar-play-all']) {
+        expect(StyleSheet.flatten(screen.getByTestId(id).props.style).minHeight).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    it('is in the interface’s reading order: Listen at the start edge, Play all after it', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      const ids = dock().children.map((c) => (c as { props: { testID?: string } }).props.testID);
+      expect(ids).toEqual(['adhkar-listen', 'adhkar-play-all']);
+      expect(StyleSheet.flatten(dock().props.style).flexDirection).toBe('row'); // reversed by the screen's own direction in Arabic
+    });
+
+    it('is not drawn when nothing on the page can be played', async () => {
+      await open({ id: '27', slot: 'morning' });
+      expect(screen.queryByTestId('adhkar-audio-dock')).toBeNull();
+    });
+
+    it('shows a spinner and "Loading…" from the press until the voice is heard, then Pause', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await act(async () => useDhikrAudio.setState({ current: morning[0]!.id, sounding: false, failed: null }));
+      expect(screen.getByTestId('adhkar-audio-loading')).toBeTruthy();
+      expect(screen.getByRole('button', { name: `${copy.adhkar.loading}…` })).toBeTruthy();
+      await act(async () => useDhikrAudio.setState({ sounding: true }));
+      expect(screen.queryByTestId('adhkar-audio-loading')).toBeNull();
+      expect(screen.getByRole('button', { name: copy.adhkar.audioPause })).toBeTruthy();
+    });
+
+    it('says "Couldn’t play. Try again" when the recording fails, and the button tries again', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+      await flush();
+      await act(async () => engine.emit({ error: 'boom' }));
+      expect(useDhikrAudio.getState().failed).toBe(morning[0]!.id);
+      const retry = screen.getByRole('button', { name: copy.adhkar.audioRetry });
+      expect(screen.queryByTestId('adhkar-audio-loading')).toBeNull();
+      engine.calls.length = 0;
+      await fireEvent.press(retry);
+      await flush();
+      expect(engine.calls).toContain(`load ${BASE}/${morning[0]!.id}.mp3`);
+      expect(useDhikrAudio.getState().failed).toBeNull();
+      expect(screen.queryByRole('button', { name: copy.adhkar.audioRetry })).toBeNull();
+    });
+
+    it('shows the failure only on the dhikr that failed', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await act(async () => useDhikrAudio.setState({ failed: morning[0]!.id }));
+      expect(screen.getByRole('button', { name: copy.adhkar.audioRetry })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+      expect(screen.queryByRole('button', { name: copy.adhkar.audioRetry })).toBeNull();
+      expect(screen.getByRole('button', { name: copy.adhkar.listen })).toBeTruthy();
+    });
   });
 
   it('a page turned by hand stops the recording', async () => {

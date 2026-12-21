@@ -13,6 +13,7 @@ import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLe
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
+import { AudioDock, dockState } from '../../src/features/adhkar/AudioDock';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
 import { halfOf, SlotChooser, type ChapterHalf } from '../../src/features/adhkar/SlotChooser';
@@ -194,7 +195,6 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
       }),
     [items, audio],
   );
-  const current = useDhikrAudio((s) => s.current);
   const reading = useDhikrAudio((s) => s.all);
   useEffect(() => {
     void refreshAdhkarAudio();
@@ -242,7 +242,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     if (sounding !== null && sounding !== item.id) useDhikrAudio.getState().stop();
   }, [item.id]);
   const track = tracks.find((t) => t.id === item.id) ?? null;
-  const listening = current === item.id;
+  const audioState = useDhikrAudio((s) => dockState(s, item.id));
 
   // Which adhkar are finished, as the header's string of beads shows them. Kept as a short
   // signature so a tap that finishes nothing redraws no bead.
@@ -460,34 +460,26 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           textSize={textSize}
           onPrevious={index > 0 ? () => go(index - 1) : null}
           onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
+          dock={
+            <AudioDock
+              state={audioState}
+              hasTrack={track !== null}
+              canPlayAll={tracks.length > 1}
+              reading={reading}
+              onListen={() => {
+                void haptics.select();
+                if (track) useDhikrAudio.getState().toggle(track);
+              }}
+              onPlayAll={() => {
+                void haptics.select();
+                // From the page shown to the end of the chapter.
+                const from = tracks.findIndex((t) => items.findIndex((i) => i.id === t.id) >= index);
+                useDhikrAudio.getState().playAll(from >= 0 ? tracks.slice(from) : tracks);
+              }}
+            />
+          }
           footer={
             <View style={styles.chips}>
-              {track ? (
-                <Chip
-                  testID="adhkar-listen"
-                  icon={listening ? 'pause' : 'play'}
-                  label={listening ? copy.adhkar.audioPause : copy.adhkar.listen}
-                  selected={listening}
-                  onPress={() => {
-                    void haptics.select();
-                    useDhikrAudio.getState().toggle(track);
-                  }}
-                />
-              ) : null}
-              {tracks.length > 1 ? (
-                <Chip
-                  testID="adhkar-play-all"
-                  icon={reading ? 'stop' : 'sound'}
-                  label={reading ? copy.adhkar.playAllStop : copy.adhkar.playAll}
-                  selected={reading}
-                  onPress={() => {
-                    void haptics.select();
-                    // From the page shown to the end of the chapter.
-                    const from = tracks.findIndex((t) => items.findIndex((i) => i.id === t.id) >= index);
-                    useDhikrAudio.getState().playAll(from >= 0 ? tracks.slice(from) : tracks);
-                  }}
-                />
-              ) : null}
               <Chip
                 label={showTranslit ? copy.adhkar.translitHide : copy.adhkar.translitShow}
                 selected={showTranslit}

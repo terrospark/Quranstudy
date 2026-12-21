@@ -40,6 +40,8 @@ interface Props {
   onNext?: (() => void) | null;
   /** Set under the text, at the foot of the page (the page's own settings). */
   footer?: ReactNode;
+  /** Docked above the counter, outside the scroll, so it stays put while the text moves (the audio bar). */
+  dock?: ReactNode;
 }
 
 /**
@@ -47,7 +49,7 @@ interface Props {
  * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
  * page-turn buttons, so counting never fights with reading.
  */
-export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer }: Props) {
+export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer, dock }: Props) {
   const j = useJariya();
   const only = onlySlot(item, slot);
   return (
@@ -80,6 +82,7 @@ export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, show
         </View>
         {footer}
       </ScrollView>
+      {dock}
       <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
         <TurnButton toward="previous" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
         <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} onUntap={onUntap} />

@@ -2225,6 +2225,7 @@ const messages: Record<string, string> = {
   "adhkar.playAll": "تشغيل الكل",
   "adhkar.playAllStop": "إيقاف",
   "adhkar.audioError": "تعذّر تشغيل هذا التسجيل",
+  "adhkar.audioRetry": "تعذّر التشغيل. أعد المحاولة",
   "adhkar.source": "المصدر",
   "adhkar.sourceMore": "عرض المزيد",
   "adhkar.sourceLess": "عرض أقل",
