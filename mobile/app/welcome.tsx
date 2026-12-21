@@ -63,11 +63,20 @@ export default function Welcome() {
     router.replace('/today');
     if (href !== '/today') router.push(href as never);
   };
-  const skip = () => finish('/today');
+  const skip = () => {
+    // A day confirmed earlier is not kept when the person skips the rest.
+    usePortionChoice.getState().setPending(null);
+    finish('/today');
+  };
 
   const pickAudience = (a: Audience) => {
     void haptics.tick();
     setAudience(a);
+    if (a === 'child') {
+      // A day confirmed before going Back is not for the child.
+      usePortionChoice.getState().setPending(null);
+      setDayChosen(false);
+    }
     // A parent setting up only for a child has no Arabic level of their own to ask about.
     setStep(a === 'child' ? 'start' : 'level');
   };

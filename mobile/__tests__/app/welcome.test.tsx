@@ -144,3 +144,36 @@ it('skipping from the day step keeps the fresh-install reader default and sets n
   expect(usePortionChoice.getState().pending).toBeNull();
   expect(useWelcome.getState().done).toBe(true);
 });
+
+it('drops a confirmed day when the person goes back and picks the child audience', async () => {
+  // askWho is off in the MVP, so turn the "who" step on for this test.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mvp = require('../../src/features/mvp') as { inMvp: (f: string) => boolean };
+  const spy = jest.spyOn(mvp, 'inMvp').mockReturnValue(true);
+  try {
+    await renderRouter(routes, { initialUrl: '/welcome' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Me' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Memorize, 3 new ayat a day' }));
+    await next();
+    expect(usePortionChoice.getState().pending).not.toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'My child' }));
+    expect(usePortionChoice.getState().pending).toBeNull();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('drops a confirmed day when the welcome is skipped afterwards', async () => {
+  await renderRouter(routes, { initialUrl: '/welcome' });
+  await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+  await next();
+  expect(usePortionChoice.getState().pending).not.toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
+  await waitFor(() => screen.getByText('Today screen'));
+  expect(usePortionChoice.getState().pending).toBeNull();
+});
