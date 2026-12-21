@@ -1093,6 +1093,8 @@ exports[`copy output is unchanged 1`] = `
   "memorizeReciterChip(["Mishari Rashid al-\`Afasy"])": "Reciter: Mishari Rashid al-\`Afasy",
   "memorizeReciterSubtitle": "For memorizing, only reciters whose every word is timed by Quran.com, so the highlight follows the voice exactly.",
   "memorizeRowSubtitle": "Progress, target and daily review",
+  "memorizeRunNotCounted": "We could not count these ayat. Please try again.",
+  "memorizeRunOutsidePortion": "These ayat are not in today's Daily Portion, so they were not counted.",
   "memorizeSectionLabel": "Memorize",
   "memorizeTodayRowDetail([0,5])": "0 of 5 ayat memorized today",
   "memorizeTodayRowDetail([3,5])": "3 of 5 ayat memorized today",
