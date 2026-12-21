@@ -238,7 +238,7 @@ describe('Parent Quran Lock screen', () => {
     await renderScreen();
     const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
     expect(sw.props.value).toBe(false);
-    expect(screen.getByText('The day counts once the portion and the morning or evening adhkar are done.')).toBeTruthy();
+    expect(screen.getByText('The apps open once the portion and the morning or evening adhkar are done.')).toBeTruthy();
     await fireEvent(sw, 'valueChange', true);
     await waitFor(() => expect(puts()).toHaveLength(1));
     expect(puts()[0][1].body).toEqual({ requireAdhkar: true });
