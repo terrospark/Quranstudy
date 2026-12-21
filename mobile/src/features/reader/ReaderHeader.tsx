@@ -5,6 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
 import { useChipName } from './readerChrome';
+import { hintDid } from '../hints/store';
+import { useHintOn } from '../hints/useHint';
+import { HintPulse } from '../hints/HintPulse';
 import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
 import { useStartPortionHere } from '../river/useStartPortionHere';
@@ -50,6 +53,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   const layout = useReaderSettings((s) => s.layout);
   const name = useChipName(chapter, meta);
   const startPortion = useStartPortionHere(chapter);
+  const chipHinted = useHintOn('reader.surah');
 
   const isMushaf = layout === 'mushaf';
   const ink = j.ink;
@@ -81,10 +85,15 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
             </Text>
           </View>
         )}
+        <HintPulse on={chipHinted} radius={22} style={styles.chipSlot}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.chipLabel(name)}
-          onPress={() => router.push('/reader/map')}
+          onPress={() => {
+            // Before the navigation, so the hint is still on screen when it is marked done.
+            hintDid('reader.surah');
+            router.push('/reader/map');
+          }}
           style={styles.chip}
         >
           <View style={[styles.chipStack, mushafSubtitle ? styles.chipStackTall : null, { borderColor }]}>
@@ -98,6 +107,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
             )}
           </View>
         </Pressable>
+        </HintPulse>
         {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
         {!isMushaf && (
           <>
@@ -172,7 +182,8 @@ const styles = StyleSheet.create({
   portion: { borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 10, height: PILL_HEIGHT, justifyContent: 'center' },
   portionText: { fontFamily: font.uiSemiBold, fontSize: 12 },
   // The chip is a 44 pt touch target holding a PILL_HEIGHT outline, so it leaves a gap above the mode switch.
-  chip: { flex: 1, minHeight: 44, minWidth: 0, paddingHorizontal: 2, justifyContent: 'center' },
+  chipSlot: { flex: 1, minWidth: 0 },
+  chip: { minHeight: 44, paddingHorizontal: 2, justifyContent: 'center' },
   chipText: { fontFamily: font.uiSemiBold, fontSize: PILL_FONT, textAlign: 'center' },
   chipStack: { height: PILL_HEIGHT, borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', gap: 1 },
   // Two lines (surah and page) on the Mushaf need the row's full height.

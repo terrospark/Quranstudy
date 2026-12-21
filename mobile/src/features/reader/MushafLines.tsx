@@ -35,7 +35,7 @@ import { uthmanicHafsText } from './uthmanicHafsText';
 import { getWidthCalibrationVersion, mushafWidth, subscribeWidthCalibration } from './mushafWidths';
 import { useReaderSettings, type HighlightStyle, type Script } from './readerSettings';
 import { measureAndReport, type Measurable } from './follow';
-import { markTipSeen } from '../../state/tips';
+import { hintDid } from '../hints/store';
 import { quranLtr } from '../../ui/quranDirection';
 
 /**
@@ -552,7 +552,7 @@ const MushafWord = memo(function MushafWord({
       onMarkerPress?.(verseKey);
       return;
     }
-    markTipSeen('reader');
+    hintDid('reader.ayah');
     openWord(token.word.location);
   }, [onAyahPress, onMarkerPress, token.marker, token.word.location, verseKey]);
 

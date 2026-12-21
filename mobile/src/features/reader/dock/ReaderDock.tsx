@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { haptics } from '../../../haptics';
 import { Glass } from '../../../ui/Glass';
+import { HintPulse } from '../../hints/HintPulse';
 import { Icon } from '../../../ui/icons';
 import { dockText } from '../text/dock';
 import { copy } from '../../../copy';
@@ -35,6 +36,7 @@ export function ReaderDock({
   onMic,
   revealed = true,
   onExpand,
+  hinted = null,
   panel,
   testID = 'reader-dock',
 }: ReaderDockNativeProps) {
@@ -49,6 +51,7 @@ export function ReaderDock({
     <Reveal revealed={revealed} style={styles.stack}>
       {panel}
       {showMic ? (
+        <HintPulse on={hinted === 'mic'} radius={22} style={styles.micSlot}>
         <Glass kind="chrome" strength="bar" radius={22} style={styles.mic}>
           <Pressable
             testID="dock-mic"
@@ -63,6 +66,7 @@ export function ReaderDock({
             <Icon name="mic" color={j.accent} size={20} mirror={false} />
           </Pressable>
         </Glass>
+        </HintPulse>
       ) : null}
       <Glass kind="chrome" strength="bar" backing={0.72} radius={36} style={styles.bar} testID={testID}>
         <View accessibilityRole="toolbar" accessibilityLabel={dockText.toolbar} style={styles.row}>
@@ -81,7 +85,7 @@ export function ReaderDock({
           {meaningAvailable ? (
             <DockItem testID="dock-meaning" label={dockText.meaning} icon="language" on={meaningOn} state="selected" onPress={onToggleMeaning} />
           ) : null}
-          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={60} style={styles.play} />
+          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={60} hinted={hinted === 'play'} style={styles.play} />
           <DockItem
             testID="dock-panel"
             label={dockText.page}
@@ -89,9 +93,10 @@ export function ReaderDock({
             glyph={dockText.aa}
             on={panelOpen}
             state="expanded"
+            hinted={hinted === 'panel'}
             onPress={onTogglePanel}
           />
-          {listenAvailable ? <DockItem testID="dock-listen" label={dockText.listen} icon="sound" onPress={onListen} /> : null}
+          {listenAvailable ? <DockItem testID="dock-listen" label={dockText.listen} icon="sound" hinted={hinted === 'listen'} onPress={onListen} /> : null}
         </View>
       </Glass>
     </Reveal>
@@ -140,7 +145,8 @@ const styles = StyleSheet.create({
   bar: { borderRadius: 36 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 6 },
   play: { marginHorizontal: 4 },
-  mic: { alignSelf: 'flex-end', marginEnd: 2, width: 44, height: 44, borderRadius: 22 },
+  micSlot: { alignSelf: 'flex-end', marginEnd: 2 },
+  mic: { width: 44, height: 44, borderRadius: 22 },
   micButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
 });

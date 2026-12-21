@@ -1,85 +1,108 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { haptics } from '../../haptics';
-import { useTips } from '../../state/tips';
-import { useJariya } from '../../theme/theme';
-import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { shellText } from './text/shell';
+import { useEffect, useRef } from 'react';
+import { I18nManager, StyleSheet, View } from 'react-native';
+import { HINTS, hintText, useHint, type HintId } from '../hints';
+import { HintBubble } from '../hints/HintBubble';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
+import { dockSlotCenter, type DockSlot } from './dock/anchorX';
+
+/** Widest the bubble gets (HintBubble's own cap), the width it keeps from the screen edges, and the rail it clears. */
+const BUBBLE_MAX = 420;
+const SIDE = 16;
+const RAIL = 96;
+/** Room between the bubble and the dock or header it belongs to. */
+const GAP = 12;
+const UNDER_GAP = 8;
+/** The pointer keeps this far from the bubble's rounded corners. */
+const ARROW_EDGE = 22;
+/** The mic's centre from the bar's right edge: 44 wide, 2 in from the end. */
+const MIC_FROM_END = 24;
 
 interface Props {
-  /** Held back while a sheet, the meaning ribbon or the first-run chooser is open. */
-  hidden?: boolean;
-  /** Leaves out the last tip (the microphone) when voice commands are not in this build. */
-  voice?: boolean;
-  style?: StyleProp<ViewStyle>;
+  /** The person is not in the middle of something: no sheet, no selection, chrome showing, nothing playing. */
+  quiet: boolean;
+  /** The hints this screen can show right now. */
+  eligible: readonly HintId[];
+  /** Where the dock is, so the bubble sits above it and points at a slot. */
+  dock: { bottom: number; barWidth: number; slots: readonly DockSlot[]; rail: boolean; micShown: boolean };
+  /** The bottom of the header, so the bubbles that belong to it sit just under. */
+  headerBottom: number;
+  /** Tells the screen which hint is showing, so the control it points at can breathe. Null when none is. */
+  onHint?(id: HintId | null): void;
 }
 
 /**
- * The reader's first-use tips, one card at a time: "Tip N of 6", Skip tips, Next, and Got it on
- * the last. Seen once, under the `reader` tip id, so they never come back.
+ * The Reader's first-use hints: one at a time, at a quiet moment, pointing at the real control and
+ * finishing when it is used. The bubble itself takes touches, the page around it still does.
  */
-export function ReaderTips({ hidden = false, voice = true, style }: Props) {
-  const j = useJariya();
-  const seen = useTips((s) => s.seen.includes('reader'));
-  const [index, setIndex] = useState(0);
-  const tips = voice ? shellText.tips : shellText.tips.slice(0, -1);
-  if (seen || hidden) return null;
-  const tip = tips[Math.min(index, tips.length - 1)];
-  const last = index >= tips.length - 1;
-  const done = () => {
-    void haptics.select();
-    useTips.getState().markSeen('reader');
-  };
+export function ReaderTips({ quiet, eligible, dock, headerBottom, onHint }: Props) {
+  const { hint, phase, progress, notNow, stopAll } = useHint('reader', { eligible, quiet });
+  const { width } = useContentDimensions();
+
+  // The control breathes while the hint is up, not through its tick.
+  const showing = hint !== null && phase === 'show' ? hint : null;
+  const report = useRef(onHint);
+  useEffect(() => {
+    report.current = onHint;
+  });
+  useEffect(() => {
+    report.current?.(showing);
+  }, [showing]);
+  useEffect(() => () => report.current?.(null), []);
+
+  if (!hint) return null;
+  const def = HINTS.find((h) => h.id === hint);
+  if (!def) return null;
+  const text = hintText(hint);
+  const under = def.region === 'underHeader';
+  const withRail = !under && dock.rail;
+  const bubbleWidth = withRail ? Math.min(BUBBLE_MAX, 380, width - RAIL - SIDE * 2) : Math.min(BUBBLE_MAX, width - SIDE * 2);
+
+  let arrow: { side: 'top' | 'bottom'; x?: number } | undefined;
+  if (under) {
+    // The mode switch spans the header, so its pointer is centred; the surah name's own ring says the rest.
+    if (hint === 'reader.mode') arrow = { side: 'top' };
+  } else if (!dock.rail && def.anchor) {
+    const rtl = I18nManager.isRTL;
+    let at: number | null;
+    if (def.anchor === 'mic') {
+      at = dock.micShown ? (rtl ? MIC_FROM_END : dock.barWidth - MIC_FROM_END) : null;
+    } else {
+      const slot = dockSlotCenter(def.anchor, dock.slots, dock.barWidth);
+      // The slots run the other way round in a right-to-left layout.
+      at = slot === null ? null : rtl ? dock.barWidth - slot : slot;
+    }
+    if (at !== null) {
+      // The bubble and the bar share a centre, so the point sits this far from the bubble's left edge.
+      const fromBubbleLeft = bubbleWidth / 2 + (at - dock.barWidth / 2);
+      arrow = { side: 'bottom', x: Math.min(bubbleWidth - ARROW_EDGE, Math.max(ARROW_EDGE, fromBubbleLeft)) };
+    }
+  }
+
+  const place = under
+    ? { top: headerBottom + UNDER_GAP, left: 0, right: 0, alignItems: 'center' as const }
+    : withRail
+      ? { bottom: dock.bottom + GAP, right: RAIL + GAP, alignItems: 'flex-end' as const }
+      : { bottom: dock.bottom + GAP, left: 0, right: 0, alignItems: 'center' as const };
+
   return (
-    <View testID="reader-tips" pointerEvents="box-none" style={[styles.wrap, style]}>
-      <View accessibilityRole="summary" style={[styles.card, { backgroundColor: j.card, borderColor: j.cardBorder, shadowColor: j.ink }]}>
-        <Text style={[styles.step, { color: j.muted }]}>{shellText.tipStep(index + 1, tips.length)}</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{tip.title}</Text>
-        <Text style={[styles.body, { color: j.soft }]}>{tip.body}</Text>
-        <View style={styles.row}>
-          {!last && (
-            <Pressable testID="reader-tips-skip" accessibilityRole="button" onPress={done} style={styles.button}>
-              <Text style={[styles.skip, { color: j.muted }]}>{shellText.skipTips}</Text>
-            </Pressable>
-          )}
-          <Pressable
-            testID="reader-tips-next"
-            accessibilityRole="button"
-            onPress={() => {
-              if (last) return done();
-              void haptics.select();
-              setIndex(index + 1);
-            }}
-            style={[styles.button, styles.primary, { backgroundColor: j.buttonFill }]}
-          >
-            <Text style={[styles.primaryText, { color: j.buttonInk }]}>{last ? shellText.gotIt : shellText.next}</Text>
-          </Pressable>
-        </View>
-      </View>
+    <View pointerEvents="box-none" testID="reader-hints" style={[styles.wrap, place]}>
+      <HintBubble
+        key={hint}
+        id={hint}
+        title={text.title}
+        body={text.body}
+        phase={phase}
+        progress={progress}
+        arrow={arrow}
+        motif={hint === 'reader.ayah' ? 'tap' : undefined}
+        onNotNow={notNow}
+        onStopAll={stopAll}
+        style={{ width: bubbleWidth }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16, zIndex: 6 },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 6,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    elevation: 6,
-  },
-  step: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
-  title: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
-  body: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
-  row: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 },
-  button: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  primary: { paddingHorizontal: 20 },
-  skip: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
-  primaryText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
+  wrap: { position: 'absolute', zIndex: 6 },
 });

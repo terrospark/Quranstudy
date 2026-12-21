@@ -35,7 +35,7 @@ import { Icon } from '../../ui/icons';
 import { useEasedProgress } from '../../ui/ProgressLine';
 import { AyahStudy } from '../tafsir/AyahStudy';
 import { MAX_FONT_SCALE, numeric } from '../../theme/type';
-import { markTipSeen } from '../../state/tips';
+import { hintDid } from '../hints/store';
 import { quranLtr } from '../../ui/quranDirection';
 
 const WEB = Platform.OS === 'web';
@@ -131,7 +131,7 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     pulseTimer.current = setTimeout(() => setTappedPulse(false), 450);
   };
   const onPress = () => {
-    markTipSeen('reader');
+    hintDid('reader.ayah');
     if (recallMode && !revealed) {
       setRevealed(true);
       void haptics.tick();

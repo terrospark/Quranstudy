@@ -5,4 +5,4 @@ export { DONE_MS, QUIET_MS, useHint, useHintOn } from './useHint';
 export { HintBubble } from './HintBubble';
 export type { HintBubbleProps } from './HintBubble';
 export { HintPulse } from './HintPulse';
-export { BEAT_MS, swiftPulse, useBeat } from './swiftPulse';
+export { BEAT_MS, swiftPulse, useBeat, useSwiftPulse } from './swiftPulse';

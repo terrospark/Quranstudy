@@ -25,6 +25,7 @@ import { FlashList } from '@shopify/flash-list';
 import { localDate } from '../../../api/dates';
 import { useDailySession } from '../../../state/dailySession';
 import { useTips } from '../../../state/tips';
+import { useHints } from '../../hints';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -252,6 +253,7 @@ beforeEach(async () => {
   });
   useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
   useTips.setState({ seen: [] });
+  useHints.getState().reset();
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, interlude: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
@@ -1136,9 +1138,10 @@ describe('distraction-free reader chrome', () => {
   it('does not toggle chrome when a tip button is tapped', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip tips' }));
+    // A hint shows once the page has been quiet for a moment.
+    await fireEvent.press(await screen.findByTestId('hint-reader.ayah-not-now', {}, { timeout: 4000 }));
     expect(screen.getByTestId('reader-header-chrome', { includeHiddenElements: true }).props.pointerEvents).toBe('box-none');
-    expect(useTips.getState().seen).toContain('reader');
+    expect(useHints.getState().skips['reader.ayah']).toBe(1);
   });
 
   it('keeps chrome shown while a screen reader is enabled', async () => {

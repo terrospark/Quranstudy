@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { Host, Picker, Text } from '@expo/ui/swift-ui';
-import { Animation, animation, frame, offset, opacity, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { Animation, animation, type BuiltInModifier, frame, offset, opacity, padding, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { copy } from '../../../copy';
 import { swiftFont } from '../../../ui/swift';
 import { GlassHost } from '../freeroam/GlassHost';
 import { MODE_SWITCH_HEIGHT, changeReadingMode, readingModes, useModeSwitchTone } from '../ReadingModeSwitch';
 import { useReaderSettings, type ReaderLayout } from '../readerSettings';
+import { useHintOn } from '../../hints/useHint';
+import { useSwiftPulse } from '../../hints/swiftPulse';
 import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 /** Height of the scrolling Mushaf's floating glass capsule that carries the switch. */
@@ -22,10 +24,13 @@ interface Props {
   floating?: { width: number; placement: StyleProp<ViewStyle> };
 }
 
-function ModePicker({ modifiers }: { modifiers: ReturnType<typeof pickerStyle>[] }) {
+function ModePicker({ modifiers }: { modifiers: BuiltInModifier[] }) {
   const layout = useReaderSettings((s) => s.layout);
+  // The ring goes straight after the picker style, so it hugs the picker and not the padding around it.
+  const pulse = useSwiftPulse(useHintOn('reader.mode'), 10);
+  const all = pulse.length ? [modifiers[0], ...pulse, ...modifiers.slice(1)] : modifiers;
   return (
-    <Picker label={copy.readingMode} selection={layout} onSelectionChange={(v) => changeReadingMode(v as ReaderLayout)} modifiers={modifiers}>
+    <Picker label={copy.readingMode} selection={layout} onSelectionChange={(v) => changeReadingMode(v as ReaderLayout)} modifiers={all}>
       {readingModes().map((m) => (
         <Text key={m.value} modifiers={[tag(m.value), swiftFont('uiMedium', 14)]}>
           {m.label}

@@ -9,6 +9,9 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { hintDid } from '../hints/store';
+import { useHintOn } from '../hints/useHint';
+import { HintPulse } from '../hints/HintPulse';
 import { chromePalette } from './freeroam/chromePalette';
 import { useMushafStyle } from './mushafStyles';
 import { readerSurface, useReaderSettings, type MushafMotion, type ReaderLayout } from './readerSettings';
@@ -46,6 +49,8 @@ export function setReadingPlaceSource(source: (() => ReadingPlace | null) | null
 export function changeReadingMode(next: ReaderLayout) {
   // Choosing the mode already open must not drop the place an earlier switch carried.
   if (next === useReaderSettings.getState().layout) return;
+  // Before the change, so a hint on screen is still on screen when it is marked done and shows its tick.
+  hintDid('reader.mode');
   useReadingMode.setState({ carried: placeSource?.() ?? null });
   useReaderSettings.getState().setLayout(next);
 }
@@ -130,6 +135,7 @@ interface Props {
 export function ReadingModeSwitch({ bare }: Props = {}) {
   const layout = useReaderSettings((s) => s.layout);
   const tone = useModeSwitchTone();
+  const hinted = useHintOn('reader.mode');
   const { reduceMotion } = useA11y();
   const modes = readingModes();
   const index = Math.max(0, modes.findIndex((m) => m.value === layout));
@@ -146,6 +152,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
 
   return (
     <View testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
+      <HintPulse on={hinted} radius={22}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={copy.readingMode}
@@ -183,6 +190,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
           );
         })}
       </View>
+      </HintPulse>
     </View>
   );
 }
