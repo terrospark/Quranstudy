@@ -16,9 +16,12 @@ jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: () => mockLearner,
   useDailyPortion: () => mockCurrent,
 }));
+let mockChild = false;
+jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: () => mockChild }));
 jest.mock('../../../api/family', () => ({ useSetDailyPortion: () => ({ mutate: mockMutate, isPending: false }) }));
 
 beforeEach(() => {
+  mockChild = false;
   mockLearner = 'L1';
   mockCurrent = { isSuccess: true, data: { settings: null } };
   mockMutate.mockReset();
@@ -110,4 +113,13 @@ describe('a save that fails', () => {
     expect(mockMutate).toHaveBeenCalledTimes(PENDING_RETRY_MS.length + 1);
     expect(usePortionChoice.getState().pending).not.toBeNull();
   });
+});
+
+it('a day picked on this phone before it became a child\'s is dropped, never saved to the child', async () => {
+  // The welcome was answered here as a guest; a parent then set the phone up for a child with no Daily Portion.
+  mockChild = true;
+  usePortionChoice.setState({ pending: dayChoiceFor('both', true) });
+  await renderHook(() => usePendingPortion());
+  expect(mockMutate).not.toHaveBeenCalled();
+  expect(usePortionChoice.getState().pending).toBeNull();
 });
