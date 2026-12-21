@@ -2,11 +2,13 @@
 // the Quran mapping (scripts/hisn/quran-map.json) and the count overrides (ADR 0023).
 //
 // Run from mobile/:
-//   npm run gen:hisn -- <snapshotDir> [--verify-quran <apiBase>] [--report-counts]
+//   npm run gen:hisn -- <snapshotDir> [--verify-quran <apiBase>] [--report-counts] [--preview-corrections]
 //
 // The snapshot holds the English index (husn_en.json or idx.json), the Arabic index (husn_ar.json)
 // and one <chapterId>.json per chapter. --verify-quran checks every quran part against the QF words
 // served by the Jariya API; the words are compared in memory only and never written anywhere.
+// Fixes to the source text live in scripts/hisn/corrections.json and apply once a reviewer approves
+// them; --preview-corrections applies the unapproved ones too, for a look (never commit that output).
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -28,7 +30,9 @@ import {
   splitBracketedNote,
   stripWrappingParens,
   stripWrappingQuotes,
+  tidyTitle,
 } from './hisn/transform';
+import { applyCorrections, checkCorrections, correctParts, type Correction } from './hisn/corrections';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, '../src/features/adhkar/hisn.generated.ts');
@@ -56,8 +60,9 @@ const snapshotDir = args[0] && !args[0].startsWith('--') ? resolve(args[0]) : nu
 const verifyAt = flag('--verify-quran');
 const apiBase = verifyAt === -1 ? null : args[verifyAt + 1];
 const reportCounts = flag('--report-counts') !== -1;
+const previewCorrections = flag('--preview-corrections') !== -1;
 if (!snapshotDir || (verifyAt !== -1 && !apiBase)) {
-  console.error('usage: build-hisn.ts <snapshotDir> [--verify-quran <apiBase>] [--report-counts]');
+  console.error('usage: build-hisn.ts <snapshotDir> [--verify-quran <apiBase>] [--report-counts] [--preview-corrections]');
   process.exit(1);
 }
 
@@ -73,6 +78,21 @@ type SourceItem = {
 };
 /** One source item with every field cleaned. */
 type Source = { chapter: number; position: number; id: number; ar: string; en: string; translit: string; repeat: number };
+
+// ---- corrections (applied as each field is read, so every later check sees the corrected text) ----
+const correctionFile = readJson<{ corrections: unknown }>('corrections.json');
+const shapeErrors = checkCorrections(correctionFile.corrections);
+shapeErrors.forEach(fail);
+const corrections = shapeErrors.length ? [] : (correctionFile.corrections as Correction[]);
+const applies = (c: Correction) => c.approved || previewCorrections;
+const forItem = (id: number, field?: string) => corrections.filter((c) => c.item === id && (!field || c.field === field));
+const forTitle = (chapter: number, field: string) =>
+  corrections.filter((c) => c.item === undefined && c.chapter === chapter && c.field === field);
+const correct = (text: string, list: readonly Correction[]) => {
+  const r = applyCorrections(text, list, applies);
+  r.errors.forEach(fail);
+  return r.text;
+};
 
 const readSnapshot = (name: string) => readFileSync(join(snapshotDir, name), 'utf8');
 const enIndexName = ['husn_en.json', 'idx.json'].find((n) => existsSync(join(snapshotDir, n)));
@@ -112,9 +132,9 @@ const chapterSources = enIndex
         chapter: c.ID,
         position: i + 1,
         id: it.ID,
-        ar: cleanText(it.ARABIC_TEXT ?? it.Text ?? ''),
-        en: cleanText((misplaced ? it.LANGUAGE_ARABIC_TRANSLATED_TEXT : it.TRANSLATED_TEXT) ?? ''),
-        translit: misplaced ? '' : cleanText(it.LANGUAGE_ARABIC_TRANSLATED_TEXT ?? ''),
+        ar: correct(cleanText(it.ARABIC_TEXT ?? it.Text ?? ''), forItem(it.ID, 'ar')),
+        en: correct(cleanText((misplaced ? it.LANGUAGE_ARABIC_TRANSLATED_TEXT : it.TRANSLATED_TEXT) ?? ''), forItem(it.ID, 'en')),
+        translit: correct(misplaced ? '' : cleanText(it.LANGUAGE_ARABIC_TRANSLATED_TEXT ?? ''), forItem(it.ID, 'translit')),
         repeat: it.REPEAT,
       };
       if (sources.has(s.id)) fail(`item ${s.id} appears twice`);
@@ -123,9 +143,23 @@ const chapterSources = enIndex
     });
     const titleAr = arTitles.get(c.ID);
     if (!titleAr) fail(`chapter ${c.ID} has no Arabic title`);
-    return { id: c.ID, book: bookNumber(c.ID, c.AUDIO_URL), titleAr: attachFloatingMarks(titleAr ?? ''), titleEn: fixEnglish(cleanText(c.TITLE)), items };
+    return {
+      id: c.ID,
+      book: bookNumber(c.ID, c.AUDIO_URL),
+      titleAr: attachFloatingMarks(tidyTitle(correct(titleAr ?? '', forTitle(c.ID, 'titleAr')))),
+      titleEn: fixEnglish(correct(cleanText(c.TITLE), forTitle(c.ID, 'titleEn'))),
+      items,
+    };
   })
   .sort((a, b) => a.book - b.book);
+for (const c of corrections) {
+  if (c.item === undefined ? !chapterSources.some((ch) => ch.id === c.chapter) : sources.get(c.item)?.chapter !== c.chapter)
+    fail(`corrections.json: ${c.item === undefined ? `chapter ${c.chapter}` : `item ${c.item} of chapter ${c.chapter}`} does not exist`);
+  // Quran wording inside ﴿…﴾ is never corrected here: it is shown from QF (quran-map.json), as QF has it.
+  const src = c.item !== undefined && c.field === 'ar' ? sources.get(c.item) : undefined;
+  if (src && quranSpans(src.ar).some((span) => span.includes(applies(c) ? c.new : c.old)))
+    fail(`corrections.json: item ${c.item} corrects text inside ﴿…﴾, which is Quran and is never corrected: ${c.old}`);
+}
 chapterSources.forEach((c, i) => {
   if (i > 0 && c.book === chapterSources[i - 1]!.book) fail(`chapters ${chapterSources[i - 1]!.id} and ${c.id} share book number ${c.book}`);
 });
@@ -144,13 +178,18 @@ const overrideById = new Map(overrides.map((o) => [o.item, o]));
 const reviewedIds = new Set(reviewed.map((r) => r.item));
 const mappedById = new Map<number, HisnPart[]>();
 
-for (const [key, parts] of Object.entries(quranMap)) {
+for (const [key, mapParts] of Object.entries(quranMap)) {
   const [chapter, id] = key.split(':').map(Number);
   const src = sources.get(id!);
   if (!src || src.chapter !== chapter) {
     fail(`quran-map key ${key} is not an item of that chapter`);
     continue;
   }
+  // The map holds raw slices of the source: carry the item's corrections into them too.
+  const fixed = correctParts(mapParts.filter((p): p is TextPart => p.kind === 'text'), forItem(id!), applies);
+  fixed.errors.forEach(fail);
+  let nextText = 0;
+  const parts = mapParts.map((p) => (p.kind === 'text' ? fixed.parts[nextText++]! : p));
   for (const p of parts) {
     if (p.kind !== 'text') continue;
     if (!src.ar.includes(p.ar)) fail(`${key}: text part ar is not in the source: ${p.ar}`);
@@ -368,8 +407,12 @@ async function main() {
       `export const HISN: readonly HisnChapter[] = ${JSON.stringify(chapters, null, 2)};\n`,
   );
   const items = chapters.reduce((n, c) => n + c.items.length, 0);
+  const applied = corrections.filter(applies).length;
   console.log(
-    `${chapters.length} chapters, ${items} items, ` + (apiBase ? `${verified} quran items verified` : 'quran not verified'),
+    `${chapters.length} chapters, ${items} items, ` +
+      (apiBase ? `${verified} quran items verified` : 'quran not verified') +
+      `, ${applied} of ${corrections.length} corrections applied` +
+      (previewCorrections ? ' (PREVIEW: includes unapproved corrections, do not commit)' : ''),
   );
 }
 

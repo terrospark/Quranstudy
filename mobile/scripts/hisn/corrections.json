@@ -1,0 +1,1180 @@
+{
+  "_about": "Corrections to the hisnmuslim.com text, applied by scripts/build-hisn.ts. An entry is applied only when approved is true; approve it only after a qualified reviewer has checked it against a printed Hisn al-Muslim. Each entry: item (global id) or none for a chapter title, chapter, field, old (exact source text), new, why, confidence. Preview all with: npm run gen:hisn -- <snapshot> --preview-corrections",
+  "corrections": [
+    {
+      "item": 1,
+      "chapter": 1,
+      "field": "ar",
+      "old": " للَّهِ",
+      "new": " لِلَّهِ",
+      "why": "لام الجر بلا كسرة: «للَّهِ» تُقرأ خطأً؛ الصواب «لِلَّهِ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 2,
+      "chapter": 1,
+      "field": "ar",
+      "old": " للَّهِ",
+      "new": " لِلَّهِ",
+      "why": "«لِلَّهِ» بكسر لام الجر.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 2,
+      "chapter": 1,
+      "field": "ar",
+      "old": "اغْفرْ",
+      "new": "اغْفِرْ",
+      "why": "الفاء بلا كسرة في «اغْفِرْ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 2,
+      "chapter": 1,
+      "field": "ar",
+      "old": "أَكبَرُ",
+      "new": "أَكْبَرُ",
+      "why": "سكون الكاف ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 2,
+      "chapter": 1,
+      "field": "ar",
+      "old": "شَريكَ",
+      "new": "شَرِيكَ",
+      "why": "كسرة الراء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 3,
+      "chapter": 1,
+      "field": "ar",
+      "old": "أَذِنَ لي",
+      "new": "أَذِنَ لِي",
+      "why": "«لي» بلا كسرة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 5,
+      "chapter": 2,
+      "field": "ar",
+      "old": " للَّهِ",
+      "new": " لِلَّهِ",
+      "why": "«لِلَّهِ» بكسر لام الجر.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 5,
+      "chapter": 2,
+      "field": "ar",
+      "old": "وَلاَ قُوَّة...",
+      "new": "وَلاَ قُوَّةٍ",
+      "why": "المحفوظ «مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ» مجرورًا، والنص ينتهي بـ«...» بلا حركة.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 10,
+      "chapter": 6,
+      "field": "ar",
+      "old": "الْخَبائِث",
+      "new": "الْخَبَائِثِ",
+      "why": "فتحة الباء وكسرة الثاء ناقصتان.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "بَصَرِيِ",
+      "new": "بَصَرِي",
+      "why": "كسرة زائدة على ياء المتكلم.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "فََوْقِي",
+      "new": "فَوْقِي",
+      "why": "فتحتان على الفاء.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "وَ مِنْ تَحْتِي",
+      "new": "وَمِنْ تَحْتِي",
+      "why": "واو العطف منفصلة بمسافة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "وَ عَنْ يَمِينيِ نُوراَ",
+      "new": "وَعَنْ يَمِينِي نُوراً",
+      "why": "واو منفصلة، وكسرة في غير موضعها، و«نُوراَ» فتحة بدل تنوين (تُقرأ «نورا» لا «نورًا»).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "وَمْن أَماَمِي",
+      "new": "وَمِنْ أَمَامِي",
+      "why": "«وَمْن» سكون على الميم بدل كسرة، و«أَماَمِي» فتحة بعد الألف.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "خَلْفيِ نُوراَ",
+      "new": "خَلْفِي نُوراً",
+      "why": "كسرة في غير موضعها، وفتحة بدل تنوين.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "وَعظِّمْ",
+      "new": "وَعَظِّمْ",
+      "why": "فتحة العين ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "أللَّهُمَّ أَعْطِنِي",
+      "new": "اللَّهُمَّ أَعْطِنِي",
+      "why": "همزة قطع على همزة الوصل في «اللَّهُمَّ».",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "أَللَّهُمَّ اجِعَلْ لِي نُوراً فِي قّبْرِي وَ نُوراَ فِي عِظاَمِي",
+      "new": "اللَّهُمَّ اجْعَلْ لِي نُوراً فِي قَبْرِي وَنُوراً فِي عِظَامِي",
+      "why": "همزة قطع على «اللَّهُمَّ»، «اجِعَلْ» كسرة بدل سكون، «قّبْرِي» شدة على القاف، «نُوراَ» فتحة بدل تنوين، «عِظاَمِي» فتحة بعد الألف.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "وَزِدْنِي نُوراَ",
+      "new": "وَزِدْنِي نُوراً",
+      "why": "فتحة بدل تنوين.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 19,
+      "chapter": 12,
+      "field": "ar",
+      "old": "عَلَى نُوراً",
+      "new": "عَلَى نُورٍ",
+      "why": "الاسم بعد «عَلَى» مجرور: «نُوراً عَلَى نُورٍ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 21,
+      "chapter": 14,
+      "field": "ar",
+      "old": "وَالصّلَاةُ",
+      "new": "وَالصَّلَاةُ",
+      "why": "شدة بلا فتحة على الصاد.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 21,
+      "chapter": 14,
+      "field": "ar",
+      "old": "فَضْلِك",
+      "new": "فَضْلِكَ",
+      "why": "الكاف بلا حركة في وسط الكلام.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "chapter": 15,
+      "field": "titleAr",
+      "old": "الآذان",
+      "new": "الأذان",
+      "why": "«الآذان» جمع أُذُن؛ المقصود «الأذان» للصلاة.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 30,
+      "chapter": 16,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 32,
+      "chapter": 16,
+      "field": "ar",
+      "old": "وَمحَمَّدٌ",
+      "new": "وَمُحَمَّدٌ",
+      "why": "ضمة الميم ناقصة.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 32,
+      "chapter": 16,
+      "field": "ar",
+      "old": "وَالسّاعَةُ",
+      "new": "وَالسَّاعَةُ",
+      "why": "شدة بلا فتحة على السين.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 35,
+      "chapter": 17,
+      "field": "ar",
+      "old": "سُبُّوُحٌ",
+      "new": "سُبُّوحٌ",
+      "why": "ضمة زائدة على الواو.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 35,
+      "chapter": 17,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 36,
+      "chapter": 17,
+      "field": "ar",
+      "old": "استَقَلَّتْ",
+      "new": "اسْتَقَلَّتْ",
+      "why": "سكون السين ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 40,
+      "chapter": 18,
+      "field": "ar",
+      "old": "أَهلَ",
+      "new": "أَهْلَ",
+      "why": "سكون الهاء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 40,
+      "chapter": 18,
+      "field": "ar",
+      "old": "شَيءٍ",
+      "new": "شَيْءٍ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 43,
+      "chapter": 19,
+      "field": "ar",
+      "old": "سُبوحٌ",
+      "new": "سُبُّوحٌ",
+      "why": "شدة الباء ناقصة.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 43,
+      "chapter": 19,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 44,
+      "chapter": 19,
+      "field": "ar",
+      "old": "أَحْسنُ",
+      "new": "أَحْسَنُ",
+      "why": "فتحة السين ناقصة (تُقرأ «أَحْسُنُ»).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 62,
+      "chapter": 24,
+      "field": "ar",
+      "old": "الْخَلقِ",
+      "new": "الْخَلْقِ",
+      "why": "سكون اللام ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 63,
+      "chapter": 24,
+      "field": "ar",
+      "old": "الرَّحِّيمُ",
+      "new": "الرَّحِيمُ",
+      "why": "شدة زائدة على الحاء.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 65,
+      "chapter": 24,
+      "field": "ar",
+      "old": "بِأَنَّي",
+      "new": "بِأَنِّي",
+      "why": "«أَنِّي» بكسر النون لا فتحها.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 75,
+      "chapter": 27,
+      "field": "ar",
+      "old": "الشَّيطَانِ",
+      "new": "الشَّيْطَانِ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 77,
+      "chapter": 27,
+      "field": "ar",
+      "old": "وَخَيرَ",
+      "new": "وَخَيْرَ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 77,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[ وإذا أمسى قال: أمسينا وأمسى الملك للَّه] [وإذا أمسى قال: رب أسألك خير ما في هذه الليلة، وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة، وشر ما بعدها.]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ] [وَإِذَا أَمْسَى قَالَ: رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا.]",
+      "why": "لفظ المساء مكتوب بلا تشكيل؛ شُكّل على نسق لفظ الصباح في الحديث نفسه.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 78,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[وإذا أمسى قال: اللَّهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.]",
+      "why": "لفظ المساء مكتوب بلا تشكيل.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 80,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[ وإذا أمسى قال: اللَّهم إني أمسيت...]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتِكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ]",
+      "why": "لفظ المساء مقطوع بـ«...»؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحْتُ» بـ«أَمْسَيْتُ» فقط.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 80,
+      "chapter": 27,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 81,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[وإذا أمسى قال: اللَّهم ما أمسى بي...]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ]",
+      "why": "لفظ المساء مقطوع؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحَ» بـ«أَمْسَى» فقط.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 83,
+      "chapter": 27,
+      "field": "ar",
+      "old": "تَوَكَّلتُ",
+      "new": "تَوَكَّلْتُ",
+      "why": "سكون اللام ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 83,
+      "chapter": 27,
+      "field": "ar",
+      "old": "عَلَيهِ",
+      "new": "عَلَيْهِ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 84,
+      "chapter": 27,
+      "field": "ar",
+      "old": "بَينِ",
+      "new": "بَيْنِ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 86,
+      "chapter": 27,
+      "field": "ar",
+      "old": "السّمَاءِ",
+      "new": "السَّمَاءِ",
+      "why": "شدة بلا فتحة على السين.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 89,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[وإذا أمسى قال: أمسينا وأمسى الملك للَّه ربّ العالمين اللَّهم إني أسألك خير هذه الليلة: فتحها، ونصرها، ونورها، وبركتها، وهداها، وأعوذ بك من شر ما فيها، وشر ما بعدها.]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذِهِ اللَّيْلَةِ: فَتْحَهَا، وَنَصْرَهَا، وَنُورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا.]",
+      "why": "لفظ المساء مكتوب بلا تشكيل.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 89,
+      "chapter": 27,
+      "field": "ar",
+      "old": "الْيَوْمِ:فَتْحَهُ",
+      "new": "الْيَوْمِ: فَتْحَهُ",
+      "why": "مسافة ناقصة بعد النقطتين.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 90,
+      "chapter": 27,
+      "field": "ar",
+      "old": "الْمُشرِكِينَ",
+      "new": "الْمُشْرِكِينَ",
+      "why": "سكون الشين ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 90,
+      "chapter": 27,
+      "field": "ar",
+      "old": "[وإذا أمسى قال: أمسينا على فطرة الإسلام...]",
+      "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشْرِكِينَ]",
+      "why": "لفظ المساء مقطوع؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحْنَا» بـ«أَمْسَيْنَا» فقط.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 98,
+      "chapter": 27,
+      "field": "ar",
+      "old": "نَبَيِّنَا",
+      "new": "نَبِيِّنَا",
+      "why": "«نَبِيِّنَا» بكسر الباء.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 99,
+      "chapter": 28,
+      "field": "ar",
+      "old": "أَقبَلَ",
+      "new": "أَقْبَلَ",
+      "why": "سكون القاف ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 102,
+      "chapter": 28,
+      "field": "ar",
+      "old": "فَإِن أَمْسَكْتَ",
+      "new": "فَإِنْ أَمْسَكْتَ",
+      "why": "سكون النون ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 103,
+      "chapter": 28,
+      "field": "ar",
+      "old": "وَمَحْياهَا",
+      "new": "وَمَحْيَاهَا",
+      "why": "فتحة الياء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 107,
+      "chapter": 28,
+      "field": "ar",
+      "old": "فَلَيسَ",
+      "new": "فَلَيْسَ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 112,
+      "chapter": 29,
+      "field": "ar",
+      "old": "الْقَهّارُ",
+      "new": "الْقَهَّارُ",
+      "why": "شدة بلا فتحة على الهاء.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 118,
+      "chapter": 32,
+      "field": "ar",
+      "old": "نعْبُدُ",
+      "new": "نَعْبُدُ",
+      "why": "فتحة النون ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 118,
+      "chapter": 32,
+      "field": "ar",
+      "old": "نَسْتَعينُكَ",
+      "new": "نَسْتَعِينُكَ",
+      "why": "كسرة العين ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 118,
+      "chapter": 32,
+      "field": "ar",
+      "old": "يَكْفرُكَ",
+      "new": "يَكْفُرُكَ",
+      "why": "ضمة الفاء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 119,
+      "chapter": 33,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 126,
+      "chapter": 36,
+      "field": "ar",
+      "old": "نُحُورِهِم",
+      "new": "نُحُورِهِمْ",
+      "why": "سكون الميم ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 129,
+      "chapter": 37,
+      "field": "ar",
+      "old": "ربَّ",
+      "new": "رَبَّ",
+      "why": "فتحة الراء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 130,
+      "chapter": 37,
+      "field": "ar",
+      "old": "مِنْ الْجِنِّ",
+      "new": "مِنَ الْجِنِّ",
+      "why": "«مِنْ» قبل «الْ» تُفتح نونها: «مِنَ الْجِنِّ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 131,
+      "chapter": 38,
+      "field": "ar",
+      "old": "اهزِمْهُمْ",
+      "new": "اهْزِمْهُمْ",
+      "why": "سكون الهاء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "chapter": 40,
+      "field": "titleEn",
+      "old": "stricken by in your faith",
+      "new": "stricken by doubts in your faith",
+      "why": "A word is missing: the chapter is about whispered doubts (وسوسة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 134,
+      "chapter": 40,
+      "field": "en",
+      "old": "His Messenger",
+      "new": "His messengers",
+      "why": "The Arabic is «وَرُسُلِهِ» (His messengers, plural); the transliteration has warusulih.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 136,
+      "chapter": 41,
+      "field": "ar",
+      "old": "بِفَضْلِكِ",
+      "new": "بِفَضْلِكَ",
+      "why": "كاف المخاطب لله مفتوحة، والكسر خطاب مؤنث.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 138,
+      "chapter": 42,
+      "field": "ar",
+      "old": "الشَّيطَانِ",
+      "new": "الشَّيْطَانِ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 138,
+      "chapter": 42,
+      "field": "en",
+      "old": "(othman",
+      "new": "(Uthman",
+      "why": "Name lower-cased and missing its first letter.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 140,
+      "chapter": 44,
+      "field": "ar",
+      "old": "يُذنِبُ",
+      "new": "يُذْنِبُ",
+      "why": "سكون الذال ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 144,
+      "chapter": 46,
+      "field": "ar",
+      "old": "قَدَرُ اللَّهُ",
+      "new": "قَدَرُ اللَّهِ",
+      "why": "المضاف إليه مجرور: «قَدَرُ اللَّهِ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 147,
+      "chapter": 49,
+      "field": "ar",
+      "old": "بأْسَ",
+      "new": "بَأْسَ",
+      "why": "فتحة الباء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 149,
+      "chapter": 50,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 160,
+      "chapter": 56,
+      "field": "ar",
+      "old": "أُجورَهُمَا",
+      "new": "أُجُورَهُمَا",
+      "why": "ضمة الجيم ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 162,
+      "chapter": 57,
+      "field": "ar",
+      "old": " للَّهِ",
+      "new": " لِلَّهِ",
+      "why": "«لِلَّهِ» بكسر لام الجر.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 165,
+      "chapter": 60,
+      "field": "ar",
+      "old": "الْمُسْتَقدِمِينَ",
+      "new": "الْمُسْتَقْدِمِينَ",
+      "why": "سكون القاف ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 165,
+      "chapter": 60,
+      "field": "ar",
+      "old": "وَالْمُسْتأْخِرِينَ",
+      "new": "وَالْمُسْتَأْخِرِينَ",
+      "why": "فتحة التاء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 165,
+      "chapter": 60,
+      "field": "ar",
+      "old": "أَسْاَلُ",
+      "new": "أَسْأَلُ",
+      "why": "همزة ساقطة: «أَسْاَلُ» ← «أَسْأَلُ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 168,
+      "chapter": 62,
+      "field": "ar",
+      "old": "وَالْمَلاَئِكةُ",
+      "new": "وَالْمَلاَئِكَةُ",
+      "why": "فتحة الكاف ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 168,
+      "chapter": 62,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 178,
+      "chapter": 69,
+      "field": "ar",
+      "old": "فَلْيَقُلْ بسمِ",
+      "new": "فَلْيَقُلْ بِسْمِ",
+      "why": "«بِسْمِ» بلا كسرة ولا سكون.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 184,
+      "chapter": 73,
+      "field": "en",
+      "old": "angles",
+      "new": "angels",
+      "all": true,
+      "why": "Typo: \"angles\" for \"angels\" (الملائكة).",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 185,
+      "chapter": 74,
+      "field": "en",
+      "old": "If you are not invited",
+      "new": "If you are invited",
+      "why": "The Arabic «إِذَا دُعِيَ أَحَدُكُمْ فَلْيُجِبْ» means \"if invited\"; the \"not\" reverses it.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 195,
+      "chapter": 84,
+      "field": "ar",
+      "old": "قَاَلَ",
+      "new": "قَالَ",
+      "why": "فتحة زائدة على الألف.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 202,
+      "chapter": 91,
+      "field": "ar",
+      "old": "بارَكَ",
+      "new": "بَارَكَ",
+      "why": "فتحة الباء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 206,
+      "chapter": 95,
+      "field": "ar",
+      "old": " للَّهِ",
+      "new": " لِلَّهِ",
+      "why": "«لِلَّهِ» بكسر لام الجر.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 207,
+      "chapter": 96,
+      "field": "ar",
+      "old": "إِنّا",
+      "new": "إِنَّا",
+      "why": "شدة بلا فتحة على النون.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 207,
+      "chapter": 96,
+      "field": "ar",
+      "old": "وَالْخَليفَةُ",
+      "new": "وَالْخَلِيفَةُ",
+      "why": "كسرة اللام ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 208,
+      "chapter": 97,
+      "field": "ar",
+      "old": "الشَّياطِينِ",
+      "new": "الشَّيَاطِينِ",
+      "why": "فتحة الياء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 209,
+      "chapter": 98,
+      "field": "ar",
+      "old": "لاِ يَمُوتُ",
+      "new": "لاَ يَمُوتُ",
+      "why": "«لاَ» النافية بفتحة لا كسرة.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 213,
+      "chapter": 101,
+      "field": "ar",
+      "old": "حَيْثُ ما كُنْتَ",
+      "new": "حَيْثُمَا كُنْتَ",
+      "why": "«حَيْثُمَا» كلمة واحدة، و«ما» بلا فتحة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 215,
+      "chapter": 103,
+      "field": "ar",
+      "old": "صاحِبْنَا",
+      "new": "صَاحِبْنَا",
+      "why": "فتحة الصاد ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "chapter": 104,
+      "field": "titleAr",
+      "old": "مترلا",
+      "new": "منزلاً",
+      "why": "تصحيف: «مترلا» ← «منزلاً».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 226,
+      "chapter": 108,
+      "field": "ar",
+      "old": "بْنِ عُمَرَ",
+      "new": "بْنِ عَمْرٍو",
+      "why": "الحديث لعبد الله بن عَمرو (والإنجليزية تقول Ibn ʿAmr، والبند 131:266 صحيح)، لا ابن عُمر.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 226,
+      "chapter": 108,
+      "field": "ar",
+      "old": "أيُّ",
+      "new": "أَيُّ",
+      "why": "فتحة الهمزة ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 226,
+      "chapter": 108,
+      "field": "ar",
+      "old": "وَتَقْرأُ",
+      "new": "وَتَقْرَأُ",
+      "why": "فتحة الراء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 227,
+      "chapter": 109,
+      "field": "ar",
+      "old": "إذَا",
+      "new": "إِذَا",
+      "why": "كسرة الهمزة ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 232,
+      "chapter": 114,
+      "field": "ar",
+      "old": "يَظُّنُّونَ",
+      "new": "يَظُنُّونَ",
+      "why": "شدة زائدة على الظاء.",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 233,
+      "chapter": 115,
+      "field": "ar",
+      "old": "إِنَّ الْحَمْدَ، وَالنِّعْمَةَ، لَكَ وَالْمُلْكَ",
+      "new": "إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ",
+      "why": "فواصل تقطع الجملة في التلبية فتُقرأ بوقفات في غير موضعها.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 236,
+      "chapter": 118,
+      "field": "ar",
+      "old": "وَكبَّرَهُ",
+      "new": "وَكَبَّرَهُ",
+      "why": "فتحة الكاف ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 238,
+      "chapter": 120,
+      "field": "ar",
+      "old": "وَهَللَّهُ",
+      "new": "وَهَلَّلَهُ",
+      "why": "الشدة على اللام الأولى والفتحة على الثانية: «وَهَلَّلَهُ».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 238,
+      "chapter": 120,
+      "field": "ar",
+      "old": "الشَّمسُ",
+      "new": "الشَّمْسُ",
+      "why": "سكون الميم ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 239,
+      "chapter": 121,
+      "field": "ar",
+      "old": "الْقِبلَةِ",
+      "new": "الْقِبْلَةِ",
+      "why": "سكون الباء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 243,
+      "chapter": 124,
+      "field": "ar",
+      "old": "تَألَّمَ",
+      "new": "تَأَلَّمَ",
+      "why": "فتحة الهمزة ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 247,
+      "chapter": 128,
+      "field": "ar",
+      "old": "بكَلِمَاتِ",
+      "new": "بِكَلِمَاتِ",
+      "why": "كسرة الباء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 247,
+      "chapter": 128,
+      "field": "ar",
+      "old": "فيهَا",
+      "new": "فِيهَا",
+      "why": "كسرة الفاء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 248,
+      "chapter": 129,
+      "field": "ar",
+      "old": "لأَسْتَغفِرُ",
+      "new": "لأَسْتَغْفِرُ",
+      "why": "سكون الغين ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 250,
+      "chapter": 129,
+      "field": "ar",
+      "old": "الْعَظيمَ",
+      "new": "الْعَظِيمَ",
+      "why": "كسرة الظاء ناقصة.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 250,
+      "chapter": 129,
+      "field": "ar",
+      "old": "القَيّوُمُ",
+      "new": "الْقَيُّومُ",
+      "why": "شدة الياء بلا ضمة وضمة زائدة على الواو. (الإعراب هنا يحتاج مراجعة: الرواية المشهورة «الْحَيَّ الْقَيُّومَ» بالنصب.)",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 250,
+      "chapter": 129,
+      "field": "ar",
+      "old": "إِلَيهِ",
+      "new": "إِلَيْهِ",
+      "why": "سكون الياء ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 255,
+      "chapter": 130,
+      "field": "en",
+      "old": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)",
+      "new": "(Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) ten times, is like one who has freed four souls from the children of Ismaʿil.)",
+      "why": "The Arabic is the ten-times hadith (four souls from the children of Ismaʿil); the English and transliteration were the hundred-times hadith (ten slaves). Item count is 10.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 255,
+      "chapter": 130,
+      "field": "translit",
+      "old": "(Abu Hurayrah reported that the Messenger of Allah said: ‘Whoever says: (La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa AAala kulli shayin qadeer.) a hundred times during the day, has the reward of freeing ten slaves, a hundred good deeds are recorded for him and a hundred bad deeds are wiped away and he has gained refuge from the devil that day until evening and none shall come with anything better except someone who has done more.)",
+      "new": "(Man qala: La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa AAala kulli shayin qadeer, AAashra mirar, kana kaman aAAtaqa arbaAAata anfusin min waladi IsmaAAeel.)",
+      "why": "The Arabic is the ten-times hadith (four souls from the children of Ismaʿil); the English and transliteration were the hundred-times hadith (ten slaves). Item count is 10.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 257,
+      "chapter": 130,
+      "field": "ar",
+      "old": "الشَّمسُ",
+      "new": "الشَّمْسُ",
+      "why": "سكون الميم ناقص.",
+      "confidence": "medium",
+      "approved": false
+    },
+    {
+      "item": 263,
+      "chapter": 130,
+      "field": "ar",
+      "old": "اغْفِرِ لِي",
+      "new": "اغْفِرْ لِي",
+      "why": "فعل الأمر ساكن: «اغْفِرْ لِي».",
+      "confidence": "high",
+      "approved": false
+    },
+    {
+      "item": 265,
+      "chapter": 130,
+      "field": "ar",
+      "old": "الباقيات الصالحات : سبحان الله والحمد لله ، ولا إله إلا الله ،والله أكبر ،و لا حول ولا قوة إلا بالله",
+      "new": "الْبَاقِيَاتُ الصَّالِحَاتُ: سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ",
+      "why": "النص كله بلا تشكيل، وفيه مسافات خاطئة حول الفواصل و«و لا».",
+      "confidence": "high",
+      "approved": false
+    }
+  ]
+}

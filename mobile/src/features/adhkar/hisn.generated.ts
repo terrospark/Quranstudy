@@ -2188,7 +2188,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 30,
     "book": 31,
-    "titleAr": "دعاء الفزع في النوم و من بُلِيَ بالوحشة",
+    "titleAr": "دعاء الفزع في النوم ومن بُلِيَ بالوحشة",
     "titleEn": "What to say if you are afraid to go to sleep or feel lonely and depressed",
     "items": [
       {
@@ -2444,7 +2444,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 36,
     "book": 37,
-    "titleAr": "دعاء لقاء العدو و ذي السلطان",
+    "titleAr": "دعاء لقاء العدو وذي السلطان",
     "titleEn": "Invocations for when you meet an adversary or a powerful ruler.",
     "items": [
       {
@@ -2690,7 +2690,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 42,
     "book": 43,
-    "titleAr": "دعاء الوسوسة في الصلاة و القراءة",
+    "titleAr": "دعاء الوسوسة في الصلاة والقراءة",
     "titleEn": "Invocation against the distractions of Satan during the prayer and recitation of the Quran",
     "items": [
       {
@@ -2762,7 +2762,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 45,
     "book": 46,
-    "titleAr": "دعاء طرد الشيطان و وساوسه",
+    "titleAr": "دعاء طرد الشيطان ووساوسه",
     "titleEn": "Invocations against the Devil and his promptings",
     "items": [
       {
@@ -2842,7 +2842,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 47,
     "book": 48,
-    "titleAr": "ﺗﻬنئة المولود له وجوابه",
+    "titleAr": "تهنئة المولود له وجوابه",
     "titleEn": "Congratulations for new parents and how they should respond",
     "items": [
       {
@@ -3842,7 +3842,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 80,
     "book": 81,
-    "titleAr": "دعاء المتزوج و شراء الدابة",
+    "titleAr": "دعاء المتزوج وشراء الدابة",
     "titleEn": "The groom’s supplication on the wedding night or when buying an animal",
     "items": [
       {
@@ -3938,7 +3938,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 84,
     "book": 85,
-    "titleAr": "ما يقال في اﻟﻤﺠلس",
+    "titleAr": "ما يقال في المجلس",
     "titleEn": "What to say while sitting in an assembly",
     "items": [
       {
@@ -3962,7 +3962,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 85,
     "book": 86,
-    "titleAr": "كفارة اﻟﻤﺠلس",
+    "titleAr": "كفارة المجلس",
     "titleEn": "The Expiation of Assembly - Kaffaratul-Majlis",
     "items": [
       {
@@ -4418,7 +4418,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 102,
     "book": 103,
-    "titleAr": "التكبير و التسبيح في سير السفر",
+    "titleAr": "التكبير والتسبيح في سير السفر",
     "titleEn": "Glorifying and magnifying Allah on the journey",
     "items": [
       {
@@ -4538,7 +4538,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 107,
     "book": 108,
-    "titleAr": "فضل الصلاة على النبي صلى الله عليه و سلم",
+    "titleAr": "فضل الصلاة على النبي صلى الله عليه وسلم",
     "titleEn": "The excellence of asking for Allah's blessings upon the Prophet pbuh",
     "items": [
       {
@@ -4826,7 +4826,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 115,
     "book": 116,
-    "titleAr": "كيف يلبي المحرم في الحج أو العمرة ؟",
+    "titleAr": "كيف يلبي المحرم في الحج أو العمرة؟",
     "titleEn": "The pilgrim's announcement of his arrival for Hajj or Umrah",
     "items": [
       {
@@ -5197,7 +5197,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 129,
     "book": 130,
-    "titleAr": "الاستغفار و التوبة",
+    "titleAr": "الاستغفار والتوبة",
     "titleEn": "Repentance and seeking forgiveness",
     "items": [
       {
@@ -5301,7 +5301,7 @@ export const HISN: readonly HisnChapter[] = [
   {
     "id": 130,
     "book": 131,
-    "titleAr": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+    "titleAr": "فضل التسبيح والتحميد، والتهليل، والتكبير",
     "titleEn": "The excellence of remembering Allah",
     "items": [
       {

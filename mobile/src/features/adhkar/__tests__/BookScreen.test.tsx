@@ -361,7 +361,7 @@ describe('a chapter done today', () => {
     expect(within(screen.getByTestId('adhkar-slot-morning')).queryByTestId('icon')).toBeTruthy();
     expect(within(screen.getByTestId('adhkar-slot-evening')).queryByTestId('icon')).toBeNull();
     // The row reads the same out loud, and the slot's own tally does not make the whole chapter done.
-    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning done$/)).toBeTruthy();
+    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning adhkar done$/)).toBeTruthy();
     expect(screen.queryByTestId('adhkar-row-done')).toBeNull();
     await act(async () => {
       useAdhkar.setState({
@@ -372,7 +372,7 @@ describe('a chapter done today', () => {
       });
     });
     expect(within(screen.getByTestId('adhkar-slot-evening')).queryByTestId('icon')).toBeTruthy();
-    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning done\. Evening done$/)).toBeTruthy();
+    expect(within(screen.getByTestId('adhkar-row-all-27')).getByLabelText(/Morning adhkar done\. Evening adhkar done$/)).toBeTruthy();
   });
 
   it('is not marked while a dhikr is still left', async () => {
