@@ -10,6 +10,7 @@ import {
   useRecitation,
   useReciters,
   useVerses,
+  useChapterStart,
   useVersesByPage,
   useDailyPortion,
 } from '../../../api/queries';
@@ -71,6 +72,7 @@ jest.mock('../../../api/queries', () => ({
   useMarkDone: jest.fn(),
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
+  useChapterStart: jest.fn(),
   useVerses: jest.fn(),
   useVersesByPage: jest.fn(),
   useDailyPortion: jest.fn(),
@@ -1559,6 +1561,40 @@ describe('user-friendly reader controls', () => {
       ? Object.assign({}, ...page.props.style.filter(Boolean))
       : page.props.style;
     expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
+  });
+
+  describe('Study while the rest of a long surah loads', () => {
+    const loading = { data: undefined, isLoading: true, error: null, refetch: jest.fn() };
+    beforeEach(() => {
+      useReaderSettings.setState({ layout: 'wordByWord' });
+      (useChapters as jest.Mock).mockReturnValue({ data: [baqarah], isLoading: false, error: null });
+      (useVerses as jest.Mock).mockReturnValue(loading);
+      (useChapterStart as jest.Mock).mockReturnValue(baqarahVerses.slice(0, 5));
+    });
+    afterEach(() => (useChapterStart as jest.Mock).mockReturnValue(undefined));
+
+    it('shows the first ayat, and says more are coming where the surah would end', async () => {
+      await render(wrap(<ReaderScreen chapter={2} />));
+      expect(screen.getByTestId('band-2:1')).toBeTruthy();
+      expect(screen.queryByTestId('band-2:6')).toBeNull();
+      expect(screen.getByTestId('study-more-loading')).toBeTruthy();
+      expect(screen.queryByText(/^Next: /)).toBeNull();
+    });
+
+    it('waits when it opens at an ayah that is not among them', async () => {
+      await render(wrap(<ReaderScreen chapter={2} initialVerse={9} />));
+      expect(screen.queryByTestId('reader-list')).toBeNull();
+    });
+
+    it('keeps them, with a way to try again, when the rest fail', async () => {
+      const refetch = jest.fn();
+      (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch });
+      await render(wrap(<ReaderScreen chapter={2} />));
+      expect(screen.getByTestId('band-2:1')).toBeTruthy();
+      expect(screen.queryByTestId('band-2:6')).toBeNull();
+      expect(screen.getByTestId('study-more-failed')).toBeTruthy();
+      expect(screen.queryByTestId('study-more-loading')).toBeNull();
+    });
   });
 
   it('renders Freeroam as a continuous page scroll with a header strip, and switches back to Study', async () => {

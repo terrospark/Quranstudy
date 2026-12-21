@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { HIDDEN_QF_AYAH, POPULAR_ALQURAN_CLOUD, POPULAR_MP3QURAN, POPULAR_QF_CHAPTER, UNLISTED_QF_CHAPTER } from '../features/reader/popularReciters';
 import { router } from '../navigation/router';
 import { haptics } from '../haptics';
@@ -110,8 +110,21 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: ({ signal }: { signal: AbortSignal }) => fetchChapterVerses(chapter, translationId, signal),
+    queryFn: ({ signal, client }) =>
+      fetchChapterVerses(chapter, translationId, signal, (start) => {
+        client.setQueryData(chapterStartKey(chapter, translationId), start);
+      }),
   });
+
+const chapterStartKey = (chapter: number, translationId: number) => ['verses-start', chapter, translationId] as const;
+
+/**
+ * A long surah's first page of ayat, there as soon as it arrives, while `useVerses` fetches the
+ * rest. Kept under its own key: `useVerses` is always the whole surah, which practice, tests and
+ * playback count on. It fetches nothing itself.
+ */
+export const useChapterStart = (chapter: number, translationId = 20): Verse[] | undefined =>
+  useQuery<Verse[]>({ queryKey: chapterStartKey(chapter, translationId), queryFn: skipToken, staleTime: Infinity }).data;
 
 /** The longest surah is 286 ayat, six pages of 50. A count above this is not trusted. */
 const MAX_CHAPTER_PAGES = 8;
@@ -119,9 +132,15 @@ const MAX_CHAPTER_PAGES = 8;
 /**
  * Every ayah of a chapter, in order. The first page says how many pages there are, and the rest
  * are asked for together: Al-Baqarah is two waits where it was six, one after another. If any
- * page fails the whole read fails, so a surah is never shown with a gap.
+ * page fails the whole read fails, so a surah is never shown with a gap. `onStart` is given the
+ * first page as soon as it is in, when more are to follow.
  */
-export async function fetchChapterVerses(chapter: number, translationId: number, signal: AbortSignal): Promise<Verse[]> {
+export async function fetchChapterVerses(
+  chapter: number,
+  translationId: number,
+  signal: AbortSignal,
+  onStart?: (start: Verse[]) => void,
+): Promise<Verse[]> {
   const fetchPage = async (page: number) =>
     parseVersePage(
       await api(
@@ -132,6 +151,7 @@ export async function fetchChapterVerses(chapter: number, translationId: number,
   const first = await fetchPage(1);
   const verses = [...first.verses];
   const total = first.pagination.totalPages;
+  if (total > 1 || first.pagination.nextPage !== null) onStart?.(first.verses);
   if (total > 1 && total <= MAX_CHAPTER_PAGES) {
     const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => fetchPage(i + 2)));
     for (const res of rest) verses.push(...res.verses);

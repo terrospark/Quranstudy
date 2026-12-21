@@ -79,4 +79,29 @@ describe('fetchChapterVerses', () => {
     });
     await expect(fetchChapterVerses(2, 20, signal)).rejects.toThrow('offline');
   });
+
+  it('hands over the first page before the others have answered', async () => {
+    const events: string[] = [];
+    apiMock.mockImplementation(async (path: string) => {
+      const n = pageOf(path);
+      await new Promise((r) => setTimeout(r, 1));
+      events.push(`page ${n}`);
+      return page(2, n, 3);
+    });
+    const onStart = jest.fn(() => events.push('start'));
+    const verses = await fetchChapterVerses(2, 20, signal, onStart);
+    expect(events.slice(0, 2)).toEqual(['page 1', 'start']);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    // The very same ayat, so their rows are not drawn again when the rest arrive.
+    const start = (onStart.mock.calls[0] as unknown as [typeof verses])[0];
+    expect(start).toHaveLength(50);
+    expect(start[0]).toBe(verses[0]);
+  });
+
+  it('hands over nothing early for a surah that fits on one page', async () => {
+    apiMock.mockImplementation(async (path: string) => page(67, pageOf(path), 1));
+    const onStart = jest.fn();
+    await fetchChapterVerses(67, 20, signal, onStart);
+    expect(onStart).not.toHaveBeenCalled();
+  });
 });
