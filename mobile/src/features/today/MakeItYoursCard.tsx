@@ -15,10 +15,10 @@ import { showMakeItYours } from './makeItYours';
 import { makeItYoursText as text } from './todayText';
 
 /**
- * One time, after a new Learner's first finished day: the look (theme, light or dark, Arabic size)
+ * One time, after a new Learner's first finished day (a guest sees it at once): the look (theme, light or dark, Arabic size)
  * and what the reader shows, which the sign-up no longer asks. Done closes it for good.
  */
-export function MakeItYoursCard({ dayCompleted }: { dayCompleted: boolean }) {
+export function MakeItYoursCard({ dayCompleted, hasLearner = true }: { dayCompleted: boolean; hasLearner?: boolean }) {
   const j = useJariya();
   const fresh = useWelcome((s) => s.fresh);
   const lookDismissed = useWelcome((s) => s.lookDismissed);
@@ -27,7 +27,7 @@ export function MakeItYoursCard({ dayCompleted }: { dayCompleted: boolean }) {
   // The reader shows one line under each word: its meaning, how it sounds, or nothing.
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const showTransliteration = useReaderSettings((s) => s.showTransliteration);
-  if (!showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted })) return null;
+  if (!showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted, hasLearner })) return null;
 
   const reader = useReaderSettings.getState();
   return (

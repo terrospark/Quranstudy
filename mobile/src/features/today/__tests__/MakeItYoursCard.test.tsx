@@ -28,7 +28,7 @@ describe('MakeItYoursCard', () => {
     await render(<MakeItYoursCard dayCompleted />);
     expect(screen.getByTestId('make-it-yours')).toBeTruthy();
     expect(screen.getByText('Make it yours')).toBeTruthy();
-    expect(screen.getByText('Choose how the Quran looks for you.')).toBeTruthy();
+    expect(screen.getByText('Choose how the Quran, translation and word help look for you.')).toBeTruthy();
   });
 
   it('is hidden while the day is open, on a child device, and when not fresh', async () => {
@@ -41,6 +41,11 @@ describe('MakeItYoursCard', () => {
     useWelcome.setState({ fresh: false });
     await rerender(<MakeItYoursCard dayCompleted />);
     expect(screen.queryByTestId('make-it-yours')).toBeNull();
+  });
+
+  it('shows to a guest at once, with no portion to finish', async () => {
+    await render(<MakeItYoursCard dayCompleted={false} hasLearner={false} />);
+    expect(screen.getByTestId('make-it-yours')).toBeTruthy();
   });
 
   it('Done hides the card and records the dismissal', async () => {

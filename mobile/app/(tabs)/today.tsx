@@ -120,7 +120,7 @@ export function TodayNative() {
           />
         )}
         <AdhkarStep state={activeDailyPortion?.data} />
-        <MakeItYoursCard dayCompleted={!!activeDailyPortion?.data?.today.completed} />
+        <MakeItYoursCard dayCompleted={!!activeDailyPortion?.data?.today.completed} hasLearner={!guest} />
         <AdhkarCard />
         {guest ? <GuestNudgeCard /> : null}
         {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}

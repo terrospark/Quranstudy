@@ -102,9 +102,9 @@ export function TodaySwift() {
         />
       ) : null}
       <AdhkarStepSwift state={activeDailyPortion?.data} />
-      {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted }) ? (
+      {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted, hasLearner: !guest }) ? (
         <RNHostView matchContents={{ vertical: true }}>
-          <MakeItYoursCard dayCompleted={dayCompleted} />
+          <MakeItYoursCard dayCompleted={dayCompleted} hasLearner={!guest} />
         </RNHostView>
       ) : null}
       <AdhkarSwift />
