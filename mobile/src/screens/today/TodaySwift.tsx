@@ -8,6 +8,8 @@ import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
+import { useIsChildDevice } from '../../state/childDevice';
+import { settingsHref } from '../../ui/settingsHref';
 import { useNextUp } from '../../features/today/useNextUp';
 import { useTodayCards } from '../../features/today/useTodayCards';
 import { useJariya } from '../../theme/theme';
@@ -23,13 +25,14 @@ import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
 
-/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings. */
+/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings (a child's own menu on a child's phone). */
 function SettingsToolbarButton() {
   const j = useJariya();
+  const child = useIsChildDevice();
   return (
     <Button
       systemImage="slider.horizontal.3"
-      onPress={() => router.navigate('/settings')}
+      onPress={() => router.navigate(settingsHref(child))}
       modifiers={[
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),

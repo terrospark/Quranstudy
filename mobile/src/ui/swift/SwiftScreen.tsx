@@ -19,10 +19,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe } from '../../api/queries';
+import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 import { useTabContentInset } from '../NowPlaying';
 import { useLayout } from '../primitives/useLayout';
+import { settingsHref } from '../settingsHref';
 import { swiftFont } from './type';
 
 type Props = {
@@ -104,13 +106,14 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
 /** The profile button for a SwiftUI toolbar: the active learner's initial in a round glass button. */
 export function ProfileToolbarButton() {
   const j = useJariya();
+  const child = useIsChildDevice();
   const { data: me } = useMe();
   const id = useActiveLearnerId();
   const name = me?.learners.find((l) => l.id === id)?.displayName ?? '';
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   return (
     <Button
-      onPress={() => router.navigate('/settings')}
+      onPress={() => router.navigate(settingsHref(child))}
       modifiers={[
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),

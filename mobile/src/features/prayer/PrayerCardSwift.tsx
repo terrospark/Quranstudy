@@ -16,6 +16,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
 import { usePrayerData } from './usePrayerData';
@@ -32,6 +33,7 @@ import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } f
  */
 export function PrayerCardSwift() {
   const j = useJariya();
+  const child = useIsChildDevice();
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
@@ -60,7 +62,8 @@ export function PrayerCardSwift() {
           spacing={2}
           modifiers={[
             frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }),
-            ...tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings')),
+            // A child's phone has no prayer settings to open, so the city line is just text.
+            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings'))),
           ]}
         >
           <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{todayText.prayerTimesTitle}</Text>
