@@ -9,7 +9,6 @@ import { waitFor } from '../../src/test-utils/waitFor';
 import Index from '../../app/index';
 import Welcome from '../../app/welcome';
 import { usePortionChoice } from '../../src/features/onboarding/portionChoice';
-import { useThemeSettings } from '../../src/theme/settings';
 
 // Previews read Al-Fatihah from the reader's verses; these tests have no server, so the lines are empty.
 jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '', words: () => '' }) }));
@@ -19,12 +18,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 let mockLearner: string | null = null;
-const mockSave = jest.fn();
 jest.mock('../../src/api/queries', () => ({
   ...jest.requireActual('../../src/api/queries'),
   useActiveLearnerId: () => mockLearner,
 }));
-jest.mock('../../src/api/family', () => ({ useSetDailyPortion: () => ({ mutate: mockSave }) }));
 // The sample ayah comes from the reader's verse data; here it stays on the bundled script preview.
 jest.mock('../../src/features/reader/useVerse', () => ({ useVerse: () => ({ verse: null }) }));
 
@@ -37,12 +34,11 @@ const routes = {
 };
 
 beforeEach(() => {
-  useWelcome.setState({ done: false, audience: null, level: null });
+  useWelcome.setState({ done: false, audience: null, level: null, preset: null, fresh: false });
   // The language was picked on the screen before (see language.test.tsx).
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
   useAuth.getState().set('out');
   mockLearner = null;
-  mockSave.mockClear();
   usePortionChoice.setState({ pending: null });
 });
 
@@ -63,20 +59,21 @@ it('goes straight to Today once the questions are answered or the user is signed
   await waitFor(() => screen.getByText('Today screen'));
 });
 
-it('walks fluent → Mushaf, switches layout and remembers the answers', async () => {
+it('walks fluent → day → start, switches layout and remembers the answers', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
-  expect(screen.getByText('Make it yours')).toBeTruthy();
-  await next();
-  expect(screen.getByText('Your daily portion')).toBeTruthy();
+  expect(screen.getByText('What does your day look like?')).toBeTruthy();
+  // The look and portion screens are gone.
+  expect(screen.queryByText('Make it yours')).toBeNull();
+  expect(screen.queryByText('Your daily portion')).toBeNull();
   await next();
   await fireEvent.press(screen.getByRole('button', { name: 'Open the Mushaf' }));
   await waitFor(() => screen.getByText('Reader screen'));
   expect(useReaderSettings.getState().layout).toBe('mushaf');
-  expect(useWelcome.getState()).toMatchObject({ done: true, audience: 'me', level: 'fluent' });
+  expect(useWelcome.getState()).toMatchObject({ done: true, audience: 'me', level: 'fluent', preset: 'read', fresh: true });
 });
 
-it('goes back from the look step to the Arabic question', async () => {
+it('goes back from the day step to the Arabic question', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
@@ -88,43 +85,56 @@ it('can be skipped, and is not asked again', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
   await waitFor(() => screen.getByText('Today screen'));
   expect(useWelcome.getState().done).toBe(true);
+  expect(useWelcome.getState().fresh).toBe(false);
 });
 
-it('Make it yours changes the real theme and reader size, and shows a sample ayah', async () => {
+it('the day step shows three cards with their presets and an adhkar switch', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
-  expect(screen.getByTestId('welcome-sample-arabic')).toBeTruthy();
-  const before = useReaderSettings.getState().fontScale;
-  await fireEvent.press(screen.getByTestId('welcome-size-more'));
-  expect(useReaderSettings.getState().fontScale).toBeCloseTo(before + 0.1);
-  const other = screen.getAllByTestId(/^welcome-theme-/).find((t) => !t.props.accessibilityState?.selected)!;
-  await fireEvent.press(other);
-  expect(`welcome-theme-${useThemeSettings.getState().family}`).toBe(other.props.testID);
+  expect(screen.getByRole('radio', { name: 'Read, 1 page a day' }).props.accessibilityState.selected).toBe(true);
+  expect(screen.getByRole('radio', { name: 'Memorize, 3 new ayat a day' })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Both, 1 page, or 3 new ayat' })).toBeTruthy();
+  expect(screen.getByRole('switch', { name: 'Morning and evening adhkar' }).props.value).toBe(false);
 });
 
-it('a guest daily portion waits on the phone and is shown in the recap', async () => {
+it('a guest day waits on the phone and is shown in the recap', async () => {
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+  expect(screen.getByTestId('welcome-day-guest')).toBeTruthy();
+  expect(screen.queryByTestId('welcome-day-change')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Memorize, 3 new ayat a day' }));
+  await fireEvent(screen.getByTestId('welcome-day-adhkar'), 'valueChange', true);
   await next();
-  expect(screen.getByTestId('welcome-portion-guest')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('welcome-portion-more'));
-  await next();
-  expect(usePortionChoice.getState().pending).toEqual({ unit: 'ayahs', amount: 6 });
-  expect(mockSave).not.toHaveBeenCalled();
+  expect(usePortionChoice.getState().pending).toEqual({
+    ways: 'memorize', unit: 'ayahs', amount: 5, memorizeUnit: 'ayahs', memorizeAmount: 3, includeAdhkar: true,
+  });
+  expect(useWelcome.getState().preset).toBe('memorize');
   expect(screen.getByTestId('welcome-recap')).toBeTruthy();
+  expect(screen.getByText('3 new ayat a day')).toBeTruthy();
+  expect(screen.getByText('Morning and evening')).toBeTruthy();
 });
 
-it('a signed-in learner has the daily portion saved to the account', async () => {
+it('a signed-in learner has the day kept as pending for usePendingPortion, and can open the full page', async () => {
   mockLearner = 'L1';
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+  expect(screen.queryByTestId('welcome-day-guest')).toBeNull();
+  expect(screen.getByTestId('welcome-day-change')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Both, 1 page, or 3 new ayat' }));
   await next();
-  await next();
-  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ unit: 'ayahs', amount: 5 }), expect.anything());
-  expect(usePortionChoice.getState().pending).toBeNull();
+  expect(usePortionChoice.getState().pending).toEqual({
+    ways: 'either', unit: 'pages', amount: 1, memorizeUnit: 'ayahs', memorizeAmount: 3, includeAdhkar: false,
+  });
 });
 
-it('skipping from the look step keeps the fresh-install reader default and sets no portion', async () => {
+it('beginner turns on transliteration and still lands on the day step', async () => {
+  await renderRouter(routes, { initialUrl: '/welcome' });
+  await fireEvent.press(screen.getByRole('button', { name: 'I am learning the letters' }));
+  expect(screen.getByText('What does your day look like?')).toBeTruthy();
+  expect(useReaderSettings.getState().showTransliteration).toBe(true);
+});
+
+it('skipping from the day step keeps the fresh-install reader default and sets no day', async () => {
   const layout = useReaderSettings.getState().layout;
   await renderRouter(routes, { initialUrl: '/welcome' });
   await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
@@ -133,4 +143,39 @@ it('skipping from the look step keeps the fresh-install reader default and sets 
   expect(useReaderSettings.getState().layout).toBe(layout);
   expect(usePortionChoice.getState().pending).toBeNull();
   expect(useWelcome.getState().done).toBe(true);
+});
+
+it('drops a confirmed day when the person goes back and picks the child audience', async () => {
+  // askWho is off in the MVP, so turn the "who" step on for this test.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mvp = require('../../src/features/mvp') as { inMvp: (f: string) => boolean };
+  const spy = jest.spyOn(mvp, 'inMvp').mockReturnValue(true);
+  try {
+    await renderRouter(routes, { initialUrl: '/welcome' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Me' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Memorize, 3 new ayat a day' }));
+    await next();
+    expect(usePortionChoice.getState().pending).not.toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'My child' }));
+    expect(usePortionChoice.getState().pending).toBeNull();
+    expect(useWelcome.getState().preset).toBeNull();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('drops a confirmed day when the welcome is skipped afterwards', async () => {
+  await renderRouter(routes, { initialUrl: '/welcome' });
+  await fireEvent.press(screen.getByRole('button', { name: 'I read comfortably' }));
+  await next();
+  expect(usePortionChoice.getState().pending).not.toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
+  await waitFor(() => screen.getByText('Today screen'));
+  expect(usePortionChoice.getState().pending).toBeNull();
+  expect(useWelcome.getState().preset).toBeNull();
 });

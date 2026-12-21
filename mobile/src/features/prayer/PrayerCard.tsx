@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
@@ -21,6 +22,7 @@ import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } f
  */
 export function PrayerCard() {
   const j = useJariya();
+  const child = useIsChildDevice();
   // Five tiles on a phone under 350 wide leave no room for "Maghrib" at 12, and the web cannot shrink text to fit.
   const narrow = useWindowDimensions().width < 350;
   const prayer = usePrayerData();
@@ -37,21 +39,30 @@ export function PrayerCard() {
       ]
     : [];
 
+  const headingText = (
+    <>
+      <Text style={[styles.title, { color: j.ink }]}>{todayText.prayerTimesTitle}</Text>
+      <Text style={[styles.sub, { color: j.muted }]}>{prayerNextLine(prayer.city, prayer.nextPrayer, nextTime)}</Text>
+    </>
+  );
+
   return (
     <Card testID="prayer-card" style={styles.card}>
       <PrayerBackdrop times={prayer.times} />
       <View style={styles.heading}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={prayerSettingsLabel(prayer.city)}
-          onPress={() => router.navigate('/settings')}
-          style={({ pressed }) => [styles.headingText, pressed && styles.pressed]}
-        >
-          <Text style={[styles.title, { color: j.ink }]}>{todayText.prayerTimesTitle}</Text>
-          <Text style={[styles.sub, { color: j.muted }]}>
-            {prayerNextLine(prayer.city, prayer.nextPrayer, nextTime)}
-          </Text>
-        </Pressable>
+        {child ? (
+          // A child's phone has no prayer settings to open, so the city line is just text.
+          <View style={styles.headingText}>{headingText}</View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={prayerSettingsLabel(prayer.city)}
+            onPress={() => router.navigate('/settings')}
+            style={({ pressed }) => [styles.headingText, pressed && styles.pressed]}
+          >
+            {headingText}
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.qiblaLink}

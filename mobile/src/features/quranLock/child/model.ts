@@ -21,6 +21,10 @@ export interface ChildLockServerState {
   doneToday: boolean;
   /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. Missing = true. */
   goalReady: boolean;
+  /** A Parent asked that adhkar count too: `doneToday` then needs the portion and the adhkar. Missing = false. */
+  requireAdhkar: boolean;
+  /** At least one of today's adhkar is done (false whenever the goal cannot be completed). Missing = false. */
+  adhkarDone: boolean;
   /** The Learner's day ('YYYY-MM-DD') in the Daily Portion time zone, which `doneToday` is about; null = not said. */
   today: string | null;
 }
@@ -32,7 +36,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 /** Never throws; null when a required field is missing or wrong. */
 export function parseChildLockState(raw: unknown): ChildLockServerState | null {
   if (!isObj(raw)) return null;
-  const { enabled, locked, lockFromMs, lockUntilMs, unlockedUntilMs, serverNowMs, reason, lockStartTime, timezone, doneToday, goalReady, today } = raw;
+  const { enabled, locked, lockFromMs, lockUntilMs, unlockedUntilMs, serverNowMs, reason, lockStartTime, timezone, doneToday, goalReady, requireAdhkar, adhkarDone, today } = raw;
   if (typeof enabled !== 'boolean' || typeof locked !== 'boolean' || typeof doneToday !== 'boolean') return null;
   if (!num(lockFromMs) || !num(lockUntilMs) || !num(serverNowMs)) return null;
   if (typeof lockStartTime !== 'string' || !TIME_RE.test(lockStartTime)) return null;
@@ -49,6 +53,8 @@ export function parseChildLockState(raw: unknown): ChildLockServerState | null {
     timezone: typeof timezone === 'string' && timezone !== '' ? timezone : null,
     doneToday,
     goalReady: goalReady !== false,
+    requireAdhkar: requireAdhkar === true,
+    adhkarDone: adhkarDone === true,
     today: typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null,
   };
 }

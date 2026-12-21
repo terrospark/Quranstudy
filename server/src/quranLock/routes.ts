@@ -19,7 +19,7 @@ import {
   putBody,
   type AllowlistEntry,
 } from './settingsInput.js';
-import { computeLockState, isGoalCompletable, isStale } from './state.js';
+import { computeLockState, dayCountsForLock, isGoalCompletable, isStale } from './state.js';
 
 export interface QuranLockDeps {
   db: Db;
@@ -44,6 +44,10 @@ export interface DeviceState {
   lockStartTime: string;
   /** Today's Daily Portion is complete, whether or not an override is running. */
   doneToday: boolean;
+  /** A Parent asked that adhkar count too: `doneToday` then needs the portion and one adhkar. */
+  requireAdhkar: boolean;
+  /** At least one of today's adhkar (morning or evening) is done. */
+  adhkarDone: boolean;
   /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. */
   goalReady: boolean;
   /** The Daily Portion time zone (IANA name) that `lockStartTime` and `today` are in; null when none is set. */
@@ -70,6 +74,7 @@ export interface LockView {
   stale: boolean;
   overrideUntil: string | null;
   emailAlerts: boolean;
+  requireAdhkar: boolean;
   goalReady: boolean;
   tamper: { id: string; type: TamperType; at: string }[];
 }
@@ -90,11 +95,12 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
       device_id: string | null;
       allowlist: AllowlistEntry[];
       email_alerts: boolean;
+      require_adhkar: boolean;
       last_checkin_at: Date | null;
       ios_strength: Strength | null;
     }>(
       `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-              email_alerts, last_checkin_at, ios_strength
+              email_alerts, require_adhkar, last_checkin_at, ios_strength
          from quran_lock_settings where learner_id = $1`,
       [learnerId],
     )
@@ -146,6 +152,7 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     stale: enabled && isStale(lastCheckin, now),
     overrideUntil: override ? override.toISOString() : null,
     emailAlerts: s?.email_alerts ?? false,
+    requireAdhkar: s?.require_adhkar ?? false,
     goalReady: isGoalCompletable(goal),
     tamper: tamper.map((t) => ({ id: t.id, type: t.type, at: t.at.toISOString() })),
   };
@@ -221,12 +228,13 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           device_id: string | null;
           allowlist: AllowlistEntry[];
           email_alerts: boolean;
+          require_adhkar: boolean;
           policy_version: string | null;
           last_checkin_at: Date | null;
           ios_strength: Strength | null;
         }>(
           `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-                  email_alerts, policy_version, last_checkin_at, ios_strength
+                  email_alerts, require_adhkar, policy_version, last_checkin_at, ios_strength
              from quran_lock_settings where learner_id = $1 for update`,
           [id],
         )
@@ -238,6 +246,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         deviceId: cur?.device_id ?? null,
         allowlist: cur?.allowlist ?? [],
         emailAlerts: cur?.email_alerts ?? false,
+        requireAdhkar: cur?.require_adhkar ?? false,
         policyVersion: cur?.policy_version ?? null,
         lastCheckinAt: cur?.last_checkin_at ?? null,
         iosStrength: cur?.ios_strength ?? null,
@@ -247,6 +256,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
 
       if (body.lockStartTime !== undefined) next.lockStartTime = body.lockStartTime;
       if (body.emailAlerts !== undefined) next.emailAlerts = body.emailAlerts;
+      if (body.requireAdhkar !== undefined) next.requireAdhkar = body.requireAdhkar;
 
       if (body.allowlistAdd || body.allowlistRemove) {
         const merged = mergeAllowlist(
@@ -332,13 +342,14 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
 
       await q.query(
         `insert into quran_lock_settings
-           (learner_id, enabled, lock_start_time, device_id, allowlist, email_alerts, policy_version,
-            last_checkin_at, ios_strength, updated_at)
-         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9, $10)
+           (learner_id, enabled, lock_start_time, device_id, allowlist, email_alerts, require_adhkar,
+            policy_version, last_checkin_at, ios_strength, updated_at)
+         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9, $10, $11)
          on conflict (learner_id) do update set
            enabled = excluded.enabled, lock_start_time = excluded.lock_start_time,
            device_id = excluded.device_id, allowlist = excluded.allowlist,
-           email_alerts = excluded.email_alerts, policy_version = excluded.policy_version,
+           email_alerts = excluded.email_alerts, require_adhkar = excluded.require_adhkar,
+           policy_version = excluded.policy_version,
            last_checkin_at = excluded.last_checkin_at, ios_strength = excluded.ios_strength,
            updated_at = excluded.updated_at`,
         [
@@ -348,6 +359,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           next.deviceId,
           JSON.stringify(next.allowlist),
           next.emailAlerts,
+          next.requireAdhkar,
           next.policyVersion,
           next.lastCheckinAt,
           next.iosStrength,
@@ -414,6 +426,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       reason,
       lockStartTime: DEFAULT_START,
       doneToday: false,
+      requireAdhkar: false,
+      adhkarDone: false,
       goalReady: true,
       timezone: null,
       today: t.toISOString().slice(0, 10),
@@ -435,9 +449,10 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           device_id: string | null;
           allowlist: AllowlistEntry[];
           ios_strength: Strength | null;
+          require_adhkar: boolean;
         }>(
           `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-                  ios_strength
+                  ios_strength, require_adhkar
              from quran_lock_settings where learner_id = $1`,
           [id],
         )
@@ -490,14 +505,17 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       };
       let lock = computeLockState(inputs);
       let doneToday = false;
+      let adhkarDone = false;
       if (goalCompletable) {
-        const done = (
-          await q.query<{ completed: boolean }>(
-            'select completed from daily_portion_days where learner_id = $1 and local_date = $2',
+        const day = (
+          await q.query<{ completed: boolean; adhkar_morning: boolean; adhkar_evening: boolean }>(
+            `select completed, adhkar_morning, adhkar_evening
+               from daily_portion_days where learner_id = $1 and local_date = $2`,
             [id, lock.localDate],
           )
-        ).rows[0]?.completed;
-        doneToday = done === true;
+        ).rows[0];
+        adhkarDone = !!day && (day.adhkar_morning || day.adhkar_evening);
+        doneToday = dayCountsForLock(day, s.require_adhkar);
         if (doneToday) lock = computeLockState({ ...inputs, completedToday: true });
       }
 
@@ -512,6 +530,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         reason: null,
         lockStartTime: normaliseTime(s.lock_start_time),
         doneToday,
+        requireAdhkar: s.require_adhkar,
+        adhkarDone,
         goalReady: goalCompletable,
         // The zone `lockStartTime` and `today` are in: the phone converts the start to its own clock.
         timezone: goal?.timezone ?? null,

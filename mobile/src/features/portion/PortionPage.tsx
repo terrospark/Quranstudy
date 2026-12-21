@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSetDailyPortion } from '../../api/family';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
@@ -121,6 +121,19 @@ function PortionForm({
         </Section>
       ) : null}
 
+      <View testID="section-adhkar" style={[styles.switchRow, { backgroundColor: j.bg, borderColor: j.cardBorder }]}>
+        <View style={styles.switchText}>
+          <Text style={[styles.switchLabel, { color: j.ink }]}>{copy.portionAdhkarSwitch}</Text>
+          <Text style={[styles.note, { color: j.soft }]}>{copy.portionAdhkarHint}</Text>
+        </View>
+        <Switch
+          testID="portion-adhkar-switch"
+          accessibilityLabel={copy.portionAdhkarSwitch}
+          value={d.includeAdhkar}
+          onValueChange={m.setAdhkar}
+        />
+      </View>
+
       <Text testID="portion-summary" accessibilityLiveRegion="polite" style={[styles.summary, { color: j.ink }]}>
         {draftSummary(d)}
       </Text>
@@ -182,6 +195,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 26 },
   pace: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21 },
   note: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
+  switchRow: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchText: { flex: 1, gap: 2 },
+  switchLabel: { fontFamily: 'Inter-Medium', fontSize: 16, lineHeight: 22 },
   summary: { fontFamily: 'Inter-Medium', fontSize: 17, lineHeight: 24 },
   save: { minHeight: 56, borderRadius: 28 },
 });

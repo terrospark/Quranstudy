@@ -303,7 +303,9 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, daily = f
         </Text>
         <View style={styles.close} />
       </View>
-      {daily && (phase === 'summary' || phase === 'done') ? <DailyRunTicker learnerId={learnerId} keys={keys} /> : null}
+      {phase === 'summary' || phase === 'done' ? (
+        <DailyRunTicker learnerId={learnerId} keys={keys} ready={submit.status === 'saved'} />
+      ) : null}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>{body}</ScrollView>
     </View>
   );

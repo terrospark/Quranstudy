@@ -8,6 +8,9 @@ import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/
 import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
 import { localDay } from '../../state/adhkar';
+import type { DailyPortionState } from '../../api/types';
+import { adhkarStepWanted, useAdhkarStep, useAdhkarStepAt, type AdhkarStepModel } from '../../features/today/useAdhkarStep';
+import { useLockRequiresAdhkar } from '../../features/today/useLockRequiresAdhkar';
 import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
@@ -152,6 +155,51 @@ export function ReflectionSwift() {
       </RNHostView>
       {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18, translation), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
       <Text modifiers={[swiftFont('uiMedium', 12.5), foregroundStyle(j.muted)]}>{credit}</Text>
+    </SwiftCard>
+  );
+}
+
+/**
+ * The morning or evening adhkar as part of the day, a Swift row under the portion hero (the same
+ * model as the RN `AdhkarStep`). Drawn only when the Learner has added the adhkar to their day.
+ */
+export function AdhkarStepSwift({ state }: { state: DailyPortionState | undefined }) {
+  const lock = useLockRequiresAdhkar();
+  if (!adhkarStepWanted(state, lock)) return null;
+  return (
+    <PrayerGuard key={localDay(new Date())} fallback={<AdhkarStepPlainSwift state={state} lock={lock} />}>
+      <AdhkarStepLiveSwift state={state} lock={lock} />
+    </PrayerGuard>
+  );
+}
+
+function AdhkarStepLiveSwift({ state, lock }: { state: DailyPortionState | undefined; lock: boolean }) {
+  return <AdhkarStepRowSwift step={useAdhkarStep(state, lock)} />;
+}
+
+function AdhkarStepPlainSwift({ state, lock }: { state: DailyPortionState | undefined; lock: boolean }) {
+  return <AdhkarStepRowSwift step={useAdhkarStepAt(state, null, new Date(), lock)} />;
+}
+
+function AdhkarStepRowSwift({ step }: { step: AdhkarStepModel | null }) {
+  const j = useJariya();
+  if (!step) return null;
+  return (
+    <SwiftCard compact>
+      <HStack
+        testID="adhkar-step"
+        spacing={14}
+        alignment="center"
+        modifiers={[frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }), ...tappable(step.a11yLabel, step.open)]}
+      >
+        <Image systemName={step.done ? 'checkmark.circle' : step.slot === 'morning' ? 'sun.max' : 'moon.stars'} size={22} color={j.accent} />
+        <VStack alignment="leading" spacing={0}>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{step.subtitle}</Text>
+          <Text modifiers={[swiftFont('display', 16, step.title), foregroundStyle(j.ink)]}>{step.title}</Text>
+        </VStack>
+        <Spacer />
+        <Image systemName="chevron.forward" size={15} color={j.muted} />
+      </HStack>
     </SwiftCard>
   );
 }

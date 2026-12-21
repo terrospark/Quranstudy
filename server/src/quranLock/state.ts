@@ -152,5 +152,16 @@ export const isGoalCompletable = (
   goal: { unit: string; ways: string } | null | undefined,
 ): boolean => !!goal && (goal.ways !== 'read' || ['ayahs', 'pages', 'juz'].includes(goal.unit));
 
+/**
+ * Whether a day's record opens the lock: the Daily Portion is finished and, when the Parent asked
+ * for "Adhkar counts too", at least one of the morning or evening adhkar is done as well. The server
+ * does not know prayer times, so either slot will do. Every place that decides "done today" for a
+ * lock goes through this.
+ */
+export const dayCountsForLock = (
+  day: { completed: boolean; adhkar_morning: boolean; adhkar_evening: boolean } | undefined,
+  requireAdhkar: boolean,
+): boolean => !!day?.completed && (!requireAdhkar || day.adhkar_morning || day.adhkar_evening);
+
 export const isStale = (lastCheckinAt: Date | null, now: Date): boolean =>
   lastCheckinAt === null || now.getTime() - lastCheckinAt.getTime() >= FAIL_OPEN_AFTER_MS;

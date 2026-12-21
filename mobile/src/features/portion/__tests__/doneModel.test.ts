@@ -13,8 +13,8 @@ const chapters = [{ id: 67, nameSimple: 'Al-Mulk' }] as Chapter[];
 const read = ['67:1', '67:2', '67:3', '67:4'];
 const mem = ['67:5', '67:6', '67:7'];
 const state = (over: Partial<DailyPortionState> = {}, ways: 'read' | 'memorize' | 'either' = 'either'): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 4, ways, memorizeUnit: 'ayahs', memorizeAmount: 3, memorizeStartPosition: null, reminderTime: null, timezone: 'UTC' },
-  today: { date: 'd', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+  settings: { unit: 'ayahs', amount: 4, ways, memorizeUnit: 'ayahs', memorizeAmount: 3, memorizeStartPosition: null, reminderTime: null, timezone: 'UTC', includeAdhkar: false },
+  today: { date: 'd', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 1, longest: 1, graceAvailable: false } as DailyPortionState['streak'],
   portion: slice(read),
   memorize: slice(mem, mem),
@@ -34,7 +34,7 @@ it('says the day was done by memorizing, with the memorized range and an extra r
 });
 
 it('says the day was done by reading, and offers memorizing as the extra', () => {
-  const s = state({ today: { date: 'd', amountDone: 4, completed: true, completedBy: 'read', memorizeDone: 0 }, portion: slice(read, read), memorize: slice(mem) });
+  const s = state({ today: { date: 'd', amountDone: 4, completed: true, completedBy: 'read', memorizeDone: 0, adhkarMorning: false, adhkarEvening: false }, portion: slice(read, read), memorize: slice(mem) });
   expect(waysDone(s, chapters)).toMatchObject({
     way: 'read',
     headline: '4 ayat read today',

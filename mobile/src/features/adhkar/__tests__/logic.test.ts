@@ -2,6 +2,8 @@ import type { PrayerTimesByName } from '../../prayer/times';
 import type { HisnItem } from '../types';
 import { HISN } from '../hisn.generated';
 import {
+  adhkarSlotFor,
+  adhkarSlotsFor,
   onlySlot,
   slotByClock,
   adhkarDay,
@@ -230,6 +232,36 @@ describe('adhkarDay', () => {
 
   it('is the calendar day without prayer times', () => {
     expect(adhkarDay(new Date(2026, 11, 16, 0, 30), null)).toBe('2026-12-16');
+  });
+});
+
+describe('adhkarSlotFor: the slots the day records', () => {
+  it('names morning and evening of chapter 27 only', () => {
+    expect(CH_MORNING_EVENING).toBe(27);
+    expect(adhkarSlotFor(27, 'morning')).toBe('morning');
+    expect(adhkarSlotFor(27, 'evening')).toBe('evening');
+  });
+
+  it('is null for other chapters, prayers and nothing', () => {
+    expect(adhkarSlotFor(1, 'morning')).toBeNull();
+    expect(adhkarSlotFor(CH_AFTER_SALAH, 'fajr')).toBeNull();
+    expect(adhkarSlotFor(27, 'fajr')).toBeNull();
+    expect(adhkarSlotFor(27, null)).toBeNull();
+  });
+});
+
+describe('adhkarSlotsFor: what finishing a chapter records', () => {
+  it('is the one slot read, or both halves when all of chapter 27 was', () => {
+    expect(adhkarSlotsFor(27, 'morning')).toEqual(['morning']);
+    expect(adhkarSlotsFor(27, 'evening')).toEqual(['evening']);
+    expect(adhkarSlotsFor(27, null)).toEqual(['morning', 'evening']);
+  });
+
+  it('is empty for other chapters and prayers', () => {
+    expect(adhkarSlotsFor(1, null)).toEqual([]);
+    expect(adhkarSlotsFor(1, 'morning')).toEqual([]);
+    expect(adhkarSlotsFor(CH_AFTER_SALAH, 'fajr')).toEqual([]);
+    expect(adhkarSlotsFor(27, 'fajr')).toEqual([]);
   });
 });
 

@@ -6,6 +6,7 @@ import { haptics } from '../../haptics';
 import {
   draftFromSettings,
   draftToInput,
+  pickAdhkar,
   pickMemorizeUnit,
   pickReadUnit,
   pickWays,
@@ -66,6 +67,7 @@ export function usePortionDraft(
     setMemorizeUnit: (u: MemorizeUnit) => change((d) => pickMemorizeUnit(d, u)),
     stepRead: (dir: 1 | -1) => change((d) => stepRead(d, dir)),
     stepMemorize: (dir: 1 | -1) => change((d) => stepMemorize(d, dir)),
+    setAdhkar: (on: boolean) => change((d) => pickAdhkar(d, on)),
     startReadAt: (key: string) => change((d) => ({ ...d, readStart: key })),
     startMemorizeAt: (key: string) => change((d) => ({ ...d, memorizeStart: key })),
   };

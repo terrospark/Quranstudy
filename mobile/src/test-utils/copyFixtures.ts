@@ -1085,5 +1085,7 @@ export const args: Args = {
   signInCodeSent: [["a@example.com"]],
   signInCodeResentUnverified: [["a@example.com"]],
   signInCodeResent: [["a@example.com"]],
+  createProfileStep: [[1, 3]],
+  createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "other"]],
   prayerLocationFallback: [["Kano"]],
 };

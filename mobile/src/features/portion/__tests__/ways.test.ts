@@ -6,6 +6,7 @@ import {
   READ_START,
   applyTicks,
   enabledWays,
+  memorizeCreditKeys,
   nearerWay,
   nextKeys,
   pace,
@@ -33,9 +34,9 @@ const state = (over: Partial<DailyPortionState> = {}): DailyPortionState => ({
     memorizeAmount: 3,
     memorizeStartPosition: null,
     reminderTime: null,
-    timezone: 'UTC',
+    timezone: 'UTC', includeAdhkar: false,
   },
-  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
+  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 0, longest: 0, graceAvailable: false } as DailyPortionState['streak'],
   portion: slice(['2:1', '2:2', '2:3', '2:4']),
   memorize: slice(['3:1', '3:2', '3:3']),
@@ -137,6 +138,22 @@ describe('pageTickKeys', () => {
     const s = slice(['2:1', '2:2', '2:3'], ['2:2']);
     expect(pageTickKeys(s, ['2:2', '2:3', '2:9', '3:1'])).toEqual(['2:3']);
     expect(pageTickKeys(null, ['2:3'])).toEqual([]);
+  });
+});
+
+describe('memorizeCreditKeys', () => {
+  const s = slice(['3:1', '3:2', '3:3', '3:4'], ['3:2']);
+  it('returns every key of a run fully inside the slice that is not ticked', () => {
+    expect(memorizeCreditKeys(slice(['3:1', '3:2', '3:3']), ['3:1', '3:2'])).toEqual(['3:1', '3:2']);
+  });
+  it('returns only the inside, unticked keys of a run that is partly inside', () => {
+    expect(memorizeCreditKeys(s, ['3:2', '3:3', '3:9'])).toEqual(['3:3']);
+  });
+  it('returns nothing for a run fully outside the slice', () => {
+    expect(memorizeCreditKeys(s, ['5:1', '5:2'])).toEqual([]);
+  });
+  it('returns nothing when there is no slice', () => {
+    expect(memorizeCreditKeys(null, ['3:1'])).toEqual([]);
   });
 });
 

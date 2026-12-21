@@ -411,6 +411,61 @@ export function useActiveLearnerId(): string | null {
   return pickDefaultLearner(me.learners, stored)?.id ?? null;
 }
 
+/**
+ * Ticks today's morning or evening adhkar on the day. The server answers with the whole daily
+ * portion view, which replaces the cache. It never completes the day, and it touches no lock but
+ * a Child Device's (see onMutate). Offline, the write is queued (type `daily_portion_adhkar`) and the tick stays.
+ */
+export function useMarkAdhkar(learnerId: string | null) {
+  const qc = useQueryClient();
+  const key = ['daily-portion', learnerId];
+  return useMutation({
+    mutationFn: async (slot: 'morning' | 'evening') => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      const date = doneDate(qc, learnerId);
+      const path = `/v1/learners/${learnerId}/daily-portion/adhkar`;
+      const requestId = createRequestId();
+      const body = { slot, date, request_id: requestId };
+      const { result } = await writeOrQueue(
+        { type: 'daily_portion_adhkar', path, method: 'POST', body, learnerId, requestId },
+        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+        undefined as unknown as ReturnType<typeof parseDailyPortion>,
+      );
+      return result;
+    },
+    onMutate: async (slot: 'morning' | 'evening') => {
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<DailyPortionState>(key);
+      if (previous) {
+        qc.setQueryData<DailyPortionState>(key, {
+          ...previous,
+          today: { ...previous.today, [slot === 'morning' ? 'adhkarMorning' : 'adhkarEvening']: true },
+        });
+        // The portion was finished first and the Parent asks for the adhkar too: this tick is the
+        // last thing the child lock waited for. Decided from the cache, like `useMarkDone`, so it
+        // also works when the write is queued offline; the server confirms at the next sync.
+        // Only today's portion counts: a cached yesterday that was completed must not open the shield.
+        if (previous.today.completed && previous.today.date === doneDate(qc, learnerId)) {
+          try {
+            void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone: true })).catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
+      }
+      return { previous };
+    },
+    onError: (_err, _slot, ctx) => {
+      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      void haptics.warn();
+    },
+    onSuccess: (state) => {
+      // Queued offline: onMutate already ticked the cache; there is no server state yet.
+      if (state) qc.setQueryData(key, state);
+    },
+  });
+}
+
 /** What `useMarkDone` accepts: one read ayah (a verse key) or a batch for one way. */
 export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
 
@@ -511,7 +566,11 @@ export function useMarkDone(learnerId: string | null) {
             }
             // And the child lock of a Child Device's iPhone, for the Learner it was set up for.
             try {
-              void Promise.resolve(markChildLockDone(learnerId)).catch(() => {});
+              // With the Parent's "Adhkar counts too" on, the phone opens only once an adhkar is ticked.
+              // Only today's ticks count: a saved yesterday (the app left open past midnight) holds yesterday's.
+              const adhkarDone =
+                next.today.date === doneDate(qc, learnerId) && !!(next.today.adhkarMorning || next.today.adhkarEvening);
+              void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone })).catch(() => {});
             } catch {
               // ignore
             }

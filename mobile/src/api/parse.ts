@@ -355,6 +355,7 @@ export function parseDailyPortionSettings(json: unknown): DailyPortionSettings {
     memorizeStartPosition: strOrNull(j.memorize_start_position),
     reminderTime: strOrNull(j.reminder_time),
     timezone: typeof j.timezone === "string" ? j.timezone : "Africa/Lagos",
+    includeAdhkar: j.include_adhkar === true,
   };
 }
 
@@ -370,6 +371,8 @@ export function parseDailyPortionToday(json: unknown): DailyPortionToday {
       j.completed === true ? "read" : null,
     ),
     memorizeDone: int(j.memorize_done),
+    adhkarMorning: j.adhkar_morning === true,
+    adhkarEvening: j.adhkar_evening === true,
   };
 }
 

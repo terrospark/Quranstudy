@@ -147,6 +147,27 @@ it('offers Set a Daily Portion, and saves reading 5 ayat, when none is set', asy
   await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ unit: 'ayahs', amount: 5 })));
 });
 
+it('adds the morning and evening adhkar with a switch that saves through Save', async () => {
+  await render(<PortionRoute />);
+  const sw = screen.getByRole('switch', { name: 'Add morning and evening adhkar' });
+  expect(sw.props.value).toBe(false);
+  expect(screen.getByText('They show on Today under your portion.')).toBeTruthy();
+  await fireEvent(sw, 'valueChange', true);
+  expect(mutateAsync).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save Daily Portion' }));
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ includeAdhkar: true })));
+});
+
+it('shows the adhkar switch on when the portion has them, and leaves the choice out of a save that did not touch it', async () => {
+  having(settings({ includeAdhkar: true }));
+  await render(<PortionRoute />);
+  expect(screen.getByRole('switch', { name: 'Add morning and evening adhkar' }).props.value).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Increase amount' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save Daily Portion' }));
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+  expect((mutateAsync.mock.calls as unknown[][])[0][0]).not.toHaveProperty('includeAdhkar');
+});
+
 it('shows a failed Save inline and stays on the page', async () => {
   mutateAsync.mockRejectedValueOnce(new Error('Could not save'));
   await render(<PortionRoute />);

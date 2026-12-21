@@ -9,14 +9,11 @@ import { copy } from '../src/copy';
 import { haptics } from '../src/haptics';
 import { inMvp } from '../src/features/mvp';
 import { firstStep } from '../src/features/welcome/firstStep';
-import { LookStep, sizePercent } from '../src/features/onboarding/LookStep';
-import { PortionStep, portionLabel } from '../src/features/onboarding/PortionStep';
+import { DayStep, presetLine } from '../src/features/onboarding/DayStep';
+import { dayChoiceFor, type DayPreset } from '../src/features/onboarding/dayChoice';
 import { onboardingText as text } from '../src/features/onboarding/onboardingText';
-import { PORTION_DEFAULT, usePortionChoice, type PortionChoice } from '../src/features/onboarding/portionChoice';
-import { APPEARANCES, FAMILIES } from '../src/features/settings/options';
+import { usePortionChoice } from '../src/features/onboarding/portionChoice';
 import { useActiveLearnerId } from '../src/api/queries';
-import { useSetDailyPortion } from '../src/api/family';
-import { useThemeSettings } from '../src/theme/settings';
 import { useReaderSettings } from '../src/features/reader/readerSettings';
 import { useSignedIn } from '../src/state/auth';
 import { useWelcome, type ArabicLevel, type Audience } from '../src/state/welcome';
@@ -37,11 +34,11 @@ const levels = (some: string, fluent: string): { id: ArabicLevel; sample: string
   { id: 'fluent', sample: fluent, label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
 ];
 
-type Step = 'who' | 'level' | 'look' | 'portion' | 'start';
+type Step = 'who' | 'level' | 'day' | 'start';
 
 /**
- * The first thing a new install sees: who is this for, how well do they read Arabic, and one
- * clear first step. Skippable at every point; answering never needs an account.
+ * The first thing a new install sees: who is this for, how well do they read Arabic, what the
+ * day looks like, and one clear first step. Skippable at every point; answering never needs an account.
  */
 export default function Welcome() {
   const j = useJariya();
@@ -53,14 +50,11 @@ export default function Welcome() {
   const [step, setStep] = useState<Step>(askWho ? 'who' : 'level');
   const [audience, setAudience] = useState<Audience | null>(null);
   const [level, setLevel] = useState<ArabicLevel | null>(null);
-  const [portion, setPortion] = useState<PortionChoice>(PORTION_DEFAULT);
-  // Only a portion the person confirmed is kept; skipping past the step sets nothing.
-  const [portionChosen, setPortionChosen] = useState(false);
+  const [preset, setPreset] = useState<DayPreset>(() => useWelcome.getState().preset ?? 'read');
+  const [adhkar, setAdhkar] = useState(false);
+  // Only a day the person confirmed is kept; skipping past the step sets nothing.
+  const [dayChosen, setDayChosen] = useState(false);
   const learnerId = useActiveLearnerId();
-  const savePortion = useSetDailyPortion(learnerId);
-  const family = useThemeSettings((s) => s.family);
-  const appearance = useThemeSettings((s) => s.appearance);
-  const fontScale = useReaderSettings((s) => s.fontScale);
 
   const finish = (href: string, layout?: 'mushaf' | 'wordByWord') => {
     if (audience) useWelcome.getState().complete(audience, level);
@@ -69,11 +63,22 @@ export default function Welcome() {
     router.replace('/today');
     if (href !== '/today') router.push(href as never);
   };
-  const skip = () => finish('/today');
+  const skip = () => {
+    // A day confirmed earlier is not kept when the person skips the rest.
+    usePortionChoice.getState().setPending(null);
+    useWelcome.getState().setPreset(null);
+    finish('/today');
+  };
 
   const pickAudience = (a: Audience) => {
     void haptics.tick();
     setAudience(a);
+    if (a === 'child') {
+      // A day confirmed before going Back is not for the child.
+      usePortionChoice.getState().setPending(null);
+      useWelcome.getState().setPreset(null);
+      setDayChosen(false);
+    }
     // A parent setting up only for a child has no Arabic level of their own to ask about.
     setStep(a === 'child' ? 'start' : 'level');
   };
@@ -82,33 +87,21 @@ export default function Welcome() {
     if (!askWho) setAudience('me');
     setLevel(l);
     // Someone still learning the letters needs to see how each word sounds from the first page.
-    // Set here, not at the end, so what they switch on or off in the next steps is what stays.
     if (l === 'beginner') useReaderSettings.getState().setShowTransliteration(true);
-    setStep('look');
+    setStep('day');
   };
-  const confirmPortion = () => {
+  const confirmDay = () => {
     void haptics.tick();
-    setPortionChosen(true);
-    if (learnerId) {
-      // A Daily Portion lives on the account. A failed save leaves the choice waiting on this phone.
-      savePortion.mutate(
-        { unit: portion.unit, amount: portion.amount, reminderTime: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC' },
-        { onError: () => usePortionChoice.getState().setPending(portion) },
-      );
-    } else {
-      usePortionChoice.getState().setPending(portion);
-    }
+    setDayChosen(true);
+    useWelcome.getState().setPreset(preset);
+    // The choice waits here and is saved once: an account that already has settings keeps them (usePendingPortion).
+    usePortionChoice.getState().setPending(dayChoiceFor(preset, adhkar));
     setStep('start');
   };
-  const recap: [string, string][] = [
-    [text.recapLook, text.recapLookValue(
-      FAMILIES.find((f) => f.value === family)?.label ?? '',
-      APPEARANCES.find((a) => a.value === appearance)?.label ?? '',
-    )],
-    [text.lookArabicSize, text.lookSizeValue(sizePercent(fontScale))],
-    ...(portionChosen ? [[text.rowPortion, portionLabel(portion)] as [string, string]] : []),
-  ];
-  const docked = step === 'look' || step === 'portion';
+  const recap: [string, string][] = dayChosen
+    ? [[text.recapDay, presetLine(preset)], ...(adhkar ? [[text.recapAdhkar, text.recapAdhkarValue] as [string, string]] : [])]
+    : [];
+  const docked = step === 'day';
 
   const plan = audience ? firstStep(audience, level) : null;
   const goPrimary = () => {
@@ -161,22 +154,13 @@ export default function Welcome() {
             )}
           </>
         )}
-        {step === 'look' && (
+        {step === 'day' && (
           <>
             <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              {text.lookTitle}
+              {text.dayTitle}
             </Text>
-            <Text style={[styles.subtitle, { color: j.soft }]}>{text.lookBody}</Text>
-            <LookStep />
-          </>
-        )}
-        {step === 'portion' && (
-          <>
-            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-              {text.portionTitle}
-            </Text>
-            <Text style={[styles.subtitle, { color: j.soft }]}>{text.portionBody}</Text>
-            <PortionStep value={portion} onChange={setPortion} guest={!learnerId} />
+            <Text style={[styles.subtitle, { color: j.soft }]}>{text.dayBody}</Text>
+            <DayStep preset={preset} onPreset={setPreset} adhkar={adhkar} onAdhkar={setAdhkar} signedIn={!!learnerId} />
           </>
         )}
         {step === 'start' && plan && (
@@ -185,7 +169,7 @@ export default function Welcome() {
               {plan.title}
             </Text>
             <Text style={[styles.subtitle, { color: j.soft }]}>{plan.body}</Text>
-            {audience !== 'child' && (
+            {audience !== 'child' && recap.length > 0 && (
               <View testID="welcome-recap" style={[styles.recap, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
                 {recap.map(([k, v]) => (
                   <View key={k} accessible accessibilityLabel={`${k}, ${v}`} style={styles.recapRow}>
@@ -203,7 +187,7 @@ export default function Welcome() {
                 <Text style={[styles.linkText, { color: j.accent }]}>{plan.secondary.label}</Text>
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={() => setStep(audience === 'child' ? 'who' : 'portion')} style={styles.link}>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={() => setStep(audience === 'child' ? 'who' : 'day')} style={styles.link}>
               <Text style={[styles.linkText, { color: j.soft }]}>{copy.readerBack}</Text>
             </Pressable>
           </>
@@ -215,7 +199,7 @@ export default function Welcome() {
             testID="welcome-continue"
             accessibilityRole="button"
             accessibilityLabel={text.next}
-            onPress={step === 'look' ? () => { void haptics.tick(); setStep('portion'); } : confirmPortion}
+            onPress={confirmDay}
             style={[styles.primary, styles.dockPrimary, { backgroundColor: j.buttonFill }]}
           >
             <Text style={[styles.primaryText, { color: j.buttonInk }]}>{text.next}</Text>
@@ -224,7 +208,7 @@ export default function Welcome() {
             testID="welcome-back"
             accessibilityRole="button"
             accessibilityLabel={copy.readerBack}
-            onPress={() => setStep(step === 'look' ? 'level' : 'look')}
+            onPress={() => setStep('level')}
             style={styles.link}
           >
             <Text style={[styles.linkText, { color: j.accent }]}>{copy.readerBack}</Text>

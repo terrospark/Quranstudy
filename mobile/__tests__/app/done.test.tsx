@@ -61,8 +61,8 @@ const meOf = (...names: string[]): Me => ({
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
 const dailyPortion = (completed = true, over: Partial<DailyPortionState> = {}): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
-  today: { date: '2026-11-09', amountDone: 10, completed, completedBy: null, memorizeDone: 0 },
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos', includeAdhkar: false },
+  today: { date: '2026-11-09', amountDone: 10, completed, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 12, longest: 26, graceAvailable: true, graceUsedOn: null },
   portion: { from: '67:1', to: '67:10', keys, total: 10, done: keys, remaining: 0 },
   memorize: null,
@@ -122,7 +122,7 @@ it('shows the range above the headline, a numbered mark per ayah and the week', 
 });
 
 it('fills the week from the history, Monday first', async () => {
-  setup(['Aisha'], [dailyPortion(true, { today: { date: '2026-11-08', amountDone: 10, completed: true, completedBy: null, memorizeDone: 0 } })]);
+  setup(['Aisha'], [dailyPortion(true, { today: { date: '2026-11-08', amountDone: 10, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } })]);
   (useDailyPortionHistory as jest.Mock).mockReturnValue({
     data: ['02', '03', '04', '05', '06', '07', '08'].map((d, i) => ({
       date: `2026-11-${d}`,
@@ -175,8 +175,8 @@ it('counts pages and minutes from the amount done', async () => {
     ['Aisha'],
     [
       dailyPortion(true, {
-        settings: { unit: 'pages', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
-        today: { date: '2026-11-09', amountDone: 2, completed: true, completedBy: null, memorizeDone: 0 },
+        settings: { unit: 'pages', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos', includeAdhkar: false },
+        today: { date: '2026-11-09', amountDone: 2, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
         portion: null,
       }),
     ],
@@ -188,8 +188,8 @@ it('counts pages and minutes from the amount done', async () => {
     ['Aisha'],
     [
       dailyPortion(true, {
-        settings: { unit: 'minutes', amount: 1, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
-        today: { date: '2026-11-09', amountDone: 1, completed: true, completedBy: null, memorizeDone: 0 },
+        settings: { unit: 'minutes', amount: 1, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos', includeAdhkar: false },
+        today: { date: '2026-11-09', amountDone: 1, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
         portion: null,
       }),
     ],
@@ -332,14 +332,14 @@ describe('ways', () => {
     memorizeUnit: 'ayahs' as const,
     memorizeAmount: 3,
     memorizeStartPosition: null,
-    timezone: 'Africa/Lagos',
+    timezone: 'Africa/Lagos', includeAdhkar: false,
   });
 
   it('says the day was done by memorizing and offers reading as an extra', async () => {
     const readSlice = { from: '67:1', to: '67:10', keys, total: 10, done: [], remaining: 10 };
     setup(['Aisha'], [dailyPortion(true, {
       settings: settings('either'),
-      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3, adhkarMorning: false, adhkarEvening: false },
       portion: readSlice,
       memorize: memSlice,
     })]);
@@ -354,7 +354,7 @@ describe('ways', () => {
   it('offers memorizing as an extra after reading, and none for a memorize-only day', async () => {
     setup(['Aisha'], [dailyPortion(true, {
       settings: settings('either'),
-      today: { date: '2026-11-09', amountDone: 10, completed: true, completedBy: 'read', memorizeDone: 0 },
+      today: { date: '2026-11-09', amountDone: 10, completed: true, completedBy: 'read', memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
       memorize: { ...memSlice, done: [], remaining: 3 },
     })]);
     await render(ui);
@@ -366,7 +366,7 @@ describe('ways', () => {
   it('a memorize-only day has no extra', async () => {
     setup(['Aisha'], [dailyPortion(true, {
       settings: settings('memorize'),
-      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+      today: { date: '2026-11-09', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3, adhkarMorning: false, adhkarEvening: false },
       portion: null,
       memorize: memSlice,
     })]);

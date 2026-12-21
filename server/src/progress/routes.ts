@@ -55,12 +55,13 @@ type DailyPortionSettings = {
   memorize_amount: number | null;
   memorize_start_position: string | null;
   memorize_position: string | null;
+  include_adhkar: boolean;
 };
 
 /** The columns of `daily_portion_settings` the app sees. */
 const SETTINGS_COLUMNS = `unit, amount, to_char(reminder_time, 'HH24:MI') as reminder_time, timezone,
   start_position, position, ways, memorize_unit, memorize_amount, memorize_start_position,
-  memorize_position`;
+  memorize_position, include_adhkar`;
 
 /** One day's row as the single-query read returns it. */
 type DayRead = {
@@ -71,6 +72,8 @@ type DayRead = {
   memorize_done: number;
   portion_from: string | null;
   memorize_from: string | null;
+  adhkar_morning: boolean;
+  adhkar_evening: boolean;
 };
 /** What the views would otherwise ask the database for, when a caller has it already. */
 type PortionRead = { day: DayRead | undefined; done: { k: string; way: Way }[] };
@@ -133,6 +136,15 @@ const dailyPortionBody = z
     memorize_unit: z.enum(['ayahs', 'pages']).optional(),
     memorize_amount: z.number().int().min(1).max(50).optional(),
     memorize_start_position: startPosition,
+    include_adhkar: z.boolean().optional(),
+  })
+  .strict();
+
+const adhkarBody = z
+  .object({
+    slot: z.enum(['morning', 'evening']),
+    date: localDate,
+    request_id: z.uuid(),
   })
   .strict();
 
@@ -171,16 +183,21 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return rows[0] ?? null;
   }
 
-  async function recomputeStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
+  /** The streak as of `today`, from the completed days. Writes nothing. */
+  async function readStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
     const { rows } = await q.query<{ d: string }>(
       `select to_char(local_date, 'YYYY-MM-DD') as d from daily_portion_days
         where learner_id = $1 and completed order by local_date`,
       [learnerId],
     );
-    const streak = computeStreak(
+    return computeStreak(
       rows.map((r) => r.d),
       today,
     );
+  }
+
+  async function recomputeStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
+    const streak = await readStreak(q, learnerId, today);
     await saveStreak(q, learnerId, streak);
     return streak;
   }
@@ -196,11 +213,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   }
 
   /** The learner's local "today": from the client if plausible, else from their time zone. */
-  function resolveToday(clientDate: string | undefined, tz: string | undefined): string {
+  function resolveToday(
+    clientDate: string | undefined,
+    tz: string | undefined,
+    daysAhead = 2,
+  ): string {
     const serverToday = localToday(tz ?? 'Africa/Lagos', now());
     if (!clientDate) return serverToday;
     // Allow for time zones and travel, but not arbitrary dates.
-    if (clientDate < addDays(serverToday, -2) || clientDate > addDays(serverToday, 2)) {
+    if (clientDate < addDays(serverToday, -2) || clientDate > addDays(serverToday, daysAhead)) {
       throw app.httpErrors.badRequest('date is too far from today');
     }
     return clientDate;
@@ -287,7 +308,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
                      'd', to_char(local_date, 'YYYY-MM-DD'), 'amount_done', amount_done,
                      'completed', completed, 'completed_by', completed_by,
                      'memorize_done', memorize_done, 'portion_from', portion_from,
-                     'memorize_from', memorize_from)), '[]'::json)
+                     'memorize_from', memorize_from, 'adhkar_morning', adhkar_morning,
+                     'adhkar_evening', adhkar_evening)), '[]'::json)
               from daily_portion_days where learner_id = $1 and local_date between $2 and $3) as days,
            (select coalesce(json_agg(json_build_object(
                      'd', to_char(local_date, 'YYYY-MM-DD'), 'k', verse_key, 'way', way)), '[]'::json)
@@ -334,7 +356,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       ? read.day
       : (
           await q.query<DayRead>(
-            `select amount_done, completed, completed_by, memorize_done, portion_from, memorize_from
+            `select amount_done, completed, completed_by, memorize_done, portion_from, memorize_from,
+                    adhkar_morning, adhkar_evening
                from daily_portion_days where learner_id = $1 and local_date = $2`,
             [id, today],
           )
@@ -366,6 +389,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         completed: day?.completed ?? false,
         completed_by: day?.completed_by ?? null,
         memorize_done: day?.memorize_done ?? 0,
+        adhkar_morning: day?.adhkar_morning ?? false,
+        adhkar_evening: day?.adhkar_evening ?? false,
       },
       streak,
       portion: slices.read,
@@ -598,6 +623,42 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     });
   });
 
+  // Morning or evening adhkar done. Only ever turns a slot on; it neither completes the day nor
+  // touches the portion, and a replayed request_id answers from the ledger.
+  app.post('/learners/:id/daily-portion/adhkar', async (req) => {
+    const user = currentUser(req);
+    const { id } = parseInput(app, learnerParams, req.params);
+    const b = parseInput(app, adhkarBody, req.body);
+    return db.asUser(user.id, async (q) => {
+      await ownLearner(q, id);
+      await q.query('select pg_advisory_xact_lock(hashtext($1))', [id]);
+      const { value } = await withReplay({
+        q,
+        learnerId: id,
+        requestId: b.request_id,
+        endpoint: 'daily-portion-adhkar',
+        mutate: async () => {
+          const settings = await dailyPortionSettings(q, id);
+          // A late tick (offline outbox) may name a past day; a day ahead covers time-zone skew.
+          const today = resolveToday(b.date, settings?.timezone, 1);
+          const column = b.slot === 'morning' ? 'adhkar_morning' : 'adhkar_evening';
+          await q.query(
+            `insert into daily_portion_days (learner_id, local_date, ${column})
+             values ($1, $2, true)
+             on conflict (learner_id, local_date) do update set ${column} = true`,
+            [id, today],
+          );
+          // Read only: the mark never completes a day, and the date may be a past one, so
+          // recomputing against it would save a shorter streak than the real one.
+          const realToday = localToday(settings?.timezone ?? 'Africa/Lagos', now());
+          const streak = await readStreak(q, id, today > realToday ? today : realToday);
+          return dailyPortionView(q, id, settings, today, streak);
+        },
+      });
+      return value;
+    });
+  });
+
   /**
    * Memorizing an ayah starts it: a new or untracked one becomes `learning`, one the Learner already
    * knows is left alone. Each newly ticked ayah counts once in that day's `hifz_days`.
@@ -692,12 +753,12 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
       await q.query(
         `insert into daily_portion_settings
            (learner_id, unit, amount, reminder_time, timezone, start_position, position, ways,
-            memorize_unit, memorize_amount, memorize_start_position, memorize_position, updated_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+            memorize_unit, memorize_amount, memorize_start_position, memorize_position, include_adhkar, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now())
          on conflict (learner_id) do update set unit = $2, amount = $3, reminder_time = $4,
            timezone = $5, start_position = $6, position = $7, ways = $8, memorize_unit = $9,
            memorize_amount = $10, memorize_start_position = $11, memorize_position = $12,
-           updated_at = now()`,
+           include_adhkar = $13, updated_at = now()`,
         [
           id,
           unit,
@@ -711,6 +772,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           memorizeAmount,
           memorizeStart,
           memorizePosition,
+          b.include_adhkar ?? was?.include_adhkar ?? false,
         ],
       );
       return { settings: await dailyPortionSettings(q, id) };

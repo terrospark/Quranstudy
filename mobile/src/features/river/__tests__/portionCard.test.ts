@@ -9,8 +9,8 @@ const chapters = [
 const keys = ['34:18', '34:19', '34:20', '34:21', '34:22'];
 function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   return {
-    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
-    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
+    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC', includeAdhkar: false },
+    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
     streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: [], remaining: 5 },
     memorize: null,
@@ -49,7 +49,7 @@ it('names both surahs when the portion crosses into the next one', () => {
 });
 
 it('with minutes there is no range: read for that long from the reading position', () => {
-  const s = state({ settings: { unit: 'minutes', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' }, portion: null, today: { date: '2026-11-27', amountDone: 4, completed: false, completedBy: null, memorizeDone: 0 } });
+  const s = state({ settings: { unit: 'minutes', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC', includeAdhkar: false }, portion: null, today: { date: '2026-11-27', amountDone: 4, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } });
   expect(portionCard(s, chapters, '/reader/34?verse=18')).toEqual({
     kind: 'open',
     title: 'Read for 10 minutes',
@@ -64,7 +64,7 @@ it('with minutes there is no range: read for that long from the reading position
 });
 
 it('once done it is a quiet line that offers to keep reading where the reader stopped', () => {
-  const s = state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 }, portion: { from: '34:18', to: '34:22', keys, total: 5, done: keys, remaining: 0 } });
+  const s = state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false }, portion: { from: '34:18', to: '34:22', keys, total: 5, done: keys, remaining: 0 } });
   expect(portionCard(s, chapters, '/reader/34?verse=25')).toEqual({ kind: 'done', detail: 'Saba 18 to 22', path: '/reader/34?verse=25' });
   expect(portionCard(s, chapters, null)).toMatchObject({ kind: 'done', path: '/reader/34' });
 });

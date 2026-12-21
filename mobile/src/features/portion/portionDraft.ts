@@ -12,6 +12,8 @@ export interface PortionDraft {
   amount: number;
   memorizeUnit: MemorizeUnit;
   memorizeAmount: number;
+  /** Morning and evening adhkar count toward the day. */
+  includeAdhkar: boolean;
   /** Set only by a "Start from" choice: a verse key. */
   readStart?: string;
   memorizeStart?: string;
@@ -31,6 +33,7 @@ export function draftFromSettings(s: DailyPortionSettings | null): PortionDraft 
       amount: READ_START.ayahs,
       memorizeUnit: 'ayahs',
       memorizeAmount: MEMORIZE_START.ayahs,
+      includeAdhkar: false,
     };
   }
   const memorizeUnit = s.memorizeUnit ?? 'ayahs';
@@ -40,8 +43,11 @@ export function draftFromSettings(s: DailyPortionSettings | null): PortionDraft 
     amount: clampRead(s.unit, s.amount),
     memorizeUnit,
     memorizeAmount: s.memorizeAmount ? clampMemorize(memorizeUnit, s.memorizeAmount) : MEMORIZE_START[memorizeUnit],
+    includeAdhkar: !!s.includeAdhkar,
   };
 }
+
+export const pickAdhkar = (d: PortionDraft, includeAdhkar: boolean): PortionDraft => ({ ...d, includeAdhkar });
 
 export function pickWays(d: PortionDraft, ways: PortionWays): PortionDraft {
   if (ways !== 'read' && d.unit === 'minutes') return { ...d, ways, unit: 'ayahs', amount: READ_START.ayahs };
@@ -80,6 +86,7 @@ function asSettings(d: PortionDraft, current: DailyPortionSettings | null = null
     memorizeStartPosition: null,
     reminderTime: current?.reminderTime ?? null,
     timezone: current?.timezone ?? '',
+    includeAdhkar: d.includeAdhkar,
   };
 }
 
@@ -116,6 +123,8 @@ export function draftToInput(d: PortionDraft, current: DailyPortionSettings | nu
     timezone: current?.timezone ?? deviceZone(),
     // Only a change of way is sent, so a read-only Learner's body is what it always was.
     ...(d.ways !== (current?.ways ?? 'read') ? { ways: d.ways } : {}),
+    // Likewise the adhkar choice: left out, the server keeps what is stored.
+    ...(d.includeAdhkar !== !!current?.includeAdhkar ? { includeAdhkar: d.includeAdhkar } : {}),
     ...(d.readStart && d.unit !== 'minutes' ? { startPosition: d.readStart } : {}),
     ...(memorizing
       ? {

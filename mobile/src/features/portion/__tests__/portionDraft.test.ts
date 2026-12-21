@@ -4,6 +4,7 @@ import {
   draftSummary,
   draftToInput,
   paceLine,
+  pickAdhkar,
   pickReadUnit,
   pickMemorizeUnit,
   pickWays,
@@ -19,7 +20,7 @@ const settings = (over: Partial<DailyPortionSettings> = {}): DailyPortionSetting
   memorizeAmount: null,
   memorizeStartPosition: null,
   reminderTime: '06:30',
-  timezone: 'Africa/Lagos',
+  timezone: 'Africa/Lagos', includeAdhkar: false,
   ...over,
 });
 
@@ -113,5 +114,27 @@ describe('what is shown and sent', () => {
     expect(input.reminderTime).toBeNull();
     expect(typeof input.timezone).toBe('string');
     expect(input.timezone.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the adhkar switch', () => {
+  it('starts from what is saved, off with no goal yet', () => {
+    expect(draftFromSettings(null).includeAdhkar).toBe(false);
+    expect(draftFromSettings(settings()).includeAdhkar).toBe(false);
+    expect(draftFromSettings(settings({ includeAdhkar: true })).includeAdhkar).toBe(true);
+  });
+
+  it('sends the choice only when it changed', () => {
+    const off = settings();
+    expect(draftToInput(draftFromSettings(off), off)).not.toHaveProperty('includeAdhkar');
+    expect(draftToInput(pickAdhkar(draftFromSettings(off), true), off)).toMatchObject({ includeAdhkar: true });
+    const on = settings({ includeAdhkar: true });
+    expect(draftToInput(draftFromSettings(on), on)).not.toHaveProperty('includeAdhkar');
+    expect(draftToInput(pickAdhkar(draftFromSettings(on), false), on)).toMatchObject({ includeAdhkar: false });
+  });
+
+  it('is sent on a first Daily Portion only when on', () => {
+    expect(draftToInput(draftFromSettings(null), null)).not.toHaveProperty('includeAdhkar');
+    expect(draftToInput(pickAdhkar(draftFromSettings(null), true), null)).toMatchObject({ includeAdhkar: true });
   });
 });

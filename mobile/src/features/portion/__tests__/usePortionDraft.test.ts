@@ -12,7 +12,7 @@ const current: DailyPortionSettings = {
   memorizeAmount: null,
   memorizeStartPosition: null,
   reminderTime: null,
-  timezone: 'Africa/Lagos',
+  timezone: 'Africa/Lagos', includeAdhkar: false,
 };
 
 it('sends the way, both amounts and nothing until Save', async () => {
@@ -45,6 +45,19 @@ it('shows the failure and keeps the draft so the Learner can try again', async (
   expect(onSaved).not.toHaveBeenCalled();
   await act(async () => result.current.stepRead(1));
   expect(result.current.error).toBeNull();
+});
+
+it('saves the adhkar switch through the same Save', async () => {
+  const save = jest.fn(() => Promise.resolve());
+  const { result } = await renderHook(() => usePortionDraft(current, save));
+  expect(result.current.dirty).toBe(false);
+  await act(async () => result.current.setAdhkar(true));
+  expect(result.current.dirty).toBe(true);
+  expect(save).not.toHaveBeenCalled();
+  await act(async () => {
+    await result.current.submit();
+  });
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ includeAdhkar: true }));
 });
 
 describe('a settings change that arrives while the page is open', () => {

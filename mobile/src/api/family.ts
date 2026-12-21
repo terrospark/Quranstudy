@@ -57,6 +57,8 @@ export interface DailyPortionInput {
   memorizeAmount?: number;
   /** A verse key to start memorizing from. */
   memorizeStartPosition?: string;
+  /** Morning and evening adhkar count toward the day. Left out, the server keeps the stored choice. */
+  includeAdhkar?: boolean;
 }
 
 export type DailyPortionDayStatus = 'done' | 'missed' | 'grace';
@@ -202,6 +204,7 @@ export function useSetDailyPortion(id: string | null) {
           ...(w.memorizeUnit ? { memorize_unit: w.memorizeUnit } : {}),
           ...(w.memorizeAmount !== undefined ? { memorize_amount: w.memorizeAmount } : {}),
           ...(w.memorizeStartPosition ? { memorize_start_position: w.memorizeStartPosition } : {}),
+          ...(w.includeAdhkar !== undefined ? { include_adhkar: w.includeAdhkar } : {}),
         },
       });
     },

@@ -8,6 +8,8 @@ import { streamFill } from '../../features/river/fill';
 import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
+import { useIsChildDevice } from '../../state/childDevice';
+import { settingsHref } from '../../ui/settingsHref';
 import { useNextUp } from '../../features/today/useNextUp';
 import { useTodayCards } from '../../features/today/useTodayCards';
 import { useJariya } from '../../theme/theme';
@@ -15,21 +17,25 @@ import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
 import { useLayout } from '../../ui/primitives/useLayout';
 import { SwiftError, SwiftScreen } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
-import { AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
+import { AdhkarStepSwift, AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
 import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
+import { MakeItYoursCard } from '../../features/today/MakeItYoursCard';
+import { showMakeItYours } from '../../features/today/makeItYours';
+import { useWelcome } from '../../state/welcome';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
 
-/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings. */
+/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings (a child's own menu on a child's phone). */
 function SettingsToolbarButton() {
   const j = useJariya();
+  const child = useIsChildDevice();
   return (
     <Button
       systemImage="slider.horizontal.3"
-      onPress={() => router.navigate('/settings')}
+      onPress={() => router.navigate(settingsHref(child))}
       modifiers={[
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),
@@ -59,6 +65,10 @@ export function TodaySwift() {
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
+  const fresh = useWelcome((s) => s.fresh);
+  const lookDismissed = useWelcome((s) => s.lookDismissed);
+  const isChild = useIsChildDevice();
+  const dayCompleted = !!activeDailyPortion?.data?.today.completed;
 
   // The Family tab's rules: playback never crosses profiles, paused or not.
   const choose = (id: string) => {
@@ -90,6 +100,12 @@ export function TodaySwift() {
           error={activeDailyPortion.data ? null : activeDailyPortion.error}
           onRetry={() => void activeDailyPortion.refetch()}
         />
+      ) : null}
+      <AdhkarStepSwift state={activeDailyPortion?.data} />
+      {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted, hasLearner: !guest }) ? (
+        <RNHostView matchContents={{ vertical: true }}>
+          <MakeItYoursCard dayCompleted={dayCompleted} hasLearner={!guest} />
+        </RNHostView>
       ) : null}
       <AdhkarSwift />
       {guest ? (

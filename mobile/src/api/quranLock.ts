@@ -40,6 +40,8 @@ export interface QuranLock {
   stale: boolean;
   overrideUntil: string | null;
   emailAlerts: boolean;
+  /** The day's adhkar (morning or evening) must be done too before the lock opens. */
+  requireAdhkar: boolean;
   goalReady: boolean;
   tamper: { id: string; type: TamperKind; at: string }[];
 }
@@ -53,6 +55,7 @@ export interface QuranLockChanges {
   /** Sent by the Child Device only; the server answers 403 child_device_only to a Parent. */
   iosStrength?: LockStrength;
   emailAlerts?: boolean;
+  requireAdhkar?: boolean;
   acknowledgedPolicy?: true;
   parentPin?: string;
 }
@@ -105,6 +108,7 @@ export function parseQuranLock(raw: unknown): QuranLock {
     stale: j.stale === true,
     overrideUntil: str(j.overrideUntil),
     emailAlerts: j.emailAlerts === true,
+    requireAdhkar: j.requireAdhkar === true,
     goalReady: j.goalReady === true,
     tamper,
   };

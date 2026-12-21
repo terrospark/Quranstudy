@@ -254,6 +254,10 @@ const shaped = {
   hifzSurahProgressNoTotal: (memorized: number, learning: number) =>
     t("hifzSurahProgressNoTotal", { memorized, learning }),
   profileJuzName: (n: number) => t("profileJuzName", { n }),
+  createProfileStep: (n: number, total: number) =>
+    t("createProfileStep", { n, total }),
+  createProfilePreview: (level: string, goal: string) =>
+    t("createProfilePreview", { level, goal }),
   profileHafizOf: (juz: string) => t("profileHafizOf", { juz }),
   profileJuzHeld: (n: number) => t("profileJuzHeld", { n }),
   profileSince: (date: string) => t("profileSince", { date }),
@@ -641,6 +645,10 @@ const shaped = {
       progress: (done: number, total: number) =>
         t("adhkar.progress", { done, total }),
       slotDone: (name: string) => t("adhkar.slotDone", { name }),
+      stepToday: t("adhkar.stepToday"),
+      stepLater: t("adhkar.stepLater"),
+      stepTomorrow: t("adhkar.stepTomorrow"),
+      stepLabel: (name: string, when: string) => t("adhkar.stepLabel", { name, when }),
       chapters: (n: number) => t("adhkar.chapters", { n }),
       search: t("adhkar.search"),
       favourites: t("adhkar.favourites"),

@@ -48,7 +48,7 @@ describe('Journey screens (QHVLE Phase 5)', () => {
 
   it('renders the native Journey dashboard with profile stats', async () => {
     await render(wrap(<JourneyNative />));
-    expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
+    expect(screen.getByText('How your reading and memorizing are going.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
     expect(screen.getByText('Portions completed')).toBeTruthy();
     expect(screen.getByLabelText('120')).toBeTruthy();
@@ -63,7 +63,7 @@ describe('Journey screens (QHVLE Phase 5)', () => {
   it('renders the SwiftUI Journey dashboard with profile stats', async () => {
     await render(wrap(<JourneySwift />));
     expect(screen.queryByTestId('journey-algorithm-lab')).toBeNull();
-    expect(screen.getByText('Build your connection with the Quran, one day at a time.')).toBeTruthy();
+    expect(screen.getByText('How your reading and memorizing are going.')).toBeTruthy();
     expect(screen.getByText('Consistency')).toBeTruthy();
     expect(screen.getByText('Portions completed')).toBeTruthy();
     expect(screen.getByTestId('journey-khatm-depth')).toBeTruthy();

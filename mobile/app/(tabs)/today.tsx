@@ -30,6 +30,8 @@ import { GuestAccountCard, GuestNudgeCard } from '../../src/features/guest/Guest
 import { useIsGuest } from '../../src/state/auth';
 import { PrayerCard } from '../../src/features/prayer/PrayerCard';
 import { AdhkarCard } from '../../src/features/adhkar/AdhkarCard';
+import { AdhkarStep } from '../../src/features/today/AdhkarStep';
+import { MakeItYoursCard } from '../../src/features/today/MakeItYoursCard';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
 import { FirstRunReminders } from '../../src/features/reminders/FirstRunReminders';
 import { AdhkarOfDayAsk } from '../../src/features/adhkar/AdhkarOfDayAsk';
@@ -117,6 +119,8 @@ export function TodayNative() {
             onRetry={() => void activeDailyPortion.refetch()}
           />
         )}
+        <AdhkarStep state={activeDailyPortion?.data} />
+        <MakeItYoursCard dayCompleted={!!activeDailyPortion?.data?.today.completed} hasLearner={!guest} />
         <AdhkarCard />
         {guest ? <GuestNudgeCard /> : null}
         {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}

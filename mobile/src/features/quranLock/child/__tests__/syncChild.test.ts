@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../../../api/client';
+import { copy } from '../../../../copy';
 import { quranSelfLockNative } from '../../../../native/quranSelfLock';
 import { drainOutbox } from '../../../../sync/drain';
-import { CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY } from '../bridge';
+import { CHILD_LEARNER_KEY, CHILD_REQUIRE_ADHKAR_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY } from '../bridge';
 import { adoptChildLock, introduceChildPhone, syncChildLock } from '../syncChild';
 
 jest.mock('../../../../api/client', () => {
@@ -110,6 +111,43 @@ describe('syncChildLock', () => {
     const appearance = { copy: { title: 'T' }, colors: { background: '#000000' }, notificationsAllowed: true };
     await syncChildLock('kid', { now: () => LOCAL_NOW, appearance });
     expect(native.configure).toHaveBeenCalledWith(expect.objectContaining({ copy: { title: 'T' }, notificationsAllowed: true }));
+  });
+
+  it('names the adhkar on the shield and the reminder when the Parent requires them', async () => {
+    const appearance = { copy: { title: 'T', subtitleLocked: 'a', notifyBody: 'b' }, colors: {}, notificationsAllowed: true };
+    serve({ ...answer, requireAdhkar: true });
+    await syncChildLock('kid', { now: () => LOCAL_NOW, appearance });
+    const sent = native.configure.mock.calls.at(-1)![0].copy!;
+    expect(sent.title).toBe('T');
+    expect(sent.subtitleLocked).toBe(copy.quranChildShieldSubtitleLockedAdhkar);
+    expect(sent.subtitleNoNotifications).toBe(copy.quranChildShieldSubtitleNoNotificationsAdhkar);
+    expect(sent.notifyBody).toBe(copy.quranChildNotifyBodyAdhkar);
+    expect(sent.subtitleLocked).toMatch(/adhkar/);
+    serve({ ...answer, requireAdhkar: false });
+    await syncChildLock('kid', { now: () => LOCAL_NOW, appearance });
+    expect(native.configure.mock.calls.at(-1)![0].copy).toEqual(appearance.copy);
+  });
+
+  it('keeps whether the Parent requires the adhkar, so a finishing tap on the phone can wait for it', async () => {
+    serve({ ...answer, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    serve({ ...answer, requireAdhkar: false });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBeNull();
+  });
+
+  it('keeps the adhkar flag only while the lock is on, and leaves it as it was offline', async () => {
+    serve({ ...answer, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    serve(new ApiError(0, 'offline', 'offline'));
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    // The Parent turns the lock off while "Adhkar counts too" stays set: nothing waits for the adhkar.
+    serve({ ...answer, enabled: false, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBeNull();
   });
 
   it('drains the outbox before it asks the server', async () => {

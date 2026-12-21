@@ -63,7 +63,11 @@ const mockVerse = (c: number, n: number) =>
 let mockRange: (c: number, from: number, to: number) => { data?: Verse[]; isError?: boolean; refetch?: () => void } = (c, from, to) => ({
   data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)),
 });
+const mockMarkAdhkar = jest.fn();
+let mockLearnerId: string | null = 'kid';
 jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: () => mockLearnerId,
+  useMarkAdhkar: () => ({ mutate: mockMarkAdhkar }),
   useVerseRange: (c: number, from: number, to: number) => mockRange(c, from, to),
   useChapters: () => ({ data: [{ id: 32, nameSimple: 'As-Sajdah' }, { id: 67, nameSimple: 'Al-Mulk' }] }),
 }));
@@ -162,6 +166,7 @@ beforeEach(() => {
   mockReduceMotion = false;
   mockPrayer = () => ({ times: TIMES, location: HERE, now: at(8) });
   mockDeviceLocationActive = true;
+  mockLearnerId = 'kid';
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
   useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, showMeaning: null, textSize: 'medium', audio: null, audioCheckedAt: 0 });
@@ -1498,5 +1503,58 @@ describe('swiping between adhkar', () => {
     expect(screen.getByTestId('adhkar-swipe')).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.adhkar.next })).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.adhkar.previous })).toBeTruthy();
+  });
+});
+
+describe('the closing leaf marks the day', () => {
+  const finish = async (id: number, slot: AdhkarSlot | null) => {
+    const items = visibleItems(chapterById(id)!, slot);
+    doneUpTo(id, slot, items.length);
+    await open({ id: String(id), ...(slot ? { slot } : {}) });
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(screen.getByTestId('adhkar-closing')).toBeTruthy();
+  };
+
+  it.each(['morning', 'evening'] as const)('reaching the closing leaf of the %s adhkar ticks that slot once', async (slot) => {
+    await finish(27, slot);
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(1);
+    expect(mockMarkAdhkar).toHaveBeenCalledWith(slot);
+  });
+
+  it('does not tick again when the leaf is left and reached again', async () => {
+    await finish(27, 'morning');
+    await fireEvent.press(screen.getByTestId('adhkar-closing-again'));
+    const items = visibleItems(ch27, 'morning');
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(1);
+  });
+
+  it('never ticks for another chapter', async () => {
+    await finish(37, null);
+    expect(mockMarkAdhkar).not.toHaveBeenCalled();
+  });
+
+  it('ticks both halves once when the whole of chapter 27 is finished', async () => {
+    const items = visibleItems(ch27, null);
+    doneUpTo(27, null, items.length);
+    await open({ id: '27', slot: 'all' });
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(screen.queryByTestId('adhkar-closing')).toBeTruthy();
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(2);
+    expect(mockMarkAdhkar).toHaveBeenNthCalledWith(1, 'morning');
+    expect(mockMarkAdhkar).toHaveBeenNthCalledWith(2, 'evening');
+    await fireEvent.press(screen.getByTestId('adhkar-closing-again'));
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not tick before the closing leaf, nor without a Learner', async () => {
+    doneUpTo(27, 'morning', 1);
+    await open({ id: '27', slot: 'morning' });
+    expect(mockMarkAdhkar).not.toHaveBeenCalled();
+    mockLearnerId = null;
+    await screen.unmount();
+    await finish(27, 'evening');
+    expect(mockMarkAdhkar).not.toHaveBeenCalled();
   });
 });

@@ -35,6 +35,7 @@ export const putBody = z
     allowlistRemove: z.array(z.string().max(255)).max(MAX_ALLOWLIST),
     deviceId: z.string().uuid(),
     emailAlerts: z.boolean(),
+    requireAdhkar: z.boolean(),
     iosStrength: z.enum(['firm', 'soft']),
     acknowledgedPolicy: z.literal(true),
     parentPin: z.string().regex(/^\d{6}$/, 'The PIN must be 6 digits'),

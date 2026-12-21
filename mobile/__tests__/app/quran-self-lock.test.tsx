@@ -109,7 +109,7 @@ describe('Quran Lock on this iPhone', () => {
     expect(screen.getByText(/^Locked now/)).toBeTruthy();
     expect(screen.getByText('4 apps, 1 category')).toBeTruthy();
     expect(screen.getByText('09:00')).toBeTruthy();
-    expect(screen.getByText('3 early unlocks left today')).toBeTruthy();
+    expect(screen.getByText('3 early openings left today')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Lock starts at, Later'));
     });

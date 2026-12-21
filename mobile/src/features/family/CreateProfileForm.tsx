@@ -4,7 +4,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GOAL_LABELS, LEVEL_LABELS, useCreateProfile, type Goal, type Level } from '../../api/family';
+import { useCreateProfile, type Level } from '../../api/family';
+import { copy } from '../../copy';
+import { goalFor } from '../onboarding/dayChoice';
 import { haptics } from '../../haptics';
 import { useWelcome, type ArabicLevel } from '../../state/welcome';
 import { useJariya } from '../../theme/theme';
@@ -19,15 +21,7 @@ const LEVEL_FROM_WELCOME: Record<ArabicLevel, Level> = {
   fluent: 'reads_fluently',
 };
 
-/** Each goal as the learner would say it, with a quiet glyph. */
-const GOAL_CARDS: { goal: Goal; glyph: string; title: string; line: string }[] = [
-  { goal: 'daily_reading', glyph: '☾', title: 'Read every day', line: 'A small Daily Portion, kept up gently' },
-  { goal: 'understand', glyph: '✦', title: 'Understand it', line: 'Words, meanings and tafsir as I read' },
-  { goal: 'memorize', glyph: '❁', title: 'Memorise it', line: 'Build my hifz, ayah by ayah' },
-  { goal: 'learn_to_read', glyph: 'ب', title: 'Learn to read', line: 'Start with the letters, at my pace' },
-];
-
-type Step = 'name' | 'goal' | 'begin';
+type Step = 'name' | 'begin';
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -35,9 +29,10 @@ export function initials(name: string): string {
 }
 
 /**
- * Shown once, after the first sign-in, when the server has no Account or Learner yet. One gentle
- * question per screen: a name, what brings them to the Quran, then a preview of their Learner card.
- * A parent setting up only for a child skips the goal and goes on to add the child.
+ * Shown once, after the first sign-in, when the server has no Account or Learner yet. Two screens:
+ * a name, then a preview of their Learner card with the 18+ confirmation. The goal is not asked here:
+ * it comes from the Arabic level and the day chosen in the welcome. A parent setting up only for a
+ * child goes on to add the child.
  */
 export function CreateProfileForm() {
   const j = useJariya();
@@ -45,14 +40,15 @@ export function CreateProfileForm() {
   const { reduceMotion } = useA11y();
   const audience = useWelcome((s) => s.audience);
   const welcomeLevel = useWelcome((s) => s.level);
+  const welcomePreset = useWelcome((s) => s.preset);
   const create = useCreateProfile();
   const parentOnly = audience === 'child';
-  const steps: Step[] = parentOnly ? ['name', 'begin'] : ['name', 'goal', 'begin'];
+  const steps: Step[] = ['name', 'begin'];
   const level: Level = welcomeLevel ? LEVEL_FROM_WELCOME[welcomeLevel] : 'cannot_read';
+  const goal = goalFor(welcomePreset, welcomeLevel);
 
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
-  const [goal, setGoal] = useState<Goal>('daily_reading');
   const [adult, setAdult] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -69,20 +65,19 @@ export function CreateProfileForm() {
   const onBegin = async () => {
     if (inFlight.current) return;
     if (!adult) {
-      setError('Please confirm you are 18 or older. Younger learners join through a parent.');
+      setError(copy.createProfileAdultError);
       return;
     }
     setError(null);
     inFlight.current = true;
     try {
-      const learnerId = await create.mutateAsync({ role: parentOnly ? 'parent' : 'learner', name: trimmed, level, goal });
+      await create.mutateAsync({ role: parentOnly ? 'parent' : 'learner', name: trimmed, level, goal });
       void haptics.complete();
       router.replace('/today');
+      // The day chosen in the welcome is saved when Today opens (usePendingPortion).
       if (parentOnly) router.push('/family/add');
-      // Offer the Daily Portion straight away; closing the sheet skips it (Today then offers it).
-      else if (learnerId) router.push({ pathname: '/family/daily-goal', params: { id: learnerId } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create your profile. Please try again.');
+      setError(e instanceof Error ? e.message : copy.createProfileFailed);
     } finally {
       inFlight.current = false;
     }
@@ -113,17 +108,17 @@ export function CreateProfileForm() {
           {index > 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={copy.readerBack}
               testID="create-profile-back"
               onPress={() => go(steps[index - 1]!)}
               hitSlop={12}
             >
-              <Text style={{ fontFamily: 'Inter-Medium', fontSize: 16, color: j.accent }}>‹ Back</Text>
+              <Text style={{ fontFamily: 'Inter-Medium', fontSize: 16, color: j.accent }}>‹ {copy.readerBack}</Text>
             </Pressable>
           ) : null}
           <View
             style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 }}
-            accessibilityLabel={`Step ${index + 1} of ${steps.length}`}
+            accessibilityLabel={copy.createProfileStep(index + 1, steps.length)}
           >
             {steps.map((s, i) => (
               <View
@@ -142,16 +137,16 @@ export function CreateProfileForm() {
         <Animated.View key={step} entering={enter} style={{ flex: 1, gap: 20 }}>
           {step === 'name' ? (
             <>
-              <Text style={{ fontFamily: 'Inter-Medium', fontSize: 15, color: j.goldText }}>Assalamu alaykum</Text>
+              <Text style={{ fontFamily: 'Inter-Medium', fontSize: 15, color: j.goldText }}>{copy.createProfileHello}</Text>
               <Text accessibilityRole="header" style={{ fontFamily: 'Fraunces-SemiBold', fontSize: 30, color: j.ink }}>
-                What should we call you?
+                {copy.createProfileNameTitle}
               </Text>
               <Text style={{ fontFamily: 'Inter-Regular', fontSize: 16, color: j.soft }}>
-                Your name or kunya. Only you and your family see it.
+                {copy.createProfileNameBody}
               </Text>
               <TextInput
-                accessibilityLabel="Your name"
-                placeholder="e.g. Aisha, Abu Yusuf"
+                accessibilityLabel={copy.createProfileNameLabel}
+                placeholder={copy.createProfileNamePlaceholder}
                 placeholderTextColor={j.muted}
                 maxLength={30}
                 autoFocus
@@ -179,67 +174,10 @@ export function CreateProfileForm() {
             </>
           ) : null}
 
-          {step === 'goal' ? (
-            <>
-              <Text accessibilityRole="header" style={{ fontFamily: 'Fraunces-SemiBold', fontSize: 30, color: j.ink }}>
-                What brings you to the Quran, {trimmed.split(/\s+/)[0]}?
-              </Text>
-              <Text style={{ fontFamily: 'Inter-Regular', fontSize: 16, color: j.soft }}>
-                Pick one to start. You can change it any time.
-              </Text>
-              <View style={{ gap: 12 }} accessibilityRole="radiogroup">
-                {GOAL_CARDS.map((c) => {
-                  const on = c.goal === goal;
-                  return (
-                    <Pressable
-                      key={c.goal}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${c.title}. ${c.line}`}
-                      testID={`create-profile-goal-${c.goal}`}
-                      onPress={() => {
-                        void haptics.select();
-                        setGoal(c.goal);
-                      }}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 14,
-                        padding: 16,
-                        borderRadius: 20,
-                        borderWidth: on ? 2 : 1,
-                        borderColor: on ? j.gold : j.outline,
-                        backgroundColor: on ? j.goldFaint : j.card,
-                        transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }],
-                      })}
-                    >
-                      <View
-                        style={{
-                          width: 46,
-                          height: 46,
-                          borderRadius: 23,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: on ? j.gold : j.surface,
-                        }}
-                      >
-                        <Text style={{ fontSize: 22, color: on ? j.buttonInk : j.goldText }}>{c.glyph}</Text>
-                      </View>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={{ fontFamily: 'Inter-SemiBold', fontSize: 17, color: j.ink }}>{c.title}</Text>
-                        <Text style={{ fontFamily: 'Inter-Regular', fontSize: 14, color: j.soft }}>{c.line}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          ) : null}
-
           {step === 'begin' ? (
             <>
               <Text accessibilityRole="header" style={{ fontFamily: 'Fraunces-SemiBold', fontSize: 30, color: j.ink }}>
-                {parentOnly ? 'Your parent account' : 'Your journey begins'}
+                {parentOnly ? copy.createProfileTitleParent : copy.createProfileTitle}
               </Text>
               {/* A preview of the Learner card they will see on Progress. */}
               <View
@@ -274,17 +212,15 @@ export function CreateProfileForm() {
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={{ fontFamily: 'Fraunces-SemiBold', fontSize: 22, color: j.ink }}>{trimmed}</Text>
                   <Text style={{ fontFamily: 'Inter-Medium', fontSize: 14, color: j.soft }}>
-                    {parentOnly ? 'Parent' : `${LEVEL_LABELS[level]} · ${GOAL_LABELS[goal]}`}
+                    {parentOnly ? copy.createProfileParent : copy.createProfilePreview(level, goal)}
                   </Text>
                   <Text style={{ fontFamily: 'Inter-Regular', fontSize: 13, color: j.muted }}>
-                    From {formatGregorian(today)} · {formatHijri(today)}
+                    {copy.learnerSince(formatGregorian(today), formatHijri(today))}
                   </Text>
                 </View>
               </View>
               <Text style={{ fontFamily: 'Inter-Regular', fontSize: 15, color: j.soft }}>
-                {parentOnly
-                  ? 'Next, add your child. Their progress stays private to your family.'
-                  : 'No points, no leaderboards: your progress is between you and Allah. May He make it easy for you.'}
+                {parentOnly ? copy.createProfileBodyParent : copy.createProfileBody}
               </Text>
 
               <Pressable
@@ -312,7 +248,7 @@ export function CreateProfileForm() {
                 >
                   {adult ? <Text style={{ color: j.buttonInk, fontFamily: 'Inter-SemiBold', fontSize: 15 }}>✓</Text> : null}
                 </View>
-                <Text style={{ flex: 1, fontFamily: 'Inter-Regular', fontSize: 16, color: j.ink }}>I am 18 or older</Text>
+                <Text style={{ flex: 1, fontFamily: 'Inter-Regular', fontSize: 16, color: j.ink }}>{copy.createProfileAdult}</Text>
               </Pressable>
             </>
           ) : null}
@@ -327,7 +263,7 @@ export function CreateProfileForm() {
         {step === 'begin' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={parentOnly ? 'Continue' : 'Begin'}
+            accessibilityLabel={parentOnly ? copy.createProfileContinue : copy.createProfileBegin}
             testID="create-profile-save"
             accessibilityState={{ disabled: busy }}
             disabled={busy}
@@ -342,13 +278,13 @@ export function CreateProfileForm() {
             }}
           >
             <Text style={{ fontFamily: 'Inter-SemiBold', fontSize: 17, color: j.buttonInk }}>
-              {busy ? 'Setting up…' : parentOnly ? 'Continue' : 'Bismillah, begin'}
+              {busy ? copy.createProfileBusy : parentOnly ? copy.createProfileContinue : copy.createProfileBegin}
             </Text>
           </Pressable>
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Next"
+            accessibilityLabel={copy.createProfileNext}
             testID="create-profile-next"
             accessibilityState={{ disabled: !trimmed }}
             disabled={!trimmed}
@@ -362,7 +298,7 @@ export function CreateProfileForm() {
               opacity: trimmed ? 1 : 0.4,
             }}
           >
-            <Text style={{ fontFamily: 'Inter-SemiBold', fontSize: 17, color: j.buttonInk }}>Next</Text>
+            <Text style={{ fontFamily: 'Inter-SemiBold', fontSize: 17, color: j.buttonInk }}>{copy.createProfileNext}</Text>
           </Pressable>
         )}
       </ScrollView>

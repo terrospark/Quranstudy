@@ -10,24 +10,28 @@ import { router } from '../../navigation/router';
 import { useJariya } from '../../theme/theme';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { memorizeRun, memorizeRunPath } from '../portion/memorizeRun';
-import { pageTickKeys, sliceFor } from '../portion/ways';
+import { memorizeCreditKeys, sliceFor } from '../portion/ways';
 import type { MethodId } from './methods';
 
 /**
- * Counts a finished Daily Portion run: sends the run's ayat as memorize ticks, once.
- * Mount it from the summary on. "Once" holds because
- *  - the ref below lets the effect send a single time per mounted session (a session is keyed per
- *    run, so re-renders, a back-and-forth between summary and done, or a refetch cannot repeat it);
+ * Counts a finished memorize run toward today's Daily Portion: sends the run's ayat as memorize
+ * ticks, once, for every session (a weekday plan, a free pick, a Daily Portion run alike).
+ * Mount it from the summary on. It sends only when
+ *  - `ready` is true (the test is saved: a run that was left unfinished never counts), and
+ *  - today's Daily Portion is in the cache (it waits for it rather than guessing), and
+ *  - some of the run is still unticked inside today's memorize slice (`memorizeCreditKeys`).
+ * A run with nothing to credit sends nothing and shows nothing.
+ * "Once" holds because
+ *  - the ref below lets the effect decide a single time per mounted session, so re-renders, a
+ *    back-and-forth between summary and done, a saved status that flips, or a refetch cannot repeat it;
  *  - only ayat still unticked in the cached slice are sent, and the optimistic tick marks them done
  *    at once, so a second visit to the same run (or a run another phone already counted) sends nothing;
- *    a cached slice that holds none of the run is out of date, so then the whole run is sent;
  *  - the server adds only ayat not yet in the slice's done set.
- * It waits for the Learner's daily portion to be in the cache rather than guessing.
  * A 4xx refusal (the server's slice differs from the cached one) is not swallowed: the Daily Portion
  * is refetched and the Learner is told, in plain words, that these ayat did not count. Offline and
  * server errors go through the outbox and never reach here as refusals.
  */
-export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: string[] }) {
+export function DailyRunTicker({ learnerId, keys, ready }: { learnerId: string; keys: string[]; ready: boolean }) {
   const qc = useQueryClient();
   const state = useDailyPortion(learnerId).data;
   const { mutateAsync } = useMarkDone(learnerId);
@@ -35,13 +39,9 @@ export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: s
   const j = useJariya();
   const [refusal, setRefusal] = useState<'outside' | 'failed' | null>(null);
   useEffect(() => {
-    if (sent.current || !state) return;
+    if (sent.current || !ready || !state) return;
     sent.current = true;
-    const slice = sliceFor(state, 'memorize');
-    const known = new Set(slice?.keys ?? []);
-    // A cached slice that holds none of the run (an old day, a slice moved on another phone) cannot
-    // say what is left: send the whole run and let the server decide, instead of dropping it.
-    const fresh = keys.some((k) => known.has(k)) ? pageTickKeys(slice, keys) : keys;
+    const fresh = memorizeCreditKeys(sliceFor(state, 'memorize'), keys);
     if (fresh.length === 0) return;
     // The server moves these ayat to "learning"; refresh the lists so "mark memorized" can see them.
     const refresh = () => {
@@ -60,7 +60,7 @@ export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: s
       setRefusal(now && !keys.some((k) => inSlice.has(k)) ? 'outside' : 'failed');
     };
     mutateAsync({ verseKeys: fresh, way: 'memorize' }).then(refresh, refused);
-  }, [state, keys, learnerId, mutateAsync, qc]);
+  }, [state, ready, keys, learnerId, mutateAsync, qc]);
   if (!refusal) return null;
   return (
     <Text accessibilityLiveRegion="polite" style={{ color: j.ink, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 }}>

@@ -213,7 +213,7 @@ function sliceForNewDay(
  * ("Read 2 pages") until the server's answer lands.
  */
 export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState {
-  const today = { date, amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 };
+  const today = { date, amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false };
   const s = state.settings;
   const readFinished =
     !!state.portion && (state.portion.remaining === 0 || (state.today.completed && state.today.completedBy !== 'memorize'));

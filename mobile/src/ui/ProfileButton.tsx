@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
 import { useActiveLearnerId, useMe } from '../api/queries';
 import { useIsChildDevice } from '../state/childDevice';
+import { settingsHref } from './settingsHref';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
 import { Icon } from './icons';
@@ -30,7 +31,7 @@ export function ProfileButton({ look = 'initial' }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={child ? 'My profile' : 'Profile and settings'}
-      onPress={() => router.navigate(child ? '/child-menu' : '/settings')}
+      onPress={() => router.navigate(settingsHref(child))}
       hitSlop={4}
     >
       {look === 'settings' && !child ? (

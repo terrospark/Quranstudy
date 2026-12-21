@@ -44,6 +44,23 @@ export const onboardingText = {
   get portionGuestNote() { return t('onboardingFlow.portionGuestNote'); },
   get whileYouRead() { return t('onboardingFlow.whileYouRead'); },
 
+  // Welcome: "What does your day look like?".
+  get dayTitle() { return t('onboardingFlow.dayTitle'); },
+  get dayBody() { return t('onboardingFlow.dayBody'); },
+  get dayRead() { return t('onboardingFlow.dayRead'); },
+  get dayReadLine() { return t('onboardingFlow.dayReadLine'); },
+  get dayMemorize() { return t('onboardingFlow.dayMemorize'); },
+  get dayMemorizeLine() { return t('onboardingFlow.dayMemorizeLine'); },
+  get dayBoth() { return t('onboardingFlow.dayBoth'); },
+  get dayBothLine() { return t('onboardingFlow.dayBothLine'); },
+  get dayAdhkar() { return t('onboardingFlow.dayAdhkar'); },
+  get dayAdhkarHint() { return t('onboardingFlow.dayAdhkarHint'); },
+  get dayChange() { return t('onboardingFlow.dayChange'); },
+  get dayGuestNote() { return t('onboardingFlow.dayGuestNote'); },
+  get recapDay() { return t('onboardingFlow.recapDay'); },
+  get recapAdhkar() { return t('onboardingFlow.recapAdhkar'); },
+  get recapAdhkarValue() { return t('onboardingFlow.recapAdhkarValue'); },
+
   // Welcome: the last step.
   get recapLook() { return t('settingsFilterLook'); },
   get next() { return t('firstRunContinue'); },

@@ -33,6 +33,7 @@ const VIEW = {
   stale: false,
   overrideUntil: null as string | null,
   emailAlerts: false,
+  requireAdhkar: false,
   goalReady: true,
   tamper: [] as { id: string; type: string; at: string }[],
 };
@@ -143,9 +144,9 @@ describe('Parent Quran Lock screen', () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
     await renderScreen();
     for (const [label, minutes] of [
-      ['Unlock for 30 minutes', 30],
-      ['Unlock for 1 hour', 60],
-      ['Unlock for 2 hours', 120],
+      ['Open for 30 minutes', 30],
+      ['Open for 1 hour', 60],
+      ['Open for 2 hours', 120],
     ] as const) {
       await fireEvent.press(await find(() => screen.getByLabelText(label)));
       await waitFor(() => expect(calls('POST').some((c) => c[1].body.minutes === minutes)).toBe(true));
@@ -153,13 +154,13 @@ describe('Parent Quran Lock screen', () => {
     const posts = calls('POST');
     expect(posts.map((c) => c[1].body)).toEqual([{ minutes: 30 }, { minutes: 60 }, { minutes: 120 }]);
     expect(posts[0][0]).toBe('/v1/learners/l2/quran-lock/override');
-    expect(screen.queryByLabelText('Unlock for 4 hours')).toBeNull();
+    expect(screen.queryByLabelText('Open for 4 hours')).toBeNull();
   });
 
   it('shows when the unlock ends and "Lock again" ends it', async () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, overrideUntil: '2999-01-01T10:00:00Z' };
     await renderScreen();
-    expect(await find(() => screen.getByText(/^Unlocked until /))).toBeTruthy();
+    expect(await find(() => screen.getByText(/^Apps open until /))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Lock again'));
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1));
     expect(calls('DELETE')[0][0]).toBe('/v1/learners/l2/quran-lock/override');
@@ -233,6 +234,26 @@ describe('Parent Quran Lock screen', () => {
     expect(puts()[0][1].body).toEqual({ emailAlerts: true });
   });
 
+  it('Adhkar counts too is off by default, says what it does, and sends requireAdhkar only', async () => {
+    await renderScreen();
+    const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
+    expect(sw.props.value).toBe(false);
+    expect(screen.getByText('The apps open once the portion and the morning or evening adhkar are done.')).toBeTruthy();
+    await fireEvent(sw, 'valueChange', true);
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ requireAdhkar: true });
+  });
+
+  it('Adhkar counts too turns off with requireAdhkar false', async () => {
+    view = { ...view, requireAdhkar: true };
+    await renderScreen();
+    const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
+    expect(sw.props.value).toBe(true);
+    await fireEvent(sw, 'valueChange', false);
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ requireAdhkar: false });
+  });
+
   it('turning off sends enabled:false only, with no disclosure', async () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
     await renderScreen();
@@ -286,7 +307,7 @@ describe('Parent Quran Lock screen', () => {
 
   it('has no screen words typed into the file', () => {
     const src = readFileSync(require.resolve('../../app/family/quran-lock.tsx'), 'utf8');
-    for (const text of ['Unlock for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
+    for (const text of ['Open for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
       expect(src).not.toContain(text);
     }
   });

@@ -103,6 +103,14 @@ export function pageTickKeys(slice: DailyPortionSlice | null, pageKeys: string[]
 }
 
 /**
+ * The ayat of a finished memorize run that count toward today's memorize slice: inside it and not
+ * ticked yet. `[]` when there is no slice or none of the run is inside it.
+ */
+export function memorizeCreditKeys(slice: DailyPortionSlice | null, runKeys: string[]): string[] {
+  return pageTickKeys(slice, runKeys);
+}
+
+/**
  * Today's reading count after a tick, as the server will count it: ayat for an ayahs goal; for
  * pages or juz, the whole goal once the slice is finished (the client does not know where each
  * page or juz ends, so a part-read one waits for the server's answer).

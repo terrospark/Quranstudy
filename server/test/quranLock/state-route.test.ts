@@ -23,6 +23,7 @@ const child = {
 };
 const PIN = '246810';
 const STATE_KEYS = [
+  'adhkarDone',
   'allowlist',
   'doneToday',
   'enabled',
@@ -32,6 +33,7 @@ const STATE_KEYS = [
   'lockUntilMs',
   'locked',
   'reason',
+  'requireAdhkar',
   'serverNowMs',
   'timezone',
   'today',
@@ -145,6 +147,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: null,
       lockStartTime: '16:00',
       doneToday: false,
+      adhkarDone: false,
+      requireAdhkar: false,
       goalReady: true,
       timezone: 'Africa/Lagos',
       today: '2026-11-25',
@@ -259,6 +263,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: 'moved',
       lockStartTime: '16:00',
       doneToday: false,
+      adhkarDone: false,
+      requireAdhkar: false,
       goalReady: true,
       timezone: null,
       today: '2026-11-27',
@@ -385,6 +391,59 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     ).toBe(200);
     expect((await state()).json().locked).toBe(false);
     expect((await setGoal('ayahs')).statusCode).toBe(200);
+  });
+
+  it('"Adhkar counts too": a finished portion alone keeps the lock until one adhkar is done', async () => {
+    at('2026-12-05T17:00:00Z'); // 18:00 on the 5th in Lagos, after the Lock Start Time
+    expect((await call('GET', lock(), parent)).json().requireAdhkar).toBe(false);
+    const on = await call('PUT', lock(), parent, { requireAdhkar: true });
+    expect(on.statusCode).toBe(200);
+    expect(on.json().requireAdhkar).toBe(true);
+    expect((await call('GET', lock(), parent)).json().requireAdhkar).toBe(true);
+
+    const portion = (
+      await call('GET', `/v1/learners/${learner}/daily-portion?date=2026-12-05`, parent)
+    ).json().portion.keys as string[];
+    for (const k of portion) await markDone(k);
+    const portionOnly = (await state()).json();
+    expect(portionOnly).toMatchObject({
+      requireAdhkar: true,
+      adhkarDone: false,
+      locked: true,
+      doneToday: false,
+    });
+
+    const adhkar = await call('POST', `/v1/learners/${learner}/daily-portion/adhkar`, parent, {
+      slot: 'evening',
+      date: '2026-12-05',
+      request_id: '3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e41',
+    });
+    expect(adhkar.statusCode).toBe(200);
+    const both = (await state()).json();
+    expect(both).toMatchObject({ requireAdhkar: true, adhkarDone: true, doneToday: true });
+    expect(both.locked).toBe(false);
+
+    // Turned off again: the finished portion alone is enough.
+    expect((await call('PUT', lock(), parent, { requireAdhkar: false })).json().requireAdhkar).toBe(
+      false,
+    );
+    expect((await state()).json()).toMatchObject({ requireAdhkar: false, doneToday: true });
+  });
+
+  it('"Adhkar counts too": adhkar without the portion does not open the lock', async () => {
+    at('2026-12-06T17:00:00Z');
+    await call('PUT', lock(), parent, { requireAdhkar: true });
+    await call('POST', `/v1/learners/${learner}/daily-portion/adhkar`, parent, {
+      slot: 'morning',
+      date: '2026-12-06',
+      request_id: '3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e42',
+    });
+    expect((await state()).json()).toMatchObject({
+      adhkarDone: true,
+      doneToday: false,
+      locked: true,
+    });
+    await call('PUT', lock(), parent, { requireAdhkar: false });
   });
 
   it('revoking the lock device: it can no longer call /state, and the settings row survives', async () => {

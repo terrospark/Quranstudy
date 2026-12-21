@@ -21,3 +21,11 @@ export const prayerSettingsLabel = (city: string) => t('todayScreen.prayerSettin
 
 /** "Next up, Al-Baqarah": the small line of the row under a finished portion. */
 export const nextUpSurah = (surah: string) => t('todayScreen.nextUpSurah', { surah });
+
+/** The one-time card after a new Learner's first finished day. */
+export const makeItYoursText = {
+  get title() { return t('todayScreen.makeItYoursTitle'); },
+  get body() { return t('todayScreen.makeItYoursBody'); },
+  get more() { return t('todayScreen.makeItYoursMore'); },
+  get done() { return t('done'); },
+};

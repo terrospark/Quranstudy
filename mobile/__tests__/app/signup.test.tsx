@@ -316,6 +316,6 @@ describe('signing in to an account that never finished verification', () => {
     await press('Sign in');
     expect(auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'late@example.com' });
     expect(screen.getByPlaceholderText('6-digit code')).toBeTruthy();
-    expect(screen.getByText(/finish verifying/i)).toBeTruthy();
+    expect(screen.getByText(/email isn't verified yet/i)).toBeTruthy();
   });
 });

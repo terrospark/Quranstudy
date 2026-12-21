@@ -31,6 +31,7 @@ const ui = () => (
 );
 
 beforeEach(() => {
+  useWelcome.setState({ audience: null, level: null, preset: null });
   mockApi.mockReset().mockResolvedValue({});
   jest.mocked(router.replace).mockClear();
   jest.mocked(router.push).mockClear();
@@ -46,16 +47,15 @@ async function begin() {
   await fireEvent.press(screen.getByTestId('create-profile-save'));
 }
 
-it('walks name, goal and preview, then creates the account and learner and opens Today', async () => {
-  useWelcome.setState({ audience: 'me', level: 'some' });
+it('walks name and preview only, then creates the account and learner and opens Today', async () => {
+  useWelcome.setState({ audience: 'me', level: 'some', preset: 'read' });
   await render(ui());
   await nameStep('  Aisha Bint Ali ');
-  expect(screen.getByText(/What brings you to the Quran, Aisha\?/)).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('create-profile-goal-memorize'));
-  await fireEvent.press(screen.getByTestId('create-profile-next'));
-  // The preview shows the Learner card they will get.
+  // There is no goal question: the preview is the second and last screen.
+  expect(screen.queryByText(/What brings you to the Quran/)).toBeNull();
+  expect(screen.queryByTestId('create-profile-goal-memorize')).toBeNull();
   expect(screen.getByText('AA')).toBeTruthy();
-  expect(screen.getByText('Reading slowly · Memorize')).toBeTruthy();
+  expect(screen.getByText('Reading slowly · Daily reading')).toBeTruthy();
   await begin();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
   expect(mockApi).toHaveBeenNthCalledWith(1, '/v1/me', {
@@ -64,12 +64,32 @@ it('walks name, goal and preview, then creates the account and learner and opens
   });
   expect(mockApi).toHaveBeenNthCalledWith(2, '/v1/learners', {
     method: 'POST',
-    body: { kind: 'self', nickname: 'Aisha Bint Ali', age_band: '18_plus', level: 'reads_slowly', goal: 'memorize' },
+    body: { kind: 'self', nickname: 'Aisha Bint Ali', age_band: '18_plus', level: 'reads_slowly', goal: 'daily_reading' },
   });
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+it('posts the goal derived from the welcome: memorize preset gives memorize', async () => {
+  useWelcome.setState({ audience: 'me', level: 'fluent', preset: 'memorize' });
+  await render(ui());
+  await nameStep('Aisha');
+  expect(screen.getByText('Reading fluently · Memorize')).toBeTruthy();
+  await begin();
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
+  expect(mockApi.mock.calls[1]![1].body).toMatchObject({ level: 'reads_fluently', goal: 'memorize' });
+});
+
+it('a beginner is set to learn to read, whatever the day preset', async () => {
+  useWelcome.setState({ audience: 'me', level: 'beginner', preset: 'memorize' });
+  await render(ui());
+  await nameStep('Aisha');
+  await begin();
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
+  expect(mockApi.mock.calls[1]![1].body).toMatchObject({ level: 'learning_letters', goal: 'learn_to_read' });
 });
 
 it('cannot move on without a name, and Back returns to the previous step', async () => {
-  useWelcome.setState({ audience: 'me', level: null });
+  useWelcome.setState({ audience: 'me', level: null, preset: null });
   await render(ui());
   expect(screen.getByTestId('create-profile-next')).toBeDisabled();
   await nameStep('Aisha');
@@ -78,7 +98,7 @@ it('cannot move on without a name, and Back returns to the previous step', async
 });
 
 it('caches the new profile before leaving, so the tabs do not send the user back to setup', async () => {
-  useWelcome.setState({ audience: 'me', level: null });
+  useWelcome.setState({ audience: 'me', level: null, preset: null });
   const qc = new QueryClient();
   mockApi.mockImplementation(async (path: string, init?: { method?: string }) =>
     path === '/v1/me' && !init
@@ -93,14 +113,14 @@ it('caches the new profile before leaving, so the tabs do not send the user back
     </QueryClientProvider>,
   );
   await nameStep('Aisha');
-  await fireEvent.press(screen.getByTestId('create-profile-next'));
   await begin();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/today'));
-  expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);  // The Daily Portion sheet opens over Today; closing it skips the step.
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+  expect(qc.getQueryData<{ learners: unknown[] }>(['me'])?.learners).toHaveLength(1);
+  // The day from the welcome is saved on Today, so no Daily Portion sheet opens here.
+  expect(router.push).not.toHaveBeenCalled();
 });
 
-it('a parent setting up only for a child skips the goal and goes to add the child', async () => {
+it('a parent setting up only for a child goes to add the child', async () => {
   useWelcome.setState({ audience: 'child', level: null });
   await render(ui());
   await nameStep('Umm Yusuf');
