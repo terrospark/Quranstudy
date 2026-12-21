@@ -33,7 +33,10 @@ export function readerQuiet(o: {
   revealed: boolean;
   loading: boolean;
   playing: boolean;
+  /** This screen is the one in front: no other screen (tafsir, surah map, settings) is pushed over it. */
+  focused: boolean;
 }): boolean {
+  if (!o.focused) return false;
   const occupied = o.busy || o.chooserVisible || o.optionsOpen || o.voiceOpen || o.panelOpen || o.selected;
   return !occupied && o.revealed && !o.loading && !o.playing;
 }

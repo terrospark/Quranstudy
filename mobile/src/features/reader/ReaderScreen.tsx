@@ -430,9 +430,15 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     });
     return () => animations.forEach((animation) => animation.stop());
   }, [headerHidden, reduceMotion, headerMotion, toolbarMotion]);
+  // False while another screen (tafsir, the surah map, settings) is pushed over the Reader.
+  const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => {
     setChromeOverride(null);
-    return () => setChromeOverride(null);
+    setFocused(true);
+    return () => {
+      setChromeOverride(null);
+      setFocused(false);
+    };
   }, []));
   const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
@@ -970,6 +976,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         revealed={surface === 'scroll' ? !scrollTucked : swift && surface === 'study' ? !chromeHidden || bar.collapsed : !headerHidden}
         onExpand={surface === 'scroll' ? () => setScrollReveal((n) => n + 1) : revealChrome}
         bottomInset={dockBottom}
+        focused={focused}
         headerBottom={hintTop}
         autoScroll={autoSpeed}
         onAutoScroll={setAutoSpeed}

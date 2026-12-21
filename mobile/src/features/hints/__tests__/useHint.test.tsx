@@ -381,4 +381,19 @@ describe('useHintOn', () => {
     await second.unmount();
     expect(first.result.current.on).toBe(true);
   });
+  it('after a second instance shows and unmounts, the first instance\'s hint is back in the slot', async () => {
+    const first = await renderHook(() => ({
+      h: useHint('reader', { eligible: ['reader.ayah'], quiet: true }),
+      on: useHintOn('reader.ayah'),
+    }));
+    await advance(QUIET_MS);
+    expect(first.result.current.on).toBe(true);
+    const second = await renderHook(() => useHint('tafsir', { eligible: ['tafsir.size'], quiet: true }));
+    await advance(QUIET_MS);
+    expect(second.result.current.hint).toBe('tafsir.size');
+    expect(first.result.current.h.hint).toBe('reader.ayah');
+    await second.unmount();
+    expect(first.result.current.h.hint).toBe('reader.ayah');
+    expect(first.result.current.on).toBe(true);
+  });
 });

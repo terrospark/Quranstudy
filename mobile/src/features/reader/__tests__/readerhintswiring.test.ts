@@ -49,14 +49,19 @@ describe('readerQuiet', () => {
     revealed: true,
     loading: false,
     playing: false,
+    focused: true,
   };
 
   it('is true only when nothing holds it back', () => {
     expect(readerQuiet(calm)).toBe(true);
   });
 
-  it.each(Object.keys(calm).filter((k) => k !== 'revealed'))('is false when %s', (key) => {
+  it.each(Object.keys(calm).filter((k) => k !== 'revealed' && k !== 'focused'))('is false when %s', (key) => {
     expect(readerQuiet({ ...calm, [key]: true })).toBe(false);
+  });
+
+  it('is false while another screen covers the Reader', () => {
+    expect(readerQuiet({ ...calm, focused: false })).toBe(false);
   });
 
   it('is false while the controls are hidden', () => {

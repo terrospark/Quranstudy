@@ -14,6 +14,12 @@ export const DONE_MS = 900;
 /** The hint whose bubble is on screen right now, so a control can breathe. Never persisted. */
 const useShownHint = create<{ shown: HintId | null }>(() => ({ shown: null }));
 
+const shownBy = new Map<object, HintId>();
+function publishShown() {
+  const latest = [...shownBy.values()].pop() ?? null;
+  if (useShownHint.getState().shown !== latest) useShownHint.setState({ shown: latest });
+}
+
 /** True while that hint's bubble is on screen in phase 'show'. */
 export function useHintOn(id: HintId): boolean {
   return useShownHint((s) => s.shown === id);
@@ -152,23 +158,21 @@ export function useHint(
     onScreenRef.current = shownNow !== null;
   });
 
-  // The slot is shared by every mounted instance (the tafsir sheet opens over the Reader), so an
-  // instance only clears it when it still holds this instance's own hint.
-  const putInSlot = useRef<HintId | null>(null);
-  const clearOwn = () => {
-    const mine = putInSlot.current;
-    putInSlot.current = null;
-    if (mine !== null && useShownHint.getState().shown === mine) useShownHint.setState({ shown: null });
-  };
+  // Every mounted instance says what it shows; the slot holds the latest one still showing, so an
+  // instance that mounts, shows and unmounts (the tafsir sheet over the Reader) gives the slot back.
+  const slotKey = useRef({});
   useEffect(() => {
-    if (shownNow === null) {
-      clearOwn();
-    } else {
-      putInSlot.current = shownNow;
-      useShownHint.setState({ shown: shownNow });
-    }
+    shownBy.delete(slotKey.current);
+    if (shownNow !== null) shownBy.set(slotKey.current, shownNow);
+    publishShown();
   }, [shownNow]);
-  useEffect(() => clearOwn, []);
+  useEffect(() => {
+    const key = slotKey.current;
+    return () => {
+      shownBy.delete(key);
+      publishShown();
+    };
+  }, []);
 
   const notNow = useCallback(() => {
     if (picked === null) return;

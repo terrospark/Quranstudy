@@ -80,6 +80,8 @@ interface Props {
   revealed: boolean;
   /** The bottom safe-area inset. */
   bottomInset: number;
+  /** False while another screen is pushed over the Reader: its tips wait. */
+  focused?: boolean;
   /** Where the header ends, from the top of the screen: the hints that belong to it sit under it. */
   headerBottom: number;
   autoScroll: AutoScrollSpeed;
@@ -97,7 +99,7 @@ interface Props {
  * its "Aa Page" panel, the meaning ribbon for a tapped ayah, the reading options sheet, the
  * first-run Pages-or-Scroll chooser, the voice sheet and the first-use tips.
  */
-export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, headerBottom, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
+export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
   const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
@@ -248,6 +250,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     revealed,
     loading,
     playing,
+    focused,
   });
   const eligible = readerEligibleHints({ rail, scrollSurface: surface === 'scroll', voiceReady });
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
