@@ -162,6 +162,7 @@ it('drops a confirmed day when the person goes back and picks the child audience
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: 'My child' }));
     expect(usePortionChoice.getState().pending).toBeNull();
+    expect(useWelcome.getState().preset).toBeNull();
   } finally {
     spy.mockRestore();
   }
@@ -176,4 +177,5 @@ it('drops a confirmed day when the welcome is skipped afterwards', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
   await waitFor(() => screen.getByText('Today screen'));
   expect(usePortionChoice.getState().pending).toBeNull();
+  expect(useWelcome.getState().preset).toBeNull();
 });

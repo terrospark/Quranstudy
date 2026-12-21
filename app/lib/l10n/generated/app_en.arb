@@ -3505,7 +3505,7 @@
   "createProfileTitle": "Your profile",
   "createProfileTitleParent": "Your parent account",
   "createProfileParent": "Parent",
-  "createProfilePreview": "{level, select, cannot_read {Starting out} learning_letters {Learning letters} reads_slowly {Reading slowly} reads_fluently {Reading fluently} other {Memorizing}} · {goal, select, learn_to_read {Learn to read} understand {Understand} memorize {Memorize} other {Daily reading}}",
+  "createProfilePreview": "{level, select, cannot_read {Starting out} learning_letters {Learning letters} reads_slowly {Reading slowly} reads_fluently {Reading fluently} memorizing {Memorizing} other {Starting out}} · {goal, select, learn_to_read {Learn to read} understand {Understand} memorize {Memorize} other {Daily reading}}",
   "@createProfilePreview": {
     "placeholders": {
       "goal": {},

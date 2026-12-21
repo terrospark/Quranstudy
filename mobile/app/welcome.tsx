@@ -66,6 +66,7 @@ export default function Welcome() {
   const skip = () => {
     // A day confirmed earlier is not kept when the person skips the rest.
     usePortionChoice.getState().setPending(null);
+    useWelcome.getState().setPreset(null);
     finish('/today');
   };
 
@@ -75,6 +76,7 @@ export default function Welcome() {
     if (a === 'child') {
       // A day confirmed before going Back is not for the child.
       usePortionChoice.getState().setPending(null);
+      useWelcome.getState().setPreset(null);
       setDayChosen(false);
     }
     // A parent setting up only for a child has no Arabic level of their own to ask about.

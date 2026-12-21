@@ -31,6 +31,7 @@ const ui = () => (
 );
 
 beforeEach(() => {
+  useWelcome.setState({ audience: null, level: null, preset: null });
   mockApi.mockReset().mockResolvedValue({});
   jest.mocked(router.replace).mockClear();
   jest.mocked(router.push).mockClear();
@@ -97,7 +98,7 @@ it('cannot move on without a name, and Back returns to the previous step', async
 });
 
 it('caches the new profile before leaving, so the tabs do not send the user back to setup', async () => {
-  useWelcome.setState({ audience: 'me', level: null });
+  useWelcome.setState({ audience: 'me', level: null, preset: null });
   const qc = new QueryClient();
   mockApi.mockImplementation(async (path: string, init?: { method?: string }) =>
     path === '/v1/me' && !init
