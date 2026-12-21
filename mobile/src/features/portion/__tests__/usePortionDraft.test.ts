@@ -12,7 +12,7 @@ const current: DailyPortionSettings = {
   memorizeAmount: null,
   memorizeStartPosition: null,
   reminderTime: null,
-  timezone: 'Africa/Lagos',
+  timezone: 'Africa/Lagos', includeAdhkar: false,
 };
 
 it('sends the way, both amounts and nothing until Save', async () => {

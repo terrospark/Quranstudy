@@ -240,8 +240,8 @@ describe('Today’s Daily Portion row', () => {
   const memorizeState = (done: string[] = [], ways: 'read' | 'memorize' | 'either' = 'memorize'): DailyPortionState => {
     const keys = ['67:1', '67:2', '67:3'];
     return {
-      settings: { unit: 'ayahs', amount: 3, reminderTime: null, ways, memorizeUnit: 'ayahs', memorizeAmount: 3, memorizeStartPosition: null, timezone: 'UTC' },
-      today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: done.length },
+      settings: { unit: 'ayahs', amount: 3, reminderTime: null, ways, memorizeUnit: 'ayahs', memorizeAmount: 3, memorizeStartPosition: null, timezone: 'UTC', includeAdhkar: false },
+      today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: done.length, adhkarMorning: false, adhkarEvening: false },
       streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn: null },
       portion: null,
       memorize: { from: keys[0], to: keys[2], keys, total: 3, done, remaining: 3 - done.length },

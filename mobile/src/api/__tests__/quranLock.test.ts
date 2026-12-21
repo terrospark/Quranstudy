@@ -31,6 +31,7 @@ const view = {
   stale: false,
   overrideUntil: null,
   emailAlerts: true,
+  requireAdhkar: true,
   goalReady: true,
   tamper: [{ id: 't1', type: 'service_stopped', at: '2026-11-23T09:00:00.000Z' }],
 };
@@ -61,6 +62,7 @@ describe('parseQuranLock', () => {
       stale: false,
       overrideUntil: null,
       emailAlerts: false,
+      requireAdhkar: false,
       goalReady: false,
       tamper: [],
     });

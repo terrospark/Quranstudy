@@ -268,6 +268,31 @@ describe("parseDailyPortion", () => {
   });
 });
 
+describe("parseDailyPortion adhkar", () => {
+  it("defaults to off and not done when the server says nothing", () => {
+    const w = parseDailyPortion({ settings: { unit: "pages", amount: 2 }, today: {} });
+    expect(w.settings?.includeAdhkar).toBe(false);
+    expect(w.today.adhkarMorning).toBe(false);
+    expect(w.today.adhkarEvening).toBe(false);
+  });
+
+  it("reads include_adhkar and the two day marks", () => {
+    const w = parseDailyPortion({
+      settings: { include_adhkar: true },
+      today: { adhkar_morning: true, adhkar_evening: false },
+    });
+    expect(w.settings?.includeAdhkar).toBe(true);
+    expect(w.today.adhkarMorning).toBe(true);
+    expect(w.today.adhkarEvening).toBe(false);
+  });
+
+  it("ignores values that are not booleans", () => {
+    const w = parseDailyPortion({ settings: { include_adhkar: "yes" }, today: { adhkar_morning: 1 } });
+    expect(w.settings?.includeAdhkar).toBe(false);
+    expect(w.today.adhkarMorning).toBe(false);
+  });
+});
+
 describe("parseDailyPortion ways", () => {
   const slice = (keys: string[], done: string[] = []) => ({
     from: keys[0],

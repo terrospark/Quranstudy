@@ -2,6 +2,7 @@ import type { PrayerTimesByName } from '../../prayer/times';
 import type { HisnItem } from '../types';
 import { HISN } from '../hisn.generated';
 import {
+  adhkarSlotFor,
   onlySlot,
   slotByClock,
   adhkarDay,
@@ -230,6 +231,21 @@ describe('adhkarDay', () => {
 
   it('is the calendar day without prayer times', () => {
     expect(adhkarDay(new Date(2026, 11, 16, 0, 30), null)).toBe('2026-12-16');
+  });
+});
+
+describe('adhkarSlotFor: the slots the day records', () => {
+  it('names morning and evening of chapter 27 only', () => {
+    expect(CH_MORNING_EVENING).toBe(27);
+    expect(adhkarSlotFor(27, 'morning')).toBe('morning');
+    expect(adhkarSlotFor(27, 'evening')).toBe('evening');
+  });
+
+  it('is null for other chapters, prayers and nothing', () => {
+    expect(adhkarSlotFor(1, 'morning')).toBeNull();
+    expect(adhkarSlotFor(CH_AFTER_SALAH, 'fajr')).toBeNull();
+    expect(adhkarSlotFor(27, 'fajr')).toBeNull();
+    expect(adhkarSlotFor(27, null)).toBeNull();
   });
 });
 

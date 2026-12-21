@@ -80,6 +80,7 @@ function asSettings(d: PortionDraft, current: DailyPortionSettings | null = null
     memorizeStartPosition: null,
     reminderTime: current?.reminderTime ?? null,
     timezone: current?.timezone ?? '',
+    includeAdhkar: current?.includeAdhkar ?? false,
   };
 }
 

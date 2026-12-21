@@ -183,7 +183,7 @@ describe('useReciters', () => {
 function dailyPortion(remaining: number, done: string[], completed = false): DailyPortionState {
   return {
     settings: null,
-    today: { date: '', amountDone: 0, completed, completedBy: null, memorizeDone: 0 },
+    today: { date: '', amountDone: 0, completed, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
     streak: { current: 0, longest: 0, graceAvailable: true, graceUsedOn: null },
     portion: { from: '1:1', to: '1:2', keys: ['1:1', '1:2'], total: 2, done, remaining },
     memorize: null,
@@ -209,11 +209,11 @@ describe('done date time zone', () => {
   it('uses the stored daily-portion zone, not the device zone', () => {
     qc.setQueryData(['daily-portion', 'a'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos', includeAdhkar: false },
     });
     qc.setQueryData(['daily-portion', 'b'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Pacific/Honolulu' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Pacific/Honolulu', includeAdhkar: false },
     });
     expect(doneDate(qc, 'a', instant)).toBe('2026-11-24');
     expect(doneDate(qc, 'b', instant)).toBe('2026-11-23');
@@ -225,7 +225,7 @@ describe('done date time zone', () => {
     expect(doneDate(qc, 'a', instant)).toBe(localDate(instant));
     qc.setQueryData(['daily-portion', 'bad'], {
       ...dailyPortion(2, []),
-      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Not/AZone' },
+      settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Not/AZone', includeAdhkar: false },
     });
     expect(doneDate(qc, 'bad', instant)).toBe(localDate(instant));
   });
@@ -243,7 +243,7 @@ describe('done date time zone', () => {
     try {
       qc.setQueryData(['daily-portion', 'a'], {
         ...dailyPortion(2, []),
-        settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+        settings: { unit: 'ayahs', amount: 2, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos', includeAdhkar: false },
       });
       apiMock.mockResolvedValue(dailyPortionJson(1, ['1:1']));
       const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
@@ -421,7 +421,7 @@ describe('useMarkDone', () => {
       const got = qc.getQueryData<DailyPortionState>(['daily-portion', 'a']);
       expect(got?.memorize).toMatchObject({ done: ['3:1', '3:2'], remaining: 0 });
       expect(got?.portion).toMatchObject({ done: [], remaining: 2 });
-      expect(got?.today).toMatchObject({ completed: true, completedBy: 'memorize', memorizeDone: 2 });
+      expect(got?.today).toMatchObject({ completed: true, completedBy: 'memorize', memorizeDone: 2, adhkarMorning: false, adhkarEvening: false });
     });
     expect(apiMock.mock.calls[0][1].body).toMatchObject({ verse_keys: ['3:1', '3:2'], way: 'memorize' });
     // Memorizing finishes the day too, so both iPhone locks open on that tap.

@@ -134,6 +134,8 @@ export interface DailyPortionSettings {
   memorizeStartPosition: string | null;
   reminderTime: string | null;
   timezone: string;
+  /** Morning and evening adhkar count as part of the day. */
+  includeAdhkar: boolean;
 }
 
 export interface DailyPortionToday {
@@ -144,6 +146,10 @@ export interface DailyPortionToday {
   completedBy: PortionWay | null;
   /** Ayat of today's memorize slice ticked so far. */
   memorizeDone: number;
+  /** Morning adhkar done today. Only counted when `settings.includeAdhkar`. */
+  adhkarMorning: boolean;
+  /** Evening adhkar done today. */
+  adhkarEvening: boolean;
 }
 
 export interface Streak {

@@ -24,6 +24,8 @@ export type OutboxWriteType =
   | 'reading_time'
   | 'daily_portion_log'
   | 'daily_portion_done'
+  // Server-idempotent by request_id, and by slot and day.
+  | 'daily_portion_adhkar'
   | 'vocab_exposure'
   | 'hifz_review'
   | 'grammar_item_review'

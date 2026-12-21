@@ -11,7 +11,7 @@ const slice = (keys: string[], done: string[] = []): DailyPortionSlice => ({
 });
 const state = (memorize: DailyPortionSlice | null): DailyPortionState => ({
   settings: null,
-  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
+  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 0, longest: 0, graceAvailable: false } as DailyPortionState['streak'],
   portion: null,
   memorize,

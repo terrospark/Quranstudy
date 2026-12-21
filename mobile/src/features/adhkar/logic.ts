@@ -132,6 +132,11 @@ export function slotFor(chapterId: number, raw: unknown): AdhkarSlot | null {
   return null;
 }
 
+/** The slots a day records adhkar for: chapter 27's morning and evening, nothing else. */
+export function adhkarSlotFor(chapterId: number, slot: string | null): 'morning' | 'evening' | null {
+  return chapterId === CH_MORNING_EVENING && (slot === 'morning' || slot === 'evening') ? slot : null;
+}
+
 /**
  * The chapters read right through on `day` from the book itself (the whole chapter, no slot), in
  * ascending id order. A slot's own tally (this morning's, after this prayer's) is the card's to show.

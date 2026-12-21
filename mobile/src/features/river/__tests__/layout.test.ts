@@ -49,8 +49,8 @@ describe("riverLayout", () => {
 });
 
 const state = (over: Partial<DailyPortionState>): DailyPortionState => ({
-  settings: { unit: "ayahs", amount: 10, reminderTime: null, ways: "read" as const, memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: "UTC" },
-  today: { date: "2026-11-09", amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
+  settings: { unit: "ayahs", amount: 10, reminderTime: null, ways: "read" as const, memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: "UTC", includeAdhkar: false },
+  today: { date: "2026-11-09", amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn: null },
   portion: null,
   memorize: null,
@@ -79,9 +79,9 @@ describe("streamFill", () => {
         unit: "minutes",
         amount: 20,
         reminderTime: null, ways: "read" as const, memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null,
-        timezone: "UTC",
+        timezone: "UTC", includeAdhkar: false,
       },
-      today: { date: "2026-11-09", amountDone: 30, completed: false, completedBy: null, memorizeDone: 0 },
+      today: { date: "2026-11-09", amountDone: 30, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
     });
     expect(streamFill(mins)?.fraction).toBe(1);
     expect(streamFill(state({ settings: null }))).toBeNull();
@@ -94,7 +94,7 @@ describe("streamFill", () => {
         unit: "pages" as const,
         amount: 0,
         reminderTime: null, ways: "read" as const, memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null,
-        timezone: "UTC",
+        timezone: "UTC", includeAdhkar: false,
       },
     };
     expect(streamFill(state(zero))?.fraction).toBe(0);
@@ -106,7 +106,7 @@ describe("streamFill", () => {
       done: ["1:1"],
       remaining: 0,
     });
-    const today = { date: "x", amountDone: 3, completed: false, completedBy: null, memorizeDone: 0 };
+    const today = { date: "x", amountDone: 3, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false };
     expect(streamFill(state({ portion: p(0), today }))).toMatchObject({
       done: 3,
       goal: 10,
@@ -115,12 +115,12 @@ describe("streamFill", () => {
       unit: "minutes" as const,
       amount: 20,
       reminderTime: null, ways: "read" as const, memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null,
-      timezone: "UTC",
+      timezone: "UTC", includeAdhkar: false,
     };
     expect(
       streamFill(state({ settings: mins, portion: p(10), today })),
     ).toMatchObject({ done: 3, goal: 20 });
-    const done = { date: "x", amountDone: 3, completed: true, completedBy: null, memorizeDone: 0 };
+    const done = { date: "x", amountDone: 3, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false };
     expect(streamFill(state({ today: done }))).toMatchObject({
       fraction: 1,
       done: 3,
@@ -131,7 +131,7 @@ describe("streamFill", () => {
   it("is full when completed", () => {
     expect(
       streamFill(
-        state({ today: { date: "x", amountDone: 0, completed: true, completedBy: null, memorizeDone: 0 } }),
+        state({ today: { date: "x", amountDone: 0, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } }),
       )?.fraction,
     ).toBe(1);
   });

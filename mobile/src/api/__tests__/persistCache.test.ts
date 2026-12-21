@@ -92,7 +92,7 @@ describe('dropPastDays', () => {
     qc.setQueryData(['daily-portion', 'L1'], saved({}), { updatedAt: 1000 });
     dropPastDays(qc, now);
     const next = qc.getQueryData<DailyPortionState>(['daily-portion', 'L1']);
-    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 });
+    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false });
     expect(next?.portion).toEqual({ from: '2:284', to: '2:286', keys: ['2:284', '2:285', '2:286'], total: 3, done: [], remaining: 3 });
     // Still as old as the save, so it is refetched at once.
     expect(qc.getQueryState(['daily-portion', 'L1'])?.dataUpdatedAt).toBe(1000);
@@ -123,7 +123,7 @@ describe('dropPastDays', () => {
     }), { updatedAt: 1000 });
     dropPastDays(qc, now);
     const next = qc.getQueryData<DailyPortionState>(['daily-portion', 'L1']);
-    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 });
+    expect(next?.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false });
     expect(next?.settings).toMatchObject({ unit: 'pages', amount: 1, reminderTime: null, timezone: 'UTC' });
     expect(next?.portion).toBeNull();
     expect(next?.streak.current).toBe(4);
@@ -136,12 +136,12 @@ describe('dropPastDays', () => {
       settings: { unit: 'ayahs', amount: 3, ways: 'either', memorizeUnit: 'ayahs', memorizeAmount: 2, reminderTime: null, timezone: 'UTC' },
       portion: { from: '2:284', to: '2:286', keys: ['2:284', '2:285', '2:286'], total: 3, done: ['2:284'], remaining: 2 },
       memorize: { from: '78:1', to: '78:2', keys: ['78:1', '78:2'], total: 2, done: ['78:1', '78:2'], remaining: 0 },
-      today: { date: '2026-12-05', amountDone: 1, completed: true, completedBy: 'memorize', memorizeDone: 2 },
+      today: { date: '2026-12-05', amountDone: 1, completed: true, completedBy: 'memorize', memorizeDone: 2, adhkarMorning: false, adhkarEvening: false },
     };
 
     it('moves the finished memorize slice on and carries the unfinished read slice, each on its own', () => {
       const next = portionForNewDay(saved(either), '2026-12-06');
-      expect(next.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 });
+      expect(next.today).toEqual({ date: '2026-12-06', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false });
       expect(next.portion).toEqual({ from: '2:284', to: '2:286', keys: ['2:284', '2:285', '2:286'], total: 3, done: [], remaining: 3 });
       expect(next.memorize).toEqual({ from: '78:3', to: '78:4', keys: ['78:3', '78:4'], total: 2, done: [], remaining: 2 });
     });
@@ -152,7 +152,7 @@ describe('dropPastDays', () => {
           ...either,
           portion: { ...either.portion, done: either.portion.keys, remaining: 0 },
           memorize: { ...either.memorize, done: ['78:1'], remaining: 1 },
-          today: { date: '2026-12-05', amountDone: 3, completed: true, completedBy: 'read', memorizeDone: 1 },
+          today: { date: '2026-12-05', amountDone: 3, completed: true, completedBy: 'read', memorizeDone: 1, adhkarMorning: false, adhkarEvening: false },
         }),
         '2026-12-06',
       );
@@ -181,7 +181,7 @@ describe('dropPastDays', () => {
       today: { date: '2026-12-06', amountDone: 2, completed: false },
     }));
     dropPastDays(qc, now);
-    expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'L1'])?.today).toEqual({ date: '2026-12-07', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 });
+    expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'L1'])?.today).toEqual({ date: '2026-12-07', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false });
   });
 });
 

@@ -411,6 +411,50 @@ export function useActiveLearnerId(): string | null {
   return pickDefaultLearner(me.learners, stored)?.id ?? null;
 }
 
+/**
+ * Ticks today's morning or evening adhkar on the day. The server answers with the whole daily
+ * portion view, which replaces the cache. It never completes the day, and it does not touch any
+ * lock. Offline, the write is queued (type `daily_portion_adhkar`) and the tick stays.
+ */
+export function useMarkAdhkar(learnerId: string | null) {
+  const qc = useQueryClient();
+  const key = ['daily-portion', learnerId];
+  return useMutation({
+    mutationFn: async (slot: 'morning' | 'evening') => {
+      if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
+      const date = doneDate(qc, learnerId);
+      const path = `/v1/learners/${learnerId}/daily-portion/adhkar`;
+      const requestId = createRequestId();
+      const body = { slot, date, request_id: requestId };
+      const { result } = await writeOrQueue(
+        { type: 'daily_portion_adhkar', path, method: 'POST', body, learnerId, requestId },
+        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+        undefined as unknown as ReturnType<typeof parseDailyPortion>,
+      );
+      return result;
+    },
+    onMutate: async (slot: 'morning' | 'evening') => {
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<DailyPortionState>(key);
+      if (previous) {
+        qc.setQueryData<DailyPortionState>(key, {
+          ...previous,
+          today: { ...previous.today, [slot === 'morning' ? 'adhkarMorning' : 'adhkarEvening']: true },
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _slot, ctx) => {
+      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      void haptics.warn();
+    },
+    onSuccess: (state) => {
+      // Queued offline: onMutate already ticked the cache; there is no server state yet.
+      if (state) qc.setQueryData(key, state);
+    },
+  });
+}
+
 /** What `useMarkDone` accepts: one read ayah (a verse key) or a batch for one way. */
 export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
 

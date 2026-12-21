@@ -19,7 +19,7 @@ const settings = (over: Partial<DailyPortionSettings> = {}): DailyPortionSetting
   memorizeAmount: null,
   memorizeStartPosition: null,
   reminderTime: '06:30',
-  timezone: 'Africa/Lagos',
+  timezone: 'Africa/Lagos', includeAdhkar: false,
   ...over,
 });
 

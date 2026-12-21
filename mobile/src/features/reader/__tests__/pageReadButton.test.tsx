@@ -16,8 +16,8 @@ const slice = (keys: string[], done: string[] = []): DailyPortionSlice => ({
   remaining: keys.length - done.length,
 });
 const state = (portion: DailyPortionSlice | null, unit: 'ayahs' | 'pages' | 'juz' = 'pages'): DailyPortionState => ({
-  settings: { unit, amount: 1, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, reminderTime: null, timezone: 'UTC' },
-  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
+  settings: { unit, amount: 1, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, reminderTime: null, timezone: 'UTC', includeAdhkar: false },
+  today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false },
   streak: { current: 0, longest: 0, graceAvailable: false } as DailyPortionState['streak'],
   portion,
   memorize: null,

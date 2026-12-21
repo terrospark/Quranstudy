@@ -18,11 +18,23 @@ const answer = {
   lockStartTime: '16:00',
   doneToday: false,
   goalReady: true,
+  requireAdhkar: false,
+  adhkarDone: false,
   today: '2026-11-25',
   allowlist: [],
 };
 
 describe('parseChildLockState', () => {
+  it('reads requireAdhkar and adhkarDone, and takes them as false when missing', () => {
+    const on = parseChildLockState({ ...answer, requireAdhkar: true, adhkarDone: true });
+    expect(on?.requireAdhkar).toBe(true);
+    expect(on?.adhkarDone).toBe(true);
+    const { requireAdhkar: _r, adhkarDone: _d, ...old } = answer;
+    const off = parseChildLockState(old);
+    expect(off?.requireAdhkar).toBe(false);
+    expect(off?.adhkarDone).toBe(false);
+  });
+
   it('reads the server answer', () => {
     expect(parseChildLockState(answer)).toEqual({
       enabled: true,
@@ -35,6 +47,8 @@ describe('parseChildLockState', () => {
       lockStartTime: '16:00',
       doneToday: false,
       goalReady: true,
+      requireAdhkar: false,
+      adhkarDone: false,
       timezone: null,
       today: '2026-11-25',
     });
