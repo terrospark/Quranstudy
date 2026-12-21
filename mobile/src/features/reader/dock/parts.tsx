@@ -79,10 +79,12 @@ interface PlayButtonProps {
   hinted?: boolean;
   /** Placement (margins) in the dock; applied to the wrapper that carries the ring. */
   style?: StyleProp<ViewStyle>;
+  /** Extra touch room on every side, for a button drawn smaller than 44pt. */
+  slop?: number;
 }
 
 /** The filled round Play / Pause; a spinner while the recitation loads. */
-export function PlayButton({ state, onPress, disabled, size, hinted, style }: PlayButtonProps) {
+export function PlayButton({ state, onPress, disabled, size, hinted, style, slop = 0 }: PlayButtonProps) {
   const j = useDockTone();
   const busy = state === 'loading';
   return (
@@ -93,6 +95,7 @@ export function PlayButton({ state, onPress, disabled, size, hinted, style }: Pl
         accessibilityLabel={playLabel(state)}
         accessibilityState={{ disabled: !!disabled, busy }}
         disabled={disabled}
+        hitSlop={slop || undefined}
         onPress={() => {
           void haptics.tick();
           onPress();

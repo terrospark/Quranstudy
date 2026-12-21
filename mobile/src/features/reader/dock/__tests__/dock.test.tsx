@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { ReaderDock, ReaderDockSwift, ReaderRail, type ReaderDockProps } from '..';
+import { PILL_EDGE, foldedPill } from '../ReaderDock';
+import { DOCK_BOTTOM_GAP, MUSHAF_CHROME, PAGE_BOTTOM_GAP } from '../../mushafLayout';
 import { quranLtr } from '../../../../ui/quranDirection';
 import { SCHEMES, draw } from '../__fixtures__/harness';
 
@@ -121,6 +123,30 @@ describe.each(SCHEMES)('ReaderDock (%s)', (scheme) => {
     expect(h.onPlayPause).toHaveBeenCalledTimes(1);
     await press('Show toolbar');
     expect(onExpand).toHaveBeenCalledTimes(1);
+  });
+
+  // The pill used to be 56pt tall and sat over the page's last line of Quran text.
+  it('on a Mushaf page the folded pill fits the page footer strip, clear of the last line', async () => {
+    const pill = foldedPill(true);
+    // Measured in a browser: the glass border adds 1pt above and below the padding.
+    const height = pill.button + 2 * (pill.pad + PILL_EDGE);
+    expect(height).toBeLessThanOrEqual(MUSHAF_CHROME.normal.footer);
+    // Its bottom edge is the page's bottom edge: the dock sits DOCK_BOTTOM_GAP above the safe area, the page PAGE_BOTTOM_GAP.
+    expect(DOCK_BOTTOM_GAP + pill.bottom).toBe(PAGE_BOTTOM_GAP);
+    // Small on screen, still a full-size target.
+    expect(pill.button + 2 * pill.slop).toBeGreaterThanOrEqual(44);
+
+    await draw(<ReaderDock {...base(handlers())} revealed={false} onExpand={jest.fn()} />, scheme);
+    const play = StyleSheet.flatten(screen.getByTestId('dock-play').props.style);
+    expect(play.width).toBe(pill.button);
+    expect(play.height).toBe(pill.button);
+    expect(StyleSheet.flatten(screen.getByTestId('reader-dock-pill-row').props.style).bottom).toBe(pill.bottom);
+  });
+
+  it('keeps the full-size pill where there is no printed page under it', async () => {
+    expect(foldedPill(false)).toEqual({ button: 44, pad: 6, bottom: 8, slop: 0 });
+    await draw(<ReaderDock {...base(handlers())} motion="scroll" revealed={false} onExpand={jest.fn()} />, scheme);
+    expect(StyleSheet.flatten(screen.getByTestId('dock-play').props.style).width).toBe(44);
   });
 
   it('keeps the pill out of reach while the full dock shows', async () => {

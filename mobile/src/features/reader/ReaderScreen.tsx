@@ -1,4 +1,5 @@
 import { useFocusEffect } from 'expo-router';
+import { DOCK_BOTTOM_GAP, PAGE_BOTTOM_GAP } from './mushafLayout';
 import { router } from '../../navigation/router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
@@ -330,8 +331,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       : headerBottom;
   const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
   const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
-  const mushafBottom = stableInsets.bottom + 4;
-  const dockBottom = stableInsets.bottom + 8;
+  const mushafBottom = stableInsets.bottom + PAGE_BOTTOM_GAP;
+  const dockBottom = stableInsets.bottom + DOCK_BOTTOM_GAP;
   const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
