@@ -584,6 +584,32 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       });
     });
 
+    it('logging twice without finishing the day keeps it open (no null completed)', async () => {
+      const id = await newLearner();
+      await put(id, { unit: 'ayahs', amount: 10 });
+      expect((await log(id, 2)).statusCode).toBe(200);
+      const res = await log(id, 3);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().today).toMatchObject({
+        amount_done: 5,
+        completed: false,
+        completed_by: null,
+      });
+    });
+
+    it('a memorize-only Learner can log reading more than once a day', async () => {
+      const id = await newLearner();
+      await put(id, memorizeAyahs);
+      await log(id, 1);
+      const res = await log(id, 1);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().today).toMatchObject({
+        amount_done: 2,
+        completed: false,
+        completed_by: null,
+      });
+    });
+
     it('reading amounts never complete the day of a memorize-only Learner', async () => {
       const id = await newLearner();
       await put(id, memorizeAyahs);
