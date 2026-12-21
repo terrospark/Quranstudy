@@ -25,6 +25,7 @@ import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
 import { haptics } from '../../src/haptics';
 import { isRtl } from '../../src/i18n/language';
 import { useLanguageCode } from '../../src/i18n/store';
+import { nextTextSize, TEXT_SIZES } from '../../src/features/adhkar/textSize';
 import { meaningShown, progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
 import { useHydrated } from '../../src/state/useHydrated';
 import { radius, size, space, text } from '../../src/theme/scale';
@@ -154,6 +155,8 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   const setShowTranslit = useAdhkar((s) => s.setShowTranslit);
   const showMeaning = meaningShown(useAdhkar((s) => s.showMeaning), code);
   const setShowMeaning = useAdhkar((s) => s.setShowMeaning);
+  const textSize = useAdhkar((s) => s.textSize);
+  const setTextSize = useAdhkar((s) => s.setTextSize);
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   const resetChapter = useAdhkar((s) => s.resetChapter);
@@ -398,6 +401,22 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         <View style={styles.actions}>
           <PortalButton label={copy.adhkar.openChapters} onPress={toChapters} />
           <Pressable
+            testID="adhkar-text-size"
+            accessibilityRole="button"
+            accessibilityLabel={copy.adhkar.textSize}
+            accessibilityValue={{ text: copy.adhkar.textSizeName(textSize) }}
+            onPress={() => {
+              void haptics.select();
+              setTextSize(nextTextSize(textSize));
+            }}
+            style={({ pressed }) => [styles.star, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
+          >
+            {/* The letters grow with the size chosen, so the control shows where the text stands. */}
+            <Text maxFontSizeMultiplier={1} style={[styles.sizeGlyph, { color: j.ink, fontSize: 13 + TEXT_SIZES.indexOf(textSize) * 3 }]}>
+              Aa
+            </Text>
+          </Pressable>
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={favourite ? copy.adhkar.favouriteRemove : copy.adhkar.favouriteAdd}
             accessibilityState={{ selected: favourite }}
@@ -438,6 +457,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           onUntap={onUntap}
           showTranslit={showTranslit}
           showMeaning={showMeaning}
+          textSize={textSize}
           onPrevious={index > 0 ? () => go(index - 1) : null}
           onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
           footer={
@@ -587,6 +607,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   beads: { paddingHorizontal: space.xl, paddingBottom: space.xs },
   ofN: { fontFamily: typeTokens.ui, ...text.footnote, ...numeric },
+  sizeGlyph: { fontFamily: typeTokens.uiMedium, includeFontPadding: false },
   star: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },

@@ -72,7 +72,7 @@ export function drawnAyat(part: QuranRef, verses: Verse[]): DrawnAyah[] | null {
  * glyphs in the page 1 QCF font once it is on the phone, until then the reader's stand-in in the
  * bundled Hafs face. Never the du'a face: it is Quran wording, so it sits in a Quran frame.
  */
-function MushafBasmalaLine() {
+function MushafBasmalaLine({ scale = 1 }: { scale?: number }) {
   const j = useJariya();
   const basmala = useMushafBasmala('uthmani', 'UthmanicHafs');
   return (
@@ -81,7 +81,7 @@ function MushafBasmalaLine() {
       accessibilityLanguage="ar"
       accessibilityLabel={basmala.label}
       maxFontSizeMultiplier={MAX_FONT_SCALE}
-      style={[styles.basmala, { fontFamily: basmala.fontFamily, color: j.ink }]}
+      style={[styles.basmala, { fontFamily: basmala.fontFamily, color: j.ink, fontSize: MUSHAF_SIZE * scale, lineHeight: MUSHAF_SIZE * scale * 1.9 }]}
     >
       {basmala.text}
     </Text>
@@ -99,10 +99,10 @@ function QuranFrame({ testID, children }: { testID: string; children: ReactNode 
 }
 
 /** A basmala with no surah drawn after it (the book data never has one): framed on its own, still as Mushaf. */
-export function BasmalaPart() {
+export function BasmalaPart({ scale = 1 }: { scale?: number }) {
   return (
     <QuranFrame testID="quran-basmala-panel">
-      <MushafBasmalaLine />
+      <MushafBasmalaLine scale={scale} />
     </QuranFrame>
   );
 }
@@ -119,11 +119,14 @@ export function QuranPart({
   basmala = false,
   showTranslit = true,
   showMeaning = true,
+  scale = 1,
 }: {
   part: QuranRef;
   basmala?: boolean;
   showTranslit?: boolean;
   showMeaning?: boolean;
+  /** The page's text size against the default; the Mushaf, transliteration and meaning grow with it. */
+  scale?: number;
 }) {
   const j = useJariya();
   const range = useVerseRange(part.chapter, part.from, part.to);
@@ -157,12 +160,12 @@ export function QuranPart({
         </View>
       ) : (
         <>
-          {basmala ? <MushafBasmalaLine /> : null}
+          {basmala ? <MushafBasmalaLine scale={scale} /> : null}
           {ayat.map((a) => (
             <View key={a.verse.verseKey} style={styles.ayah}>
-              <MushafAyah verse={a.verse} size={MUSHAF_SIZE} />
+              <MushafAyah verse={a.verse} size={MUSHAF_SIZE * scale} />
               {showTranslit && a.translit ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted, fontSize: fontSize.subhead * scale, lineHeight: 22 * scale }]}>
                   {a.translit}
                 </Text>
               ) : null}
@@ -173,7 +176,7 @@ export function QuranPart({
                       {copy.adhkar.wholeAyahMeaning(a.verse.verseKey)}
                     </Text>
                   ) : null}
-                  <Text accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft }]}>
+                  <Text accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft, fontSize: 18 * scale, lineHeight: 26 * scale }]}>
                     {a.meaning}
                   </Text>
                 </View>

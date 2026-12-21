@@ -228,3 +228,47 @@ describe('the "only" label above the Arabic', () => {
     expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
   });
 });
+
+describe('the text size', () => {
+  const item = (ar: string): HisnItem =>
+    ({ id: 21, count: 1, parts: [{ kind: 'text', ar, en: 'Glory is to Allah.\n(an aside)', translit: 'Subhan Allah' }] }) as unknown as HisnItem;
+  const sized = (size: 'small' | 'medium' | 'large', i = item('short')) => (
+    <DhikrPage item={i} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning textSize={size} />
+  );
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it('sets the Arabic at 22, 26 and 32 points, and the meaning and transliteration grow with it', async () => {
+    const seen: Record<string, number[]> = {};
+    for (const size of ['small', 'medium', 'large'] as const) {
+      const { unmount } = await render(sized(size));
+      for (const id of ['dhikr-arabic', 'dhikr-translit', 'dhikr-meaning', 'dhikr-meaning-note']) (seen[id] ??= []).push(flat(id).fontSize as number);
+      await unmount();
+    }
+    expect(seen['dhikr-arabic']).toEqual([22, 26, 32]);
+    for (const id of ['dhikr-translit', 'dhikr-meaning', 'dhikr-meaning-note']) {
+      expect(seen[id]![0]).toBeLessThan(seen[id]![1]!);
+      expect(seen[id]![1]).toBeLessThan(seen[id]![2]!);
+    }
+    expect(seen['dhikr-meaning']![1]).toBe(18);
+  });
+
+  it('is the usual size when none is given', async () => {
+    await render(page(item('short')));
+    expect(flat('dhikr-arabic').fontSize).toBe(26);
+  });
+
+  it('keeps the line height in step, so a taller Arabic never clips', async () => {
+    const { unmount } = await render(sized('large'));
+    expect(flat('dhikr-arabic').lineHeight).toBeGreaterThanOrEqual(Math.ceil(32 * 2.04));
+    await unmount();
+  });
+
+  it('centres less text as the text grows: the same Arabic is centred small and by its language large', async () => {
+    const ar = 'w'.repeat(100); // between 90 / (32/26) and 90 / (22/26)
+    const small = await render(<DhikrPage item={item(ar)} slot={null} taps={0} onTap={() => {}} showTranslit={false} showMeaning={false} textSize="small" />);
+    expect(flat('dhikr-arabic').textAlign).toBe('center');
+    await small.unmount();
+    await render(<DhikrPage item={item(ar)} slot={null} taps={0} onTap={() => {}} showTranslit={false} showMeaning={false} textSize="large" />);
+    expect(flat('dhikr-arabic').textAlign).toBe('auto');
+  });
+});

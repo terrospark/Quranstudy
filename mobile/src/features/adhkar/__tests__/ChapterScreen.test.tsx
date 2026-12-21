@@ -158,7 +158,7 @@ beforeEach(() => {
   mockDeviceLocationActive = true;
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
-  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, showMeaning: null, audio: null, audioCheckedAt: 0 });
+  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, showMeaning: null, textSize: 'medium', audio: null, audioCheckedAt: 0 });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
 });
 
@@ -425,6 +425,46 @@ describe('the page', () => {
     const part = chapterById(37)!.items[0]!.parts[0] as { ar: string; en: string };
     expect(screen.getByText(part.ar)).toBeTruthy();
     expect(screen.queryByText(part.en)).toBeNull();
+  });
+
+  describe('the Aa text-size control', () => {
+    const control = () => screen.getByTestId('adhkar-text-size');
+    const arabicSize = () => StyleSheet.flatten(screen.getAllByTestId('dhikr-arabic')[0]!.props.style).fontSize;
+
+    it('is a 44-point button named for what it does and valued by the current size', async () => {
+      await open({ id: '37' });
+      expect(control().props.accessibilityRole).toBe('button');
+      expect(control().props.accessibilityLabel).toBe(copy.adhkar.textSize);
+      expect(control().props.accessibilityValue).toEqual({ text: copy.adhkar.textSizeName('medium') });
+      const style = StyleSheet.flatten(control().props.style);
+      expect(style.width).toBeGreaterThanOrEqual(44);
+      expect(style.height).toBeGreaterThanOrEqual(44);
+    });
+
+    it('cycles medium → large → small → medium, the Arabic at 32, 22 then 26, and keeps the choice', async () => {
+      await open({ id: '37' });
+      expect(arabicSize()).toBe(26);
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('large');
+      expect(arabicSize()).toBe(32);
+      expect(control().props.accessibilityValue).toEqual({ text: copy.adhkar.textSizeName('large') });
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('small');
+      expect(arabicSize()).toBe(22);
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('medium');
+      expect(arabicSize()).toBe(26);
+    });
+
+    it('opens at the size kept on the device, in every interface language', async () => {
+      useAdhkar.setState({ textSize: 'large' });
+      for (const account of ['en', 'ar', 'ha'] as const) {
+        useInterfaceLanguage.setState({ account, byLearner: {} });
+        const { unmount } = await open({ id: '37' });
+        expect(arabicSize()).toBe(32);
+        await unmount();
+      }
+    });
   });
 
   it('ar interface has a meaning toggle, off at first, that shows the meaning and keeps the choice', async () => {

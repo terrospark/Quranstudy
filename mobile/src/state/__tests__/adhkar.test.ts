@@ -38,6 +38,7 @@ describe('useAdhkar', () => {
     const s = useAdhkar.getState();
     expect(s.showTranslit).toBeNull();
     expect(s.showMeaning).toBeNull();
+    expect(s.textSize).toBe('medium');
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.progress).toEqual({});
@@ -249,6 +250,29 @@ describe('meaningShown', () => {
     expect(useAdhkar.getState().showMeaning).toBe(true);
     await rehydrateFrom({ showMeaning: 'maybe' }, 2);
     expect(useAdhkar.getState().showMeaning).toBe(true); // keeps what is in memory
+  });
+});
+
+describe('the text size', () => {
+  it('is set, kept across a restart, and falls back to what is in memory when storage holds nonsense', async () => {
+    useAdhkar.getState().setTextSize('large');
+    expect(useAdhkar.getState().textSize).toBe('large');
+    await rehydrateFrom({ textSize: 'small' }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+    await rehydrateFrom({ textSize: 'enormous' }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+    await rehydrateFrom({ textSize: 40 }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+  });
+
+  it('is the middle size for a blob from before it existed', async () => {
+    await rehydrateFrom({ favourites: [3] }, 2);
+    expect(useAdhkar.getState().textSize).toBe('medium');
+  });
+
+  it('refuses a size that is not one', () => {
+    useAdhkar.getState().setTextSize('huge' as never);
+    expect(useAdhkar.getState().textSize).toBe('medium');
   });
 });
 

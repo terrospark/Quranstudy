@@ -591,6 +591,14 @@ const shaped = {
       translitHide: t("adhkar.translitHide"),
       meaningShow: t("adhkar.meaningShow"),
       meaningHide: t("adhkar.meaningHide"),
+      /** The "Aa" control's name; its value is the current size's name, and a press makes the text the next size. */
+      textSize: t("adhkar.textSize"),
+      textSizeName: (size: "small" | "medium" | "large") =>
+        size === "small"
+          ? t("adhkar.textSizeSmall")
+          : size === "large"
+            ? t("adhkar.textSizeLarge")
+            : t("adhkar.textSizeMedium"),
       counterLabel: (left: number) => t("adhkar.counterLabel", { left }),
       counterDone: t("adhkar.counterDone"),
       step: (step: number, steps: number) =>
