@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, type ComponentRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
@@ -13,6 +13,10 @@ import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLe
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
+import { copyToClipboard, shareDhikrImage } from '../../src/features/adhkar/shareDhikr';
+import { ShareSheet } from '../../src/features/adhkar/ShareSheet';
+import { dhikrShareText } from '../../src/features/adhkar/shareText';
+import { AudioDock, dockState } from '../../src/features/adhkar/AudioDock';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
 import { halfOf, SlotChooser, type ChapterHalf } from '../../src/features/adhkar/SlotChooser';
@@ -25,7 +29,8 @@ import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
 import { haptics } from '../../src/haptics';
 import { isRtl } from '../../src/i18n/language';
 import { useLanguageCode } from '../../src/i18n/store';
-import { progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
+import { nextTextSize, TEXT_SIZES } from '../../src/features/adhkar/textSize';
+import { meaningShown, progressKey, translitShown, useAdhkar } from '../../src/state/adhkar';
 import { useHydrated } from '../../src/state/useHydrated';
 import { radius, size, space, text } from '../../src/theme/scale';
 import { useJariya } from '../../src/theme/theme';
@@ -152,6 +157,10 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   const progress = useAdhkar((s) => s.progress[key]);
   const showTranslit = translitShown(useAdhkar((s) => s.showTranslit), code);
   const setShowTranslit = useAdhkar((s) => s.setShowTranslit);
+  const showMeaning = meaningShown(useAdhkar((s) => s.showMeaning), code);
+  const setShowMeaning = useAdhkar((s) => s.setShowMeaning);
+  const textSize = useAdhkar((s) => s.textSize);
+  const setTextSize = useAdhkar((s) => s.setTextSize);
   const favourite = useAdhkar((s) => s.favourites.includes(chapter.id));
   const toggleFavourite = useAdhkar((s) => s.toggleFavourite);
   const resetChapter = useAdhkar((s) => s.resetChapter);
@@ -189,7 +198,6 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
       }),
     [items, audio],
   );
-  const current = useDhikrAudio((s) => s.current);
   const reading = useDhikrAudio((s) => s.all);
   useEffect(() => {
     void refreshAdhkarAudio();
@@ -237,7 +245,35 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     if (sounding !== null && sounding !== item.id) useDhikrAudio.getState().stop();
   }, [item.id]);
   const track = tracks.find((t) => t.id === item.id) ?? null;
-  const listening = current === item.id;
+  // Sharing the dhikr on the page: its text to the clipboard, or a picture of its leaf.
+  const leaf = useRef<ComponentRef<typeof View> | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const copyText = async () => {
+    const ok = await copyToClipboard(
+      dhikrShareText(item, { arabicInterface: ar, showTranslit, showMeaning, quranLabel: copy.adhkar.quranLabel, signature: copy.adhkar.shareSignature }),
+    );
+    if (ok) {
+      void haptics.success();
+      AccessibilityInfo.announceForAccessibility?.(copy.adhkar.shareCopied);
+    }
+    return ok;
+  };
+  const shareImage = async () => {
+    setImageFailed(false);
+    setSharing(false);
+    // The leaf takes its footer for the photograph; give it a couple of frames to draw before it is taken.
+    setCapturing(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 48));
+    const ok = await shareDhikrImage(leaf, copy.adhkar.share);
+    setCapturing(false);
+    if (!ok) {
+      setImageFailed(true);
+      setSharing(true);
+    }
+  };
+  const audioState = useDhikrAudio((s) => dockState(s, item.id));
 
   // Which adhkar are finished, as the header's string of beads shows them. Kept as a short
   // signature so a tap that finishes nothing redraws no bead.
@@ -396,6 +432,22 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         <View style={styles.actions}>
           <PortalButton label={copy.adhkar.openChapters} onPress={toChapters} />
           <Pressable
+            testID="adhkar-text-size"
+            accessibilityRole="button"
+            accessibilityLabel={copy.adhkar.textSize}
+            accessibilityValue={{ text: copy.adhkar.textSizeName(textSize) }}
+            onPress={() => {
+              void haptics.select();
+              setTextSize(nextTextSize(textSize));
+            }}
+            style={({ pressed }) => [styles.star, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
+          >
+            {/* The letters grow with the size chosen, so the control shows where the text stands. */}
+            <Text maxFontSizeMultiplier={1} style={[styles.sizeGlyph, { color: j.ink, fontSize: 13 + TEXT_SIZES.indexOf(textSize) * 3 }]}>
+              Aa
+            </Text>
+          </Pressable>
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={favourite ? copy.adhkar.favouriteRemove : copy.adhkar.favouriteAdd}
             accessibilityState={{ selected: favourite }}
@@ -435,43 +487,59 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           onTap={onTap}
           onUntap={onUntap}
           showTranslit={showTranslit}
-          showMeaning={!ar}
+          showMeaning={showMeaning}
+          textSize={textSize}
           onPrevious={index > 0 ? () => go(index - 1) : null}
           onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
+          leafRef={leaf}
+          capturing={capturing}
+          dock={
+            <AudioDock
+              state={audioState}
+              hasTrack={track !== null}
+              canPlayAll={tracks.length > 1}
+              reading={reading}
+              onListen={() => {
+                void haptics.select();
+                if (track) useDhikrAudio.getState().toggle(track);
+              }}
+              onPlayAll={() => {
+                void haptics.select();
+                // From the page shown to the end of the chapter.
+                const from = tracks.findIndex((t) => items.findIndex((i) => i.id === t.id) >= index);
+                useDhikrAudio.getState().playAll(from >= 0 ? tracks.slice(from) : tracks);
+              }}
+            />
+          }
           footer={
             <View style={styles.chips}>
-              {track ? (
-                <Chip
-                  testID="adhkar-listen"
-                  icon={listening ? 'pause' : 'play'}
-                  label={listening ? copy.adhkar.audioPause : copy.adhkar.listen}
-                  selected={listening}
-                  onPress={() => {
-                    void haptics.select();
-                    useDhikrAudio.getState().toggle(track);
-                  }}
-                />
-              ) : null}
-              {tracks.length > 1 ? (
-                <Chip
-                  testID="adhkar-play-all"
-                  icon={reading ? 'stop' : 'sound'}
-                  label={reading ? copy.adhkar.playAllStop : copy.adhkar.playAll}
-                  selected={reading}
-                  onPress={() => {
-                    void haptics.select();
-                    // From the page shown to the end of the chapter.
-                    const from = tracks.findIndex((t) => items.findIndex((i) => i.id === t.id) >= index);
-                    useDhikrAudio.getState().playAll(from >= 0 ? tracks.slice(from) : tracks);
-                  }}
-                />
-              ) : null}
               <Chip
                 label={showTranslit ? copy.adhkar.translitHide : copy.adhkar.translitShow}
                 selected={showTranslit}
                 onPress={() => {
                   void haptics.select();
                   setShowTranslit(!showTranslit);
+                }}
+              />
+              {ar ? (
+                <Chip
+                  testID="adhkar-meaning-toggle"
+                  label={showMeaning ? copy.adhkar.meaningHide : copy.adhkar.meaningShow}
+                  selected={showMeaning}
+                  onPress={() => {
+                    void haptics.select();
+                    setShowMeaning(!showMeaning);
+                  }}
+                />
+              ) : null}
+              <Chip
+                testID="adhkar-share"
+                icon="share"
+                label={copy.adhkar.share}
+                onPress={() => {
+                  void haptics.select();
+                  setImageFailed(false);
+                  setSharing(true);
                 }}
               />
               <Chip label={copy.adhkar.reset} onPress={reset} />
@@ -481,6 +549,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         )}
       </PageTurn>
       </SwipePages>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} onCopy={copyText} onImage={() => void shareImage()} imageFailed={imageFailed} />
     </View>
   );
 });
@@ -574,6 +643,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   beads: { paddingHorizontal: space.xl, paddingBottom: space.xs },
   ofN: { fontFamily: typeTokens.ui, ...text.footnote, ...numeric },
+  sizeGlyph: { fontFamily: typeTokens.uiMedium, includeFontPadding: false },
   star: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },

@@ -1,6 +1,8 @@
 import type { PrayerTimesByName } from '../../prayer/times';
+import type { HisnItem } from '../types';
 import { HISN } from '../hisn.generated';
 import {
+  onlySlot,
   slotByClock,
   adhkarDay,
   AFTER_SALAH_MS,
@@ -382,5 +384,31 @@ describe('slotsDone: chapter 27 read right through in the morning and in the eve
     const asSlot = slotsDone({ [`${DAY}:27:evening`]: defaults }, DAY).evening;
     const need = visibleItems(ch, 'evening').every((it) => stepsFor(it, 'evening').reduce((a, b) => a + b, 0) <= defaults[it.id]!);
     expect(asSlot).toBe(need);
+  });
+});
+
+describe('onlySlot', () => {
+  const ch = chapterById(CH_MORNING_EVENING)!;
+  const item = (slots?: ('morning' | 'evening')[]) => ({ id: 1, count: 1, parts: [], ...(slots ? { slots } : {}) }) as unknown as HisnItem;
+
+  it('names the half of the day only when the whole chapter is read and the book limits the item to one half', () => {
+    expect(onlySlot(item(['morning']), null)).toBe('morning');
+    expect(onlySlot(item(['evening']), null)).toBe('evening');
+  });
+
+  it('names nothing for an item said at both times, or one with no slots', () => {
+    expect(onlySlot(item(['morning', 'evening']), null)).toBeNull();
+    expect(onlySlot(item(), null)).toBeNull();
+  });
+
+  it('names nothing once a half is chosen', () => {
+    expect(onlySlot(item(['morning']), 'morning')).toBeNull();
+    expect(onlySlot(item(['evening']), 'evening')).toBeNull();
+  });
+
+  it('finds both kinds in chapter 27 of the book, so the label has something to say', () => {
+    const only = ch.items.map((i) => onlySlot(i, null)).filter(Boolean);
+    expect(only).toContain('morning');
+    expect(only).toContain('evening');
   });
 });
