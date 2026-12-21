@@ -387,7 +387,9 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
   if (!deps.signedIn) return;
   // Runs inside the signed-in scope, behind childGuard: only a child device gets past it.
   // Checks the Parent PIN and nothing else: the child's Quran Lock screen asks before it opens its
-  // controls. It counts toward the same lock-out as sign-out, and a missing PIN answers like a wrong one.
+  // controls. It counts toward the same lock-out as sign-out. A missing PIN is said plainly
+  // (409 parent_pin_required), as saving a lock setting already does, so the phone can tell the
+  // parent to set one instead of calling a PIN that does not exist wrong.
   app.post('/child/verify-pin', async (req, reply) => {
     if (!req.child)
       return reply
@@ -396,7 +398,7 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
     const body = parseInput(app, z.object({ parentPin: pinSchema }), req.body);
     const check = await verifyParentPin(db, currentUser(req).id, body.parentPin, now());
     if (check !== 'ok') {
-      const r = pinErrorReply(check === 'no_pin' ? 'wrong_pin' : check);
+      const r = pinErrorReply(check);
       return reply.status(r.status).send(r.body);
     }
     return reply.status(204).send();
@@ -412,8 +414,7 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
     const t = now();
     const check = await verifyParentPin(db, accountId, body.parentPin, t);
     if (check !== 'ok') {
-      // Sign-out has always answered a missing PIN like a wrong one.
-      const r = pinErrorReply(check === 'no_pin' ? 'wrong_pin' : check);
+      const r = pinErrorReply(check);
       return reply.status(r.status).send(r.body);
     }
     await revokeDevices(db, authAdmin, { deviceId: child.deviceId }, t, req.log);

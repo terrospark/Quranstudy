@@ -5,8 +5,11 @@ import { createElement, type ReactNode } from 'react';
 import { ApiError } from '../../../../api/errors';
 
 const mockApi = jest.fn();
+// The Parent PIN check has its own mock, so `mockApi` sees only the lock's own requests.
+const mockVerify = jest.fn();
+const VERIFY = '/v1/child/verify-pin';
 jest.mock('../../../../api/client', () => ({
-  api: (...a: unknown[]) => mockApi(...a),
+  api: (...a: unknown[]) => (a[0] === '/v1/child/verify-pin' ? mockVerify(...a) : mockApi(...a)),
   ApiError: jest.requireActual('../../../../api/errors').ApiError,
 }));
 jest.mock('../../../../api/supabase', () => ({}));
@@ -60,7 +63,7 @@ async function toStart(hook: { current: ReturnType<typeof useChildLockSetup> }) 
 }
 
 beforeEach(() => {
-  for (const m of [mockApi, mockNotif, mockSetLearner, mockSync, mockIntroduce, ...Object.values(mockNative)]) m.mockReset();
+  for (const m of [mockApi, mockVerify, mockNotif, mockSetLearner, mockSync, mockIntroduce, ...Object.values(mockNative)]) m.mockReset();
   qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   mockNative.requestAuthorization.mockResolvedValue('approved');
   mockNative.pickApps.mockResolvedValue({ apps: 2, categories: 0, websites: 0 });
@@ -69,6 +72,7 @@ beforeEach(() => {
   mockNative.clearAll.mockResolvedValue(undefined);
   mockNotif.mockResolvedValue(true);
   mockApi.mockResolvedValue(VIEW);
+  mockVerify.mockResolvedValue(undefined);
   mockSync.mockResolvedValue('on');
   mockIntroduce.mockResolvedValue(null);
   mockNative.configure.mockResolvedValue(undefined);
@@ -230,13 +234,46 @@ describe('useChildLockSetup', () => {
     expect(mockSetLearner).not.toHaveBeenCalled();
   });
 
-  it.each([['wrong_pin', 403], ['locked', 423], ['x', 429]])('%s sends the Learner back to the PIN with it cleared', async (code, status) => {
+  it('asks the server about the Parent PIN before anything else, and only then moves on', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => { await result.current.begin('246810'); });
+    expect(mockVerify).toHaveBeenCalledWith(VERIFY, { method: 'POST', body: { parentPin: '246810' } });
+    expect(result.current.step).toBe('disclosure');
+    expect(result.current.error).toBeNull();
+  });
+
+  it.each([
+    ['wrong_pin', 401, 'wrong_pin'],
+    ['locked', 429, 'locked'],
+    ['x', 429, 'locked'],
+    ['parent_pin_required', 409, 'needs_pin'],
+    ['offline', 0, 'generic'],
+    ['unavailable', 503, 'generic'],
+  ])('a PIN check answered %s (%s) stays on the PIN step and says why (%s), before any permission is asked', async (code, status, error) => {
+    mockVerify.mockRejectedValue(new ApiError(status, code));
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => { await result.current.begin('135790'); });
+    expect(result.current.step).toBe('pin');
+    expect(result.current.error).toBe(error);
+    expect(result.current.busy).toBe(false);
+    expect(mockNative.requestAuthorization).not.toHaveBeenCalled();
+    // Nothing is kept from the refused try: Turn on has no PIN to send.
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['wrong_pin', 401, 'wrong_pin'],
+    ['locked', 429, 'locked'],
+    ['x', 429, 'locked'],
+    ['parent_pin_required', 409, 'needs_pin'],
+  ])('%s at the last step sends the Learner back to the PIN with it cleared', async (code, status, error) => {
     mockApi.mockRejectedValue(new ApiError(status, code));
     const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
     await toStart(result);
     await act(async () => { await result.current.finish(); });
     expect(result.current.step).toBe('pin');
-    expect(result.current.error).toBe('needs_pin');
+    expect(result.current.error).toBe(error);
     expect(mockNative.giveBackAuthorization).toHaveBeenCalled();
     // The old PIN is gone: a new begin is needed before anything is sent again.
     mockApi.mockClear();

@@ -183,9 +183,10 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       )
     ).json();
     const headers = bearer(dev.session.accessToken);
-    expect(
-      (await call('POST', '/v1/child/sign-out', headers, { parentPin: '111111' })).statusCode,
-    ).toBe(401); // no PIN set yet
+    // No Parent PIN set yet: said plainly, so the phone does not call a PIN that does not exist wrong.
+    const unset = await call('POST', '/v1/child/sign-out', headers, { parentPin: '111111' });
+    expect(unset.statusCode).toBe(409);
+    expect(unset.json().error.code).toBe('parent_pin_required');
     expect(
       (await call('PUT', '/v1/me/parent-pin', auth(USER_B), { pin: '905318' })).statusCode,
     ).toBe(200);

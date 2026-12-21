@@ -30,7 +30,9 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/today
 
 function friendly(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.code === 'wrong_pin' || e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
+    if (e.code === 'wrong_pin') return copy.quranChildWrongPin;
+    if (e.code === 'locked' || e.status === 429) return copy.quranChildPinLocked;
+    if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
     if (e.code === 'consent_required') return copy.quranLockNoConsent;
     return e.message || copy.quranLockGeneric;
@@ -40,6 +42,8 @@ function friendly(e: unknown): string {
 
 const setupErrorText = (): Record<SetupError, string> => ({
   needs_pin: copy.quranLockPinNeeded,
+  wrong_pin: copy.quranChildWrongPin,
+  locked: copy.quranChildPinLocked,
   denied: copy.quranChildDenied,
   cancelled: copy.quranChildDenied,
   conflict: copy.quranChildConflict,
@@ -126,9 +130,9 @@ function SetupPanel({ learnerId, firm }: { learnerId: string; firm?: boolean }) 
           <PinField value={pin} onChange={setPin} />
           <Button
             title={copy.quranSelfLockNext}
-            disabled={!PIN_RE.test(pin)}
+            disabled={!PIN_RE.test(pin) || busy}
             onPress={() => {
-              setup.begin(pin);
+              void setup.begin(pin);
               setPin('');
             }}
           />

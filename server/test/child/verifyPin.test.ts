@@ -60,10 +60,14 @@ describe.skipIf(!TEST_DATABASE_URL)('POST /v1/child/verify-pin (Postgres)', () =
     await t?.drop();
   });
 
-  it('answers a missing Parent PIN like a wrong one, and does not count it', async () => {
-    const res = await verify('905318');
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe('wrong_pin');
+  it('says so when no Parent PIN is set yet, and does not count it as a wrong try', async () => {
+    // The child's phone tells "set a PIN first" apart from "wrong PIN" by this answer. Saving a
+    // lock setting already answers the same way, so nothing new is given away.
+    for (let i = 0; i < MAX_FAILED_TRIES + 1; i++) {
+      const res = await verify('905318');
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.code).toBe('parent_pin_required');
+    }
   });
 
   it('only a child device may ask', async () => {
