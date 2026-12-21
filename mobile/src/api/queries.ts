@@ -567,7 +567,9 @@ export function useMarkDone(learnerId: string | null) {
             // And the child lock of a Child Device's iPhone, for the Learner it was set up for.
             try {
               // With the Parent's "Adhkar counts too" on, the phone opens only once an adhkar is ticked.
-              const adhkarDone = !!(next.today.adhkarMorning || next.today.adhkarEvening);
+              // Only today's ticks count: a saved yesterday (the app left open past midnight) holds yesterday's.
+              const adhkarDone =
+                next.today.date === doneDate(qc, learnerId) && !!(next.today.adhkarMorning || next.today.adhkarEvening);
               void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone })).catch(() => {});
             } catch {
               // ignore

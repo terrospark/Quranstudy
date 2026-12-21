@@ -89,4 +89,16 @@ describe('the phone shield with "Adhkar counts too" on (real child lock bridge)'
     await flush();
     expect(markDoneToday).toHaveBeenCalledTimes(1);
   });
+
+  it('a saved yesterday with its adhkar ticked does not stand in for today\'s adhkar', async () => {
+    // The app stayed open past midnight: the saved day is yesterday's, adhkar ticked, portion unfinished.
+    const stale = portion();
+    qc.setQueryData(['daily-portion', 'a'], { ...stale, today: { ...stale.today, date: '2020-01-01', adhkarEvening: true } });
+    const done = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      done.result.current.mutate('1:2');
+    });
+    await flush();
+    expect(markDoneToday).not.toHaveBeenCalled();
+  });
 });
