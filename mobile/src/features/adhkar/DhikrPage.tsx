@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useChapters } from '../../api/queries';
@@ -42,6 +42,10 @@ interface Props {
   footer?: ReactNode;
   /** Docked above the counter, outside the scroll, so it stays put while the text moves (the audio bar). */
   dock?: ReactNode;
+  /** Set on the leaf itself, so it can be photographed to share. */
+  leafRef?: RefObject<ComponentRef<typeof View> | null>;
+  /** While the leaf is photographed it carries the book and app name at its foot; never otherwise. */
+  capturing?: boolean;
 }
 
 /**
@@ -49,13 +53,13 @@ interface Props {
  * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
  * page-turn buttons, so counting never fights with reading.
  */
-export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer, dock }: Props) {
+export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer, dock, leafRef, capturing = false }: Props) {
   const j = useJariya();
   const only = onlySlot(item, slot);
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
-        <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+        <View ref={leafRef} collapsable={false} style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <LeafCrest />
           <LeafCorners />
           {only ? (
@@ -79,6 +83,11 @@ export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, show
             );
           })}
           {item.source && <SourceNote key={item.id} source={item.source} />}
+          {capturing ? (
+            <Text testID="dhikr-share-footer" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shareFooter, { color: j.muted }]}>
+              {copy.adhkar.shareFooter}
+            </Text>
+          ) : null}
         </View>
         {footer}
       </ScrollView>
@@ -280,6 +289,7 @@ const styles = StyleSheet.create({
   leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
   // Sits above the first part, in the leaf's flow (its gap spaces it from the text).
   onlySlot: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: -space.md },
+  shareFooter: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', letterSpacing: 0.6 },
   part: { gap: space.md },
   // Alignment comes from `alignFor`: centred when short, else by the text's language.
   arabic: { fontFamily: AR },

@@ -626,6 +626,16 @@ const shaped = {
       audioError: t("adhkar.audioError"),
       /** Said in the dock when a recording would not play; pressing it tries again. */
       audioRetry: t("adhkar.audioRetry"),
+      /** The share button's name; it opens a small sheet with "Copy text" and "Share as image". */
+      share: t("adhkar.share"),
+      shareTitle: t("adhkar.shareTitle"),
+      shareCopyText: t("adhkar.shareCopyText"),
+      shareAsImage: t("adhkar.shareAsImage"),
+      shareCopied: t("adhkar.shareCopied"),
+      shareImageFailed: t("adhkar.shareImageFailed"),
+      /** Under the picture of a dhikr, and the line that ends its copied text. */
+      shareFooter: t("adhkar.shareFooter"),
+      shareSignature: t("adhkar.shareSignature"),
       /** The line under a dhikr naming where the book took it from (ADR 0025); long notes fold to a few lines. */
       source: t("adhkar.source"),
       sourceMore: t("adhkar.sourceMore"),
