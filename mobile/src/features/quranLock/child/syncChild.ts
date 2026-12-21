@@ -7,6 +7,7 @@ import { drainOutbox } from '../../../sync/drain';
 import { currentUserId } from '../../../sync/identity';
 import { localDateKey } from '../self/bridge';
 import { CHILD_REQUIRE_ADHKAR_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, childLockLearner, clearChildLockLocal, setChildLockLearner } from './bridge';
+import { childAdhkarCopy } from './shieldCopy';
 import { parseChildLockState, phoneStartMinutes, planChildSync, type ChildLockServerState } from './model';
 
 /** What the shield and the notification say; the module keeps what it has when this is left out. */
@@ -105,6 +106,12 @@ export async function syncChildLock(
   if (server.enabled && server.requireAdhkar) await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '1').catch(() => {});
   else await AsyncStorage.removeItem(CHILD_REQUIRE_ADHKAR_KEY).catch(() => {});
 
+  // The shield and the reminder name the adhkar when the lock waits for them.
+  const appearance =
+    opts.appearance && server.enabled && server.requireAdhkar
+      ? { ...opts.appearance, copy: { ...opts.appearance.copy, ...childAdhkarCopy() } }
+      : opts.appearance;
+
   const native = await quranSelfLockNative.state();
   const authorization = native?.authorization ?? 'approved';
   if (authorization === 'approved') {
@@ -131,7 +138,7 @@ export async function syncChildLock(
       enabled: false,
       startMinutes: phoneStartMinutes(server.lockStartTime, server.timezone, now()),
       lastSyncMs: now(),
-      ...opts.appearance,
+      ...appearance,
     });
     return 'off';
   }
@@ -143,7 +150,7 @@ export async function syncChildLock(
     openUntilMs: plan.openUntilMs,
     lastSyncMs: now(),
     doneToday: plan.doneToday,
-    ...opts.appearance,
+    ...appearance,
   });
 
   // A removed permission is told to the Parent once; a report that failed waits for the next sync.
