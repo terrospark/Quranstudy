@@ -10,6 +10,7 @@ import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
+import { Icon } from '../../ui/icons';
 import { ProgressRing } from '../../ui/primitives/ProgressRing';
 import { SheetLoading } from '../family/ProfileSheet';
 import { sheet } from '../reader/sheetStyles';
@@ -19,6 +20,9 @@ import { enabledWays } from './ways';
 
 function open(card: WayCardModel, state: DailyPortionState, learnerId?: string | null) {
   haptics.select();
+  // This page is a sheet; the reader and the memorize screen are full screens. Pushed while the
+  // sheet is up they open underneath it and the sheet stays on top, so the sheet closes first.
+  if (router.canDismiss()) router.dismiss();
   if (card.way === 'read') router.push(card.path ?? '/reader/1');
   else openMemorizePortion(state, learnerId);
 }
@@ -51,7 +55,14 @@ function WayChoice({
       style={[styles.card, { backgroundColor: j.bg, borderColor: closest ? j.ink : j.cardBorder, borderWidth: closest ? 2 : 1 }]}
     >
       <View style={styles.top}>
-        <ProgressRing value={card.fraction} size={56} label={`${title}, ${card.progress}`} />
+        <View style={styles.ring}>
+          <ProgressRing value={card.fraction} size={56} label={`${title}, ${card.progress}`} />
+          {card.fraction >= 1 ? (
+            <View testID={`way-finished-${card.way}`} pointerEvents="none" style={styles.tick}>
+              <Icon name="check" color={j.ink} size={24} />
+            </View>
+          ) : null}
+        </View>
         <View style={styles.text}>
           <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
             {title}
@@ -132,6 +143,8 @@ export function PortionToday() {
 const styles = StyleSheet.create({
   card: { borderRadius: 20, padding: 16, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ring: { width: 56, height: 56 },
+  tick: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 28 },
   range: { fontFamily: 'Inter-Medium', fontSize: 17, lineHeight: 24 },
