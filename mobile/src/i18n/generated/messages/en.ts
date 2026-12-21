@@ -717,6 +717,7 @@ const messages: Record<string, string> = {
   "firstRunFooter": "Change any of this in Settings, under Reminders.",
   "firstRunContinue": "Continue",
   "firstRunNotNow": "Not now",
+  "hintNotNow": "Not now",
   "firstRunDone": "You are all set",
   "firstRunDoneNote": "Jariya will remind you from the next prayer.",
   "firstRunDonePortionNote": "Jariya will remind you about your daily portion.",

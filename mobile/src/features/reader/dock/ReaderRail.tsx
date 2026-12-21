@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { haptics } from '../../../haptics';
 import { Glass } from '../../../ui/Glass';
+import { HintPulse } from '../../hints/HintPulse';
 import { Icon } from '../../../ui/icons';
 import { quranLtr } from '../../../ui/quranDirection';
 import { dockText } from '../text/dock';
@@ -35,6 +36,7 @@ export function ReaderRail({
   tajweedOn,
   onToggleTajweed,
   revealed = true,
+  hinted = null,
   testID = 'reader-rail',
 }: ReaderRailProps) {
   const j = useDockTone();
@@ -59,7 +61,7 @@ export function ReaderRail({
           {meaningAvailable ? (
             <DockItem rail testID="dock-meaning" label={dockText.meaning} icon="language" on={meaningOn} state="selected" onPress={onToggleMeaning} />
           ) : null}
-          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={56} style={styles.play} />
+          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={56} hinted={hinted === 'play'} style={styles.play} />
           {onToggleTajweed ? (
             <DockItem
               rail
@@ -79,23 +81,26 @@ export function ReaderRail({
               glyph={dockText.aa}
               on={panelOpen}
               state="expanded"
+              hinted={hinted === 'panel'}
               onPress={onTogglePanel}
             />
           )}
-          {listenAvailable ? <DockItem rail testID="dock-listen" label={dockText.listen} icon="sound" onPress={onListen} /> : null}
+          {listenAvailable ? <DockItem rail testID="dock-listen" label={dockText.listen} icon="sound" hinted={hinted === 'listen'} onPress={onListen} /> : null}
           {micAvailable && onMic ? (
-            <Pressable
-              testID="dock-mic"
-              accessibilityRole="button"
-              accessibilityLabel={dockText.mic}
-              onPress={() => {
-                void haptics.tick();
-                onMic();
-              }}
-              style={({ pressed }) => [styles.mic, pressed && styles.pressed]}
-            >
-              <Icon name="mic" color={j.accent} size={20} mirror={false} />
-            </Pressable>
+            <HintPulse on={hinted === 'mic'} radius={18}>
+              <Pressable
+                testID="dock-mic"
+                accessibilityRole="button"
+                accessibilityLabel={dockText.mic}
+                onPress={() => {
+                  void haptics.tick();
+                  onMic();
+                }}
+                style={({ pressed }) => [styles.mic, pressed && styles.pressed]}
+              >
+                <Icon name="mic" color={j.accent} size={20} mirror={false} />
+              </Pressable>
+            </HintPulse>
           ) : null}
         </View>
       </Glass>

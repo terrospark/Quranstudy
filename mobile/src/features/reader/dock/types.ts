@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { HintAnchor } from '../../hints/catalog';
+
 /** How the Mushaf moves: one printed page at a time, or one long scroll. */
 export type DockMotion = 'pages' | 'scroll';
 
@@ -40,6 +42,8 @@ export interface ReaderDockProps {
   revealed?: boolean;
   /** Opens the dock (and the top bar) again from its folded pill. Without it the dock folds away entirely. */
   onExpand?: () => void;
+  /** The control a hint is pointing at; it breathes. Null or omitted: none does. */
+  hinted?: HintAnchor | 'listen' | null;
   testID?: string;
 }
 

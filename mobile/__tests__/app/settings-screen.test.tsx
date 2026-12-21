@@ -11,6 +11,7 @@ import Constants from 'expo-constants';
 import { contrast } from '../../src/theme/contrast';
 import { palette } from '../../src/theme/palettes';
 import { useThemeSettings } from '../../src/theme/settings';
+import { useHints } from '../../src/features/hints';
 import { useTips } from '../../src/state/tips';
 import RootLayout from '../../app/_layout';
 import Index from '../../app/index';
@@ -181,9 +182,12 @@ describe('Settings tab', () => {
 
   it('Show tips again brings the tips back', async () => {
     useTips.setState({ seen: ['reader'] });
+    useHints.getState().stopAll();
+    useHints.getState().did('reader.listen');
     await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await until(() => screen.getByTestId('settings-row-tips')));
     expect(useTips.getState().seen).toEqual([]);
+    expect(useHints.getState()).toMatchObject({ done: [], skips: {}, stopped: false });
   });
 
   const opens = [

@@ -46,6 +46,8 @@ import { StudyShowBar, ThreadHint } from './StudyNotes';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
+import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
+import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
 import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useAutoScroll } from './useAutoScroll';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
@@ -321,6 +323,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   // Printed page frame clears the 2-line top header bar (surah name + "Page N, Juz' N") so
   // the top bar never overlaps the page's Juz'/Surah strip or top ayahs.
   const headerInsets = useMemo(() => ({ ...insets, top: stableInsets.top }), [insets, stableInsets.top]);
+  // Where the hints that belong to the header sit. The scrolling Mushaf has its own header, a little taller.
+  const hintTop =
+    surface === 'scroll'
+      ? stableInsets.top + (readerSwiftUI() ? 6 + HEADER_BAR_HEIGHT + HEADER_GAP + MODE_CAPSULE_HEIGHT + 8 : 64 + modeSwitchHeight)
+      : headerBottom;
   const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
   const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
   const mushafBottom = stableInsets.bottom + 4;
@@ -423,9 +430,15 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     });
     return () => animations.forEach((animation) => animation.stop());
   }, [headerHidden, reduceMotion, headerMotion, toolbarMotion]);
+  // False while another screen (tafsir, the surah map, settings) is pushed over the Reader.
+  const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => {
     setChromeOverride(null);
-    return () => setChromeOverride(null);
+    setFocused(true);
+    return () => {
+      setChromeOverride(null);
+      setFocused(false);
+    };
   }, []));
   const { onScrollBeginDrag: barBeginDrag, onScroll: barScroll } = bar;
   const onScrollBeginDrag = useCallback(() => {
@@ -963,6 +976,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         revealed={surface === 'scroll' ? !scrollTucked : swift && surface === 'study' ? !chromeHidden || bar.collapsed : !headerHidden}
         onExpand={surface === 'scroll' ? () => setScrollReveal((n) => n + 1) : revealChrome}
         bottomInset={dockBottom}
+        focused={focused}
+        headerBottom={hintTop}
         autoScroll={autoSpeed}
         onAutoScroll={setAutoSpeed}
         busy={pinch.readout !== null}

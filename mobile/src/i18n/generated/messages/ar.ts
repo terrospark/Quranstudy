@@ -699,6 +699,7 @@ const messages: Record<string, string> = {
   "firstRunFooter": "يمكنك تغيير ذلك من الإعدادات، في التذكيرات.",
   "firstRunContinue": "متابعة",
   "firstRunNotNow": "ليس الآن",
+  "hintNotNow": "ليس الآن",
   "firstRunDone": "كل شيء جاهز",
   "firstRunDoneNote": "ستذكّرك جارية ابتداءً من الصلاة القادمة.",
   "firstRunDonePortionNote": "ستذكّرك جارية بوردك اليومي.",

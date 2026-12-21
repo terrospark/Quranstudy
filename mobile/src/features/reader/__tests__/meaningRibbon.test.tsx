@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useChapters, useVerses } from '../../../api/queries';
+import { resetAllHints, useHints } from '../../hints';
 import { useAyahSelection } from '../ayahSelection';
 import { MeaningRibbon } from '../MeaningRibbon';
 import { MushafPageError } from '../MushafPager';
@@ -46,6 +47,7 @@ beforeEach(() => {
   (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 2, nameSimple: 'Al-Baqarah', nameArabic: 'البقرة', versesCount: 286 }] });
   (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false });
   useAyahSelection.setState({ verseKey: null, tapSelects: false, show: 'meaning', words: false });
+  resetAllHints();
 });
 
 describe('MeaningRibbon', () => {
@@ -122,6 +124,36 @@ describe('tap an ayah on the page', () => {
     await fireEvent.press(screen.getByText('كلمة1'));
     expect(useAyahSelection.getState().verseKey).toBeNull();
     expect(router.push).toHaveBeenCalledWith('/reader/word?loc=2:6:1');
+  });
+
+  describe('the first Reader hint is done by any tap on an ayah', () => {
+    const done = () => useHints.getState().done.includes('reader.ayah');
+
+    it('a tap that selects the ayah (ribbon up) records it', async () => {
+      useAyahSelection.setState({ tapSelects: true });
+      await render(drawLine());
+      expect(done()).toBe(false);
+      await fireEvent.press(screen.getByText('كلمة1'));
+      expect(useAyahSelection.getState().verseKey).toBe('2:6');
+      expect(done()).toBe(true);
+    });
+
+    it('a tap handed to onAyahPress (the Scroll surface) records it', async () => {
+      const onAyahPress = jest.fn();
+      await render(
+        <MushafLine item={line()} fontScale={1} script="uthmani" tajweed={false} readerStyle="classic" highlightStyle="glow" fadeMs={120} startingVerseKey={null} onAyahPress={onAyahPress} />,
+      );
+      await fireEvent.press(screen.getByText('كلمة1'));
+      expect(onAyahPress).toHaveBeenCalledWith('2:6', expect.anything());
+      expect(done()).toBe(true);
+    });
+
+    it('a long press that opens the ayah actions records it', async () => {
+      await render(drawLine());
+      await fireEvent(screen.getByText('كلمة1'), 'longPress', { stopPropagation: jest.fn() });
+      expect(router.push).toHaveBeenCalledWith('/reader/ayah?key=2:6');
+      expect(done()).toBe(true);
+    });
   });
 });
 

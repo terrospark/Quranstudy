@@ -11,6 +11,7 @@ import { tafsirParts, partHeading } from '../tafsirParts';
 import { TAFSIR_PREFS_DEFAULTS, sizeStep, useTafsirPrefs } from '../tafsirPrefs';
 import { tafsirBlocks } from '../tafsirBlocks';
 import { TafsirSheet } from '../TafsirSheet';
+import { resetAllHints, useHints } from '../../hints';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
@@ -319,8 +320,11 @@ describe('TafsirSheet', () => {
   });
 
   it('sets text size, line spacing and typeface from the reading style sheet', async () => {
+    resetAllHints();
     await render(<TafsirSheet verseKey="2:3" level="simple" />);
+    expect(useHints.getState().done).not.toContain('tafsir.size');
     await fireEvent.press(screen.getByLabelText('Reading style'));
+    expect(useHints.getState().done).toContain('tafsir.size');
     expect(screen.getByTestId('tafsir-style-panel')).toBeTruthy();
     expect(screen.getByText('Standard')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Larger text'));

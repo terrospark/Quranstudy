@@ -913,6 +913,7 @@ exports[`copy output is unchanged 1`] = `
   "hifzTitle": "Hifz & Memorization",
   "highlightAyah": "Highlight ayah",
   "highlightWord": "Highlight word",
+  "hintNotNow": "Not now",
   "historyDrops([0,2,false])": "0 of 2 days flowed",
   "historyDrops([1,2,false])": "1 of 2 days flowed",
   "historyDrops([12,2,false])": "12 of 2 days flowed",

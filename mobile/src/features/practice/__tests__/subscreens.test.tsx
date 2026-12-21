@@ -8,6 +8,7 @@ import { useVocabWords } from '../../../api/vocab';
 import { waitFor } from '../../../test-utils/waitFor';
 import type { Chapter, ReadingStats } from '../../../api/types';
 import { AllWords } from '../AllWords';
+import { resetAllHints, useHints } from '../../hints';
 import { LengthSheet } from '../LengthSheet';
 import { WordsBySurah } from '../WordsBySurah';
 
@@ -125,6 +126,7 @@ describe('AllWords', () => {
   });
 
   it('shows the total and the words', async () => {
+    resetAllHints();
     (useVocabWords as jest.Mock).mockReturnValue(page([{ lemma: 'a', gloss: 'book', pos: 'N', state: 'new' }], null, 1));
     await render(wrap(<AllWords />));
     expect(screen.getByText('1 words')).toBeTruthy();
@@ -133,6 +135,7 @@ describe('AllWords', () => {
     expect(screen.getByText('The 100 most frequent words make up 54% of the Qur’an')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'a, book, New, 1,234 occurrences' }));
     expect(router.push).toHaveBeenCalledWith('/practice/word?lemma=a');
+    expect(useHints.getState().done).toContain('practice.word');
   });
 
   it('typing refetches by search after the debounce', async () => {

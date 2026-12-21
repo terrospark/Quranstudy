@@ -7,14 +7,17 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { readerSwiftUI } from '../../ui/swift/readerLook';
+import type { HintId } from '../hints';
 import { useAyahSelection } from './ayahSelection';
 import { MotionChooser, PagePanel, ReaderDock, ReaderDockSwift, ReaderRail, ReadingOptionsSheet } from './dock';
-import type { AutoScrollSpeed, DockMotion } from './dock/types';
+import type { DockSlot } from './dock/anchorX';
+import type { AutoScrollSpeed, DockMotion, ReaderDockProps } from './dock/types';
 import { listenText } from './listenText';
 import { MeaningRibbon } from './MeaningRibbon';
 import { MATCH_APP_PAPER, MUSHAF_PAPER_IDS, MUSHAF_STYLES, matchAppStyle } from './mushafStyles';
 import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
+import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst } from './readerHints';
 import { ReaderTips } from './ReaderTips';
 import { usePlayAction } from './usePlayAction';
 import { voiceCommandsReady } from './VoiceCommandSheet';
@@ -77,6 +80,10 @@ interface Props {
   revealed: boolean;
   /** The bottom safe-area inset. */
   bottomInset: number;
+  /** False while another screen is pushed over the Reader: its tips wait. */
+  focused?: boolean;
+  /** Where the header ends, from the top of the screen: the hints that belong to it sit under it. */
+  headerBottom: number;
   autoScroll: AutoScrollSpeed;
   onAutoScroll: (speed: AutoScrollSpeed) => void;
   /** Something else covers the page (a sheet, the size readout): tips wait. */
@@ -92,7 +99,7 @@ interface Props {
  * its "Aa Page" panel, the meaning ribbon for a tapped ayah, the reading options sheet, the
  * first-run Pages-or-Scroll chooser, the voice sheet and the first-use tips.
  */
-export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
+export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
   const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
@@ -118,6 +125,8 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   const [voiceReady] = useState(voiceCommandsReady);
   const [chooserMotion, setChooserMotion] = useState<DockMotion>(mushafMotion);
   const [dockHeight, setDockHeight] = useState(DOCK_ESTIMATE);
+  // The hint on screen, so the control it points at can breathe.
+  const [hinted, setHinted] = useState<HintId | null>(null);
 
   const settings = useReaderSettings.getState();
   const canTajweed = script === 'uthmani' || script === 'naskh';
@@ -211,20 +220,39 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
       else useAyahSelection.getState().select(verseKey());
     },
     playState: (loading ? 'loading' : playing ? 'playing' : 'idle') as 'idle' | 'playing' | 'loading',
-    onPlayPause: play,
+    // Each press is recorded before it acts, so a hint on screen is still there to show its tick.
+    onPlayPause: recordFirst('reader.listen', play),
     playDisabled: disabled,
     panelOpen,
-    onTogglePanel: () => {
+    onTogglePanel: recordFirst('reader.page', () => {
       void haptics.select();
       setPanelOpen(!panelOpen);
-    },
-    onListen: () => router.push('/reader/listen'),
+    }),
+    onListen: recordFirst('reader.listen', () => router.push('/reader/listen')),
     micAvailable: voiceReady,
-    onMic: () => setVoiceOpen(true),
+    onMic: recordFirst('reader.voice', () => setVoiceOpen(true)),
     revealed,
     onExpand,
-  };
+    hinted: hinted === null ? null : (HINT_CONTROL[hinted] ?? null),
+  } satisfies ReaderDockProps;
   const Dock = swift ? ReaderDockSwift : ReaderDock;
+  // What the dock shows, left to right, for pointing a hint at the right slot.
+  const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel', 'listen'];
+  const barWidth = Math.min(width, 520) - 24;
+  const micShown = voiceReady && !panelOpen;
+  const quiet = readerQuiet({
+    busy,
+    chooserVisible,
+    optionsOpen,
+    voiceOpen,
+    panelOpen,
+    selected: selected !== null,
+    revealed,
+    loading,
+    playing,
+    focused,
+  });
+  const eligible = readerEligibleHints({ rail, scrollSurface: surface === 'scroll', voiceReady });
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
 
   return (
@@ -256,9 +284,11 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
         </View>
       )}
       <ReaderTips
-        voice={voiceReady}
-        hidden={busy || chooserVisible || optionsOpen || voiceOpen || panelOpen || selected !== null}
-        style={{ bottom: bottomInset + dockHeight + 12 }}
+        quiet={quiet}
+        eligible={eligible}
+        dock={{ bottom: bottomInset + (rail ? 0 : dockHeight), barWidth, slots, rail, micShown }}
+        headerBottom={headerBottom}
+        onHint={setHinted}
       />
       <ReadingOptionsSheet
         visible={optionsOpen}

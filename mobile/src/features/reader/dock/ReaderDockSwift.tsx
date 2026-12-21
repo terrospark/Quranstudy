@@ -21,6 +21,7 @@ import { playLabel } from './parts';
 import type { DockPlayState, ReaderDockNativeProps } from './types';
 import { useDockTone } from './tone';
 import { useContentDimensions } from '../../../ui/primitives/contentWidth';
+import { useSwiftPulse } from '../../hints/swiftPulse';
 
 const BAR_HEIGHT = 72; // the 60pt controls plus the dock's 6pt padding above and below
 const MARGIN = 12;
@@ -33,6 +34,7 @@ function Item({
   glyph,
   on,
   selectable,
+  hinted,
   onPress,
   testID,
 }: {
@@ -43,10 +45,13 @@ function Item({
   on?: boolean;
   /** Carries the selected trait while on. */
   selectable?: boolean;
+  /** Its hint is showing: a ring and a slow breath. */
+  hinted?: boolean;
   onPress: () => void;
   testID: string;
 }) {
   const j = useDockTone();
+  const pulse = useSwiftPulse(!!hinted, 18);
   const ink = on ? j.accent : j.muted;
   return (
     <Button
@@ -57,6 +62,7 @@ function Item({
         accessibilityLabel(a11yLabel ?? label),
         ...(selectable && on ? [accessibilityAddTraits(['isSelected'])] : []),
         frame({ maxWidth: Infinity }),
+        ...pulse,
       ]}
     >
       <VStack spacing={3} modifiers={[frame({ maxWidth: Infinity, minWidth: 44, minHeight: 60, maxHeight: 60 })]}>
@@ -71,13 +77,14 @@ function Item({
   );
 }
 
-function Play({ state, onPress, disabled }: { state: DockPlayState; onPress: () => void; disabled?: boolean }) {
+function Play({ state, onPress, disabled, hinted }: { state: DockPlayState; onPress: () => void; disabled?: boolean; hinted?: boolean }) {
   const j = useDockTone();
+  const pulse = useSwiftPulse(!!hinted, 30);
   return (
     <Button
       testID="dock-play"
       onPress={disabled ? undefined : onPress}
-      modifiers={[buttonStyle('plain'), accessibilityLabel(playLabel(state)), disabledModifier(!!disabled)]}
+      modifiers={[buttonStyle('plain'), accessibilityLabel(playLabel(state)), disabledModifier(!!disabled), ...pulse]}
     >
       <VStack
         modifiers={[
@@ -95,6 +102,12 @@ function Play({ state, onPress, disabled }: { state: DockPlayState; onPress: () 
       </VStack>
     </Button>
   );
+}
+
+function Mic({ hinted, onPress }: { hinted: boolean; onPress: () => void }) {
+  const j = useDockTone();
+  const pulse = useSwiftPulse(hinted, 22);
+  return <SwiftIconButton hitArea systemImage="mic.fill" label={dockText.mic} color={j.accent} onPress={onPress} modifiers={pulse} />;
 }
 
 /** The dock drawn with SwiftUI: the same controls, props and order as ReaderDock. */
@@ -118,10 +131,10 @@ export function ReaderDockSwift({
   micAvailable = false,
   onMic,
   revealed = true,
+  hinted = null,
   panel,
   testID = 'reader-dock',
 }: ReaderDockNativeProps) {
-  const j = useDockTone();
   const { width: screenWidth } = useContentDimensions();
   const width = Math.min(screenWidth, MAX_WIDTH) - MARGIN * 2;
   const pages = motion === 'pages';
@@ -138,7 +151,7 @@ export function ReaderDockSwift({
       {showMic ? (
         <View style={styles.mic}>
           <ChromeHost height={44} width={44} radius={22} revealed={revealed}>
-            <SwiftIconButton hitArea systemImage="mic.fill" label={dockText.mic} color={j.accent} onPress={() => onMic?.()} />
+            <Mic hinted={hinted === 'mic'} onPress={() => onMic?.()} />
           </ChromeHost>
         </View>
       ) : null}
@@ -158,7 +171,7 @@ export function ReaderDockSwift({
         {meaningAvailable ? (
           <Item testID="dock-meaning" label={dockText.meaning} symbol="text.bubble" on={meaningOn} selectable onPress={onToggleMeaning} />
         ) : null}
-        <Play state={playState} onPress={onPlayPause} disabled={playDisabled} />
+        <Play state={playState} onPress={onPlayPause} disabled={playDisabled} hinted={hinted === 'play'} />
         <Item
           testID="dock-panel"
           label={dockText.page}
@@ -166,9 +179,10 @@ export function ReaderDockSwift({
           glyph={dockText.aa}
           on={panelOpen}
           selectable
+          hinted={hinted === 'panel'}
           onPress={onTogglePanel}
         />
-        {listenAvailable ? <Item testID="dock-listen" label={dockText.listen} symbol="headphones" onPress={onListen} /> : null}
+        {listenAvailable ? <Item testID="dock-listen" label={dockText.listen} symbol="headphones" hinted={hinted === 'listen'} onPress={onListen} /> : null}
       </ChromeHost>
     </View>
   );

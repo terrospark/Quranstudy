@@ -8,6 +8,7 @@ import type { Chapter, ReadingStats } from '../../../api/types';
 import { useVocabWords } from '../../../api/vocab';
 import { waitFor } from '../../../test-utils/waitFor';
 import { AllWordsSwift } from '../swift/AllWordsSwift';
+import { resetAllHints, useHints } from '../../hints';
 import { LengthSheetSwift } from '../swift/LengthSheetSwift';
 import { WordsBySurahSwift } from '../swift/WordsBySurahSwift';
 
@@ -131,6 +132,7 @@ describe('AllWordsSwift', () => {
   const two = [word('كِتَاب', 'book', 'new'), word('نُور', 'light', 'mastered')];
 
   it('shows the title, the total and the words, one accessible element each', async () => {
+    resetAllHints();
     (useVocabWords as jest.Mock).mockReturnValue(page(two, null, 2));
     await render(wrap(<AllWordsSwift />));
     expect(screen.getByText('All words')).toBeTruthy();
@@ -140,6 +142,7 @@ describe('AllWordsSwift', () => {
     expect(screen.getByText('The 100 most frequent words make up 54% of the Qur’an')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'كِتَاب, book, New, 1,234 occurrences' }));
     expect(router.push).toHaveBeenCalledWith('/practice/word?lemma=%D9%83%D9%90%D8%AA%D9%8E%D8%A7%D8%A8');
+    expect(useHints.getState().done).toContain('practice.word');
   });
 
   it('Back leaves; Custom and Quick practice open the picker and the length sheet', async () => {
