@@ -272,6 +272,7 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
         memorize_unit: null,
         memorize_amount: null,
         memorize_start_position: null,
+        include_adhkar: false,
       });
       expect(v.today).toEqual({
         date: D1,
@@ -279,6 +280,8 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
         completed: false,
         completed_by: null,
         memorize_done: 0,
+        adhkar_morning: false,
+        adhkar_evening: false,
       });
       expect(v.memorize).toBeNull();
       expect(v.portion.keys).toEqual(['1:1', '1:2']);
