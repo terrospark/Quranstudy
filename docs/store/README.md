@@ -18,6 +18,7 @@ Jariya is a *waqf* by **Alameen Foundation** (Nigeria): free forever, with no ad
 ## Related repository documentation
 
 - [`../USER_GUIDE.md`](../USER_GUIDE.md) — Complete Learner & Parent user guide
+- [`../DISTRIBUTION.md`](../DISTRIBUTION.md) — How each part of Jariya is released (API, database, app builds, over-the-air updates, web), with checks and rollback
 - [`../ARCHITECTURE.md`](../ARCHITECTURE.md) — System architecture, clients, server, Supabase & EAS build pipeline
 - [`../API_REFERENCE.md`](../API_REFERENCE.md) — Jariya Server REST API reference
 - [`../PRIVACY.md`](../PRIVACY.md) — Privacy Policy (kept in sync with the in-app copy)
