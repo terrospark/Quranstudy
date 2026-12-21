@@ -166,9 +166,10 @@ describe('Quran Lock screen on the child iPhone', () => {
   });
 
   it.each([
-    ['wrong_pin', 401],
-    ['locked', 429],
-  ])('a PIN the server refuses (%s) keeps the controls shut: no Change apps, no picker', async (code, status) => {
+    ['wrong_pin', 401, copy.quranChildWrongPin],
+    ['locked', 429, copy.quranChildPinLocked],
+    ['parent_pin_required', 409, copy.quranLockPinNeeded],
+  ])('a PIN the server refuses (%s) keeps the controls shut and says why: no Change apps, no picker', async (code, status, words) => {
     mockApi.mockImplementation(async (p: string, init?: { method?: string }) => {
       if (p === '/v1/child/verify-pin') throw new ApiError(status, code);
       return init?.method === 'PUT' ? view : view;
@@ -179,7 +180,7 @@ describe('Quran Lock screen on the child iPhone', () => {
     expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
     expect(screen.queryByLabelText(copy.quranChildChangeApps)).toBeNull();
     expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alert').props.children).toBe(words);
     expect(native.pickApps).not.toHaveBeenCalled();
   });
 
@@ -226,6 +227,8 @@ describe('Quran Lock screen on the child iPhone', () => {
     await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildTurnOff)));
     expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
     expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
+    expect(screen.getByText(copy.quranChildWrongPin)).toBeTruthy();
+    expect(screen.queryByText(copy.quranLockPinNeeded)).toBeNull();
   });
 
   it('opens apps for 30 minutes with the PIN, then syncs', async () => {
@@ -303,6 +306,27 @@ describe('Setup on the child iPhone', () => {
     await fireEvent.press(screen.getByLabelText(copy.quranSelfLockNext));
     await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildAgree)));
   }
+
+  it.each([
+    ['wrong_pin', 401, copy.quranChildWrongPin],
+    ['locked', 429, copy.quranChildPinLocked],
+    ['parent_pin_required', 409, copy.quranLockPinNeeded],
+  ])('a PIN the server refuses (%s) stops set-up at the first step and says why', async (code, status, words) => {
+    mockApi.mockImplementation(async (p: string) => {
+      if (p === '/v1/child/verify-pin') throw new ApiError(status, code);
+      return view;
+    });
+    view = { ...VIEW, enabled: false, iosStrength: null };
+    native.state.mockResolvedValue({ ...STATE, enabled: false, apps: 0 });
+    await renderChild({});
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildSetupTitle)));
+    await fireEvent.changeText(await find(() => screen.getByLabelText(copy.quranChildPinLabel)), '135790');
+    await fireEvent.press(screen.getByLabelText(copy.quranSelfLockNext));
+    expect(await find(() => screen.getByText(words))).toBeTruthy();
+    expect(screen.getByLabelText(copy.quranChildPinLabel)).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildAgree)).toBeNull();
+    expect(native.requestAuthorization).not.toHaveBeenCalled();
+  });
 
   it('Firm switched off (the shipped default): asks the owner permission and offers no Soft choice', async () => {
     await toPermission({});

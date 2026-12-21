@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ApiError } from '../../../api/errors';
-import { useUpdateQuranLock } from '../../../api/quranLock';
+import { useUpdateQuranLock, verifyParentPin } from '../../../api/quranLock';
 import { copy } from '../../../copy';
 import { quranSelfLockNative } from '../../../native/quranSelfLock';
 import { ensureNotificationPermission } from '../../../notifications/permission';
@@ -12,7 +12,7 @@ import { phoneStartMinutes } from './model';
 import { introduceChildPhone, syncChildLock } from './syncChild';
 
 export type SetupStep = 'pin' | 'disclosure' | 'permission' | 'apps' | 'jariya' | 'start' | 'saving' | 'done';
-export type SetupError = 'needs_pin' | 'denied' | 'cancelled' | 'conflict' | 'jariya' | 'goal' | 'consent' | 'generic';
+export type SetupError = 'needs_pin' | 'wrong_pin' | 'locked' | 'denied' | 'cancelled' | 'conflict' | 'jariya' | 'goal' | 'consent' | 'generic';
 
 /** A child's phone has the lock start at 16:00 until the Parent says otherwise. */
 export const DEFAULT_CHILD_START_MINUTES = 16 * 60;
@@ -23,9 +23,20 @@ const SOFT_OFFERED: ReadonlySet<StrengthProblem> = new Set(['not_child', 'cancel
 
 const pickerCopy = (title: string) => ({ title, done: copy.done, cancel: copy.cancel });
 
+/** What a refused Parent PIN means, or null when the refusal is about something else. */
+function pinProblem(e: unknown): Extract<SetupError, 'needs_pin' | 'wrong_pin' | 'locked'> | null {
+  if (!(e instanceof ApiError)) return null;
+  if (e.code === 'wrong_pin') return 'wrong_pin';
+  if (e.code === 'locked' || e.status === 429) return 'locked';
+  if (e.code === 'parent_pin_required') return 'needs_pin';
+  return null;
+}
+
 /**
  * Setting the lock up on the child's own iPhone, one step at a time. The Parent PIN lives only in
- * this hook (a ref), is sent once with the final save, and is never written to storage. Anything
+ * this hook (a ref) and is never written to storage. The server checks it at the first step, so a
+ * mistyped PIN is caught before Apple's permission and the app choice, and again with the final
+ * save. Anything
  * that fails after Apple's permission was given lets the permission go again, so a half-set-up
  * phone is never left holding it.
  */
@@ -49,11 +60,20 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
     await quranSelfLockNative.giveBackAuthorization();
   }, []);
 
-  const begin = useCallback((value: string) => {
+  const begin = useCallback(async (value: string) => {
     if (!value) return;
-    pin.current = value;
+    setBusy(true);
     setError(null);
-    setStep('disclosure');
+    try {
+      await verifyParentPin(value);
+      pin.current = value;
+      setStep('disclosure');
+    } catch (e) {
+      pin.current = null;
+      setError(pinProblem(e) ?? 'generic');
+    } finally {
+      setBusy(false);
+    }
   }, []);
 
   const agree = useCallback(() => {
@@ -174,9 +194,10 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
         return;
       }
       await letGoOfPermission().catch(() => undefined);
-      if (code === 'wrong_pin' || code === 'locked' || status === 429) {
+      const problem = pinProblem(e);
+      if (problem) {
         pin.current = null;
-        setError('needs_pin');
+        setError(problem);
         setStep('pin');
       } else {
         setError(code === 'daily_goal_required' ? 'goal' : code === 'consent_required' ? 'consent' : 'generic');
