@@ -29,10 +29,11 @@ const chapters = [{ id: 34, nameSimple: 'Saba' }] as Chapter[];
 const keys = ['34:18', '34:19', '34:20', '34:21', '34:22'];
 function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   return {
-    settings: { unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'UTC' },
-    today: { date: '2026-11-27', amountDone: 0, completed: false },
+    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
     streak: { current: 3, longest: 3, graceAvailable: true, graceUsedOn: null },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: [], remaining: 5 },
+    memorize: null,
     portionError: null,
     ...over,
   };
@@ -72,7 +73,7 @@ it('open: amount, title and Start reading', async () => {
 
 it('done: Done today, read amount, week dots and Keep reading', async () => {
   useReaderPosition.setState({ lastReaderPath: '/reader/34?verse=22' });
-  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true } })));
+  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 } })));
   expect(screen.getByText('Done today')).toBeTruthy();
   expect(screen.getByText('5 ayat read today')).toBeTruthy();
   expect(screen.getByText('3 days flowing')).toBeTruthy();
@@ -90,7 +91,7 @@ it('unset: Set a Daily Portion opens the sheet', async () => {
   await render(hero(state({ settings: null, portion: null })));
   expect(screen.getByText('No Daily Portion yet')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
 });
 
 it('hero text passes 4.5:1 on both gradient stops, light and dark', () => {
@@ -164,7 +165,7 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
 
 it('open after some reading: the count reads done of goal', async () => {
   await render(hero(state({
-    today: { date: '2026-11-27', amountDone: 2, completed: false },
+    today: { date: '2026-11-27', amountDone: 2, completed: false, completedBy: null, memorizeDone: 0 },
     portion: { from: '34:18', to: '34:22', keys, total: 5, done: ['34:18', '34:19'], remaining: 3 },
   })));
   expect(screen.getByText('2/5 ayat')).toBeTruthy();
@@ -172,7 +173,7 @@ it('open after some reading: the count reads done of goal', async () => {
 });
 
 it('done: the same blue card with a gold Done today pill and a white Keep reading', async () => {
-  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true } })));
+  await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0 } })));
   const c = heroColours(palette('lapis', false));
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
   expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');
@@ -192,4 +193,66 @@ it('the Done pill passes 4.5:1 in every family', () => {
       }
     }
   }
+});
+
+describe('ways', () => {
+  const sl = (ks: string[], done: string[] = []) => ({ from: ks[0], to: ks[ks.length - 1], keys: ks, total: ks.length, done, remaining: ks.length - done.length });
+  const mem = ['34:1', '34:2', '34:3'];
+  const waysSettings = (ways: 'memorize' | 'either') => ({
+    unit: 'ayahs' as const,
+    amount: 5,
+    reminderTime: null,
+    ways,
+    memorizeUnit: 'ayahs' as const,
+    memorizeAmount: 3,
+    memorizeStartPosition: null,
+    timezone: 'UTC',
+  });
+
+  it('memorize: shows the memorize slice, and the button opens the memorize screen', async () => {
+    await render(hero(state({ settings: waysSettings('memorize'), portion: null, memorize: sl(mem, ['34:1']) })));
+    expect(screen.getByText('3 ayat', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Saba 1 to 3')).toBeTruthy();
+    expect(screen.getByLabelText('1 of 3 ayat memorized today')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue memorizing' }));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?.*daily=1/));
+  });
+
+  it('either: both progresses, one Choose how button to the chooser', async () => {
+    await render(hero(state({ settings: waysSettings('either'), memorize: sl(mem) })));
+    expect(screen.getByText('Read 5 ayat · or memorize 3 ayat')).toBeTruthy();
+    expect(screen.getByLabelText('Read: 0 of 5 ayat read today')).toBeTruthy();
+    expect(screen.getByLabelText('Memorize: 0 of 3 ayat memorized today')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Choose how' })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose how' }));
+    expect(router.push).toHaveBeenCalledWith('/portion/today');
+  });
+
+  it('either with one way started: the main button continues it and a quiet link opens the chooser', async () => {
+    await render(hero(state({ settings: waysSettings('either'), portion: sl(keys, ['34:18']), memorize: sl(mem) })));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue reading' }));
+    expect(router.push).toHaveBeenCalledWith('/reader/34?verse=19');
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose how' }));
+    expect(router.push).toHaveBeenCalledWith('/portion/today');
+  });
+
+  it('done: says which way finished the day', async () => {
+    await render(
+      hero(
+        state({
+          settings: waysSettings('either'),
+          today: { date: 'd', amountDone: 0, completed: true, completedBy: 'memorize', memorizeDone: 3 },
+          memorize: sl(mem, mem),
+        }),
+      ),
+    );
+    expect(screen.getByText('Done today')).toBeTruthy();
+    expect(screen.getByTestId('done-by').props.children).toBe('Done by memorizing');
+    expect(screen.getByText('3 ayat memorized today')).toBeTruthy();
+  });
+
+  it('shows a juz amount as juz', async () => {
+    await render(hero(state({ settings: { ...waysSettings('either'), ways: 'read', unit: 'juz', amount: 2 } })));
+    expect(screen.getByText('2 juz')).toBeTruthy();
+  });
 });

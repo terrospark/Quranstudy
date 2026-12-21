@@ -64,6 +64,22 @@ describe('copy', () => {
     expect(copy.streamJoined).toBe('Your stream joined the family flow');
   });
 
+  it('names juz instead of falling into minutes', () => {
+    expect(copy.unitLabel(3, 'juz')).toBe('juz');
+    expect(copy.portionReadToday(2, 'juz')).toBe('2 juz read today');
+    expect(copy.todayGoal(1, 3, 'juz')).toBe("Today's portion: 1 of 3 juz");
+    expect(copy.streamToGo(2, 'juz')).toBe('2 juz until your stream joins');
+    expect(copy.flowedIntoRiver(1, 'juz')).toBe('1 juz added to the family flow');
+  });
+
+  it('words a pace and the portion summary', () => {
+    expect(copy.portionPace('read', 7, 'months')).toBe('At this pace you read the whole Qur’an in about 7 months.');
+    expect(copy.portionPace('memorize', 1, 'years')).toBe('At this pace you memorize the whole Qur’an in about 1 year.');
+    expect(copy.portionSummaryEither('2 pages', '3 ayat')).toBe(
+      'Each day: read 2 pages, or memorize 3 ayat. The first one you finish completes your day.',
+    );
+  });
+
   // CONTEXT.md: Learners see "Daily Portion" in every client; "daily goal" is the avoided word.
   // The legal text (features/account/content) is a synced copy of the published policy and is checked below.
   it('no user-facing file says daily goal', () => {

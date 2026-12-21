@@ -111,6 +111,24 @@ describe('adaptReadingGoal', () => {
     restDaysLast7: 0,
   };
 
+  it('leaves a juz goal alone however the week went', () => {
+    for (const achievementsLast7 of [0, 3, 7]) {
+      const r = adaptReadingGoal({
+        ...base,
+        unit: 'juz',
+        currentAmount: 2,
+        achievementsLast7,
+        inactivityDays: 20,
+      });
+      expect(r).toEqual({
+        adjustment: 'none',
+        recommendedAmount: 2,
+        reason: 'juz_goal',
+        autoApply: false,
+      });
+    }
+  });
+
   it('suggests a 5% increase when the target was met 6-7 days', () => {
     const r = adaptReadingGoal({ ...base, achievementsLast7: 6 });
     expect(r.adjustment).toBe('increase_5');

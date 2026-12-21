@@ -25,10 +25,14 @@ The Account holder who manages one or more child Learners and gave parental cons
 _Avoid_: Guardian, admin
 
 **Daily Portion**:
-A Learner's Quran portion for the day, marked done once per Learner-day. Reading the portion is what completes it; Review, the root word and reflection are optional extras offered afterwards (ADR 0006). The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
-The amount is either a free amount (ayat, pages or minutes a day) or worked out from a Khatmah Target.
+A Learner's Quran portion for the day, marked done once per Learner-day. The Learner's **Way** decides what completes it: reading the portion, memorizing it, or either (ADR 0028, which amends ADR 0006). Review, the root word and reflection are optional extras offered afterwards. The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
+The amount is either a free amount (ayat, pages, juz or minutes a day for reading; ayat or pages for memorizing) or worked out from a Khatmah Target.
 Learners see the words "Daily Portion" in every client.
 _Avoid_: assignment, daily goal, session (for the portion itself)
+
+**Way**:
+How a Learner completes the Daily Portion: Read, Memorize, or Either. Each way has its own amount and unit. With Either, the first way to finish keeps the day and the other is extra. A memorize session makes ayat `learning`, never `memorized`.
+_Avoid_: mode, track
 
 **Khatmah Target**:
 An optional date by which a Learner means to finish a Khatmah. It sets the Daily Portion's amount in ayat or pages, never minutes. Missing days moves the expected finish date later; it never raises the amount by itself.

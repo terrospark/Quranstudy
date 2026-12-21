@@ -119,11 +119,19 @@ export interface AyahAudio {
   endMs?: number;
 }
 
-export type DailyPortionUnit = "ayahs" | "pages" | "minutes";
+export type DailyPortionUnit = "ayahs" | "pages" | "juz" | "minutes";
+/** How a Learner completes the day: read, memorize, or either (the first one finished). */
+export type PortionWays = "read" | "memorize" | "either";
+export type PortionWay = "read" | "memorize";
+export type MemorizeUnit = "ayahs" | "pages";
 
 export interface DailyPortionSettings {
   unit: DailyPortionUnit;
   amount: number;
+  ways: PortionWays;
+  memorizeUnit: MemorizeUnit | null;
+  memorizeAmount: number | null;
+  memorizeStartPosition: string | null;
   reminderTime: string | null;
   timezone: string;
 }
@@ -132,6 +140,10 @@ export interface DailyPortionToday {
   date: string;
   amountDone: number;
   completed: boolean;
+  /** Which way finished the day first; null while the day is open. */
+  completedBy: PortionWay | null;
+  /** Ayat of today's memorize slice ticked so far. */
+  memorizeDone: number;
 }
 
 export interface Streak {
@@ -156,6 +168,8 @@ export interface DailyPortionState {
   streak: Streak;
   /** Null when no daily portion is set or the portion could not be worked out. */
   portion: DailyPortionSlice | null;
+  /** Today's memorize slice; null when `ways` is `read`. */
+  memorize: DailyPortionSlice | null;
   /** `content_unavailable` when Quran Foundation could not be reached. */
   portionError: string | null;
 }

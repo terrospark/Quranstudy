@@ -122,8 +122,8 @@ const baqarah: Chapter = { ...mulk, id: 2, nameSimple: 'Al-Baqarah', versesCount
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
 const dailyPortion = (doneCount: number, completed = false): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
-  today: { date: '2026-11-09', amountDone: doneCount, completed },
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+  today: { date: '2026-11-09', amountDone: doneCount, completed, completedBy: null, memorizeDone: 0 },
   streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null },
   portion: {
     from: '67:1',
@@ -133,6 +133,7 @@ const dailyPortion = (doneCount: number, completed = false): DailyPortionState =
     done: keys.slice(0, doneCount),
     remaining: 10 - doneCount,
   },
+  memorize: null,
   portionError: null,
 });
 const noGoal: DailyPortionState = { ...dailyPortion(0), settings: null, portion: null };
@@ -284,7 +285,20 @@ describe('Today in SwiftUI', () => {
     await render(ui);
     expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
+  });
+
+  it('either: shows both ways and one Choose how button to the chooser', async () => {
+    const either: DailyPortionState = {
+      ...dailyPortion(0),
+      settings: { ...dailyPortion(0).settings!, ways: 'either', memorizeUnit: 'ayahs', memorizeAmount: 3 },
+      memorize: { from: '67:1', to: '67:3', keys: keys.slice(0, 3), total: 3, done: [], remaining: 3 },
+    };
+    setDailyPortions({ l1: either, l2: dailyPortion(3) });
+    await render(ui);
+    expect(screen.getByText('Read 10 ayat · or memorize 3 ayat')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose how' }));
+    expect(router.push).toHaveBeenCalledWith('/portion/today');
   });
 
   it('says plainly what to read today, with linear progress, and opens the portion at its first unread ayah', async () => {

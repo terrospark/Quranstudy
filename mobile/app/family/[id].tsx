@@ -12,6 +12,7 @@ import { copy } from '../../src/copy';
 import { HistoryDots } from '../../src/features/family/HistoryDots';
 import { JourneyStones } from '../../src/features/family/JourneyStones';
 import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
+import { settingsSummary } from '../../src/features/portion/portionDraft';
 import { SettingCard } from '../../src/features/family/SettingCard';
 import { StatTiles, type Stat } from '../../src/features/family/StatTiles';
 import { inMvp } from '../../src/features/mvp';
@@ -51,7 +52,7 @@ function Section({ title, hint, children }: { title?: string; hint?: string; chi
 const dailyGoalLabel = (w: DailyPortionState | undefined, failed: boolean) => {
   if (!w) return failed ? copy.couldNotLoad : '…';
   const s = w.settings;
-  return s ? `${s.amount} ${copy.unitLabel(s.amount, s.unit)} a day` : copy.noGoal;
+  return s ? settingsSummary(s) : copy.noGoal;
 };
 
 export default function ChildPage() {

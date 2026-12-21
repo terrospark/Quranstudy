@@ -3,8 +3,8 @@ import { router, useIsFocused } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useHifzDue, type AyahProgress } from '../../src/api/hifz';
-import { useActiveLearnerId, useChapters, useHifzSummary, useMe } from '../../src/api/queries';
-import type { Chapter, HifzSummary, Me } from '../../src/api/types';
+import { useActiveLearnerId, useChapters, useDailyPortion, useHifzSummary, useMe } from '../../src/api/queries';
+import type { Chapter, DailyPortionState, HifzSummary, Me } from '../../src/api/types';
 import { copy } from '../../src/copy';
 import { useTodayNewAyat, type NewAyatRow } from '../../src/features/methods/TodayNewAyat';
 import { inMvp } from '../../src/features/mvp';
@@ -39,6 +39,7 @@ jest.mock('../../src/api/queries', () => ({
   useChapters: jest.fn(),
   useHifzSummary: jest.fn(),
   useMe: jest.fn(),
+  useDailyPortion: jest.fn(),
 }));
 jest.mock('../../src/api/hifz', () => ({
   ...jest.requireActual('../../src/api/hifz'),
@@ -101,6 +102,7 @@ beforeEach(() => {
   (inMvp as jest.Mock).mockReturnValue(true);
   (useMe as jest.Mock).mockReturnValue(query({ data: me }));
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
   (useChapters as jest.Mock).mockReturnValue(query({ data: [mulk] }));
   (useHifzSummary as jest.Mock).mockReturnValue(query({ data: summary }));
   (useHifzDue as jest.Mock).mockReturnValue(query({ data: [due('67:1'), due('67:2')] }));
@@ -232,4 +234,48 @@ it('puts reciting from memory right after today’s session, before the other li
   expect(session).toBeGreaterThan(-1);
   expect(recite).toBeGreaterThan(session);
   expect(links).toBeGreaterThan(recite);
+});
+
+describe('Today’s Daily Portion row', () => {
+  const memorizeState = (done: string[] = [], ways: 'read' | 'memorize' | 'either' = 'memorize'): DailyPortionState => {
+    const keys = ['67:1', '67:2', '67:3'];
+    return {
+      settings: { unit: 'ayahs', amount: 3, reminderTime: null, ways, memorizeUnit: 'ayahs', memorizeAmount: 3, memorizeStartPosition: null, timezone: 'UTC' },
+      today: { date: '2026-12-20', amountDone: 0, completed: false, completedBy: null, memorizeDone: done.length },
+      streak: { current: 0, longest: 0, graceAvailable: false, graceUsedOn: null },
+      portion: null,
+      memorize: { from: keys[0], to: keys[2], keys, total: 3, done, remaining: 3 - done.length },
+      portionError: null,
+    };
+  };
+
+  it('is hidden when the Learner has not chosen memorizing', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue({ data: memorizeState([], 'read') });
+    await show();
+    expect(screen.queryByTestId('orbits-daily-portion')).toBeNull();
+    expect(screen.getByText(copy.orbitsRevise)).toBeTruthy();
+  });
+
+  it('shows the title and count, and opens the method session on the first unticked ayah', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue({ data: memorizeState(['67:1'], 'either') });
+    await show();
+    expect(screen.getByText(copy.memorizeTodayRowTitle)).toBeTruthy();
+    expect(screen.getByText(copy.memorizeTodayRowDetail(1, 3))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('orbits-daily-portion'));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?chapter=67&from=2&to=3&.*daily=1/));
+  });
+
+  it('keeps the weekday-plan rows beside it', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue({ data: memorizeState() });
+    await show();
+    expect(screen.getByText(copy.orbitsRevise)).toBeTruthy();
+    expect(screen.getByText(`${copy.orbitsReviseDue(2)} · Al-Mulk`)).toBeTruthy();
+  });
+
+  it('says it is done once the slice is finished', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue({ data: memorizeState(['67:1', '67:2', '67:3']) });
+    await show();
+    expect(screen.getByText(copy.memorizeTodayRowDetail(3, 3))).toBeTruthy();
+    expect(screen.getByLabelText(new RegExp(copy.orbitsStepDone))).toBeTruthy();
+  });
 });

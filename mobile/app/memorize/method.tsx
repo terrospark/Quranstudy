@@ -62,7 +62,7 @@ function Frame({ onClose, children }: { onClose: () => void; children: ReactNode
  * ayah here; a surah that is not 1-114 sends the learner back to Memorize.
  */
 export default function MemorizeMethodRoute() {
-  const params = useLocalSearchParams<{ chapter?: string; from?: string; to?: string; method?: string; portion?: string }>();
+  const params = useLocalSearchParams<{ chapter?: string; from?: string; to?: string; method?: string; portion?: string; daily?: string }>();
   const learnerId = useActiveLearnerId();
   const [picked, setPicked] = useState<{ method: MethodId; verseKeys: string[] } | null>(null);
   const [start, setStart] = useState({ chapter: 1, from: 1 });
@@ -74,6 +74,8 @@ export default function MemorizeMethodRoute() {
   const to = wholeNumber(params.to, 1);
   const method = methodFrom(params.method);
   const planPortion = wholeNumber(params.portion, 0) ?? undefined;
+  // A run opened from today's Daily Portion; its ayat are counted when it ends.
+  const daily = wholeNumber(params.daily, 1) === 1;
   const verses = useVerses(validChapter ?? 0);
   const count = verses.data?.length;
 
@@ -112,6 +114,7 @@ export default function MemorizeMethodRoute() {
         chapter={validChapter}
         verseKeys={session.verseKeys}
         planPortion={planPortion}
+        daily={daily}
         onClose={exit}
       />
     );

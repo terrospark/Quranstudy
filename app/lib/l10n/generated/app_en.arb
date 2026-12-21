@@ -124,6 +124,108 @@
   "startPortionHere": "Start my Daily Portion here",
   "portionStartsHere": "Your Daily Portion starts here",
   "changePortion": "Change",
+  "profileGone": "This profile is no longer on your account.",
+  "portionPageTitle": "Your Daily Portion",
+  "portionWayHeading": "How will you complete your day?",
+  "portionWayRead": "Read",
+  "portionWayReadHint": "Read today's ayat.",
+  "portionWayMemorize": "Memorize",
+  "portionWayMemorizeHint": "Memorize today's ayat.",
+  "portionWayEither": "Either",
+  "portionWayEitherHint": "Read or memorize. The first one you finish completes your day.",
+  "portionReadingHeading": "Reading",
+  "portionMemorizingHeading": "Memorizing",
+  "portionReadUnit": "Reading unit",
+  "portionMemorizeUnit": "Memorizing unit",
+  "unitJuz": "Juz",
+  "memorizeDecreaseAmount": "Decrease memorizing amount",
+  "memorizeIncreaseAmount": "Increase memorizing amount",
+  "portionSpan": "{period, select, days {{n, plural, one {# day} other {# days}}} months {{n, plural, one {# month} other {# months}}} other {{n, plural, one {# year} other {# years}}}}",
+  "@portionSpan": {
+    "placeholders": {
+      "n": {},
+      "period": {}
+    }
+  },
+  "portionPaceRead": "At this pace you read the whole Qur’an in about {span}.",
+  "@portionPaceRead": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "portionPaceMemorize": "At this pace you memorize the whole Qur’an in about {span}.",
+  "@portionPaceMemorize": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "portionMemorizeNote": "Finishing a memorizing session makes those ayat “learning”. You mark them memorized in Memorize, and Review takes them from there.",
+  "portionSummaryRead": "Each day: read {read}.",
+  "@portionSummaryRead": {
+    "placeholders": {
+      "read": {}
+    }
+  },
+  "portionSummaryMemorize": "Each day: memorize {memorize}.",
+  "@portionSummaryMemorize": {
+    "placeholders": {
+      "memorize": {}
+    }
+  },
+  "portionSummaryEither": "Each day: read {read}, or memorize {memorize}. The first one you finish completes your day.",
+  "@portionSummaryEither": {
+    "placeholders": {
+      "memorize": {},
+      "read": {}
+    }
+  },
+  "portionTodayHeading": "How will you finish today?",
+  "portionReadProgress": "{done} of {total} ayat read today",
+  "@portionReadProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "startMemorizing": "Start memorizing",
+  "continueMemorizing": "Continue memorizing",
+  "portionClosest": "Closest to done",
+  "portionExtra": "Extra for today",
+  "portionFinished": "Finished",
+  "portionChange": "Change my Daily Portion",
+  "doneByReading": "Done by reading",
+  "doneByMemorizing": "Done by memorizing",
+  "portionMemorizedToday": "{n} {unit, select, pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {ayah} other {ayat}}}} memorized today",
+  "@portionMemorizedToday": {
+    "placeholders": {
+      "n": {},
+      "unit": {}
+    }
+  },
+  "portionHeroEither": "Read {read} · or memorize {memorize}",
+  "@portionHeroEither": {
+    "placeholders": {
+      "memorize": {},
+      "read": {}
+    }
+  },
+  "portionChooseHow": "Choose how",
+  "portionExtraRead": "Read more, as an extra",
+  "portionExtraMemorize": "Memorize more, as an extra",
+  "markPageRead": "Mark this page read",
+  "pageRead": "Page read",
+  "memorizePortion": "Memorize today's portion",
+  "memorizeNextAyat": "Next ayat",
+  "memorizeRunOutsidePortion": "These ayat are not in today's Daily Portion, so they were not counted.",
+  "memorizeRunNotCounted": "We could not count these ayat. Please try again.",
+  "memorizeTodayRowTitle": "Today's Daily Portion",
+  "memorizeTodayRowDetail": "{done} of {total} ayat memorized today",
+  "@memorizeTodayRowDetail": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
   "todaysGoal": "Today's portion",
   "goalDone": "Today's portion is done",
   "greeting": "Assalamu alaykum, {name}",
@@ -133,7 +235,7 @@
     }
   },
   "greetingNoName": "Assalamu alaykum",
-  "todayGoal": "Today's portion: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} other {{goal, plural, one {minute} other {minutes}}}}",
+  "todayGoal": "Today's portion: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} juz {{goal, plural, one {juz} other {juz}}} other {{goal, plural, one {minute} other {minutes}}}}",
   "@todayGoal": {
     "placeholders": {
       "done": {},
@@ -153,28 +255,28 @@
       "n": {}
     }
   },
-  "streamToGo": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} until your stream joins",
+  "streamToGo": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} until your stream joins",
   "@streamToGo": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "unitLabel": "{unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}}",
+  "unitLabel": "{unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}}",
   "@unitLabel": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "flowedIntoRiver": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} added to the family flow",
+  "flowedIntoRiver": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} added to the family flow",
   "@flowedIntoRiver": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} read today",
+  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} read today",
   "@portionReadToday": {
     "placeholders": {
       "n": {},

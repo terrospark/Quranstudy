@@ -14,6 +14,7 @@ import { useHifzDue } from "../../api/hifz";
 import {
   useActiveLearnerId,
   useChapters,
+  useDailyPortion,
   useHifzSummary,
   useMe,
 } from "../../api/queries";
@@ -32,6 +33,8 @@ import {
   type GreetingKind,
   type SessionStep,
 } from "../../features/orbits/model";
+import { openMemorizePortion } from "../../features/portion/openMemorizePortion";
+import { memorizeRow } from "../../features/portion/wayModel";
 import { JourneyCard } from "../../features/hifzProfile/JourneyCard";
 import { MemorizeReciterChip } from "../../features/memorize/MemorizeReciterChip";
 import { OrbitsSky } from "../../features/orbits/OrbitsSky";
@@ -149,6 +152,32 @@ function StepRow({
           {title}
         </Text>
         <Text style={styles.stepDetail}>{detail}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** "Today's Daily Portion" above the weekday-plan rows: shown only when the Learner's ways include memorizing. */
+function DailyPortionRow({ learnerId, styles }: { learnerId: string | null; styles: Styles }) {
+  const state = useDailyPortion(learnerId).data;
+  const row = memorizeRow(state);
+  if (!row) return null;
+  const dot = row.done ? styles.dotDone : styles.dotCurrent;
+  return (
+    <Pressable
+      testID="orbits-daily-portion"
+      style={styles.step}
+      onPress={() => openMemorizePortion(state, learnerId)}
+      accessibilityRole="button"
+      accessibilityLabel={[row.title, row.detail, row.done ? copy.orbitsStepDone : null].filter(Boolean).join(". ")}
+    >
+      <View style={styles.rail}>
+        <View style={[styles.dot, dot]} />
+        <View style={[styles.line, row.done && styles.lineDone]} />
+      </View>
+      <View style={styles.stepText}>
+        <Text style={[styles.stepTitle, row.done && styles.dim]}>{row.title}</Text>
+        <Text style={styles.stepDetail}>{row.detail}</Text>
       </View>
     </Pressable>
   );
@@ -317,6 +346,7 @@ export function MemorizeOrbits() {
         <Text style={styles.panelLabel}>
           {copy.orbitsSession.toUpperCase()}
         </Text>
+        <DailyPortionRow learnerId={learnerId} styles={styles} />
         {steps.map((s, i) => {
           const [title, detail] = stepCopy(s);
           return (

@@ -131,7 +131,7 @@ export interface GoalAdjustmentInput {
   fixedGoal: boolean;
   /** Learner's ceiling; null means the algorithm's own cap applies. */
   maxDailyTarget: number | null;
-  unit: 'ayahs' | 'pages' | 'minutes';
+  unit: 'ayahs' | 'pages' | 'minutes' | 'juz';
   /** Whole days since meaningful activity. */
   inactivityDays: number | null;
   /** Rest days deliberately chosen in the last 7; a drop caused by these is not a struggle. */
@@ -174,6 +174,11 @@ export function adaptReadingGoal(
     restDaysLast7,
   } = input;
   const current = Math.max(1, Math.floor(currentAmount));
+
+  // A juz is too big a step to nudge by 5% or 10%, so the Learner alone changes a juz goal.
+  if (input.unit === 'juz') {
+    return { adjustment: 'none', recommendedAmount: current, reason: 'juz_goal', autoApply: false };
+  }
 
   if (fixedGoal) {
     return {
