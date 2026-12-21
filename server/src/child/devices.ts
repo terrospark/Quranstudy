@@ -40,10 +40,11 @@ export async function revokeDevices(
         returning id, auth_user_id`,
       [scope.accountId ?? null, scope.learnerId ?? null, scope.deviceId ?? null, now],
     );
-    // A revoked phone can no longer be the Quran Lock device.
+    // A revoked phone can no longer be the Quran Lock device, and a lock with no phone locks
+    // nothing: turn it off, so the Parent is not told it is on and can choose another phone.
     if (rows.length > 0) {
       await q.query(
-        'update quran_lock_settings set device_id = null, ios_strength = null, updated_at = $2 where device_id = any($1::uuid[])',
+        'update quran_lock_settings set enabled = false, device_id = null, ios_strength = null, updated_at = $2 where device_id = any($1::uuid[])',
         [rows.map((r) => r.id), now],
       );
     }
@@ -63,7 +64,7 @@ export async function revokeDevices(
 
 /** Routes a child device may call. The learner in the path must be the device's own learner. */
 const LEARNER_AREAS =
-  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|quran-lessons|grammar|word-path|settings|quran-lock)(\/.*)?$/i;
+  /^\/v1\/learners\/([0-9a-f-]{36})\/(daily-portion|hifz|reading|plans|vocab|habits|reviews|profile|lessons|quran-lessons|grammar|word-path|settings|quran-lock|teacher)(\/.*)?$/i;
 const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
 
 export function childMayCall(method: string, path: string, learnerId: string): boolean {

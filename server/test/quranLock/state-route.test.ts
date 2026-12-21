@@ -39,7 +39,7 @@ const STATE_KEYS = [
   'today',
   'unlockedUntilMs',
 ];
-const ALERT_SUBJECT = 'Quran Lock needs attention';
+const ALERT_SUBJECT = 'Quran Lock may be off on your child’s phone';
 
 // The learner's timezone is the Daily Portion default, Africa/Lagos (UTC+1, no DST). With the
 // default Lock Start Time of 16:00 local, the lock starts at 15:00Z and ends at 23:00Z.
@@ -446,7 +446,28 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     await call('PUT', lock(), parent, { requireAdhkar: false });
   });
 
-  it('revoking the lock device: it can no longer call /state, and the settings row survives', async () => {
+  it("a child's phone cannot change the Daily Portion its lock depends on", async () => {
+    const before = (await call('GET', `/v1/learners/${learner}/daily-portion`, parent)).json();
+    for (const body of [
+      { unit: 'minutes', amount: 5 },
+      { unit: 'ayahs', amount: 1 },
+      { timezone: 'Pacific/Kiritimati' },
+      { include_adhkar: false },
+    ]) {
+      const res = await call('PUT', `/v1/learners/${learner}/daily-portion`, devA.headers, body);
+      expect(res.statusCode, JSON.stringify(body)).toBe(403);
+      expect(res.json().error.code).toBe('parent_only');
+    }
+    const after = (await call('GET', `/v1/learners/${learner}/daily-portion`, parent)).json();
+    expect(after.settings).toEqual(before.settings);
+    // The child can still read it, and the Parent can still change it.
+    expect(
+      (await call('GET', `/v1/learners/${learner}/daily-portion`, devA.headers)).statusCode,
+    ).toBe(200);
+    expect((await setGoal('ayahs')).statusCode).toBe(200);
+  });
+
+  it('revoking the lock device: it can no longer call /state, and the lock is turned off', async () => {
     expect((await call('DELETE', `/v1/devices/${devA.id}`, parent)).statusCode).toBe(204);
     expect((await state()).statusCode).toBe(401);
     expect(
@@ -456,8 +477,10 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       'select enabled, device_id from quran_lock_settings where learner_id = $1',
       [learner],
     );
-    expect(rows[0]).toEqual({ enabled: true, device_id: null });
-    // Another device of the same learner sees the lock as moved, without a crash.
-    expect((await state(devB.headers)).json().reason).toBe('moved');
+    // A lock with no phone locks nothing: it must not stay "on" for the Parent.
+    expect(rows[0]).toEqual({ enabled: false, device_id: null });
+    expect((await call('GET', lock(), parent)).json()).toMatchObject({ enabled: false });
+    // Another phone of the same Learner sees the lock off, without a crash.
+    expect((await state(devB.headers)).json()).toMatchObject({ enabled: false, locked: false });
   });
 });

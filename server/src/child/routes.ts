@@ -127,7 +127,7 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
       return reply.status(429).send({
         error: {
           code: 'locked',
-          message: 'Too many usernames tried. Please wait 15 minutes and try again.',
+          message: 'Too many tries. Wait 15 minutes, then try again.',
         },
       });
     }

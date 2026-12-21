@@ -696,9 +696,16 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     await addHifzDay(q, id, today, keys.length, (m) => app.log.warn(m));
   }
 
-  app.put('/learners/:id/daily-portion', async (req) => {
+  app.put('/learners/:id/daily-portion', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
+    // The Daily Portion decides when a child's Quran Lock opens, so only the Parent sets it:
+    // a Child Device that could make it "5 minutes" would have a lock that never locks.
+    if (req.child) {
+      return reply.status(403).send({
+        error: { code: 'parent_only', message: 'Only a parent can change the Daily Portion' },
+      });
+    }
     const b = parseInput(app, dailyPortionBody, req.body);
     if (b.timezone && !isValidTimeZone(b.timezone))
       throw app.httpErrors.badRequest('unknown time zone');

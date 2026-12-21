@@ -6,7 +6,7 @@ import { verifyPin } from './pin.js';
 export type PinCheck = 'ok' | 'wrong_pin' | 'locked' | 'no_pin';
 
 export const LOCKED = {
-  error: { code: 'locked', message: 'Too many tries. Please wait 15 minutes and try again.' },
+  error: { code: 'locked', message: 'Too many wrong tries. Wait 15 minutes, then try again.' },
 };
 
 export async function hasConsent(q: Queryable, accountId: string, now: Date): Promise<boolean> {
@@ -104,12 +104,15 @@ export function pinErrorReply(r: Exclude<PinCheck, 'ok'>): { status: number; bod
     case 'locked':
       return { status: 429, body: LOCKED };
     case 'wrong_pin':
-      return { status: 401, body: { error: { code: 'wrong_pin', message: 'Wrong parent PIN' } } };
+      return {
+        status: 401,
+        body: { error: { code: 'wrong_pin', message: 'That is not the Parent PIN. Try again.' } },
+      };
     case 'no_pin':
       return {
         status: 409,
         body: {
-          error: { code: 'parent_pin_required', message: 'Set a parent PIN first' },
+          error: { code: 'parent_pin_required', message: 'Set a Parent PIN first.' },
         },
       };
   }
