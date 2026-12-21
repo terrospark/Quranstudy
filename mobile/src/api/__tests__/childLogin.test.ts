@@ -1,4 +1,4 @@
-import { PIN_RE, USERNAME_RE, pairingLink, tokenFromPairingLink } from '../childLink';
+import { PIN_RE, USERNAME_RE, isGuessablePin, pairingLink, tokenFromPairingLink } from '../childLink';
 
 describe('child login helpers', () => {
   it('round-trips a pairing token through the QR link', () => {
@@ -16,4 +16,12 @@ describe('child login helpers', () => {
     expect(PIN_RE.test('123456')).toBe(true);
     expect(PIN_RE.test('12345')).toBe(false);
   });
+  // The same list as the server's isGuessablePin (server/src/child/routes.ts), which stays the judge.
+  it.each(['111111', '000000', '123456', '654321', '012345', '121212', '123123', '112233'])(
+    'calls %s easy to guess',
+    (pin) => expect(isGuessablePin(pin)).toBe(true),
+  );
+  it.each(['905318', '482915', '246810', '135790', '122345'])('lets %s through', (pin) =>
+    expect(isGuessablePin(pin)).toBe(false),
+  );
 });

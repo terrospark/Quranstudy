@@ -7,6 +7,7 @@ import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInp
 import {
   PIN_RE,
   USERNAME_RE,
+  isGuessablePin,
   pairingLink,
   useChildDevices,
   useChildLogin,
@@ -18,6 +19,7 @@ import {
   type Pairing,
 } from '../../src/api/childLogin';
 import { useMe } from '../../src/api/queries';
+import { copy } from '../../src/copy';
 import { QrCode } from '../../src/features/family/QrCode';
 import { useJariya } from '../../src/theme/theme';
 import { pinFieldProps } from '../../src/platform/pinField';
@@ -28,6 +30,8 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+/** A full new PIN the server would refuse as easy to guess: said on the spot, and not sent. */
+const tooEasy = (pin: string) => PIN_RE.test(pin) && isGuessablePin(pin);
 
 function Field(props: React.ComponentProps<typeof TextInput> & { label: string }) {
   const j = useJariya();
@@ -84,13 +88,18 @@ function ParentPinCard() {
     <Glass style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose a parent PIN</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        6 digits. Your child will need it to sign out, so keep it to yourself.
+        Your child will need it to sign out, so keep it to yourself.
       </Text>
       <Field label="Parent PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
-      {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
+      <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
+      {tooEasy(pin) ? (
+        <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinGuessable}</Text>
+      ) : (
+        save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>
+      )}
       <Button
         title="Save parent PIN"
-        disabled={!PIN_RE.test(pin) || save.isPending}
+        disabled={!PIN_RE.test(pin) || tooEasy(pin) || save.isPending}
         onPress={() => save.mutate(pin, { onSuccess: () => { setPin(''); setEditing(false); } })}
       />
     </Glass>
@@ -114,7 +123,7 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
       </Glass>
     );
   }
-  const ok = USERNAME_RE.test(username) && PIN_RE.test(pin);
+  const ok = USERNAME_RE.test(username) && PIN_RE.test(pin) && !tooEasy(pin);
   return (
     <Glass style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Set up ${name}'s sign-in`}</Text>
@@ -123,8 +132,13 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
       </Text>
       <Field label="Username" value={username} onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} maxLength={20} />
       <Field label="Child's PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
-      <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores. PIN: 6 digits.</Text>
-      {save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>}
+      <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores.</Text>
+      <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
+      {tooEasy(pin) ? (
+        <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinGuessable}</Text>
+      ) : (
+        save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>
+      )}
       <Button
         title="Save sign-in"
         disabled={!ok || save.isPending}

@@ -1,0 +1,110 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ChildDevices from '../../app/family/devices';
+import { copy } from '../../src/copy';
+import { waitFor } from '../../src/test-utils/waitFor';
+
+const mockApi = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+  useLocalSearchParams: () => ({ id: 'l2' }),
+}));
+jest.mock('../../src/api/client', () => ({
+  ...jest.requireActual('../../src/api/client'),
+  api: (...a: unknown[]) => mockApi(...a),
+}));
+jest.mock('../../src/api/supabase', () => ({}));
+jest.mock('../../src/api/queries', () => ({
+  useMe: () => ({ data: { learners: [{ id: 'l2', kind: 'child', displayName: 'Yusuf' }] }, error: null }),
+}));
+jest.mock('../../src/features/family/QrCode', () => ({ QrCode: () => null }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+let qc: QueryClient;
+let pinSet: boolean;
+const frame = { x: 0, y: 0, width: 390, height: 844 };
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+const renderScreen = async () =>
+  await render(
+    <QueryClientProvider client={qc}>
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <ChildDevices />
+      </SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+async function find<T>(q: () => T): Promise<T> {
+  let r!: T;
+  await waitFor(() => {
+    r = q();
+  });
+  return r;
+}
+const puts = (path: string) => mockApi.mock.calls.filter((c) => c[0] === path && c[1]?.method === 'PUT');
+const disabled = (label: string) => screen.getByLabelText(label).props.accessibilityState.disabled;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  pinSet = false;
+  mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path === '/v1/me/parent-pin') {
+      if (init?.method === 'PUT') pinSet = true;
+      return { set: pinSet };
+    }
+    if (path === '/v1/learners/l2/login') return { username: init?.method === 'PUT' ? 'star_1' : null };
+    if (path === '/v1/learners/l2/devices') return { devices: [] };
+    return {};
+  });
+});
+afterEach(() => qc.clear());
+
+describe("Choosing a Parent PIN on the parent's phone", () => {
+  it('says which PINs are refused before anything is typed, for the parent PIN and the child PIN', async () => {
+    await renderScreen();
+    await find(() => screen.getByLabelText("Child's PIN"));
+    expect(screen.getAllByText(copy.parentPinHint)).toHaveLength(2);
+  });
+
+  it.each(['123456', '111111', '121212'])('refuses %s on the spot, in plain words, and sends nothing', async (pin) => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Parent PIN')), pin);
+    expect(await find(() => screen.getByText(copy.parentPinGuessable))).toBeTruthy();
+    expect(disabled('Save parent PIN')).toBe(true);
+    await fireEvent.press(screen.getByLabelText('Save parent PIN'));
+    expect(puts('/v1/me/parent-pin')).toHaveLength(0);
+  });
+
+  it('saves a PIN that is not easy to guess', async () => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Parent PIN')), '905318');
+    expect(screen.queryByText(copy.parentPinGuessable)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Save parent PIN'));
+    await waitFor(() => expect(puts('/v1/me/parent-pin')).toHaveLength(1));
+    expect(puts('/v1/me/parent-pin')[0][1].body).toEqual({ pin: '905318' });
+    expect(await find(() => screen.getByLabelText('Change parent PIN'))).toBeTruthy();
+  });
+});
+
+describe("Choosing the child's PIN on the parent's phone", () => {
+  it('refuses a PIN that is easy to guess on the spot and sends nothing', async () => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Username')), 'star_1');
+    await fireEvent.changeText(screen.getByLabelText("Child's PIN"), '654321');
+    expect(await find(() => screen.getByText(copy.parentPinGuessable))).toBeTruthy();
+    expect(disabled('Save sign-in')).toBe(true);
+    expect(puts('/v1/learners/l2/login')).toHaveLength(0);
+  });
+
+  it('saves a PIN that is not easy to guess', async () => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Username')), 'star_1');
+    await fireEvent.changeText(screen.getByLabelText("Child's PIN"), '482915');
+    await fireEvent.press(screen.getByLabelText('Save sign-in'));
+    await waitFor(() => expect(puts('/v1/learners/l2/login')).toHaveLength(1));
+    expect(puts('/v1/learners/l2/login')[0][1].body).toEqual({ username: 'star_1', pin: '482915' });
+  });
+});
