@@ -8,6 +8,7 @@ import {
   useQuranLock,
   useStartOverride,
   useUpdateQuranLock,
+  verifyParentPin,
   type QuranLockChanges,
 } from '../../../api/quranLock';
 import { copy } from '../../../copy';
@@ -202,6 +203,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   // The Parent PIN lives only in this component's state for this visit: never stored, never logged.
   const [pin, setPin] = useState('');
   const [unlocked, setUnlocked] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [disclosing, setDisclosing] = useState(false);
 
@@ -227,7 +229,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   }, [learnerId, appearance, refresh]);
 
   const data = lock.data;
-  const busy = update.isPending || override.isPending;
+  const busy = update.isPending || override.isPending || verifying;
   const hasSelection = !!native && native.apps + native.categories + native.websites > 0;
   const notSetUp = !!data && !data.enabled && !hasSelection;
   const strength = data?.iosStrength ?? (native?.authorizationMember === 'child' ? 'firm' : 'soft');
@@ -250,6 +252,24 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
     }
   };
 
+  // The server checks the Parent PIN (and counts wrong tries) before any control opens: a child must
+  // not get past this by typing six digits.
+  const unlock = () => {
+    if (verifying) return;
+    setError(null);
+    setVerifying(true);
+    verifyParentPin(pin).then(
+      () => {
+        setVerifying(false);
+        setUnlocked(true);
+      },
+      (e) => {
+        setVerifying(false);
+        lockOut(e);
+      },
+    );
+  };
+
   const change = (changes: QuranLockChanges, after?: () => void) => {
     setError(null);
     update.mutate(
@@ -270,6 +290,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   };
 
   const changeApps = async () => {
+    if (!unlocked) return;
     const picked = await quranSelfLockNative.pickApps({ title: copy.quranSelfLockPickApps, done: copy.done, cancel: copy.cancel });
     if (picked) await resync();
   };
@@ -334,11 +355,8 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
                 <PinField value={pin} onChange={setPin} />
                 <Button
                   title={copy.quranChildUnlock}
-                  disabled={!PIN_RE.test(pin)}
-                  onPress={() => {
-                    setError(null);
-                    setUnlocked(true);
-                  }}
+                  disabled={!PIN_RE.test(pin) || verifying}
+                  onPress={unlock}
                 />
               </Glass>
             ) : (
@@ -369,7 +387,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
                 <Glass style={styles.card}>
                   <Text style={[styles.label, { color: j.soft }]}>{copy.quranSelfLockStart}</Text>
                   <Stepper
-                    minutes={native?.startMinutes ?? startOf(data.lockStartTime)}
+                    minutes={startOf(data.lockStartTime)}
                     disabled={busy}
                     onChange={(m) => {
                       const time = formatStart(m);
@@ -394,8 +412,9 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
             )}
           </>
         )}
-        {/* Testers only: the ADR 0027 spike screen. Plain English on purpose; drawn only when EXPO_PUBLIC_QURAN_LOCK_SPIKE=1. */}
-        {config.quranLockSpikeEnabled && (
+        {/* Testers only: the ADR 0027 spike screen (it has "Stop blocking"). Plain English on purpose; drawn only
+            when EXPO_PUBLIC_QURAN_LOCK_SPIKE=1 AND the Parent PIN has been accepted by the server. */}
+        {config.quranLockSpikeEnabled && unlocked && (
           <Button quiet title="Device checks" onPress={() => router.push('/quran-lock-spike')} />
         )}
       </View>

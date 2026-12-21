@@ -159,3 +159,10 @@ export function useEndOverride(learnerId: string | null) {
     onSuccess: () => qc.invalidateQueries({ queryKey: key(learnerId) }),
   });
 }
+
+/**
+ * Asks the server to check the Parent PIN, from a Child Device. Counts toward the same lock-out as
+ * every other Parent PIN check; resolves on 204, throws the ApiError (wrong_pin, locked, 429) otherwise.
+ */
+export const verifyParentPin = (parentPin: string): Promise<void> =>
+  api<void>('/v1/child/verify-pin', { method: 'POST', body: { parentPin } });

@@ -67,7 +67,8 @@ const LEARNER_AREAS =
 const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
 
 export function childMayCall(method: string, path: string, learnerId: string): boolean {
-  if (method === 'POST' && path === '/v1/child/sign-out') return true;
+  if (method === 'POST' && (path === '/v1/child/sign-out' || path === '/v1/child/verify-pin'))
+    return true;
   // Each path in a batch is checked again on its own.
   if (method === 'POST' && path === '/v1/batch') return true;
   if (method === 'GET' && OPEN_PATHS.has(path)) return true;

@@ -102,7 +102,9 @@ async function find<T>(q: () => T): Promise<T> {
   return r;
 }
 const puts = () => mockApi.mock.calls.filter((c) => c[1]?.method === 'PUT');
-const posts = () => mockApi.mock.calls.filter((c) => c[1]?.method === 'POST');
+const posts = () =>
+  mockApi.mock.calls.filter((c) => c[1]?.method === 'POST' && c[0] !== '/v1/child/verify-pin');
+const verifies = () => mockApi.mock.calls.filter((c) => c[0] === '/v1/child/verify-pin');
 let view: Record<string, unknown>;
 
 async function unlockWith(pin: string) {
@@ -151,14 +153,57 @@ describe('Quran Lock screen on the child iPhone', () => {
     await waitFor(() => expect(adoptChildLock).toHaveBeenCalledWith('l2', expect.any(Object)));
   });
 
-  it('is read-only until a PIN is typed, and typing it sends nothing', async () => {
+  it('is read-only until the server accepts the PIN, and unlocking changes no setting', async () => {
     await renderScreen();
     expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
     expect(screen.getByText(copy.quranChildStatusOn({ strength: copy.quranLockStrengthSoft }))).toBeTruthy();
     expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
     await unlockWith('123456');
     expect(await find(() => screen.getByLabelText(copy.quranChildTurnOff))).toBeTruthy();
+    expect(verifies()).toHaveLength(1);
+    expect(verifies()[0][1]).toEqual({ method: 'POST', body: { parentPin: '123456' } });
     expect(puts()).toHaveLength(0);
+  });
+
+  it.each([
+    ['wrong_pin', 401],
+    ['locked', 429],
+  ])('a PIN the server refuses (%s) keeps the controls shut: no Change apps, no picker', async (code, status) => {
+    mockApi.mockImplementation(async (p: string, init?: { method?: string }) => {
+      if (p === '/v1/child/verify-pin') throw new ApiError(status, code);
+      return init?.method === 'PUT' ? view : view;
+    });
+    await renderScreen();
+    await unlockWith('000000');
+    await waitFor(() => expect(verifies()).toHaveLength(1));
+    expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildChangeApps)).toBeNull();
+    expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(native.pickApps).not.toHaveBeenCalled();
+  });
+
+  it('Change apps opens the picker only after the server accepted the Parent PIN', async () => {
+    native.pickApps.mockResolvedValue(true);
+    await renderScreen();
+    expect(screen.queryByLabelText(copy.quranChildChangeApps)).toBeNull();
+    await unlockWith('246810');
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildChangeApps)));
+    await waitFor(() => expect(native.pickApps).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows the screen as busy while the server checks the PIN', async () => {
+    let release!: () => void;
+    mockApi.mockImplementation(async (p: string) => {
+      if (p === '/v1/child/verify-pin') await new Promise<void>((r) => (release = r));
+      return view;
+    });
+    await renderScreen();
+    await unlockWith('246810');
+    await waitFor(() => expect(screen.getByLabelText(copy.quranChildUnlock).props.accessibilityState.disabled).toBe(true));
+    expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
+    await act(async () => release());
+    expect(await find(() => screen.getByLabelText(copy.quranChildTurnOff))).toBeTruthy();
   });
 
   it('turn off sends {enabled:false, parentPin} then syncs', async () => {
@@ -208,9 +253,17 @@ describe('Quran Lock screen on the child iPhone', () => {
     expect(screen.queryByLabelText('Device checks')).toBeNull();
   });
 
-  it('has a small Device checks button for testers that opens the hidden screen', async () => {
+  it('keeps the Device checks button away from a child while the PIN has not been accepted', async () => {
     config.quranLockSpikeEnabled = true;
     await renderScreen();
+    await find(() => screen.getByText(copy.quranChildReadOnly));
+    expect(screen.queryByLabelText('Device checks')).toBeNull();
+  });
+
+  it('has a small Device checks button for testers that opens the hidden screen, once the Parent PIN is accepted', async () => {
+    config.quranLockSpikeEnabled = true;
+    await renderScreen();
+    await unlockWith('123456');
     await fireEvent.press(await find(() => screen.getByLabelText('Device checks')));
     expect(jest.requireMock('expo-router').router.push).toHaveBeenCalledWith('/quran-lock-spike');
   });

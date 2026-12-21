@@ -386,6 +386,21 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
   }
   if (!deps.signedIn) return;
   // Runs inside the signed-in scope, behind childGuard: only a child device gets past it.
+  // Checks the Parent PIN and nothing else: the child's Quran Lock screen asks before it opens its
+  // controls. It counts toward the same lock-out as sign-out, and a missing PIN answers like a wrong one.
+  app.post('/child/verify-pin', async (req, reply) => {
+    if (!req.child)
+      return reply
+        .status(403)
+        .send({ error: { code: 'forbidden', message: 'Not a child device' } });
+    const body = parseInput(app, z.object({ parentPin: pinSchema }), req.body);
+    const check = await verifyParentPin(db, currentUser(req).id, body.parentPin, now());
+    if (check !== 'ok') {
+      const r = pinErrorReply(check === 'no_pin' ? 'wrong_pin' : check);
+      return reply.status(r.status).send(r.body);
+    }
+    return reply.status(204).send();
+  });
   app.post('/child/sign-out', async (req, reply) => {
     const child = req.child;
     if (!child)

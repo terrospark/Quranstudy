@@ -15,6 +15,8 @@ describe('childMayCall', () => {
       ['GET', `/v1/learners/${own}/daily-portion`],
       // A batch is let through; each path in it is checked on its own.
       ['POST', '/v1/batch'],
+      ['POST', '/v1/child/verify-pin'],
+      ['POST', '/v1/child/sign-out'],
     ] as const) {
       expect(childMayCall(method, path, own), `${method} ${path}`).toBe(true);
     }
