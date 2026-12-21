@@ -22,10 +22,12 @@ interface Props {
   onAdhkar: (on: boolean) => void;
   /** An active Learner exists, so the full Daily Portion page can be opened. */
   signedIn: boolean;
+  /** A new account with no Learner yet: neither the guest note nor the link to the full page fits. */
+  bare?: boolean;
 }
 
 /** "What does your day look like?": three cards, one switch for adhkar. */
-export function DayStep({ preset, onPreset, adhkar, onAdhkar, signedIn }: Props) {
+export function DayStep({ preset, onPreset, adhkar, onAdhkar, signedIn, bare }: Props) {
   const j = useJariya();
   return (
     <View style={styles.step}>
@@ -58,7 +60,7 @@ export function DayStep({ preset, onPreset, adhkar, onAdhkar, signedIn }: Props)
         <SwitchRow testID="welcome-day-adhkar" label={text.dayAdhkar} value={adhkar} onChange={onAdhkar} />
         <Text style={[styles.note, { color: j.muted }]}>{text.dayAdhkarHint}</Text>
       </StepCard>
-      {signedIn ? (
+      {bare ? null : signedIn ? (
         <Pressable testID="welcome-day-change" accessibilityRole="button" accessibilityLabel={text.dayChange} onPress={() => router.push('/family/daily-goal' as never)} style={styles.link}>
           <Text style={[styles.linkText, { color: j.accent }]}>{text.dayChange}</Text>
         </Pressable>
