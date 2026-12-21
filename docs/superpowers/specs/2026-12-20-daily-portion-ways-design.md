@@ -41,6 +41,7 @@ The server still decides that a day is done (ADR 0001, ADR 0006), so the streak,
 9. Pages (memorizing): whole Mushaf pages, same rule as reading by pages.
 10. One tap may tick many ayat (a whole page). Needed because a juz is far too many single taps.
 11. Changing `ways` or a way's amount mid-day does not un-complete a completed day.
+    An undo on `/daily-portion/log` (a negative reading amount) reopens the day only if memorizing did not also finish it; when it did, the day stays completed and `completed_by` becomes `memorize` (`daily_portion_days.memorize_finished`).
 12. Quran Lock treats a portion as completable when `ways` includes memorize, or the read unit is ayahs, pages or juz.
 
 ## Server contract

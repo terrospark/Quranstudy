@@ -537,9 +537,10 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
           await q.query(
             `insert into daily_portion_days
                (learner_id, local_date, amount_done, memorize_done, completed, completed_by,
-                portion_from, memorize_from)
-             values ($1, $2, $3, $4, $5, $6, $7, $8)
+                portion_from, memorize_from, memorize_finished)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $10)
              on conflict (learner_id, local_date) do update set
+               memorize_finished = daily_portion_days.memorize_finished or $10,
                amount_done = case when $9 = 'read' then $3 else daily_portion_days.amount_done end,
                memorize_done = case when $9 = 'memorize' then $4 else daily_portion_days.memorize_done end,
                completed = daily_portion_days.completed or $5,
@@ -556,6 +557,7 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
               way === 'read' ? dp.from : null,
               way === 'memorize' ? dp.from : null,
               way,
+              way === 'memorize' && allDone,
             ],
           );
           const streak = await recomputeStreak(q, id, today);
@@ -741,9 +743,11 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         endpoint: 'daily-portion-log',
         mutate: async () => {
           const today = resolveToday(b.date, settings.timezone);
-          // Reading only counts toward the day when reading is a way of completing it, and a day
-          // already finished by memorizing stays finished whatever is logged.
+          // Reading only counts toward the day when reading is a way of completing it. A day whose
+          // memorize slice was finished (first, or after reading finished it) stays finished
+          // whatever is logged: undoing reading then leaves it completed by memorizing.
           const readCounts = settings.ways !== 'memorize';
+          const memorizeCounts = settings.ways !== 'read';
           const { rows } = await q.query<{ amount_done: number; completed: boolean }>(
             `insert into daily_portion_days (learner_id, local_date, amount_done, completed, completed_by)
              values ($1, $2, greatest($3, 0), $5 and greatest($3, 0) >= $4,
@@ -751,14 +755,16 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
              on conflict (learner_id, local_date) do update set
                amount_done = greatest(daily_portion_days.amount_done + $3, 0),
                completed = daily_portion_days.completed_by is not distinct from 'memorize'
+                 or ($6 and daily_portion_days.memorize_finished)
                  or ($5 and greatest(daily_portion_days.amount_done + $3, 0) >= $4),
                completed_by = case
                  when daily_portion_days.completed_by = 'memorize' then 'memorize'
                  when $5 and greatest(daily_portion_days.amount_done + $3, 0) >= $4
                    then coalesce(daily_portion_days.completed_by, 'read')
+                 when $6 and daily_portion_days.memorize_finished then 'memorize'
                  else null end
              returning amount_done, completed, completed_by`,
-            [id, today, b.amount, settings.amount, readCounts],
+            [id, today, b.amount, settings.amount, readCounts, memorizeCounts],
           );
           const streak = await recomputeStreak(q, id, today);
           const newBadges = await awardBadges(q, id, streakBadges(streak.current));

@@ -584,6 +584,31 @@ describe.skipIf(!TEST_DATABASE_URL)('daily portion ways (Postgres + RLS)', () =>
       });
     });
 
+    it('undoing reading leaves a day completed when memorizing also finished it', async () => {
+      const id = await newLearner();
+      await put(id, either); // read 1:1-1:2, memorize 1:1-1:3
+      await log(id, 2);
+      expect((await get(id)).today).toMatchObject({ completed: true, completed_by: 'read' });
+      await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2', '1:3'] });
+      const res = await log(id, -2);
+      expect(res.json().today).toMatchObject({
+        amount_done: 0,
+        completed: true,
+        completed_by: 'memorize',
+      });
+      expect(res.json().streak.current).toBe(1);
+      expect((await get(id)).today).toMatchObject({ completed: true, completed_by: 'memorize' });
+    });
+
+    it('a partly memorized day does not hold up a reading undo', async () => {
+      const id = await newLearner();
+      await put(id, either);
+      await log(id, 2);
+      await tick(id, { way: 'memorize', verse_keys: ['1:1', '1:2'] });
+      const res = await log(id, -1);
+      expect(res.json().today).toMatchObject({ completed: false, completed_by: null });
+    });
+
     it('logging twice without finishing the day keeps it open (no null completed)', async () => {
       const id = await newLearner();
       await put(id, { unit: 'ayahs', amount: 10 });
