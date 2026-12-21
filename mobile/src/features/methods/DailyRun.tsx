@@ -20,6 +20,7 @@ import type { MethodId } from './methods';
  *    run, so re-renders, a back-and-forth between summary and done, or a refetch cannot repeat it);
  *  - only ayat still unticked in the cached slice are sent, and the optimistic tick marks them done
  *    at once, so a second visit to the same run (or a run another phone already counted) sends nothing;
+ *    a cached slice that holds none of the run is out of date, so then the whole run is sent;
  *  - the server adds only ayat not yet in the slice's done set.
  * It waits for the Learner's daily portion to be in the cache rather than guessing.
  * A 4xx refusal (the server's slice differs from the cached one) is not swallowed: the Daily Portion
@@ -36,7 +37,11 @@ export function DailyRunTicker({ learnerId, keys }: { learnerId: string; keys: s
   useEffect(() => {
     if (sent.current || !state) return;
     sent.current = true;
-    const fresh = pageTickKeys(sliceFor(state, 'memorize'), keys);
+    const slice = sliceFor(state, 'memorize');
+    const known = new Set(slice?.keys ?? []);
+    // A cached slice that holds none of the run (an old day, a slice moved on another phone) cannot
+    // say what is left: send the whole run and let the server decide, instead of dropping it.
+    const fresh = keys.some((k) => known.has(k)) ? pageTickKeys(slice, keys) : keys;
     if (fresh.length === 0) return;
     // The server moves these ayat to "learning"; refresh the lists so "mark memorized" can see them.
     const refresh = () => {

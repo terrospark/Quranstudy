@@ -103,6 +103,18 @@ export function pageTickKeys(slice: DailyPortionSlice | null, pageKeys: string[]
 }
 
 /**
+ * Today's reading count after a tick, as the server will count it: ayat for an ayahs goal; for
+ * pages or juz, the whole goal once the slice is finished (the client does not know where each
+ * page or juz ends, so a part-read one waits for the server's answer).
+ */
+function readAmount(state: DailyPortionState, next: DailyPortionSlice): number {
+  const unit = state.settings?.unit ?? 'ayahs';
+  if (unit === 'ayahs') return Math.max(state.today.amountDone, next.done.length);
+  if (next.remaining > 0) return state.today.amountDone;
+  return Math.max(state.today.amountDone, state.settings?.amount ?? 0);
+}
+
+/**
  * Optimistic tick: adds the keys to the way's slice, lowers `remaining`, and when the
  * slice finishes a day that was not completed, marks it completed by this way.
  * Keys that are not in the slice, or are already done, are ignored. Returns the same
@@ -128,6 +140,7 @@ export function applyTicks(
   const today = {
     ...state.today,
     ...(way === 'memorize' ? { memorizeDone: state.today.memorizeDone + fresh.length } : {}),
+    ...(way === 'read' ? { amountDone: readAmount(state, next) } : {}),
     ...(completedNow ? { completed: true, completedBy: way } : {}),
   };
   return {

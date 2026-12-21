@@ -158,6 +158,18 @@ describe('applyTicks', () => {
     expect(r.state.today.memorizeDone).toBe(1);
     expect(r.state.portion).toEqual(state().portion);
   });
+  it('counts ayat read today as they are ticked', () => {
+    const r = applyTicks(state(), ['2:1', '2:2'], 'read');
+    expect(r.state.today.amountDone).toBe(2);
+  });
+  it('a pages goal counts as read in full once its slice is finished, and not before', () => {
+    const pages = state({ settings: { ...state().settings!, unit: 'pages', amount: 2 } });
+    expect(applyTicks(pages, ['2:1'], 'read').state.today.amountDone).toBe(0);
+    expect(applyTicks(pages, ['2:1', '2:2', '2:3', '2:4'], 'read').state.today.amountDone).toBe(2);
+  });
+  it('memorize ticks leave the reading count alone', () => {
+    expect(applyTicks(state(), ['3:1'], 'memorize').state.today.amountDone).toBe(0);
+  });
   it('completes the day by the way that finished', () => {
     const r = applyTicks(state(), ['3:1', '3:2', '3:3'], 'memorize');
     expect(r.state.today).toMatchObject({ completed: true, completedBy: 'memorize' });
