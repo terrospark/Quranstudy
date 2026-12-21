@@ -27,7 +27,7 @@ import { useAllWords } from '../useAllWords';
 import { EmptyState } from '../../../ui/EmptyState';
 import { Tip } from '../../../ui/Tip';
 import { usePlayer } from '../../../audio/player';
-import { markTipSeen } from '../../../state/tips';
+import { hintDid } from '../../hints';
 import { withSessionLength } from '../../settings/studyPrefs';
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -67,7 +67,7 @@ export function AllWordsSwift() {
       leading={<SwiftIconButton hitArea systemImage="chevron.backward" label={copy.readerBack} onPress={w.back} />}
       middle={<Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.allWordsTitle}</Text>}
     >
-      <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice" hidden={playing} /></View></SwiftRNHostView>
+      <SwiftRNHostView><View style={{ width: '100%', paddingHorizontal: 8 }}><Tip id="practice.word" hidden={playing} /></View></SwiftRNHostView>
       <HStack spacing={12}>
         <SwiftButton label={copy.customPractice} variant="tinted" fill={false} onPress={() => router.push('/practice/surah')} />
         <SwiftButton label={copy.quickPractice} variant="filled" fill={false} onPress={() => router.push(withSessionLength('/practice/length?mode=meaning') as never)} />
@@ -105,7 +105,7 @@ export function AllWordsSwift() {
               <VStack alignment="leading" spacing={0}>
                 <Button
                   onPress={() => {
-                    markTipSeen('practice');
+                    hintDid('practice.word');
                     router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
                   }}
                   modifiers={[

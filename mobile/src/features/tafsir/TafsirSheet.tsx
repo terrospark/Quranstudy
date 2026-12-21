@@ -11,7 +11,7 @@ import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useTafsirReading } from '../../state/tafsirReading';
-import { markTipSeen } from '../../state/tips';
+import { hintDid } from '../hints';
 import { withAlpha } from '../../theme/contrast';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { useJariya } from '../../theme/theme';
@@ -263,7 +263,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
   };
 
   const openStyle = () => {
-    markTipSeen('tafsir');
+    hintDid('tafsir.size');
     setTerm(null);
     setPanel('style');
   };
@@ -405,7 +405,7 @@ export function TafsirSheet({ verseKey, level: initialLevel }: { verseKey: strin
       scrollIndicatorInsets={overHead ? { top: headHeight } : undefined}
     >
       <View style={wide ? styles.column : styles.stack}>
-        <Tip id="tafsir" hidden={panel !== null || fullScreen} />
+        <Tip id="tafsir.size" hidden={panel !== null || fullScreen} />
         <View style={styles.chips}>
           <Pressable
             accessibilityRole="button"

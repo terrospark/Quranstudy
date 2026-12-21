@@ -16,7 +16,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { EmptyState } from '../../ui/EmptyState';
 import { Tip } from '../../ui/Tip';
 import { usePlayer } from '../../audio/player';
-import { markTipSeen } from '../../state/tips';
+import { hintDid } from '../hints';
 import { withSessionLength } from '../settings/studyPrefs';
 
 
@@ -94,7 +94,7 @@ export function AllWords() {
         </Text>
         <View style={styles.back} />
       </View>
-      <View style={styles.tip}><Tip id="practice" hidden={playing} /></View>
+      <View style={styles.tip}><Tip id="practice.word" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
           <ActionButton label={copy.customPractice} variant="tinted" onPress={() => router.push('/practice/surah')} />
@@ -144,7 +144,7 @@ export function AllWords() {
           keyExtractor={(x) => x.lemma}
             renderItem={({ item }) => (
               <WordRow word={item} onPress={() => {
-                markTipSeen('practice');
+                hintDid('practice.word');
                 router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
               }} />
           )}
