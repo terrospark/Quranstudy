@@ -5,8 +5,8 @@ import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
 import { useLanguageName } from '../../i18n/store';
 import { useIsGuest } from '../../state/auth';
-import { useTips } from '../../state/tips';
 import { useThemeSettings } from '../../theme/settings';
+import { resetAllHints } from '../hints';
 import { cityById } from '../prayer/cities';
 import { setPrayerNotificationsEnabled } from '../prayer/notifications';
 import { usePrayerSettings } from '../prayer/settings';
@@ -160,7 +160,7 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
 
   const about: SettingsItem[] = [
     { id: 'haptics', icon: 'check', label: copy.settingsHaptics, hint: copy.settingsHapticsHint, toggle: { on: haptics, set: (on) => useThemeSettings.getState().setHaptics(on) } },
-    { id: 'tips', icon: 'sparkle', label: settingsText.showTipsAgain, hint: settingsText.showTipsAgainHint, onPress: () => useTips.getState().reset() },
+    { id: 'tips', icon: 'sparkle', label: settingsText.showTipsAgain, hint: settingsText.showTipsAgainHint, onPress: resetAllHints },
     { id: 'share', icon: 'share', label: copy.settingsShare, onPress: () => void shareJariya() },
     { id: 'donate', icon: 'heart', label: copy.settingsDonate, hint: settingsText.donateHint, onPress: () => void (isRepeatTap(DONATE_URL) || Linking.openURL(DONATE_URL)) },
     { id: 'whats-new', icon: 'star', label: copy.settingsWhatsNew, onPress: () => router.push('/account/whats-new') },
