@@ -9,10 +9,12 @@ interface Props {
   value: string;
   /** Opens this route (a sheet); without it the card is read-only. */
   href?: Href;
+  /** What a screen reader says about what tapping does. Say "page" for a card that opens a whole screen. */
+  hint?: string;
 }
 
 /** A tap-to-change setting: a small label over its current value, styled as a card. */
-export function SettingCard({ label, value, href }: Props) {
+export function SettingCard({ label, value, href, hint = 'Opens a sheet to change it' }: Props) {
   const j = useJariya();
   const frame = [styles.card, { backgroundColor: j.surface, borderColor: j.glassEdge }];
   const body = (
@@ -32,7 +34,7 @@ export function SettingCard({ label, value, href }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
-      accessibilityHint="Opens a sheet to change it"
+      accessibilityHint={hint}
       onPress={() => router.push(href)}
       style={({ pressed }) => [...frame, pressed && { borderColor: j.accent }]}
     >

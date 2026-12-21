@@ -5,10 +5,18 @@ import { useChildDevice } from '../../src/state/childDevice';
 import { copy } from '../../src/copy';
 
 const mockPush = jest.fn();
+const mockDismiss = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
 jest.mock('../../src/navigation/router', () => ({
-  router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: (...a: unknown[]) => mockPush(...a) },
+  router: {
+    canGoBack: () => true,
+    canDismiss: () => true,
+    dismiss: (...a: unknown[]) => mockDismiss(...a),
+    back: jest.fn(),
+    replace: jest.fn(),
+    push: (...a: unknown[]) => mockPush(...a),
+  },
 }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), success: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
@@ -81,6 +89,27 @@ it('Memorize opens the memorize screen', async () => {
   await render(<PortionTodayRoute />);
   await fireEvent.press(screen.getByRole('button', { name: 'Start memorizing' }));
   expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/memorize\/method\?.*daily=1/));
+});
+
+// This page is a sheet and the reader and the memorize screen are full screens. Opened while the
+// sheet is up they open underneath it, and the sheet stays on top (seen on an iPad).
+it.each([
+  ['Start reading', '/reader/2?verse=1'],
+  ['Start memorizing', expect.stringMatching(/^\/memorize\/method\?/)],
+])('%s closes the sheet first, then opens the screen', async (button, path) => {
+  having(state());
+  await render(<PortionTodayRoute />);
+  await fireEvent.press(screen.getByRole('button', { name: button as string }));
+  expect(mockDismiss).toHaveBeenCalledTimes(1);
+  expect(mockPush).toHaveBeenCalledWith(path);
+  expect(mockDismiss.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]!);
+});
+
+it('a way that is finished shows a tick in its ring, and one that is not shows none', async () => {
+  having(state({ portion: slice(['2:1', '2:2', '2:3', '2:4'], ['2:1', '2:2', '2:3', '2:4']) }));
+  await render(<PortionTodayRoute />);
+  expect(screen.getByTestId('way-finished-read')).toBeTruthy();
+  expect(screen.queryByTestId('way-finished-memorize')).toBeNull();
 });
 
 it('marks the way that is nearer to done', async () => {

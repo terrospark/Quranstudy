@@ -436,6 +436,8 @@ export function useMarkAdhkar(learnerId: string | null) {
     onMutate: async (slot: 'morning' | 'evening') => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<DailyPortionState>(key);
+      // True when THIS tick opened the phone, so a refusal by the server can close it again.
+      let openedLocks = false;
       if (previous) {
         qc.setQueryData<DailyPortionState>(key, {
           ...previous,
@@ -446,6 +448,7 @@ export function useMarkAdhkar(learnerId: string | null) {
         // also works when the write is queued offline; the server confirms at the next sync.
         // Only today's portion counts: a cached yesterday that was completed must not open the shield.
         if (previous.today.completed && previous.today.date === doneDate(qc, learnerId)) {
+          openedLocks = true;
           try {
             void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone: true })).catch(() => {});
           } catch {
@@ -453,10 +456,19 @@ export function useMarkAdhkar(learnerId: string | null) {
           }
         }
       }
-      return { previous };
+      return { previous, openedLocks };
     },
-    onError: (_err, _slot, ctx) => {
+    onError: (err, _slot, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      // Same rule as `useMarkDone`: only a definite refusal closes the phone again; a network failure
+      // or a server error says nothing about the tick, so the next sync decides.
+      if (ctx?.openedLocks && refusedByServer(err)) {
+        try {
+          void Promise.resolve(clearChildLockDone(learnerId)).catch(() => {});
+        } catch {
+          // ignore
+        }
+      }
       void haptics.warn();
     },
     onSuccess: (state) => {

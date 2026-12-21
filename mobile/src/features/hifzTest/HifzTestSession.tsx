@@ -61,12 +61,13 @@ export function useReciteReady(enabled = true): boolean {
   return useReciteSupportState(enabled) === 'ready';
 }
 
-/** The small spinner shown while the passage or the support check is loading. */
-export function Loading() {
+/** The small spinner shown while the passage or the support check is loading; `note` says what the wait is for. */
+export function Loading({ note }: { note?: string } = {}) {
   const j = useJariya();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={copy.grammarLoading} style={styles.loading}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={note ?? copy.grammarLoading} style={styles.loading}>
       <ActivityIndicator color={j.soft} />
+      {note ? <Text style={[styles.loadingNote, { color: j.soft }]}>{note}</Text> : null}
     </View>
   );
 }
@@ -79,7 +80,7 @@ export function Loading() {
 export function HifzTestSession({ passage, unit, reveal, timerMs, onDone }: HifzTestSessionProps) {
   const support = useReciteSupportState(reveal === 'recite');
   if (reveal === 'recite') {
-    if (support === 'checking') return <Loading />;
+    if (support === 'checking') return <Loading note={copy.reciteGettingReady} />;
     if (support === 'ready') return <ReciteTest passage={passage} unit={unit} onDone={onDone} />;
   }
   return <TestRun passage={passage} unit={unit} timed={reveal === 'timer'} timerMs={timerMs} onDone={onDone} />;
@@ -220,7 +221,7 @@ export function ReciteRun({
     onDone(talliesFromRecite({ words }, passage));
   }, [complete, words, passage, onDone]);
 
-  if (view.support === 'checking') return <Loading />;
+  if (view.support === 'checking') return <Loading note={copy.reciteGettingReady} />;
   const blocked = reciteBlocked(view.support);
   const status = reciteStatus(view, passage.ayat.length);
   return (
@@ -287,7 +288,8 @@ export function ReciteRun({
 const styles = StyleSheet.create({
   run: { gap: 16 },
   controls: { gap: 10 },
-  loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
+  loading: { minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  loadingNote: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   status: { gap: 4 },
   statusTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20 },
   note: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },

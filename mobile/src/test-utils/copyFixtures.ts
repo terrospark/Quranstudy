@@ -10,6 +10,8 @@ export const args: Args = {
   quranSelfLockCategoriesCount: [[1], [2]],
   quranSelfLockWebsitesCount: [[1], [3]],
   quranSelfLockStatusBefore: [[{ time: "09:00" }]],
+  childLoginEmailLine: [[{ email: "mum@example.com" }]],
+  childLoginNameLine: [[{ name: "Yusuf Ali" }]],
   quranLockParentLocking: [[{ device: "Maryam's iPhone" }]],
   quranLockParentLockingIphone: [[{ device: "Maryam's iPhone", strength: "Firm lock" }]],
   quranLockParentLastCheckin: [[{ time: "4:30 PM" }]],

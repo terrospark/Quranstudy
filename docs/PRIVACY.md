@@ -30,7 +30,7 @@ We do not collect real names of children, photos, location, contacts or device a
 Using a Quran app can reveal religious belief. We treat all of your data as sensitive personal data.
 
 ## Children and teenagers
-Under the Nigeria Data Protection Act 2023, a parent or guardian must give consent before we process data about anyone under 18. Only a parent or guardian can create a child or teen profile, after confirming consent by email. A child signs in on a Child Device with a username and a Child PIN that the parent sets up; children cannot chat or share anything, and see no external links.
+Under the Nigeria Data Protection Act 2023, a parent or guardian must give consent before we process data about anyone under 18. Only a parent or guardian can create a child or teen profile, after confirming consent by email. A child signs in on a Child Device with the parent's email, a sign-in name and a Child PIN that the parent sets up; children cannot chat or share anything, and see no external links.
 
 ## How we use your data
 Only to provide the app: to save progress, show streaks and reviews, and keep your profiles in sync between devices. We do not use it for advertising or profiling.

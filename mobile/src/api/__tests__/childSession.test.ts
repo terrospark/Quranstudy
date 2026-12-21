@@ -32,16 +32,16 @@ describe('child sign-in bodies', () => {
     setOS('ios');
     await joinWithPairing('tok');
     expect(body()).toEqual({ token: 'tok', deviceLabel: 'iPhone or iPad', platform: 'ios' });
-    await joinWithPin('star_1', '123456');
-    expect(body()).toEqual({ username: 'star_1', pin: '123456', deviceLabel: 'iPhone or iPad', platform: 'ios' });
+    await joinWithPin(' Mum@Example.COM ', '  Yusuf   Ali ', '123456');
+    expect(body()).toEqual({ parentEmail: 'mum@example.com', username: 'Yusuf Ali', pin: '123456', deviceLabel: 'iPhone or iPad', platform: 'ios' });
   });
 
   it('stay as they were on Android', async () => {
     setOS('android');
     await joinWithPairing('tok');
     expect(body()).toEqual({ token: 'tok', deviceLabel: 'Android device' });
-    await joinWithPin('star_1', '123456');
-    expect(body()).toEqual({ username: 'star_1', pin: '123456', deviceLabel: 'Android device' });
+    await joinWithPin('mum@example.com', 'Star_1', '123456');
+    expect(body()).toEqual({ parentEmail: 'mum@example.com', username: 'Star_1', pin: '123456', deviceLabel: 'Android device' });
   });
 });
 

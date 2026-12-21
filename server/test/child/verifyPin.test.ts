@@ -47,6 +47,7 @@ describe.skipIf(!TEST_DATABASE_URL)('POST /v1/child/verify-pin (Postgres)', () =
         '/v1/child/login',
         {},
         {
+          parentEmail: USER_A.email,
           username: 'kid_pin',
           pin: '482915',
           deviceLabel: 'Kid phone',

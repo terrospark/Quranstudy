@@ -299,9 +299,16 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
     })
     .strict();
 
-  app.patch('/learners/:id/habits/goal', async (req) => {
+  app.patch('/learners/:id/habits/goal', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parseInput(app, learnerParams, req.params);
+    // This writes the Daily Portion amount, which decides when a child's Quran Lock opens, so
+    // like PUT /daily-portion it is the Parent's alone: a Child Device may read it, not set it.
+    if (req.child) {
+      return reply.status(403).send({
+        error: { code: 'parent_only', message: 'Only a parent can change the Daily Portion' },
+      });
+    }
     const b = parseInput(app, patchGoal, req.body);
     return db.asUser(user.id, async (q) => {
       await deps.ownLearner(q, id);

@@ -23,22 +23,14 @@ import { Glass } from '../../../ui/Glass';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { START_STEP_MINUTES, formatStart, pickedSummary } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
+import { friendlyLockError } from './friendlyError';
 import { adoptChildLock, syncChildLock } from './syncChild';
 import { useChildLockSetup, type SetupError } from './useChildLockSetup';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
-function friendly(e: unknown): string {
-  if (e instanceof ApiError) {
-    if (e.code === 'wrong_pin') return copy.quranChildWrongPin;
-    if (e.code === 'locked' || e.status === 429) return copy.quranChildPinLocked;
-    if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
-    if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
-    if (e.code === 'consent_required') return copy.quranLockNoConsent;
-    return e.message || copy.quranLockGeneric;
-  }
-  return copy.quranLockGeneric;
-}
+/** The Parent PIN stays accepted for this long without a change; then the controls close again. */
+const OPEN_FOR_MS = 2 * 60 * 1000;
 
 const setupErrorText = (): Record<SetupError, string> => ({
   needs_pin: copy.quranLockPinNeeded,
@@ -50,6 +42,7 @@ const setupErrorText = (): Record<SetupError, string> => ({
   jariya: copy.quranSelfLockJariyaRetry,
   goal: copy.quranLockGoalNeeded,
   consent: copy.quranLockNoConsent,
+  no_apps: copy.quranChildNoAppsChosen,
   generic: copy.quranLockGeneric,
 });
 
@@ -210,6 +203,16 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [disclosing, setDisclosing] = useState(false);
+  // Bumped by every change made while the controls are open, so the two minutes start over.
+  const [activity, setActivity] = useState(0);
+  const touch = () => setActivity((n) => n + 1);
+
+  // The Parent PIN is only good for a visit: shut the controls and forget the PIN.
+  const shutControls = useCallback(() => {
+    setPin('');
+    setUnlocked(false);
+    setDisclosing(false);
+  }, []);
 
   const refresh = useCallback(() => {
     quranSelfLockNative.state().then(setNative, () => setNative(null));
@@ -218,9 +221,18 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
     refresh();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') refresh();
+      // Handing the phone back, or a call or the app switcher, must not leave the Parent's controls open.
+      else shutControls();
     });
     return () => sub.remove();
-  }, [refresh]);
+  }, [refresh, shutControls]);
+
+  // And not for ever either: two minutes with no change and they close.
+  useEffect(() => {
+    if (!unlocked) return;
+    const timer = setTimeout(shutControls, OPEN_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [unlocked, activity, shutControls]);
 
   // Before any setup the server has to hear that this is an iPhone (a phone paired before platforms
   // existed cannot be set up otherwise); a lock the server holds for this phone is taken over.
@@ -235,7 +247,8 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   const data = lock.data;
   const busy = update.isPending || override.isPending || verifying;
   const hasSelection = !!native && native.apps + native.categories + native.websites > 0;
-  const notSetUp = !!data && !data.enabled && !hasSelection;
+  // Apps picked but no strength on the server means the set-up was left half-way: run it again.
+  const notSetUp = !!data && !data.enabled && (!hasSelection || !data.iosStrength);
   const strength = data?.iosStrength ?? (native?.authorizationMember === 'child' ? 'firm' : 'soft');
   const strengthLabel = strength === 'firm' ? copy.quranLockStrengthFirm : copy.quranLockStrengthSoft;
   const revoked = !!data?.enabled && !!native && native.authorization !== 'approved';
@@ -247,12 +260,11 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
   };
 
   const lockOut = (e: unknown) => {
-    setError(friendly(e));
+    setError(friendlyLockError(e));
     setDisclosing(false);
     // The server checks the PIN: a wrong one, or a lock-out, puts the controls back to read-only.
     if (e instanceof ApiError && (e.code === 'wrong_pin' || e.code === 'locked' || e.status === 429)) {
-      setPin('');
-      setUnlocked(false);
+      shutControls();
     }
   };
 
@@ -276,6 +288,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
 
   const change = (changes: QuranLockChanges, after?: () => void) => {
     setError(null);
+    touch();
     update.mutate(
       { ...changes, parentPin: pin },
       {
@@ -290,13 +303,23 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
 
   const openFor = (minutes: number) => {
     setError(null);
+    touch();
     override.mutate({ minutes, parentPin: pin }, { onSuccess: () => void resync(), onError: lockOut });
   };
 
   const changeApps = async () => {
     if (!unlocked) return;
+    setError(null);
     const picked = await quranSelfLockNative.pickApps({ title: copy.quranSelfLockPickApps, done: copy.done, cancel: copy.cancel });
-    if (picked) await resync();
+    touch();
+    if (!picked) return;
+    // Done with nothing chosen answers all zeros: say so rather than syncing a lock that blocks nothing.
+    if (picked.apps + picked.categories + picked.websites === 0) {
+      setError(copy.quranChildNoAppsChosen);
+      return;
+    }
+    setError(null);
+    await resync();
   };
 
   const restore = async () => {
@@ -330,9 +353,14 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
           </Glass>
         )}
 
-        {lock.isError ? (
-          <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{friendly(lock.error)}</Text>
-        ) : !data ? null : notSetUp && learnerId ? (
+        {lock.isError && !data ? (
+          <>
+            <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{friendlyLockError(lock.error)}</Text>
+            <Button title={copy.retry} onPress={() => void lock.refetch()} />
+          </>
+        ) : !data ? (
+          <Text style={[styles.note, { color: j.soft }]}>{copy.readLoading}</Text>
+        ) : notSetUp && learnerId ? (
           started ? (
             <SetupPanel learnerId={learnerId} firm={firm} />
           ) : (
@@ -369,7 +397,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
                   {data.enabled ? (
                     <Button title={copy.quranChildTurnOff} disabled={busy} onPress={() => change({ enabled: false })} />
                   ) : (
-                    <Button title={copy.quranChildTurnOn} disabled={busy} onPress={() => setDisclosing(true)} />
+                    <Button title={copy.quranChildTurnOn} disabled={busy} onPress={() => { touch(); setDisclosing(true); }} />
                   )}
                 </Glass>
 

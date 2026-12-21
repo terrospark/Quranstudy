@@ -46,6 +46,10 @@ const shaped = {
     t("quranSelfLockWebsitesCount", { n }),
   quranSelfLockStatusBefore: ({ time }: { time: string }) =>
     t("quranSelfLockStatusBefore", { time }),
+  childLoginEmailLine: ({ email }: { email: string }) =>
+    t("childLoginEmailLine", { email }),
+  childLoginNameLine: ({ name }: { name: string }) =>
+    t("childLoginNameLine", { name }),
   quranLockParentLocking: ({ device }: { device: string }) =>
     t("quranLockParentLocking", { device }),
   quranLockParentLockingIphone: ({ device, strength }: { device: string; strength: string }) =>

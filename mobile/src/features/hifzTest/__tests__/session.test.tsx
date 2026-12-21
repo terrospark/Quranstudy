@@ -246,16 +246,18 @@ describe('HifzTestSession recite mode', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('shows loading while the support check runs, then recites when it is ready', async () => {
+  it('says it is getting ready to listen while the support check runs, then recites when it is ready', async () => {
     let settle: (v: string) => void = () => undefined;
     supportMock.mockReturnValue(new Promise((r) => (settle = r)));
     sessionMock.mockReturnValue(reciteView(['current']));
     await open({ reveal: 'recite' });
-    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
+    // Words, not a bare spinner: the first load of the listener can take a while.
+    expect(screen.getByText(copy.reciteGettingReady)).toBeTruthy();
+    expect(screen.getByLabelText(copy.reciteGettingReady)).toBeTruthy();
     expect(screen.queryByText(copy.hifzTestShowNext)).toBeNull();
     expect(sessionMock).not.toHaveBeenCalled();
     await act(async () => settle('ready'));
-    expect(screen.queryByLabelText(copy.grammarLoading)).toBeNull();
+    expect(screen.queryByText(copy.reciteGettingReady)).toBeNull();
     expect(sessionMock).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: copy.reciteStart })).toBeTruthy();
   });
@@ -264,9 +266,9 @@ describe('HifzTestSession recite mode', () => {
     let settle: (v: string) => void = () => undefined;
     supportMock.mockReturnValue(new Promise((r) => (settle = r)));
     const onDone = await open({ reveal: 'recite' });
-    expect(screen.getByLabelText(copy.grammarLoading)).toBeTruthy();
+    expect(screen.getByLabelText(copy.reciteGettingReady)).toBeTruthy();
     await act(async () => settle('unavailable'));
-    expect(screen.queryByLabelText(copy.grammarLoading)).toBeNull();
+    expect(screen.queryByLabelText(copy.reciteGettingReady)).toBeNull();
     await reveal();
     expect(screen.getByText(texts[0])).toBeTruthy();
     expect(sessionMock).not.toHaveBeenCalled();

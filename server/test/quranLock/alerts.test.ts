@@ -32,8 +32,8 @@ describe('shouldSendAlertEmail', () => {
 describe('tamperAlertEmail', () => {
   const mail = tamperAlertEmail('parent@example.org');
   it('uses the exact subject and recipient', () => {
-    expect(mail.subject).toBe('Quran Lock needs attention');
-    expect(ALERT_EMAIL_SUBJECT).toBe('Quran Lock needs attention');
+    expect(mail.subject).toBe('Quran Lock may be off on your child’s phone');
+    expect(ALERT_EMAIL_SUBJECT).toBe('Quran Lock may be off on your child’s phone');
     expect(mail.to).toBe('parent@example.org');
   });
   it('names no apps, no tamper type and no learner', () => {

@@ -223,6 +223,32 @@ describe('mutations', () => {
     expect(inv).toHaveBeenCalledWith({ queryKey: ['me'] });
   });
 
+  it('useRemoveLearner also drops the learner\'s Quran Lock, phones and sign-in', async () => {
+    for (const k of ['quran-lock', 'child-devices', 'child-login']) {
+      qc.setQueryData([k, 'c1'], 1);
+      qc.setQueryData([k, 'other'], 1);
+    }
+    fetchMock.mockResolvedValue({ status: 204, ok: true, json: async () => { throw new Error('empty'); } });
+    const { result } = await renderHook(() => useRemoveLearner('c1'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    for (const k of ['quran-lock', 'child-devices', 'child-login']) {
+      expect(qc.getQueryData([k, 'c1'])).toBeUndefined();
+      expect(qc.getQueryData([k, 'other'])).toBe(1);
+    }
+  });
+
+  it('useSetDailyPortion refreshes the Quran Lock, which waits for a goal', async () => {
+    fetchMock.mockResolvedValue(reply(200, { settings: {} }));
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = await renderHook(() => useSetDailyPortion('l1'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ unit: 'pages', amount: 2, reminderTime: null, timezone: 'Africa/Lagos' });
+    });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['quran-lock', 'l1'] });
+  });
+
   it('useRemoveLearner DELETEs the learner', async () => {
     fetchMock.mockResolvedValue({ status: 204, ok: true, json: async () => { throw new Error('empty'); } });
     const { result } = await renderHook(() => useRemoveLearner('c1'), { wrapper });

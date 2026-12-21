@@ -1,11 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { verifyParentPin } from '../../src/child/parentPin.js';
-import {
-  isGuessablePin,
-  MAX_FAILED_TRIES_PER_CLIENT,
-  MAX_USERNAME_TRIES,
-} from '../../src/child/routes.js';
+import { isGuessablePin, MAX_FAILED_TRIES_PER_CLIENT } from '../../src/child/routes.js';
 import { MAX_FAILED_TRIES } from '../../src/child/devices.js';
 import { createAuthUsers, createTestDb, TEST_DATABASE_URL } from '../helpers/testDb.js';
 import { auth, buildUserDataApp, confirmConsent, USER_A } from '../helpers/userDataApp.js';
@@ -33,7 +29,7 @@ describe.skipIf(!TEST_DATABASE_URL)('PIN lock-outs (Postgres)', () => {
       url: '/v1/child/login',
       remoteAddress: '127.0.0.1',
       headers: client ? { 'x-forwarded-for': client } : {},
-      payload: { username, pin, deviceLabel: 'Tablet' },
+      payload: { parentEmail: USER_A.email, username, pin, deviceLabel: 'Tablet' },
     });
 
   beforeAll(async () => {
@@ -147,36 +143,5 @@ describe.skipIf(!TEST_DATABASE_URL)('PIN lock-outs (Postgres)', () => {
     } finally {
       await direct.close();
     }
-  });
-
-  // Last: it leaves USER_A unable to try usernames for 15 minutes.
-  it('a parent cannot list child usernames by trying them', async () => {
-    const second = await app.inject({
-      method: 'POST',
-      url: '/v1/learners',
-      headers: auth(USER_A),
-      payload: {
-        kind: 'child',
-        nickname: 'Little moon',
-        age_band: 'under_13',
-        level: 'cannot_read',
-        goal: 'learn_to_read',
-      },
-    });
-    const id = second.json().learner.id as string;
-    const tryName = (username: string) =>
-      app.inject({
-        method: 'PUT',
-        url: `/v1/learners/${id}/login`,
-        headers: auth(USER_A),
-        payload: { username, pin: '730264' },
-      });
-    // A free name succeeds and does not count.
-    expect((await tryName('moon_free')).statusCode).toBe(200);
-    for (let i = 0; i < MAX_USERNAME_TRIES; i++) {
-      expect((await tryName('kid_1')).statusCode).toBe(409);
-    }
-    expect((await tryName('kid_1')).statusCode).toBe(429);
-    expect((await tryName('moon_other')).statusCode).toBe(429);
   });
 });

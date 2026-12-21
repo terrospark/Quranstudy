@@ -9,7 +9,7 @@ The adult (18+ attested) who signs in. Owns one or more Learners.
 _Avoid_: User, profile
 
 **Learner**:
-A person learning the Quran, whether the adult themselves (`self`) or a child added by a parent. A child Learner has no email; they sign in on a Child Device with a username and Child PIN.
+A person learning the Quran, whether the adult themselves (`self`) or a child added by a parent. A child Learner has no email; they sign in on a Child Device with the Parent's email, a sign-in name and a Child PIN (or a QR Pairing). The sign-in name is whatever the Parent types; it only has to differ from the Parent's other children.
 _Avoid_: Student, kid, child account
 
 **Learner card**:
@@ -91,7 +91,7 @@ In a Self-lock only (a Child Device has none; the Parent Override takes its plac
 _Avoid_: snooze, skip, bypass
 
 **Child Device**:
-A phone (Android or iPhone) signed in as one child Learner, through a one-time QR pairing from the Parent or the child's username and Child PIN. A Parent can revoke it, which takes effect at once. It runs the child Quran Lock, never a Self-lock.
+A phone (Android or iPhone) signed in as one child Learner, through a one-time QR pairing from the Parent or the Parent's email with the child's sign-in name and Child PIN. A Parent can revoke it, which takes effect at once. It runs the child Quran Lock, never a Self-lock.
 _Avoid_: Kid's phone, client device
 
 **Pairing**:
@@ -103,7 +103,7 @@ The 6-digit code, one per Account, that only the Parent knows and that gates Par
 _Avoid_: Parent password, parent gate
 
 **Child PIN**:
-The 6-digit code a child Learner uses with their username to sign in. It is separate from the Parent PIN.
+The 6-digit code a child Learner uses with the Parent's email and their sign-in name to sign in. It is separate from the Parent PIN.
 _Avoid_: Child password
 
 **Lock Start Time**:

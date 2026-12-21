@@ -4,6 +4,7 @@ import { useUpdateQuranLock, verifyParentPin } from '../../../api/quranLock';
 import { copy } from '../../../copy';
 import { quranSelfLockNative } from '../../../native/quranSelfLock';
 import { ensureNotificationPermission } from '../../../notifications/permission';
+import { registerQuranLockTask } from '../backgroundTask';
 import { clampStart, formatStart } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
 import { setChildLockLearner } from './bridge';
@@ -12,7 +13,7 @@ import { phoneStartMinutes } from './model';
 import { introduceChildPhone, syncChildLock } from './syncChild';
 
 export type SetupStep = 'pin' | 'disclosure' | 'permission' | 'apps' | 'jariya' | 'start' | 'saving' | 'done';
-export type SetupError = 'needs_pin' | 'wrong_pin' | 'locked' | 'denied' | 'cancelled' | 'conflict' | 'jariya' | 'goal' | 'consent' | 'generic';
+export type SetupError = 'needs_pin' | 'wrong_pin' | 'locked' | 'denied' | 'cancelled' | 'conflict' | 'jariya' | 'goal' | 'consent' | 'no_apps' | 'generic';
 
 /** A child's phone has the lock start at 16:00 until the Parent says otherwise. */
 export const DEFAULT_CHILD_START_MINUTES = 16 * 60;
@@ -49,6 +50,8 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
   const [busy, setBusy] = useState(false);
   const pin = useRef<string | null>(null);
   const granted = useRef(false);
+  // `busy` is state, so two taps in the same tick both see it false; this ref closes that gap.
+  const checkingPin = useRef(false);
   const update = useUpdateQuranLock(learnerId);
   const appearance = useChildAppearance();
   const firm = opts.firm ?? FIRM_LOCK_ENABLED;
@@ -61,7 +64,8 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
   }, []);
 
   const begin = useCallback(async (value: string) => {
-    if (!value) return;
+    if (!value || checkingPin.current) return;
+    checkingPin.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -72,6 +76,7 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
       pin.current = null;
       setError(pinProblem(e) ?? 'generic');
     } finally {
+      checkingPin.current = false;
       setBusy(false);
     }
   }, []);
@@ -126,7 +131,13 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
     setError(null);
     try {
       const picked = await quranSelfLockNative.pickApps(pickerCopy(copy.quranSelfLockPickApps));
-      if (picked) setStep('jariya');
+      if (!picked) return;
+      // Done with nothing chosen answers all zeros: a lock that blocks nothing is not a lock.
+      if (picked.apps + picked.categories + picked.websites === 0) {
+        setError('no_apps');
+        return;
+      }
+      setStep('jariya');
     } finally {
       setBusy(false);
     }
@@ -180,6 +191,8 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
         ...appearanceNow,
       });
       await setChildLockLearner(learnerId);
+      // The background refresh starts now, not at the next time the app comes to the front.
+      void registerQuranLockTask().catch(() => undefined);
       await syncChildLock(learnerId, { appearance: appearanceNow }).catch(() => 'offline');
       pin.current = null;
       setStep('done');

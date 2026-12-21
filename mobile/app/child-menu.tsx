@@ -6,6 +6,8 @@ import { childSignOut } from '../src/api/childSession';
 import { PIN_RE } from '../src/api/childLink';
 import { useActiveLearnerId, useMe } from '../src/api/queries';
 import { config } from '../src/config';
+import { copy } from '../src/copy';
+import { friendlyLockError } from '../src/features/quranLock/child/friendlyError';
 import { useIsChildDevice } from '../src/state/childDevice';
 import { useJariya } from '../src/theme/theme';
 import { pinFieldProps } from '../src/platform/pinField';
@@ -23,6 +25,8 @@ export default function ChildMenu() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const close = () => (router.canDismiss() ? router.dismiss() : router.replace('/today'));
+
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -32,7 +36,7 @@ export default function ChildMenu() {
       router.replace('/today');
     } catch (e) {
       setPin('');
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(friendlyLockError(e));
     } finally {
       setBusy(false);
     }
@@ -48,7 +52,12 @@ export default function ChildMenu() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quran Lock"
-          onPress={() => router.push('/quran-lock')}
+          onPress={() => {
+            // This menu is a sheet and Quran Lock is a full screen. Pushed while the sheet is up,
+            // it opens underneath and the sheet stays on top of it, so the sheet closes first.
+            if (router.canDismiss()) router.dismiss();
+            router.push('/quran-lock');
+          }}
           style={styles.link}
         >
           <Text style={[styles.linkText, { color: j.accent }]}>Quran Lock</Text>
@@ -89,6 +98,9 @@ export default function ChildMenu() {
           <Text style={[styles.linkText, { color: j.accent }]}>Sign out (parent only)</Text>
         </Pressable>
       )}
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.done} onPress={close} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.soft }]}>{copy.done}</Text>
+      </Pressable>
     </View>
   );
 }

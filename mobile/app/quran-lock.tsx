@@ -165,7 +165,7 @@ function AndroidQuranLockScreen() {
 
         {!unlocked ? (
           <Glass style={styles.card}>
-            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>A parent unlocks the settings</Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Parent PIN needed</Text>
             <Text style={[styles.note, { color: j.soft }]}>
               Settings are read-only until a parent types their Parent PIN. The PIN is not saved.
             </Text>
@@ -182,7 +182,7 @@ function AndroidQuranLockScreen() {
               style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
             />
             <Button
-              title="Unlock settings"
+              title="Change settings"
               disabled={!PIN_RE.test(pin)}
               onPress={() => {
                 setError(null);

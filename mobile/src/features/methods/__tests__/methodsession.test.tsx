@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from '../../../api/errors';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { useHifz, useSetAyahStatus } from '../../../api/hifz';
 import { useChapters, useDailyPortion, useMarkDone, useRecitation, useVerses } from '../../../api/queries';
 import { router } from '../../../navigation/router';
@@ -197,11 +198,23 @@ it('test stage runs HifzTestSession on the portion and sends results via useSubm
   expect(useSubmitTest).toHaveBeenLastCalledWith('l1', [{ verseKey: '2:1', words: 2, missed: 0, hinted: 0 }]);
 });
 
-it('offers tapping instead of reciting when the phone can recite', async () => {
+it('the listen and repeat steps keep the side margins of the rest of the session', async () => {
+  // Without them the label, the buttons and the ayah ran to both edges of the screen (seen on an iPad).
+  const margin = () => StyleSheet.flatten(screen.getByTestId('method-step').props.style).paddingHorizontal;
+  await open();
+  expect(within(screen.getByTestId('method-step')).getByText(copy.methodListen)).toBeTruthy();
+  expect(margin()).toBe(20);
+  await press(copy.methodNext);
+  expect(within(screen.getByTestId('method-step')).getByRole('button', { name: copy.methodTapToCount })).toBeTruthy();
+  expect(margin()).toBe(20);
+});
+
+it('offers tapping instead of reciting when the phone can recite, in words that say so', async () => {
   (reciteSupport as jest.Mock).mockResolvedValue('ready');
   await open();
   await toTestStage();
-  await press(copy.hifzTestRevealTap);
+  expect(screen.queryByRole('button', { name: copy.hifzTestRevealTap })).toBeNull();
+  await press(copy.methodTapNotRecite);
   expect(screen.getByRole('button', { name: copy.hifzTestShowNext })).toBeTruthy();
 });
 
@@ -296,7 +309,7 @@ it('a test begun by tapping stays that way if reciting becomes ready mid-test', 
   await press(copy.hifzTestShowNext);
   await act(async () => ready('ready'));
   // Not restarted and not switched: one more reveal finishes the two words, and tapping was never offered as a choice.
-  expect(screen.queryByRole('button', { name: copy.hifzTestRevealTap })).toBeNull();
+  expect(screen.queryByRole('button', { name: copy.methodTapNotRecite })).toBeNull();
   await press(copy.hifzTestShowNext);
   expect(screen.getByRole('button', { name: copy.done })).toBeTruthy();
 });
@@ -458,7 +471,7 @@ it('the switch to tapping is gone once the test has started', async () => {
   (reciteSupport as jest.Mock).mockResolvedValue('ready');
   await open();
   await toTestStage();
-  expect(screen.getByRole('button', { name: copy.hifzTestRevealTap })).toBeTruthy();
+  expect(screen.getByRole('button', { name: copy.methodTapNotRecite })).toBeTruthy();
 });
 
 it('waits for saved progress to load before reading where the learner stopped', async () => {

@@ -5,7 +5,7 @@ import { ProfileSheet, SheetError } from '../../src/features/family/ProfileSheet
 import { useAutoSave } from '../../src/features/family/useAutoSave';
 import { useJariya } from '../../src/theme/theme';
 
-const NAME_ERROR = 'Please enter a nickname (1–30 characters)';
+const NAME_ERROR = 'Enter a nickname, 1 to 30 characters.';
 const valid = (n: string) => n.trim().length >= 1 && n.trim().length <= 30;
 
 function NameForm({ learner }: { learner: Learner }) {

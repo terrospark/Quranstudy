@@ -67,7 +67,7 @@ export interface DailyPortionDay {
   status: DailyPortionDayStatus;
 }
 
-const LEARNER_KEYS = ['daily-portion', 'daily-portion-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats', 'vocab-summary', 'vocab-words'];
+const LEARNER_KEYS = ['daily-portion', 'daily-portion-history', 'hifz', 'hifz-due', 'hifz-summary', 'hifz-target', 'reading-stats', 'vocab-summary', 'vocab-words', 'quran-lock'];
 
 type Json = Record<string, unknown>;
 const noLearner = () => new ApiError(0, 'no_learner', 'Choose a learner first.');
@@ -219,7 +219,7 @@ const shiftDays = (d: Date, n: number) => {
 
 /** Drops every cached query of one learner (used when the learner no longer exists). */
 export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
-  for (const k of LEARNER_KEYS) qc.removeQueries({ queryKey: [k, learnerId] });
+  for (const k of [...LEARNER_KEYS, 'child-devices', 'child-login']) qc.removeQueries({ queryKey: [k, learnerId] });
   // Saved on the phone for launch (persistCache), so they must go with the learner too.
   for (const k of ['journey', 'feed']) qc.removeQueries({ queryKey: ['teacher', k, learnerId] });
 }

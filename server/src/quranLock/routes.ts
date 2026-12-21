@@ -264,8 +264,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           body.allowlistAdd ?? [],
           body.allowlistRemove ?? [],
         );
-        if (!merged.ok)
-          return refuse(400, 'allowlist_full', 'The allowlist can hold up to 30 apps');
+        if (!merged.ok) return refuse(400, 'allowlist_full', 'You can keep up to 30 apps open.');
         next.allowlist = merged.list;
       }
 
@@ -275,13 +274,9 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           return refuse(403, 'consent_required', 'Parental consent is needed first');
         const pin = await q.query('select 1 from parent_pins where account_id = $1', [user.id]);
         if (pin.rows.length === 0)
-          return refuse(409, 'parent_pin_required', 'Set a parent PIN first');
+          return refuse(409, 'parent_pin_required', 'Set a Parent PIN first.');
         if (body.acknowledgedPolicy !== true)
-          return refuse(
-            409,
-            'policy_ack_required',
-            'Please confirm you have read how Quran Lock works',
-          );
+          return refuse(409, 'policy_ack_required', 'Read how Quran Lock works, then confirm.');
         const goal = await q.query<{ unit: string; ways: string }>(
           'select unit, ways from daily_portion_settings where learner_id = $1',
           [id],
@@ -394,7 +389,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
 
   app.delete('/learners/:id/quran-lock/override', async (req, reply) => {
     // Ending an unlock early is the Parent's call, not the child's.
-    if (req.child) return fail(reply, 403, 'parent_only', 'Only a parent can end an unlock');
+    if (req.child) return fail(reply, 403, 'parent_only', 'Only a parent can close the apps again');
     const user = currentUser(req);
     const { id } = parseInput(app, z.object({ id: uuid }), req.params);
     if (!(await ownChild(user.id, id))) return notFound(reply);

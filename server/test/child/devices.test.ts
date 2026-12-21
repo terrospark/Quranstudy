@@ -35,4 +35,22 @@ describe('childMayCall', () => {
       expect(childMayCall(method, path, own), `${method} ${path}`).toBe(false);
     }
   });
+
+  it('lets a child device use the teacher lessons the app shows it, but not the adults-only tutor', () => {
+    for (const [method, path] of [
+      ['GET', `/v1/learners/${own}/teacher/journey`],
+      ['GET', `/v1/learners/${own}/teacher/session`],
+      ['POST', `/v1/learners/${own}/teacher/journey/ayah-done`],
+      ['POST', `/v1/learners/${own}/teacher/session/complete`],
+    ] as const) {
+      expect(childMayCall(method, path, own), `${method} ${path}`).toBe(true);
+    }
+    for (const [method, path] of [
+      ['POST', `/v1/learners/${own}/tutor/ask`],
+      ['PATCH', `/v1/learners/${own}/tutor/opt-in`],
+      ['GET', `/v1/learners/${other}/teacher/journey`],
+    ] as const) {
+      expect(childMayCall(method, path, own), `${method} ${path}`).toBe(false);
+    }
+  });
 });

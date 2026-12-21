@@ -197,7 +197,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock on iPhone (Postgres)', () => {
   });
 
   describe('state and tamper for the phone', () => {
-    const alertMails = () => sent.filter((m) => m.subject === 'Quran Lock needs attention');
+    const alertMails = () =>
+      sent.filter((m) => m.subject === 'Quran Lock may be off on your child’s phone');
     let phone: Dev;
     const state = () => call('GET', `${lock()}/state?platform=ios`, phone.headers);
 

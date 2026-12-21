@@ -71,7 +71,7 @@ const puts = () => mockApi.mock.calls.filter((c) => c[1]?.method === 'PUT');
 
 async function unlockWith(pin: string) {
   await fireEvent.changeText((await find(() => screen.getByLabelText('Parent PIN'))), pin);
-  await fireEvent.press(screen.getByLabelText('Unlock settings'));
+  await fireEvent.press(screen.getByLabelText('Change settings'));
 }
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ describe('Quran Lock child screen', () => {
     expect(screen.queryByLabelText('Add an app')).toBeNull();
     // A PIN that is not 6 digits does not unlock.
     await fireEvent.changeText(screen.getByLabelText('Parent PIN'), '123');
-    expect(screen.getByLabelText('Unlock settings').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText('Change settings').props.accessibilityState.disabled).toBe(true);
     await unlockWith('123456');
     expect((await find(() => screen.getByLabelText('Quran Lock on or off')))).toBeTruthy();
     expect(screen.getByLabelText('Lock Start Time')).toBeTruthy();
@@ -123,11 +123,11 @@ describe('Quran Lock child screen', () => {
     await fireEvent((await find(() => screen.getByLabelText('Quran Lock on or off'))), 'valueChange', true);
     // Disclosure first: nothing is sent yet.
     expect((await find(() => screen.getByText('Before you turn this on')))).toBeTruthy();
-    expect(screen.getByText(/Usage Access lets this phone see which app is open/)).toBeTruthy();
+    expect(screen.getByText(/Usage Access lets Jariya see which app is open/)).toBeTruthy();
     expect(screen.getByText(/Jariya never sends which apps you use/)).toBeTruthy();
     expect(screen.getByText(/Jariya can tell your parent if these permissions are turned off/)).toBeTruthy();
     expect(screen.getByText(/Phone, calls and Settings/)).toBeTruthy();
-    expect(screen.getByText(/has not checked in with Jariya for a day, Quran Lock turns itself off/)).toBeTruthy();
+    expect(screen.getByText(/does not connect to Jariya for a day, Quran Lock stops locking until it does/)).toBeTruthy();
     expect(screen.queryByText(/stays on this phone/)).toBeNull();
     expect(puts()).toHaveLength(0);
     await fireEvent.press(screen.getByLabelText('I understand, turn on Quran Lock'));
@@ -196,10 +196,10 @@ describe('Quran Lock child screen', () => {
     expect((await find(() => screen.getByText('Your parent needs to set a Daily Portion first')))).toBeTruthy();
   });
 
-  it('unsupported platform shows "Quran Lock is available on Android" and no controls', async () => {
+  it('unsupported platform shows "Quran Lock is not available on this phone yet." and no controls', async () => {
     native.isSupported.mockReturnValue(false);
     await renderScreen();
-    expect((await find(() => screen.getByText('Quran Lock is available on Android')))).toBeTruthy();
+    expect((await find(() => screen.getByText('Quran Lock is not available on this phone yet.')))).toBeTruthy();
     expect(screen.queryByLabelText('Parent PIN')).toBeNull();
     expect(screen.queryByLabelText('Quran Lock on or off')).toBeNull();
     expect(screen.queryByLabelText('Open Usage Access settings')).toBeNull();

@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 
-export { PIN_RE, USERNAME_RE, isGuessablePin, pairingLink, tokenFromPairingLink } from './childLink';
+export {
+  PIN_RE,
+  SIGN_IN_NAME_MAX,
+  isEmail,
+  isGuessablePin,
+  isSignInName,
+  pairingLink,
+  tidySignInName,
+  tokenFromPairingLink,
+} from './childLink';
 
 export interface ChildDevice {
   id: string;
@@ -52,7 +61,11 @@ export function useRevokeDevice(learnerId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (deviceId: string) => api<void>(`/v1/devices/${deviceId}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.devices(learnerId) }),
+    onSuccess: () => {
+      // Signing a phone out also turns its Quran Lock off, so the lock page has to look again.
+      void qc.invalidateQueries({ queryKey: ['quran-lock', learnerId] });
+      return qc.invalidateQueries({ queryKey: keys.devices(learnerId) });
+    },
   });
 }
 

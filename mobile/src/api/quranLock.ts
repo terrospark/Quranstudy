@@ -23,6 +23,11 @@ export type LockPlatform = 'android' | 'ios';
 /** 'HH:MM', 24-hour. */
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** The server refuses a Lock Start Time after this: Screen Time needs a window before midnight. */
+export const LATEST_LOCK_START = '23:00';
+/** A well-formed 'HH:MM' that is later than the latest the server accepts. */
+export const startTooLate = (t: string): boolean => TIME_RE.test(t) && t > LATEST_LOCK_START;
+
 export interface LockApp {
   package: string;
   label: string;
@@ -122,6 +127,8 @@ export function useQuranLock(learnerId: string | null) {
   return useQuery({
     queryKey: key(learnerId),
     enabled: !!learnerId,
+    // Override and check-in times go stale on screen; ask again while the page is open.
+    refetchInterval: 30_000,
     queryFn: async () => parseQuranLock(await api<unknown>(path(learnerId as string))),
   });
 }

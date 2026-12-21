@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 interface ChildDeviceState {
-  /** Set while this phone is signed in as a child (by QR code or username and PIN). */
+  /** Set while this phone is signed in as a child (by QR code, or the parent email with a name and PIN). */
   learnerId: string | null;
   set: (learnerId: string | null) => void;
 }
