@@ -9,7 +9,8 @@ import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
 import { localDay } from '../../state/adhkar';
 import type { DailyPortionState } from '../../api/types';
-import { useAdhkarStep, useAdhkarStepAt, type AdhkarStepModel } from '../../features/today/useAdhkarStep';
+import { adhkarStepWanted, useAdhkarStep, useAdhkarStepAt, type AdhkarStepModel } from '../../features/today/useAdhkarStep';
+import { useLockRequiresAdhkar } from '../../features/today/useLockRequiresAdhkar';
 import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { useReflectionText } from '../../features/today/useReflectionText';
@@ -163,20 +164,21 @@ export function ReflectionSwift() {
  * model as the RN `AdhkarStep`). Drawn only when the Learner has added the adhkar to their day.
  */
 export function AdhkarStepSwift({ state }: { state: DailyPortionState | undefined }) {
-  if (!state?.settings?.includeAdhkar) return null;
+  const lock = useLockRequiresAdhkar();
+  if (!adhkarStepWanted(state, lock)) return null;
   return (
-    <PrayerGuard key={localDay(new Date())} fallback={<AdhkarStepPlainSwift state={state} />}>
-      <AdhkarStepLiveSwift state={state} />
+    <PrayerGuard key={localDay(new Date())} fallback={<AdhkarStepPlainSwift state={state} lock={lock} />}>
+      <AdhkarStepLiveSwift state={state} lock={lock} />
     </PrayerGuard>
   );
 }
 
-function AdhkarStepLiveSwift({ state }: { state: DailyPortionState | undefined }) {
-  return <AdhkarStepRowSwift step={useAdhkarStep(state)} />;
+function AdhkarStepLiveSwift({ state, lock }: { state: DailyPortionState | undefined; lock: boolean }) {
+  return <AdhkarStepRowSwift step={useAdhkarStep(state, lock)} />;
 }
 
-function AdhkarStepPlainSwift({ state }: { state: DailyPortionState | undefined }) {
-  return <AdhkarStepRowSwift step={useAdhkarStepAt(state, null, new Date())} />;
+function AdhkarStepPlainSwift({ state, lock }: { state: DailyPortionState | undefined; lock: boolean }) {
+  return <AdhkarStepRowSwift step={useAdhkarStepAt(state, null, new Date(), lock)} />;
 }
 
 function AdhkarStepRowSwift({ step }: { step: AdhkarStepModel | null }) {
