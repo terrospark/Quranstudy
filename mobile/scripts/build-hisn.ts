@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import type { AdhkarSlot, HisnChapter, HisnCount, HisnItem, HisnPart, HisnSourceRef } from '../src/features/adhkar/types';
 import {
   arabicCountHints,
+  attachFloatingMarks,
   cleanText,
   countHints,
   dropUnmatchedBrackets,
@@ -24,6 +25,8 @@ import {
   parseHisnFile,
   quranSpans,
   spellingFold,
+  splitBracketedNote,
+  stripWrappingParens,
   stripWrappingQuotes,
 } from './hisn/transform';
 
@@ -120,7 +123,7 @@ const chapterSources = enIndex
     });
     const titleAr = arTitles.get(c.ID);
     if (!titleAr) fail(`chapter ${c.ID} has no Arabic title`);
-    return { id: c.ID, book: bookNumber(c.ID, c.AUDIO_URL), titleAr: titleAr ?? '', titleEn: fixEnglish(cleanText(c.TITLE)), items };
+    return { id: c.ID, book: bookNumber(c.ID, c.AUDIO_URL), titleAr: attachFloatingMarks(titleAr ?? ''), titleEn: fixEnglish(cleanText(c.TITLE)), items };
   })
   .sort((a, b) => a.book - b.book);
 chapterSources.forEach((c, i) => {
@@ -179,11 +182,14 @@ for (const d of dropped) {
 }
 
 // ---- build ----
+/** The book's outer (( )) quotation marks, then the ( ) it prints round most adhkar or a ( )( ) pair. */
+const unwrap = (s: string) => splitBracketedNote(stripWrappingParens(stripWrappingQuotes(s)));
+
 const textPart = (s: Source): TextPart => ({
   kind: 'text',
-  ar: stripWrappingQuotes(s.ar),
-  en: fixEnglish(stripWrappingQuotes(s.en)),
-  translit: droppedIds.has(s.id) ? null : fixTranslit(stripWrappingQuotes(s.translit)),
+  ar: unwrap(s.ar),
+  en: fixEnglish(unwrap(s.en)),
+  translit: droppedIds.has(s.id) ? null : fixTranslit(unwrap(s.translit)),
 });
 
 /**

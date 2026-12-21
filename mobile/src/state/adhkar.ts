@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { DEFAULT_TEXT_SIZE, isTextSize, type DhikrTextSize } from '../features/adhkar/textSize';
 import type { AdhkarSlot } from '../features/adhkar/types';
 import type { LanguageCode } from '../i18n/generated/catalog';
 
@@ -31,6 +32,14 @@ export function translitShown(choice: boolean | null, code: LanguageCode): boole
   return choice ?? code !== 'ar';
 }
 
+/**
+ * Whether a dhikr shows its English meaning. Only the Arabic interface lets the Learner choose
+ * (hidden until they do: an Arabic reader reads the Arabic alone); every other interface shows it.
+ */
+export function meaningShown(choice: boolean | null, code: LanguageCode): boolean {
+  return code === 'ar' ? (choice ?? false) : true;
+}
+
 /** Where the recordings are: `<baseUrl>/<id>.mp3` for each dhikr id in `ids`. */
 export interface AdhkarAudio {
   baseUrl: string;
@@ -42,12 +51,22 @@ interface AdhkarState {
   lastOpened: number | null;
   /** The Learner's transliteration choice; null until they make one (see `translitShown`). */
   showTranslit: boolean | null;
+  /** The Learner's meaning choice in the Arabic interface; null until they make one (see `meaningShown`). */
+  showMeaning: boolean | null;
+  /** How large the words on a dhikr page are (see `textSize.ts`). */
+  textSize: DhikrTextSize;
   progress: Progress; // key → itemId → taps
   tap: (key: string, itemId: number) => void;
+  /** Takes one count back, never below none; a dhikr that was done is no longer done when it falls short of its count. */
+  untap: (key: string, itemId: number) => void;
   resetChapter: (key: string) => void;
+  /** Puts a chapter's counts back as a snapshot of them was taken (the undo of `resetChapter`). */
+  restoreChapter: (key: string, snapshot: Record<number, number>) => void;
   toggleFavourite: (chapterId: number) => void;
   opened: (chapterId: number) => void;
   setShowTranslit: (v: boolean) => void;
+  setShowMeaning: (v: boolean) => void;
+  setTextSize: (v: DhikrTextSize) => void;
   /** The recordings, kept on the phone so they play offline; null while none are known. */
   audio: AdhkarAudio | null;
   /** When the server was last asked about the recordings (ms since epoch); 0 = never. */
@@ -101,17 +120,28 @@ export const useAdhkar = create<AdhkarState>()(
       favourites: [],
       lastOpened: null,
       showTranslit: null,
+      showMeaning: null,
+      textSize: DEFAULT_TEXT_SIZE,
       progress: {},
       tap: (key, itemId) =>
         set((s) => {
           const items = s.progress[key] ?? {};
           return { progress: { ...s.progress, [key]: { ...items, [itemId]: cleanTaps(items[itemId]) + 1 } } };
         }),
+      untap: (key, itemId) =>
+        set((s) => {
+          const items = s.progress[key] ?? {};
+          const taps = cleanTaps(items[itemId]);
+          if (taps === 0) return s;
+          return { progress: { ...s.progress, [key]: { ...items, [itemId]: taps - 1 } } };
+        }),
       resetChapter: (key) =>
         set((s) => {
           const { [key]: _gone, ...rest } = s.progress;
           return { progress: rest };
         }),
+      restoreChapter: (key, snapshot) =>
+        set((s) => ({ progress: { ...s.progress, [key]: Object.fromEntries(Object.entries(snapshot).map(([id, n]) => [id, cleanTaps(n)])) } })),
       toggleFavourite: (chapterId) =>
         set((s) => ({
           favourites: s.favourites.includes(chapterId)
@@ -120,6 +150,8 @@ export const useAdhkar = create<AdhkarState>()(
         })),
       opened: (chapterId) => set({ lastOpened: chapterId }),
       setShowTranslit: (v) => set({ showTranslit: v }),
+      setShowMeaning: (v) => set({ showMeaning: v }),
+      setTextSize: (v) => set({ textSize: isTextSize(v) ? v : DEFAULT_TEXT_SIZE }),
       audio: null,
       audioCheckedAt: 0,
       setAudio: (audio, at) => set({ audio, audioCheckedAt: at }),
@@ -143,6 +175,8 @@ export const useAdhkar = create<AdhkarState>()(
           favourites: Array.isArray(p.favourites) ? p.favourites.filter(isId) : current.favourites,
           lastOpened: isId(p.lastOpened) ? p.lastOpened : current.lastOpened,
           showTranslit: typeof p.showTranslit === 'boolean' ? p.showTranslit : current.showTranslit,
+          showMeaning: typeof p.showMeaning === 'boolean' ? p.showMeaning : current.showMeaning,
+          textSize: isTextSize(p.textSize) ? p.textSize : current.textSize,
           audio: 'audio' in p ? cleanAudio(p.audio) : current.audio,
           audioCheckedAt:
             typeof p.audioCheckedAt === 'number' && Number.isFinite(p.audioCheckedAt) && p.audioCheckedAt > 0

@@ -4,6 +4,7 @@ import { copy } from '../../copy';
 import { isRtl } from '../../i18n/language';
 import { useLanguageCode } from '../../i18n/store';
 import { progressKey, useAdhkar } from '../../state/adhkar';
+import { cityForTimeZone, DEFAULT_CITY_ID } from '../prayer/cities';
 import { usePrayerLocation } from '../prayer/location';
 import { usePrayerSettings } from '../prayer/settings';
 import { usePrayerData } from '../prayer/usePrayerData';
@@ -105,29 +106,35 @@ function nameOf(s: Suggestion, ar: boolean): string {
  * times), and how much of it is done today on this device. Shared by both Today screens.
  */
 export function useAdhkarCard(): AdhkarCardState {
-  const { times, now } = useOwnPrayer();
-  return useAdhkarCardAt(times, now);
+  const { times, now, approx } = useOwnPrayer();
+  return useAdhkarCardAt(times, now, approx);
 }
 
 /**
- * Today's prayer times only when they are the Learner's own, and the prayer clock. Shared by the
- * card and the chapter screen, so both count progress under the same adhkar day. It can throw
- * (prayer data out of reach): callers sit under `PrayerGuard` and fall back to no times.
+ * Today's prayer times and clock for the card and the chapter screen, so both count progress under
+ * the same adhkar day. `approx` is true when the times are a guess: the Learner has device location
+ * on but no fix yet, so `resolvePrayerLocation` works a city in the phone's time zone ("… (approx.)").
+ * That is near enough for the hours-wide morning, evening and sleep windows, never for the
+ * 15 minutes after a prayer. Times are null for the bare London default (no one's own). It can
+ * throw (prayer data out of reach): callers sit under `PrayerGuard` and fall back to no times.
  */
-export function useOwnPrayer(): { times: PrayerTimesByName | null; now: Date } {
+export function useOwnPrayer(): { times: PrayerTimesByName | null; now: Date; approx: boolean } {
   const prayer = readPrayer(usePrayerData());
-  // With no location usePrayerData works London's times; those are no one's here. Only a chosen
-  // city or a live device location makes the times the Learner's own.
+  // A chosen city (device location off) or a live device fix makes the times the Learner's own.
   const chosenCity = usePrayerSettings((s) => s.useDeviceLocation === false);
+  const cityId = usePrayerSettings((s) => s.cityId);
   const { deviceLocationActive } = usePrayerLocation();
-  return { times: chosenCity || deviceLocationActive ? prayer.times : null, now: prayer.now };
+  if (chosenCity || deviceLocationActive) return { times: prayer.times, now: prayer.now, approx: false };
+  // Device location on, no fix: the city the Learner once chose, else one in the phone's time zone.
+  const nearby = cityId !== DEFAULT_CITY_ID || cityForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone) != null;
+  return nearby && prayer.times ? { times: prayer.times, now: prayer.now, approx: true } : { times: null, now: prayer.now, approx: false };
 }
 
 /**
  * The card for given prayer times (null: none to go by). The card's fallback uses this when the
  * prayer data cannot be had at all, so the book is still offered.
  */
-export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): AdhkarCardState {
+export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date, approx = false): AdhkarCardState {
   const code = useLanguageCode();
   const lastOpened = useAdhkar((s) => s.lastOpened);
   const progress = useAdhkar((s) => s.progress);
@@ -135,7 +142,7 @@ export function useAdhkarCardAt(times: PrayerTimesByName | null, now: Date): Adh
   const ar = code === 'ar';
   const title = copy.adhkar.bookTitle;
   const titleAr = copy.adhkar.bookTitleAr;
-  const s = suggestAdhkar(times, now, lastOpened);
+  const s = suggestAdhkar(times, now, lastOpened, { approx });
   const ch = s.chapterId != null ? chapterById(s.chapterId) : undefined;
 
   const openBook = () => router.push('/adhkar');

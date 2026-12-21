@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanAudio, dropOldProgress, localDay, progressKey, translitShown, useAdhkar } from '../adhkar';
+import { cleanAudio, dropOldProgress, localDay, meaningShown, progressKey, translitShown, useAdhkar } from '../adhkar';
 
 const INITIAL = useAdhkar.getInitialState();
 
@@ -37,6 +37,8 @@ describe('useAdhkar', () => {
   it('starts with no transliteration choice and nothing else', () => {
     const s = useAdhkar.getState();
     expect(s.showTranslit).toBeNull();
+    expect(s.showMeaning).toBeNull();
+    expect(s.textSize).toBe('medium');
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.progress).toEqual({});
@@ -164,12 +166,14 @@ describe('rehydrate', () => {
       favourites: 'x',
       lastOpened: 'y',
       showTranslit: 'nope',
+      showMeaning: 'nope',
       progress: { '2026-12-15:27': 'bad', '2026-12-15:28': [1, 2] },
     });
     const s = useAdhkar.getState();
     expect(s.favourites).toEqual([]);
     expect(s.lastOpened).toBeNull();
     expect(s.showTranslit).toBeNull();
+    expect(s.showMeaning).toBeNull();
     expect(s.progress).toEqual({});
   });
 
@@ -230,6 +234,48 @@ describe('translitShown', () => {
   });
 });
 
+describe('meaningShown', () => {
+  it('is off in the Arabic interface until the Learner chooses, and always on in any other', () => {
+    expect(meaningShown(null, 'ar')).toBe(false);
+    expect(meaningShown(true, 'ar')).toBe(true);
+    expect(meaningShown(false, 'ar')).toBe(false);
+    for (const code of ['en', 'ha', 'ur'] as const) {
+      expect(meaningShown(null, code)).toBe(true);
+      expect(meaningShown(false, code)).toBe(true);
+    }
+  });
+
+  it('is remembered across a restart, and a bad stored value is ignored', async () => {
+    await rehydrateFrom({ showMeaning: true }, 2);
+    expect(useAdhkar.getState().showMeaning).toBe(true);
+    await rehydrateFrom({ showMeaning: 'maybe' }, 2);
+    expect(useAdhkar.getState().showMeaning).toBe(true); // keeps what is in memory
+  });
+});
+
+describe('the text size', () => {
+  it('is set, kept across a restart, and falls back to what is in memory when storage holds nonsense', async () => {
+    useAdhkar.getState().setTextSize('large');
+    expect(useAdhkar.getState().textSize).toBe('large');
+    await rehydrateFrom({ textSize: 'small' }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+    await rehydrateFrom({ textSize: 'enormous' }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+    await rehydrateFrom({ textSize: 40 }, 2);
+    expect(useAdhkar.getState().textSize).toBe('small');
+  });
+
+  it('is the middle size for a blob from before it existed', async () => {
+    await rehydrateFrom({ favourites: [3] }, 2);
+    expect(useAdhkar.getState().textSize).toBe('medium');
+  });
+
+  it('refuses a size that is not one', () => {
+    useAdhkar.getState().setTextSize('huge' as never);
+    expect(useAdhkar.getState().textSize).toBe('medium');
+  });
+});
+
 describe('the recordings list', () => {
   const audio = { baseUrl: 'https://audio.example.org/hisn', ids: [1, 2, 75] };
 
@@ -260,5 +306,51 @@ describe('the recordings list', () => {
     expect(useAdhkar.getState()).toMatchObject({ audio: null, audioCheckedAt: 0 });
     await rehydrateFrom({ favourites: [4] }, 2);
     expect(useAdhkar.getState()).toMatchObject({ audio: null, audioCheckedAt: 0 });
+  });
+});
+
+describe('untap and restoreChapter', () => {
+  const KEY = '2026-12-15:27:morning';
+
+  it('takes one count back, and stops at none', () => {
+    const { tap, untap } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 5);
+    untap(KEY, 5);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 1 });
+    untap(KEY, 5);
+    untap(KEY, 5);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 0 });
+  });
+
+  it('leaves an untouched dhikr or chapter alone', () => {
+    const before = useAdhkar.getState().progress;
+    useAdhkar.getState().untap(KEY, 9);
+    expect(useAdhkar.getState().progress).toBe(before);
+  });
+
+  it('touches only the one dhikr', () => {
+    const { tap, untap } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 6);
+    untap(KEY, 6);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 1, 6: 0 });
+  });
+
+  it('puts a chapter back as it was before it was started again', () => {
+    const { tap, resetChapter, restoreChapter } = useAdhkar.getState();
+    tap(KEY, 5);
+    tap(KEY, 5);
+    tap(KEY, 6);
+    const snapshot = { ...useAdhkar.getState().progress[KEY]! };
+    resetChapter(KEY);
+    expect(useAdhkar.getState().progress[KEY]).toBeUndefined();
+    restoreChapter(KEY, snapshot);
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 2, 6: 1 });
+  });
+
+  it('keeps what a restore finds clean', () => {
+    useAdhkar.getState().restoreChapter(KEY, { 5: -2, 6: 3 });
+    expect(useAdhkar.getState().progress[KEY]).toEqual({ 5: 0, 6: 3 });
   });
 });

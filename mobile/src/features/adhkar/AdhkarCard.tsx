@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
-import { type as typeTokens } from '../../theme/type';
+import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
@@ -54,6 +54,7 @@ export function HisnTitleAr({ text, size = 22 }: { text: string; size?: number }
     <Text
       testID="adhkar-title-ar"
       accessibilityLanguage="ar"
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       style={{
         fontFamily: RUQAA,
         fontSize: size,
@@ -128,7 +129,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
               <View style={styles.titles}>
                 <HisnTitleAr text={card.titleAr} />
                 {card.ar ? null : (
-                  <Text style={[styles.title, { color: j.muted }]}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.muted }]}>
                     {card.title}
                   </Text>
                 )}
@@ -139,7 +140,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
                     <Icon name="check" color={j.accent} size={16} />
                   </View>
                 ) : null}
-                <Text style={[styles.line, { color: j.ink }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.line, { color: j.ink }]}>
                   {card.line}
                 </Text>
               </View>

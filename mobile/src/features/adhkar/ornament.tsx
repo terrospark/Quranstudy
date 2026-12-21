@@ -190,7 +190,8 @@ const BEAD = 6;
 
 /**
  * A thread of small gold beads that fill from the leading edge as adhkar are finished. Decoration
- * only: the line of text beside it already says "4 of 26".
+ * only: the line of text beside it already says "4 of 26". A filled bead is state, so it is drawn in
+ * the text-grade gold (`goldText`), which holds its contrast on the card; the ornaments keep `gold`.
  */
 export const BeadString = memo(function BeadString({ total, done, testID = 'adhkar-beads' }: { total: number; done: number; testID?: string }) {
   const j = useJariya();
@@ -209,7 +210,7 @@ export const BeadString = memo(function BeadString({ total, done, testID = 'adhk
         <View
           key={i}
           testID={i < filled ? 'adhkar-bead-on' : 'adhkar-bead'}
-          style={[styles.bead, i < filled ? { backgroundColor: j.gold, borderColor: j.gold } : { backgroundColor: j.card, borderColor: j.outline }]}
+          style={[styles.bead, i < filled ? { backgroundColor: j.goldText, borderColor: j.goldText } : { backgroundColor: j.card, borderColor: j.outline }]}
         />
       ))}
     </View>
@@ -249,7 +250,7 @@ export const PageBeads = memo(function PageBeads({ done, index }: { done: readon
             testID={i === now ? 'adhkar-page-bead-now' : on ? 'adhkar-page-bead-on' : 'adhkar-page-bead'}
             style={[
               i === now ? styles.dotNow : styles.dot,
-              on ? { backgroundColor: j.gold, borderColor: j.gold } : { backgroundColor: j.bg, borderColor: i === now ? j.gold : j.outline },
+              on ? { backgroundColor: j.goldText, borderColor: j.goldText } : { backgroundColor: j.bg, borderColor: i === now ? j.goldText : j.outline },
             ]}
           />
         </View>
