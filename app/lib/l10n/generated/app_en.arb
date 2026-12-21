@@ -2717,7 +2717,7 @@
   "quranLockMoves": "Quran Lock will move to this phone",
   "quranLockAddOnChild": "To add apps, open Quran Lock on your child's phone.",
   "quranLockRequireAdhkar": "Adhkar counts too",
-  "quranLockRequireAdhkarHint": "The day counts once the portion and the morning or evening adhkar are done.",
+  "quranLockRequireAdhkarHint": "The apps open once the portion and the morning or evening adhkar are done.",
   "quranLockEmailAlerts": "Email me if Quran Lock is switched off or stops running (at most once a day)",
   "quranLockTamper_usage_access_revoked": "Usage Access was turned off",
   "quranLockTamper_overlay_revoked": "Overlay permission was turned off",
@@ -4494,7 +4494,7 @@
     }
   },
   "todayScreen_makeItYoursTitle": "Make it yours",
-  "todayScreen_makeItYoursBody": "Choose how the Quran looks for you.",
+  "todayScreen_makeItYoursBody": "Choose how the Quran, translation and word help look for you.",
   "todayScreen_makeItYoursMore": "More in Customise",
   "readerDock_toolbar": "Reader controls",
   "readerDock_scroll": "Scroll",
