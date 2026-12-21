@@ -3,6 +3,7 @@ import {
   FAIL_OPEN_AFTER_MS,
   MAX_OVERRIDE_MINUTES,
   computeLockState,
+  dayCountsForLock,
   isGoalCompletable,
   isStale,
   type LockInputs,
@@ -160,5 +161,29 @@ describe('isGoalCompletable', () => {
   it('a Daily Portion that can be memorized is always completable', () => {
     expect(isGoalCompletable({ unit: 'minutes', ways: 'either' })).toBe(true);
     expect(isGoalCompletable({ unit: 'ayahs', ways: 'memorize' })).toBe(true);
+  });
+});
+
+describe('dayCountsForLock', () => {
+  const day = (completed: boolean, adhkar_morning = false, adhkar_evening = false) => ({
+    completed,
+    adhkar_morning,
+    adhkar_evening,
+  });
+  it('with adhkar off, the finished portion alone counts', () => {
+    expect(dayCountsForLock(day(true), false)).toBe(true);
+    expect(dayCountsForLock(day(false), false)).toBe(false);
+    expect(dayCountsForLock(undefined, false)).toBe(false);
+  });
+  it('with adhkar required, a finished portion with no adhkar does not count', () => {
+    expect(dayCountsForLock(day(true), true)).toBe(false);
+  });
+  it('with adhkar required, the morning or the evening alone is enough', () => {
+    expect(dayCountsForLock(day(true, true, false), true)).toBe(true);
+    expect(dayCountsForLock(day(true, false, true), true)).toBe(true);
+  });
+  it('adhkar without the portion never counts', () => {
+    expect(dayCountsForLock(day(false, true, true), true)).toBe(false);
+    expect(dayCountsForLock(day(false, true, true), false)).toBe(false);
   });
 });

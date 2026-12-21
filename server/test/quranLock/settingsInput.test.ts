@@ -18,10 +18,16 @@ describe('putBody', () => {
       allowlistRemove: ['com.old.app'],
       deviceId: '00000000-0000-4000-8000-000000000001',
       emailAlerts: true,
+      requireAdhkar: true,
       acknowledgedPolicy: true,
       parentPin: '123456',
     });
     expect(r.success).toBe(true);
+  });
+
+  it('takes requireAdhkar as a boolean only', () => {
+    expect(putBody.safeParse({ requireAdhkar: false }).success).toBe(true);
+    expect(putBody.safeParse({ requireAdhkar: 'yes' }).success).toBe(false);
   });
 
   it('accepts an empty body and rejects unknown keys', () => {

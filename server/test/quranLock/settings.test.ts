@@ -23,6 +23,7 @@ const GET_KEYS = [
   'lastCheckinAt',
   'lockStartTime',
   'overrideUntil',
+  'requireAdhkar',
   'stale',
   'tamper',
 ];
@@ -102,6 +103,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
       lastCheckinAt: null,
       overrideUntil: null,
       emailAlerts: false,
+      requireAdhkar: false,
       goalReady: false,
       tamper: [],
     });
