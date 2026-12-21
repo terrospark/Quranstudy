@@ -9,6 +9,8 @@ jest.mock('../../../api/queries', () => ({
   useActiveLearnerId: () => mockLearner,
   useDailyPortion: () => ({ data: mockState }),
 }));
+let mockChild = false;
+jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: () => mockChild }));
 jest.mock('../../../api/family', () => ({
   useSetDailyPortion: () => ({ mutate: mockMutate, isPending: false }),
 }));
@@ -19,6 +21,7 @@ const stateWith = (s: unknown, from = '2:10') => ({ settings: s, portion: s ? { 
 beforeEach(() => {
   mockMutate.mockReset();
   mockLearner = 'l1';
+  mockChild = false;
   mockState = stateWith(settings);
 });
 
@@ -52,4 +55,11 @@ it('offers nothing without a Learner, or for a portion counted in minutes', asyn
   mockLearner = null;
   mockState = stateWith(settings);
   expect((await renderHook(() => useStartPortionHere(36))).result.current).toBeNull();
+});
+
+it("offers nothing on a child's phone: the Parent sets the Daily Portion", async () => {
+  mockChild = true;
+  const { result } = await renderHook(() => useStartPortionHere(36));
+  expect(result.current).toBeNull();
+  expect(mockMutate).not.toHaveBeenCalled();
 });

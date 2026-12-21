@@ -25,6 +25,7 @@ import { useRestoreSettled } from '../src/api/useRestoreSettled';
 import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { useSettleTapsOnNavigation } from '../src/navigation/router';
+import { useChildRouteGuard } from '../src/navigation/useChildRouteGuard';
 import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
@@ -82,6 +83,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   usePersonalScope(!!session, loading);
   // Today's data for the learner shown last time, asked for alongside /v1/me.
   useWarmToday(!!session);
+  // A child's phone never opens sign-in, join, welcome, set-up or the self-lock, whatever link asks.
+  useChildRouteGuard();
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
   // On a child's iPhone, the same for the lock its Parent set up there.
