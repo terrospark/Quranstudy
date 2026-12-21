@@ -110,23 +110,44 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const verses: Verse[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const res = parseVersePage(
-          await api(
-            `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
-            { signal },
-          ),
-        );
-        verses.push(...res.verses);
-        const next: number | null = res.pagination.nextPage;
-        page = next !== null && next > page ? next : null;
-      }
-      return verses;
-    },
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchChapterVerses(chapter, translationId, signal),
   });
+
+/** The longest surah is 286 ayat, six pages of 50. A count above this is not trusted. */
+const MAX_CHAPTER_PAGES = 8;
+
+/**
+ * Every ayah of a chapter, in order. The first page says how many pages there are, and the rest
+ * are asked for together: Al-Baqarah is two waits where it was six, one after another. If any
+ * page fails the whole read fails, so a surah is never shown with a gap.
+ */
+export async function fetchChapterVerses(chapter: number, translationId: number, signal: AbortSignal): Promise<Verse[]> {
+  const fetchPage = async (page: number) =>
+    parseVersePage(
+      await api(
+        `/v1/content/chapters/${chapter}/verses?language=en&translations=${translationId}&page=${page}&per_page=50`,
+        { signal },
+      ),
+    );
+  const first = await fetchPage(1);
+  const verses = [...first.verses];
+  const total = first.pagination.totalPages;
+  if (total > 1 && total <= MAX_CHAPTER_PAGES) {
+    const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => fetchPage(i + 2)));
+    for (const res of rest) verses.push(...res.verses);
+    return verses;
+  }
+  // No usable page count: follow next_page one page at a time.
+  let page = 1;
+  let next = first.pagination.nextPage;
+  while (next !== null && next > page) {
+    page = next;
+    const res = await fetchPage(page);
+    verses.push(...res.verses);
+    next = res.pagination.nextPage;
+  }
+  return verses;
+}
 
 /** The chapter endpoint's page size: page n holds ayat (n-1)*50+1 to n*50. */
 export const VERSES_PER_PAGE = 50;
