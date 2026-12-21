@@ -413,8 +413,8 @@ export function useActiveLearnerId(): string | null {
 
 /**
  * Ticks today's morning or evening adhkar on the day. The server answers with the whole daily
- * portion view, which replaces the cache. It never completes the day, and it does not touch any
- * lock. Offline, the write is queued (type `daily_portion_adhkar`) and the tick stays.
+ * portion view, which replaces the cache. It never completes the day, and it touches no lock but
+ * a Child Device's (see onMutate). Offline, the write is queued (type `daily_portion_adhkar`) and the tick stays.
  */
 export function useMarkAdhkar(learnerId: string | null) {
   const qc = useQueryClient();
@@ -441,6 +441,16 @@ export function useMarkAdhkar(learnerId: string | null) {
           ...previous,
           today: { ...previous.today, [slot === 'morning' ? 'adhkarMorning' : 'adhkarEvening']: true },
         });
+        // The portion was finished first and the Parent asks for the adhkar too: this tick is the
+        // last thing the child lock waited for. Decided from the cache, like `useMarkDone`, so it
+        // also works when the write is queued offline; the server confirms at the next sync.
+        if (previous.today.completed) {
+          try {
+            void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone: true })).catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
       }
       return { previous };
     },
@@ -555,7 +565,9 @@ export function useMarkDone(learnerId: string | null) {
             }
             // And the child lock of a Child Device's iPhone, for the Learner it was set up for.
             try {
-              void Promise.resolve(markChildLockDone(learnerId)).catch(() => {});
+              // With the Parent's "Adhkar counts too" on, the phone opens only once an adhkar is ticked.
+              const adhkarDone = !!(next.today.adhkarMorning || next.today.adhkarEvening);
+              void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone })).catch(() => {});
             } catch {
               // ignore
             }

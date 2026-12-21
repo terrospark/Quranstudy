@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { quranSelfLockNative } from '../../../../native/quranSelfLock';
 import {
   CHILD_LEARNER_KEY,
+  CHILD_REQUIRE_ADHKAR_KEY,
   CHILD_REVOKED_KEY,
   CHILD_TAMPER_KEY,
   childLockLearner,
@@ -54,6 +55,32 @@ describe('markChildLockDone', () => {
     expect(native.markDoneToday).not.toHaveBeenCalled();
   });
 
+  describe('when the Parent requires the adhkar too', () => {
+    beforeEach(async () => {
+      await setChildLockLearner('C1');
+      await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '1');
+    });
+
+    it('does not mark the day while the adhkar is not done', async () => {
+      await markChildLockDone('C1', new Date(2026, 11, 20, 18, 0));
+      await markChildLockDone('C1', new Date(2026, 11, 20, 18, 0), { adhkarDone: false });
+      expect(native.markDoneToday).not.toHaveBeenCalled();
+    });
+
+    it('marks it once the adhkar is done, however the portion and the adhkar came in order', async () => {
+      await markChildLockDone('C1', new Date(2026, 11, 20, 18, 0), { adhkarDone: true });
+      expect(native.markDoneToday).toHaveBeenCalledTimes(1);
+      expect(native.markDoneToday).toHaveBeenCalledWith('2026-12-20');
+    });
+  });
+
+  it('marks the day without the adhkar when the Parent does not require it', async () => {
+    await setChildLockLearner('C1');
+    await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '0');
+    await markChildLockDone('C1', new Date(2026, 11, 20, 18, 0), { adhkarDone: false });
+    expect(native.markDoneToday).toHaveBeenCalledWith('2026-12-20');
+  });
+
   it('swallows native errors', async () => {
     await setChildLockLearner('C1');
     native.markDoneToday.mockRejectedValueOnce(new Error('boom'));
@@ -81,12 +108,12 @@ describe('clearChildLockDone', () => {
 
 describe('clearChildLockLocal', () => {
   it('clears the blocking, gives the permission back and removes the keys', async () => {
-    for (const k of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY]) await AsyncStorage.setItem(k, 'x');
+    for (const k of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, CHILD_REQUIRE_ADHKAR_KEY]) await AsyncStorage.setItem(k, 'x');
     clearChildLockLocal();
     await flush();
     expect(native.clearAll).toHaveBeenCalledTimes(1);
     expect(native.giveBackAuthorization).toHaveBeenCalledTimes(1);
-    for (const k of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY]) {
+    for (const k of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, CHILD_REQUIRE_ADHKAR_KEY]) {
       expect(await AsyncStorage.getItem(k)).toBeNull();
     }
   });

@@ -6,7 +6,7 @@ import { quranSelfLockNative, type SelfLockConfig } from '../../../native/quranS
 import { drainOutbox } from '../../../sync/drain';
 import { currentUserId } from '../../../sync/identity';
 import { localDateKey } from '../self/bridge';
-import { CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, childLockLearner, clearChildLockLocal, setChildLockLearner } from './bridge';
+import { CHILD_REQUIRE_ADHKAR_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, childLockLearner, clearChildLockLocal, setChildLockLearner } from './bridge';
 import { parseChildLockState, phoneStartMinutes, planChildSync, type ChildLockServerState } from './model';
 
 /** What the shield and the notification say; the module keeps what it has when this is left out. */
@@ -99,6 +99,10 @@ export async function syncChildLock(
     await reapplyStored();
     return 'offline';
   }
+
+  // Whether the Parent asks for the adhkar too: the phone's finishing tap waits for it (bridge.ts).
+  if (server.requireAdhkar) await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '1').catch(() => {});
+  else await AsyncStorage.removeItem(CHILD_REQUIRE_ADHKAR_KEY).catch(() => {});
 
   const native = await quranSelfLockNative.state();
   const authorization = native?.authorization ?? 'approved';

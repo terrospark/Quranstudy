@@ -11,6 +11,8 @@ export const CHILD_LEARNER_KEY = 'jariya.quranLockChild.learner';
 export const CHILD_REVOKED_KEY = 'jariya.quranLockChild.revoked-reported';
 /** A `screen_time_revoked` report that could not be sent yet. */
 export const CHILD_TAMPER_KEY = 'jariya.quranLockChild.tamper-pending';
+/** '1' while the Parent asks for the day's adhkar on top of the Daily Portion; copied from the server at each sync. */
+export const CHILD_REQUIRE_ADHKAR_KEY = 'jariya.quranLockChild.require-adhkar';
 
 export async function childLockLearner(): Promise<string | null> {
   try {
@@ -32,12 +34,18 @@ export async function setChildLockLearner(learnerId: string | null): Promise<voi
 /**
  * The Learner's Daily Portion is read today: open the apps until tomorrow's Lock Start Time.
  * Called at the same moment as the done write, so the shield lifts on the finishing tap (offline
- * too); the server confirms at the next sync. Only the Learner the lock is for counts.
+ * too); the server confirms at the next sync. Only the Learner the lock is for counts. When the
+ * Parent also asks for the adhkar, nothing opens until `opts.adhkarDone` says it is done.
  */
-export async function markChildLockDone(learnerId: string | null | undefined, now: Date = new Date()): Promise<void> {
+export async function markChildLockDone(
+  learnerId: string | null | undefined,
+  now: Date = new Date(),
+  opts: { adhkarDone?: boolean } = {},
+): Promise<void> {
   try {
     if (!learnerId) return;
     if ((await childLockLearner()) !== learnerId) return;
+    if (!opts.adhkarDone && (await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)) === '1') return;
     await quranSelfLockNative.markDoneToday(localDateKey(now));
   } catch {
     // Never surface native problems into the mark-done flow.
@@ -68,7 +76,7 @@ export function clearChildLockLocal(): void {
       await quranSelfLockNative.clearAll();
       await quranSelfLockNative.giveBackAuthorization();
     }
-    for (const key of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY]) {
+    for (const key of [CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, CHILD_REQUIRE_ADHKAR_KEY]) {
       await AsyncStorage.removeItem(key);
     }
   };

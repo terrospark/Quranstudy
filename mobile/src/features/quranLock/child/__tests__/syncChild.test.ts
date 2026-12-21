@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../../../api/client';
 import { quranSelfLockNative } from '../../../../native/quranSelfLock';
 import { drainOutbox } from '../../../../sync/drain';
-import { CHILD_LEARNER_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY } from '../bridge';
+import { CHILD_LEARNER_KEY, CHILD_REQUIRE_ADHKAR_KEY, CHILD_REVOKED_KEY, CHILD_TAMPER_KEY } from '../bridge';
 import { adoptChildLock, introduceChildPhone, syncChildLock } from '../syncChild';
 
 jest.mock('../../../../api/client', () => {
@@ -110,6 +110,24 @@ describe('syncChildLock', () => {
     const appearance = { copy: { title: 'T' }, colors: { background: '#000000' }, notificationsAllowed: true };
     await syncChildLock('kid', { now: () => LOCAL_NOW, appearance });
     expect(native.configure).toHaveBeenCalledWith(expect.objectContaining({ copy: { title: 'T' }, notificationsAllowed: true }));
+  });
+
+  it('keeps whether the Parent requires the adhkar, so a finishing tap on the phone can wait for it', async () => {
+    serve({ ...answer, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    serve({ ...answer, requireAdhkar: false });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBeNull();
+  });
+
+  it('keeps the adhkar flag while the Parent has the lock off, and leaves it as it was offline', async () => {
+    serve({ ...answer, enabled: false, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    serve(new ApiError(0, 'offline', 'offline'));
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
   });
 
   it('drains the outbox before it asks the server', async () => {

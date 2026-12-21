@@ -10,7 +10,7 @@ import { unlockForToday } from '../../features/quranLock/sync';
 import { clearSelfLockDone, markSelfLockDone } from '../../features/quranLock/self/bridge';
 import { clearChildLockDone, markChildLockDone } from '../../features/quranLock/child/bridge';
 import { dateInTimeZone } from '../dates';
-import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone, useReciters } from '../queries';
+import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkAdhkar, useMarkDone, useReciters } from '../queries';
 import type { DailyPortionState } from '../types';
 
 jest.mock('../client', () => {
@@ -269,7 +269,7 @@ describe('useMarkDone quran lock', () => {
     await waitFor(() => expect(unlockForToday).toHaveBeenCalledTimes(1));
     expect((unlockForToday as jest.Mock).mock.calls[0][1]).toBe('a');
     expect(markSelfLockDone).toHaveBeenCalledWith('a');
-    expect(markChildLockDone).toHaveBeenCalledWith('a');
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: false });
   });
 
   it('opens the iPhone self-lock on the finishing tap even offline, before the server answers', async () => {
@@ -281,7 +281,7 @@ describe('useMarkDone quran lock', () => {
     });
     await waitFor(() => expect(markSelfLockDone).toHaveBeenCalledTimes(1));
     expect(markSelfLockDone).toHaveBeenCalledWith('a');
-    expect(markChildLockDone).toHaveBeenCalledWith('a');
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: false });
   });
 
   it('does not unlock while ayahs remain', async () => {
@@ -377,6 +377,84 @@ describe('useMarkDone quran lock', () => {
   });
 });
 
+describe('the child lock when the Parent asks for the adhkar too', () => {
+  const withAdhkar = (completed: boolean, slot?: 'adhkarMorning' | 'adhkarEvening'): DailyPortionState => {
+    const base = dailyPortion(completed ? 0 : 1, completed ? ['1:1', '1:2'] : ['1:1'], completed);
+    return slot ? { ...base, today: { ...base.today, [slot]: true } } : base;
+  };
+
+  it('finishing the portion with no adhkar yet passes adhkarDone false to the child lock', async () => {
+    qc.setQueryData(['daily-portion', 'a'], withAdhkar(false));
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(markChildLockDone).toHaveBeenCalledTimes(1));
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: false });
+  });
+
+  it.each(['adhkarMorning', 'adhkarEvening'] as const)('finishing the portion after %s passes adhkarDone true', async (slot) => {
+    qc.setQueryData(['daily-portion', 'a'], withAdhkar(false, slot));
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(markChildLockDone).toHaveBeenCalledTimes(1));
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: true });
+  });
+
+  it('a cache from before the adhkar fields counts as no adhkar done', async () => {
+    const old = dailyPortion(1, ['1:1']);
+    const { adhkarMorning: _m, adhkarEvening: _e, ...today } = old.today;
+    qc.setQueryData(['daily-portion', 'a'], { ...old, today });
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('1:2');
+    });
+    await waitFor(() => expect(markChildLockDone).toHaveBeenCalledTimes(1));
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: false });
+  });
+
+  it('ticking the adhkar after the portion is done tells the child lock, once, before the server answers', async () => {
+    qc.setQueryData(['daily-portion', 'a'], withAdhkar(true));
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('morning');
+    });
+    await waitFor(() => expect(markChildLockDone).toHaveBeenCalledTimes(1));
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: true });
+    // The adhkar requirement belongs to the child lock only.
+    expect(markSelfLockDone).not.toHaveBeenCalled();
+    expect(unlockForToday).not.toHaveBeenCalled();
+  });
+
+  it('ticking the adhkar before the portion is done does not touch the child lock', async () => {
+    qc.setQueryData(['daily-portion', 'a'], withAdhkar(false));
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('evening');
+    });
+    await waitFor(() => expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.today.adhkarEvening).toBe(true));
+    expect(markChildLockDone).not.toHaveBeenCalled();
+  });
+
+  it('the server taking the tick back (an error) does not tell the child lock', async () => {
+    qc.setQueryData(['daily-portion', 'a'], withAdhkar(false));
+    apiMock.mockRejectedValue(new ApiError(409, 'conflict', 'no'));
+    const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('morning');
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(markChildLockDone).not.toHaveBeenCalled();
+  });
+});
+
 describe('useMarkDone', () => {
   it('sends one read ayah exactly as before', async () => {
     qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
@@ -426,7 +504,7 @@ describe('useMarkDone', () => {
     expect(apiMock.mock.calls[0][1].body).toMatchObject({ verse_keys: ['3:1', '3:2'], way: 'memorize' });
     // Memorizing finishes the day too, so both iPhone locks open on that tap.
     expect(markSelfLockDone).toHaveBeenCalledWith('a');
-    expect(markChildLockDone).toHaveBeenCalledWith('a');
+    expect(markChildLockDone).toHaveBeenCalledWith('a', undefined, { adhkarDone: false });
     expect(unlockForToday).toHaveBeenCalledTimes(1);
     await act(async () => {
       resolve({ ...dailyPortionJson(2, []), today: { date: localDate(), amount_done: 0, completed: true, completed_by: 'memorize', memorize_done: 2 } });
