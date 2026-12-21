@@ -2295,7 +2295,10 @@
     "nextPrayerTileLabel": "{prayer}, next prayer, {time}, in {countdown}",
     "prayerSettingsLabel": "Prayer times for {city}, change prayer settings",
     "prayerLastThird": "Last third",
-    "nextUpSurah": "Next up, {surah}"
+    "nextUpSurah": "Next up, {surah}",
+    "makeItYoursTitle": "Make it yours",
+    "makeItYoursBody": "You finished your first day. Choose how the Quran looks for you.",
+    "makeItYoursMore": "More in Customise"
   },
   "readerDock": {
     "toolbar": "Reader controls",

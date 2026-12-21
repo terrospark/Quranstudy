@@ -4490,6 +4490,9 @@
       "surah": {}
     }
   },
+  "todayScreen_makeItYoursTitle": "Make it yours",
+  "todayScreen_makeItYoursBody": "You finished your first day. Choose how the Quran looks for you.",
+  "todayScreen_makeItYoursMore": "More in Customise",
   "readerDock_toolbar": "Reader controls",
   "readerDock_scroll": "Scroll",
   "readerDock_pagesHint": "Turning pages. Switch to scroll",

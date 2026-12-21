@@ -21,6 +21,9 @@ import { AdhkarStepSwift, AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
 import { GuestPortionHeroSwift, PortionHeroSwift } from './PortionHeroSwift';
 import { GuestAccountCard, GuestNudgeCard } from '../../features/guest/GuestCards';
+import { MakeItYoursCard } from '../../features/today/MakeItYoursCard';
+import { showMakeItYours } from '../../features/today/makeItYours';
+import { useWelcome } from '../../state/welcome';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
@@ -62,6 +65,10 @@ export function TodaySwift() {
   useStartupMark('Today: portion on screen', !!activeDailyPortion?.data);
   useStartupMark('Today: portion from the server', fetchedThisRun(activeDailyPortion?.dataUpdatedAt));
   const meFailed = !me.data && !!me.error;
+  const fresh = useWelcome((s) => s.fresh);
+  const lookDismissed = useWelcome((s) => s.lookDismissed);
+  const isChild = useIsChildDevice();
+  const dayCompleted = !!activeDailyPortion?.data?.today.completed;
 
   // The Family tab's rules: playback never crosses profiles, paused or not.
   const choose = (id: string) => {
@@ -95,6 +102,11 @@ export function TodaySwift() {
         />
       ) : null}
       <AdhkarStepSwift state={activeDailyPortion?.data} />
+      {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted }) ? (
+        <RNHostView matchContents={{ vertical: true }}>
+          <MakeItYoursCard dayCompleted={dayCompleted} />
+        </RNHostView>
+      ) : null}
       <AdhkarSwift />
       {guest ? (
         <RNHostView matchContents={{ vertical: true }}>

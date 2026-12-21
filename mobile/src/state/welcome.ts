@@ -17,11 +17,14 @@ interface WelcomeState {
   preset: DayPreset | null;
   /** The welcome was answered, not skipped, so this phone is a new start. */
   fresh: boolean;
+  /** The "Make it yours" card on Today was closed with Done. */
+  lookDismissed: boolean;
   /** The first-open reminders pop-up has been answered or dismissed. */
   remindersAsked: boolean;
   /** A guest asked for the daily-portion reminder; switched on once they have a learner. */
   portionWish: boolean;
   setPreset: (preset: DayPreset | null) => void;
+  dismissLook: () => void;
   setRemindersAsked: (asked: boolean) => void;
   setPortionWish: (wish: boolean) => void;
   complete: (audience: Audience, level: ArabicLevel | null) => void;
@@ -36,9 +39,11 @@ export const useWelcome = create<WelcomeState>()(
       level: null,
       preset: null,
       fresh: false,
+      lookDismissed: false,
       remindersAsked: false,
       portionWish: false,
       setPreset: (preset) => set({ preset }),
+      dismissLook: () => set({ lookDismissed: true }),
       setRemindersAsked: (remindersAsked) => set({ remindersAsked }),
       setPortionWish: (portionWish) => set({ portionWish }),
       complete: (audience, level) => set({ done: true, audience, level, fresh: true }),
