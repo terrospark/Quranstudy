@@ -152,25 +152,29 @@ describe.skipIf(!TEST_DATABASE_URL)('adhkar on the Daily Portion day (Postgres +
     expect((await mark({ ...far, date: '2026-11-10' })).statusCode).toBe(400);
     expect((await mark({ ...far, date: '2026-11-04' })).statusCode).toBe(400);
     expect((await mark({ ...far, date: '2026-11-08' })).statusCode).toBe(200);
+    // The edges of the window are accepted.
+    const edge = (n: string) => ({
+      slot: 'morning',
+      request_id: `3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e${n}`,
+    });
+    expect((await mark({ ...edge('10'), date: '2026-11-09' })).statusCode).toBe(200);
+    expect((await mark({ ...edge('11'), date: '2026-11-05' })).statusCode).toBe(200);
     expect((await mark({ slot: 'morning', extra: 1 })).statusCode).toBe(400);
     expect((await mark({ slot: 'morning', request_id: undefined })).statusCode).toBe(400);
   });
 
   it('the same request_id replays the stored answer', async () => {
-    const before = (
-      await sql<{ n: string }>(
-        'select count(*) as n from offline_replay_events where learner_id = $1',
-        [id],
-      )
-    )[0]!.n;
+    // REQ1 first marked morning while evening was still off; evening has been marked since.
+    expect((await get()).today.adhkar_evening).toBe(true);
     const res = await mark({ slot: 'morning', request_id: REQ1 });
     expect(res.statusCode).toBe(200);
-    const after = (
-      await sql<{ n: string }>(
-        'select count(*) as n from offline_replay_events where learner_id = $1',
-        [id],
-      )
-    )[0]!.n;
-    expect(after).toBe(before);
+    expect(res.json().today.adhkar_morning).toBe(true);
+    // The stored answer, not a fresh read of the day.
+    expect(res.json().today.adhkar_evening).toBe(false);
+    const [row] = await sql<{ endpoint: string }>(
+      'select endpoint from offline_replay_events where learner_id = $1 and request_id = $2',
+      [id, REQ1],
+    );
+    expect(row?.endpoint).toBe('daily-portion-adhkar');
   });
 });
