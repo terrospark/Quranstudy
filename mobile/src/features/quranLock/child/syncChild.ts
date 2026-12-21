@@ -7,7 +7,7 @@ import { drainOutbox } from '../../../sync/drain';
 import { currentUserId } from '../../../sync/identity';
 import { localDateKey } from '../self/bridge';
 import { CHILD_REVOKED_KEY, CHILD_TAMPER_KEY, childLockLearner, clearChildLockLocal, setChildLockLearner } from './bridge';
-import { parseChildLockState, planChildSync, startMinutesOf, type ChildLockServerState } from './model';
+import { parseChildLockState, phoneStartMinutes, planChildSync, type ChildLockServerState } from './model';
 
 /** What the shield and the notification say; the module keeps what it has when this is left out. */
 export interface Appearance {
@@ -124,7 +124,7 @@ export async function syncChildLock(
     await quranSelfLockNative.configure({
       mode: 'child',
       enabled: false,
-      startMinutes: startMinutesOf(server.lockStartTime),
+      startMinutes: phoneStartMinutes(server.lockStartTime, server.timezone, now()),
       lastSyncMs: now(),
       ...opts.appearance,
     });

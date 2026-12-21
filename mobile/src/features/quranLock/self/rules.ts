@@ -18,6 +18,17 @@ export const EARLY_UNLOCKS_PER_DAY = 3;
 /** Child mode: with no successful sync for this long the phone stops blocking (ADR 0001, fail open). */
 export const FAIL_OPEN_AFTER_MS = 86_400_000;
 
+/**
+ * The latest Lock Start Time, minutes after midnight. The lock window runs to 23:59 and Screen Time
+ * needs at least 15 minutes, so a start after 23:00 would never engage.
+ */
+export const LATEST_START_MINUTES = 23 * 60;
+
+/** A start time held to 00:00 to 23:00 (whole minutes). */
+export function clampStartMinutes(minutes: number): number {
+  return Math.min(LATEST_START_MINUTES, Math.max(0, Math.round(minutes)));
+}
+
 export interface SelfLockState {
   enabled: boolean;
   /** Lock Start Time, minutes after local midnight. */

@@ -89,6 +89,22 @@ describe('syncChildLock', () => {
     });
   });
 
+  it('never gives the phone a start after 23:00 (Screen Time could not engage it), on or off', async () => {
+    serve({ ...answer, lockStartTime: '23:44' });
+    await run();
+    expect(native.configure).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, startMinutes: 23 * 60 }));
+    serve({ ...answer, lockStartTime: '23:44', goalReady: false });
+    await run();
+    expect(native.configure).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false, startMinutes: 23 * 60 }));
+  });
+
+  it("reads the server's start time in the zone it names (the phone's own zone changes nothing)", async () => {
+    const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    serve({ ...answer, timezone: phoneZone, today: '1970-01-01' });
+    await run();
+    expect(native.configure).toHaveBeenLastCalledWith(expect.objectContaining({ startMinutes: 960 }));
+  });
+
   it('passes the appearance through when given', async () => {
     serve(answer);
     const appearance = { copy: { title: 'T' }, colors: { background: '#000000' }, notificationsAllowed: true };

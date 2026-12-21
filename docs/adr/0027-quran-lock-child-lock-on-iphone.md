@@ -51,9 +51,13 @@ permission) and from ADR 0026's "parent mode on iPhone is later". Android is unt
   early. Given on the child's phone with the Parent PIN it applies at once; given from the
   Parent's phone it arrives at the child's next sync. Its remaining time is computed from the
   server's clock (end minus server now), never the phone's wall time.
-- **The state answer carries `goalReady` and `today`.** A Daily Portion that cannot be completed
-  (minutes, or none) never shields (`goalReady: false`, phone plan = off, permission kept). `doneToday`
-  counts on the phone only when `today` equals the phone's own date. A lock for an iPhone with no
+- **The state answer carries `goalReady`, `today` and `timezone`.** A Daily Portion that cannot be
+  completed (minutes, or none) never shields (`goalReady: false`, phone plan = off, permission
+  kept). `lockStartTime` and `today` are in the Daily Portion's time zone (`timezone`, null when
+  unset); the phone converts the start to its own clock for today, and `doneToday` counts only when
+  `today` equals the date *in that zone* right now, so a day finished on another device opens this
+  phone even when the phone's date differs. The Lock Start Time is at most 23:00 (the server
+  answers 400 for a later one; Screen Time needs a window before midnight). A lock for an iPhone with no
   strength set on the phone itself answers off.
 - **Fail open after 24 hours.** A phone with no successful sync for `FAIL_OPEN_AFTER_MS`
   (24 h) does not block; a one-off scheduled wake clears the blocking when that or an override
@@ -102,8 +106,9 @@ permission) and from ADR 0026's "parent mode on iPhone is later". Android is unt
   child's phone (or the background task runs).
 - A child who keeps Jariya closed and offline for 24 hours gets an open phone.
 - Changing the phone's clock can move the window; a Parent can lock date and time in Apple's
-  Screen Time settings. If the phone's time zone differs from the Daily Portion's, "done today"
-  can disagree for a few hours (as in the Self-lock).
+  Screen Time settings. If the phone's time zone differs from the Daily Portion's, the start time
+  is converted and "done today" follows the Daily Portion's date; only a phone whose zone is
+  unknown to the server (`timezone: null`) reads both on its own clock.
 - Screen Time code runs only on a device and arrives only through a store or TestFlight build,
   never an over-the-air update.
 - **Nothing here has run on a device.** The Self-lock device checklist (plan 2026-12-19, Task 8)

@@ -1,6 +1,7 @@
 // The self-lock rules are written once as cases in
-// modules/quran-lock/ios/Shared/lock-rules-cases.json. The Swift copy
-// (LockRules.swift) is tested against the same file.
+// modules/quran-lock/ios/Shared/lock-rules-cases.json. The Swift copy (LockRules.swift) is run
+// over the same file by ios/Tests/check-lock-rules.swift, a step in the iOS workflows of
+// codemagic.yaml (not run by jest, and it cannot run on Linux).
 import cases from '../../../../../modules/quran-lock/ios/Shared/lock-rules-cases.json';
 import {
   EARLY_UNLOCKS_PER_DAY,

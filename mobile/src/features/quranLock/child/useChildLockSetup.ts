@@ -8,7 +8,7 @@ import { clampStart, formatStart } from '../self/useSelfLock';
 import { useChildAppearance } from './appearance';
 import { setChildLockLearner } from './bridge';
 import { FIRM_LOCK_ENABLED, requestStrength, type StrengthProblem } from './strength';
-import { startMinutesOf } from './model';
+import { phoneStartMinutes } from './model';
 import { introduceChildPhone, syncChildLock } from './syncChild';
 
 export type SetupStep = 'pin' | 'disclosure' | 'permission' | 'apps' | 'jariya' | 'start' | 'saving' | 'done';
@@ -154,7 +154,8 @@ export function useChildLockSetup(learnerId: string, opts: { firm?: boolean } = 
       await quranSelfLockNative.configure({
         mode: 'child',
         enabled: saved.enabled,
-        startMinutes: startMinutesOf(saved.lockStartTime),
+        // The save answer does not carry the zone; the sync right below sets the converted time.
+        startMinutes: phoneStartMinutes(saved.lockStartTime, null, Date.now()),
         lastSyncMs: Date.now(),
         ...appearanceNow,
       });

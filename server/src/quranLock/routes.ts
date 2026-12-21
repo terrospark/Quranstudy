@@ -46,6 +46,8 @@ export interface DeviceState {
   doneToday: boolean;
   /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. */
   goalReady: boolean;
+  /** The Daily Portion time zone (IANA name) that `lockStartTime` and `today` are in; null when none is set. */
+  timezone: string | null;
   /** The Learner's day ('YYYY-MM-DD') in the Daily Portion time zone; `doneToday` is about this day. */
   today: string;
 }
@@ -413,6 +415,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       lockStartTime: DEFAULT_START,
       doneToday: false,
       goalReady: true,
+      timezone: null,
       today: t.toISOString().slice(0, 10),
     });
 
@@ -510,6 +513,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         lockStartTime: normaliseTime(s.lock_start_time),
         doneToday,
         goalReady: goalCompletable,
+        // The zone `lockStartTime` and `today` are in: the phone converts the start to its own clock.
+        timezone: goal?.timezone ?? null,
         today: lock.localDate,
       };
     });

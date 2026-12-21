@@ -1,6 +1,7 @@
 import {
   localOverrideEndMs,
   parseChildLockState,
+  phoneStartMinutes,
   planChildSync,
   startMinutesOf,
   type ChildLockServerState,
@@ -34,8 +35,15 @@ describe('parseChildLockState', () => {
       lockStartTime: '16:00',
       doneToday: false,
       goalReady: true,
+      timezone: null,
       today: '2026-11-25',
     });
+  });
+
+  it('reads the zone the start time and day are in', () => {
+    expect(parseChildLockState({ ...answer, timezone: 'Africa/Lagos' })?.timezone).toBe('Africa/Lagos');
+    expect(parseChildLockState({ ...answer, timezone: '' })?.timezone).toBeNull();
+    expect(parseChildLockState({ ...answer, timezone: 5 })?.timezone).toBeNull();
   });
 
   it('reads an older answer with no goalReady or today as ready, day unknown', () => {
@@ -67,6 +75,50 @@ describe('startMinutesOf', () => {
   it('turns HH:MM into minutes', () => {
     expect(startMinutesOf('16:30')).toBe(990);
     expect(startMinutesOf('00:00')).toBe(0);
+  });
+});
+
+describe('phoneStartMinutes', () => {
+  // 2026-11-25 12:00 UTC; the zones below have no change of clocks around it.
+  const now = Date.UTC(2026, 10, 25, 12, 0);
+
+  it('reads the time as it is when the server said no zone', () => {
+    expect(phoneStartMinutes('16:00', null, now, 'Asia/Singapore')).toBe(960);
+  });
+
+  it('keeps the time when the phone is in the same zone', () => {
+    expect(phoneStartMinutes('16:00', 'Africa/Lagos', now, 'Africa/Lagos')).toBe(960);
+  });
+
+  it('moves it by the zone difference: a zone 8 hours ahead of the phone', () => {
+    // 16:00 in Singapore (UTC+8) is 08:00 UTC.
+    expect(phoneStartMinutes('16:00', 'Asia/Singapore', now, 'UTC')).toBe(8 * 60);
+    // And a phone 8 hours behind the zone (Los Angeles, UTC-8 in November): 00:00.
+    expect(phoneStartMinutes('16:00', 'Asia/Singapore', now, 'America/Los_Angeles')).toBe(0);
+  });
+
+  it('works with fixed offsets that never change clocks', () => {
+    expect(phoneStartMinutes('09:30', 'Etc/GMT-3', now, 'Etc/GMT+5')).toBe(60 + 30); // 06:30Z -> 01:30
+    expect(phoneStartMinutes('22:00', 'Etc/GMT+2', now, 'UTC')).toBe(0); // 00:00Z next day: a time of day
+  });
+
+  it("uses today's offset in the zone, summer or winter", () => {
+    const summer = Date.UTC(2026, 6, 15, 12, 0);
+    // New York is UTC-5 in November and UTC-4 in July.
+    expect(phoneStartMinutes('16:00', 'America/New_York', now, 'UTC')).toBe(21 * 60);
+    expect(phoneStartMinutes('16:00', 'America/New_York', summer, 'UTC')).toBe(20 * 60);
+  });
+
+  it('holds the result to the latest start, 23:00', () => {
+    expect(phoneStartMinutes('23:44', null, now)).toBe(23 * 60);
+    expect(phoneStartMinutes('23:30', 'Africa/Lagos', now, 'Africa/Lagos')).toBe(23 * 60);
+  });
+
+  it('uses the phone zone when none is given and falls back to the time as is for an unknown zone', () => {
+    const offset = -new Date(Date.UTC(2026, 10, 25, 15, 0)).getTimezoneOffset();
+    const wrapped = (((15 * 60 + offset) % 1440) + 1440) % 1440; // 16:00 Lagos is 15:00Z
+    expect(phoneStartMinutes('16:00', 'Africa/Lagos', now)).toBe(Math.min(wrapped, 23 * 60));
+    expect(phoneStartMinutes('16:00', 'Not/AZone', now, 'UTC')).toBe(960);
   });
 });
 
@@ -119,6 +171,21 @@ describe('planChildSync', () => {
 
   it('is off, not shielding, when the Daily Portion cannot be completed (unit changed to minutes while on)', () => {
     expect(planChildSync({ ...base, server: { ...server, goalReady: false } })).toEqual({ kind: 'off' });
+  });
+
+  it('puts the server zone into the start minutes the phone gets', () => {
+    expect(planChildSync({ ...base, server: { ...server, timezone: 'Asia/Singapore' }, phoneTimeZone: 'UTC', localNowMs: Date.UTC(2026, 10, 25, 12, 0) })).toMatchObject({ startMinutes: 480 });
+  });
+
+  it("opens this phone when the server's day (in its zone) is on and done, even if the phone's date differs", () => {
+    // 2026-11-25 20:00 UTC: Singapore already reads 2026-11-26 04:00; the phone (UTC) still says the 25th.
+    const nowMs = Date.UTC(2026, 10, 25, 20, 0);
+    const done = { ...server, doneToday: true, timezone: 'Asia/Singapore', today: '2026-11-26' };
+    expect(planChildSync({ ...base, server: done, localNowMs: nowMs, localDateKey: '2026-11-25' })).toMatchObject({ doneToday: true });
+    // The same answer a day later is yesterday's: not counted.
+    expect(planChildSync({ ...base, server: done, localNowMs: nowMs + 86_400_000, localDateKey: '2026-11-26' })).toMatchObject({ doneToday: false });
+    // A zone date that is not "now" there never counts, whatever the phone says.
+    expect(planChildSync({ ...base, server: { ...done, today: '2026-11-25' }, localNowMs: nowMs, localDateKey: '2026-11-25' })).toMatchObject({ doneToday: false });
   });
 
   it("counts the server's done only for the phone's own date", () => {

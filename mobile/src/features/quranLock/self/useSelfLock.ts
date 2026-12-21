@@ -9,19 +9,18 @@ import { useLanguageCode } from '../../../i18n/store';
 import { ensureNotificationPermission } from '../../../notifications/permission';
 import { quranSelfLockNative, type PickedCounts, type SelfLockNativeState } from '../../../native/quranSelfLock';
 import { useJariya } from '../../../theme/theme';
-import { EARLY_UNLOCKS_PER_DAY } from './rules';
+import { EARLY_UNLOCKS_PER_DAY, LATEST_START_MINUTES, clampStartMinutes } from './rules';
 import { setSelfLockOwner } from './bridge';
 
 export const DEFAULT_START_MINUTES = 9 * 60;
 export const START_STEP_MINUTES = 30;
-/** The lock window runs to 23:59 and Screen Time needs at least 15 minutes, so 23:00 is the latest start. */
-export const LATEST_START_MINUTES = 23 * 60;
+export { LATEST_START_MINUTES };
 
 /** What turning on asks the screen to show next. */
 export type TurnOnStep = 'needsPortion' | 'denied' | 'cancelled' | 'jariya' | 'jariyaRetry' | 'done';
 
 export function clampStart(minutes: number): number {
-  return Math.min(LATEST_START_MINUTES, Math.max(0, Math.round(minutes)));
+  return clampStartMinutes(minutes);
 }
 
 /** "09:00", the same HH:MM shape the reminder times use. */

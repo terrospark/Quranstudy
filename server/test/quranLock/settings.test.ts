@@ -238,6 +238,19 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     expect(res.json().lockStartTime).toBe('18:00');
   });
 
+  it('refuses a lockStartTime later than 23:00 with 400 and keeps the saved one', async () => {
+    for (const late of ['23:01', '23:44', '23:59']) {
+      const res = await call('PUT', lock(), devA.headers, { lockStartTime: late, parentPin: PIN });
+      expect(res.statusCode).toBe(400);
+    }
+    const asParent = await call('PUT', lock(), parent, { lockStartTime: '23:30' });
+    expect(asParent.statusCode).toBe(400);
+    expect((await call('GET', lock(), parent)).json().lockStartTime).toBe('18:00');
+    const ok = await call('PUT', lock(), devA.headers, { lockStartTime: '23:00', parentPin: PIN });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().lockStartTime).toBe('23:00');
+  });
+
   it("a child device cannot reach another learner's lock", async () => {
     expect(
       (await call('GET', `/v1/learners/${otherLearner}/quran-lock`, devA.headers)).statusCode,

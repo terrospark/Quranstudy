@@ -33,6 +33,7 @@ const STATE_KEYS = [
   'locked',
   'reason',
   'serverNowMs',
+  'timezone',
   'today',
   'unlockedUntilMs',
 ];
@@ -145,6 +146,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       lockStartTime: '16:00',
       doneToday: false,
       goalReady: true,
+      timezone: 'Africa/Lagos',
       today: '2026-11-25',
     });
   });
@@ -258,6 +260,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       lockStartTime: '16:00',
       doneToday: false,
       goalReady: true,
+      timezone: null,
       today: '2026-11-27',
       lockFromMs: 0,
       lockUntilMs: 0,

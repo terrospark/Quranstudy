@@ -20,10 +20,17 @@ export const allowlistEntry = z
 /** Wall-clock 'HH:MM' (hour 0-23, minute 0-59); computeLockState throws on anything else. */
 export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM, for example 16:00');
 
+/** The latest Lock Start Time: Screen Time needs a 15-minute window before midnight, so a later start never engages. */
+export const LATEST_LOCK_START = '23:00';
+
+const lockStartTime = hhmm.refine((t) => t <= LATEST_LOCK_START, {
+  message: `The Lock Start Time can be at most ${LATEST_LOCK_START}`,
+});
+
 export const putBody = z
   .object({
     enabled: z.boolean(),
-    lockStartTime: hhmm,
+    lockStartTime,
     allowlistAdd: z.array(allowlistEntry).max(MAX_ALLOWLIST),
     allowlistRemove: z.array(z.string().max(255)).max(MAX_ALLOWLIST),
     deviceId: z.string().uuid(),
