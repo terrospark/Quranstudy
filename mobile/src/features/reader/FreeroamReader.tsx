@@ -9,6 +9,7 @@ import { prefetchAdjacentPages, useChapters } from '../../api/queries';
 import type { TafsirReadingStyle } from '../../theme/readingStyles';
 import { useA11y } from '../../ui/a11y';
 import { haptics } from '../../haptics';
+import { hintDid } from '../hints/store';
 import { useAyahSelection } from './ayahSelection';
 import type { AutoScrollSpeed } from './dock/types';
 import { usePacedAutoScroll } from './ReaderShell';
@@ -190,6 +191,7 @@ export function FreeroamReader({
   // An open card follows the tap to the new ayah.
   const handleVersePress = useCallback(
     (verseKey: string, pageY?: number, band?: AyahBand) => {
+      hintDid('reader.ayah');
       void haptics.select();
       // A tap brings the tucked header and dock back, as well as selecting the ayah.
       reveal();

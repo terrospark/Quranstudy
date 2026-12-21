@@ -14,12 +14,6 @@ export const shellText = {
   get skipTips() {
     return t('readerShell.skipTips');
   },
-  get next() {
-    return t('tipNext');
-  },
-  get gotIt() {
-    return t('readerShell.gotIt');
-  },
   get tips(): readonly { title: string; body: string }[] {
     return [0, 1, 2, 3, 4, 5].map((i) => ({
       title: t(`readerShell.tips.${i}.title` as MessageKey),

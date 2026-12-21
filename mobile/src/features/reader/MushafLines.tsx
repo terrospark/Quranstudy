@@ -538,6 +538,8 @@ const MushafWord = memo(function MushafWord({
 
   const handlePress = useCallback((event: { stopPropagation: () => void; nativeEvent?: { pageY?: number } }) => {
     event.stopPropagation();
+    // Any tap on the text finishes "Tap any ayah", whichever way the surface then handles it.
+    hintDid('reader.ayah');
     if (onAyahPress) {
       onAyahPress(verseKey, event.nativeEvent?.pageY);
       return;
@@ -552,13 +554,14 @@ const MushafWord = memo(function MushafWord({
       onMarkerPress?.(verseKey);
       return;
     }
-    hintDid('reader.ayah');
     openWord(token.word.location);
   }, [onAyahPress, onMarkerPress, token.marker, token.word.location, verseKey]);
 
   const handleLongPress = useCallback((event: { stopPropagation: () => void }) => {
     event.stopPropagation();
-    if (!token.marker) openAyah(token.verseKey);
+    if (token.marker) return;
+    hintDid('reader.ayah');
+    openAyah(token.verseKey);
   }, [token.marker, token.verseKey]);
 
   const surfaceBg = pageWordBackground(hl, highlightStyle, { highlight, preview, mark, active, startingVerse });

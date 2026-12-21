@@ -72,6 +72,15 @@ export function useHint(
     if (!quiet) setQuietReady(false);
   }
 
+  // A picked hint that drops out of the eligible list and comes back waits the quiet time again.
+  // Not while the tick is up: a finished hint keeps its tick whatever else changes.
+  const pickedEligible = picked === null || eligible.includes(picked);
+  const [wasEligible, setWasEligible] = useState(pickedEligible);
+  if (pickedEligible !== wasEligible) {
+    setWasEligible(pickedEligible);
+    if (pickedEligible && !ticking) setQuietReady(false);
+  }
+
   useEffect(() => {
     const check = () => setLoaded(storesLoaded());
     const offHints = useHints.persist.onFinishHydration(check);

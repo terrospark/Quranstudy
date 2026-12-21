@@ -35,9 +35,15 @@ export const useHints = create<HintsState>()(
   ),
 );
 
-/** Callable outside React. Does nothing when the hint is already done. */
+/**
+ * Callable outside React, and from every word tap in the Reader. When the hint is already done it
+ * returns before touching the store: the persist layer writes to storage on every `set`, even one
+ * that changes nothing.
+ */
 export function hintDid(id: HintId): void {
-  useHints.getState().did(id);
+  const store = useHints.getState();
+  if (store.done.includes(id)) return;
+  store.did(id);
 }
 
 /** "Show tips again": clears the new store and the old one, so nobody stays silenced by either. */

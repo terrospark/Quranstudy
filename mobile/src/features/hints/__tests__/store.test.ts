@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTips } from '../../../state/tips';
 import { hintDid, resetAllHints, useHints } from '../store';
 
@@ -47,5 +48,18 @@ describe('hints store', () => {
     const before = useHints.getState().done;
     hintDid('reader.page');
     expect(useHints.getState().done).toBe(before);
+  });
+
+  it('hintDid on a done id writes nothing and wakes no subscriber', () => {
+    hintDid('reader.page');
+    const write = jest.spyOn(AsyncStorage, 'setItem');
+    write.mockClear();
+    const heard = jest.fn();
+    const off = useHints.subscribe(heard);
+    hintDid('reader.page');
+    off();
+    expect(heard).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
   });
 });

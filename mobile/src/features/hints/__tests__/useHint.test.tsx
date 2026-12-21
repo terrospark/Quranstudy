@@ -207,6 +207,21 @@ describe('useHint', () => {
     expect(result.current.hint).toBe('reader.listen');
   });
 
+  it('a hint that leaves the eligible list and comes back waits the quiet time again', async () => {
+    const { result, rerender } = await mount();
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.ayah');
+    await rerender({ eligible: READER.filter((id) => id !== 'reader.ayah'), quiet: true });
+    expect(result.current.hint).toBeNull();
+    await advance(QUIET_MS * 2);
+    await rerender({ eligible: READER, quiet: true });
+    expect(result.current.hint).toBeNull();
+    await advance(QUIET_MS - 1);
+    expect(result.current.hint).toBeNull();
+    await advance(1);
+    expect(result.current.hint).toBe('reader.ayah');
+  });
+
   it('in phase show, quiet turning false hides the hint at once (no tick, no skip)', async () => {
     const { result, rerender } = await mount();
     await advance(QUIET_MS);

@@ -155,6 +155,7 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
     useRootThread.getState().touch(word.location);
   };
   const onLongPress = () => {
+    hintDid('reader.ayah');
     if (pronounceOnTap) {
       openWord(word.location);
       return;
