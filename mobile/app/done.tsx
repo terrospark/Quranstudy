@@ -10,6 +10,9 @@ import { useRoot, useRootOfTheDay } from '../src/api/roots';
 import { copy } from '../src/copy';
 import { chapterOfPath } from '../src/features/roots/useRootOfTheDayCard';
 import { AyahMarks } from '../src/features/session/AyahMarks';
+import { waysDone } from '../src/features/portion/doneModel';
+import { openMemorizePortion } from '../src/features/portion/openMemorizePortion';
+import { continuePath } from '../src/features/river/portionCard';
 import { doneText } from '../src/features/session/doneText';
 import { DoneWeek } from '../src/features/session/DoneWeek';
 import { GoFurtherList } from '../src/features/session/GoFurtherList';
@@ -74,6 +77,24 @@ export default function Done() {
     marks = portion.done.map((key) => Number(key.split(':')[1])).filter((n) => n > 0);
   }
 
+  // A Daily Portion that is not read-only says which way finished the day, and offers the other as an extra.
+  const ways = state?.settings && state.settings.ways !== 'read' ? waysDone(state, chapters.data ?? []) : null;
+  if (ways) {
+    read = ways.range;
+    marks = ways.marks;
+  }
+  const openExtra = () => {
+    if (!ways?.extra || !state) return;
+    void haptics.select();
+    if (ways.extra.way === 'memorize') {
+      router.dismiss();
+      openMemorizePortion(state);
+    } else {
+      router.dismiss();
+      router.push((state.portion ? continuePath(state.portion) : '/reader/1') as never);
+    }
+  };
+
   return (
     <ScrollView
       style={{ backgroundColor: j.bg }}
@@ -96,8 +117,13 @@ export default function Done() {
             <View style={styles.head}>
               {read && <Text style={[styles.sub, { color: j.soft }]}>{read}</Text>}
               <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-                {copy.portionReadToday(readToday, unit)}
+                {ways ? ways.headline : copy.portionReadToday(readToday, unit)}
               </Text>
+              {ways?.by ? (
+                <Text testID="done-by" style={[styles.sub, { color: j.soft }]}>
+                  {ways.by}
+                </Text>
+              ) : null}
             </View>
             <AyahMarks numbers={marks} />
             <DoneWeek
@@ -106,6 +132,17 @@ export default function Done() {
               todayDone={state.today.completed}
               note={state.streak.current === 1 ? copy.firstDay : copy.streakDays(state.streak.current)}
             />
+            {ways?.extra ? (
+              <Pressable
+                testID="done-extra"
+                accessibilityRole="button"
+                accessibilityLabel={ways.extra.label}
+                onPress={openExtra}
+                style={({ pressed }) => [styles.extra, { borderColor: j.outline }, pressed && styles.pressed]}
+              >
+                <Text style={[styles.extraText, { color: j.ink }]}>{ways.extra.label}</Text>
+              </Pressable>
+            ) : null}
             <GoFurtherList
               lesson={lesson}
               root={root}
@@ -177,6 +214,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 'auto',
   },
+  extra: { alignSelf: 'stretch', minHeight: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  extraText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   pressed: { opacity: 0.85 },
   primaryText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });

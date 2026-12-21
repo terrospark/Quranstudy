@@ -44,7 +44,7 @@ export default function ChildMenu() {
         {name ? `Salam, ${name}` : 'My profile'}
       </Text>
       <Text style={[styles.note, { color: j.soft }]}>Your reading and practice are saved to your profile.</Text>
-      {isChildDevice && config.quranLockEnabled && (
+      {isChildDevice && (config.quranLockEnabled || config.quranLockChildEnabled) && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quran Lock"

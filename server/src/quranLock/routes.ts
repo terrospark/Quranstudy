@@ -6,13 +6,20 @@ import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
 import { shouldSendAlertEmail, tamperAlertEmail } from './alerts.js';
 import {
+  enablingGate,
+  platformQuery,
+  strengthGate,
+  type Platform,
+  type Strength,
+} from './iphone.js';
+import {
   mergeAllowlist,
   normaliseTime,
   overrideBody,
   putBody,
   type AllowlistEntry,
 } from './settingsInput.js';
-import { computeLockState, isStale } from './state.js';
+import { computeLockState, isGoalCompletable, isStale } from './state.js';
 
 export interface QuranLockDeps {
   db: Db;
@@ -33,15 +40,32 @@ export interface DeviceState {
   serverNowMs: number;
   allowlist: AllowlistEntry[];
   reason: 'moved' | null;
+  /** The configured Lock Start Time, 'HH:MM' ('16:00' when the lock is off). */
+  lockStartTime: string;
+  /** Today's Daily Portion is complete, whether or not an override is running. */
+  doneToday: boolean;
+  /** False when the Daily Portion cannot be completed (minutes, or none): the phone must not shield. */
+  goalReady: boolean;
+  /** The Daily Portion time zone (IANA name) that `lockStartTime` and `today` are in; null when none is set. */
+  timezone: string | null;
+  /** The Learner's day ('YYYY-MM-DD') in the Daily Portion time zone; `doneToday` is about this day. */
+  today: string;
 }
 
-type TamperType = 'usage_access_revoked' | 'overlay_revoked' | 'service_stopped';
+const TAMPER_TYPES = [
+  'usage_access_revoked',
+  'overlay_revoked',
+  'service_stopped',
+  'screen_time_revoked',
+] as const;
+type TamperType = (typeof TAMPER_TYPES)[number];
 
 export interface LockView {
   enabled: boolean;
   lockStartTime: string;
   allowlist: AllowlistEntry[];
-  device: { id: string; label: string } | null;
+  device: { id: string; label: string; platform: Platform } | null;
+  iosStrength: Strength | null;
   lastCheckinAt: string | null;
   stale: boolean;
   overrideUntil: string | null;
@@ -52,9 +76,7 @@ export interface LockView {
 
 const DEFAULT_START = '16:00';
 const uuid = z.string().uuid();
-const tamperBody = z
-  .object({ type: z.enum(['usage_access_revoked', 'overlay_revoked', 'service_stopped']) })
-  .strict();
+const tamperBody = z.object({ type: z.enum(TAMPER_TYPES) }).strict();
 
 const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
   reply.status(status).send({ error: { code, message } });
@@ -69,9 +91,10 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
       allowlist: AllowlistEntry[];
       email_alerts: boolean;
       last_checkin_at: Date | null;
+      ios_strength: Strength | null;
     }>(
       `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-              email_alerts, last_checkin_at
+              email_alerts, last_checkin_at, ios_strength
          from quran_lock_settings where learner_id = $1`,
       [learnerId],
     )
@@ -79,8 +102,8 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
 
   const device = s?.device_id
     ? ((
-        await q.query<{ id: string; label: string }>(
-          'select id, label from child_devices where id = $1 and revoked_at is null',
+        await q.query<{ id: string; label: string; platform: Platform | null }>(
+          'select id, label, platform from child_devices where id = $1 and revoked_at is null',
           [s.device_id],
         )
       ).rows[0] ?? null)
@@ -93,12 +116,12 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     )
   ).rows[0]?.until;
 
-  const unit = (
-    await q.query<{ unit: string }>(
-      'select unit from daily_portion_settings where learner_id = $1',
+  const goal = (
+    await q.query<{ unit: string; ways: string }>(
+      'select unit, ways from daily_portion_settings where learner_id = $1',
       [learnerId],
     )
-  ).rows[0]?.unit;
+  ).rows[0];
 
   const tamper = (
     await q.query<{ id: string; type: TamperType; at: Date }>(
@@ -113,12 +136,17 @@ async function readView(q: Queryable, learnerId: string, now: Date): Promise<Loc
     enabled,
     lockStartTime: s ? normaliseTime(s.lock_start_time) : DEFAULT_START,
     allowlist: s?.allowlist ?? [],
-    device,
+    device: device && {
+      id: device.id,
+      label: device.label,
+      platform: device.platform ?? 'android',
+    },
+    iosStrength: s?.ios_strength ?? null,
     lastCheckinAt: lastCheckin ? lastCheckin.toISOString() : null,
     stale: enabled && isStale(lastCheckin, now),
     overrideUntil: override ? override.toISOString() : null,
     emailAlerts: s?.email_alerts ?? false,
-    goalReady: unit === 'ayahs' || unit === 'pages',
+    goalReady: isGoalCompletable(goal),
     tamper: tamper.map((t) => ({ id: t.id, type: t.type, at: t.at.toISOString() })),
   };
 }
@@ -195,9 +223,10 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           email_alerts: boolean;
           policy_version: string | null;
           last_checkin_at: Date | null;
+          ios_strength: Strength | null;
         }>(
           `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
-                  email_alerts, policy_version, last_checkin_at
+                  email_alerts, policy_version, last_checkin_at, ios_strength
              from quran_lock_settings where learner_id = $1 for update`,
           [id],
         )
@@ -211,6 +240,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         emailAlerts: cur?.email_alerts ?? false,
         policyVersion: cur?.policy_version ?? null,
         lastCheckinAt: cur?.last_checkin_at ?? null,
+        iosStrength: cur?.ios_strength ?? null,
       };
       const refuse = (status: number, code: string, message: string) =>
         ({ refused: { status, code, message } }) as const;
@@ -242,13 +272,16 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
             'policy_ack_required',
             'Please confirm you have read how Quran Lock works',
           );
-        const goal = await q.query<{ unit: string }>(
-          'select unit from daily_portion_settings where learner_id = $1',
+        const goal = await q.query<{ unit: string; ways: string }>(
+          'select unit, ways from daily_portion_settings where learner_id = $1',
           [id],
         );
-        const unit = goal.rows[0]?.unit;
-        if (unit !== 'ayahs' && unit !== 'pages')
-          return refuse(409, 'daily_goal_required', 'Set a Daily Portion in ayahs or pages first');
+        if (!isGoalCompletable(goal.rows[0]))
+          return refuse(
+            409,
+            'daily_goal_required',
+            'Set a Daily Portion in ayahs, pages or juz, or one that can be memorized, first',
+          );
         next.policyVersion = deps.policyVersion;
       }
       if (body.enabled !== undefined) next.enabled = body.enabled;
@@ -256,9 +289,13 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       // A Child Device can only ever lock itself; a Parent names the device.
       let wanted: string | null | undefined;
       if (req.child)
-        wanted = enabling || body.deviceId !== undefined ? req.child.deviceId : undefined;
+        wanted =
+          enabling || body.deviceId !== undefined || body.iosStrength !== undefined
+            ? req.child.deviceId
+            : undefined;
       else wanted = body.deviceId ?? (enabling ? null : undefined);
       if (wanted === null) return refuse(409, 'device_required', 'Choose the phone to lock');
+      const deviceChanged = wanted !== undefined && wanted !== next.deviceId;
       if (wanted !== undefined) {
         const dev = await q.query(
           `select 1 from child_devices
@@ -266,21 +303,44 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           [wanted, id, user.id],
         );
         if (dev.rows.length === 0) return refuse(404, 'not_found', 'Device not found');
-        if (wanted !== next.deviceId) next.lastCheckinAt = null; // the new phone has not reported yet
+        if (deviceChanged) {
+          next.lastCheckinAt = null; // the new phone has not reported yet
+          next.iosStrength = null; // a strength belongs to one phone's Screen Time setup
+        }
         next.deviceId = wanted;
       }
       if (enabling && !cur?.enabled) next.lastCheckinAt = null;
 
+      // iPhone only: the strength is chosen on the phone, and the lock cannot go on without it.
+      const devicePlatform = next.deviceId
+        ? ((
+            await q.query<{ platform: Platform | null }>(
+              'select platform from child_devices where id = $1',
+              [next.deviceId],
+            )
+          ).rows[0]?.platform ?? null)
+        : null;
+      if (body.iosStrength !== undefined) {
+        const gate = strengthGate({ isChildDevice: !!req.child, devicePlatform });
+        if (gate) return refuse(gate.status, gate.code, gate.message);
+        next.iosStrength = body.iosStrength;
+      }
+      if (next.enabled && (enabling || deviceChanged)) {
+        const gate = enablingGate({ devicePlatform, strength: next.iosStrength });
+        if (gate) return refuse(gate.status, gate.code, gate.message);
+      }
+
       await q.query(
         `insert into quran_lock_settings
            (learner_id, enabled, lock_start_time, device_id, allowlist, email_alerts, policy_version,
-            last_checkin_at, updated_at)
-         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9)
+            last_checkin_at, ios_strength, updated_at)
+         values ($1, $2, $3::time, $4, $5::jsonb, $6, $7, $8, $9, $10)
          on conflict (learner_id) do update set
            enabled = excluded.enabled, lock_start_time = excluded.lock_start_time,
            device_id = excluded.device_id, allowlist = excluded.allowlist,
            email_alerts = excluded.email_alerts, policy_version = excluded.policy_version,
-           last_checkin_at = excluded.last_checkin_at, updated_at = excluded.updated_at`,
+           last_checkin_at = excluded.last_checkin_at, ios_strength = excluded.ios_strength,
+           updated_at = excluded.updated_at`,
         [
           id,
           next.enabled,
@@ -290,6 +350,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
           next.emailAlerts,
           next.policyVersion,
           next.lastCheckinAt,
+          next.iosStrength,
           t,
         ],
       );
@@ -339,6 +400,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
     const child = req.child;
     if (!child) return fail(reply, 403, 'child_device_only', 'Only the child device can read this');
     const { id } = parseInput(app, z.object({ id: uuid }), req.params);
+    const { platform } = platformQuery.parse(req.query);
     const t = now();
     const serverNowMs = t.getTime();
     const off = (reason: 'moved' | null): DeviceState => ({
@@ -350,17 +412,32 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       serverNowMs,
       allowlist: [],
       reason,
+      lockStartTime: DEFAULT_START,
+      doneToday: false,
+      goalReady: true,
+      timezone: null,
+      today: t.toISOString().slice(0, 10),
     });
 
     return db.asService(async (q): Promise<DeviceState> => {
+      // The phone says what it is at every sync, so one paired before platforms existed is
+      // corrected the first time it opens Jariya. A platform already recorded is never overwritten.
+      // Done even when the lock is off: the Parent screen needs to know the phone's kind.
+      if (platform)
+        await q.query('update child_devices set platform = $2 where id = $1 and platform is null', [
+          child.deviceId,
+          platform,
+        ]);
       const s = (
         await q.query<{
           enabled: boolean;
           lock_start_time: string;
           device_id: string | null;
           allowlist: AllowlistEntry[];
+          ios_strength: Strength | null;
         }>(
-          `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist
+          `select enabled, to_char(lock_start_time, 'HH24:MI') as lock_start_time, device_id, allowlist,
+                  ios_strength
              from quran_lock_settings where learner_id = $1`,
           [id],
         )
@@ -368,6 +445,15 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       if (!s || !s.enabled) return off(null);
       // Another phone took over the lock (or this one was unpaired): tell this one to let go.
       if (s.device_id !== child.deviceId) return off('moved');
+      // An iPhone with no strength has not been set up on the phone itself (for example a Parent
+      // turned the lock on while the phone looked like an Android): nothing may lock it yet.
+      const thisPlatform = (
+        await q.query<{ platform: Platform | null }>(
+          'select platform from child_devices where id = $1',
+          [child.deviceId],
+        )
+      ).rows[0]?.platform;
+      if (thisPlatform === 'ios' && !s.ios_strength) return off(null);
 
       await q.query('update quran_lock_settings set last_checkin_at = $2 where learner_id = $1', [
         id,
@@ -375,13 +461,14 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
       ]);
 
       const goal = (
-        await q.query<{ unit: string; timezone: string }>(
-          'select unit, timezone from daily_portion_settings where learner_id = $1',
+        await q.query<{ unit: string; ways: string; timezone: string }>(
+          'select unit, ways, timezone from daily_portion_settings where learner_id = $1',
           [id],
         )
       ).rows[0];
-      // No goal, or one that cannot be "completed" (minutes), must never leave the phone locked.
-      const goalCompletable = !!goal && goal.unit !== 'minutes';
+      // No goal, or one that cannot be "completed" (reading in minutes only), must never leave
+      // the phone locked. Either way of completing the day opens the lock.
+      const goalCompletable = isGoalCompletable(goal);
       const timezone = goal?.timezone ?? 'UTC';
 
       const overrideUntil =
@@ -402,6 +489,7 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         overrideUntil,
       };
       let lock = computeLockState(inputs);
+      let doneToday = false;
       if (goalCompletable) {
         const done = (
           await q.query<{ completed: boolean }>(
@@ -409,7 +497,8 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
             [id, lock.localDate],
           )
         ).rows[0]?.completed;
-        if (done) lock = computeLockState({ ...inputs, completedToday: true });
+        doneToday = done === true;
+        if (doneToday) lock = computeLockState({ ...inputs, completedToday: true });
       }
 
       return {
@@ -421,6 +510,12 @@ export async function quranLockRoutes(app: FastifyInstance, deps: QuranLockDeps)
         serverNowMs,
         allowlist: s.allowlist ?? [],
         reason: null,
+        lockStartTime: normaliseTime(s.lock_start_time),
+        doneToday,
+        goalReady: goalCompletable,
+        // The zone `lockStartTime` and `today` are in: the phone converts the start to its own clock.
+        timezone: goal?.timezone ?? null,
+        today: lock.localDate,
       };
     });
   });

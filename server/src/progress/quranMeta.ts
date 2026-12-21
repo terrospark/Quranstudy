@@ -9,6 +9,10 @@ export interface QuranMeta {
   pageKeys(page: number): Promise<string[]>;
   /** The mushaf page a verse is on. */
   pageOf(key: string): Promise<number>;
+  /** The juz (1-30) a verse is in. */
+  juzOf(key: string): Promise<number>;
+  /** Every verse key of a juz, in reading order. */
+  juzKeys(juz: number): Promise<string[]>;
   /** Arabic letters in each ayah of a surah, index 0 = ayah 1 (for reading points). */
   letterCounts(chapter: number): Promise<number[]>;
 }
@@ -16,7 +20,7 @@ export interface QuranMeta {
 type UpstreamBody = {
   chapters?: { id: number; verses_count: number }[];
   verses?: { verse_key: string; text_uthmani?: unknown }[];
-  verse?: { page_number?: unknown };
+  verse?: { page_number?: unknown; juz_number?: unknown };
   pagination?: { next_page?: unknown };
 } | null;
 
@@ -58,6 +62,36 @@ export function createQuranMeta(content: ContentRouteDeps): QuranMeta {
         if (!Number.isInteger(p)) throw new Error('unexpected verse response');
         return p as number;
       }),
+    juzOf: (key) =>
+      load(`/verses/by_key/${key}`, {}, (b): number => {
+        const j = b?.verse?.juz_number;
+        if (!Number.isInteger(j) || (j as number) < 1 || (j as number) > 30) {
+          throw new Error('unexpected verse response');
+        }
+        return j as number;
+      }),
+    juzKeys: async (juz) => {
+      const out: string[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const got: { keys: string[]; next: number | null } = await load(
+          `/verses/by_juz/${juz}`,
+          { per_page: '50', page: String(page) },
+          (b) => {
+            const verses = b?.verses ?? [];
+            if (verses.length === 0) throw new Error('unexpected juz response');
+            const next = b?.pagination?.next_page;
+            return {
+              keys: verses.map((v) => v.verse_key),
+              next: Number.isInteger(next) ? (next as number) : null,
+            };
+          },
+        );
+        out.push(...got.keys);
+        page = got.next !== null && got.next > page ? got.next : null;
+      }
+      return out;
+    },
     letterCounts: async (chapter) => {
       const out: number[] = [];
       let page: number | null = 1;

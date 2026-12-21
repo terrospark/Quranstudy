@@ -41,6 +41,11 @@ import { WordSheet } from '../WordSheet';
 import { surahNameGlyph } from '../surahNameGlyph';
 
 let mockSwift = true;
+let mockMuteFreeroam = false;
+jest.mock('../FreeroamReader', () => {
+  const actual = jest.requireActual<typeof import('../FreeroamReader')>('../FreeroamReader');
+  return { ...actual, FreeroamReader: (props: object) => (mockMuteFreeroam ? null : actual.FreeroamReader(props as never)) };
+});
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../ui/swift/available', () => ({ swiftUIScreens: () => mockSwift }));
 // The reader keeps the shared design on iPhone; these tests still cover its dormant SwiftUI chrome.
@@ -188,10 +193,11 @@ const onEveryPage = (data: readonly Verse[], only: number) => (page: number) => 
 });
 
 const dailyPortion = (done: string[] = []): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 3, reminderTime: null, timezone: 'UTC' },
-  today: { date: '2026-11-08', amountDone: done.length, completed: false },
+  settings: { unit: 'ayahs', amount: 3, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+  today: { date: '2026-11-08', amountDone: done.length, completed: false, completedBy: null, memorizeDone: 0 },
   streak: { current: 1, longest: 1, graceAvailable: false, graceUsedOn: null },
   portion: { from: '1:1', to: '1:3', keys: ['1:1', '1:2', '1:3'], total: 3, done, remaining: 3 - done.length },
+  memorize: null,
   portionError: null,
 });
 
@@ -474,6 +480,71 @@ describe('reader screen', () => {
     expect(useMarkDone).toHaveBeenCalledWith('l1');
     expect(markDone).toHaveBeenCalledWith('1:2');
     expect(haptics.tick).toHaveBeenCalled();
+  });
+
+  describe('Mark this page read', () => {
+    const byPages = (done: string[] = [], unit: 'pages' | 'ayahs' | 'juz' = 'pages'): DailyPortionState => {
+      const base = dailyPortion(done);
+      return { ...base, settings: { ...base.settings!, unit } };
+    };
+
+    it('study list: one button at the end of the page ticks the unticked slice ayat in one request', async () => {
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1']) });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      expect(screen.getAllByTestId('page-read-button')).toHaveLength(1);
+      await fireEvent.press(screen.getByRole('button', { name: copy.markPageRead }));
+      expect(markDone).toHaveBeenCalledTimes(1);
+      expect(markDone).toHaveBeenCalledWith({ verseKeys: ['1:2', '1:3'] });
+    });
+
+    it('study list: shows the quiet page-read state once every ayah of the page is ticked', async () => {
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1', '1:2', '1:3']) });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      expect(screen.getByRole('button', { name: copy.pageRead })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: copy.markPageRead })).toBeNull();
+    });
+
+    it('is not there when the unit is ayahs, or there is no portion', async () => {
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1'], 'ayahs') });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      expect(screen.queryByTestId('page-read-button')).toBeNull();
+      await screen.unmount();
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: { ...byPages(), portion: null } });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      expect(screen.queryByTestId('page-read-button')).toBeNull();
+    });
+
+    it('scrolling Mushaf: floats the button for the page at the top of the screen', async () => {
+      useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
+      (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1']) });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      await fireEvent.press(await screen.findByRole('button', { name: copy.markPageRead }));
+      expect(markDone).toHaveBeenCalledWith({ verseKeys: ['1:2', '1:3'] });
+    });
+
+    it('scrolling Mushaf: offers no page button until the reader has reported where it is', async () => {
+      mockMuteFreeroam = true;
+      try {
+        useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
+        (useVersesByPage as jest.Mock).mockImplementation(onEveryPage(verses, 1));
+        (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1']) });
+        await render(wrap(<ReaderScreen chapter={1} />));
+        await act(async () => {});
+        expect(screen.queryByTestId('page-read-button')).toBeNull();
+      } finally {
+        mockMuteFreeroam = false;
+      }
+    });
+
+    it('Mushaf pages: floats one button for the page in view', async () => {
+      useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'pages' });
+      (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(verses));
+      (useDailyPortion as jest.Mock).mockReturnValue({ data: byPages(['1:1']) });
+      await render(wrap(<ReaderScreen chapter={1} />));
+      await fireEvent.press(await screen.findByRole('button', { name: copy.markPageRead }));
+      expect(markDone).toHaveBeenCalledWith({ verseKeys: ['1:2', '1:3'] });
+    });
   });
 
   it('keeps a bookmarked ayah in the stored position', async () => {

@@ -30,7 +30,7 @@ We do not collect real names of children, photos, location, contacts or device a
 Using a Quran app can reveal religious belief. We treat all of your data as sensitive personal data.
 
 ## Children and teenagers
-Under the Nigeria Data Protection Act 2023, a parent or guardian must give consent before we process data about anyone under 18. Only a parent or guardian can create a child or teen profile, after confirming consent by email. Children do not have their own login, cannot chat or share anything, and see no external links.
+Under the Nigeria Data Protection Act 2023, a parent or guardian must give consent before we process data about anyone under 18. Only a parent or guardian can create a child or teen profile, after confirming consent by email. A child signs in on a Child Device with a username and a Child PIN that the parent sets up; children cannot chat or share anything, and see no external links.
 
 ## How we use your data
 Only to provide the app: to save progress, show streaks and reviews, and keep your profiles in sync between devices. We do not use it for advertising or profiling.
@@ -84,6 +84,22 @@ Quran Lock is off unless a parent turns it on for a child's phone. When it is on
 - which permission was turned off, if one was (so the parent can be told)
 
 We never store which apps are used or opened, for how long, or anything done in them. The phone checks on the device which app is in front so it knows when to show the Jariya screen, and that is not recorded or sent to us. If a parent chooses email alerts, we send at most one email a day to the parent's account address.
+
+## Quran Lock on iPhone (optional)
+There are two kinds, and both are off unless someone turns them on.
+
+**Self-lock (a Learner locking their own iPhone).** Everything stays on the phone: the apps chosen, the Lock Start Time and today's progress. We store nothing about it and send nothing to anyone.
+
+**A parent's lock on a child's iPhone.** A parent sets it up on the child's phone, with the Parent PIN, using Apple's Screen Time. We store only:
+- whether it is on or off
+- the type of phone (iPhone or Android)
+- whether the lock is Firm (set up through Apple's Family Sharing) or Soft (the child can remove it in iPhone Settings)
+- the time of day the lock starts
+- the times a parent opened the apps early (a Parent Override), and until when
+- when the phone last checked in
+- a report that Screen Time permission was removed, if it was (so the parent can be told)
+
+Which apps are blocked is chosen on the child's phone and kept there by Apple as codes we cannot read: the apps chosen, their names and what the child does in them never leave the phone, and we never see or store them. If the phone cannot reach us for 24 hours, the lock opens by itself. If a parent chooses email alerts, we send at most one email a day to the parent's account address. A parent can turn the lock off at any time, and it is deleted with the child's profile.
 
 ## Reminders
 Daily goal reminders are scheduled on your phone. No push notification service is used.

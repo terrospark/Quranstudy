@@ -129,7 +129,7 @@ export function targetLabel(t: Target, chapters: Chapter[]): string {
     : copy.targetSurahs(from, to);
 }
 
-const listKey = (id: string | null) => ["hifz", id];
+export const listKey = (id: string | null) => ["hifz", id];
 export const dueKey = (id: string | null) => ["hifz-due", id];
 export const summaryKey = (id: string | null) => ["hifz-summary", id];
 const targetKey = (id: string | null) => ["hifz-target", id];

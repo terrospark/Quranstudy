@@ -25,10 +25,14 @@ The Account holder who manages one or more child Learners and gave parental cons
 _Avoid_: Guardian, admin
 
 **Daily Portion**:
-A Learner's Quran portion for the day, marked done once per Learner-day. Reading the portion is what completes it; Review, the root word and reflection are optional extras offered afterwards (ADR 0006). The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
-The amount is either a free amount (ayat, pages or minutes a day) or worked out from a Khatmah Target.
+A Learner's Quran portion for the day, marked done once per Learner-day. The Learner's **Way** decides what completes it: reading the portion, memorizing it, or either (ADR 0028, which amends ADR 0006). Review, the root word and reflection are optional extras offered afterwards. The server decides whether it is done. Code and API names use `daily_portion` (routes: `/daily-portion`).
+The amount is either a free amount (ayat, pages, juz or minutes a day for reading; ayat or pages for memorizing) or worked out from a Khatmah Target.
 Learners see the words "Daily Portion" in every client.
 _Avoid_: assignment, daily goal, session (for the portion itself)
+
+**Way**:
+How a Learner completes the Daily Portion: Read, Memorize, or Either. Each way has its own amount and unit. With Either, the first way to finish keeps the day and the other is extra. A memorize session makes ayat `learning`, never `memorized`.
+_Avoid_: mode, track
 
 **Khatmah Target**:
 An optional date by which a Learner means to finish a Khatmah. It sets the Daily Portion's amount in ayat or pages, never minutes. Missing days moves the expected finish date later; it never raises the amount by itself.
@@ -67,11 +71,27 @@ A rendering of the Quran's meaning in another language, from Quran Foundation, s
 _Avoid_: Interface Language, tafsir (that is commentary)
 
 **Quran Lock**:
-An opt-in, off-by-default feature that blocks other apps on a Child Device until the Learner's Daily Portion for the day is done. The lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
+An opt-in, off-by-default feature that blocks other apps until the Learner's Daily Portion for the day is done. It comes in two kinds: on a Child Device, set up by the Parent (Android, or iPhone as a Firm lock or Soft lock); or a Self-lock on the Learner's own iPhone. On a Child Device the lock follows the Learner's `daily_portion_settings.timezone`: that timezone decides which day it is and when the Lock Start Time falls.
 _Avoid_: app blocker, screen lock, parental lock
 
+**Self-lock**:
+A Quran Lock a Learner turns on for their own iPhone, through Apple Screen Time. The Learner chooses the apps and the Lock Start Time; nothing is sent to the server or shown to anyone else. It follows the phone's own clock, and reading the Daily Portion opens it at once, even offline. Up to three Early unlocks a day.
+_Avoid_: personal lock, focus mode
+
+**Firm lock**:
+A Quran Lock on a child's iPhone set up through Apple's Family Sharing child permission: the child cannot remove it in iPhone Settings. Built but switched off until it has been tested on a real child iPhone.
+_Avoid_: strict lock, hard lock
+
+**Soft lock**:
+A Quran Lock on a child's iPhone set up with the Parent PIN but without Family Sharing: the child can remove it in iPhone Settings, and Jariya then tells the Parent.
+_Avoid_: weak lock, light lock
+
+**Early unlock**:
+In a Self-lock only (a Child Device has none; the Parent Override takes its place), opening the blocked apps for 15 minutes before the Daily Portion is read: the Learner taps once, waits 30 seconds, then taps again. Three a day.
+_Avoid_: snooze, skip, bypass
+
 **Child Device**:
-A phone signed in as one child Learner through a one-time QR pairing from the Parent. A Parent can revoke it, which takes effect at once.
+A phone (Android or iPhone) signed in as one child Learner, through a one-time QR pairing from the Parent or the child's username and Child PIN. A Parent can revoke it, which takes effect at once. It runs the child Quran Lock, never a Self-lock.
 _Avoid_: Kid's phone, client device
 
 **Pairing**:
@@ -87,15 +107,15 @@ The 6-digit code a child Learner uses with their username to sign in. It is sepa
 _Avoid_: Child password
 
 **Lock Start Time**:
-The Parent-set time of day, in the Learner's timezone, when a Quran Lock begins for that day.
+The time of day when a Quran Lock begins: set by the Parent, in the Learner's timezone, on a Child Device; set by the Learner, on the phone's clock, in a Self-lock.
 _Avoid_: Curfew, schedule
 
 **Allowlist**:
-The apps that stay usable during a Quran Lock: Jariya, phone, emergency calling and essential system settings, plus any the Parent adds.
+The apps that stay usable during a Quran Lock on a Child Device: Jariya, phone, emergency calling and essential system settings, plus any the Parent adds. A Self-lock has no Allowlist: it blocks only the apps the Learner chose, and Jariya is always left open.
 _Avoid_: Whitelist, exceptions
 
 **Parent Override**:
-A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone.
+A time-bounded, logged unlock of a Quran Lock granted by a Parent from their own phone, or on the child's phone with the Parent PIN. On an iPhone, one given from the Parent's phone reaches the child's phone at its next sync; one given on the child's phone applies at once.
 _Avoid_: Bypass, emergency unlock
 
 **Fail-open**:
@@ -103,7 +123,7 @@ When a Child Device has not checked in for 24 hours (`FAIL_OPEN_AFTER_MS` in `se
 _Avoid_: Auto-unlock, timeout
 
 **Tamper report**:
-A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped`. It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
+A report from a Child Device that a Quran Lock safeguard was turned off: `usage_access_revoked`, `overlay_revoked` or `service_stopped` on Android, `screen_time_revoked` on iPhone (Screen Time permission removed). It is shown in the Family tab. The Parent can also opt in to an email (off by default), sent at most once per 24 hours per Learner.
 _Avoid_: Violation, breach alert
 
 **Grammar Topic**:

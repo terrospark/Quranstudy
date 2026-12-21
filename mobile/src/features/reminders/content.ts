@@ -50,3 +50,15 @@ export function isReminderData(v: unknown): v is ReminderData {
     ROUTES.includes(d.route)
   );
 }
+
+/** Tap on the "Open Jariya" notification posted by the iPhone self-lock shield (QuranLockShieldAction). */
+export interface QuranLockTapData {
+  jariyaQuranLock: true;
+  route: '/today';
+}
+
+export function isQuranLockData(v: unknown): v is QuranLockTapData {
+  if (!v || typeof v !== 'object') return false;
+  const d = v as Record<string, unknown>;
+  return d.jariyaQuranLock === true && d.route === '/today';
+}

@@ -6,7 +6,7 @@ import {
   type PlainKey,
 } from "./i18n/generated/catalog";
 
-type Unit = "ayahs" | "pages" | "minutes";
+type Unit = "ayahs" | "pages" | "juz" | "minutes";
 
 /** A JSON array in shared/strings, flattened by the generator to "key.0", "key.1", … */
 const list = (key: string, n: number) =>
@@ -39,6 +39,37 @@ const shaped = {
   portionReadToday: (n: number, unit: Unit = "ayahs") =>
     t("portionReadToday", { n, unit }),
   allStreamsFlowed: (n: number) => t("allStreamsFlowed", { n }),
+  quranSelfLockAppsCount: (n: number) => t("quranSelfLockAppsCount", { n }),
+  quranSelfLockCategoriesCount: (n: number) =>
+    t("quranSelfLockCategoriesCount", { n }),
+  quranSelfLockWebsitesCount: (n: number) =>
+    t("quranSelfLockWebsitesCount", { n }),
+  quranSelfLockStatusBefore: ({ time }: { time: string }) =>
+    t("quranSelfLockStatusBefore", { time }),
+  quranLockParentLocking: ({ device }: { device: string }) =>
+    t("quranLockParentLocking", { device }),
+  quranLockParentLockingIphone: ({ device, strength }: { device: string; strength: string }) =>
+    t("quranLockParentLockingIphone", { device, strength }),
+  quranLockParentLastCheckin: ({ time }: { time: string }) =>
+    t("quranLockParentLastCheckin", { time }),
+  quranLockParentUse: ({ label }: { label: string }) =>
+    t("quranLockParentUse", { label }),
+  quranLockParentUnlockedUntil: ({ time }: { time: string }) =>
+    t("quranLockParentUnlockedUntil", { time }),
+  quranLockParentRemove: ({ label }: { label: string }) =>
+    t("quranLockParentRemove", { label }),
+  quranLockParentSetupOnPhoneTitle: ({ name }: { name: string }) =>
+    t("quranLockParentSetupOnPhoneTitle", { name }),
+  quranLockParentAppsOnPhone: ({ name }: { name: string }) =>
+    t("quranLockParentAppsOnPhone", { name }),
+  quranLockParentOpenUntil: ({ time }: { time: string }) =>
+    t("quranLockParentOpenUntil", { time }),
+  quranChildStatusOn: ({ strength }: { strength: string }) =>
+    t("quranChildStatusOn", { strength }),
+  quranSelfLockUnlocksLeft: (n: number) =>
+    t("quranSelfLockUnlocksLeft", { n }),
+  quranSelfLockShieldEarly: (n: number) =>
+    t("quranSelfLockShieldEarly", { n }),
   waitingFor: (names: string[]) =>
     names.length === 1
       ? t("waitingForOne", { name: names[0] })
@@ -278,6 +309,26 @@ const shaped = {
   hifzRateSpoken: (rating: string) => t("hifzRateSpoken", { rating }),
   weekDrops: (done: number, days: number, open: boolean) =>
     t("weekDrops", { done, days, open: String(open) }),
+  /** "about 7 months": numbers from `pace()`, words from the catalog. */
+  portionSpan: (n: number, period: "days" | "months" | "years") =>
+    t("portionSpan", { n, period }),
+  portionPace: (way: "read" | "memorize", n: number, period: "days" | "months" | "years") =>
+    t(way === "read" ? "portionPaceRead" : "portionPaceMemorize", {
+      span: t("portionSpan", { n, period }),
+    }),
+  portionSummaryRead: (read: string) => t("portionSummaryRead", { read }),
+  portionSummaryMemorize: (memorize: string) =>
+    t("portionSummaryMemorize", { memorize }),
+  portionSummaryEither: (read: string, memorize: string) =>
+    t("portionSummaryEither", { read, memorize }),
+  portionHeroEither: (read: string, memorize: string) =>
+    t("portionHeroEither", { read, memorize }),
+  portionReadProgress: (done: number, total: number) =>
+    t("portionReadProgress", { done, total }),
+  memorizeTodayRowDetail: (done: number, total: number) =>
+    t("memorizeTodayRowDetail", { done, total }),
+  portionMemorizedToday: (n: number, unit: "ayahs" | "pages" = "ayahs") =>
+    t("portionMemorizedToday", { n, unit }),
   continueFrom: (surah: string, ayah: number | null) =>
     ayah ? t("continueFrom", { surah, ayah }) : surah,
   review: (n: number) => t("review", { n }),
@@ -564,11 +615,18 @@ const shaped = {
   get quranLockParentDisclosure() {
     return list("quranLockParentDisclosure", 5);
   },
+  get quranLockParentSetupOnPhoneSteps() {
+    return list("quranLockParentSetupOnPhoneSteps", 4);
+  },
+  get quranChildDisclosure() {
+    return list("quranChildDisclosure", 5);
+  },
   get quranLockTamper() {
     return {
       usage_access_revoked: t("quranLockTamper.usage_access_revoked"),
       overlay_revoked: t("quranLockTamper.overlay_revoked"),
       service_stopped: t("quranLockTamper.service_stopped"),
+      screen_time_revoked: t("quranLockTamper.screen_time_revoked"),
     };
   },
   /** Ḥiṣn al-Muslim: the Today card, the book and the chapter screens. */

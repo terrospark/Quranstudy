@@ -16,6 +16,7 @@ import { HifzTestSession, Loading, useReciteReady } from '../hifzTest/HifzTestSe
 import { TestSummary } from '../hifzTest/TestSummary';
 import { useSubmitTest } from '../hifzTest/useSubmitTest';
 import { useTestPassage } from '../hifzTest/useTestPassage';
+import { DailyNextRun, DailyRunTicker } from './DailyRun';
 import { ListenStep } from './ListenStep';
 import { buildSteps, METHOD_SIZE, type MethodId } from './methods';
 import { portionKey, useMethodProgress } from './methodProgress';
@@ -31,6 +32,8 @@ interface MethodSessionProps {
   verseKeys: string[];
   /** Index of the weekday plan's portion this run is for; it is marked finished at the end. */
   planPortion?: number;
+  /** The run belongs to today's Daily Portion: its ayat are counted, not added by hand. */
+  daily?: boolean;
   onClose: () => void;
 }
 
@@ -74,7 +77,7 @@ function LoadingFrame({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }: MethodSessionProps) {
+function Session({ learnerId, method, chapter, verseKeys, planPortion, daily = false, onClose }: MethodSessionProps) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const keys = useMemo(() => verseKeys.slice(0, METHOD_SIZE[method]), [verseKeys, method]);
@@ -167,7 +170,7 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
     return keys.filter((k) => !have.has(k));
   }, [progress.data, keys]);
   // Without the learner's list (loading, failed, offline) we cannot know what is already learned.
-  const canAdd = progress.data !== undefined && verses.data !== undefined;
+  const canAdd = !daily && progress.data !== undefined && verses.data !== undefined;
   const addToMemorizing = () => {
     const juzOf = new Map((verses.data ?? []).map((v) => [v.verseKey, v.juzNumber]));
     // The server rejects juz outside 1-30; never post one we could not work out.
@@ -273,6 +276,9 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
           <ActionButton label={copy.methodAddToMemorizing} variant="tinted" onPress={addToMemorizing} />
         ) : null}
         {addFailed ? <Text style={[styles.note, { color: j.muted }]}>{copy.errorMemorize}</Text> : null}
+        {daily && submit.status === 'saved' ? (
+          <DailyNextRun learnerId={learnerId} method={method} currentKey={keys[0]} disabled={saving} />
+        ) : null}
         <ActionButton label={copy.done} variant="filled" disabled={saving} onPress={onClose} />
       </View>
     );
@@ -297,6 +303,7 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, onClose }
         </Text>
         <View style={styles.close} />
       </View>
+      {daily && (phase === 'summary' || phase === 'done') ? <DailyRunTicker learnerId={learnerId} keys={keys} /> : null}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>{body}</ScrollView>
     </View>
   );

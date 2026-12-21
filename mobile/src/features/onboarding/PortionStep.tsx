@@ -29,6 +29,7 @@ export function PortionStep({ value, onChange, guest }: Props) {
   const units: readonly { value: DailyPortionUnit; label: string }[] = [
     { value: 'ayahs', label: copy.unitAyat },
     { value: 'pages', label: copy.unitPages },
+    { value: 'juz', label: copy.unitJuz },
     { value: 'minutes', label: copy.unitMinutes },
   ];
 

@@ -4,8 +4,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 
-export type TamperKind = 'usage_access_revoked' | 'overlay_revoked' | 'service_stopped';
-const TAMPER_KINDS: TamperKind[] = ['usage_access_revoked', 'overlay_revoked', 'service_stopped'];
+export type TamperKind =
+  | 'usage_access_revoked'
+  | 'overlay_revoked'
+  | 'service_stopped'
+  | 'screen_time_revoked';
+const TAMPER_KINDS: TamperKind[] = [
+  'usage_access_revoked',
+  'overlay_revoked',
+  'service_stopped',
+  'screen_time_revoked',
+];
+
+/** Firm = Apple's child permission (can't be removed in Settings); Soft = the phone owner's. */
+export type LockStrength = 'firm' | 'soft';
+export type LockPlatform = 'android' | 'ios';
 
 /** 'HH:MM', 24-hour. */
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -20,7 +33,9 @@ export interface QuranLock {
   /** 'HH:MM' in the learner's portion timezone. */
   lockStartTime: string;
   allowlist: LockApp[];
-  device: { id: string; label: string } | null;
+  device: { id: string; label: string; platform: LockPlatform } | null;
+  /** iPhone only: set by the Child Device when it turns the lock on; null until then. */
+  iosStrength: LockStrength | null;
   lastCheckinAt: string | null;
   stale: boolean;
   overrideUntil: string | null;
@@ -35,6 +50,8 @@ export interface QuranLockChanges {
   allowlistAdd?: LockApp[];
   allowlistRemove?: string[];
   deviceId?: string;
+  /** Sent by the Child Device only; the server answers 403 child_device_only to a Parent. */
+  iosStrength?: LockStrength;
   emailAlerts?: boolean;
   acknowledgedPolicy?: true;
   parentPin?: string;
@@ -77,8 +94,13 @@ export function parseQuranLock(raw: unknown): QuranLock {
     allowlist,
     device:
       isObj(dev) && typeof dev.id === 'string'
-        ? { id: dev.id, label: str(dev.label) ?? '' }
+        ? {
+            id: dev.id,
+            label: str(dev.label) ?? '',
+            platform: dev.platform === 'ios' ? 'ios' : 'android',
+          }
         : null,
+    iosStrength: j.iosStrength === 'firm' || j.iosStrength === 'soft' ? j.iosStrength : null,
     lastCheckinAt: str(j.lastCheckinAt),
     stale: j.stale === true,
     overrideUntil: str(j.overrideUntil),
@@ -137,3 +159,10 @@ export function useEndOverride(learnerId: string | null) {
     onSuccess: () => qc.invalidateQueries({ queryKey: key(learnerId) }),
   });
 }
+
+/**
+ * Asks the server to check the Parent PIN, from a Child Device. Counts toward the same lock-out as
+ * every other Parent PIN check; resolves on 204, throws the ApiError (wrong_pin, locked, 429) otherwise.
+ */
+export const verifyParentPin = (parentPin: string): Promise<void> =>
+  api<void>('/v1/child/verify-pin', { method: 'POST', body: { parentPin } });

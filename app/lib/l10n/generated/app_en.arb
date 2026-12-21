@@ -124,6 +124,108 @@
   "startPortionHere": "Start my Daily Portion here",
   "portionStartsHere": "Your Daily Portion starts here",
   "changePortion": "Change",
+  "profileGone": "This profile is no longer on your account.",
+  "portionPageTitle": "Your Daily Portion",
+  "portionWayHeading": "How will you complete your day?",
+  "portionWayRead": "Read",
+  "portionWayReadHint": "Read today's ayat.",
+  "portionWayMemorize": "Memorize",
+  "portionWayMemorizeHint": "Memorize today's ayat.",
+  "portionWayEither": "Either",
+  "portionWayEitherHint": "Read or memorize. The first one you finish completes your day.",
+  "portionReadingHeading": "Reading",
+  "portionMemorizingHeading": "Memorizing",
+  "portionReadUnit": "Reading unit",
+  "portionMemorizeUnit": "Memorizing unit",
+  "unitJuz": "Juz",
+  "memorizeDecreaseAmount": "Decrease memorizing amount",
+  "memorizeIncreaseAmount": "Increase memorizing amount",
+  "portionSpan": "{period, select, days {{n, plural, one {# day} other {# days}}} months {{n, plural, one {# month} other {# months}}} other {{n, plural, one {# year} other {# years}}}}",
+  "@portionSpan": {
+    "placeholders": {
+      "n": {},
+      "period": {}
+    }
+  },
+  "portionPaceRead": "At this pace you read the whole Qur’an in about {span}.",
+  "@portionPaceRead": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "portionPaceMemorize": "At this pace you memorize the whole Qur’an in about {span}.",
+  "@portionPaceMemorize": {
+    "placeholders": {
+      "span": {}
+    }
+  },
+  "portionMemorizeNote": "Finishing a memorizing session makes those ayat “learning”. You mark them memorized in Memorize, and Review takes them from there.",
+  "portionSummaryRead": "Each day: read {read}.",
+  "@portionSummaryRead": {
+    "placeholders": {
+      "read": {}
+    }
+  },
+  "portionSummaryMemorize": "Each day: memorize {memorize}.",
+  "@portionSummaryMemorize": {
+    "placeholders": {
+      "memorize": {}
+    }
+  },
+  "portionSummaryEither": "Each day: read {read}, or memorize {memorize}. The first one you finish completes your day.",
+  "@portionSummaryEither": {
+    "placeholders": {
+      "memorize": {},
+      "read": {}
+    }
+  },
+  "portionTodayHeading": "How will you finish today?",
+  "portionReadProgress": "{done} of {total} ayat read today",
+  "@portionReadProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "startMemorizing": "Start memorizing",
+  "continueMemorizing": "Continue memorizing",
+  "portionClosest": "Closest to done",
+  "portionExtra": "Extra for today",
+  "portionFinished": "Finished",
+  "portionChange": "Change my Daily Portion",
+  "doneByReading": "Done by reading",
+  "doneByMemorizing": "Done by memorizing",
+  "portionMemorizedToday": "{n} {unit, select, pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {ayah} other {ayat}}}} memorized today",
+  "@portionMemorizedToday": {
+    "placeholders": {
+      "n": {},
+      "unit": {}
+    }
+  },
+  "portionHeroEither": "Read {read} · or memorize {memorize}",
+  "@portionHeroEither": {
+    "placeholders": {
+      "memorize": {},
+      "read": {}
+    }
+  },
+  "portionChooseHow": "Choose how",
+  "portionExtraRead": "Read more, as an extra",
+  "portionExtraMemorize": "Memorize more, as an extra",
+  "markPageRead": "Mark this page read",
+  "pageRead": "Page read",
+  "memorizePortion": "Memorize today's portion",
+  "memorizeNextAyat": "Next ayat",
+  "memorizeRunOutsidePortion": "These ayat are not in today's Daily Portion, so they were not counted.",
+  "memorizeRunNotCounted": "We could not count these ayat. Please try again.",
+  "memorizeTodayRowTitle": "Today's Daily Portion",
+  "memorizeTodayRowDetail": "{done} of {total} ayat memorized today",
+  "@memorizeTodayRowDetail": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
   "todaysGoal": "Today's portion",
   "goalDone": "Today's portion is done",
   "greeting": "Assalamu alaykum, {name}",
@@ -133,7 +235,7 @@
     }
   },
   "greetingNoName": "Assalamu alaykum",
-  "todayGoal": "Today's portion: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} other {{goal, plural, one {minute} other {minutes}}}}",
+  "todayGoal": "Today's portion: {done} of {goal} {unit, select, ayahs {{goal, plural, one {ayah} other {ayat}}} pages {{goal, plural, one {page} other {pages}}} juz {{goal, plural, one {juz} other {juz}}} other {{goal, plural, one {minute} other {minutes}}}}",
   "@todayGoal": {
     "placeholders": {
       "done": {},
@@ -153,28 +255,28 @@
       "n": {}
     }
   },
-  "streamToGo": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} until your stream joins",
+  "streamToGo": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} until your stream joins",
   "@streamToGo": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "unitLabel": "{unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}}",
+  "unitLabel": "{unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}}",
   "@unitLabel": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "flowedIntoRiver": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} added to the family flow",
+  "flowedIntoRiver": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} added to the family flow",
   "@flowedIntoRiver": {
     "placeholders": {
       "n": {},
       "unit": {}
     }
   },
-  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} other {{n, plural, one {minute} other {minutes}}}} read today",
+  "portionReadToday": "{n} {unit, select, ayahs {{n, plural, one {ayah} other {ayat}}} pages {{n, plural, one {page} other {pages}}} juz {{n, plural, one {juz} other {juz}}} other {{n, plural, one {minute} other {minutes}}}} read today",
   "@portionReadToday": {
     "placeholders": {
       "n": {},
@@ -2616,6 +2718,204 @@
   "quranLockTamper_usage_access_revoked": "Usage Access was turned off",
   "quranLockTamper_overlay_revoked": "Overlay permission was turned off",
   "quranLockTamper_service_stopped": "Quran Lock stopped running",
+  "quranLockTamper_screen_time_revoked": "Screen Time permission was removed",
+  "quranSelfLockHint": "Keep apps closed until today's Daily Portion is read",
+  "quranSelfLockIntro": "Choose apps to keep closed each day from your Lock Start Time until you read today's Daily Portion. Everything stays on this iPhone.",
+  "quranSelfLockToggle": "Lock apps until I read",
+  "quranSelfLockApps": "Apps to block",
+  "quranSelfLockAppsCount": "{n, plural, one {# app} other {# apps}}",
+  "@quranSelfLockAppsCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "quranSelfLockCategoriesCount": "{n, plural, one {# category} other {# categories}}",
+  "@quranSelfLockCategoriesCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "quranSelfLockWebsitesCount": "{n, plural, one {# website} other {# websites}}",
+  "@quranSelfLockWebsitesCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "quranSelfLockNoneChosen": "None chosen",
+  "quranSelfLockStart": "Lock starts at",
+  "quranSelfLockEarlier": "Earlier",
+  "quranSelfLockLater": "Later",
+  "quranSelfLockPickApps": "Choose apps to block",
+  "quranSelfLockPickJariya": "Choose Jariya",
+  "quranSelfLockJariyaTitle": "Now choose Jariya",
+  "quranSelfLockJariyaBody": "So Jariya always stays open, pick Jariya, and only Jariya, on the next screen.",
+  "quranSelfLockJariyaRetry": "Pick just one app, Jariya, so it can stay open.",
+  "quranSelfLockNext": "Next",
+  "quranSelfLockStatusLocked": "Locked now: read today's Daily Portion to open your apps",
+  "quranSelfLockStatusDone": "Open: today's Daily Portion is read",
+  "quranSelfLockStatusBefore": "Open until {time}",
+  "@quranSelfLockStatusBefore": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "quranSelfLockEarly": "Need an app sooner? On the lock screen, tap the second button, wait 30 seconds and tap again: it opens for 15 minutes, up to 3 times a day.",
+  "quranSelfLockUnlocksLeft": "{n, plural, one {# early unlock left today} other {# early unlocks left today}}",
+  "@quranSelfLockUnlocksLeft": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "quranSelfLockCalls": "Emergency calls always work.",
+  "quranSelfLockTurnOffTitle": "Turn off Quran Lock?",
+  "quranSelfLockTurnOffBody": "Your apps open now and stay open.",
+  "quranSelfLockTurnOff": "Turn off",
+  "quranSelfLockDenied": "Jariya needs Screen Time permission to lock apps. You can allow it in iPhone Settings, Screen Time.",
+  "quranSelfLockRevoked": "Screen Time permission was turned off in iPhone Settings, so nothing is locked.",
+  "quranSelfLockTurnOnAgain": "Turn on again",
+  "quranSelfLockNeedsPortion": "Quran Lock opens your apps when you read your Daily Portion, so set one first.",
+  "quranSelfLockSetPortion": "Set Daily Portion",
+  "quranSelfLockShieldTitle": "Quran first",
+  "quranSelfLockShieldSubtitle": "Read today's Daily Portion in Jariya to open your apps.",
+  "quranSelfLockShieldSubtitleNoNotifications": "Open Jariya and read today's Daily Portion to open your apps.",
+  "quranSelfLockShieldOpen": "Open Jariya",
+  "quranSelfLockShieldEarly": "{n, plural, one {Open for 15 minutes (# left)} other {Open for 15 minutes (# left)}}",
+  "@quranSelfLockShieldEarly": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "quranSelfLockShieldWait": "Wait 30 seconds, then tap again",
+  "quranSelfLockShieldNoneLeft": "No early unlocks left today",
+  "quranSelfLockNotifyTitle": "Today's Daily Portion",
+  "quranSelfLockNotifyBody": "Tap to read it and open your apps.",
+  "quranLockStrengthFirm": "Firm lock",
+  "quranLockStrengthSoft": "Soft lock",
+  "quranLockStrengthFirmHint": "A Firm lock can't be removed in iPhone Settings.",
+  "quranLockStrengthSoftHint": "A Soft lock can be removed in iPhone Settings. Jariya will tell you if that happens.",
+  "quranLockSetupOnDevice": "Set this up on your child's iPhone first.",
+  "quranLockParentOn": "Quran Lock is on",
+  "quranLockParentOff": "Quran Lock is off",
+  "quranLockParentLocking": "Locking {device}",
+  "@quranLockParentLocking": {
+    "placeholders": {
+      "device": {}
+    }
+  },
+  "quranLockParentLockingIphone": "Locking: {device} · {strength}",
+  "@quranLockParentLockingIphone": {
+    "placeholders": {
+      "device": {},
+      "strength": {}
+    }
+  },
+  "quranLockParentLastCheckin": "Last checked in {time}",
+  "@quranLockParentLastCheckin": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "quranLockParentNoCheckin": "Hasn't checked in yet",
+  "quranLockParentTurnOn": "Turn on Quran Lock",
+  "quranLockParentTurnOff": "Turn off Quran Lock",
+  "quranLockParentChoosePhone": "Choose the phone to lock",
+  "quranLockParentNoPhone": "No phone is signed in for your child yet.",
+  "quranLockParentUse": "Use {label}",
+  "@quranLockParentUse": {
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "quranLockParentNotNow": "Not now",
+  "quranLockParentUnlockTitle": "Unlock for a while",
+  "quranLockParentOverride30": "Unlock for 30 minutes",
+  "quranLockParentOverride60": "Unlock for 1 hour",
+  "quranLockParentOverride120": "Unlock for 2 hours",
+  "quranLockParentUnlockedUntil": "Unlocked until {time}",
+  "@quranLockParentUnlockedUntil": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "quranLockParentLockAgain": "Lock again",
+  "quranLockParentStartLabel": "Lock Start Time (24-hour, like 16:00)",
+  "quranLockParentStartA11y": "Lock Start Time",
+  "quranLockParentSaveStart": "Save start time",
+  "quranLockParentAppsTitle": "Apps that stay open",
+  "quranLockParentRemove": "Remove {label}",
+  "@quranLockParentRemove": {
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "quranLockParentNoApps": "No apps added yet.",
+  "quranLockParentEmailA11y": "Email alerts",
+  "quranLockParentRecent": "Recent changes on the phone",
+  "quranLockParentOpenSignIn": "Open Sign in on your child's device",
+  "quranLockParentBack": "Back",
+  "quranLockParentSetupOnPhoneTitle": "Set this up on {name}'s iPhone",
+  "@quranLockParentSetupOnPhoneTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "quranLockParentSetupOnPhoneSteps_0": "Open Jariya on the iPhone.",
+  "quranLockParentSetupOnPhoneSteps_1": "Tap the profile name, then Quran Lock.",
+  "quranLockParentSetupOnPhoneSteps_2": "Type your Parent PIN and follow the steps.",
+  "quranLockParentSetupOnPhoneSteps_3": "Come back here to see the lock, change the start time or open apps for a while.",
+  "quranLockParentAppsOnPhone": "Apps are chosen on {name}'s iPhone.",
+  "@quranLockParentAppsOnPhone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "quranLockParentOpenUntil": "Open until {time}",
+  "@quranLockParentOpenUntil": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "quranChildIntro": "Quran Lock keeps other apps closed from the Lock Start Time until today's Daily Portion is done. A parent sets it up here.",
+  "quranChildReadOnly": "Ask a parent to type their PIN to change this.",
+  "quranChildPinLabel": "Parent PIN",
+  "quranChildUnlock": "Unlock",
+  "quranChildStatusOff": "Quran Lock is off",
+  "quranChildStatusOn": "Quran Lock is on · {strength}",
+  "@quranChildStatusOn": {
+    "placeholders": {
+      "strength": {}
+    }
+  },
+  "quranChildSetupTitle": "Set up Quran Lock",
+  "quranChildDisclosureTitle": "Before you turn this on",
+  "quranChildDisclosure_0": "Quran Lock uses Apple's Screen Time to close the apps you choose from the Lock Start Time until today's Daily Portion is done. Phone, calls and Settings are never blocked.",
+  "quranChildDisclosure_1": "Jariya itself is never blocked, so your child can always open it to read.",
+  "quranChildDisclosure_2": "A parent can open apps for a while from their own phone.",
+  "quranChildDisclosure_3": "Jariya tells a parent that the lock is on, when this iPhone last connected, and if the Screen Time permission is removed. It never tells them which apps are used or what is done in them.",
+  "quranChildDisclosure_4": "A parent can turn Quran Lock off at any time with the Parent PIN.",
+  "quranChildAgree": "I agree",
+  "quranChildPermissionTitle": "Allow Screen Time",
+  "quranChildPermissionBody": "Apple will ask for permission so Jariya can close other apps.",
+  "quranChildNotChildTitle": "This isn't a child's Apple account",
+  "quranChildNotChildBody": "A Firm lock needs your child's own Apple account in Family Sharing. You can use a Soft lock instead: your child can switch it off in iPhone Settings, and Jariya will tell you.",
+  "quranChildUseSoft": "Use a Soft lock",
+  "quranChildDenied": "Screen Time permission was not given, so Quran Lock stays off.",
+  "quranChildConflict": "Another app already manages Screen Time on this iPhone.",
+  "quranChildPickApps": "Choose apps to close",
+  "quranChildChangeApps": "Change apps",
+  "quranChildNotifyNote": "Allow notifications so the lock screen can open Jariya for you.",
+  "quranChildTurnOn": "Turn on Quran Lock",
+  "quranChildTurnOff": "Turn off Quran Lock",
+  "quranChildOpenForTitle": "Open apps for a while",
+  "quranChildRevokedTitle": "Screen Time permission was removed",
+  "quranChildRevokedBody": "Quran Lock can't close apps until it's allowed again.",
+  "quranChildRestore": "Allow Screen Time again",
+  "quranChildShieldTitle": "Quran first",
+  "quranChildShieldSubtitleLocked": "Read today's Daily Portion to open your apps. A parent can also open them.",
+  "quranChildShieldSubtitleNoNotifications": "Read today's Daily Portion to open your apps. Open Jariya yourself. A parent can also open them.",
+  "quranChildShieldPrimary": "Open Jariya",
+  "quranChildNotifyTitle": "Quran first",
+  "quranChildNotifyBody": "Tap to open Jariya and read today's Daily Portion.",
   "listSeparator": ", ",
   "languageTitle": "Choose your language",
   "languageSearch": "Search languages",

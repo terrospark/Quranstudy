@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> Amended by [ADR 0028](0028-daily-portion-ways.md): one chosen way (read, memorize or either) completes the Daily Portion. Reading alone still completes it for a Learner whose way is read.
+
 # Reading alone completes the Daily Portion
 
 The Daily Portion is done, and the streak kept, as soon as the Learner has read the day's ayat. Review, the root word and reflection are offered afterwards on the completion screen and can be skipped without any penalty. Before this, Today presented the portion as a three- or four-step session ("step 1 of 3"), which made a short, tired day look unfinished.

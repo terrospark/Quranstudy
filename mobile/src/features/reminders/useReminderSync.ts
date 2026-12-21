@@ -14,7 +14,7 @@ import { usePrayerSettings } from '../prayer/settings';
 import { isPortionDone } from '../river/fill';
 import { isAdhkarOfDayData } from '../adhkar/adhkarOfDay';
 import { isAyahOfDayData } from './ayahOfDay';
-import { isReminderData } from './content';
+import { isQuranLockData, isReminderData } from './content';
 import { rescheduleReminders, type ReminderSchedule } from './notifications';
 import { PORTION_DAYS, planReminders } from './plan';
 import { remindersFor, useReminderPrefs } from './prefs';
@@ -133,7 +133,10 @@ export function useReminderTaps(ready = true) {
     if (!response) return;
     const { identifier, content } = response.notification.request;
     const data: unknown = content.data;
-    const route = isReminderData(data) || isAyahOfDayData(data) || isAdhkarOfDayData(data) ? data.route : null;
+    const route =
+      isReminderData(data) || isAyahOfDayData(data) || isAdhkarOfDayData(data) || isQuranLockData(data)
+        ? data.route
+        : null;
     if (!route) return;
     // Before the navigator is up a tap cannot be routed: keep it until `ready`.
     if (!readyRef.current) {

@@ -39,6 +39,18 @@ function rendered(src: string): string[] {
 }
 
 describe('copy', () => {
+  it('has the words for the child lock on iPhone', () => {
+    expect(copy.quranChildIntro.length).toBeGreaterThan(0);
+    expect(copy.quranLockParentLocking({ device: 'Yusuf’s iPhone' })).toContain('Yusuf’s iPhone');
+    expect(copy.quranLockParentLockingIphone({ device: 'A', strength: copy.quranLockStrengthFirm })).toContain('Firm lock');
+    expect(copy.quranChildStatusOn({ strength: 'Soft lock' })).toContain('Soft lock');
+    expect(copy.quranChildDisclosure).toHaveLength(5);
+    expect(copy.quranLockParentSetupOnPhoneSteps).toHaveLength(4);
+    expect(copy.quranLockTamper.screen_time_revoked.length).toBeGreaterThan(0);
+    expect(copy.quranLockParentUse({ label: 'Maps' })).toContain('Maps');
+    expect(copy.quranLockParentUnlockedUntil({ time: '4:30' })).toContain('4:30');
+  });
+
   it('formats streak and goal copy', () => {
     expect(copy.streakDays(1)).toBe('1 day flowing');
     expect(copy.streakDays(12)).toBe('12 days flowing');
@@ -50,6 +62,22 @@ describe('copy', () => {
     expect(copy.noGoal).toBe('No Daily Portion yet');
     expect(copy.setGoal).toBe('Set a Daily Portion');
     expect(copy.streamJoined).toBe('Your stream joined the family flow');
+  });
+
+  it('names juz instead of falling into minutes', () => {
+    expect(copy.unitLabel(3, 'juz')).toBe('juz');
+    expect(copy.portionReadToday(2, 'juz')).toBe('2 juz read today');
+    expect(copy.todayGoal(1, 3, 'juz')).toBe("Today's portion: 1 of 3 juz");
+    expect(copy.streamToGo(2, 'juz')).toBe('2 juz until your stream joins');
+    expect(copy.flowedIntoRiver(1, 'juz')).toBe('1 juz added to the family flow');
+  });
+
+  it('words a pace and the portion summary', () => {
+    expect(copy.portionPace('read', 7, 'months')).toBe('At this pace you read the whole Qur’an in about 7 months.');
+    expect(copy.portionPace('memorize', 1, 'years')).toBe('At this pace you memorize the whole Qur’an in about 1 year.');
+    expect(copy.portionSummaryEither('2 pages', '3 ayat')).toBe(
+      'Each day: read 2 pages, or memorize 3 ayat. The first one you finish completes your day.',
+    );
   });
 
   // CONTEXT.md: Learners see "Daily Portion" in every client; "daily goal" is the avoided word.

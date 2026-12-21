@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { config } from '../../config';
 import { useChildDevice } from '../../state/childDevice';
 import { registerQuranLockTask } from './backgroundTask';
@@ -13,6 +13,8 @@ import { syncQuranLock } from './sync';
 export function useQuranLockSync(): void {
   const learnerId = useChildDevice((s) => s.learnerId);
   useEffect(() => {
+    // The iPhone has its own sync (child/useChildLockSync.ts).
+    if (Platform.OS === 'ios') return;
     if (!config.quranLockEnabled || !learnerId) return;
     void registerQuranLockTask();
     void syncQuranLock(learnerId).catch(() => {});

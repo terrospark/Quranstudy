@@ -11,6 +11,8 @@ const fakeMeta: QuranMeta = {
   verseCounts: async () => [7, 286, 200],
   pageKeys: async () => [],
   pageOf: async () => 1,
+  juzOf: async () => 1,
+  juzKeys: async () => [],
 };
 const child = {
   kind: 'child',
@@ -22,12 +24,17 @@ const child = {
 const PIN = '246810';
 const STATE_KEYS = [
   'allowlist',
+  'doneToday',
   'enabled',
+  'goalReady',
   'lockFromMs',
+  'lockStartTime',
   'lockUntilMs',
   'locked',
   'reason',
   'serverNowMs',
+  'timezone',
+  'today',
   'unlockedUntilMs',
 ];
 const ALERT_SUBJECT = 'Quran Lock needs attention';
@@ -111,6 +118,8 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       reason: null,
       allowlist: [],
       serverNowMs: clock.getTime(),
+      lockStartTime: '16:00',
+      doneToday: false,
     });
   });
 
@@ -134,6 +143,11 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       serverNowMs: clock.getTime(),
       allowlist: [{ package: 'com.whatsapp', label: 'WhatsApp' }],
       reason: null,
+      lockStartTime: '16:00',
+      doneToday: false,
+      goalReady: true,
+      timezone: 'Africa/Lagos',
+      today: '2026-11-25',
     });
   });
 
@@ -149,6 +163,16 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     const s = (await state()).json();
     expect(s.locked).toBe(false);
     expect(s.enabled).toBe(true);
+    expect(s.doneToday).toBe(true);
+  });
+
+  it('doneToday stays true while a Parent Override runs, and the override end is still reported', async () => {
+    expect((await call('POST', lock('/override'), parent, { minutes: 10 })).statusCode).toBe(200);
+    const s = (await state()).json();
+    expect(s.doneToday).toBe(true);
+    expect(s.unlockedUntilMs).toBe(clock.getTime() + 10 * 60_000);
+    expect((await call('DELETE', lock('/override'), parent)).statusCode).toBe(200);
+    expect((await state()).json().unlockedUntilMs).toBeNull();
   });
 
   it('local midnight rolls over: unlocked until the Lock Start Time, then locked again', async () => {
@@ -184,6 +208,24 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
     expect((await state()).json().locked).toBe(true);
   });
 
+  it('goalReady says whether the Daily Portion can be completed, so the phone never shields without a way out', async () => {
+    expect((await state()).json().goalReady).toBe(true);
+    expect((await setGoal('minutes')).statusCode).toBe(200); // changed while the lock is on
+    const minutes = (await state()).json();
+    expect(minutes).toMatchObject({ enabled: true, locked: false, goalReady: false });
+    await pool.query('delete from daily_portion_settings where learner_id = $1', [learner]);
+    expect((await state()).json().goalReady).toBe(false);
+    expect((await setGoal('ayahs')).statusCode).toBe(200);
+    expect((await state()).json().goalReady).toBe(true);
+  });
+
+  it("today is the Learner's day in the Daily Portion time zone, not the phone's", async () => {
+    at('2026-11-25T23:30:00Z'); // 00:30 on the 26th in Africa/Lagos
+    expect((await state()).json().today).toBe('2026-11-26');
+    at('2026-11-25T10:00:00Z');
+    expect((await state()).json().today).toBe('2026-11-25');
+  });
+
   it('every state call is a check-in: updates last_checkin_at and clears stale', async () => {
     at('2026-11-26T16:00:00Z');
     await state();
@@ -215,6 +257,11 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       enabled: false,
       locked: false,
       reason: 'moved',
+      lockStartTime: '16:00',
+      doneToday: false,
+      goalReady: true,
+      timezone: null,
+      today: '2026-11-27',
       lockFromMs: 0,
       lockUntilMs: 0,
       unlockedUntilMs: null,
@@ -303,6 +350,41 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock device state and tamper (Postgre
       (await call('POST', lock('/tamper'), devA.headers, { type: 'overlay_revoked' })).statusCode,
     ).toBe(204);
     expect(alertMails()).toHaveLength(3);
+  });
+
+  it('a juz goal locks, and a Learner who can memorize is lockable and unlocked by memorizing', async () => {
+    at('2026-11-27T18:00:00Z');
+    expect((await setGoal('juz')).statusCode).toBe(200);
+    expect((await state()).json().locked).toBe(true);
+    // Reading in minutes cannot be finished, but memorizing one ayah can.
+    const memorize = await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+      unit: 'minutes',
+      amount: 5,
+      ways: 'either',
+      memorize_unit: 'ayahs',
+      memorize_amount: 1,
+      memorize_start_position: '1:1',
+    });
+    expect(memorize.statusCode).toBe(200);
+    expect((await state()).json().locked).toBe(true);
+    const done = await call('POST', `/v1/learners/${learner}/daily-portion/done`, parent, {
+      way: 'memorize',
+      verse_key: '1:1',
+    });
+    expect(done.json().today).toMatchObject({ completed: true, completed_by: 'memorize' });
+    expect((await state()).json().locked).toBe(false);
+    // Back to a reading-only goal that cannot be finished: it never locks.
+    expect(
+      (
+        await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+          unit: 'minutes',
+          amount: 5,
+          ways: 'read',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await state()).json().locked).toBe(false);
+    expect((await setGoal('ayahs')).statusCode).toBe(200);
   });
 
   it('revoking the lock device: it can no longer call /state, and the settings row survives', async () => {

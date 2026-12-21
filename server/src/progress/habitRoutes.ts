@@ -27,7 +27,7 @@ const learnerParams = z.object({ id: z.uuid() });
 const localDate = z.string().refine(isValidDate, 'date must be YYYY-MM-DD');
 
 export type GoalSettings = {
-  unit: 'ayahs' | 'pages' | 'minutes';
+  unit: 'ayahs' | 'pages' | 'minutes' | 'juz';
   amount: number;
   fixed_goal: boolean;
   max_daily_target: number | null;
@@ -88,7 +88,8 @@ export async function loadHabitDays(
          from daily_portion_days w
          left join (
            select local_date, count(distinct verse_key)::int as n
-             from daily_portion_ayah_done where learner_id = $1 and local_date between $2 and $3
+             from daily_portion_ayah_done
+            where learner_id = $1 and way = 'read' and local_date between $2 and $3
             group by local_date
          ) a on a.local_date = w.local_date
          left join reading_time t
@@ -132,6 +133,7 @@ export async function lastQualifyingDateAllTime(q: Queryable, id: string): Promi
        select max(activity_date) as d from habit_daily_summaries
          where learner_id = $1 and ayahs_read > 0
        union all
+       -- any way counts here: a Learner who memorized today was active, so no recovery nudge
        select max(local_date) as d from daily_portion_ayah_done where learner_id = $1
      ) x where d is not null`,
     [id],
@@ -331,6 +333,9 @@ export async function habitRoutes(app: FastifyInstance, deps: HabitRouteDeps) {
         await q.query('delete from habit_goal_recommendations where learner_id = $1', [id]);
       } else {
         if (b.amount !== undefined) {
+          if (goal.unit === 'juz' && b.amount > 30) {
+            throw app.httpErrors.badRequest('juz amount is at most 30');
+          }
           await q.query(
             `update daily_portion_settings set amount = $2, updated_at = now() where learner_id = $1`,
             [id, b.amount],

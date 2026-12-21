@@ -251,4 +251,35 @@ describe('mutations', () => {
     });
     expect(spy).toHaveBeenCalledWith({ queryKey: ['daily-portion', 'l1'] });
   });
+
+  it('useSetDailyPortion sends the ways and memorize fields only when given', async () => {
+    fetchMock.mockResolvedValue(reply(200, { settings: {} }));
+    const { result } = await renderHook(() => useSetDailyPortion('l1'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        unit: 'juz',
+        amount: 1,
+        reminderTime: null,
+        timezone: 'Africa/Lagos',
+        ways: 'either',
+        memorizeUnit: 'ayahs',
+        memorizeAmount: 3,
+        memorizeStartPosition: '78:1',
+      });
+    });
+    expect(call()).toEqual({
+      path: '/v1/learners/l1/daily-portion',
+      method: 'PUT',
+      body: {
+        unit: 'juz',
+        amount: 1,
+        reminder_time: null,
+        timezone: 'Africa/Lagos',
+        ways: 'either',
+        memorize_unit: 'ayahs',
+        memorize_amount: 3,
+        memorize_start_position: '78:1',
+      },
+    });
+  });
 });

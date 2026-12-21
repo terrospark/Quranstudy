@@ -6,7 +6,7 @@ import * as Updates from 'expo-updates';
 import { isDownloadedFile } from '../audio/downloads/store';
 import { dateInTimeZone } from './dates';
 import quranMeta from './quranMeta.json';
-import type { DailyPortionState } from './types';
+import type { DailyPortionSlice, DailyPortionState } from './types';
 
 /**
  * What the tabs show at launch, saved on the phone so a cold start paints the last answers at once
@@ -182,27 +182,49 @@ function nextKey(key: string): string | null {
 }
 
 /**
- * A saved Daily Portion from an earlier day, as the server will answer for `date`: no ayah ticked
- * yet. An unfinished portion carries over unchanged; a finished one moves on by the same number
- * of ayat. Where the next range cannot be worked out here (a finished portion counted in pages)
- * it has no range, so the hero shows the goal ("Read 2 pages") until the server's answer lands.
+ * One slice (read or memorize) as the server will answer for a new day: nothing ticked yet. An
+ * unfinished slice carries over unchanged; a finished one counted in ayat moves on by the same
+ * number of ayat. A finished slice counted in anything else has no range here (null).
  */
-export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState {
-  const today = { date, amountDone: 0, completed: false };
-  const p = state.portion;
-  const goalOnly: DailyPortionState = { ...state, today, portion: null, portionError: null };
-  if (!p) return goalOnly;
-  if (!state.today.completed) return { ...state, today, portion: { ...p, done: [], remaining: p.total } };
-  if (state.settings?.unit !== 'ayahs') return goalOnly;
+function sliceForNewDay(
+  slice: DailyPortionSlice | null,
+  finished: boolean,
+  unit: string | undefined,
+  amount: number | null | undefined,
+): DailyPortionSlice | null {
+  if (!slice) return null;
+  if (!finished) return { ...slice, done: [], remaining: slice.total };
+  if (unit !== 'ayahs' || !amount) return null;
   const keys: string[] = [];
-  let cur = nextKey(p.to);
-  for (let i = 0; i < Math.max(1, Math.floor(state.settings.amount)); i++) {
-    if (!cur) return goalOnly;
+  let cur = nextKey(slice.to);
+  for (let i = 0; i < Math.max(1, Math.floor(amount)); i++) {
+    if (!cur) return null;
     keys.push(cur);
     cur = nextKey(cur);
   }
-  const portion = { from: keys[0], to: keys[keys.length - 1], keys, total: keys.length, done: [], remaining: keys.length };
-  return { ...state, today, portion };
+  return { from: keys[0], to: keys[keys.length - 1], keys, total: keys.length, done: [], remaining: keys.length };
+}
+
+/**
+ * A saved Daily Portion from an earlier day, as the server will answer for `date`: no ayah ticked
+ * yet. Each way moves on by itself (rule 2): an unfinished slice carries over unchanged, a
+ * finished one moves on by the same number of ayat. Where the next range cannot be worked out
+ * here (a finished slice counted in pages) it has no range, so the hero shows the goal
+ * ("Read 2 pages") until the server's answer lands.
+ */
+export function portionForNewDay(state: DailyPortionState, date: string): DailyPortionState {
+  const today = { date, amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 };
+  const s = state.settings;
+  const readFinished =
+    !!state.portion && (state.portion.remaining === 0 || (state.today.completed && state.today.completedBy !== 'memorize'));
+  const memorize = state.memorize ?? null;
+  return {
+    ...state,
+    today,
+    portion: sliceForNewDay(state.portion, readFinished, s?.unit, s?.amount),
+    memorize: sliceForNewDay(memorize, !!memorize && memorize.remaining === 0, s?.memorizeUnit ?? undefined, s?.memorizeAmount),
+    portionError: null,
+  };
 }
 
 /**

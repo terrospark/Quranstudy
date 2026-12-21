@@ -136,17 +136,31 @@ learner_settings (
 
 daily_portion_settings (
   learner_id uuid pk fk learners on delete cascade,
-  unit text check (unit in ('ayahs','pages','minutes')),
+  unit text check (unit in ('ayahs','pages','minutes','juz')),   -- reading unit; juz needs amount <= 30
   amount int check (amount between 1 and 604),
   reminder_time time null,            -- local time; reminder scheduled ON DEVICE
   timezone text not null,             -- IANA tz, used for day boundaries
-  start_position text null            -- e.g. '2:1' or 'p:22'
+  start_position text null,           -- e.g. '2:1' or 'p:22' (reading)
+  ways text not null default 'read' check (ways in ('read','memorize','either')),  -- ADR 0028
+  memorize_unit text null check (memorize_unit in ('ayahs','pages')),
+  memorize_amount int null check (memorize_amount between 1 and 50),
+  memorize_start_position text null,  -- '2:1' or 'p:22'
+  memorize_position text null         -- where memorizing stands, 'surah:ayah'
 )
 
 daily_portion_days (                            -- one row per learner per local date with activity
   learner_id uuid fk learners on delete cascade,
   local_date date, amount_done int not null default 0, completed boolean not null default false,
+  completed_by text null check (completed_by in ('read','memorize')),  -- the way that finished the day first; never changed
+  memorize_done int not null default 0,
+  memorize_from text null,            -- first key of the day's memorize slice
   primary key (learner_id, local_date)
+)
+
+daily_portion_ayah_done (             -- one row per ayah ticked, per way
+  learner_id uuid, local_date date, verse_key text,
+  way text not null default 'read' check (way in ('read','memorize')),
+  primary key (learner_id, local_date, verse_key, way)
 )
 
 streaks (                              -- derived, recomputed from daily_portion_days on write
@@ -223,7 +237,8 @@ The server sets the word fields it needs (Uthmani text, translation, translitera
 - `GET/PUT /v1/learners/:id/settings`
 
 **Daily Portion and streaks**
-- `GET/PUT /v1/learners/:id/daily-portion` (settings)
+- `GET/PUT /v1/learners/:id/daily-portion` (settings, plus today's read `portion` and `memorize` slices, `today.completed_by`; `unit` may be `juz`; `ways`, `memorize_unit`, `memorize_amount`, `memorize_start_position`)
+- `POST /v1/learners/:id/daily-portion/done` `{verse_key | verse_keys[≤300], way: 'read'|'memorize' (default read), date?, request_id?}` → ticks ayat of that way's slice for the day (400 if any key is outside the slice), recomputes the day and streak. Memorize ticks also set untracked/`new` ayat to `learning`, never `memorized`. The first way to finish sets `completed_by`; the other is extra (ADR 0028)
 - `POST /v1/learners/:id/daily-portion/log` `{local_date, amount}` → updates `daily_portion_days`, recomputes streak, returns streak
 - `GET /v1/learners/:id/daily-portion/history?from=&to=`
 
@@ -342,6 +357,6 @@ Amiri Quran for Quran text only) built on a shared widget kit in `app/lib/core/n
 - **B2 Word anatomy:** roots and lemmas shipped (imported from the Quranic Arabic Corpus, see
   `supabase/migrations/20261110000001_word_roots.sql`); finer word parts (prefixes, suffixes) are
   still open.
-- **B3 Quran Lock:** built for Android (opt-in per Learner, Parent controls, tamper reports), but not hardened against bypass: a determined child can still revoke the permission, force-stop the app or uninstall it, and bypass prevention is deferred. The native Android code has not yet been compiled or tested on a device. iOS is not started: it is a separate later plan and needs the Apple Family Controls entitlement. Design and rationale: `docs/adr/0001-quran-lock-enforcement.md`; Android spikes: `docs/quran-lock-android-spikes.md`.
+- **B3 Quran Lock:** built for Android (opt-in per Learner, Parent controls, tamper reports), but not hardened against bypass: a determined child can still revoke the permission, force-stop the app or uninstall it, and bypass prevention is deferred. The native Android code has not yet been compiled or tested on a device. On iPhone it is a Self-lock for every Learner (Screen Time, `.individual`), built in `mobile/modules/quran-lock/ios` and `mobile/targets/QuranLock*` behind `EXPO_PUBLIC_QURAN_LOCK`, not yet checked on a device; the Family Controls (Distribution) entitlement was granted on 2026-12-19. Design: `docs/adr/0026-quran-lock-self-lock-on-iphone.md`. Design and rationale: `docs/adr/0001-quran-lock-enforcement.md`; Android spikes: `docs/quran-lock-android-spikes.md`.
 - **B3b Quran Lock strict mode (Android, later):** optional setup where Jariya is device owner on a new phone, so the OS enforces the block (`setPackagesSuspended`). Needs a Play-policy check and a provisioning guide first. Not built until the standard Android lock ships.
 - **B4 Letter tracing and in-reader search.**

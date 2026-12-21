@@ -241,6 +241,11 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
         `insert into memorization_targets (learner_id, scope, juz, weekly_pace) values ($1, 'juz', 30, 5)`,
         [learnerId],
       );
+      await c.query(
+        `insert into daily_portion_settings (learner_id, unit, amount, ways, memorize_unit, memorize_amount)
+         values ($1, 'juz', 1, 'either', 'ayahs', 3)`,
+        [learnerId],
+      );
     } finally {
       await c.end();
     }
@@ -251,6 +256,14 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(body.parental_consents.length).toBeGreaterThan(0);
     expect(JSON.stringify(body)).not.toContain('token_hash');
     expect(Array.isArray(body.daily_portion_ayah_done)).toBe(true);
+    expect(body.daily_portion_settings).toEqual([
+      expect.objectContaining({
+        unit: 'juz',
+        ways: 'either',
+        memorize_unit: 'ayahs',
+        memorize_amount: 3,
+      }),
+    ]);
     expect(body.memorization_targets).toEqual([
       expect.objectContaining({ learner_id: learnerId, scope: 'juz', juz: 30, weekly_pace: 5 }),
     ]);

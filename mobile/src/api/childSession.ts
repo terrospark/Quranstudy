@@ -3,6 +3,7 @@ import { config } from '../config';
 import { useChildDevice } from '../state/childDevice';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
+import { clearSelfLockLocal } from '../features/quranLock/self/bridge';
 import { ApiError, api } from './client';
 import { GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { queryClient } from './queryClient';
@@ -37,6 +38,8 @@ async function publicPost(path: string, body: object): Promise<ChildSessionRespo
 
 /** Stores the session, then marks this phone as a child's. */
 async function adopt(r: ChildSessionResponse): Promise<void> {
+  // One lock per phone: a Self-lock set up here earlier would fight the child lock.
+  clearSelfLockLocal();
   const { error } = await supabase.auth.setSession({
     access_token: r.session.accessToken,
     refresh_token: r.session.refreshToken,
@@ -48,11 +51,14 @@ async function adopt(r: ChildSessionResponse): Promise<void> {
   queryClient.clear();
 }
 
+/** Tells the server which kind of phone this is (the lock differs); Android bodies stay as they were. */
+const platformField = () => (Platform.OS === 'ios' ? { platform: 'ios' as const } : {});
+
 export const joinWithPairing = async (token: string) =>
-  adopt(await publicPost('/v1/pairings/redeem', { token, deviceLabel: deviceLabel() }));
+  adopt(await publicPost('/v1/pairings/redeem', { token, deviceLabel: deviceLabel(), ...platformField() }));
 
 export const joinWithPin = async (username: string, pin: string) =>
-  adopt(await publicPost('/v1/child/login', { username, pin, deviceLabel: deviceLabel() }));
+  adopt(await publicPost('/v1/child/login', { username, pin, deviceLabel: deviceLabel(), ...platformField() }));
 
 /** Only a parent can do this: the server checks the parent PIN, then ends this device's login. */
 export async function childSignOut(parentPin: string): Promise<void> {

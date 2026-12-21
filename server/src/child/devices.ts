@@ -43,7 +43,7 @@ export async function revokeDevices(
     // A revoked phone can no longer be the Quran Lock device.
     if (rows.length > 0) {
       await q.query(
-        'update quran_lock_settings set device_id = null, updated_at = $2 where device_id = any($1::uuid[])',
+        'update quran_lock_settings set device_id = null, ios_strength = null, updated_at = $2 where device_id = any($1::uuid[])',
         [rows.map((r) => r.id), now],
       );
     }
@@ -67,7 +67,8 @@ const LEARNER_AREAS =
 const OPEN_PATHS = new Set(['/v1/me', '/v1/algorithm-version', '/v1/lessons']);
 
 export function childMayCall(method: string, path: string, learnerId: string): boolean {
-  if (method === 'POST' && path === '/v1/child/sign-out') return true;
+  if (method === 'POST' && (path === '/v1/child/sign-out' || path === '/v1/child/verify-pin'))
+    return true;
   // Each path in a batch is checked again on its own.
   if (method === 'POST' && path === '/v1/batch') return true;
   if (method === 'GET' && OPEN_PATHS.has(path)) return true;

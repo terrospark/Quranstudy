@@ -121,8 +121,8 @@ const baqarah: Chapter = { ...mulk, id: 2, nameSimple: 'Al-Baqarah', versesCount
 
 const keys = Array.from({ length: 10 }, (_, i) => `67:${i + 1}`);
 const dailyPortion = (doneCount: number, completed = false): DailyPortionState => ({
-  settings: { unit: 'ayahs', amount: 10, reminderTime: null, timezone: 'Africa/Lagos' },
-  today: { date: '2026-11-09', amountDone: doneCount, completed },
+  settings: { unit: 'ayahs', amount: 10, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'Africa/Lagos' },
+  today: { date: '2026-11-09', amountDone: doneCount, completed, completedBy: null, memorizeDone: 0 },
   streak: { current: 5, longest: 9, graceAvailable: true, graceUsedOn: null },
   portion: {
     from: '67:1',
@@ -132,6 +132,7 @@ const dailyPortion = (doneCount: number, completed = false): DailyPortionState =
     done: keys.slice(0, doneCount),
     remaining: 10 - doneCount,
   },
+  memorize: null,
   portionError: null,
 });
 const noGoal: DailyPortionState = { ...dailyPortion(0), settings: null, portion: null };
@@ -253,7 +254,7 @@ describe('Today: the family river', () => {
     expect(screen.getByRole('button', { name: 'You · Aisha, No Daily Portion yet' })).toBeTruthy();
     expect(screen.getAllByText('No Daily Portion yet').length).toBeGreaterThanOrEqual(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Set a Daily Portion' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/family/daily-goal', params: { id: 'l1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
   });
 
   it('says plainly what to read today and opens the portion at its first unread ayah', async () => {

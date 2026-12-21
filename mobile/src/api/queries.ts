@@ -25,7 +25,7 @@ import {
   parseVersePage,
   parseDailyPortion,
 } from './parse';
-import type { AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
+import type { PortionWay, AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchResponse, Reciter, ReciterId, ReciterKind, ReciterSource, Reflection, Verse, DailyPortionState } from './types';
 
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
@@ -33,6 +33,9 @@ import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
+import { clearSelfLockDone, markSelfLockDone } from '../features/quranLock/self/bridge';
+import { clearChildLockDone, markChildLockDone } from '../features/quranLock/child/bridge';
+import { applyTicks } from '../features/portion/ways';
 
 type Json = Record<string, unknown>;
 const list = (body: unknown, key: string): unknown[] => {
@@ -408,55 +411,138 @@ export function useActiveLearnerId(): string | null {
   return pickDefaultLearner(me.learners, stored)?.id ?? null;
 }
 
-/** Marks one ayah of today's portion as read, updating the cache optimistically. */
+/** What `useMarkDone` accepts: one read ayah (a verse key) or a batch for one way. */
+export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
+
+/** Errors thrown after at least one earlier chunk of a tick was saved or queued. */
+const partialFailures = new WeakSet<object>();
+
+/** A definite "no" from the server: a client error, not a timeout (408), a rate limit (429) or anything offline. */
+function refusedByServer(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    err.status !== 408 &&
+    err.status !== 429 &&
+    err.code !== 'offline'
+  );
+}
+
+/** The server takes at most this many keys in one done request. */
+export const DONE_KEYS_PER_REQUEST = 300;
+
+/**
+ * Ticks ayat of today's portion, updating the cache optimistically. A plain verse key ticks
+ * one read ayah (the original request shape). `{ verseKeys, way }` ticks many read ayat or
+ * ayat of the memorize slice (way defaults to read); more than 300 keys go in several requests.
+ */
 export function useMarkDone(learnerId: string | null) {
   const qc = useQueryClient();
   const key = ['daily-portion', learnerId];
   return useMutation({
-    mutationFn: async (verseKey: string) => {
+    mutationFn: async (input: MarkDoneInput) => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
       // The server's Quran Lock decides the day in daily_portion_settings.timezone, which
       // can differ from the device zone (travel, clock zone). Send the date in that zone.
       const date = doneDate(qc, learnerId);
-      const requestId = createRequestId();
       const path = `/v1/learners/${learnerId}/daily-portion/done`;
-      const body = { verse_key: verseKey, date, request_id: requestId };
-      const { result } = await writeOrQueue(
-        { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
-        async () => parseDailyPortion(await api(path, { method: 'POST', body })),
-        // Offline fallback: nothing to parse optimistically; useMarkDone's onMutate
-        // already patched the local daily portion cache, so this value is not applied.
-        undefined as unknown as ReturnType<typeof parseDailyPortion>,
-      );
-      return result;
+      const bodies: Record<string, unknown>[] = [];
+      if (typeof input === 'string') {
+        bodies.push({ verse_key: input, date, request_id: createRequestId() });
+      } else {
+        const way = input.way ?? 'read';
+        for (let i = 0; i < input.verseKeys.length; i += DONE_KEYS_PER_REQUEST) {
+          bodies.push({
+            verse_keys: input.verseKeys.slice(i, i + DONE_KEYS_PER_REQUEST),
+            way,
+            date,
+            request_id: createRequestId(),
+          });
+        }
+      }
+      let last: ReturnType<typeof parseDailyPortion> | undefined;
+      for (const body of bodies) {
+        const requestId = body.request_id as string;
+        try {
+          const { result } = await writeOrQueue(
+            { type: 'daily_portion_done', path, method: 'POST', body, learnerId, requestId },
+            async () => parseDailyPortion(await api(path, { method: 'POST', body })),
+            // Offline fallback: nothing to parse optimistically; onMutate already patched the
+            // local daily portion cache, so this value is not applied.
+            undefined as unknown as ReturnType<typeof parseDailyPortion>,
+          );
+          if (result) last = result;
+        } catch (err) {
+          // Earlier chunks are already saved or queued: the pre-tap snapshot would undo them.
+          if (body !== bodies[0] && typeof err === 'object' && err !== null) partialFailures.add(err);
+          throw err;
+        }
+      }
+      return last as ReturnType<typeof parseDailyPortion>;
     },
-    onMutate: async (verseKey: string) => {
+    onMutate: async (input: MarkDoneInput) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<DailyPortionState>(key);
-      if (previous?.portion && !previous.portion.done.includes(verseKey)) {
-        qc.setQueryData<DailyPortionState>(key, {
-          ...previous,
-          portion: {
-            ...previous.portion,
-            done: [...previous.portion.done, verseKey],
-            remaining: Math.max(0, previous.portion.remaining - 1),
-          },
-        });
-        // Goal met on this tap: lift Quran Lock locally right away. The done write is
-        // in the outbox, so the server reconciles on the next check-in. Must never
-        // throw into the mutation, and is a no-op when no lock is active here.
-        if (qc.getQueryData<DailyPortionState>(key)?.portion?.remaining === 0) {
-          try {
-            void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
-          } catch {
-            // ignore
+      // True when THIS tap opened the locks, so a refusal by the server can close them again.
+      let openedLocks = false;
+      if (previous) {
+        const keys = typeof input === 'string' ? [input] : input.verseKeys;
+        const way = typeof input === 'string' ? 'read' : (input.way ?? 'read');
+        const { state: next, completedNow } = applyTicks(previous, keys, way);
+        if (next !== previous) {
+          qc.setQueryData<DailyPortionState>(key, next);
+          // The day just completed on this tap: lift Quran Lock locally right away. The done
+          // write is in the outbox, so the server reconciles on the next check-in. Must never
+          // throw into the mutation, and is a no-op when no lock is active here.
+          if (completedNow) {
+            openedLocks = true;
+            try {
+              void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
+            } catch {
+              // ignore
+            }
+            // Same for the iPhone self-lock, when this Learner owns it. Either way of finishing
+            // the day (reading or memorizing) opens it.
+            try {
+              void Promise.resolve(markSelfLockDone(learnerId)).catch(() => {});
+            } catch {
+              // ignore
+            }
+            // And the child lock of a Child Device's iPhone, for the Learner it was set up for.
+            try {
+              void Promise.resolve(markChildLockDone(learnerId)).catch(() => {});
+            } catch {
+              // ignore
+            }
           }
         }
       }
-      return { previous };
+      return { previous, openedLocks };
     },
-    onError: (_err, _key, ctx) => {
-      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+    onError: (err, _key, ctx) => {
+      const partial = typeof err === 'object' && err !== null && partialFailures.has(err);
+      if (partial) {
+        // Some chunks went through: show what the server really has instead of the old snapshot.
+        void qc.invalidateQueries({ queryKey: key });
+      } else if (ctx?.previous) {
+        qc.setQueryData(key, ctx.previous);
+      }
+      // The server said no to the tap that opened the iPhone locks: close them again, or they would
+      // stay open all day. A network failure, a timeout, a server error or a partly saved batch says
+      // nothing about the done mark, so those keep it (the next sync decides).
+      if (ctx?.openedLocks && !partial && refusedByServer(err)) {
+        try {
+          void Promise.resolve(clearSelfLockDone(learnerId)).catch(() => {});
+        } catch {
+          // ignore
+        }
+        try {
+          void Promise.resolve(clearChildLockDone(learnerId)).catch(() => {});
+        } catch {
+          // ignore
+        }
+      }
       void haptics.warn();
     },
     onSuccess: (state, _key, ctx) => {

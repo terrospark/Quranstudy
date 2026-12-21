@@ -94,6 +94,13 @@ describe('SessionBar', () => {
     expect(screen.getByRole('button', { name: 'Next: Reflect' })).toBeTruthy();
   });
 
+  it('a day finished by memorizing shows Next on the read step though little was read', async () => {
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyPortion(0, 10, true));
+    start(['read', 'reflect']);
+    await render(wrap(<SessionBar step="read" />));
+    expect(screen.getByRole('button', { name: 'Next: Reflect' })).toBeTruthy();
+  });
+
   it('with no daily goal Next is there from the start', async () => {
     (useDailyPortion as jest.Mock).mockReturnValue(noGoal);
     start();

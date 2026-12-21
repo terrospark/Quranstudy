@@ -21,10 +21,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   return {
-    settings: { unit: 'ayahs', amount: 5, reminderTime: null, timezone: 'UTC' },
-    today: { date: '2026-11-27', amountDone: 0, completed: false },
+    settings: { unit: 'ayahs', amount: 5, reminderTime: null, ways: 'read', memorizeUnit: null, memorizeAmount: null, memorizeStartPosition: null, timezone: 'UTC' },
+    today: { date: '2026-11-27', amountDone: 0, completed: false, completedBy: null, memorizeDone: 0 },
     streak: { current: 12, longest: 12, graceAvailable: true, graceUsedOn: null },
     portion: null,
+    memorize: null,
     portionError: null,
     ...over,
   } as DailyPortionState;

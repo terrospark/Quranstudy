@@ -19,6 +19,7 @@ const GET_KEYS = [
   'emailAlerts',
   'enabled',
   'goalReady',
+  'iosStrength',
   'lastCheckinAt',
   'lockStartTime',
   'overrideUntil',
@@ -128,6 +129,26 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     await setGoal('ayahs');
   });
 
+  it('a juz goal, or a goal that can be memorized, can be enabled and is goalReady', async () => {
+    await setGoal('juz');
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(true);
+    // A minutes goal alone is not completable; memorizing makes it completable.
+    await setGoal('minutes');
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(false);
+    const either = await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, {
+      unit: 'minutes',
+      amount: 5,
+      ways: 'either',
+      memorize_unit: 'ayahs',
+      memorize_amount: 2,
+    });
+    expect(either.statusCode).toBe(200);
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(true);
+    await call('PUT', `/v1/learners/${learner}/daily-portion`, parent, { ways: 'read' });
+    expect((await call('GET', lock(), parent)).json().goalReady).toBe(false);
+    await setGoal('ayahs');
+  });
+
   it('enable without a device -> 409 device_required; unknown device -> 404', async () => {
     const none = await call('PUT', lock(), parent, { enabled: true, acknowledgedPolicy: true });
     expect(none.statusCode).toBe(409);
@@ -161,7 +182,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
       enabled: true,
       lockStartTime: '17:30',
       goalReady: true,
-      device: { id: devA.id, label: 'Phone A' },
+      device: { id: devA.id, label: 'Phone A', platform: 'android' },
       allowlist: [{ package: 'com.whatsapp', label: 'WhatsApp' }],
     });
     const { rows } = await pool.query(
@@ -217,6 +238,19 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     expect(res.json().lockStartTime).toBe('18:00');
   });
 
+  it('refuses a lockStartTime later than 23:00 with 400 and keeps the saved one', async () => {
+    for (const late of ['23:01', '23:44', '23:59']) {
+      const res = await call('PUT', lock(), devA.headers, { lockStartTime: late, parentPin: PIN });
+      expect(res.statusCode).toBe(400);
+    }
+    const asParent = await call('PUT', lock(), parent, { lockStartTime: '23:30' });
+    expect(asParent.statusCode).toBe(400);
+    expect((await call('GET', lock(), parent)).json().lockStartTime).toBe('18:00');
+    const ok = await call('PUT', lock(), devA.headers, { lockStartTime: '23:00', parentPin: PIN });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().lockStartTime).toBe('23:00');
+  });
+
   it("a child device cannot reach another learner's lock", async () => {
     expect(
       (await call('GET', `/v1/learners/${otherLearner}/quran-lock`, devA.headers)).statusCode,
@@ -234,6 +268,7 @@ describe.skipIf(!TEST_DATABASE_URL)('quran lock settings (Postgres)', () => {
     expect((await call('GET', lock(), parent)).json().device).toEqual({
       id: devB.id,
       label: 'Phone B',
+      platform: 'android',
     });
     const { rows } = await pool.query(
       'select count(*)::int as n from quran_lock_settings where learner_id = $1',

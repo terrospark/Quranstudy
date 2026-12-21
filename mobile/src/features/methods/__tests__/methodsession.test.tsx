@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiError } from '../../../api/errors';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useHifz, useSetAyahStatus } from '../../../api/hifz';
-import { useChapters, useRecitation, useVerses } from '../../../api/queries';
+import { useChapters, useDailyPortion, useMarkDone, useRecitation, useVerses } from '../../../api/queries';
+import { router } from '../../../navigation/router';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { reciteSupport } from '../../recite/reciteSupport';
@@ -19,8 +21,17 @@ jest.mock('../../../api/queries', () => ({
   useVerses: jest.fn(),
   useChapters: jest.fn(),
   useActiveLearnerId: () => 'l1',
+  useDailyPortion: jest.fn(),
+  useMarkDone: jest.fn(),
 }));
-jest.mock('../../../api/hifz', () => ({ useHifz: jest.fn(), useSetAyahStatus: jest.fn() }));
+jest.mock('../../../navigation/router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() } }));
+jest.mock('../../../api/hifz', () => ({
+  useHifz: jest.fn(),
+  useSetAyahStatus: jest.fn(),
+  listKey: (id: string) => ['hifz', id],
+  summaryKey: (id: string) => ['hifz-summary', id],
+  dueKey: (id: string) => ['hifz-due', id],
+}));
 jest.mock('../../hifzTest/useSubmitTest', () => ({ useSubmitTest: jest.fn() }));
 jest.mock('../../../audio/player', () => {
   const playChapter = jest.fn();
@@ -79,10 +90,10 @@ beforeEach(() => {
 });
 
 type Props = Partial<React.ComponentProps<typeof MethodSession>>;
-const open = async (props: Props = {}) => {
+const open = async (props: Props = {}, client: QueryClient = new QueryClient()) => {
   const onClose = jest.fn();
   const view = await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MethodSession learnerId="l1" method="kuttab" chapter={2} verseKeys={['2:1']} onClose={onClose} {...props} />
     </QueryClientProvider>,
   );
@@ -464,4 +475,107 @@ it('waits for saved progress to load before reading where the learner stopped', 
   await act(async () => finish());
   expect(screen.getByText(copy.methodResume)).toBeTruthy();
   jest.restoreAllMocks();
+});
+
+describe('a Daily Portion run', () => {
+  const markAsync = jest.fn();
+  const slice = (keys: string[], done: string[] = []) => ({
+    from: keys[0], to: keys[keys.length - 1], keys, total: keys.length, done, remaining: keys.length - done.length,
+  });
+  const dailyState = (memorize: ReturnType<typeof slice> | null) => ({ data: { memorize, portion: null } });
+  beforeEach(() => {
+    markAsync.mockReset().mockResolvedValue(undefined);
+    (useMarkDone as jest.Mock).mockReturnValue({ mutateAsync: markAsync });
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyState(slice(['2:1', '2:2', '2:3'])));
+  });
+
+  it('sends the run once as memorize ticks when it reaches the summary, not again on the next screen', async () => {
+    await open({ daily: true });
+    await toTestStage();
+    expect(markAsync).not.toHaveBeenCalled();
+    await press(copy.hifzTestShowNext);
+    await press(copy.hifzTestShowNext);
+    await press(copy.done);
+    expect(markAsync).toHaveBeenCalledTimes(1);
+    expect(markAsync).toHaveBeenCalledWith({ verseKeys: ['2:1'], way: 'memorize' });
+    await press(copy.done);
+    await act(async () => {});
+    expect(markAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the server refuses the ticks because the ayat are not in today’s slice, and still sends once', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['daily-portion', 'l1'], { memorize: slice(['3:1', '3:2']), portion: null });
+    markAsync.mockRejectedValue(new ApiError(400, 'bad_request', "verse_key not in today's portion"));
+    await open({ daily: true }, client);
+    await toTestStage();
+    await finishTest();
+    await act(async () => {});
+    expect(await screen.findByText(copy.memorizeRunOutsidePortion)).toBeTruthy();
+    expect(markAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps quiet when the ticks go to the outbox (a network or server error is not a refusal)', async () => {
+    markAsync.mockRejectedValue(new ApiError(503, 'unavailable'));
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    await act(async () => {});
+    expect(screen.queryByText(copy.memorizeRunOutsidePortion)).toBeNull();
+    expect(screen.queryByText(copy.memorizeRunNotCounted)).toBeNull();
+  });
+
+  it('does not tick again when the portion refreshes after the tick', async () => {
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyState(slice(['2:1', '2:2', '2:3'], ['2:1'])));
+    await act(async () => {});
+    expect(markAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing when the learner leaves before the test ends', async () => {
+    const { onClose } = await open({ daily: true });
+    await press(copy.methodNext);
+    await press(copy.readerClose);
+    expect(onClose).toHaveBeenCalled();
+    expect(markAsync).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a run that is not today’s portion, and keeps "add as learning"', async () => {
+    hifzData = [];
+    await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(markAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: copy.methodAddToMemorizing })).toBeTruthy();
+  });
+
+  it('hides "add as learning" in a daily run: the server already does that', async () => {
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(screen.queryByRole('button', { name: copy.methodAddToMemorizing })).toBeNull();
+  });
+
+  it('offers Next ayat when the slice has more, and it opens the next run', async () => {
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyState(slice(['2:1', '2:2', '2:3'], ['2:1'])));
+    await press(copy.done);
+    await press(copy.memorizeNextAyat);
+    expect(router.replace).toHaveBeenCalledWith('/memorize/method?chapter=2&from=2&to=3&method=kuttab&daily=1');
+  });
+
+  it('shows no Next ayat when the slice is finished', async () => {
+    await open({ daily: true });
+    await toTestStage();
+    await finishTest();
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyState(slice(['2:1'], ['2:1'])));
+    await press(copy.done);
+    expect(screen.queryByRole('button', { name: copy.memorizeNextAyat })).toBeNull();
+  });
 });

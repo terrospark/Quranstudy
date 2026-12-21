@@ -8,6 +8,10 @@ export interface Config {
   webUrl: string;
   /** Quran Lock UI and background sync. Off until a development build with the native module exists. */
   quranLockEnabled: boolean;
+  /** Quran Lock on a child's iPhone, set up by the Parent (ADR 0027). Also shows the Family area. */
+  quranLockChildEnabled: boolean;
+  /** The hidden "Device checks" screen for testers of the child lock (ADR 0027). Test builds only. */
+  quranLockSpikeEnabled: boolean;
 }
 
 /**
@@ -34,4 +38,6 @@ export const config: Config = {
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   webUrl: alignWithMetroHost(process.env.EXPO_PUBLIC_WEB_URL ?? 'http://192.168.68.120:8081'),
   quranLockEnabled: process.env.EXPO_PUBLIC_QURAN_LOCK === '1',
+  quranLockChildEnabled: process.env.EXPO_PUBLIC_QURAN_LOCK_CHILD === '1',
+  quranLockSpikeEnabled: process.env.EXPO_PUBLIC_QURAN_LOCK_SPIKE === '1',
 };

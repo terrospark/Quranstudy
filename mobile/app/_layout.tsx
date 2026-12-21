@@ -13,6 +13,8 @@ import { startDownloads } from '../src/audio/downloads/queue';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
 import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
+import { useChildLockSync } from '../src/features/quranLock/child/useChildLockSync';
+import { useSelfLockSync } from '../src/features/quranLock/self/useSelfLockSync';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
 import { introShown, markIntroShown } from '../src/state/intro';
@@ -82,6 +84,10 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   useWarmToday(!!session);
   // On a child's phone, keep the Quran Lock config in step with the server.
   useQuranLockSync();
+  // On a child's iPhone, the same for the lock its Parent set up there.
+  useChildLockSync();
+  // On an iPhone with the self-lock on, open the apps once the owner's Daily Portion is read.
+  useSelfLockSync();
   // Daily Portion and Review reminders. Here, not beside the prayer sync, because they read queries and
   // that sync sits above the QueryClientProvider. A tap that launched the app waits for the navigator.
   useReminderSync();
@@ -123,6 +129,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="child-join" options={{ presentation: 'modal' }} />
         <Stack.Screen name="child-menu" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
         <Stack.Screen name="quran-lock" />
+        <Stack.Screen name="quran-lock-spike" />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="setup" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="account/privacy" />
@@ -168,7 +175,9 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="family/target" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/surah-pick" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/goal" options={sheet} />
-          <Stack.Screen name="family/daily-goal" options={sheet} />
+          <Stack.Screen name="family/daily-goal" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
+          {/* "Your Daily Portion": the same page as family/daily-goal. */}
+          <Stack.Screen name="portion/index" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="family/name" options={sheet} />
           <Stack.Screen name="family/remove" options={sheet} />
           <Stack.Screen name="family/[id]" />
@@ -176,6 +185,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="family/quran-lock" />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
+          {/* Today's chooser when the day can be finished by reading or by memorizing; a child's phone has it too. */}
+          <Stack.Screen name="portion/today" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           <Stack.Screen name="words/study" />
           {/* The guided daily session's steps (reading and reviewing use their own screens). */}
           <Stack.Screen name="session/root" />

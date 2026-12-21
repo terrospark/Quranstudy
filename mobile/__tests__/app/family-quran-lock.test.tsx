@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { readFileSync } from 'fs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ParentQuranLock from '../../app/family/quran-lock';
 import { ApiError } from '../../src/api/client';
+import { copy } from '../../src/copy';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
@@ -25,7 +27,8 @@ const VIEW = {
   enabled: false,
   lockStartTime: '16:00',
   allowlist: [{ package: 'com.example.maps', label: 'Maps' }],
-  device: null as { id: string; label: string } | null,
+  device: null as { id: string; label: string; platform: 'android' | 'ios' } | null,
+  iosStrength: null as 'firm' | 'soft' | null,
   lastCheckinAt: null as string | null,
   stale: false,
   overrideUntil: null as string | null,
@@ -68,6 +71,7 @@ beforeEach(() => {
   view = { ...VIEW };
   mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
     if (path.endsWith('/devices')) return { devices: DEVICES };
+    if (path === '/v1/me') return { learners: [{ id: 'l2', kind: 'child', nickname: 'Yusuf' }] };
     if (path.endsWith('/override')) {
       return init?.method === 'DELETE' ? { overrideUntil: null } : { overrideUntil: '2030-01-01T10:00:00Z' };
     }
@@ -80,7 +84,7 @@ afterEach(() => qc.clear());
 
 describe('Parent Quran Lock screen', () => {
   it('shows stale notice when stale', async () => {
-    view = { ...view, enabled: true, stale: true, device: DEVICES[0], lastCheckinAt: '2026-11-20T09:00:00Z' };
+    view = { ...view, enabled: true, stale: true, device: { ...DEVICES[0], platform: 'android' as const }, lastCheckinAt: '2026-11-20T09:00:00Z' };
     await renderScreen();
     expect(await find(() => screen.getByText("Hasn't checked in for over a day, so it isn't locking"))).toBeTruthy();
     expect(screen.getByText('Quran Lock is on')).toBeTruthy();
@@ -88,7 +92,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('does not show the stale notice for a fresh lock', async () => {
-    view = { ...view, enabled: true, device: DEVICES[0], lastCheckinAt: '2026-11-23T09:00:00Z' };
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, lastCheckinAt: '2026-11-23T09:00:00Z' };
     await renderScreen();
     await find(() => screen.getByText('Quran Lock is on'));
     expect(screen.queryByText("Hasn't checked in for over a day, so it isn't locking")).toBeNull();
@@ -126,7 +130,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('says the lock will move when another phone is already set', async () => {
-    view = { ...view, device: DEVICES[1] };
+    view = { ...view, device: { ...DEVICES[1], platform: 'android' as const } };
     await renderScreen();
     await find(() => screen.getByLabelText('Turn on Quran Lock'));
     // The current phone is pre-chosen, so there is nothing to move yet.
@@ -136,7 +140,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('override buttons send 30/60/120', async () => {
-    view = { ...view, enabled: true, device: DEVICES[0] };
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
     await renderScreen();
     for (const [label, minutes] of [
       ['Unlock for 30 minutes', 30],
@@ -153,7 +157,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('shows when the unlock ends and "Lock again" ends it', async () => {
-    view = { ...view, enabled: true, device: DEVICES[0], overrideUntil: '2999-01-01T10:00:00Z' };
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, overrideUntil: '2999-01-01T10:00:00Z' };
     await renderScreen();
     expect(await find(() => screen.getByText(/^Unlocked until /))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Lock again'));
@@ -165,7 +169,7 @@ describe('Parent Quran Lock screen', () => {
     view = {
       ...view,
       enabled: true,
-      device: DEVICES[0],
+      device: { ...DEVICES[0], platform: 'android' as const },
       tamper: [
         { id: 't1', type: 'usage_access_revoked', at: '2026-11-20T08:00:00Z' },
         { id: 't3', type: 'service_stopped', at: '2026-11-22T08:00:00Z' },
@@ -230,7 +234,7 @@ describe('Parent Quran Lock screen', () => {
   });
 
   it('turning off sends enabled:false only, with no disclosure', async () => {
-    view = { ...view, enabled: true, device: DEVICES[0] };
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
     await renderScreen();
     await fireEvent.press(await find(() => screen.getByLabelText('Turn off Quran Lock')));
     await waitFor(() => expect(puts()).toHaveLength(1));
@@ -266,5 +270,99 @@ describe('Parent Quran Lock screen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/devices', params: { id: 'l2' } });
     // The disclosure is dismissed so the message is not buried.
     expect(screen.queryByText('Before you turn this on')).toBeNull();
+  });
+
+  it('takes its words from the catalog', async () => {
+    view = { ...view, enabled: false };
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranLockParentOff))).toBeTruthy();
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
+    qc.clear();
+    await renderScreen();
+    expect(await find(() => screen.getAllByLabelText(copy.quranLockParentOverride30)[0])).toBeTruthy();
+    expect(screen.getAllByLabelText(copy.quranLockParentOverride60).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(copy.quranLockParentOverride120).length).toBeGreaterThan(0);
+  });
+
+  it('has no screen words typed into the file', () => {
+    const src = readFileSync(require.resolve('../../app/family/quran-lock.tsx'), 'utf8');
+    for (const text of ['Unlock for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
+      expect(src).not.toContain(text);
+    }
+  });
+
+  describe('on an iPhone', () => {
+    const IPHONE = { id: 'd1', label: "Yusuf's iPhone", platform: 'ios' as const };
+
+    it('says it is locking an iPhone with the strength, and sends the apps note instead of the apps card', async () => {
+      view = { ...view, enabled: true, device: IPHONE, iosStrength: 'soft', lastCheckinAt: '2026-11-23T09:00:00Z' };
+      await renderScreen();
+      expect(
+        await find(() => screen.getByText(copy.quranLockParentLockingIphone({ device: IPHONE.label, strength: copy.quranLockStrengthSoft }))),
+      ).toBeTruthy();
+      expect(screen.getByText(copy.quranLockStrengthSoftHint)).toBeTruthy();
+      expect(await find(() => screen.getByText(copy.quranLockParentAppsOnPhone({ name: 'Yusuf' })))).toBeTruthy();
+      expect(screen.queryByText(copy.quranLockParentAppsTitle)).toBeNull();
+      expect(screen.getAllByLabelText(copy.quranLockParentOverride30).length).toBeGreaterThan(0);
+    });
+
+    it('shows the Firm hint for a Firm lock', async () => {
+      view = { ...view, enabled: true, device: IPHONE, iosStrength: 'firm' };
+      await renderScreen();
+      expect(await find(() => screen.getByText(copy.quranLockStrengthFirmHint))).toBeTruthy();
+    });
+
+    it('keeps the apps card for an Android phone', async () => {
+      view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' } };
+      await renderScreen();
+      expect(await find(() => screen.getByText(copy.quranLockParentAppsTitle))).toBeTruthy();
+      expect(screen.queryByText(copy.quranLockParentAppsOnPhone({ name: 'Yusuf' }))).toBeNull();
+    });
+
+    it('asks for setup on the iPhone first and offers no turn-on', async () => {
+      view = { ...view, device: IPHONE, iosStrength: null };
+      await renderScreen();
+      expect(await find(() => screen.getByText(copy.quranLockParentSetupOnPhoneTitle({ name: 'Yusuf' })))).toBeTruthy();
+      for (const step of copy.quranLockParentSetupOnPhoneSteps) expect(await find(() => screen.getByText(step))).toBeTruthy();
+      expect(screen.queryByLabelText(copy.quranLockParentTurnOn)).toBeNull();
+    });
+
+    it('enabled for an iPhone that is not set up yet shows the setup card, not "on", and keeps Turn off', async () => {
+      view = { ...view, enabled: true, device: IPHONE, iosStrength: null };
+      await renderScreen();
+      expect(await find(() => screen.getByText(copy.quranLockParentSetupOnPhoneTitle({ name: 'Yusuf' })))).toBeTruthy();
+      expect(screen.getByText(copy.quranLockParentOff)).toBeTruthy();
+      expect(screen.queryByText(copy.quranLockParentOn)).toBeNull();
+      expect(screen.queryByText(copy.quranLockParentUnlockTitle)).toBeNull();
+      expect(screen.getByLabelText(copy.quranLockParentTurnOff)).toBeTruthy();
+    });
+
+    it('turns on normally once the iPhone has chosen a strength, without sending one', async () => {
+      view = { ...view, device: IPHONE, iosStrength: 'soft' };
+      await renderScreen();
+      await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockParentTurnOn)));
+      await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockConfirm)));
+      await waitFor(() => expect(puts()).toHaveLength(1));
+      expect(puts()[0][1].body).toEqual({ enabled: true, deviceId: 'd1', acknowledgedPolicy: true });
+    });
+
+    it('explains a setup_on_device_required answer', async () => {
+      mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+        if (path.endsWith('/devices')) return { devices: DEVICES };
+        if (init?.method === 'PUT') throw new ApiError(409, 'setup_on_device_required', 'raw server text');
+        return { ...view, device: null };
+      });
+      await renderScreen();
+      await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockParentUse({ label: "Yusuf's tablet" }))));
+      await fireEvent.press(screen.getByLabelText(copy.quranLockParentTurnOn));
+      await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockConfirm)));
+      expect(await find(() => screen.getByText(copy.quranLockSetupOnDevice))).toBeTruthy();
+    });
+
+    it('lists a removed Screen Time permission among the recent changes', async () => {
+      view = { ...view, enabled: true, device: IPHONE, iosStrength: 'soft', tamper: [{ id: 't1', type: 'screen_time_revoked', at: '2026-11-23T09:00:00Z' }] };
+      await renderScreen();
+      expect(await find(() => screen.getByText(new RegExp(copy.quranLockTamper.screen_time_revoked)))).toBeTruthy();
+    });
   });
 });

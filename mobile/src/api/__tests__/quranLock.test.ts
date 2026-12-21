@@ -25,7 +25,8 @@ const view = {
   enabled: true,
   lockStartTime: '16:00',
   allowlist: [{ package: 'com.whatsapp', label: 'WhatsApp' }],
-  device: { id: 'd1', label: 'Amina phone' },
+  device: { id: 'd1', label: 'Amina phone', platform: 'android' },
+  iosStrength: null,
   lastCheckinAt: '2026-11-23T10:00:00.000Z',
   stale: false,
   overrideUntil: null,
@@ -55,6 +56,7 @@ describe('parseQuranLock', () => {
       lockStartTime: '16:00',
       allowlist: [],
       device: null,
+      iosStrength: null,
       lastCheckinAt: null,
       stale: false,
       overrideUntil: null,
@@ -72,6 +74,42 @@ describe('parseQuranLock', () => {
     });
     expect(v.allowlist).toEqual([{ package: 'a.b', label: 'Ok' }]);
     expect(v.tamper).toEqual([view.tamper[0]]);
+  });
+});
+
+describe('parseQuranLock on iPhone', () => {
+  it('reads an old server answer as an Android phone with no strength', () => {
+    const { platform: _p, ...device } = view.device;
+    const { iosStrength: _s, ...old } = view;
+    const v = parseQuranLock({ ...old, device });
+    expect(v.device).toEqual({ id: 'd1', label: 'Amina phone', platform: 'android' });
+    expect(v.iosStrength).toBeNull();
+  });
+
+  it('keeps the platform and the strength of a new answer', () => {
+    const v = parseQuranLock({ ...view, device: { id: 'd2', label: "Amina's iPhone", platform: 'ios' }, iosStrength: 'firm' });
+    expect(v.device).toEqual({ id: 'd2', label: "Amina's iPhone", platform: 'ios' });
+    expect(v.iosStrength).toBe('firm');
+    expect(parseQuranLock({ ...view, iosStrength: 'soft' }).iosStrength).toBe('soft');
+  });
+
+  it('ignores a platform or strength it does not know', () => {
+    const v = parseQuranLock({ ...view, device: { id: 'd', label: 'x', platform: 'windows' }, iosStrength: 'strong' });
+    expect(v.device?.platform).toBe('android');
+    expect(v.iosStrength).toBeNull();
+  });
+
+  it('keeps screen_time_revoked tamper entries and still drops unknown kinds', () => {
+    const revoked = { id: 't2', type: 'screen_time_revoked', at: '2026-11-23T11:00:00.000Z' };
+    const v = parseQuranLock({ ...view, tamper: [revoked, { id: 't3', type: 'nonsense', at: 'now' }] });
+    expect(v.tamper).toEqual([revoked]);
+  });
+
+  it('never throws on garbage', () => {
+    for (const junk of [undefined, 3, 'x', [], { device: 5, iosStrength: {}, tamper: 'no' }]) {
+      expect(() => parseQuranLock(junk)).not.toThrow();
+    }
+    expect(parseQuranLock({ device: 5 }).device).toBeNull();
   });
 });
 

@@ -36,9 +36,17 @@ describe('putBody', () => {
     },
   );
 
-  it.each(['00:00', '09:05', '23:59'])('accepts lockStartTime %s', (t) => {
+  it.each(['00:00', '09:05', '23:00'])('accepts lockStartTime %s', (t) => {
     expect(putBody.safeParse({ lockStartTime: t }).success).toBe(true);
   });
+
+  // Screen Time needs a 15-minute window before midnight, so a later start never engages on iPhone.
+  it.each(['23:01', '23:30', '23:44', '23:59'])(
+    'rejects lockStartTime %s as too late to lock',
+    (t) => {
+      expect(putBody.safeParse({ lockStartTime: t }).success).toBe(false);
+    },
+  );
 
   it.each(['whatsapp', '1com.app', 'com..app', 'com.app.', 'com.app name', '.com.app', 'com.a-b'])(
     'rejects package %j',

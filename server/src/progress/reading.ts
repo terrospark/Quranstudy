@@ -67,11 +67,11 @@ export async function readingRoutes(app: FastifyInstance, deps: ReadingRouteDeps
                 count(distinct verse_key)::int as read,
                 max(split_part(verse_key, ':', 2)::int) as last_verse,
                 to_char(max(local_date), 'YYYY-MM-DD') as last_date
-           from daily_portion_ayah_done where learner_id = ${l}
+           from daily_portion_ayah_done where learner_id = ${l} and way = 'read'
           group by 1 order by max(local_date) desc, 1`,
         `select coalesce(sum(seconds), 0)::int as seconds from reading_time where learner_id = ${l}`,
         `select distinct split_part(verse_key, ':', 1)::int as chapter, split_part(verse_key, ':', 2)::int as verse
-           from daily_portion_ayah_done where learner_id = ${l}`,
+           from daily_portion_ayah_done where learner_id = ${l} and way = 'read'`,
       ])) as [
         QueryResult,
         QueryResult<ChapterRow>,

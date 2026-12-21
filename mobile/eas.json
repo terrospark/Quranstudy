@@ -17,10 +17,41 @@
       "channel": "preview",
       "environment": "preview"
     },
+    "selflock": {
+      "extends": "preview",
+      "channel": "selflock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1"
+      }
+    },
+    "childlock": {
+      "extends": "preview",
+      "channel": "childlock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_SPIKE": "1"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
       "environment": "production"
+    },
+    "testflight-selflock": {
+      "extends": "production",
+      "channel": "selflock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1"
+      }
+    },
+    "testflight-childlock": {
+      "extends": "production",
+      "channel": "childlock",
+      "env": {
+        "EXPO_PUBLIC_QURAN_LOCK": "1",
+        "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+      }
     }
   },
   "submit": {
@@ -28,6 +59,12 @@
       "ios": {
         "ascAppId": "6843390559"
       }
+    },
+    "testflight-selflock": {
+      "extends": "production"
+    },
+    "testflight-childlock": {
+      "extends": "production"
     }
   }
 }
