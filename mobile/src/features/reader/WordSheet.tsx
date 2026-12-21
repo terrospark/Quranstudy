@@ -20,6 +20,7 @@ import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+import { useStudyGlyph } from './studyGlyph';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
 import { useKnownByHand } from './knownByHand';
@@ -90,6 +91,10 @@ export function WordSheet({ loc }: { loc: string }) {
   const isKnown = knownFromPractice || knownByHand;
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
+  const mushafGlyphs = useReaderSettings((s) => s.mushafGlyphs);
+  // The printed Mushaf's own glyph for this word, as Study draws it. The text face set the
+  // word's small marks (a stop sign, a small meem) adrift above and below it.
+  const glyph = useStudyGlyph(word, { script, tajweed, mushafGlyphs });
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
   const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
@@ -116,19 +121,24 @@ export function WordSheet({ loc }: { loc: string }) {
             </Text>
           )}
           <Text
+            testID="word-sheet-word"
             accessibilityRole="header"
             accessibilityLanguage="ar"
+            // A page-font glyph is a private code, so a screen reader is given the word's own letters.
+            accessibilityLabel={glyph ? wordText(word, script) : undefined}
             style={[
               styles.word,
               {
-                fontFamily: face.family,
+                fontFamily: glyph ? glyph.family : face.family,
                 fontSize: heroFont,
                 lineHeight: heroFont * Math.max(face.lineRatio, 2.25),
                 color: j.accent,
               },
             ]}
           >
-            {segments
+            {glyph
+              ? glyph.text
+              : segments
               ? segments.map((segment, i) => (
                   <Text
                     key={`${i}-${segment.text}`}
