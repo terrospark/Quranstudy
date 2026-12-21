@@ -97,7 +97,7 @@ export function HintBubble({ id, title, body, phase, progress, arrow, motif, onN
   return (
     <Animated.View
       testID={`hint-${id}`}
-      pointerEvents={done ? 'none' : 'box-none'}
+      pointerEvents={done ? 'none' : 'auto'}
       style={[styles.card, { backgroundColor: j.card, borderColor: j.cardBorder, shadowColor: j.ink }, style, enter]}
     >
       {arrow && <Arrow id={id} side={arrow.side} x={arrow.x} fill={j.card} line={j.cardBorder} />}
@@ -147,7 +147,7 @@ export function HintBubble({ id, title, body, phase, progress, arrow, motif, onN
   );
 }
 
-/** The pointer. Its track is forced left to right so `x` is a physical distance in Arabic too. */
+/** The pointer. Its track is forced left to right, so `marginStart` there is the physical left and `x` stays a distance from the left edge in Arabic too. */
 function Arrow({ id, side, x, fill, line }: { id: HintId; side: 'top' | 'bottom'; x?: number; fill: string; line: string }) {
   const top = side === 'top';
   return (
@@ -162,7 +162,7 @@ function Arrow({ id, side, x, fill, line }: { id: HintId; side: 'top' | 'bottom'
           styles.tip,
           { backgroundColor: fill, borderColor: line },
           top ? styles.tipTop : styles.tipBottom,
-          x !== undefined && { marginLeft: x - ARROW / 2 },
+          x !== undefined && { marginStart: x - ARROW / 2 },
         ]}
       />
     </View>

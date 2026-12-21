@@ -121,8 +121,21 @@ describe('HintBubble', () => {
     await render(bubble({ arrow: { side: 'top', x: 100 } }));
     const flatOf = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(5).filter(Boolean));
     const tip = flatOf(screen.getByTestId('hint-reader.listen-arrow-tip'));
-    expect(tip.marginLeft).toBe(94); // 100 minus half the 12 pt arrow
+    // The track is forced left to right, so `marginStart` there is the physical left, and unlike
+    // `marginLeft` it does not depend on how the root's left/right swap is applied.
+    expect(tip.marginStart).toBe(94); // 100 minus half the 12 pt arrow
+    expect(tip.marginLeft).toBeUndefined();
     expect(flatOf(screen.getByTestId('hint-reader.listen-arrow')).direction).toBe('ltr');
+  });
+
+  it('takes its own touches while showing, so a tap on it never reaches the page behind', async () => {
+    await render(bubble());
+    expect(screen.getByTestId('hint-reader.listen').props.pointerEvents).toBe('auto');
+  });
+
+  it("lets touches through once done, when it is only a tick on its way out", async () => {
+    await render(bubble({ phase: 'done' }));
+    expect(screen.getByTestId('hint-reader.listen', hidden).props.pointerEvents).toBe('none');
   });
 
   it('draws the tap motif inside the bubble', async () => {
