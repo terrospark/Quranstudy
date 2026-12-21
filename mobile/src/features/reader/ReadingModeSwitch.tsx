@@ -152,7 +152,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
 
   return (
     <View testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
-      <HintPulse on={hinted} radius={22}>
+      <HintPulse on={hinted} radius={22} inside color={tone.seed}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={copy.readingMode}

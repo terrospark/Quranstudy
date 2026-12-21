@@ -30,6 +30,8 @@ export function readerQuiet(o: {
   voiceOpen: boolean;
   panelOpen: boolean;
   selected: boolean;
+  /** A word is open under its ayah in Study: the Learner is reading it, and a bubble would cover it. */
+  wordOpen: boolean;
   revealed: boolean;
   loading: boolean;
   playing: boolean;
@@ -37,7 +39,7 @@ export function readerQuiet(o: {
   focused: boolean;
 }): boolean {
   if (!o.focused) return false;
-  const occupied = o.busy || o.chooserVisible || o.optionsOpen || o.voiceOpen || o.panelOpen || o.selected;
+  const occupied = o.busy || o.chooserVisible || o.optionsOpen || o.voiceOpen || o.panelOpen || o.selected || o.wordOpen;
   return !occupied && o.revealed && !o.loading && !o.playing;
 }
 

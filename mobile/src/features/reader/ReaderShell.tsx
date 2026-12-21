@@ -19,6 +19,7 @@ import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
 import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst } from './readerHints';
 import { ReaderTips } from './ReaderTips';
+import { useRootThread } from './rootThread';
 import { usePlayAction } from './usePlayAction';
 import { voiceCommandsReady } from './VoiceCommandSheet';
 import { VoiceCommands, type VoiceScreen } from './VoiceCommands';
@@ -117,6 +118,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   const mushafMotion = useReaderSettings((s) => s.mushafMotion);
   const motionChosen = useReaderSettings((s) => s.motionChosen);
   const selected = useAyahSelection((s) => s.verseKey);
+  const wordOpen = useRootThread((s) => s.loc !== null);
 
   const { play, playing, loading, disabled, error, retry } = usePlayAction(chapter, visibleVerse);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -247,6 +249,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     voiceOpen,
     panelOpen,
     selected: selected !== null,
+    wordOpen,
     revealed,
     loading,
     playing,

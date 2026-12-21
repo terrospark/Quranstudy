@@ -35,9 +35,15 @@ describe('nextHint', () => {
     expect(nextHint({ ...base, skips: { 'reader.ayah': 1 } })).toBe('reader.ayah');
   });
 
-  it('shows nothing on a screen the old store marked seen', () => {
-    expect(nextHint({ ...base, oldSeen: ['reader'] })).toBeNull();
-    expect(nextHint({ ...base, oldSeen: ['reader'], done: ['reader.ayah'], skips: { 'reader.mode': 1 } })).toBeNull();
+  it('the old reader flag settles only the ayah hint, because the first word tap set it', () => {
+    expect(isSettled('reader.ayah', { done: [], skips: {}, oldSeen: ['reader'] })).toBe(true);
+    expect(nextHint({ ...base, oldSeen: ['reader'] })).toBe('reader.listen');
+    expect(nextHint({ ...base, oldSeen: ['reader'], done: ['reader.listen'], skips: { 'reader.mode': 1 } })).toBe('reader.mode');
+  });
+
+  it('the old tafsir and practice flags still settle their one hint', () => {
+    expect(nextHint({ ...base, screen: 'tafsir', eligible: ['tafsir.size'], oldSeen: ['tafsir'] })).toBeNull();
+    expect(nextHint({ ...base, screen: 'practice', eligible: ['practice.word'], oldSeen: ['practice'] })).toBeNull();
   });
 
   it('does not let the old reader flag settle the tafsir hint', () => {
