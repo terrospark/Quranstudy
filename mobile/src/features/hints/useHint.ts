@@ -152,15 +152,23 @@ export function useHint(
     onScreenRef.current = shownNow !== null;
   });
 
+  // The slot is shared by every mounted instance (the tafsir sheet opens over the Reader), so an
+  // instance only clears it when it still holds this instance's own hint.
+  const putInSlot = useRef<HintId | null>(null);
+  const clearOwn = () => {
+    const mine = putInSlot.current;
+    putInSlot.current = null;
+    if (mine !== null && useShownHint.getState().shown === mine) useShownHint.setState({ shown: null });
+  };
   useEffect(() => {
-    useShownHint.setState({ shown: shownNow });
+    if (shownNow === null) {
+      clearOwn();
+    } else {
+      putInSlot.current = shownNow;
+      useShownHint.setState({ shown: shownNow });
+    }
   }, [shownNow]);
-  useEffect(
-    () => () => {
-      useShownHint.setState({ shown: null });
-    },
-    [],
-  );
+  useEffect(() => clearOwn, []);
 
   const notNow = useCallback(() => {
     if (picked === null) return;

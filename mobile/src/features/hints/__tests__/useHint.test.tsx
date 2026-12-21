@@ -369,4 +369,16 @@ describe('useHintOn', () => {
     const probe = await renderHook(() => useHintOn('reader.ayah'));
     expect(probe.result.current).toBe(false);
   });
+  it('a second hook mounting or unmounting leaves the first one\'s hint in the slot', async () => {
+    const first = await renderHook(() => ({
+      h: useHint('reader', { eligible: READER, quiet: true }),
+      on: useHintOn('reader.ayah'),
+    }));
+    await advance(QUIET_MS);
+    expect(first.result.current.on).toBe(true);
+    const second = await renderHook(() => useHint('tafsir', { eligible: ['tafsir.size'], quiet: false }));
+    expect(first.result.current.on).toBe(true);
+    await second.unmount();
+    expect(first.result.current.on).toBe(true);
+  });
 });
