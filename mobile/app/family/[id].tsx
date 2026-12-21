@@ -229,7 +229,7 @@ export default function ChildPage() {
         {!own && (
           <SettingCard
             label={`Sign in on ${name}'s device`}
-            value="QR code, username and PIN"
+            value="QR code, or a name and PIN"
             href={{ pathname: '/family/devices', params }}
             hint={copy.settingOpensPage}
           />

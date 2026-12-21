@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PIN_RE, USERNAME_RE, tokenFromPairingLink } from '../src/api/childLink';
+import { PIN_RE, SIGN_IN_NAME_MAX, isEmail, isSignInName, tokenFromPairingLink } from '../src/api/childLink';
+import { ApiError } from '../src/api/errors';
 import { joinWithPairing, joinWithPin } from '../src/api/childSession';
 import { copy } from '../src/copy';
 import { useJariya } from '../src/theme/theme';
@@ -14,12 +15,13 @@ import { NativeOnly } from '../src/platform/NativeOnly';
 
 type Mode = 'scan' | 'pin';
 
-/** For a child's own phone: scan the code on the parent's phone, or type the username and PIN. */
+/** For a child's own phone: scan the code on the parent's phone, or type your parent's email, name and PIN. */
 function ChildJoin() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('scan');
   const [permission, requestPermission] = useCameraPermissions();
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,14 @@ function ChildJoin() {
     if (router.canDismiss()) router.dismissAll();
     router.replace('/today');
   };
-  const run = async (job: () => Promise<void>) => {
+  const canSignIn = isEmail(email) && isSignInName(username) && PIN_RE.test(pin) && !busy;
+  /** Typed sign-in: a wrong email, name or PIN and a lock-out have our own lines, never the server's. */
+  const typedError = (e: unknown) => {
+    if (e instanceof ApiError && (e.code === 'locked' || e.status === 429)) return copy.childJoinLocked;
+    if (e instanceof ApiError && e.code === 'wrong_credentials') return copy.childJoinWrong;
+    return null;
+  };
+  const run = async (job: () => Promise<void>, explain: (e: unknown) => string | null = () => null) => {
     setBusy(true);
     setError(null);
     try {
@@ -49,7 +58,7 @@ function ChildJoin() {
       finish();
     } catch (e) {
       setScanFailed(true);
-      setError(e instanceof Error ? e.message : 'That did not work. Try again.');
+      setError(explain(e) ?? (e instanceof Error ? e.message : 'That did not work. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -76,7 +85,7 @@ function ChildJoin() {
       <Text style={[styles.note, { color: j.soft }]}>
         {mode === 'scan'
           ? 'Ask your parent to open your profile in Jariya on their phone and tap “Show code”.'
-          : 'Type the username and PIN your parent chose for you.'}
+          : copy.childJoinTypeHint}
       </Text>
 
       {mode === 'scan' ? (
@@ -106,13 +115,26 @@ function ChildJoin() {
       ) : (
         <View style={{ gap: 12 }}>
           <TextInput
-            accessibilityLabel="Username"
-            placeholder="Username"
+            accessibilityLabel={copy.childJoinEmailLabel}
+            placeholder={copy.childJoinEmailLabel}
             placeholderTextColor={j.muted}
+            keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            textContentType="emailAddress"
+            value={email}
+            onChangeText={setEmail}
+            style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
+          />
+          <TextInput
+            accessibilityLabel={copy.childJoinNameLabel}
+            placeholder={copy.childJoinNameLabel}
+            placeholderTextColor={j.muted}
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={SIGN_IN_NAME_MAX}
             value={username}
-            onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))}
+            onChangeText={setUsername}
             style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
           />
           <TextInput
@@ -130,10 +152,10 @@ function ChildJoin() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Sign in"
-            accessibilityState={{ disabled: busy || !USERNAME_RE.test(username) || !PIN_RE.test(pin) }}
-            disabled={busy || !USERNAME_RE.test(username) || !PIN_RE.test(pin)}
-            onPress={() => void run(() => joinWithPin(username, pin))}
-            style={[styles.button, { backgroundColor: j.buttonFill, opacity: USERNAME_RE.test(username) && PIN_RE.test(pin) && !busy ? 1 : 0.5 }]}
+            accessibilityState={{ disabled: !canSignIn }}
+            disabled={!canSignIn}
+            onPress={() => void run(() => joinWithPin(email, username, pin), typedError)}
+            style={[styles.button, { backgroundColor: j.buttonFill, opacity: canSignIn ? 1 : 0.5 }]}
           >
             <Text style={[styles.buttonText, { color: j.buttonInk }]}>Sign in</Text>
           </Pressable>
@@ -159,7 +181,7 @@ function ChildJoin() {
         }}
         style={styles.link}
       >
-        <Text style={[styles.linkText, { color: j.accent }]}>{mode === 'scan' ? 'Use a username and PIN instead' : 'Scan a code instead'}</Text>
+        <Text style={[styles.linkText, { color: j.accent }]}>{mode === 'scan' ? copy.childJoinUseName : 'Scan a code instead'}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.link}>
         <Text style={[styles.linkText, { color: j.soft }]}>Back</Text>

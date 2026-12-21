@@ -136,6 +136,7 @@ describe.skipIf(!TEST_DATABASE_URL)('platform of a Child Device (Postgres)', () 
       '/v1/child/login',
       {},
       {
+        parentEmail: USER_A.email,
         username: 'star_p',
         pin: '482915',
         deviceLabel: 'Login iPhone',

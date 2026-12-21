@@ -1,5 +1,14 @@
 // Pure helpers (no network or storage), so they are cheap to test.
-export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+/** A sign-in name is free text: any letters, spaces, any language. Only the length is limited. */
+export const SIGN_IN_NAME_MAX = 30;
+/** Inner runs of spaces collapse and the ends are trimmed, as the server does. */
+export const tidySignInName = (t: string) => t.replace(/\s+/g, ' ').trim();
+export const isSignInName = (t: string) => {
+  const n = [...tidySignInName(t)].length;
+  return n >= 1 && n <= SIGN_IN_NAME_MAX;
+};
+/** Loose on purpose (the server is the judge): one @, something before it, a dot after it. */
+export const isEmail = (t: string) => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(t.trim());
 export const PIN_RE = /^\d{6}$/;
 
 /**

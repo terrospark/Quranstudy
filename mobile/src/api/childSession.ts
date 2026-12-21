@@ -4,6 +4,7 @@ import { useChildDevice } from '../state/childDevice';
 import { useLearner } from '../state/learner';
 import { useWelcome } from '../state/welcome';
 import { clearSelfLockLocal } from '../features/quranLock/self/bridge';
+import { tidySignInName } from './childLink';
 import { ApiError, api } from './client';
 import { GENERIC_MESSAGE, OFFLINE_MESSAGE } from './errors';
 import { queryClient } from './queryClient';
@@ -57,8 +58,16 @@ const platformField = () => (Platform.OS === 'ios' ? { platform: 'ios' as const 
 export const joinWithPairing = async (token: string) =>
   adopt(await publicPost('/v1/pairings/redeem', { token, deviceLabel: deviceLabel(), ...platformField() }));
 
-export const joinWithPin = async (username: string, pin: string) =>
-  adopt(await publicPost('/v1/child/login', { username, pin, deviceLabel: deviceLabel(), ...platformField() }));
+export const joinWithPin = async (parentEmail: string, username: string, pin: string) =>
+  adopt(
+    await publicPost('/v1/child/login', {
+      parentEmail: parentEmail.trim().toLowerCase(),
+      username: tidySignInName(username),
+      pin,
+      deviceLabel: deviceLabel(),
+      ...platformField(),
+    }),
+  );
 
 /** Only a parent can do this: the server checks the parent PIN, then ends this device's login. */
 export async function childSignOut(parentPin: string): Promise<void> {

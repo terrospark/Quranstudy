@@ -113,3 +113,81 @@ describe('Child sign-in: Back', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 });
+
+describe('Child sign-in by typing', () => {
+  const typed = async () => {
+    await open();
+    await fireEvent.press(screen.getByText(copy.childJoinUseName));
+  };
+  const fill = async (email: string, name: string, pin: string) => {
+    await fireEvent.changeText(screen.getByLabelText(copy.childJoinEmailLabel), email);
+    await fireEvent.changeText(screen.getByLabelText(copy.childJoinNameLabel), name);
+    await fireEvent.changeText(screen.getByLabelText('PIN'), pin);
+  };
+  const off = () => screen.getByLabelText('Sign in').props.accessibilityState.disabled;
+
+  it('asks for the parent’s email first, then the name, then the PIN', async () => {
+    await typed();
+    expect(screen.getByText(copy.childJoinTypeHint)).toBeTruthy();
+    const labels = screen.getAllByLabelText(/./).map((n) => n.props.accessibilityLabel);
+    const at = (l: string) => labels.indexOf(l);
+    expect(at(copy.childJoinEmailLabel)).toBeGreaterThan(-1);
+    expect(at(copy.childJoinEmailLabel)).toBeLessThan(at(copy.childJoinNameLabel));
+    expect(at(copy.childJoinNameLabel)).toBeLessThan(at('PIN'));
+    const email = screen.getByLabelText(copy.childJoinEmailLabel).props;
+    expect(email.keyboardType).toBe('email-address');
+    expect(email.autoCapitalize).toBe('none');
+    expect(email.autoCorrect).toBe(false);
+    expect(email.textContentType).toBe('emailAddress');
+    const name = screen.getByLabelText(copy.childJoinNameLabel).props;
+    expect(name.maxLength).toBe(30);
+  });
+
+  it('hands what was typed to joinWithPin untouched (it lower-cases the email and tidies the name: see childSession.test)', async () => {
+    mockJoinPin.mockResolvedValue(undefined);
+    await typed();
+    await fill(' Mum@Example.com ', 'Yusuf   Ali', '482915');
+    expect(screen.getByLabelText(copy.childJoinNameLabel).props.value).toBe('Yusuf   Ali');
+    expect(off()).toBe(false);
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    expect(mockJoinPin).toHaveBeenCalledWith(' Mum@Example.com ', 'Yusuf   Ali', '482915');
+    expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+  });
+
+  it('keeps the button off without an email, a name or a full PIN', async () => {
+    await typed();
+    expect(off()).toBe(true);
+    await fill('', 'Yusuf', '482915');
+    expect(off()).toBe(true);
+    await fill('mum@example', 'Yusuf', '482915');
+    expect(off()).toBe(true);
+    await fill('mum@example.com', '  ', '482915');
+    expect(off()).toBe(true);
+    await fill('mum@example.com', 'Yusuf', '48291');
+    expect(off()).toBe(true);
+    await fill('mum@example.com', 'Yusuf', '482915');
+    expect(off()).toBe(false);
+    expect(mockJoinPin).not.toHaveBeenCalled();
+  });
+
+  it('answers wrong_credentials with our own line, never the server text', async () => {
+    mockJoinPin.mockRejectedValue(new ApiError(401, 'wrong_credentials', 'Server: no such child.'));
+    await typed();
+    await fill('mum@example.com', 'Yusuf', '482915');
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    expect(await screen.findByText(copy.childJoinWrong)).toBeTruthy();
+    expect(screen.queryByText('Server: no such child.')).toBeNull();
+  });
+
+  it.each([
+    ['the locked code', new ApiError(429, 'locked', 'Server: locked.')],
+    ['a bare 429', new ApiError(429, undefined, 'Server: slow down.')],
+  ])('answers %s with the 15 minute line, not the Parent PIN one', async (_n, err) => {
+    mockJoinPin.mockRejectedValue(err);
+    await typed();
+    await fill('mum@example.com', 'Yusuf', '482915');
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    expect(await screen.findByText(copy.childJoinLocked)).toBeTruthy();
+    expect(screen.queryByText(/Server:/)).toBeNull();
+  });
+});

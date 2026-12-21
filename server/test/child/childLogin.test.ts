@@ -75,6 +75,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
         })
       ).statusCode,
     ).toBe(404);
+    // Another family may use the same name: the parent's email tells them apart.
     expect(
       (
         await call('PUT', `/v1/learners/${otherChildId}/login`, auth(USER_B), {
@@ -82,7 +83,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
           pin: '730264',
         })
       ).statusCode,
-    ).toBe(409);
+    ).toBe(200);
     await call('PUT', `/v1/learners/${otherChildId}/login`, auth(USER_B), {
       username: 'moon_2',
       pin: '730264',
@@ -94,7 +95,12 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
 
   it('signs in with username and PIN, with one generic error and a lock-out', async () => {
     const login = (username: string, pin: string) =>
-      call('POST', '/v1/child/login', {}, { username, pin, deviceLabel: 'Tablet' });
+      call(
+        'POST',
+        '/v1/child/login',
+        {},
+        { parentEmail: USER_A.email, username, pin, deviceLabel: 'Tablet' },
+      );
     const wrongPin = await login('star_1', '000000');
     const noUser = await login('nobody_1', '000000');
     expect(wrongPin.statusCode).toBe(401);
@@ -114,7 +120,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       'POST',
       '/v1/child/login',
       {},
-      { username: 'moon_2', pin: '730264', deviceLabel: 'Phone' },
+      { parentEmail: USER_B.email, username: 'moon_2', pin: '730264', deviceLabel: 'Phone' },
     );
     const token = res.json().session.accessToken as string;
     const me = (await call('GET', '/v1/me', bearer(token))).json();
@@ -179,7 +185,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
         'POST',
         '/v1/child/login',
         {},
-        { username: 'moon_2', pin: '730264', deviceLabel: 'Kid phone' },
+        { parentEmail: USER_B.email, username: 'moon_2', pin: '730264', deviceLabel: 'Kid phone' },
       )
     ).json();
     const headers = bearer(dev.session.accessToken);
@@ -210,7 +216,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
         'POST',
         '/v1/child/login',
         {},
-        { username: 'moon_2', pin: '730264', deviceLabel: 'Again' },
+        { parentEmail: USER_B.email, username: 'moon_2', pin: '730264', deviceLabel: 'Again' },
       )
     ).json();
     expect((await call('DELETE', `/v1/learners/${otherChildId}`, auth(USER_B))).statusCode).toBe(
@@ -227,7 +233,7 @@ describe.skipIf(!TEST_DATABASE_URL)('child login (Postgres)', () => {
       'POST',
       '/v1/child/login',
       {},
-      { username: 'star_1', pin: '482915', deviceLabel: 'Tablet' },
+      { parentEmail: USER_A.email, username: 'star_1', pin: '482915', deviceLabel: 'Tablet' },
     );
     expect(res.statusCode).toBe(401);
   });

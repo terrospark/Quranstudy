@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 
-export { PIN_RE, USERNAME_RE, isGuessablePin, pairingLink, tokenFromPairingLink } from './childLink';
+export {
+  PIN_RE,
+  SIGN_IN_NAME_MAX,
+  isEmail,
+  isGuessablePin,
+  isSignInName,
+  pairingLink,
+  tidySignInName,
+  tokenFromPairingLink,
+} from './childLink';
 
 export interface ChildDevice {
   id: string;

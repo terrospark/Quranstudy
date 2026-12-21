@@ -22,8 +22,8 @@ import {
 import { PLATFORMS, type Platform } from '../quranLock/iphone.js';
 import { hashPin, verifyPin } from './pin.js';
 
-/** How many usernames a parent may try (and be told are taken) in 15 minutes. */
-export const MAX_USERNAME_TRIES = 10;
+/** The longest sign-in name a parent may give a child, counted in characters. */
+export const SIGN_IN_NAME_MAX = 30;
 
 const pinSchema = z.string().regex(/^\d{6}$/, 'The PIN must be 6 digits');
 /**
@@ -47,19 +47,31 @@ export function isGuessablePin(pin: string): boolean {
 
 /**
  * Failed child sign-ins allowed from one client address in the lock window, across every
- * username: the per-username limit alone lets one client try a common PIN on many usernames.
+ * child: the per-child limit alone lets one client try a common PIN on many children.
  */
 export const MAX_FAILED_TRIES_PER_CLIENT = 15;
+/** One spelling for a name however the keyboard composed it, with tidy spaces. */
+export const tidySignInName = (name: string) => name.normalize('NFC').replace(/\s+/g, ' ').trim();
+/** Names are the same whatever their capitals. */
+const sameSignInName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/**
+ * A child's sign-in name is whatever the parent types: any script, capitals, spaces. It only has
+ * to be 1 to 30 characters, and different from the parent's other children.
+ */
 const usernameSchema = z
   .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_]{3,20}$/, 'Use 3 to 20 letters, numbers or underscores');
+  .transform(tidySignInName)
+  .refine((n) => {
+    const length = [...n].length;
+    return length >= 1 && length <= SIGN_IN_NAME_MAX && !/\p{Cc}/u.test(n);
+  }, `Use 1 to ${SIGN_IN_NAME_MAX} characters`);
+/** The parent's email tells families apart, so two of them can use the same child name. */
+const parentEmailSchema = z.string().trim().toLowerCase().max(254).email('Type the parent email');
 const labelSchema = z.string().trim().min(1).max(40);
 const uuid = z.string().uuid();
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
-const WRONG = { error: { code: 'wrong_credentials', message: 'Wrong username or PIN' } };
+const WRONG = { error: { code: 'wrong_credentials', message: 'Wrong email, name or PIN' } };
 
 type Deps = Pick<AccountRouteDeps, 'db' | 'authAdmin' | 'now'> & {
   signedIn?: boolean;
@@ -70,7 +82,7 @@ type Deps = Pick<AccountRouteDeps, 'db' | 'authAdmin' | 'now'> & {
   clientAddressKnown?: boolean;
 };
 
-/** Parent-side child login: usernames, PINs, QR pairings and the device list. */
+/** Parent-side child login: sign-in names, PINs, QR pairings and the device list. */
 export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
   const { db } = deps;
   const now = deps.now ?? (() => new Date());
@@ -115,22 +127,6 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
       req.body,
     );
     if (!(await guard(user.id, id, reply))) return;
-    // "Taken" tells whether a child username exists, and a username is half of a child's
-    // sign-in. Each try counts until it succeeds, so an account can be told "taken" only
-    // MAX_USERNAME_TRIES times in 15 minutes: enough to find a free name, too few to list them.
-    const tries = await takeTry(
-      db,
-      [{ key: `username:${user.id}`, max: MAX_USERNAME_TRIES }],
-      now(),
-    );
-    if (!tries) {
-      return reply.status(429).send({
-        error: {
-          code: 'locked',
-          message: 'Too many tries. Wait 15 minutes, then try again.',
-        },
-      });
-    }
     const pinHash = await hashPin(body.pin);
     try {
       await db.asService((q) =>
@@ -144,12 +140,15 @@ export async function childParentRoutes(app: FastifyInstance, deps: Deps) {
     } catch (e) {
       if ((e as { code?: string }).code === '23505') {
         return reply.status(409).send({
-          error: { code: 'username_taken', message: 'That username is taken. Try another.' },
+          // Only ever the parent's own children: names are kept apart per family.
+          error: {
+            code: 'username_taken',
+            message: 'Another of your children already uses that name.',
+          },
         });
       }
       throw e;
     }
-    await db.asService((q) => releaseTries(q, tries));
     return { username: body.username };
   });
 
@@ -335,6 +334,7 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
         const body = parseInput(
           app,
           z.object({
+            parentEmail: parentEmailSchema,
             username: usernameSchema,
             pin: pinSchema,
             deviceLabel: labelSchema,
@@ -342,7 +342,9 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
           }),
           req.body,
         );
-        const key = `child:${body.username}`;
+        // Counted per family and name, whatever the capitals. Hashed so the table of tries
+        // holds no email address.
+        const key = `child:${sha256(`${body.parentEmail}\n${body.username.toLowerCase()}`)}`;
         const t = now();
         const limits: TryLimit[] = [{ key, max: MAX_FAILED_TRIES }];
         if (deps.clientAddressKnown && req.ip) {
@@ -351,18 +353,22 @@ export async function childDeviceRoutes(app: FastifyInstance, deps: Deps) {
         // Counted before the (slow) check, so parallel guesses cannot all slip under the limit.
         const tries = await takeTry(db, limits, t);
         if (!tries) return reply.status(429).send(LOCKED);
+        // The family's few children are read by the parent's email and the name is matched
+        // here, so capitals in any script compare the same way whatever the database's locale.
         const found = await db.asService(async (q) => {
           const { rows } = await q.query<{
             learner_id: string;
             pin_hash: string;
             account_id: string;
+            username: string;
           }>(
-            `select c.learner_id, c.pin_hash, l.account_id
-           from child_credentials c join learners l on l.id = c.learner_id
-          where lower(c.username) = $1`,
-            [body.username],
+            `select c.learner_id, c.pin_hash, c.account_id, c.username
+           from auth.users u join child_credentials c on c.account_id = u.id
+          where lower(u.email) = $1`,
+            [body.parentEmail],
           );
-          return rows[0] ?? null;
+          const same = rows.filter((r) => sameSignInName(r.username, body.username));
+          return same.find((r) => r.username === body.username) ?? same[0] ?? null;
         });
         const ok = await verifyPin(body.pin, found?.pin_hash);
         if (!found || !ok) return reply.status(401).send(WRONG);

@@ -6,9 +6,11 @@ import { confirmAction } from '../../src/platform/confirm';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import {
   PIN_RE,
-  USERNAME_RE,
+  SIGN_IN_NAME_MAX,
   isGuessablePin,
+  isSignInName,
   pairingLink,
+  tidySignInName,
   useChildDevices,
   useChildLogin,
   useCreatePairing,
@@ -19,6 +21,7 @@ import {
   type Pairing,
 } from '../../src/api/childLogin';
 import { useMe } from '../../src/api/queries';
+import { ApiError } from '../../src/api/errors';
 import { copy } from '../../src/copy';
 import { QrCode } from '../../src/features/family/QrCode';
 import { useJariya } from '../../src/theme/theme';
@@ -30,6 +33,8 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 const message = (e: unknown) => (e instanceof Error ? e.message : 'That did not work. Try again.');
+/** The one conflict the server reports for a name is another child of this family: said in our words. */
+const saveMessage = (e: unknown) => (e instanceof ApiError && e.code === 'username_taken' ? copy.childLoginNameTaken : message(e));
 /** A full new PIN the server would refuse as easy to guess: said on the spot, and not sent. */
 const tooEasy = (pin: string) => PIN_RE.test(pin) && isGuessablePin(pin);
 
@@ -146,7 +151,7 @@ function ParentPinCard() {
   );
 }
 
-function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
+function LoginCard({ learnerId, name, email }: { learnerId: string; name: string; email: string | null }) {
   const j = useJariya();
   const login = useChildLogin(learnerId);
   const save = useSetChildLogin(learnerId);
@@ -173,31 +178,37 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
     return (
       <Glass style={styles.card}>
         <Text style={[styles.title, { color: j.ink }]}>{`${name}'s sign-in`}</Text>
-        <Text style={[styles.note, { color: j.soft }]}>{`Username: ${current}`}</Text>
-        <Button title="Change username or PIN" quiet onPress={() => { setUsername(current); setEditing(true); }} />
+        {email && <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginEmailLine({ email })}</Text>}
+        <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginNameLine({ name: current })}</Text>
+        <Button title={copy.childLoginChange} quiet onPress={() => { setUsername(current); setEditing(true); }} />
       </Glass>
     );
   }
-  const ok = USERNAME_RE.test(username) && PIN_RE.test(pin) && !tooEasy(pin);
+  const ok = isSignInName(username) && PIN_RE.test(pin) && !tooEasy(pin);
   return (
     <Glass style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Set up ${name}'s sign-in`}</Text>
-      <Text style={[styles.note, { color: j.soft }]}>
-        Your child can sign in with a username and a 6-digit PIN when they cannot scan a code. Do not use their real name.
-      </Text>
-      <Field label="Username" value={username} onChangeText={(t) => { save.reset(); setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20)); }} maxLength={20} />
+      <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginHow}</Text>
+      <Field
+        label={copy.childLoginNameLabel}
+        value={username}
+        onChangeText={(t) => { save.reset(); setUsername(t); }}
+        maxLength={SIGN_IN_NAME_MAX}
+        autoCapitalize="words"
+        autoCorrect={false}
+      />
+      <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginNameHint}</Text>
       <Field label="Child PIN" value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
-      <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores.</Text>
       <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
       {tooEasy(pin) ? (
         <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinGuessable}</Text>
       ) : (
-        save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>
+        save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{saveMessage(save.error)}</Text>
       )}
       <Button
         title="Save sign-in"
         disabled={!ok || save.isPending}
-        onPress={() => save.mutate({ username, pin }, { onSuccess: leaveEditor })}
+        onPress={() => save.mutate({ username: tidySignInName(username), pin }, { onSuccess: leaveEditor })}
       />
       {current && <Button title={copy.cancel} quiet onPress={leaveEditor} />}
     </Glass>
@@ -308,7 +319,7 @@ export default function ChildDevices() {
         ) : (
           <>
             <ParentPinCard />
-            <LoginCard learnerId={learner.id} name={learner.displayName} />
+            <LoginCard learnerId={learner.id} name={learner.displayName} email={me.data?.email ?? null} />
             <QrCard learnerId={learner.id} name={learner.displayName} />
             <DevicesCard learnerId={learner.id} name={learner.displayName} />
           </>
