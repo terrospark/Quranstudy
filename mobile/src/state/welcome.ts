@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { DayPreset } from '../features/onboarding/dayChoice';
 
 /** Who the app is being set up for. */
 export type Audience = 'me' | 'child' | 'both';
@@ -12,10 +13,15 @@ interface WelcomeState {
   done: boolean;
   audience: Audience | null;
   level: ArabicLevel | null;
+  /** Which day the person chose in the welcome. Null until they choose one. */
+  preset: DayPreset | null;
+  /** The welcome was answered, not skipped, so this phone is a new start. */
+  fresh: boolean;
   /** The first-open reminders pop-up has been answered or dismissed. */
   remindersAsked: boolean;
   /** A guest asked for the daily-portion reminder; switched on once they have a learner. */
   portionWish: boolean;
+  setPreset: (preset: DayPreset | null) => void;
   setRemindersAsked: (asked: boolean) => void;
   setPortionWish: (wish: boolean) => void;
   complete: (audience: Audience, level: ArabicLevel | null) => void;
@@ -28,11 +34,14 @@ export const useWelcome = create<WelcomeState>()(
       done: false,
       audience: null,
       level: null,
+      preset: null,
+      fresh: false,
       remindersAsked: false,
       portionWish: false,
+      setPreset: (preset) => set({ preset }),
       setRemindersAsked: (remindersAsked) => set({ remindersAsked }),
       setPortionWish: (portionWish) => set({ portionWish }),
-      complete: (audience, level) => set({ done: true, audience, level }),
+      complete: (audience, level) => set({ done: true, audience, level, fresh: true }),
       skip: () => set({ done: true }),
     }),
     { name: 'jariya.welcome', storage: createJSONStorage(() => AsyncStorage) },

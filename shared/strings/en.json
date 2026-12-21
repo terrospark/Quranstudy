@@ -1948,7 +1948,22 @@
     "portionCountBy": "Count by",
     "portionGuestNote": "A daily portion is kept with a free account. Your choice stays on this phone and is set for you when you make one.",
     "whileYouRead": "While you read",
-    "recapLookValue": "{theme}, {mode}"
+    "recapLookValue": "{theme}, {mode}",
+    "dayTitle": "What does your day look like?",
+    "dayBody": "Pick one to start. You can change it any time.",
+    "dayRead": "Read",
+    "dayReadLine": "1 page a day",
+    "dayMemorize": "Memorize",
+    "dayMemorizeLine": "3 new ayat a day",
+    "dayBoth": "Both",
+    "dayBothLine": "1 page, or 3 new ayat",
+    "dayAdhkar": "Morning and evening adhkar",
+    "dayAdhkarHint": "Shows on Today under your portion.",
+    "dayChange": "Change",
+    "dayGuestNote": "Kept on this phone until you make a free account.",
+    "recapDay": "Your day",
+    "recapAdhkar": "Adhkar",
+    "recapAdhkarValue": "Morning and evening"
   },
   "qibla": {
     "needsLocation": "Allow location to use the compass. The Qibla is still shown from the top of the dial.",

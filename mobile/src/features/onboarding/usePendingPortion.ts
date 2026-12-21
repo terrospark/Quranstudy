@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useSetDailyPortion } from '../../api/family';
 import { useActiveLearnerId, useDailyPortion } from '../../api/queries';
+import { dayInput } from './dayChoice';
 import { usePortionChoice } from './portionChoice';
 
 /**
- * The daily portion picked in the welcome before there was a learner is saved to the first
- * learner the phone has, once, unless that learner already has a portion of their own.
+ * The day picked in the welcome is saved to the active learner, once, unless that learner
+ * already has Daily Portion settings: the account's own settings win and the pending day is dropped.
  */
 export function usePendingPortion() {
   const learnerId = useActiveLearnerId();
@@ -22,7 +23,7 @@ export function usePendingPortion() {
       return;
     }
     save.mutate(
-      { unit: pending.unit, amount: pending.amount, reminderTime: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC' },
+      dayInput(pending, Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC'),
       { onSuccess: () => usePortionChoice.getState().setPending(null) },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
