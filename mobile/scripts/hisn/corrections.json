@@ -9,7 +9,7 @@
       "new": " لِلَّهِ",
       "why": "لام الجر بلا كسرة: «للَّهِ» تُقرأ خطأً؛ الصواب «لِلَّهِ».",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 2,
@@ -19,7 +19,7 @@
       "new": " لِلَّهِ",
       "why": "«لِلَّهِ» بكسر لام الجر.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 2,
@@ -29,7 +29,7 @@
       "new": "اغْفِرْ",
       "why": "الفاء بلا كسرة في «اغْفِرْ».",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 2,
@@ -39,7 +39,7 @@
       "new": "أَكْبَرُ",
       "why": "سكون الكاف ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 2,
@@ -49,7 +49,7 @@
       "new": "شَرِيكَ",
       "why": "كسرة الراء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 3,
@@ -59,7 +59,7 @@
       "new": "أَذِنَ لِي",
       "why": "«لي» بلا كسرة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 5,
@@ -69,7 +69,7 @@
       "new": " لِلَّهِ",
       "why": "«لِلَّهِ» بكسر لام الجر.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 5,
@@ -79,7 +79,7 @@
       "new": "وَلاَ قُوَّةٍ",
       "why": "المحفوظ «مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ» مجرورًا، والنص ينتهي بـ«...» بلا حركة.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 10,
@@ -89,7 +89,7 @@
       "new": "الْخَبَائِثِ",
       "why": "فتحة الباء وكسرة الثاء ناقصتان.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -99,7 +99,7 @@
       "new": "بَصَرِي",
       "why": "كسرة زائدة على ياء المتكلم.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -109,7 +109,7 @@
       "new": "فَوْقِي",
       "why": "فتحتان على الفاء.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -119,7 +119,7 @@
       "new": "وَمِنْ تَحْتِي",
       "why": "واو العطف منفصلة بمسافة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -129,7 +129,7 @@
       "new": "وَعَنْ يَمِينِي نُوراً",
       "why": "واو منفصلة، وكسرة في غير موضعها، و«نُوراَ» فتحة بدل تنوين (تُقرأ «نورا» لا «نورًا»).",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -139,7 +139,7 @@
       "new": "وَمِنْ أَمَامِي",
       "why": "«وَمْن» سكون على الميم بدل كسرة، و«أَماَمِي» فتحة بعد الألف.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -149,7 +149,7 @@
       "new": "خَلْفِي نُوراً",
       "why": "كسرة في غير موضعها، وفتحة بدل تنوين.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -159,7 +159,7 @@
       "new": "وَعَظِّمْ",
       "why": "فتحة العين ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -169,7 +169,7 @@
       "new": "اللَّهُمَّ أَعْطِنِي",
       "why": "همزة قطع على همزة الوصل في «اللَّهُمَّ».",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -179,7 +179,7 @@
       "new": "اللَّهُمَّ اجْعَلْ لِي نُوراً فِي قَبْرِي وَنُوراً فِي عِظَامِي",
       "why": "همزة قطع على «اللَّهُمَّ»، «اجِعَلْ» كسرة بدل سكون، «قّبْرِي» شدة على القاف، «نُوراَ» فتحة بدل تنوين، «عِظاَمِي» فتحة بعد الألف.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -189,7 +189,7 @@
       "new": "وَزِدْنِي نُوراً",
       "why": "فتحة بدل تنوين.",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 19,
@@ -219,7 +219,7 @@
       "new": "فَضْلِكَ",
       "why": "الكاف بلا حركة في وسط الكلام.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "chapter": 15,
@@ -290,7 +290,7 @@
       "new": "اسْتَقَلَّتْ",
       "why": "سكون السين ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 40,
@@ -300,7 +300,7 @@
       "new": "أَهْلَ",
       "why": "سكون الهاء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 40,
@@ -310,7 +310,7 @@
       "new": "شَيْءٍ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 43,
@@ -351,7 +351,7 @@
       "new": "الْخَلْقِ",
       "why": "سكون اللام ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 63,
@@ -381,7 +381,7 @@
       "new": "الشَّيْطَانِ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 77,
@@ -391,7 +391,7 @@
       "new": "وَخَيْرَ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 77,
@@ -401,7 +401,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ] [وَإِذَا أَمْسَى قَالَ: رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا.]",
       "why": "لفظ المساء مكتوب بلا تشكيل؛ شُكّل على نسق لفظ الصباح في الحديث نفسه.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 78,
@@ -411,7 +411,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.]",
       "why": "لفظ المساء مكتوب بلا تشكيل.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 80,
@@ -421,7 +421,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتِكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ]",
       "why": "لفظ المساء مقطوع بـ«...»؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحْتُ» بـ«أَمْسَيْتُ» فقط.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 80,
@@ -442,7 +442,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ]",
       "why": "لفظ المساء مقطوع؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحَ» بـ«أَمْسَى» فقط.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 83,
@@ -452,7 +452,7 @@
       "new": "تَوَكَّلْتُ",
       "why": "سكون اللام ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 83,
@@ -462,7 +462,7 @@
       "new": "عَلَيْهِ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 84,
@@ -472,7 +472,7 @@
       "new": "بَيْنِ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 86,
@@ -492,7 +492,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذِهِ اللَّيْلَةِ: فَتْحَهَا، وَنَصْرَهَا، وَنُورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا.]",
       "why": "لفظ المساء مكتوب بلا تشكيل.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 89,
@@ -502,7 +502,7 @@
       "new": "الْيَوْمِ: فَتْحَهُ",
       "why": "مسافة ناقصة بعد النقطتين.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 90,
@@ -512,7 +512,7 @@
       "new": "الْمُشْرِكِينَ",
       "why": "سكون الشين ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 90,
@@ -522,7 +522,7 @@
       "new": "[وَإِذَا أَمْسَى قَالَ: أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشْرِكِينَ]",
       "why": "لفظ المساء مقطوع؛ أُكمل من لفظ الصباح بإبدال «أَصْبَحْنَا» بـ«أَمْسَيْنَا» فقط.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 98,
@@ -542,7 +542,7 @@
       "new": "أَقْبَلَ",
       "why": "سكون القاف ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 102,
@@ -552,7 +552,7 @@
       "new": "فَإِنْ أَمْسَكْتَ",
       "why": "سكون النون ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 103,
@@ -562,7 +562,7 @@
       "new": "وَمَحْيَاهَا",
       "why": "فتحة الياء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 107,
@@ -572,7 +572,7 @@
       "new": "فَلَيْسَ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 112,
@@ -592,7 +592,7 @@
       "new": "نَعْبُدُ",
       "why": "فتحة النون ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 118,
@@ -602,7 +602,7 @@
       "new": "نَسْتَعِينُكَ",
       "why": "كسرة العين ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 118,
@@ -612,7 +612,7 @@
       "new": "يَكْفُرُكَ",
       "why": "ضمة الفاء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 119,
@@ -633,7 +633,7 @@
       "new": "نُحُورِهِمْ",
       "why": "سكون الميم ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 129,
@@ -643,7 +643,7 @@
       "new": "رَبَّ",
       "why": "فتحة الراء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 130,
@@ -663,7 +663,7 @@
       "new": "اهْزِمْهُمْ",
       "why": "سكون الهاء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "chapter": 40,
@@ -702,7 +702,7 @@
       "new": "الشَّيْطَانِ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 138,
@@ -722,7 +722,7 @@
       "new": "يُذْنِبُ",
       "why": "سكون الذال ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 144,
@@ -742,7 +742,7 @@
       "new": "بَأْسَ",
       "why": "فتحة الباء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 149,
@@ -763,7 +763,7 @@
       "new": "أُجُورَهُمَا",
       "why": "ضمة الجيم ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 162,
@@ -783,7 +783,7 @@
       "new": "الْمُسْتَقْدِمِينَ",
       "why": "سكون القاف ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 165,
@@ -793,7 +793,7 @@
       "new": "وَالْمُسْتَأْخِرِينَ",
       "why": "فتحة التاء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 165,
@@ -813,7 +813,7 @@
       "new": "وَالْمَلاَئِكَةُ",
       "why": "فتحة الكاف ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 168,
@@ -834,7 +834,7 @@
       "new": "فَلْيَقُلْ بِسْمِ",
       "why": "«بِسْمِ» بلا كسرة ولا سكون.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 184,
@@ -865,7 +865,7 @@
       "new": "قَالَ",
       "why": "فتحة زائدة على الألف.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 202,
@@ -875,7 +875,7 @@
       "new": "بَارَكَ",
       "why": "فتحة الباء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 206,
@@ -905,7 +905,7 @@
       "new": "وَالْخَلِيفَةُ",
       "why": "كسرة اللام ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 208,
@@ -915,7 +915,7 @@
       "new": "الشَّيَاطِينِ",
       "why": "فتحة الياء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 209,
@@ -935,7 +935,7 @@
       "new": "حَيْثُمَا كُنْتَ",
       "why": "«حَيْثُمَا» كلمة واحدة، و«ما» بلا فتحة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 215,
@@ -945,7 +945,7 @@
       "new": "صَاحِبْنَا",
       "why": "فتحة الصاد ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "chapter": 104,
@@ -974,7 +974,7 @@
       "new": "أَيُّ",
       "why": "فتحة الهمزة ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 226,
@@ -984,7 +984,7 @@
       "new": "وَتَقْرَأُ",
       "why": "فتحة الراء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 227,
@@ -994,7 +994,7 @@
       "new": "إِذَا",
       "why": "كسرة الهمزة ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 232,
@@ -1014,7 +1014,7 @@
       "new": "إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ",
       "why": "فواصل تقطع الجملة في التلبية فتُقرأ بوقفات في غير موضعها.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 236,
@@ -1024,7 +1024,7 @@
       "new": "وَكَبَّرَهُ",
       "why": "فتحة الكاف ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 238,
@@ -1044,7 +1044,7 @@
       "new": "الشَّمْسُ",
       "why": "سكون الميم ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 239,
@@ -1054,7 +1054,7 @@
       "new": "الْقِبْلَةِ",
       "why": "سكون الباء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 243,
@@ -1064,7 +1064,7 @@
       "new": "تَأَلَّمَ",
       "why": "فتحة الهمزة ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 247,
@@ -1074,7 +1074,7 @@
       "new": "بِكَلِمَاتِ",
       "why": "كسرة الباء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 247,
@@ -1084,7 +1084,7 @@
       "new": "فِيهَا",
       "why": "كسرة الفاء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 248,
@@ -1094,7 +1094,7 @@
       "new": "لأَسْتَغْفِرُ",
       "why": "سكون الغين ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 250,
@@ -1104,7 +1104,7 @@
       "new": "الْعَظِيمَ",
       "why": "كسرة الظاء ناقصة.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 250,
@@ -1114,7 +1114,7 @@
       "new": "الْقَيُّومُ",
       "why": "شدة الياء بلا ضمة وضمة زائدة على الواو. (الإعراب هنا يحتاج مراجعة: الرواية المشهورة «الْحَيَّ الْقَيُّومَ» بالنصب.)",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 250,
@@ -1124,7 +1124,7 @@
       "new": "إِلَيْهِ",
       "why": "سكون الياء ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 255,
@@ -1134,7 +1134,7 @@
       "new": "(Whoever says: (None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.) ten times, is like one who has freed four souls from the children of Ismaʿil.)",
       "why": "The Arabic is the ten-times hadith (four souls from the children of Ismaʿil); the English and transliteration were the hundred-times hadith (ten slaves). Item count is 10.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 255,
@@ -1144,7 +1144,7 @@
       "new": "(Man qala: La ilaha illal-lahu wahdahu la shareeka lah, lahul-mulku walahul-hamd, wahuwa AAala kulli shayin qadeer, AAashra mirar, kana kaman aAAtaqa arbaAAata anfusin min waladi IsmaAAeel.)",
       "why": "The Arabic is the ten-times hadith (four souls from the children of Ismaʿil); the English and transliteration were the hundred-times hadith (ten slaves). Item count is 10.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 257,
@@ -1154,7 +1154,7 @@
       "new": "الشَّمْسُ",
       "why": "سكون الميم ناقص.",
       "confidence": "medium",
-      "approved": false
+      "approved": true
     },
     {
       "item": 263,
@@ -1164,7 +1164,7 @@
       "new": "اغْفِرْ لِي",
       "why": "فعل الأمر ساكن: «اغْفِرْ لِي».",
       "confidence": "high",
-      "approved": false
+      "approved": true
     },
     {
       "item": 265,
@@ -1174,7 +1174,7 @@
       "new": "الْبَاقِيَاتُ الصَّالِحَاتُ: سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ",
       "why": "النص كله بلا تشكيل، وفيه مسافات خاطئة حول الفواصل و«و لا».",
       "confidence": "high",
-      "approved": false
+      "approved": true
     }
   ]
 }
