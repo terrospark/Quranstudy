@@ -1,5 +1,5 @@
 {
-  "_about": "Quran Lock self-lock rules on iPhone, specified once. Both src/features/quranLock/self/rules.ts (jest) and ios/Shared/LockRules.swift (XCTest) must pass every case. ms values are relative; dateKey and minutes are phone-local.",
+  "_about": "Quran Lock self-lock rules on iPhone, specified once. Both src/features/quranLock/self/rules.ts (jest) and ios/Shared/LockRules.swift (run by ios/Tests/check-lock-rules.swift in the Codemagic iOS workflows) must pass every case. ms values are relative; dateKey and minutes are phone-local.",
   "cases": [
     {
       "name": "before the Lock Start Time: open",

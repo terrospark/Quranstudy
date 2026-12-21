@@ -41,6 +41,12 @@ workflows:
       - name: Install
         working_directory: mobile
         script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
       - name: Build (selflock)
         working_directory: mobile
         script: |
@@ -81,6 +87,12 @@ workflows:
       - name: Install
         working_directory: mobile
         script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
       - name: Build (testflight-selflock)
         working_directory: mobile
         script: |
@@ -129,6 +141,12 @@ workflows:
       - name: Install
         working_directory: mobile
         script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
       - name: Build (childlock)
         working_directory: mobile
         script: |
@@ -169,6 +187,12 @@ workflows:
       - name: Install
         working_directory: mobile
         script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
       - name: Build (testflight-childlock)
         working_directory: mobile
         script: |

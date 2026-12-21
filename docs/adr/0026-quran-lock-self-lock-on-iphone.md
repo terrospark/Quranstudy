@@ -33,8 +33,10 @@ the foundation's account on 2026-12-19.
   whose tap opens Today. If notifications are refused, the shield says to open Jariya.
 - **Early unlock:** tap, wait 30 seconds, tap again → 15 minutes open; three a day; a started wait
   expires after 10 minutes. The rules are written twice (TypeScript `self/rules.ts`, Swift
-  `LockRules.swift`) and both are tested against the same cases file,
-  `modules/quran-lock/ios/Shared/lock-rules-cases.json`.
+  `LockRules.swift`) and both are checked against the same cases file,
+  `modules/quran-lock/ios/Shared/lock-rules-cases.json`: jest runs the TypeScript, and
+  `ios/Tests/check-lock-rules.swift` runs the Swift as a step of the iOS workflows in
+  `codemagic.yaml` before each build.
 - The shield's words and colours are written into the App Group by the app, in the Interface
   Language, because extensions cannot read the app's catalog.
 
