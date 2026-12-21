@@ -306,6 +306,21 @@ export default function ParentQuranLockScreen() {
 
             <Glass style={styles.card}>
               <View style={styles.row}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.note, { color: j.ink }]}>{copy.quranLockRequireAdhkar}</Text>
+                  <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockRequireAdhkarHint}</Text>
+                </View>
+                <Switch
+                  accessibilityLabel={copy.quranLockRequireAdhkar}
+                  value={!!data.requireAdhkar}
+                  disabled={busy}
+                  onValueChange={(on) => change({ requireAdhkar: on })}
+                />
+              </View>
+            </Glass>
+
+            <Glass style={styles.card}>
+              <View style={styles.row}>
                 <Text style={[styles.note, { color: j.ink, flex: 1 }]}>{copy.quranLockEmailAlerts}</Text>
                 <Switch
                   accessibilityLabel={copy.quranLockParentEmailA11y}

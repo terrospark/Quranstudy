@@ -33,6 +33,7 @@ const VIEW = {
   stale: false,
   overrideUntil: null as string | null,
   emailAlerts: false,
+  requireAdhkar: false,
   goalReady: true,
   tamper: [] as { id: string; type: string; at: string }[],
 };
@@ -231,6 +232,26 @@ describe('Parent Quran Lock screen', () => {
     await fireEvent(sw, 'valueChange', true);
     await waitFor(() => expect(puts()).toHaveLength(1));
     expect(puts()[0][1].body).toEqual({ emailAlerts: true });
+  });
+
+  it('Adhkar counts too is off by default, says what it does, and sends requireAdhkar only', async () => {
+    await renderScreen();
+    const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
+    expect(sw.props.value).toBe(false);
+    expect(screen.getByText('The day counts once the portion and the morning or evening adhkar are done.')).toBeTruthy();
+    await fireEvent(sw, 'valueChange', true);
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ requireAdhkar: true });
+  });
+
+  it('Adhkar counts too turns off with requireAdhkar false', async () => {
+    view = { ...view, requireAdhkar: true };
+    await renderScreen();
+    const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
+    expect(sw.props.value).toBe(true);
+    await fireEvent(sw, 'valueChange', false);
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ requireAdhkar: false });
   });
 
   it('turning off sends enabled:false only, with no disclosure', async () => {

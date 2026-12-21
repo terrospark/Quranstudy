@@ -160,6 +160,8 @@
     }
   },
   "portionMemorizeNote": "Finishing a memorizing session makes those ayat “learning”. You mark them memorized in Memorize, and Review takes them from there.",
+  "portionAdhkarSwitch": "Add morning and evening adhkar",
+  "portionAdhkarHint": "They show on Today under your portion.",
   "portionSummaryRead": "Each day: read {read}.",
   "@portionSummaryRead": {
     "placeholders": {
@@ -2714,6 +2716,8 @@
   "quranLockStale": "Hasn't checked in for over a day, so it isn't locking",
   "quranLockMoves": "Quran Lock will move to this phone",
   "quranLockAddOnChild": "To add apps, open Quran Lock on your child's phone.",
+  "quranLockRequireAdhkar": "Adhkar counts too",
+  "quranLockRequireAdhkarHint": "The day counts once the portion and the morning or evening adhkar are done.",
   "quranLockEmailAlerts": "Email me if Quran Lock is switched off or stops running (at most once a day)",
   "quranLockTamper_usage_access_revoked": "Usage Access was turned off",
   "quranLockTamper_overlay_revoked": "Overlay permission was turned off",
@@ -4797,6 +4801,16 @@
   "@adhkar_slotDone": {
     "placeholders": {
       "name": {}
+    }
+  },
+  "adhkar_stepToday": "Today",
+  "adhkar_stepLater": "Later today",
+  "adhkar_stepTomorrow": "Tomorrow",
+  "adhkar_stepLabel": "{name}, {when}",
+  "@adhkar_stepLabel": {
+    "placeholders": {
+      "name": {},
+      "when": {}
     }
   },
   "adhkar_chapters": "{n, plural, one {# chapter} other {# chapters}}",
