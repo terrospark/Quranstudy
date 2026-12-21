@@ -1534,13 +1534,18 @@ describe('the closing leaf marks the day', () => {
     expect(mockMarkAdhkar).not.toHaveBeenCalled();
   });
 
-  it('never ticks for the whole of chapter 27 (no slot)', async () => {
+  it('ticks both halves once when the whole of chapter 27 is finished', async () => {
     const items = visibleItems(ch27, null);
     doneUpTo(27, null, items.length);
     await open({ id: '27', slot: 'all' });
     for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
     expect(screen.queryByTestId('adhkar-closing')).toBeTruthy();
-    expect(mockMarkAdhkar).not.toHaveBeenCalled();
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(2);
+    expect(mockMarkAdhkar).toHaveBeenNthCalledWith(1, 'morning');
+    expect(mockMarkAdhkar).toHaveBeenNthCalledWith(2, 'evening');
+    await fireEvent.press(screen.getByTestId('adhkar-closing-again'));
+    for (let i = 0; i < items.length; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    expect(mockMarkAdhkar).toHaveBeenCalledTimes(2);
   });
 
   it('does not tick before the closing leaf, nor without a Learner', async () => {

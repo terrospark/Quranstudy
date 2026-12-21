@@ -22,7 +22,7 @@ import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrA
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
 import { halfOf, SlotChooser, type ChapterHalf } from '../../src/features/adhkar/SlotChooser';
 import { UndoBar } from '../../src/features/adhkar/UndoBar';
-import { adhkarDay, adhkarSlotFor, CH_MORNING_EVENING, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotByClock, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
+import { adhkarDay, adhkarSlotsFor, CH_MORNING_EVENING, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotByClock, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
 import { useOwnPrayer } from '../../src/features/adhkar/useAdhkarCard';
 import { AR, arLine } from '../../src/features/grammar/arabicFace';
@@ -239,16 +239,16 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
 
   const closing = index === closingAt;
 
-  // Reaching the closing leaf of the morning or evening adhkar ticks that slot on the day, once.
+  // Reaching the closing leaf of the morning or evening adhkar ticks that slot on the day, once; all of chapter 27 ticks both.
   const learnerId = useActiveLearnerId();
   const { mutate: markAdhkar } = useMarkAdhkar(learnerId);
   const marked = useRef(false);
   useEffect(() => {
     if (!closing || marked.current || !learnerId) return;
-    const slotToMark = adhkarSlotFor(chapter.id, slot);
-    if (!slotToMark) return;
+    const slotsToMark = adhkarSlotsFor(chapter.id, slot);
+    if (slotsToMark.length === 0) return;
     marked.current = true;
-    markAdhkar(slotToMark);
+    for (const s of slotsToMark) markAdhkar(s);
   }, [closing, chapter.id, slot, learnerId, markAdhkar]);
   const item = items[Math.min(index, last)]!;
 
