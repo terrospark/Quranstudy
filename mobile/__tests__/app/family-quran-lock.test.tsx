@@ -160,7 +160,7 @@ describe('Parent Quran Lock screen', () => {
   it('shows when the unlock ends and "Lock again" ends it', async () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, overrideUntil: '2999-01-01T10:00:00Z' };
     await renderScreen();
-    expect(await find(() => screen.getByText(/^Open until /))).toBeTruthy();
+    expect(await find(() => screen.getByText(/^Apps open until /))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Lock again'));
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1));
     expect(calls('DELETE')[0][0]).toBe('/v1/learners/l2/quran-lock/override');

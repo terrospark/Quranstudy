@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 // English copy reads plainly: short, concrete, no stock phrasing.
-const BANNED = /\bjourney\b|\bgentl(e|y)\b|blessed moment|\bunlocks?\b|seamless|—/i;
+const BANNED = /\bjourneys?\b|\bgentl(e|y)\b|blessed moment|\bunlock(s|ed|ing)?\b|seamless|—/i;
 
 // Keys allowed to match, each with the reason.
 const ALLOWED = new Map([

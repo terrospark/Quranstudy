@@ -35,7 +35,7 @@
   "journeyVocabulary": "Vocabulary",
   "journeyWordsLearned": "Words learned",
   "journeyDue": "Due",
-  "journeyContinue": "Continue",
+  "journeyContinue": "Read or revise",
   "journeyOpenMushaf": "Open Mushaf",
   "journeyStartRevision": "Start revision",
   "journeyNotAssessed": "Not yet assessed",
@@ -1392,7 +1392,7 @@
   "presetMidnight": "Midnight",
   "presetMidnightHint": "Obsidian dark with champagne",
   "presetImmersive": "Immersive",
-  "presetImmersiveHint": "Deep glass and aurora light",
+  "presetImmersiveHint": "Dark glass with a soft glow",
   "presetFocus": "Reading Focus",
   "presetFocusHint": "Nothing between you and the page",
   "accentTheme": "Theme colour",
@@ -2508,7 +2508,7 @@
   "routePracticeNote": "These drills follow the course's lesson order and kinds of drill. The sentences are Jariya's own.",
   "grammarRouteFoundMark": "Done",
   "grammarRouteNotFound": "Not done yet",
-  "grammarRouteComplete": "You have climbed every step of the ladder.",
+  "grammarRouteComplete": "You have finished every step of the ladder.",
   "grammarRouteOpenBody": "Every step is open. Start anywhere.",
   "grammarSentenceTitle": "The sentence you are building",
   "grammarSentenceHint": "Each step adds to one Arabic sentence. Tap a mark to see it there. Gold words are new in that step.",
@@ -2531,7 +2531,7 @@
   "ladderFirst": "Start here",
   "ladderClimb": "Climb",
   "ladderTop": "You are at the top of the ladder.",
-  "ladderTopBody": "Every step is climbed. Any step can be opened again.",
+  "ladderTopBody": "Every step is finished. You can open any step again.",
   "ladderLevelTally": "{n} of {total}",
   "@ladderLevelTally": {
     "placeholders": {
@@ -2764,7 +2764,7 @@
     }
   },
   "quranSelfLockEarly": "Need an app sooner? On the lock screen, tap the second button, wait 30 seconds and tap again: it opens for 15 minutes, up to 3 times a day.",
-  "quranSelfLockUnlocksLeft": "{n, plural, one {# early open left today} other {# early opens left today}}",
+  "quranSelfLockUnlocksLeft": "{n, plural, one {# early opening left today} other {# early openings left today}}",
   "@quranSelfLockUnlocksLeft": {
     "placeholders": {
       "n": {}
@@ -2790,7 +2790,7 @@
     }
   },
   "quranSelfLockShieldWait": "Wait 30 seconds, then tap again",
-  "quranSelfLockShieldNoneLeft": "No early opens left today",
+  "quranSelfLockShieldNoneLeft": "No early openings left today",
   "quranSelfLockNotifyTitle": "Today's Daily Portion",
   "quranSelfLockNotifyBody": "Tap to read it and open your apps.",
   "quranLockStrengthFirm": "Firm lock",
@@ -2835,7 +2835,7 @@
   "quranLockParentOverride30": "Open for 30 minutes",
   "quranLockParentOverride60": "Open for 1 hour",
   "quranLockParentOverride120": "Open for 2 hours",
-  "quranLockParentUnlockedUntil": "Open until {time}",
+  "quranLockParentUnlockedUntil": "Apps open until {time}",
   "@quranLockParentUnlockedUntil": {
     "placeholders": {
       "time": {}
@@ -2882,7 +2882,7 @@
   "quranChildIntro": "Quran Lock keeps other apps closed from the Lock Start Time until today's Daily Portion is done. A parent sets it up here.",
   "quranChildReadOnly": "Ask a parent to type their PIN to change this.",
   "quranChildPinLabel": "Parent PIN",
-  "quranChildUnlock": "Open apps",
+  "quranChildUnlock": "Change settings",
   "quranChildStatusOff": "Quran Lock is off",
   "quranChildStatusOn": "Quran Lock is on · {strength}",
   "@quranChildStatusOn": {
@@ -3088,15 +3088,15 @@
   "orbitsHolding": "holding",
   "orbitsFading": "needs revision",
   "orbitsDueToday": "due today",
-  "orbitsWelcome": "Your sky begins with one ayah",
-  "orbitsWelcomeSub": "Choose where to start, and each surah you hold will light up here.",
+  "orbitsWelcome": "Start with one ayah",
+  "orbitsWelcomeSub": "Choose where to start. Each surah you memorize shows up here.",
   "orbitsDone": "That's today. Masha'Allah.",
   "orbitsDoneSub": "All done for today. Come back tomorrow, or revise more.",
   "orbitsBack": "Welcome back",
   "orbitsBackSub": "Nothing is lost. A few minutes of recent revision brings it back.",
   "orbitsSalaam": "As-salamu alaykum",
-  "orbitsFriday": "Jumu'ah. A fresh week starts here.",
-  "orbitsNewMonth": "A new month. A fresh start.",
+  "orbitsFriday": "Today is Jumu'ah.",
+  "orbitsNewMonth": "A new month begins.",
   "orbitsNextLesson": "Today's new lesson: {lesson}",
   "@orbitsNextLesson": {
     "placeholders": {
@@ -3127,7 +3127,7 @@
   "orbitsBegin": "Hold to begin",
   "orbitsBeginHint": "Opens the next step of today's session",
   "orbitsDoneNote": "Today's session is complete.",
-  "skyEyebrowPlan": "Your rhythm",
+  "skyEyebrowPlan": "Memorize",
   "skyEyebrowTest": "Lift the veil",
   "planDoneBy": "Done by {date}",
   "@planDoneBy": {
@@ -3475,7 +3475,7 @@
   "welcomeAudienceChild": "My child",
   "welcomeAudienceChildHint": "I am setting this up for them",
   "welcomeAudienceBoth": "Both of us",
-  "welcomeAudienceBothHint": "We will learn together",
+  "welcomeAudienceBothHint": "I read and my child reads",
   "welcomeLevelBeginner": "I am learning the letters",
   "welcomeLevelBeginnerHint": "Letters one at a time",
   "welcomeLevelSome": "I can read slowly",
@@ -3521,7 +3521,7 @@
   "createProfileContinue": "Continue",
   "createProfileBusy": "Setting up…",
   "firstStepChildTitle": "Set up your child",
-  "firstStepChildBody": "Create your free account, then add your child. They get their own daily portion and you can follow their progress.",
+  "firstStepChildBody": "Create your free account, then add your child. They get their own Daily Portion and you can follow their progress.",
   "firstStepChildCta": "Create your account",
   "firstStepLookAround": "Look around first",
   "firstStepAddChildLater": "Add your child later from Settings",
@@ -4571,7 +4571,7 @@
       "page": {}
     }
   },
-  "readerPage_errorBody": "It could not be fetched. Check your connection and try again, or keep the whole Mushaf on your phone so this never happens.",
+  "readerPage_errorBody": "It could not be fetched. Check your connection and try again, or keep the Mushaf on your phone to read offline.",
   "readerPage_downloadMushaf": "Download the Mushaf",
   "readerPage_ribbon": "Meaning of the selected ayah",
   "readerPage_showTranslit": "Translit.",
@@ -4716,7 +4716,7 @@
   "teacherBeatEncounter": "Notice in the ayah",
   "teacherBeatDrill": "Check your understanding",
   "teacherBeatUnlock": "Read it directly",
-  "teacherBeatImpact": "Read in the Qur’an",
+  "teacherBeatImpact": "Where it appears in the Qur’an",
   "teacherTapWordHint": "Tap a word to hear it and see its meaning.",
   "teacherPickMeaning": "What does the marked word mean here?",
   "teacherScore": "{correct} of {total} right",
@@ -5039,7 +5039,7 @@
     }
   },
   "adhkarOfDay_askTitle": "A dua from Hisnul Muslim, once a day",
-  "adhkarOfDay_askLead": "One reminder a day from Fortress of the Muslim, at a different prayer-linked time each day. Tapping it opens the right adhkar.",
+  "adhkarOfDay_askLead": "One reminder a day from Fortress of the Muslim, at a different time each day, tied to the prayers. Tapping it opens the right adhkar.",
   "adhkarOfDay_askOn": "Turn on",
   "adhkarOfDay_askNotNow": "Not now",
   "adhkarOfDay_askLater": "You can change this any time in Settings, under Reminders.",
