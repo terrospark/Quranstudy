@@ -1,9 +1,11 @@
+import { I18nManager } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DONE_MS, QUIET_MS, hintDid, resetAllHints, useHints, type HintId } from '../../hints';
 import { ReaderDock } from '../dock';
 import type { DockSlot } from '../dock/anchorX';
+import { dockSlotCenter } from '../dock/anchorX';
 import { ReaderTips } from '../ReaderTips';
 import { draw as drawIn } from '../dock/__fixtures__/harness';
 
@@ -113,6 +115,38 @@ describe('ReaderTips', () => {
     expect(screen.getByTestId('hint-reader.listen-arrow')).toBeTruthy();
   });
 
+  describe('the pointer under the dock slots', () => {
+    const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel'];
+    const play = dockSlotCenter('play', slots, DOCK.barWidth)!;
+    const flatOf = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(5).filter(Boolean));
+    afterEach(() => {
+      I18nManager.isRTL = false;
+    });
+
+    const tip = async (rtl: boolean) => {
+      I18nManager.isRTL = rtl;
+      hintDid('reader.ayah');
+      await draw(<ReaderTips {...tips({ dock: { ...DOCK, slots } })} />);
+      await advance(QUIET_MS);
+      return {
+        width: flatOf(screen.getByTestId('hint-reader.listen')).width as number,
+        at: flatOf(screen.getByTestId('hint-reader.listen-arrow-tip')).marginStart as number,
+      };
+    };
+
+    // 6 is half the 12pt arrow; the bubble and the bar share a centre.
+    it('sits over Play from the left in a left-to-right layout', async () => {
+      const { width, at } = await tip(false);
+      expect(at).toBeCloseTo(width / 2 + (play - DOCK.barWidth / 2) - 6);
+    });
+
+    it('is mirrored in a right-to-left layout, where the dock slots run the other way', async () => {
+      const { width, at } = await tip(true);
+      expect(at).toBeCloseTo(width / 2 + (DOCK.barWidth - play - DOCK.barWidth / 2) - 6);
+      expect(at).not.toBeCloseTo(width / 2 + (play - DOCK.barWidth / 2) - 6);
+    });
+  });
+
   it('draws no pointer next to the rail', async () => {
     hintDid('reader.ayah');
     await draw(<ReaderTips {...tips({ dock: { ...DOCK, rail: true } })} />);
@@ -131,7 +165,7 @@ describe('ReaderTips', () => {
 });
 
 describe('the dock and its hints', () => {
-  const dock = (hinted: React.ComponentProps<typeof ReaderDock>['hinted'], onPlayPause: () => void = () => {}) =>
+  const dock = (hinted: React.ComponentProps<typeof ReaderDock>['hinted']) =>
     drawIn(
       <ReaderDock
         motion="pages"
@@ -139,7 +173,7 @@ describe('the dock and its hints', () => {
         meaningOn={false}
         onToggleMeaning={() => {}}
         playState="idle"
-        onPlayPause={onPlayPause}
+        onPlayPause={() => {}}
         panelOpen={false}
         onTogglePanel={() => {}}
         onListen={() => {}}
@@ -160,19 +194,5 @@ describe('the dock and its hints', () => {
   it('draws no ring when nothing is hinted', async () => {
     await dock(null);
     expect(screen.queryByTestId('hint-pulse-ring', HIDDEN)).toBeNull();
-  });
-
-  it('a press on Play, recorded before it acts as in the Reader, finishes the listen hint', async () => {
-    const act1 = jest.fn(() => {
-      // By the time the action runs, the hint is already marked done.
-      expect(useHints.getState().done).toContain('reader.listen');
-    });
-    await dock('play', () => {
-      hintDid('reader.listen');
-      act1();
-    });
-    await fireEvent.press(screen.getByTestId('dock-play', HIDDEN));
-    expect(act1).toHaveBeenCalledTimes(1);
-    expect(useHints.getState().done).toContain('reader.listen');
   });
 });

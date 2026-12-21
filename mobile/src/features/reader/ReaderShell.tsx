@@ -7,7 +7,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { readerSwiftUI } from '../../ui/swift/readerLook';
-import { hintDid, type HintId } from '../hints';
+import type { HintId } from '../hints';
 import { useAyahSelection } from './ayahSelection';
 import { MotionChooser, PagePanel, ReaderDock, ReaderDockSwift, ReaderRail, ReadingOptionsSheet } from './dock';
 import type { DockSlot } from './dock/anchorX';
@@ -17,6 +17,7 @@ import { MeaningRibbon } from './MeaningRibbon';
 import { MATCH_APP_PAPER, MUSHAF_PAPER_IDS, MUSHAF_STYLES, matchAppStyle } from './mushafStyles';
 import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
+import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst } from './readerHints';
 import { ReaderTips } from './ReaderTips';
 import { usePlayAction } from './usePlayAction';
 import { voiceCommandsReady } from './VoiceCommandSheet';
@@ -25,12 +26,6 @@ import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 /** Roughly the dock's height with its margins, for laying things out above it before it measures. */
 export const DOCK_ESTIMATE = 88;
-/** The dock control each hint points at; the others have none. */
-const HINT_CONTROL: Partial<Record<HintId, ReaderDockProps['hinted']>> = {
-  'reader.listen': 'play',
-  'reader.page': 'panel',
-  'reader.voice': 'mic',
-};
 /** Minutes per juz for each auto-scroll speed. */
 const PACE: Record<Exclude<AutoScrollSpeed, 'off'>, number> = { slow: 40, steady: 30, fast: 20 };
 const NEXT_SPEED: Record<AutoScrollSpeed, AutoScrollSpeed> = { off: 'slow', slow: 'steady', steady: 'fast', fast: 'off' };
@@ -224,26 +219,16 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     },
     playState: (loading ? 'loading' : playing ? 'playing' : 'idle') as 'idle' | 'playing' | 'loading',
     // Each press is recorded before it acts, so a hint on screen is still there to show its tick.
-    onPlayPause: () => {
-      hintDid('reader.listen');
-      play();
-    },
+    onPlayPause: recordFirst('reader.listen', play),
     playDisabled: disabled,
     panelOpen,
-    onTogglePanel: () => {
-      hintDid('reader.page');
+    onTogglePanel: recordFirst('reader.page', () => {
       void haptics.select();
       setPanelOpen(!panelOpen);
-    },
-    onListen: () => {
-      hintDid('reader.listen');
-      router.push('/reader/listen');
-    },
+    }),
+    onListen: recordFirst('reader.listen', () => router.push('/reader/listen')),
     micAvailable: voiceReady,
-    onMic: () => {
-      hintDid('reader.voice');
-      setVoiceOpen(true);
-    },
+    onMic: recordFirst('reader.voice', () => setVoiceOpen(true)),
     revealed,
     onExpand,
     hinted: hinted === null ? null : (HINT_CONTROL[hinted] ?? null),
@@ -253,17 +238,18 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel', 'listen'];
   const barWidth = Math.min(width, 520) - 24;
   const micShown = voiceReady && !panelOpen;
-  // Everything the old tips waited for, and the dock must be out and nothing playing.
-  const quiet =
-    !(busy || chooserVisible || optionsOpen || voiceOpen || panelOpen || selected !== null) && revealed && !loading && !playing;
-  const eligible: HintId[] = [
-    'reader.ayah',
-    'reader.listen',
-    'reader.mode',
-    ...(surface === 'scroll' ? [] : (['reader.surah'] as const)),
-    'reader.page',
-    ...(voiceReady ? (['reader.voice'] as const) : []),
-  ];
+  const quiet = readerQuiet({
+    busy,
+    chooserVisible,
+    optionsOpen,
+    voiceOpen,
+    panelOpen,
+    selected: selected !== null,
+    revealed,
+    loading,
+    playing,
+  });
+  const eligible = readerEligibleHints({ rail, scrollSurface: surface === 'scroll', voiceReady });
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
 
   return (
