@@ -136,7 +136,7 @@ it('asks for the 18+ confirmation before saving', async () => {
   await render(ui());
   await nameStep('Aisha');
   await fireEvent.press(screen.getByTestId('create-profile-save'));
-  expect(screen.getByText(/18 or older\. Younger/)).toBeTruthy();
+  expect(screen.getByText(/18 or older\. A child joins/)).toBeTruthy();
   expect(mockApi).not.toHaveBeenCalled();
 });
 

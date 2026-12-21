@@ -118,10 +118,10 @@ describe('Add a child', () => {
     await render(wrap(<FamilyAdd />));
     await fireEvent.changeText(screen.getByLabelText('Nickname'), '   ');
     await submit();
-    expect(screen.getByText('Please enter a nickname (1–30 characters)')).toBeTruthy();
+    expect(screen.getByText('Enter a nickname, 1 to 30 characters.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Nickname'), 'Maryam');
     await submit();
-    expect(screen.getByText('Choose an age band')).toBeTruthy();
+    expect(screen.getByText('Choose their age.')).toBeTruthy();
     expect(calls('/v1/learners')).toHaveLength(0);
   });
 
@@ -220,7 +220,7 @@ describe('Add a child', () => {
     await render(wrap(<FamilyAdd />));
     await fill('Maryam');
     await submit();
-    await waitFor(() => expect(screen.getByText('Could not check parental consent. Please try again.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('We could not check consent. Check your internet and try again.')).toBeTruthy());
     expect(screen.queryByText(/emailed you/)).toBeNull();
     expect(calls('/v1/consent/request')).toHaveLength(0);
     expect(calls('/v1/learners')).toHaveLength(0);

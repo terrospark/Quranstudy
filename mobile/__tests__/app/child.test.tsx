@@ -157,6 +157,13 @@ describe('Child page', () => {
     noSaveButton();
   });
 
+  it('says the sign-in card opens a page, not a sheet', async () => {
+    await render(wrap(<Child />));
+    const card = screen.getByRole('button', { name: /^Sign in on Yusuf/ });
+    expect(card.props.accessibilityHint).toBe(copy.settingOpensPage);
+    expect(screen.getByRole('button', { name: /^Main goal/ }).props.accessibilityHint).toBe('Opens a sheet to change it');
+  });
+
   it('words the Daily Portion card by the Learner’s way, not by the reading goal alone', async () => {
     (useDailyPortion as jest.Mock).mockReturnValue(
       dailyPortionWith({ ...SETTINGS, ways: 'memorize', memorizeUnit: 'ayahs', memorizeAmount: 3 } as never),
@@ -471,13 +478,13 @@ describe('Name sheet', () => {
     const input = screen.getByLabelText('Nickname');
     await fireEvent.changeText(input, '   ');
     await fireEvent(input, 'endEditing');
-    expect(screen.getByText('Please enter a nickname (1–30 characters)')).toBeTruthy();
+    expect(screen.getByText('Enter a nickname, 1 to 30 characters.')).toBeTruthy();
     expect(writes()).toHaveLength(0);
   });
 });
 
 describe('Remove sheet', () => {
-  it('the sheet requires the typed name (trimmed, case-sensitive)', async () => {
+  it('the sheet requires the typed name (trimmed, any capitals)', async () => {
     await render(wrap(<Remove />));
     noSaveButton();
     const button = () => screen.getByRole('button', { name: 'Remove Yusuf' });
@@ -487,7 +494,7 @@ describe('Remove sheet', () => {
     const style = StyleSheet.flatten(button().props.style);
     expect(style.opacity ?? 1).toBe(1);
     expect(style.borderColor).toBe(palette('noor', false).outline);
-    await fireEvent.changeText(input, 'yusuf');
+    await fireEvent.changeText(input, 'Yusuf2');
     expect(button().props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(input, 'Yusuf ');
     expect(button().props.accessibilityState.disabled).toBe(false);

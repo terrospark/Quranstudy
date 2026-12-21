@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import ChildMenu from '../../app/child-menu';
+import { ApiError } from '../../src/api/errors';
+import { childSignOut } from '../../src/api/childSession';
+import { copy } from '../../src/copy';
 import { config } from '../../src/config';
 import { useChildDevice } from '../../src/state/childDevice';
 
@@ -74,5 +77,59 @@ describe('Child menu Quran Lock link', () => {
     useChildDevice.setState({ learnerId: null });
     await render(<ChildMenu />);
     expect(screen.queryByLabelText('Quran Lock')).toBeNull();
+  });
+});
+
+describe('Child menu sign-out', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useChildDevice.setState({ learnerId: 'l2' });
+  });
+
+  async function askToSignOut(pin = '246810') {
+    await render(<ChildMenu />);
+    await fireEvent.press(screen.getByLabelText('Sign out (parent only)'));
+    await fireEvent.changeText(screen.getByLabelText('Parent PIN'), pin);
+    await fireEvent.press(screen.getByLabelText('Sign out'));
+  }
+
+  it.each([
+    ['wrong_pin', 401, copy.quranChildWrongPin],
+    ['locked', 429, copy.quranChildPinLocked],
+    ['rate_limited', 429, copy.quranChildPinLocked],
+    ['parent_pin_required', 409, copy.quranLockPinNeeded],
+  ])('says why in plain words when the server refuses the PIN (%s)', async (code, status, words) => {
+    (childSignOut as jest.Mock).mockRejectedValue(new ApiError(status, code, 'raw server text'));
+    await askToSignOut();
+    expect((await screen.findByRole('alert')).props.children).toBe(words);
+    expect(screen.queryByText('raw server text')).toBeNull();
+  });
+
+  it('never shows raw server text for an error it does not know', async () => {
+    (childSignOut as jest.Mock).mockRejectedValue(new ApiError(500, 'boom', 'Internal Server Error xyz'));
+    await askToSignOut();
+    expect((await screen.findByRole('alert')).props.children).toBe(copy.quranLockGeneric);
+  });
+
+  it('tells a screen reader the Sign out button is off until the PIN is complete', async () => {
+    await render(<ChildMenu />);
+    await fireEvent.press(screen.getByLabelText('Sign out (parent only)'));
+    expect(screen.getByLabelText('Sign out').props.accessibilityState).toEqual({ disabled: true });
+    await fireEvent.changeText(screen.getByLabelText('Parent PIN'), '246810');
+    expect(screen.getByLabelText('Sign out').props.accessibilityState).toEqual({ disabled: false });
+  });
+
+  it('has a Done button that closes the sheet', async () => {
+    (router.canDismiss as jest.Mock).mockReturnValue(true);
+    await render(<ChildMenu />);
+    await fireEvent.press(screen.getByLabelText(copy.done));
+    expect(router.dismiss).toHaveBeenCalledTimes(1);
+    (router.canDismiss as jest.Mock).mockReturnValue(false);
+  });
+
+  it('Done goes to Today when the sheet cannot be dismissed', async () => {
+    await render(<ChildMenu />);
+    await fireEvent.press(screen.getByLabelText(copy.done));
+    expect(router.replace).toHaveBeenCalledWith('/today');
   });
 });

@@ -4,20 +4,32 @@
 // Daily Portion → Screen Time permission → apps → Jariya → notifications.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { copy } from '../../../copy';
-import { useLanguageCode } from '../../../i18n/store';
 import { ensureNotificationPermission } from '../../../notifications/permission';
 import { quranSelfLockNative, type PickedCounts, type SelfLockNativeState } from '../../../native/quranSelfLock';
+import { useIsChildDevice } from '../../../state/childDevice';
 import { useJariya } from '../../../theme/theme';
 import { EARLY_UNLOCKS_PER_DAY, LATEST_START_MINUTES, clampStartMinutes } from './rules';
-import { setSelfLockOwner } from './bridge';
+import { selfLockOwner, setSelfLockOwner } from './bridge';
+import { SELF_LOCK_OWNER_QUERY, useSelfLockOwner } from './ownerQuery';
 
 export const DEFAULT_START_MINUTES = 9 * 60;
 export const START_STEP_MINUTES = 30;
 export { LATEST_START_MINUTES };
 
 /** What turning on asks the screen to show next. */
-export type TurnOnStep = 'needsPortion' | 'denied' | 'cancelled' | 'jariya' | 'jariyaRetry' | 'done';
+export type TurnOnStep =
+  | 'needsPortion'
+  | 'denied'
+  | 'cancelled'
+  | 'noApps'
+  | 'jariya'
+  | 'jariyaRetry'
+  | 'done';
+
+/** Nothing picked: the picker's Done with every count at zero is the same as backing out. */
+const pickedNothing = (c: PickedCounts) => c.apps + c.categories + c.websites === 0;
 
 export function clampStart(minutes: number): number {
   return clampStartMinutes(minutes);
@@ -87,8 +99,28 @@ export function shieldColors(j: {
   return Object.fromEntries(Object.entries(want).filter(([, v]) => HEX.test(v)));
 }
 
+/**
+ * Writes the current words and colours onto a lock that is already on, keeping its start time and
+ * what it blocks. Runs from the app root, so the shield follows a language or theme change at once.
+ * Does nothing when the lock is off or is a child's.
+ */
+export async function resendShield(colors: Record<string, string>): Promise<void> {
+  const s = await quranSelfLockNative.state();
+  if (!s || !s.enabled || s.mode === 'child') return;
+  const allowed = await ensureNotificationPermission({ ask: false }).catch(() => false);
+  await quranSelfLockNative.configure({
+    enabled: true,
+    startMinutes: clampStart(s.startMinutes),
+    copy: shieldCopy(),
+    colors,
+    notificationsAllowed: allowed,
+  });
+}
+
 export interface SelfLock {
   state: SelfLockNativeState | null;
+  /** The Learner who owns the lock on this phone, or null (also while it is still being read). */
+  owner: string | null;
   busy: boolean;
   refresh: () => Promise<void>;
   /** Step 1–3. Returns 'jariya' when the screen should explain the Jariya step next. */
@@ -96,7 +128,8 @@ export interface SelfLock {
   /** Step 4–5: pick Jariya, then notifications, then switch the lock on. */
   chooseJariya: () => Promise<TurnOnStep>;
   turnOff: () => Promise<void>;
-  chooseApps: () => Promise<void>;
+  /** 'noApps' when Done was tapped with nothing picked; null otherwise. */
+  chooseApps: () => Promise<TurnOnStep | null>;
   setStart: (minutes: number) => Promise<void>;
 }
 
@@ -106,7 +139,9 @@ export interface SelfLock {
  */
 export function useSelfLock(learnerId: string | null, hasDailyPortion: boolean): SelfLock {
   const j = useJariya();
-  const language = useLanguageCode();
+  const qc = useQueryClient();
+  const childDevice = useIsChildDevice();
+  const { data: savedOwner } = useSelfLockOwner();
   const [state, setState] = useState<SelfLockNativeState | null>(null);
   const [busy, setBusy] = useState(false);
   const notificationsAllowed = useRef(false);
@@ -142,15 +177,32 @@ export function useSelfLock(learnerId: string | null, hasDailyPortion: boolean):
     return () => sub.remove();
   }, [refresh]);
 
-  // The shield speaks the Interface Language and wears the theme: resend when either changes.
+  // Edits made here (start time, apps) re-send the whole config: keep the notification answer current.
+  // The shield's words and colours are re-sent from the app root (resendShield), not from here.
   const enabled = state?.enabled === true;
   useEffect(() => {
     if (!enabled) return;
-    void ensureNotificationPermission({ ask: false }).then((ok) => {
-      notificationsAllowed.current = ok;
-      return send(true);
-    });
-  }, [enabled, language, send]);
+    void ensureNotificationPermission({ ask: false })
+      .then((ok) => {
+        notificationsAllowed.current = ok;
+      })
+      .catch(() => {});
+  }, [enabled]);
+
+  /**
+   * True when this screen must leave the lock alone: a child's phone and a child-mode lock belong
+   * to the Parent (their PIN), and a lock another profile on this phone turned on is theirs.
+   */
+  const leaveAlone = useCallback(async (): Promise<boolean> => {
+    if (childDevice) return true;
+    const s = await quranSelfLockNative.state();
+    if (s?.mode === 'child') return true;
+    if (s?.enabled) {
+      const owner = await selfLockOwner();
+      if (owner && owner !== learnerId) return true;
+    }
+    return false;
+  }, [childDevice, learnerId]);
 
   const guard = useCallback(
     async <T>(fn: () => Promise<T>): Promise<T> => {
@@ -170,57 +222,78 @@ export function useSelfLock(learnerId: string | null, hasDailyPortion: boolean):
   const turnOn = useCallback(
     () =>
       guard(async (): Promise<TurnOnStep> => {
+        if (await leaveAlone()) return 'cancelled';
         if (!learnerId || !hasDailyPortion) return 'needsPortion';
         const auth = await quranSelfLockNative.requestAuthorization();
         if (auth !== 'approved') return 'denied';
         const picked = await quranSelfLockNative.pickApps(pickerCopy(copy.quranSelfLockPickApps));
         if (!picked) return 'cancelled';
+        if (pickedNothing(picked)) return 'noApps';
         return 'jariya';
       }),
-    [guard, learnerId, hasDailyPortion],
+    [guard, learnerId, hasDailyPortion, leaveAlone],
   );
 
   const chooseJariya = useCallback(
     () =>
       guard(async (): Promise<TurnOnStep> => {
         if (!learnerId) return 'needsPortion';
+        if (await leaveAlone()) return 'cancelled';
         const ok = await quranSelfLockNative.pickJariya(pickerCopy(copy.quranSelfLockPickJariya));
         if (!ok) return 'jariyaRetry';
         // Optional: without it the shield tells the Learner to open Jariya themselves.
         notificationsAllowed.current = await ensureNotificationPermission({ ask: true }).catch(() => false);
-        await send(true);
+        // Owner first: an enabled lock with no owner could never be opened by reading. If switching
+        // on fails, the earlier owner goes back.
+        const before = await selfLockOwner();
         await setSelfLockOwner(learnerId);
+        try {
+          await send(true);
+        } catch (e) {
+          await setSelfLockOwner(before);
+          throw e;
+        }
+        // The root sync reads the owner once and keeps it: tell it, so it can open the apps at once
+        // when today's Daily Portion is already read.
+        await qc.invalidateQueries({ queryKey: SELF_LOCK_OWNER_QUERY });
         return 'done';
       }),
-    [guard, learnerId, send],
+    [guard, learnerId, send, qc, leaveAlone],
   );
 
   const turnOff = useCallback(
     () =>
       guard(async () => {
+        if (await leaveAlone()) return;
         await send(false);
         await setSelfLockOwner(null);
+        await qc.invalidateQueries({ queryKey: SELF_LOCK_OWNER_QUERY });
       }),
-    [guard, send],
+    [guard, send, qc, leaveAlone],
   );
 
   const chooseApps = useCallback(
     () =>
-      guard(async () => {
+      guard(async (): Promise<TurnOnStep | null> => {
+        if (await leaveAlone()) return null;
         const picked = await quranSelfLockNative.pickApps(pickerCopy(copy.quranSelfLockPickApps));
-        if (picked && enabled) await send(true);
+        if (!picked) return null;
+        if (pickedNothing(picked)) return 'noApps';
+        if (enabled) await send(true);
+        return null;
       }),
-    [guard, send, enabled],
+    [guard, send, enabled, leaveAlone],
   );
 
   const setStart = useCallback(
     (minutes: number) =>
       guard(async () => {
+        if (await leaveAlone()) return;
         startRef.current = clampStart(minutes);
         await send(enabled, startRef.current);
       }),
-    [guard, send, enabled],
+    [guard, send, enabled, leaveAlone],
   );
 
-  return { state, busy, refresh, turnOn, chooseJariya, turnOff, chooseApps, setStart };
+  return { state, owner: savedOwner ?? null, busy, refresh, turnOn, chooseJariya, turnOff, chooseApps, setStart };
 }

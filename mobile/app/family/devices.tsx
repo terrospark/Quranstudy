@@ -29,7 +29,7 @@ import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+const message = (e: unknown) => (e instanceof Error ? e.message : 'That did not work. Try again.');
 /** A full new PIN the server would refuse as easy to guess: said on the spot, and not sent. */
 const tooEasy = (pin: string) => PIN_RE.test(pin) && isGuessablePin(pin);
 
@@ -67,41 +67,81 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
   );
 }
 
+/** A card that waits for the server before it shows anything to change. */
+function CheckCard({ failed, checking, failedText, onRetry }: { failed: boolean; checking: string; failedText: string; onRetry: () => void }) {
+  const j = useJariya();
+  return (
+    <Glass style={styles.card}>
+      {failed ? (
+        <>
+          <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{failedText}</Text>
+          <Button title={copy.retry} quiet onPress={onRetry} />
+        </>
+      ) : (
+        <Text style={[styles.note, { color: j.soft }]}>{checking}</Text>
+      )}
+    </Glass>
+  );
+}
+
 function ParentPinCard() {
   const j = useJariya();
   const status = useParentPinSet();
   const save = useSetParentPin();
   const [pin, setPin] = useState('');
+  const [again, setAgain] = useState('');
   const [editing, setEditing] = useState(false);
-  if (status.data?.set && !editing) {
+  const leaveEditor = () => {
+    setPin('');
+    setAgain('');
+    setEditing(false);
+    save.reset();
+  };
+  // Until the server has said whether a PIN exists, never offer the form: it would overwrite a PIN by accident.
+  if (!status.data) {
+    return (
+      <CheckCard
+        failed={!!status.error}
+        checking={copy.parentPinChecking}
+        failedText={copy.parentPinCheckFailed}
+        onRetry={() => void status.refetch()}
+      />
+    );
+  }
+  if (status.data.set && !editing) {
     return (
       <Glass style={styles.card}>
-        <Text style={[styles.title, { color: j.ink }]}>Your parent PIN</Text>
+        <Text style={[styles.title, { color: j.ink }]}>Parent PIN</Text>
         <Text style={[styles.note, { color: j.soft }]}>
-          Needed to sign a child out on their own device. Only you should know it.
+          {"Only you should know it. Your child's phone asks for it to sign out or change Quran Lock."}
         </Text>
-        <Button title="Change parent PIN" quiet onPress={() => setEditing(true)} />
+        <Button title="Change Parent PIN" quiet onPress={() => setEditing(true)} />
       </Glass>
     );
   }
+  const mismatch = again.length === 6 && again !== pin;
   return (
     <Glass style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose a parent PIN</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose a Parent PIN</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        Your child will need it to sign out, so keep it to yourself.
+        {"You type it on your child's phone to sign out or change Quran Lock. Keep it to yourself."}
       </Text>
-      <Field label="Parent PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
+      <Field label="Parent PIN" value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
+      <Field label={copy.parentPinAgainLabel} value={again} onChangeText={(t) => { save.reset(); setAgain(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
       {tooEasy(pin) ? (
         <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinGuessable}</Text>
+      ) : mismatch ? (
+        <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinMismatch}</Text>
       ) : (
         save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>
       )}
       <Button
-        title="Save parent PIN"
-        disabled={!PIN_RE.test(pin) || tooEasy(pin) || save.isPending}
-        onPress={() => save.mutate(pin, { onSuccess: () => { setPin(''); setEditing(false); } })}
+        title="Save Parent PIN"
+        disabled={!PIN_RE.test(pin) || tooEasy(pin) || again !== pin || save.isPending}
+        onPress={() => save.mutate(pin, { onSuccess: leaveEditor })}
       />
+      {status.data.set && <Button title={copy.cancel} quiet onPress={leaveEditor} />}
     </Glass>
   );
 }
@@ -113,7 +153,22 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [editing, setEditing] = useState(false);
-  const current = login.data?.username ?? null;
+  const leaveEditor = () => {
+    setPin('');
+    setEditing(false);
+    save.reset();
+  };
+  if (!login.data) {
+    return (
+      <CheckCard
+        failed={!!login.error}
+        checking={copy.childLoginChecking}
+        failedText={copy.childLoginCheckFailed}
+        onRetry={() => void login.refetch()}
+      />
+    );
+  }
+  const current = login.data.username ?? null;
   if (current && !editing) {
     return (
       <Glass style={styles.card}>
@@ -128,10 +183,10 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
     <Glass style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Set up ${name}'s sign-in`}</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        A username and a 6-digit PIN, for when a QR code is not handy. Please do not use a real name.
+        Your child can sign in with a username and a 6-digit PIN when they cannot scan a code. Do not use their real name.
       </Text>
-      <Field label="Username" value={username} onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} maxLength={20} />
-      <Field label="Child's PIN" value={pin} onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
+      <Field label="Username" value={username} onChangeText={(t) => { save.reset(); setUsername(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20)); }} maxLength={20} />
+      <Field label="Child PIN" value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Text style={[styles.note, { color: j.soft }]}>3–20 letters, numbers or underscores.</Text>
       <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
       {tooEasy(pin) ? (
@@ -142,8 +197,9 @@ function LoginCard({ learnerId, name }: { learnerId: string; name: string }) {
       <Button
         title="Save sign-in"
         disabled={!ok || save.isPending}
-        onPress={() => save.mutate({ username, pin }, { onSuccess: () => { setPin(''); setEditing(false); } })}
+        onPress={() => save.mutate({ username, pin }, { onSuccess: leaveEditor })}
       />
+      {current && <Button title={copy.cancel} quiet onPress={leaveEditor} />}
     </Glass>
   );
 }

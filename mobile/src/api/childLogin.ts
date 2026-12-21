@@ -52,7 +52,11 @@ export function useRevokeDevice(learnerId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (deviceId: string) => api<void>(`/v1/devices/${deviceId}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.devices(learnerId) }),
+    onSuccess: () => {
+      // Signing a phone out also turns its Quran Lock off, so the lock page has to look again.
+      void qc.invalidateQueries({ queryKey: ['quran-lock', learnerId] });
+      return qc.invalidateQueries({ queryKey: keys.devices(learnerId) });
+    },
   });
 }
 

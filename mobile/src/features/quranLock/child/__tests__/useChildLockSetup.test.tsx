@@ -38,6 +38,8 @@ jest.mock('../syncChild', () => ({
   syncChildLock: (...a: unknown[]) => mockSync(...a),
   introduceChildPhone: (...a: unknown[]) => mockIntroduce(...a),
 }));
+const mockRegisterTask = jest.fn();
+jest.mock('../../backgroundTask', () => ({ registerQuranLockTask: (...a: unknown[]) => mockRegisterTask(...a) }));
 jest.mock('../appearance', () => ({
   useChildAppearance: () => async () => ({ copy: {}, colors: {}, notificationsAllowed: true }),
 }));
@@ -63,7 +65,7 @@ async function toStart(hook: { current: ReturnType<typeof useChildLockSetup> }) 
 }
 
 beforeEach(() => {
-  for (const m of [mockApi, mockVerify, mockNotif, mockSetLearner, mockSync, mockIntroduce, ...Object.values(mockNative)]) m.mockReset();
+  for (const m of [mockApi, mockVerify, mockNotif, mockSetLearner, mockSync, mockIntroduce, mockRegisterTask, ...Object.values(mockNative)]) m.mockReset();
   qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   mockNative.requestAuthorization.mockResolvedValue('approved');
   mockNative.pickApps.mockResolvedValue({ apps: 2, categories: 0, websites: 0 });
@@ -76,6 +78,7 @@ beforeEach(() => {
   mockSync.mockResolvedValue('on');
   mockIntroduce.mockResolvedValue(null);
   mockNative.configure.mockResolvedValue(undefined);
+  mockRegisterTask.mockResolvedValue(undefined);
 });
 
 describe('strength', () => {
@@ -138,6 +141,41 @@ describe('useChildLockSetup', () => {
     await act(async () => { await result.current.askPermission(); });
     await act(async () => { await result.current.chooseApps(); });
     expect(result.current.step).toBe('apps');
+  });
+
+  it('stays on apps with a plain error when Done is tapped with nothing chosen', async () => {
+    mockNative.pickApps.mockResolvedValue({ apps: 0, categories: 0, websites: 0 });
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseApps(); });
+    expect(result.current.step).toBe('apps');
+    expect(result.current.error).toBe('no_apps');
+  });
+
+  it('carries on when only a category or a website was chosen', async () => {
+    mockNative.pickApps.mockResolvedValue({ apps: 0, categories: 1, websites: 0 });
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => result.current.begin('246810'));
+    await act(async () => result.current.agree());
+    await act(async () => { await result.current.askPermission(); });
+    await act(async () => { await result.current.chooseApps(); });
+    expect(result.current.step).toBe('jariya');
+  });
+
+  it('sends one Parent PIN check when begin is tapped twice in the same tick', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await act(async () => { await Promise.all([result.current.begin('246810'), result.current.begin('246810')]); });
+    expect(mockVerify).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the background refresh as soon as set-up finishes', async () => {
+    const { result } = await renderHook(() => useChildLockSetup('l1'), { wrapper });
+    await toStart(result);
+    await act(async () => { await result.current.finish(); });
+    expect(result.current.step).toBe('done');
+    expect(mockRegisterTask).toHaveBeenCalledTimes(1);
   });
 
   it('needs Jariya in the choice', async () => {

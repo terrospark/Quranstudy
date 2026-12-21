@@ -6,6 +6,7 @@ import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PIN_RE, USERNAME_RE, tokenFromPairingLink } from '../src/api/childLink';
 import { joinWithPairing, joinWithPin } from '../src/api/childSession';
+import { copy } from '../src/copy';
 import { useJariya } from '../src/theme/theme';
 import { pinFieldProps } from '../src/platform/pinField';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
@@ -23,8 +24,18 @@ function ChildJoin() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The camera reports the same code many times a second; only the first may start a sign-in.
+  // The camera reports the same code many times a second; only the first may start a sign-in. After a
+  // refused or foreign code it stays shut until the child taps Scan again, so one bad code is not
+  // sent to the server over and over.
   const handled = useRef(false);
+  const [scanFailed, setScanFailed] = useState(false);
+
+  const scanAgain = () => {
+    handled.current = false;
+    setScanFailed(false);
+    setError(null);
+  };
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
   const finish = () => {
     if (router.canDismiss()) router.dismissAll();
@@ -37,8 +48,8 @@ function ChildJoin() {
       await job();
       finish();
     } catch (e) {
-      handled.current = false;
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setScanFailed(true);
+      setError(e instanceof Error ? e.message : 'That did not work. Try again.');
     } finally {
       setBusy(false);
     }
@@ -48,6 +59,8 @@ function ChildJoin() {
     if (handled.current || busy) return;
     const token = tokenFromPairingLink(data);
     if (!token) {
+      handled.current = true;
+      setScanFailed(true);
       setError('That is not a Jariya code. Ask your parent to show the code from their app.');
       return;
     }
@@ -132,18 +145,23 @@ function ChildJoin() {
           {error}
         </Text>
       )}
+      {mode === 'scan' && scanFailed && (
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.quranChildScanAgain} onPress={scanAgain} style={[styles.button, { backgroundColor: j.buttonFill }]}>
+          <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.quranChildScanAgain}</Text>
+        </Pressable>
+      )}
 
       <Pressable
         accessibilityRole="button"
         onPress={() => {
-          setError(null);
+          scanAgain();
           setMode(mode === 'scan' ? 'pin' : 'scan');
         }}
         style={styles.link}
       >
         <Text style={[styles.linkText, { color: j.accent }]}>{mode === 'scan' ? 'Use a username and PIN instead' : 'Scan a code instead'}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.link}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.link}>
         <Text style={[styles.linkText, { color: j.soft }]}>Back</Text>
       </Pressable>
     </View>

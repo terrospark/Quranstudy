@@ -99,11 +99,11 @@ export function AddChildForm() {
   const draft = (): NewChild | null => {
     const name = nickname.trim();
     if (name.length < 1 || name.length > 30) {
-      setError('Please enter a nickname (1–30 characters)');
+      setError('Enter a nickname, 1 to 30 characters.');
       return null;
     }
     if (!age) {
-      setError('Choose an age band');
+      setError('Choose their age.');
       return null;
     }
     setError(null);
@@ -146,7 +146,7 @@ export function AddChildForm() {
       const read = await consent.refetch();
       const status = read.isError ? undefined : read.data;
       if (!status) {
-        setError('Could not check parental consent. Please try again.');
+        setError('We could not check consent. Check your internet and try again.');
         return;
       }
       if (status === 'confirmed' && (await create(child))) return;
@@ -171,11 +171,11 @@ export function AddChildForm() {
       const read = await consent.refetch();
       const status = read.isError ? undefined : read.data;
       if (!status) {
-        setMessage('Could not check parental consent. Please try again.');
+        setMessage('We could not check consent. Check your internet and try again.');
       } else if (status !== 'confirmed') {
-        setMessage('Not confirmed yet. Please open the link in the email we sent.');
+        setMessage('Not confirmed yet. Open the link in the email we sent you.');
       } else if (!(await create(child))) {
-        setMessage('Not confirmed yet. Please open the link in the email we sent.');
+        setMessage('Not confirmed yet. Open the link in the email we sent you.');
       }
     } finally {
       inFlight.current = false;
@@ -221,7 +221,7 @@ export function AddChildForm() {
               }}
             />
             <Text style={{ fontFamily: 'Inter-Regular', fontSize: 13, color: j.soft }}>
-              Please do not use their full name
+              Use a nickname, not their full name.
             </Text>
           </View>
           <SegmentedControl label="Age" options={AGES} value={(age ?? '') as Age} onChange={setAge} />

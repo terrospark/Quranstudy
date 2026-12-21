@@ -1,13 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
-import { useChildDevices } from '../../src/api/childLogin';
+import { useChildDevices, useParentPinSet } from '../../src/api/childLogin';
 import { ApiError } from '../../src/api/client';
 import { useMe } from '../../src/api/queries';
 import {
   TIME_RE,
+  startTooLate,
   useEndOverride,
   useQuranLock,
   useStartOverride,
@@ -35,14 +36,20 @@ const clock = (iso: string) =>
 const dayAndClock = (iso: string) =>
   new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-/** Calm wording for what a Parent can run into; anything else shows the server's own message. */
+const CLOCK_TICK_MS = 30_000;
+
+/** Plain words for what a Parent can run into. Server English is never shown, except "can't reach Jariya". */
 function friendly(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.code === 'parent_pin_required') return copy.quranLockParentPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockSetGoal;
     if (e.code === 'consent_required') return copy.quranLockParentNoConsent;
     if (e.code === 'setup_on_device_required') return copy.quranLockSetupOnDevice;
-    return e.message || copy.quranLockGeneric;
+    if (e.code === 'policy_ack_required') return copy.quranLockPolicyAckNeeded;
+    if (e.code === 'device_required') return copy.quranLockDeviceNeeded;
+    if (e.code === 'allowlist_full') return copy.quranLockAllowlistFull;
+    if (e.code === 'offline') return e.message || copy.quranLockGeneric;
+    if (e.status === 400) return copy.quranLockBadChange;
   }
   return copy.quranLockGeneric;
 }
@@ -78,14 +85,24 @@ export default function ParentQuranLockScreen() {
   const lock = useQuranLock(id ?? null);
   const devices = useChildDevices(id ?? '');
   const me = useMe();
+  const pin = useParentPinSet();
   const update = useUpdateQuranLock(id ?? null);
   const start = useStartOverride(id ?? null);
   const end = useEndOverride(id ?? null);
   const [picked, setPicked] = useState<string | null>(null);
   const [disclosing, setDisclosing] = useState(false);
   const [time, setTime] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [savedError, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+
+  // "Apps open until 4:10" must stop saying so once 4:10 has passed.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(t);
+  }, []);
+  // Once a Parent PIN exists, the "set a PIN first" line and its shortcut have done their job.
+  const pinIsSet = pin.data?.set === true;
+  const error = pinIsSet && savedError === copy.quranLockParentPinNeeded ? null : savedError;
 
   const data = lock.data;
   const busy = update.isPending || start.isPending || end.isPending;
@@ -99,7 +116,9 @@ export default function ParentQuranLockScreen() {
   const strengthLabel = data?.iosStrength === 'firm' ? copy.quranLockStrengthFirm : copy.quranLockStrengthSoft;
   // Enabled for an iPhone that has not been set up on the phone itself: nothing locks yet.
   const waitingForPhone = !!data?.enabled && !!iphone && data.iosStrength === null;
-  const isOn = !!data?.enabled && !waitingForPhone;
+  // A signed-out lock phone leaves the lock without a phone: nothing locks, so show it as off.
+  const holdsPhone = !!data?.enabled && !!data.device;
+  const isOn = holdsPhone && !waitingForPhone;
   const needsSetupOnPhone = !!data && !data.enabled && !!iphone && chosen === iphone.id && data.iosStrength === null;
   const overrideActive = !!data?.overrideUntil && new Date(data.overrideUntil).getTime() > now;
 
@@ -183,7 +202,7 @@ export default function ParentQuranLockScreen() {
               </Glass>
             )}
 
-            {data.enabled ? (
+            {holdsPhone ? (
               <Button quiet title={copy.quranLockParentTurnOff} disabled={busy} onPress={() => change({ enabled: false })} />
             ) : (
               <Glass style={styles.card}>
@@ -225,7 +244,7 @@ export default function ParentQuranLockScreen() {
               </Glass>
             )}
 
-            {disclosing && !data.enabled && (
+            {disclosing && !holdsPhone && (
               <Glass style={styles.card}>
                 <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockDisclosureTitle}</Text>
                 {copy.quranLockParentDisclosure.map((line) => (
@@ -279,9 +298,14 @@ export default function ParentQuranLockScreen() {
                 onChangeText={setTime}
                 style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
               />
+              {time !== null && startTooLate(time) ? (
+                <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.quranLockParentStartTooLate}</Text>
+              ) : (
+                <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentStartHint}</Text>
+              )}
               <Button
                 title={copy.quranLockParentSaveStart}
-                disabled={busy || time === null || !TIME_RE.test(time) || time === data.lockStartTime}
+                disabled={busy || time === null || !TIME_RE.test(time) || startTooLate(time) || time === data.lockStartTime}
                 onPress={() => time && change({ lockStartTime: time }, () => setTime(null))}
               />
             </Glass>

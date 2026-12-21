@@ -466,6 +466,41 @@ describe('the child lock when the Parent asks for the adhkar too', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(markChildLockDone).not.toHaveBeenCalled();
   });
+
+  describe('when the server refuses the adhkar tick that opened the phone', () => {
+    const tick = async () => {
+      qc.setQueryData(['daily-portion', 'a'], withAdhkar(true));
+      const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('morning');
+      });
+      await waitFor(() => expect(result.current.isError || result.current.isSuccess).toBe(true));
+    };
+
+    it('takes the child lock done mark back, as a refused portion tap does', async () => {
+      apiMock.mockRejectedValue(new ApiError(409, 'conflict', 'no'));
+      await tick();
+      await waitFor(() => expect(clearChildLockDone).toHaveBeenCalledWith('a'));
+      expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.today.adhkarMorning).toBe(false);
+    });
+
+    it.each([0, 408, 429, 500])('keeps the mark for a %i, which does not say the tick was refused', async (status) => {
+      apiMock.mockRejectedValue(new ApiError(status, 'x', 'no'));
+      await tick();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when this tick did not open the phone', async () => {
+      qc.setQueryData(['daily-portion', 'a'], withAdhkar(false));
+      apiMock.mockRejectedValue(new ApiError(409, 'conflict', 'no'));
+      const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('morning');
+      });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('useMarkDone', () => {

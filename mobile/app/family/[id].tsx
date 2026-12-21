@@ -231,6 +231,7 @@ export default function ChildPage() {
             label={`Sign in on ${name}'s device`}
             value="QR code, username and PIN"
             href={{ pathname: '/family/devices', params }}
+            hint={copy.settingOpensPage}
           />
         )}
 
@@ -239,6 +240,7 @@ export default function ChildPage() {
             label={copy.quranLockTitle}
             value={copy.quranLockRowValue}
             href={{ pathname: '/family/quran-lock', params }}
+            hint={copy.settingOpensPage}
           />
         )}
 

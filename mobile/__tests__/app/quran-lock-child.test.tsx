@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import QuranLock from '../../app/quran-lock';
 import { ChildLockScreen } from '../../src/features/quranLock/child/ChildLockScreen';
@@ -185,7 +186,7 @@ describe('Quran Lock screen on the child iPhone', () => {
   });
 
   it('Change apps opens the picker only after the server accepted the Parent PIN', async () => {
-    native.pickApps.mockResolvedValue(true);
+    native.pickApps.mockResolvedValue({ apps: 2, categories: 0, websites: 0 });
     await renderScreen();
     expect(screen.queryByLabelText(copy.quranChildChangeApps)).toBeNull();
     await unlockWith('246810');
@@ -367,5 +368,156 @@ describe('Setup on the child iPhone', () => {
     await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildPermissionTitle)));
     expect(await find(() => screen.getByLabelText(copy.quranChildPickApps))).toBeTruthy();
     expect(native.requestAuthorization).toHaveBeenCalledWith('child');
+  });
+});
+
+describe('Quran Lock screen on the child iPhone: keeping the Parent PIN gate shut', () => {
+  let handlers: ((s: string) => void)[];
+  beforeEach(() => {
+    handlers = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, h: (s: string) => void) => {
+      handlers.push(h);
+      return { remove: jest.fn() };
+    }) as never);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+  const tell = (state: string) => act(async () => handlers.forEach((h) => h(state)));
+
+  it.each(['background', 'inactive'])('puts the controls back to read-only when the app goes to %s', async (state) => {
+    await renderScreen();
+    await unlockWith('123456');
+    expect(await find(() => screen.getByLabelText(copy.quranChildTurnOff))).toBeTruthy();
+    await tell(state);
+    expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
+    // The PIN is gone from the field too: it is not waiting to be reused.
+    expect(screen.getByLabelText(copy.quranChildPinLabel).props.value).toBe('');
+  });
+
+  it('keeps the controls open when the app only comes back to the front', async () => {
+    await renderScreen();
+    await unlockWith('123456');
+    await find(() => screen.getByLabelText(copy.quranChildTurnOff));
+    await tell('active');
+    expect(screen.getByLabelText(copy.quranChildTurnOff)).toBeTruthy();
+  });
+
+  it('puts the controls back to read-only after two minutes with nothing changed', async () => {
+    jest.useFakeTimers();
+    await renderScreen();
+    await unlockWith('123456');
+    await find(() => screen.getByLabelText(copy.quranChildTurnOff));
+    await act(async () => { await jest.advanceTimersByTimeAsync(119_000); });
+    expect(screen.getByLabelText(copy.quranChildTurnOff)).toBeTruthy();
+    await act(async () => { await jest.advanceTimersByTimeAsync(2_000); });
+    expect(screen.queryByLabelText(copy.quranChildTurnOff)).toBeNull();
+    expect(screen.getByText(copy.quranChildReadOnly)).toBeTruthy();
+  });
+
+  it('a change made while open starts the two minutes again', async () => {
+    jest.useFakeTimers();
+    await renderScreen();
+    await unlockWith('123456');
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockParentOverride30)));
+    await act(async () => { await jest.advanceTimersByTimeAsync(100_000); });
+    await fireEvent.press(screen.getByLabelText(copy.quranLockParentOverride60));
+    await act(async () => { await jest.advanceTimersByTimeAsync(100_000); });
+    expect(screen.getByLabelText(copy.quranLockParentOverride30)).toBeTruthy();
+    await act(async () => { await jest.advanceTimersByTimeAsync(30_000); });
+    expect(screen.queryByLabelText(copy.quranLockParentOverride30)).toBeNull();
+  });
+});
+
+describe('Quran Lock screen on the child iPhone: nothing chosen in the picker', () => {
+  it('Change apps with nothing chosen says so and does not sync', async () => {
+    native.pickApps.mockResolvedValue({ apps: 0, categories: 0, websites: 0 });
+    await renderScreen();
+    await unlockWith('246810');
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildChangeApps)));
+    expect((await find(() => screen.getByRole('alert'))).props.children).toBe(copy.quranChildNoAppsChosen);
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it('Change apps syncs when only a category was chosen', async () => {
+    native.pickApps.mockResolvedValue({ apps: 0, categories: 1, websites: 0 });
+    await renderScreen();
+    await unlockWith('246810');
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildChangeApps)));
+    await waitFor(() => expect(sync).toHaveBeenCalled());
+  });
+
+  it('Change apps cancelled does nothing', async () => {
+    native.pickApps.mockResolvedValue(null);
+    await renderScreen();
+    await unlockWith('246810');
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildChangeApps)));
+    await waitFor(() => expect(native.pickApps).toHaveBeenCalled());
+    expect(sync).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Quran Lock screen on the child iPhone: set-up left half-way', () => {
+  it('offers the set-up again when apps were picked but the server never got the lock', async () => {
+    view = { ...VIEW, enabled: false, iosStrength: null };
+    native.state.mockResolvedValue({ ...STATE, enabled: false, apps: 3 });
+    await renderScreen();
+    expect(await find(() => screen.getByLabelText(copy.quranChildSetupTitle))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildTurnOn)).toBeNull();
+  });
+
+  it('keeps the read-only view for a lock that is off on purpose (strength is known)', async () => {
+    view = { ...VIEW, enabled: false, iosStrength: 'soft' };
+    native.state.mockResolvedValue({ ...STATE, enabled: false, apps: 3 });
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.quranChildSetupTitle)).toBeNull();
+  });
+
+  it('turns setup_on_device_required into a plain line, not the server text', async () => {
+    view = { ...VIEW, enabled: false };
+    await renderScreen();
+    await unlockWith('123456');
+    mockApi.mockImplementation(async (_p: string, init?: { method?: string }) => {
+      if (init?.method === 'PUT') throw new ApiError(409, 'setup_on_device_required', 'Set up on the device first (raw)');
+      return view;
+    });
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildTurnOn)));
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildAgree)));
+    expect((await find(() => screen.getByRole('alert'))).props.children).toBe(copy.quranChildSetupOnPhone);
+    expect(screen.queryByText(/raw/)).toBeNull();
+  });
+
+  it('never shows raw server text for an error it does not know', async () => {
+    await renderScreen();
+    await unlockWith('123456');
+    mockApi.mockImplementation(async (_p: string, init?: { method?: string }) => {
+      if (init?.method === 'PUT') throw new ApiError(500, 'boom', 'Internal Server Error (raw)');
+      return view;
+    });
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranChildTurnOff)));
+    expect((await find(() => screen.getByRole('alert'))).props.children).toBe(copy.quranLockGeneric);
+  });
+});
+
+describe('Quran Lock screen on the child iPhone: loading and failing to load', () => {
+  it('says Loading while the lock is on its way', async () => {
+    mockApi.mockImplementation(() => new Promise(() => undefined));
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.readLoading))).toBeTruthy();
+  });
+
+  it('shows plain words and a Try again button when the lock cannot be read, and Try again reads it again', async () => {
+    mockApi.mockImplementation(async () => { throw new ApiError(500, 'boom', 'Internal Server Error (raw)'); });
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranLockGeneric))).toBeTruthy();
+    expect(screen.queryByText(/raw/)).toBeNull();
+    mockApi.mockImplementation(async () => view);
+    await fireEvent.press(screen.getByLabelText(copy.retry));
+    expect(await find(() => screen.getByText(copy.quranChildReadOnly))).toBeTruthy();
+    expect(screen.queryByLabelText(copy.retry)).toBeNull();
   });
 });

@@ -87,6 +87,7 @@ function stepMessage(step: TurnOnStep | null): string | null {
   if (step === 'denied') return copy.quranSelfLockDenied;
   if (step === 'needsPortion') return copy.quranSelfLockNeedsPortion;
   if (step === 'jariyaRetry') return copy.quranSelfLockJariyaRetry;
+  if (step === 'noApps') return copy.quranSelfLockPickApps;
   return null;
 }
 
@@ -113,6 +114,8 @@ export function QuranSelfLockScreen() {
   const s = lock.state;
   const enabled = s?.enabled === true;
   const revoked = enabled && s?.authorization !== 'approved';
+  // One lock per phone: if another profile on it turned the lock on, this one can only look.
+  const foreign = enabled && !!lock.owner && lock.owner !== learnerId;
   const askingJariya = step === 'jariya' || step === 'jariyaRetry';
   const message = stepMessage(step);
 
@@ -121,6 +124,9 @@ export function QuranSelfLockScreen() {
   };
   const pickJariya = async () => {
     setStep(await lock.chooseJariya());
+  };
+  const chooseApps = async () => {
+    setStep((await lock.chooseApps()) ?? null);
   };
   const confirmOff = () =>
     Alert.alert(copy.quranSelfLockTurnOffTitle, copy.quranSelfLockTurnOffBody, [
@@ -136,12 +142,18 @@ export function QuranSelfLockScreen() {
     ]);
 
   const noPortion = portion.data && !hasDailyPortion;
-  const switchDisabled = lock.busy || (!enabled && (!learnerId || !hasDailyPortion));
+  const switchDisabled = lock.busy || foreign || (!enabled && (!learnerId || !hasDailyPortion));
 
   return (
     <LargeTitle title={copy.quranLockTitle} top={<Back />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranSelfLockIntro}</Text>
+
+        {foreign ? (
+          <Glass style={styles.card}>
+            <Text style={[styles.body, { color: j.ink }]}>{copy.quranSelfLockOtherProfile}</Text>
+          </Glass>
+        ) : null}
 
         {noPortion && !enabled ? (
           <Glass style={styles.card}>
@@ -170,6 +182,9 @@ export function QuranSelfLockScreen() {
               {statusLine(s)}
             </Text>
           ) : null}
+          {enabled && s?.scheduleError ? (
+            <Text style={[styles.note, { color: j.error }]}>{copy.quranSelfLockScheduleError}</Text>
+          ) : null}
           {message ? <Text style={[styles.note, { color: j.error }]}>{message}</Text> : null}
         </Glass>
 
@@ -186,7 +201,7 @@ export function QuranSelfLockScreen() {
         {revoked ? (
           <Glass style={styles.card}>
             <Text style={[styles.body, { color: j.ink }]}>{copy.quranSelfLockRevoked}</Text>
-            <Button title={copy.quranSelfLockTurnOnAgain} disabled={lock.busy} onPress={() => void begin()} />
+            <Button title={copy.quranSelfLockTurnOnAgain} disabled={lock.busy || foreign} onPress={() => void begin()} />
           </Glass>
         ) : null}
 
@@ -201,8 +216,8 @@ export function QuranSelfLockScreen() {
                 <Button
                   quiet
                   title={copy.quranSelfLockPickApps}
-                  disabled={lock.busy}
-                  onPress={() => void lock.chooseApps()}
+                  disabled={lock.busy || foreign}
+                  onPress={() => void chooseApps()}
                 />
               </View>
             </Glass>
@@ -213,14 +228,14 @@ export function QuranSelfLockScreen() {
                 <StepButton
                   label={`${copy.quranSelfLockStart}, ${copy.quranSelfLockEarlier}`}
                   glyph="−"
-                  disabled={lock.busy || s.startMinutes <= 0}
+                  disabled={lock.busy || foreign || s.startMinutes <= 0}
                   onPress={() => void lock.setStart(s.startMinutes - START_STEP_MINUTES)}
                 />
                 <Text style={[styles.time, { color: j.ink }]}>{formatStart(s.startMinutes)}</Text>
                 <StepButton
                   label={`${copy.quranSelfLockStart}, ${copy.quranSelfLockLater}`}
                   glyph="+"
-                  disabled={lock.busy}
+                  disabled={lock.busy || foreign}
                   onPress={() => void lock.setStart(s.startMinutes + START_STEP_MINUTES)}
                 />
               </View>

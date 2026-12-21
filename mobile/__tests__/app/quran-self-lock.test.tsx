@@ -34,6 +34,7 @@ const ON = {
 function lockWith(state: unknown, over: Record<string, unknown> = {}) {
   const lock = {
     state,
+    owner: 'L1',
     busy: false,
     refresh: jest.fn(),
     turnOn: jest.fn(async () => 'jariya'),
@@ -136,5 +137,69 @@ describe('Quran Lock on this iPhone', () => {
     await renderScreen();
     expect(screen.getByText(/was turned off in iPhone Settings/)).toBeTruthy();
     expect(screen.queryByText('09:00')).toBeNull();
+  });
+
+  it('says to choose apps when Done was tapped with none', async () => {
+    const lock = lockWith({ ...ON, enabled: false }, { turnOn: jest.fn(async () => 'noApps') });
+    await renderScreen();
+    await act(async () => {
+      fireEvent(screen.getByLabelText('Lock apps until I read'), 'valueChange', true);
+    });
+    expect(screen.getByText('Choose apps to block')).toBeTruthy();
+    expect(screen.queryByText('Now choose Jariya')).toBeNull();
+    expect(lock.chooseJariya).not.toHaveBeenCalled();
+  });
+
+  it('says to choose apps when the apps are changed to none', async () => {
+    lockWith(ON, { chooseApps: jest.fn(async () => 'noApps') });
+    await renderScreen();
+    expect(screen.getAllByText('Choose apps to block')).toHaveLength(1);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Choose apps to block'));
+    });
+    expect(screen.getAllByText('Choose apps to block')).toHaveLength(2);
+  });
+
+  it("holds every control still when the lock was turned on by another profile on this phone", async () => {
+    lockWith(ON, { owner: 'OTHER' });
+    await renderScreen();
+    expect(screen.getByText(/Another profile on this phone turned on this lock/)).toBeTruthy();
+    expect(screen.getByLabelText('Lock apps until I read')).toBeDisabled();
+    expect(screen.getByLabelText('Choose apps to block')).toBeDisabled();
+    expect(screen.getByLabelText('Lock starts at, Later')).toBeDisabled();
+    expect(screen.getByLabelText('Lock starts at, Earlier')).toBeDisabled();
+  });
+
+  it("keeps the owner's own controls working and says nothing about other profiles", async () => {
+    lockWith(ON, { owner: 'L1' });
+    await renderScreen();
+    expect(screen.queryByText(/Another profile/)).toBeNull();
+    expect(screen.getByLabelText('Lock apps until I read')).not.toBeDisabled();
+    expect(screen.getByLabelText('Choose apps to block')).not.toBeDisabled();
+  });
+
+  it("lets another profile turn the lock on when nobody has one switched on", async () => {
+    lockWith({ ...ON, enabled: false }, { owner: 'OTHER' });
+    await renderScreen();
+    expect(screen.queryByText(/Another profile/)).toBeNull();
+    expect(screen.getByLabelText('Lock apps until I read')).not.toBeDisabled();
+  });
+
+  it("tells the Learner when Apple would not set the daily schedule", async () => {
+    lockWith({ ...ON, scheduleError: 'out of range' });
+    await renderScreen();
+    expect(screen.getByText('Quran Lock could not set its daily schedule. Turn it off and on again.')).toBeTruthy();
+  });
+
+  it('says nothing about the schedule when it was set', async () => {
+    lockWith({ ...ON, scheduleError: null });
+    await renderScreen();
+    expect(screen.queryByText(/daily schedule/)).toBeNull();
+  });
+
+  it('keeps the schedule line off a lock that is switched off', async () => {
+    lockWith({ ...ON, enabled: false, scheduleError: 'out of range' });
+    await renderScreen();
+    expect(screen.queryByText(/daily schedule/)).toBeNull();
   });
 });

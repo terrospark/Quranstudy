@@ -15,7 +15,11 @@ import { useLearner } from '../../src/state/learner';
 import { useJariya } from '../../src/theme/theme';
 import { destructiveButton } from '../../src/ui/destructive';
 
-/** Typing the exact nickname (trimmed, case-sensitive) unlocks the button. */
+/** The same nickname, whatever the capitals and whichever way the keyboard composed its letters. */
+const sameName = (typed: string, name: string) =>
+  typed.trim().normalize('NFC').toLowerCase() === name.trim().normalize('NFC').toLowerCase();
+
+/** Typing the nickname (trimmed, ignoring capitals and letter composition) enables the button. */
 function RemoveForm({ learner }: { learner: Learner }) {
   const j = useJariya();
   const me = useMe();
@@ -32,7 +36,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
     return <Text style={[sheet.rowText, { color: j.soft }]}>Your own profile cannot be removed.</Text>;
   }
 
-  const ready = typed.trim() === name && !busy;
+  const ready = sameName(typed, name) && !busy;
   const removeStyle = destructiveButton(j, ready);
 
   const onRemove = async () => {

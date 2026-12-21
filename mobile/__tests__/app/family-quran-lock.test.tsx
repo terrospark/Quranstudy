@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { readFileSync } from 'fs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -43,6 +43,7 @@ const DEVICES = [
 ];
 
 let view: typeof VIEW;
+let pinSet: boolean;
 let qc: QueryClient;
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -70,7 +71,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   view = { ...VIEW };
+  pinSet = false;
   mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path === '/v1/me/parent-pin') return { set: pinSet };
     if (path.endsWith('/devices')) return { devices: DEVICES };
     if (path === '/v1/me') return { learners: [{ id: 'l2', kind: 'child', nickname: 'Yusuf' }] };
     if (path.endsWith('/override')) {
@@ -87,7 +90,7 @@ describe('Parent Quran Lock screen', () => {
   it('shows stale notice when stale', async () => {
     view = { ...view, enabled: true, stale: true, device: { ...DEVICES[0], platform: 'android' as const }, lastCheckinAt: '2026-11-20T09:00:00Z' };
     await renderScreen();
-    expect(await find(() => screen.getByText("Hasn't checked in for over a day, so it isn't locking"))).toBeTruthy();
+    expect(await find(() => screen.getByText("Jariya has not heard from this phone for over a day, so the lock is off for now."))).toBeTruthy();
     expect(screen.getByText('Quran Lock is on')).toBeTruthy();
     expect(screen.getByText(/Yusuf's tablet/)).toBeTruthy();
   });
@@ -96,7 +99,7 @@ describe('Parent Quran Lock screen', () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, lastCheckinAt: '2026-11-23T09:00:00Z' };
     await renderScreen();
     await find(() => screen.getByText('Quran Lock is on'));
-    expect(screen.queryByText("Hasn't checked in for over a day, so it isn't locking")).toBeNull();
+    expect(screen.queryByText("Jariya has not heard from this phone for over a day, so the lock is off for now.")).toBeNull();
   });
 
   it('enable requires picking a device and sends acknowledgedPolicy', async () => {
@@ -184,7 +187,7 @@ describe('Parent Quran Lock screen', () => {
       .map((n) => String(n.props.children).split(' · ')[0]);
     expect(texts).toEqual([
       'Quran Lock stopped running',
-      'Overlay permission was turned off',
+      'Display over other apps was turned off',
       'Usage Access was turned off',
     ]);
   });
@@ -238,7 +241,7 @@ describe('Parent Quran Lock screen', () => {
     await renderScreen();
     const sw = await find(() => screen.getByLabelText('Adhkar counts too'));
     expect(sw.props.value).toBe(false);
-    expect(screen.getByText('The apps open once the portion and the morning or evening adhkar are done.')).toBeTruthy();
+    expect(screen.getByText('The apps open once the Daily Portion and the morning or evening adhkar are done.')).toBeTruthy();
     await fireEvent(sw, 'valueChange', true);
     await waitFor(() => expect(puts()).toHaveLength(1));
     expect(puts()[0][1].body).toEqual({ requireAdhkar: true });
@@ -285,9 +288,9 @@ describe('Parent Quran Lock screen', () => {
     await fireEvent.press(await find(() => screen.getByLabelText('I understand, turn on Quran Lock')));
     const alert = await find(() => screen.getByRole('alert'));
     expect(alert.props.children).toBe(
-      "Set a Parent PIN first (under Sign in on your child's device), then try again",
+      "Set a Parent PIN first.",
     );
-    await fireEvent.press(screen.getByLabelText("Open Sign in on your child's device"));
+    await fireEvent.press(screen.getByLabelText("Set Parent PIN"));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/family/devices', params: { id: 'l2' } });
     // The disclosure is dismissed so the message is not buried.
     expect(screen.queryByText('Before you turn this on')).toBeNull();
@@ -385,5 +388,100 @@ describe('Parent Quran Lock screen', () => {
       await renderScreen();
       expect(await find(() => screen.getByText(new RegExp(copy.quranLockTamper.screen_time_revoked)))).toBeTruthy();
     });
+  });
+});
+
+describe('a lock whose phone was signed out', () => {
+  it('is shown as off with the phone chooser, whatever enabled says', async () => {
+    view = { ...view, enabled: true, device: null };
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranLockParentOff))).toBeTruthy();
+    expect(screen.queryByText(copy.quranLockParentOn)).toBeNull();
+    expect(screen.queryByText(copy.quranLockParentUnlockTitle)).toBeNull();
+    expect(screen.getByText(copy.quranLockParentChoosePhone)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(copy.quranLockParentUse({ label: "Yusuf's tablet" })));
+    await fireEvent.press(screen.getByLabelText(copy.quranLockParentTurnOn));
+    await fireEvent.press(await find(() => screen.getByLabelText(copy.quranLockConfirm)));
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0][1].body).toEqual({ enabled: true, deviceId: 'd1', acknowledgedPolicy: true });
+  });
+});
+
+describe('Lock Start Time', () => {
+  it('says the format and the latest time up front', async () => {
+    await renderScreen();
+    expect(await find(() => screen.getByText(copy.quranLockParentStartHint))).toBeTruthy();
+  });
+
+  it('refuses a time after 23:00 before sending, and says why under the field', async () => {
+    await renderScreen();
+    await fireEvent.changeText(await find(() => screen.getByLabelText('Lock Start Time')), '23:30');
+    expect(screen.getByText(copy.quranLockParentStartTooLate)).toBeTruthy();
+    expect(screen.getByLabelText('Save start time').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByLabelText('Save start time'));
+    expect(puts()).toHaveLength(0);
+    await fireEvent.changeText(screen.getByLabelText('Lock Start Time'), '23:00');
+    expect(screen.queryByText(copy.quranLockParentStartTooLate)).toBeNull();
+    expect(screen.getByLabelText('Save start time').props.accessibilityState.disabled).toBe(false);
+  });
+});
+
+describe('words for what can go wrong', () => {
+  const failWith = async (err: ApiError) => {
+    mockApi.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path === '/v1/me/parent-pin') return { set: pinSet };
+      if (path.endsWith('/devices')) return { devices: DEVICES };
+      if (init?.method === 'PUT') throw err;
+      return view;
+    });
+    await renderScreen();
+    await fireEvent.press(await find(() => screen.getByLabelText("Use Yusuf's tablet")));
+    await fireEvent.press(screen.getByLabelText('Turn on Quran Lock'));
+    await fireEvent.press(await find(() => screen.getByLabelText('I understand, turn on Quran Lock')));
+    return (await find(() => screen.getByRole('alert'))).props.children;
+  };
+
+  it.each([
+    ['policy_ack_required', 409, 'Please confirm you have read how Quran Lock works', copy.quranLockPolicyAckNeeded],
+    ['device_required', 409, 'Choose the phone to lock', copy.quranLockDeviceNeeded],
+    ['allowlist_full', 400, 'The allowlist can hold up to 30 apps', copy.quranLockAllowlistFull],
+    ['invalid_body', 400, 'The Lock Start Time can be at most 23:00', copy.quranLockBadChange],
+    ['some_new_code', 418, 'Raw server English', copy.quranLockGeneric],
+  ])('%s shows plain words, not the server text', async (code, status, raw, wanted) => {
+    expect(await failWith(new ApiError(status, code, raw))).toBe(wanted);
+  });
+
+  it('removes the sign-in shortcut once a Parent PIN is set', async () => {
+    await failWith(new ApiError(409, 'parent_pin_required', 'Set a parent PIN first'));
+    expect(screen.getByLabelText(copy.quranLockParentOpenSignIn)).toBeTruthy();
+    pinSet = true;
+    await act(async () => {
+      await qc.invalidateQueries({ queryKey: ['parent-pin'] });
+    });
+    await waitFor(() => expect(screen.queryByLabelText(copy.quranLockParentOpenSignIn)).toBeNull());
+    expect(screen.queryByText(copy.quranLockParentPinNeeded)).toBeNull();
+  });
+});
+
+describe('keeping the page fresh', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('stops saying the apps are open once the time has passed', async () => {
+    jest.useFakeTimers({ now: new Date('2030-01-01T09:00:00Z') });
+    view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, overrideUntil: '2030-01-01T09:10:00Z' };
+    await renderScreen();
+    expect(await find(() => screen.getByText(/^Apps open until /))).toBeTruthy();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(11 * 60 * 1000);
+    });
+    expect(screen.queryByText(/^Apps open until /)).toBeNull();
+    expect(screen.getByLabelText(copy.quranLockParentOverride30)).toBeTruthy();
+  });
+
+  it('asks the server again every 30 seconds', async () => {
+    await renderScreen();
+    await find(() => screen.getByText(copy.quranLockParentOff));
+    const q = qc.getQueryCache().find({ queryKey: ['quran-lock', 'l2'] });
+    expect(q?.observers[0].options.refetchInterval).toBe(30_000);
   });
 });
