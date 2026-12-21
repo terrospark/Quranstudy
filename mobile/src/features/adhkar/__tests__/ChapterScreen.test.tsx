@@ -96,6 +96,12 @@ jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer
 let mockDeviceLocationActive = true;
 jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLocationActive: mockDeviceLocationActive }) }));
 
+const mockCopy = jest.fn(async (_text: string) => true);
+const mockShare = jest.fn(async (_uri: string, _o: unknown) => undefined);
+const mockCapture = jest.fn(async (_ref: unknown, _o: unknown) => 'file:///dhikr.png');
+jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: (uri: string, o: unknown) => mockShare(uri, o) }));
+jest.mock('react-native-view-shot', () => ({ captureRef: (ref: unknown, o: unknown) => mockCapture(ref, o) }));
 jest.mock('../audioSource', () => ({ ...jest.requireActual('../audioSource'), refreshAdhkarAudio: jest.fn(async () => undefined) }));
 jest.mock('../audioFiles', () => ({ savedDhikrAudio: () => null, saveDhikrAudio: async (_id: number, url: string) => url }));
 
@@ -1283,6 +1289,96 @@ describe('chapter 27 opened with no slot: morning, evening or all', () => {
     await view.unmount();
     await open({ id: '37' });
     expect(screen.queryByTestId('adhkar-slot-chooser')).toBeNull();
+  });
+});
+
+describe('sharing a dhikr', () => {
+  const first = visibleItems(chapterById(37)!, null)[0]!;
+  const sheet = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.share }));
+    await act(async () => undefined);
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockCopy.mockClear();
+    mockShare.mockClear();
+    mockCapture.mockClear();
+  });
+
+  it('opens a small sheet from the Share button', async () => {
+    await open({ id: '37' });
+    expect(screen.queryByTestId('adhkar-share-sheet')).toBeNull();
+    await sheet();
+    expect(screen.getByTestId('adhkar-share-sheet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareCopyText })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareAsImage })).toBeTruthy();
+  });
+
+  it('copies the dhikr on the page: its text, its reference, then Jariya', async () => {
+    await open({ id: '37' });
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    expect(mockCopy).toHaveBeenCalledTimes(1);
+    const out = mockCopy.mock.calls[0]![0];
+    const part = first.parts[0] as { ar: string; en: string; translit: string };
+    expect(out.startsWith(part.ar.trim())).toBe(true);
+    expect(out).toContain(part.translit.trim());
+    expect(out).toContain(part.en.trim());
+    if (first.source?.en) expect(out).toContain(first.source.en);
+    expect(out.endsWith(copy.adhkar.shareSignature)).toBe(true);
+    expect(haptics.success).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareCopied })).toBeTruthy();
+  });
+
+  it('copies the Arabic reference in the Arabic interface, and leaves out the hidden meaning', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '37' });
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    const out = mockCopy.mock.calls[0]![0];
+    const part = first.parts[0] as { en: string };
+    expect(out).not.toContain(part.en.trim());
+    if (first.source?.ar) expect(out).toContain(first.source.ar);
+  });
+
+  it('copies a passage of the Quran as its reference, never its Arabic', async () => {
+    doneUpTo(25, null, 5);
+    await open({ id: '25' }); // 25:6 is Ayat al-Kursi
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    const out = mockCopy.mock.calls[0]![0];
+    expect(out).toContain(copy.adhkar.quranLabel('2:255'));
+    expect(out).not.toContain('w1');
+  });
+
+  it('photographs the leaf with the book and app name at its foot, shares the picture, then takes the footer off', async () => {
+    await open({ id: '37' });
+    await sheet();
+    expect(screen.queryByTestId('dhikr-share-footer')).toBeNull();
+    let during = false;
+    mockCapture.mockImplementationOnce(async () => {
+      during = screen.queryByTestId('dhikr-share-footer') !== null;
+      return 'file:///dhikr.png';
+    });
+    await fireEvent.press(screen.getByTestId('adhkar-share-image'));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(during).toBe(true);
+    expect(mockCapture).toHaveBeenCalledWith(expect.objectContaining({ current: expect.anything() }), expect.objectContaining({ format: 'png' }));
+    expect(mockShare).toHaveBeenCalledWith('file:///dhikr.png', expect.objectContaining({ mimeType: 'image/png' }));
+    expect(screen.queryByTestId('dhikr-share-footer')).toBeNull();
+    expect(screen.queryByTestId('adhkar-share-sheet')).toBeNull();
+  });
+
+  it('says so, in the sheet, when the picture could not be taken', async () => {
+    await open({ id: '37' });
+    await sheet();
+    mockCapture.mockRejectedValueOnce(new Error('no'));
+    await fireEvent.press(screen.getByTestId('adhkar-share-image'));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(screen.getByTestId('adhkar-share-failed')).toHaveTextContent(copy.adhkar.shareImageFailed);
   });
 });
 

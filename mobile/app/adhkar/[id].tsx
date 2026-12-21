@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, type ComponentRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
@@ -13,6 +13,9 @@ import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLe
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
+import { copyToClipboard, shareDhikrImage } from '../../src/features/adhkar/shareDhikr';
+import { ShareSheet } from '../../src/features/adhkar/ShareSheet';
+import { dhikrShareText } from '../../src/features/adhkar/shareText';
 import { AudioDock, dockState } from '../../src/features/adhkar/AudioDock';
 import { useDhikrAudio, type DhikrTrack } from '../../src/features/adhkar/dhikrAudio';
 import { PageBeads, PortalButton } from '../../src/features/adhkar/ornament';
@@ -242,6 +245,34 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
     if (sounding !== null && sounding !== item.id) useDhikrAudio.getState().stop();
   }, [item.id]);
   const track = tracks.find((t) => t.id === item.id) ?? null;
+  // Sharing the dhikr on the page: its text to the clipboard, or a picture of its leaf.
+  const leaf = useRef<ComponentRef<typeof View> | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const copyText = async () => {
+    const ok = await copyToClipboard(
+      dhikrShareText(item, { arabicInterface: ar, showTranslit, showMeaning, quranLabel: copy.adhkar.quranLabel, signature: copy.adhkar.shareSignature }),
+    );
+    if (ok) {
+      void haptics.success();
+      AccessibilityInfo.announceForAccessibility?.(copy.adhkar.shareCopied);
+    }
+    return ok;
+  };
+  const shareImage = async () => {
+    setImageFailed(false);
+    setSharing(false);
+    // The leaf takes its footer for the photograph; give it a couple of frames to draw before it is taken.
+    setCapturing(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 48));
+    const ok = await shareDhikrImage(leaf, copy.adhkar.share);
+    setCapturing(false);
+    if (!ok) {
+      setImageFailed(true);
+      setSharing(true);
+    }
+  };
   const audioState = useDhikrAudio((s) => dockState(s, item.id));
 
   // Which adhkar are finished, as the header's string of beads shows them. Kept as a short
@@ -460,6 +491,8 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
           textSize={textSize}
           onPrevious={index > 0 ? () => go(index - 1) : null}
           onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
+          leafRef={leaf}
+          capturing={capturing}
           dock={
             <AudioDock
               state={audioState}
@@ -499,6 +532,16 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
                   }}
                 />
               ) : null}
+              <Chip
+                testID="adhkar-share"
+                icon="share"
+                label={copy.adhkar.share}
+                onPress={() => {
+                  void haptics.select();
+                  setImageFailed(false);
+                  setSharing(true);
+                }}
+              />
               <Chip label={copy.adhkar.reset} onPress={reset} />
             </View>
           }
@@ -506,6 +549,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         )}
       </PageTurn>
       </SwipePages>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} onCopy={copyText} onImage={() => void shareImage()} imageFailed={imageFailed} />
     </View>
   );
 });
