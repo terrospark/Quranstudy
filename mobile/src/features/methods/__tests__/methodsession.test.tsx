@@ -87,6 +87,8 @@ beforeEach(() => {
   (useSetAyahStatus as jest.Mock).mockReturnValue({ mutate });
   (useSubmitTest as jest.Mock).mockReturnValue({ ...submitView, status: 'saved' });
   (reciteSupport as jest.Mock).mockResolvedValue('unavailable');
+  (useDailyPortion as jest.Mock).mockReturnValue({ data: undefined });
+  (useMarkDone as jest.Mock).mockReturnValue({ mutateAsync: jest.fn().mockResolvedValue(undefined) });
 });
 
 type Props = Partial<React.ComponentProps<typeof MethodSession>>;
@@ -542,8 +544,18 @@ describe('a Daily Portion run', () => {
     expect(markAsync).not.toHaveBeenCalled();
   });
 
-  it('sends nothing for a run that is not today’s portion, and keeps "add as learning"', async () => {
+  it('credits a session that was not opened as the Daily Portion run, when it sits in today’s slice', async () => {
+    await open();
+    await toTestStage();
+    await finishTest();
+    await press(copy.done);
+    expect(markAsync).toHaveBeenCalledTimes(1);
+    expect(markAsync).toHaveBeenCalledWith({ verseKeys: ['2:1'], way: 'memorize' });
+  });
+
+  it('sends nothing for a run that is not in today’s slice, and keeps "add as learning"', async () => {
     hifzData = [];
+    (useDailyPortion as jest.Mock).mockReturnValue(dailyState(slice(['3:1', '3:2'])));
     await open();
     await toTestStage();
     await finishTest();
