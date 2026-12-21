@@ -37,14 +37,20 @@ export function isShortSource(note: string, scale = 1): boolean {
 /**
  * Alignment for one kind of text. Short text is centred. Longer text is aligned by its language:
  * Arabic to the right edge, English and its transliteration to the left, whichever way the
- * interface reads. It never says 'left' or 'right': React Native swaps those under a right-to-left
- * native layout, which on a phone is set only at the next restart, so the screen's own direction
- * and the native one can differ. `auto` with the text's own `writingDirection` is the paragraph's
- * start edge, which is the same for both.
+ * interface reads.
+ *
+ * `screenRtl` is the direction of the screen the text sits in (the adhkar screen sets `direction`
+ * from the interface language). On iOS React Native aligns `auto` by that direction and ignores
+ * the text's own `writingDirection`, so long Arabic on an English screen sat on the left edge.
+ * Text that reads the same way as the screen keeps `auto`. Text that reads the other way gets
+ * `right`: the far edge of a left-to-right screen, and, because React Native swaps left and right
+ * on a right-to-left screen, the left edge there. Either way it is where that text starts.
  */
-export function alignFor(language: 'arabic' | 'latin', short: boolean): Pick<TextStyle, 'textAlign' | 'writingDirection'> {
-  const writingDirection = language === 'arabic' ? 'rtl' : 'ltr';
-  return { textAlign: short ? 'center' : 'auto', writingDirection };
+export function alignFor(language: 'arabic' | 'latin', short: boolean, screenRtl: boolean): Pick<TextStyle, 'textAlign' | 'writingDirection'> {
+  const textRtl = language === 'arabic';
+  const writingDirection = textRtl ? 'rtl' : 'ltr';
+  if (short) return { textAlign: 'center', writingDirection };
+  return { textAlign: textRtl === screenRtl ? 'auto' : 'right', writingDirection };
 }
 
 /**
