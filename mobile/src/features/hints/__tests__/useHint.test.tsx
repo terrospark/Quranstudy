@@ -147,16 +147,64 @@ describe('useHint', () => {
     expect(result.current.phase).toBe('show');
   });
 
-  it('keeps the tick on screen for DONE_MS even though the person\'s own action ended the quiet moment', async () => {
+  it('own tap ends the quiet moment while the bubble is up: the tick still shows for DONE_MS', async () => {
+    const { result, rerender } = await mount();
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.ayah');
+    // One event: the tap does the thing and turns quiet off.
+    await act(async () => {
+      hintDid('reader.ayah');
+      await rerender({ eligible: READER, quiet: false });
+    });
+    expect(result.current.phase).toBe('done');
+    expect(result.current.hint).toBe('reader.ayah');
+    await advance(DONE_MS - 1);
+    expect(result.current.hint).toBe('reader.ayah');
+    await advance(1);
+    expect(result.current.hint).toBeNull();
+  });
+
+  it('hidden by a busy moment, then done: no tick, and the next hint can come after quiet', async () => {
+    const { result, rerender } = await mount();
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.ayah');
+    await rerender({ eligible: READER, quiet: false });
+    await act(async () => hintDid('reader.ayah'));
+    expect(result.current.hint).toBeNull();
+    expect(result.current.phase).toBe('show');
+    await rerender({ eligible: READER, quiet: true });
+    await advance(QUIET_MS - 1);
+    expect(result.current.hint).toBeNull();
+    await advance(1);
+    expect(result.current.hint).toBe('reader.listen');
+    expect(result.current.phase).toBe('show');
+  });
+
+  it('done while not yet shown again after a re-quiet: no tick', async () => {
     const { result, rerender } = await mount();
     await advance(QUIET_MS);
     await rerender({ eligible: READER, quiet: false });
-    await act(async () => hintDid('reader.ayah'));
-    // hint was hidden by quiet=false in phase show, then done: the tick still has to be visible
-    expect(result.current.phase).toBe('done');
-    expect(result.current.hint).toBe('reader.ayah');
-    await advance(DONE_MS);
+    await rerender({ eligible: READER, quiet: true });
+    await advance(QUIET_MS - 100);
     expect(result.current.hint).toBeNull();
+    await act(async () => hintDid('reader.ayah'));
+    expect(result.current.hint).toBeNull();
+    expect(result.current.phase).toBe('show');
+    await advance(100);
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.listen');
+  });
+
+  it('done while its control is not eligible: no tick, and the next hint can come', async () => {
+    const { result, rerender } = await mount();
+    await advance(QUIET_MS);
+    await rerender({ eligible: READER.filter((id) => id !== 'reader.ayah'), quiet: true });
+    expect(result.current.hint).toBeNull();
+    await act(async () => hintDid('reader.ayah'));
+    expect(result.current.hint).toBeNull();
+    expect(result.current.phase).toBe('show');
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.listen');
   });
 
   it('in phase show, quiet turning false hides the hint at once (no tick, no skip)', async () => {

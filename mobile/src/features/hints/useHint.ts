@@ -43,11 +43,14 @@ export function useHint(
   const [loaded, setLoaded] = useState(storesLoaded);
   const [picked, setPicked] = useState<HintId | null>(null);
   const [muted, setMuted] = useState(false);
+  const [ticking, setTicking] = useState(false);
   const [quietReady, setQuietReady] = useState(false);
   const [wasQuiet, setWasQuiet] = useState(quiet);
   const [rearm, setRearm] = useState(0);
   const visit = useRef<Visit>({ shown: [], skipped: false });
   const pickedRef = useRef<HintId | null>(null);
+  const tickingRef = useRef(false);
+  const onScreenRef = useRef(false);
   const eligibleRef = useRef(eligible);
   const screenRef = useRef(screen);
 
@@ -100,19 +103,40 @@ export function useHint(
     return () => clearTimeout(t);
   }, [loaded, quiet, rearm, eligibleKey]);
 
-  // The person did what the current hint pointed at: the tick stays DONE_MS,
-  // then the next pick waits for another quiet moment.
-  const phase: 'show' | 'done' = picked !== null && done.includes(picked) ? 'done' : 'show';
+  // The person did what the current hint pointed at. `onScreenRef` is what the last committed
+  // render showed, so it says whether the bubble was up before this tap changed anything.
+  // On screen: the tick stays DONE_MS. Not on screen: no tick, the pick is dropped at once.
+  // Either way it counts as done for this visit, and the next pick waits for a quiet moment.
+  useEffect(
+    () =>
+      useHints.subscribe((state) => {
+        const id = pickedRef.current;
+        if (id === null || tickingRef.current || !state.done.includes(id)) return;
+        if (onScreenRef.current) {
+          tickingRef.current = true;
+          setTicking(true);
+        } else {
+          pickedRef.current = null;
+          setPicked(null);
+          setQuietReady(false);
+          setRearm((n) => n + 1);
+        }
+      }),
+    [],
+  );
+  const phase: 'show' | 'done' = ticking ? 'done' : 'show';
   useEffect(() => {
-    if (phase !== 'done') return;
+    if (!ticking) return;
     const t = setTimeout(() => {
       pickedRef.current = null;
+      tickingRef.current = false;
       setPicked(null);
+      setTicking(false);
       setQuietReady(false);
       setRearm((n) => n + 1);
     }, DONE_MS);
     return () => clearTimeout(t);
-  }, [phase]);
+  }, [ticking]);
 
   // While the tick is up the hint stays even if the person's own tap ended the quiet moment.
   const visible =
@@ -120,9 +144,13 @@ export function useHint(
     !stopped &&
     !muted &&
     eligible.includes(picked) &&
-    (phase === 'done' || (quiet && quietReady));
+    (ticking || (quiet && quietReady));
   const hint = visible ? picked : null;
-  const shownNow = hint !== null && phase === 'show' ? hint : null;
+  const shownNow = hint !== null && !ticking ? hint : null;
+
+  useEffect(() => {
+    onScreenRef.current = shownNow !== null;
+  });
 
   useEffect(() => {
     useShownHint.setState({ shown: shownNow });
