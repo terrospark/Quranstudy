@@ -5,7 +5,13 @@ import { config } from '../../src/config';
 import { useChildDevice } from '../../src/state/childDevice';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    canDismiss: jest.fn(() => false),
+    dismiss: jest.fn(),
+    dismissAll: jest.fn(),
+  },
 }));
 jest.mock('../../src/api/queries', () => ({
   useMe: () => ({ data: { learners: [{ id: 'l2', displayName: 'Yusuf' }] } }),
@@ -31,6 +37,21 @@ describe('Child menu Quran Lock link', () => {
     await render(<ChildMenu />);
     await fireEvent.press(screen.getByLabelText('Quran Lock'));
     expect(router.push).toHaveBeenCalledWith('/quran-lock');
+  });
+
+  // The menu is a sheet and Quran Lock is a full screen: pushed while the sheet is up, it opens
+  // underneath it and the sheet stays on top, covering the set-up.
+  it('closes itself before Quran Lock opens, so the menu is not left on top of it', async () => {
+    (router.canDismiss as jest.Mock).mockReturnValue(true);
+    useChildDevice.setState({ learnerId: 'l2' });
+    await render(<ChildMenu />);
+    await fireEvent.press(screen.getByLabelText('Quran Lock'));
+    expect(router.dismiss).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/quran-lock');
+    expect((router.dismiss as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      (router.push as jest.Mock).mock.invocationCallOrder[0]!,
+    );
+    (router.canDismiss as jest.Mock).mockReturnValue(false);
   });
 
   it('is hidden on a child device while the feature flag is off', async () => {

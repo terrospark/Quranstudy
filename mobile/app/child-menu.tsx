@@ -48,7 +48,12 @@ export default function ChildMenu() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quran Lock"
-          onPress={() => router.push('/quran-lock')}
+          onPress={() => {
+            // This menu is a sheet and Quran Lock is a full screen. Pushed while the sheet is up,
+            // it opens underneath and the sheet stays on top of it, so the sheet closes first.
+            if (router.canDismiss()) router.dismiss();
+            router.push('/quran-lock');
+          }}
           style={styles.link}
         >
           <Text style={[styles.linkText, { color: j.accent }]}>Quran Lock</Text>
