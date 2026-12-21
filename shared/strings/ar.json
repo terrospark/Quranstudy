@@ -2311,6 +2311,7 @@
     "playAll": "تشغيل الكل",
     "playAllStop": "إيقاف",
     "audioError": "تعذّر تشغيل هذا التسجيل",
+    "audioRetry": "تعذّر التشغيل. أعد المحاولة",
     "source": "المصدر",
     "sourceMore": "عرض المزيد",
     "sourceLess": "عرض أقل",

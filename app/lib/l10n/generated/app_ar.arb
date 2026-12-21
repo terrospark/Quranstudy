@@ -2225,6 +2225,7 @@
   "adhkar_playAll": "تشغيل الكل",
   "adhkar_playAllStop": "إيقاف",
   "adhkar_audioError": "تعذّر تشغيل هذا التسجيل",
+  "adhkar_audioRetry": "تعذّر التشغيل. أعد المحاولة",
   "adhkar_source": "المصدر",
   "adhkar_sourceMore": "عرض المزيد",
   "adhkar_sourceLess": "عرض أقل",

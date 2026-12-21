@@ -624,6 +624,8 @@ const shaped = {
       playAll: t("adhkar.playAll"),
       playAllStop: t("adhkar.playAllStop"),
       audioError: t("adhkar.audioError"),
+      /** Said in the dock when a recording would not play; pressing it tries again. */
+      audioRetry: t("adhkar.audioRetry"),
       /** The line under a dhikr naming where the book took it from (ADR 0025); long notes fold to a few lines. */
       source: t("adhkar.source"),
       sourceMore: t("adhkar.sourceMore"),

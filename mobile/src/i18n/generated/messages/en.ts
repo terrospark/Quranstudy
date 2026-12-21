@@ -2284,6 +2284,7 @@ const messages: Record<string, string> = {
   "adhkar.playAll": "Play all",
   "adhkar.playAllStop": "Stop",
   "adhkar.audioError": "Couldn't play this recording",
+  "adhkar.audioRetry": "Couldn't play. Try again",
   "adhkar.source": "Source",
   "adhkar.sourceMore": "Show more",
   "adhkar.sourceLess": "Show less",
