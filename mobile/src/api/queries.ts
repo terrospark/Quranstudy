@@ -444,7 +444,8 @@ export function useMarkAdhkar(learnerId: string | null) {
         // The portion was finished first and the Parent asks for the adhkar too: this tick is the
         // last thing the child lock waited for. Decided from the cache, like `useMarkDone`, so it
         // also works when the write is queued offline; the server confirms at the next sync.
-        if (previous.today.completed) {
+        // Only today's portion counts: a cached yesterday that was completed must not open the shield.
+        if (previous.today.completed && previous.today.date === doneDate(qc, learnerId)) {
           try {
             void Promise.resolve(markChildLockDone(learnerId, undefined, { adhkarDone: true })).catch(() => {});
           } catch {

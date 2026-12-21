@@ -380,7 +380,8 @@ describe('useMarkDone quran lock', () => {
 describe('the child lock when the Parent asks for the adhkar too', () => {
   const withAdhkar = (completed: boolean, slot?: 'adhkarMorning' | 'adhkarEvening'): DailyPortionState => {
     const base = dailyPortion(completed ? 0 : 1, completed ? ['1:1', '1:2'] : ['1:1'], completed);
-    return slot ? { ...base, today: { ...base.today, [slot]: true } } : base;
+    const today = { ...base.today, date: localDate() };
+    return { ...base, today: slot ? { ...today, [slot]: true } : today };
   };
 
   it('finishing the portion with no adhkar yet passes adhkarDone false to the child lock', async () => {
@@ -430,6 +431,18 @@ describe('the child lock when the Parent asks for the adhkar too', () => {
     // The adhkar requirement belongs to the child lock only.
     expect(markSelfLockDone).not.toHaveBeenCalled();
     expect(unlockForToday).not.toHaveBeenCalled();
+  });
+
+  it("a cached yesterday that was completed does not count: ticking the adhkar does not open the shield", async () => {
+    const yesterday = withAdhkar(true);
+    qc.setQueryData(['daily-portion', 'a'], { ...yesterday, today: { ...yesterday.today, date: '2000-01-01' } });
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useMarkAdhkar('a'), { wrapper });
+    await act(async () => {
+      result.current.mutate('morning');
+    });
+    await waitFor(() => expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.today.adhkarMorning).toBe(true));
+    expect(markChildLockDone).not.toHaveBeenCalled();
   });
 
   it('ticking the adhkar before the portion is done does not touch the child lock', async () => {
