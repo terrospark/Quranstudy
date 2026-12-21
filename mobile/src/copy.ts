@@ -254,6 +254,10 @@ const shaped = {
   hifzSurahProgressNoTotal: (memorized: number, learning: number) =>
     t("hifzSurahProgressNoTotal", { memorized, learning }),
   profileJuzName: (n: number) => t("profileJuzName", { n }),
+  createProfileStep: (n: number, total: number) =>
+    t("createProfileStep", { n, total }),
+  createProfilePreview: (level: string, goal: string) =>
+    t("createProfilePreview", { level, goal }),
   profileHafizOf: (juz: string) => t("profileHafizOf", { juz }),
   profileJuzHeld: (n: number) => t("profileJuzHeld", { n }),
   profileSince: (date: string) => t("profileSince", { date }),

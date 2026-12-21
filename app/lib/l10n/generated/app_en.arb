@@ -3489,6 +3489,37 @@
   "welcomeLevelBody": "Choose the one that sounds most like you.",
   "welcomeLevelBodyBoth": "Choose the one that sounds most like you. Your child can have their own later.",
   "welcomeSkip": "Skip for now",
+  "createProfileHello": "Assalamu alaykum",
+  "createProfileNameTitle": "What should we call you?",
+  "createProfileNameBody": "Your name or kunya. Only you and your family see it.",
+  "createProfileNameLabel": "Your name",
+  "createProfileNamePlaceholder": "e.g. Aisha, Abu Yusuf",
+  "createProfileNext": "Next",
+  "createProfileStep": "Step {n} of {total}",
+  "@createProfileStep": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "createProfileTitle": "Your profile",
+  "createProfileTitleParent": "Your parent account",
+  "createProfileParent": "Parent",
+  "createProfilePreview": "{level, select, cannot_read {Starting out} learning_letters {Learning letters} reads_slowly {Reading slowly} reads_fluently {Reading fluently} other {Memorizing}} · {goal, select, learn_to_read {Learn to read} understand {Understand} memorize {Memorize} other {Daily reading}}",
+  "@createProfilePreview": {
+    "placeholders": {
+      "goal": {},
+      "level": {}
+    }
+  },
+  "createProfileBody": "No points, no leaderboards: your progress is between you and Allah. May He make it easy for you.",
+  "createProfileBodyParent": "Next, add your child. Their progress stays private to your family.",
+  "createProfileAdult": "I am 18 or older",
+  "createProfileAdultError": "Please confirm you are 18 or older. Younger learners join through a parent.",
+  "createProfileFailed": "Could not create your profile. Try again.",
+  "createProfileBegin": "Bismillah, begin",
+  "createProfileContinue": "Continue",
+  "createProfileBusy": "Setting up…",
   "firstStepChildTitle": "Let us set up your child",
   "firstStepChildBody": "Create your free account, then add your child. They get their own gentle daily portion and you can follow their progress.",
   "firstStepChildCta": "Create your account",
