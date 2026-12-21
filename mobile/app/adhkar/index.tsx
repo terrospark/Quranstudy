@@ -562,8 +562,8 @@ const ChapterRow = memo(function ChapterRow({
   const label =
     copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items) +
     (note ? `. ${note}` : '') +
-    (morningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotMorning)}` : '') +
-    (eveningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.slotEvening)}` : '');
+    (morningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.morning)}` : '') +
+    (eveningDone ? `. ${copy.adhkar.slotDone(copy.adhkar.evening)}` : '');
   const arSize = ar ? AR_TITLE_LEAD : AR_TITLE;
   const arabic = (
     <Text

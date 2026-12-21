@@ -154,6 +154,21 @@ export function attachFloatingMarks(s: string): string {
   return s.replace(/(\s)([\u064B-\u0652])\s?([\u0621-\u064A])/g, '$1$3$2');
 }
 
+/** ﷺ is the one presentation-form character the book means to use; the rest are copy-paste debris. */
+const PRESENTATION_FORM = /[\uFB50-\uFDF9\uFDFB-\uFDFF\uFE70-\uFEFC]/g;
+
+/**
+ * Tidies an Arabic chapter title (never dhikr text): presentation-form letters (ﺗﻬ, اﻟﻤﺠ), which look
+ * right but break search, become ordinary letters; "و " loses the space that cuts it off its word;
+ * no space before "؟" or "،".
+ */
+export function tidyTitle(s: string): string {
+  return s
+    .replace(PRESENTATION_FORM, (ch) => ch.normalize('NFKC'))
+    .replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, '$1و')
+    .replace(/\s+([؟،])/g, '$1');
+}
+
 /** The contents of each ﴿…﴾ in order. An unclosed ﴿ runs to the end of the string. */
 export function quranSpans(ar: string): string[] {
   const spans: string[] = [];
