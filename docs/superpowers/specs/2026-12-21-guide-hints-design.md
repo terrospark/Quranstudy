@@ -1,7 +1,7 @@
 # Guide hints: interactive, animated, smart (short design)
 
 Date: 2026-12-21. Branch `feat/guide-hints` (stacked on `fix/child-menu-covers-lock`).
-Request: "make guide hints more interactive, animated and smart." Approved as proposed ("go ahead").
+Request: "make guide hints more interactive, animated and smart." Built on the default I proposed (rework the existing hints only); the question of adding hints to Today, Memorize and Practice was not answered, so those are out of scope here.
 
 ## Why
 
