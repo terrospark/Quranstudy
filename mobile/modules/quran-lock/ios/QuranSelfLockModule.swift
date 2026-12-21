@@ -146,6 +146,16 @@ public final class QuranSelfLockModule: Module {
       self.store.applyShield()
     }
 
+    // The server refused the tap that marked the day done: take the mark back, but only the mark for
+    // exactly this day (a mark from another day, or from a later sync, stays), then lock again if due.
+    AsyncFunction("clearDoneToday") { (dateKey: String) in
+      var state = self.store.state
+      guard state.doneDate == dateKey else { return }
+      state.doneDate = nil
+      self.store.state = state
+      self.store.applyShield()
+    }
+
     // Re-applies the saved rules without changing them: the shield, and in child mode the next wake.
     // The app calls it when a sync could not reach the server.
     AsyncFunction("reapply") {

@@ -4,11 +4,11 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { haptics } from '../../haptics';
 import { useCelebration, useLearner } from '../../state/learner';
-import { api } from '../client';
+import { api, ApiError } from '../client';
 import { useFamilyWeek } from '../family';
 import { unlockForToday } from '../../features/quranLock/sync';
-import { markSelfLockDone } from '../../features/quranLock/self/bridge';
-import { markChildLockDone } from '../../features/quranLock/child/bridge';
+import { clearSelfLockDone, markSelfLockDone } from '../../features/quranLock/self/bridge';
+import { clearChildLockDone, markChildLockDone } from '../../features/quranLock/child/bridge';
 import { dateInTimeZone } from '../dates';
 import { doneDate, localDate, useActiveLearnerId, useDailyPortion, useMarkDone, useReciters } from '../queries';
 import type { DailyPortionState } from '../types';
@@ -29,8 +29,14 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../haptics', () => ({ haptics: { warn: jest.fn() } }));
 jest.mock('../supabase', () => ({}));
 jest.mock('../../features/quranLock/sync', () => ({ unlockForToday: jest.fn() }));
-jest.mock('../../features/quranLock/self/bridge', () => ({ markSelfLockDone: jest.fn(async () => undefined) }));
-jest.mock('../../features/quranLock/child/bridge', () => ({ markChildLockDone: jest.fn(async () => undefined) }));
+jest.mock('../../features/quranLock/self/bridge', () => ({
+  markSelfLockDone: jest.fn(async () => undefined),
+  clearSelfLockDone: jest.fn(async () => undefined),
+}));
+jest.mock('../../features/quranLock/child/bridge', () => ({
+  markChildLockDone: jest.fn(async () => undefined),
+  clearChildLockDone: jest.fn(async () => undefined),
+}));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => undefined),
@@ -302,6 +308,72 @@ describe('useMarkDone quran lock', () => {
       result.current.mutate('1:2');
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+  describe('when the server refuses the finishing tap', () => {
+    const finish = async () => {
+      qc.setQueryData(['daily-portion', 'a'], dailyPortion(1, ['1:1']));
+      const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('1:2');
+      });
+      await waitFor(() => expect(result.current.isError || result.current.isSuccess).toBe(true));
+      return result;
+    };
+
+    it('takes the local done mark back from the iPhone self-lock and child lock', async () => {
+      apiMock.mockRejectedValue(new ApiError(409, 'conflict', 'no'));
+      await finish();
+      await waitFor(() => expect(clearSelfLockDone).toHaveBeenCalledWith('a'));
+      expect(clearChildLockDone).toHaveBeenCalledWith('a');
+      expect(qc.getQueryData<DailyPortionState>(['daily-portion', 'a'])?.today.completed).toBe(false);
+    });
+
+    it('keeps the mark when the failure is the network, not a refusal', async () => {
+      apiMock.mockRejectedValue(new ApiError(0, 'network', 'down'));
+      await finish();
+      expect(clearSelfLockDone).not.toHaveBeenCalled();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+
+    it.each([408, 429, 500, 503])('keeps the mark for a %i, which does not say the done was refused', async (status) => {
+      apiMock.mockRejectedValue(new ApiError(status, 'x', 'no'));
+      await finish();
+      expect(clearSelfLockDone).not.toHaveBeenCalled();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+
+    it('keeps the mark for a write queued while offline (it is not an error)', async () => {
+      apiMock.mockRejectedValue(new ApiError(0, 'offline', 'offline'));
+      await finish();
+      expect(clearSelfLockDone).not.toHaveBeenCalled();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when this tap did not open the locks', async () => {
+      qc.setQueryData(['daily-portion', 'a'], dailyPortion(2, []));
+      apiMock.mockRejectedValue(new ApiError(409, 'conflict', 'no'));
+      const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate('1:1');
+      });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(clearSelfLockDone).not.toHaveBeenCalled();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
+
+    it('keeps the mark when earlier chunks were already saved (a partial failure)', async () => {
+      const keys = Array.from({ length: 301 }, (_, i) => `2:${i + 1}`);
+      const big = dailyPortion(301, []);
+      qc.setQueryData(['daily-portion', 'a'], { ...big, portion: { ...big.portion!, keys, total: 301 } });
+      apiMock.mockResolvedValueOnce(dailyPortionJson(1, keys.slice(0, 300))).mockRejectedValueOnce(new ApiError(409, 'conflict', 'no'));
+      const { result } = await renderHook(() => useMarkDone('a'), { wrapper });
+      await act(async () => {
+        result.current.mutate({ verseKeys: keys });
+      });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(clearSelfLockDone).not.toHaveBeenCalled();
+      expect(clearChildLockDone).not.toHaveBeenCalled();
+    });
   });
 });
 

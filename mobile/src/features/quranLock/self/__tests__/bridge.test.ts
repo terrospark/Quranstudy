@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSelfLockAvailable, quranSelfLockNative } from '../../../../native/quranSelfLock';
 import {
   OWNER_KEY,
+  clearSelfLockDone,
   clearSelfLockLocal,
   disableSelfLock,
   localDateKey,
@@ -14,12 +15,13 @@ jest.mock('../../../../native/quranSelfLock', () => ({
   isSelfLockAvailable: jest.fn(() => true),
   quranSelfLockNative: {
     markDoneToday: jest.fn(async () => undefined),
+    clearDoneToday: jest.fn(async () => undefined),
     disable: jest.fn(async () => undefined),
     clearAll: jest.fn(async () => undefined),
   },
 }));
 
-const native = quranSelfLockNative as unknown as Record<'markDoneToday' | 'disable' | 'clearAll', jest.Mock>;
+const native = quranSelfLockNative as unknown as Record<'markDoneToday' | 'clearDoneToday' | 'disable' | 'clearAll', jest.Mock>;
 const available = isSelfLockAvailable as jest.Mock;
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -69,6 +71,23 @@ describe('markSelfLockDone', () => {
     await markSelfLockDone('L1', day);
     await markSelfLockDone(null, day);
     expect(native.markDoneToday).not.toHaveBeenCalled();
+  });
+});
+
+describe('clearSelfLockDone', () => {
+  it("takes today's done mark back for the owner only, where the lock exists", async () => {
+    const day = new Date(2026, 11, 19, 9, 0);
+    await clearSelfLockDone('L1', day);
+    await setSelfLockOwner('L1');
+    await clearSelfLockDone('child-1', day);
+    await clearSelfLockDone(null, day);
+    expect(native.clearDoneToday).not.toHaveBeenCalled();
+    available.mockReturnValue(false);
+    await clearSelfLockDone('L1', day);
+    expect(native.clearDoneToday).not.toHaveBeenCalled();
+    available.mockReturnValue(true);
+    await clearSelfLockDone('L1', day);
+    expect(native.clearDoneToday).toHaveBeenCalledWith('2026-12-19');
   });
 });
 

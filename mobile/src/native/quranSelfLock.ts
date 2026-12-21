@@ -77,6 +77,7 @@ interface QuranSelfLockModule {
   configure(c: SelfLockConfig): Promise<void>;
   disable(): Promise<void>;
   markDoneToday(dateKey: string): Promise<void>;
+  clearDoneToday(dateKey: string): Promise<void>;
   state(): Promise<SelfLockNativeState>;
   clearAll(): Promise<void>;
   reapply(): Promise<void>;
@@ -122,6 +123,8 @@ export const quranSelfLockNative = {
   configure: (c: SelfLockConfig) => call((m) => m.configure(c), undefined),
   disable: () => call((m) => m.disable(), undefined),
   markDoneToday: (dateKey: string) => call((m) => m.markDoneToday(dateKey), undefined),
+  /** Takes back a done mark for exactly this day (the server refused the tap that set it). Other days stay. */
+  clearDoneToday: (dateKey: string) => call((m) => m.clearDoneToday(dateKey), undefined),
   state: () => call((m) => m.state(), null as SelfLockNativeState | null),
   clearAll: () => call((m) => m.clearAll(), undefined),
   /** Puts the shield and (child mode) the next wake back to match the saved rules, changing nothing. */

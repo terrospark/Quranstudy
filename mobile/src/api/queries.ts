@@ -33,8 +33,8 @@ import quranMeta from './quranMeta.json';
 import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
-import { markSelfLockDone } from '../features/quranLock/self/bridge';
-import { markChildLockDone } from '../features/quranLock/child/bridge';
+import { clearSelfLockDone, markSelfLockDone } from '../features/quranLock/self/bridge';
+import { clearChildLockDone, markChildLockDone } from '../features/quranLock/child/bridge';
 import { applyTicks } from '../features/portion/ways';
 
 type Json = Record<string, unknown>;
@@ -417,6 +417,18 @@ export type MarkDoneInput = string | { verseKeys: string[]; way?: PortionWay };
 /** Errors thrown after at least one earlier chunk of a tick was saved or queued. */
 const partialFailures = new WeakSet<object>();
 
+/** A definite "no" from the server: a client error, not a timeout (408), a rate limit (429) or anything offline. */
+function refusedByServer(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    err.status !== 408 &&
+    err.status !== 429 &&
+    err.code !== 'offline'
+  );
+}
+
 /** The server takes at most this many keys in one done request. */
 export const DONE_KEYS_PER_REQUEST = 300;
 
@@ -472,6 +484,8 @@ export function useMarkDone(learnerId: string | null) {
     onMutate: async (input: MarkDoneInput) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<DailyPortionState>(key);
+      // True when THIS tap opened the locks, so a refusal by the server can close them again.
+      let openedLocks = false;
       if (previous) {
         const keys = typeof input === 'string' ? [input] : input.verseKeys;
         const way = typeof input === 'string' ? 'read' : (input.way ?? 'read');
@@ -482,6 +496,7 @@ export function useMarkDone(learnerId: string | null) {
           // write is in the outbox, so the server reconciles on the next check-in. Must never
           // throw into the mutation, and is a no-op when no lock is active here.
           if (completedNow) {
+            openedLocks = true;
             try {
               void Promise.resolve(unlockForToday(Date.now, learnerId ?? undefined)).catch(() => {});
             } catch {
@@ -503,14 +518,30 @@ export function useMarkDone(learnerId: string | null) {
           }
         }
       }
-      return { previous };
+      return { previous, openedLocks };
     },
     onError: (err, _key, ctx) => {
-      if (typeof err === 'object' && err !== null && partialFailures.has(err)) {
+      const partial = typeof err === 'object' && err !== null && partialFailures.has(err);
+      if (partial) {
         // Some chunks went through: show what the server really has instead of the old snapshot.
         void qc.invalidateQueries({ queryKey: key });
       } else if (ctx?.previous) {
         qc.setQueryData(key, ctx.previous);
+      }
+      // The server said no to the tap that opened the iPhone locks: close them again, or they would
+      // stay open all day. A network failure, a timeout, a server error or a partly saved batch says
+      // nothing about the done mark, so those keep it (the next sync decides).
+      if (ctx?.openedLocks && !partial && refusedByServer(err)) {
+        try {
+          void Promise.resolve(clearSelfLockDone(learnerId)).catch(() => {});
+        } catch {
+          // ignore
+        }
+        try {
+          void Promise.resolve(clearChildLockDone(learnerId)).catch(() => {});
+        } catch {
+          // ignore
+        }
       }
       void haptics.warn();
     },

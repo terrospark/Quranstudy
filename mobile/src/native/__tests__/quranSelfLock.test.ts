@@ -30,6 +30,7 @@ describe('quranSelfLock wrapper', () => {
     expect(await quranSelfLockNative.state()).toBeNull();
     expect(await quranSelfLockNative.pickJariya({ title: '', done: '', cancel: '' })).toBe(false);
     await expect(quranSelfLockNative.markDoneToday('2026-12-19')).resolves.toBeUndefined();
+    await expect(quranSelfLockNative.clearDoneToday('2026-12-19')).resolves.toBeUndefined();
   });
 
   it('never asks for the module on Android', () => {
@@ -44,6 +45,7 @@ describe('quranSelfLock wrapper', () => {
     const native = {
       isSupported: () => true,
       markDoneToday: jest.fn(async () => undefined),
+      clearDoneToday: jest.fn(async () => undefined),
       requestAuthorization: jest.fn(async () => {
         throw new Error('boom');
       }),
@@ -53,6 +55,8 @@ describe('quranSelfLock wrapper', () => {
     expect(isSelfLockAvailable()).toBe(true);
     await quranSelfLockNative.markDoneToday('2026-12-19');
     expect(native.markDoneToday).toHaveBeenCalledWith('2026-12-19');
+    await quranSelfLockNative.clearDoneToday('2026-12-19');
+    expect(native.clearDoneToday).toHaveBeenCalledWith('2026-12-19');
     expect(await quranSelfLockNative.requestAuthorization()).toBe('denied');
   });
 

@@ -44,6 +44,17 @@ export async function markChildLockDone(learnerId: string | null | undefined, no
   }
 }
 
+/** The server refused the tap that marked the day done: take the local mark back, for the same Learner only. */
+export async function clearChildLockDone(learnerId: string | null | undefined, now: Date = new Date()): Promise<void> {
+  try {
+    if (!learnerId) return;
+    if ((await childLockLearner()) !== learnerId) return;
+    await quranSelfLockNative.clearDoneToday(localDateKey(now));
+  } catch {
+    // Never surface native problems into the mark-done flow.
+  }
+}
+
 /**
  * Letting go (sign-out, a revoked device, the lock moved, account deleted): clear the blocking and
  * the saved app choice, give the Screen Time permission back and forget the local keys. Only a

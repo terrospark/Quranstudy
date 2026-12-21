@@ -5,6 +5,7 @@ import {
   CHILD_REVOKED_KEY,
   CHILD_TAMPER_KEY,
   childLockLearner,
+  clearChildLockDone,
   clearChildLockLocal,
   markChildLockDone,
   setChildLockLearner,
@@ -13,12 +14,13 @@ import {
 jest.mock('../../../../native/quranSelfLock', () => ({
   quranSelfLockNative: {
     markDoneToday: jest.fn(async () => undefined),
+    clearDoneToday: jest.fn(async () => undefined),
     clearAll: jest.fn(async () => undefined),
     giveBackAuthorization: jest.fn(async () => true),
   },
 }));
 
-const native = quranSelfLockNative as unknown as Record<'markDoneToday' | 'clearAll' | 'giveBackAuthorization', jest.Mock>;
+const native = quranSelfLockNative as unknown as Record<'markDoneToday' | 'clearDoneToday' | 'clearAll' | 'giveBackAuthorization', jest.Mock>;
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
 beforeEach(async () => {
@@ -56,6 +58,24 @@ describe('markChildLockDone', () => {
     await setChildLockLearner('C1');
     native.markDoneToday.mockRejectedValueOnce(new Error('boom'));
     await expect(markChildLockDone('C1')).resolves.toBeUndefined();
+  });
+});
+
+describe('clearChildLockDone', () => {
+  it("takes today's done mark back for the Learner the lock is for", async () => {
+    await setChildLockLearner('C1');
+    await clearChildLockDone('C1', new Date(2026, 11, 20, 18, 0));
+    expect(native.clearDoneToday).toHaveBeenCalledWith('2026-12-20');
+  });
+
+  it('does nothing for another Learner or when no Learner is stored, and swallows native errors', async () => {
+    await clearChildLockDone('C1');
+    await setChildLockLearner('C1');
+    await clearChildLockDone('C2');
+    await clearChildLockDone(null);
+    expect(native.clearDoneToday).not.toHaveBeenCalled();
+    native.clearDoneToday.mockRejectedValueOnce(new Error('boom'));
+    await expect(clearChildLockDone('C1')).resolves.toBeUndefined();
   });
 });
 

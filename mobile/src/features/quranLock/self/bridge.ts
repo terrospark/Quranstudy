@@ -41,6 +41,13 @@ export async function markSelfLockDone(learnerId: string | null | undefined, now
   await quranSelfLockNative.markDoneToday(localDateKey(now));
 }
 
+/** The server refused the tap that marked the day done: take the local mark back, for the same owner only. */
+export async function clearSelfLockDone(learnerId: string | null | undefined, now: Date = new Date()): Promise<void> {
+  if (!learnerId || !isSelfLockAvailable()) return;
+  if ((await selfLockOwner()) !== learnerId) return;
+  await quranSelfLockNative.clearDoneToday(localDateKey(now));
+}
+
 /** The owner has no Daily Portion any more, so there is nothing to read: turn the lock off. */
 export async function disableSelfLock(): Promise<void> {
   if (!isSelfLockAvailable()) return;
