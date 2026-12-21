@@ -334,6 +334,8 @@
   "startReviewDue": "Fara bita ({n} lokacin bita)",
   "yourMemorizing": "Tafiyarka",
   "reciteReady": "A shirye idan ka shirya",
+  "reciteGettingReady": "Ana shiryawa don sauraro",
+  "methodTapNotRecite": "Taɓa maimakon karantawa",
   "reciteTapMic": "Taɓa makirufo ka fara",
   "reciteListening": "Ana sauraro",
   "reciteProgress": "An karanta kalmomi {said} cikin {total}",

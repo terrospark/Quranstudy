@@ -202,18 +202,24 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, daily = f
     );
   } else if (phase === 'steps' && step) {
     if (step.kind === 'listen') {
-      body = <ListenStep key={index} step={step} chapter={chapter} onNext={() => goTo(index + 1)} />;
+      body = (
+        <View testID="method-step" style={styles.pad}>
+          <ListenStep key={index} step={step} chapter={chapter} onNext={() => goTo(index + 1)} />
+        </View>
+      );
     } else if (step.kind === 'repeat') {
       body = (
-        <RepeatCounter
-          key={index}
-          step={step}
-          count={count}
-          onCount={tap}
-          onNext={() => goTo(index + 1)}
-          verses={(verses.data ?? []).filter((v) => step.verseKeys.includes(v.verseKey))}
-          failed={verses.isError}
-        />
+        <View testID="method-step" style={styles.pad}>
+          <RepeatCounter
+            key={index}
+            step={step}
+            count={count}
+            onCount={tap}
+            onNext={() => goTo(index + 1)}
+            verses={(verses.data ?? []).filter((v) => step.verseKeys.includes(v.verseKey))}
+            failed={verses.isError}
+          />
+        </View>
       );
     } else if (found.status === 'error') {
       body = <ErrorCard error={new Error(copy.errorMemorize)} message={copy.errorMemorize} onRetry={found.retry} />;
@@ -223,8 +229,9 @@ function Session({ learnerId, method, chapter, verseKeys, planPortion, daily = f
       body = (
         <View style={styles.pad}>
           <Text style={[styles.stage, { color: j.ink }]}>{copy.methodTestStage}</Text>
+          {/* Says what it does: "Tap to show" read as a hint with nothing to tap. */}
           {mode === 'recite' ? (
-            <ActionButton label={copy.hifzTestRevealTap} variant="plain" onPress={() => setMode('tap')} />
+            <ActionButton label={copy.methodTapNotRecite} variant="plain" onPress={() => setMode('tap')} />
           ) : null}
           <HifzTestSession
             key={mode}

@@ -334,6 +334,8 @@ const messages: Record<string, string> = {
   "startReviewDue": "ابدأ المراجعة ({n} مستحقّة)",
   "yourMemorizing": "رحلتك",
   "reciteReady": "جاهز متى شئت",
+  "reciteGettingReady": "جارٍ التجهيز للاستماع",
+  "methodTapNotRecite": "انقر بدلًا من التلاوة",
   "reciteTapMic": "اضغط على الميكروفون وابدأ",
   "reciteListening": "جارٍ الاستماع",
   "reciteProgress": "تُليت {said} من {total} كلمة",

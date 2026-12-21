@@ -336,6 +336,8 @@ const messages: Record<string, string> = {
   "startReviewDue": "Start review ({n} due)",
   "yourMemorizing": "Memorization",
   "reciteReady": "Ready when you are",
+  "reciteGettingReady": "Getting ready to listen",
+  "methodTapNotRecite": "Tap instead of reciting",
   "reciteTapMic": "Tap the microphone and begin",
   "reciteListening": "Listening",
   "reciteProgress": "{said} of {total} words recited",
