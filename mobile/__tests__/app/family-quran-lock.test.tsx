@@ -144,9 +144,9 @@ describe('Parent Quran Lock screen', () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const } };
     await renderScreen();
     for (const [label, minutes] of [
-      ['Unlock for 30 minutes', 30],
-      ['Unlock for 1 hour', 60],
-      ['Unlock for 2 hours', 120],
+      ['Open for 30 minutes', 30],
+      ['Open for 1 hour', 60],
+      ['Open for 2 hours', 120],
     ] as const) {
       await fireEvent.press(await find(() => screen.getByLabelText(label)));
       await waitFor(() => expect(calls('POST').some((c) => c[1].body.minutes === minutes)).toBe(true));
@@ -154,13 +154,13 @@ describe('Parent Quran Lock screen', () => {
     const posts = calls('POST');
     expect(posts.map((c) => c[1].body)).toEqual([{ minutes: 30 }, { minutes: 60 }, { minutes: 120 }]);
     expect(posts[0][0]).toBe('/v1/learners/l2/quran-lock/override');
-    expect(screen.queryByLabelText('Unlock for 4 hours')).toBeNull();
+    expect(screen.queryByLabelText('Open for 4 hours')).toBeNull();
   });
 
   it('shows when the unlock ends and "Lock again" ends it', async () => {
     view = { ...view, enabled: true, device: { ...DEVICES[0], platform: 'android' as const }, overrideUntil: '2999-01-01T10:00:00Z' };
     await renderScreen();
-    expect(await find(() => screen.getByText(/^Unlocked until /))).toBeTruthy();
+    expect(await find(() => screen.getByText(/^Open until /))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Lock again'));
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1));
     expect(calls('DELETE')[0][0]).toBe('/v1/learners/l2/quran-lock/override');
@@ -307,7 +307,7 @@ describe('Parent Quran Lock screen', () => {
 
   it('has no screen words typed into the file', () => {
     const src = readFileSync(require.resolve('../../app/family/quran-lock.tsx'), 'utf8');
-    for (const text of ['Unlock for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
+    for (const text of ['Open for 30 minutes', 'Turn on Quran Lock', 'Save start time', 'No apps added yet.']) {
       expect(src).not.toContain(text);
     }
   });

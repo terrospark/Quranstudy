@@ -11,7 +11,7 @@ describe('reminderContent', () => {
   it('words a portion reminder and opens Today', () => {
     const c = reminderContent({ kind: 'portion', fireAt: at, catchUp: false }, 'L1');
     expect(c.title).toBe('Your Daily Portion');
-    expect(c.body).toBe('A few quiet minutes with the Quran, whenever suits you.');
+    expect(c.body).toBe('A few minutes with the Quran today.');
     expect(c.sound).toBe('default');
     expect(c.data).toEqual({ jariyaReminder: true, kind: 'portion', learnerId: 'L1', route: '/today' });
   });

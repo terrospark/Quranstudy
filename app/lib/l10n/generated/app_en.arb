@@ -28,14 +28,14 @@
   "explore": "Explore",
   "searchPlaceholder": "Search the Qur’an",
   "journey": "Progress",
-  "journeyTagline": "Build your connection with the Quran, one day at a time.",
+  "journeyTagline": "How your reading and memorizing are going.",
   "journeyConsistency": "Consistency",
   "journeyGoalCompletion": "Portions completed",
   "journeyReading": "Reading",
   "journeyVocabulary": "Vocabulary",
   "journeyWordsLearned": "Words learned",
   "journeyDue": "Due",
-  "journeyContinue": "Continue your journey",
+  "journeyContinue": "Continue",
   "journeyOpenMushaf": "Open Mushaf",
   "journeyStartRevision": "Start revision",
   "journeyNotAssessed": "Not yet assessed",
@@ -396,7 +396,7 @@
       "form": {}
     }
   },
-  "thisWordMeans": "This word: {form} — {meanings}",
+  "thisWordMeans": "This word: {form} ({meanings})",
   "@thisWordMeans": {
     "placeholders": {
       "form": {},
@@ -511,7 +511,7 @@
     }
   },
   "grammarHomeTitle": "Grammar",
-  "grammarHomeSub": "{n, plural, one {# topic} other {# topics}}, one small rule at a time",
+  "grammarHomeSub": "{n, plural, one {# topic} other {# topics}}, one rule at a time",
   "@grammarHomeSub": {
     "placeholders": {
       "n": {}
@@ -653,7 +653,7 @@
   },
   "wordPathLocked": "Locked",
   "wordPathStageDone": "This stage is complete.",
-  "wordPathStageLocked": "Teach every word in the previous stage to unlock this one.",
+  "wordPathStageLocked": "Teach every word in the previous stage to open this one.",
   "wordPathRank": "Ranked {n, number}",
   "@wordPathRank": {
     "placeholders": {
@@ -684,7 +684,7 @@
     }
   },
   "wordPathNoWords": "No words are available in this stage yet.",
-  "wordPathNoWordsLocked": "Complete the previous stage to unlock these words.",
+  "wordPathNoWordsLocked": "Finish the previous stage to see these words.",
   "wordPathLoadMore": "Load more words",
   "wordPathCaughtUp": "All caught up",
   "wordPathNothingDue": "No word reviews are due right now.",
@@ -870,7 +870,7 @@
       "n": {}
     }
   },
-  "yourMemorizing": "Your journey",
+  "yourMemorizing": "Memorization",
   "reciteReady": "Ready when you are",
   "reciteTapMic": "Tap the microphone and begin",
   "reciteListening": "Listening",
@@ -1061,7 +1061,7 @@
   "reciteStarQuiet": "Listening stopped after a long quiet spell, to save battery. Tap the star to carry on.",
   "learnAddProfile": "Add a profile to keep your lessons and progress.",
   "guestTryEyebrow": "Try free · no account needed",
-  "guestTryTitle": "Experience Quranic Arabic",
+  "guestTryTitle": "Try Quranic Arabic",
   "guestTryBody": "Try your first interactive lesson before creating a free account.",
   "guestTryLesson": "Try lesson 1: {title}",
   "@guestTryLesson": {
@@ -1386,7 +1386,7 @@
   "customizeApplied": "Applied",
   "customizeUndo": "Undo changes",
   "presetMinimal": "Minimal",
-  "presetMinimalHint": "Calm and quiet, no glass",
+  "presetMinimalHint": "Plain, without glass",
   "presetClassic": "Classic",
   "presetClassicHint": "Warm paper, like a printed mushaf",
   "presetMidnight": "Midnight",
@@ -1412,7 +1412,7 @@
   "customizeArabicNames": "Arabic surah names",
   "customizeArabicNamesHint": "Show each surah's Arabic name in the list",
   "customizeKhatmah": "Khatmah card",
-  "customizeKhatmahHint": "How your journey through the whole Quran is drawn on Read",
+  "customizeKhatmahHint": "How your progress through the whole Quran is drawn on Read",
   "khatmahStyleBeads": "Beads",
   "khatmahStyleRing": "Ring",
   "khatmahStyleLine": "Line",
@@ -1711,7 +1711,7 @@
   "reminderOpenSettings": "Open Settings",
   "reminderGuest": "Sign in to get Daily Portion reminders",
   "reminderPortionTitle": "Your Daily Portion",
-  "reminderPortionBody": "A few quiet minutes with the Quran, whenever suits you.",
+  "reminderPortionBody": "A few minutes with the Quran today.",
   "reminderPortionCatchUp": "Your place is saved. A few ayat whenever you're ready.",
   "reminderReviewTitle": "Review",
   "reminderReviewBody": "{n, plural, one {1 item is ready to review.} other {# items are ready to review.}}",
@@ -2098,7 +2098,7 @@
   "tajweedRuleDescriptions_madda_permissible": "A longer stretch is permitted at this madd.",
   "tajweedRuleDescriptions_madda_necessary": "Stretch this madd for six counts.",
   "tajweedRuleDescriptions_madda_obligatory": "Stretch this connected madd for four or five counts.",
-  "tajweedRuleDescriptions_qalaqah": "Qalqalah — an echoing bounce on ق ط ب ج د when they carry a sukun.",
+  "tajweedRuleDescriptions_qalaqah": "Qalqalah: an echoing bounce on ق ط ب ج د when they carry a sukun.",
   "tajweedRuleDescriptions_ikhafa": "Blend the nūn sound before one of the ikhfa letters with a light nasal sound.",
   "tajweedRuleDescriptions_ikhafa_shafawi": "Conceal the mīm before ب with a light nasal sound.",
   "tajweedRuleDescriptions_iqlab": "Change the nūn sound to a hidden mīm before ب.",
@@ -2390,15 +2390,15 @@
       "topic": {}
     }
   },
-  "grammarTopicMastered": "Mā shā' Allāh — you mastered {topic}!",
+  "grammarTopicMastered": "Mā shā' Allāh, you mastered {topic}!",
   "@grammarTopicMastered": {
     "placeholders": {
       "topic": {}
     }
   },
-  "grammarDone": "All done — well done!",
+  "grammarDone": "All done.",
   "grammarAgain": "More practice",
-  "grammarEmpty": "You've practised everything here for now — come back later to keep it fresh.",
+  "grammarEmpty": "You've practised everything here for now. Come back later.",
   "grammarEmptyAction": "Back to topics",
   "grammarRuleTitle": "The rule",
   "grammarExamples": "Examples",
@@ -2764,7 +2764,7 @@
     }
   },
   "quranSelfLockEarly": "Need an app sooner? On the lock screen, tap the second button, wait 30 seconds and tap again: it opens for 15 minutes, up to 3 times a day.",
-  "quranSelfLockUnlocksLeft": "{n, plural, one {# early unlock left today} other {# early unlocks left today}}",
+  "quranSelfLockUnlocksLeft": "{n, plural, one {# early open left today} other {# early opens left today}}",
   "@quranSelfLockUnlocksLeft": {
     "placeholders": {
       "n": {}
@@ -2790,7 +2790,7 @@
     }
   },
   "quranSelfLockShieldWait": "Wait 30 seconds, then tap again",
-  "quranSelfLockShieldNoneLeft": "No early unlocks left today",
+  "quranSelfLockShieldNoneLeft": "No early opens left today",
   "quranSelfLockNotifyTitle": "Today's Daily Portion",
   "quranSelfLockNotifyBody": "Tap to read it and open your apps.",
   "quranLockStrengthFirm": "Firm lock",
@@ -2831,11 +2831,11 @@
     }
   },
   "quranLockParentNotNow": "Not now",
-  "quranLockParentUnlockTitle": "Unlock for a while",
-  "quranLockParentOverride30": "Unlock for 30 minutes",
-  "quranLockParentOverride60": "Unlock for 1 hour",
-  "quranLockParentOverride120": "Unlock for 2 hours",
-  "quranLockParentUnlockedUntil": "Unlocked until {time}",
+  "quranLockParentUnlockTitle": "Open apps for a while",
+  "quranLockParentOverride30": "Open for 30 minutes",
+  "quranLockParentOverride60": "Open for 1 hour",
+  "quranLockParentOverride120": "Open for 2 hours",
+  "quranLockParentUnlockedUntil": "Open until {time}",
   "@quranLockParentUnlockedUntil": {
     "placeholders": {
       "time": {}
@@ -2882,7 +2882,7 @@
   "quranChildIntro": "Quran Lock keeps other apps closed from the Lock Start Time until today's Daily Portion is done. A parent sets it up here.",
   "quranChildReadOnly": "Ask a parent to type their PIN to change this.",
   "quranChildPinLabel": "Parent PIN",
-  "quranChildUnlock": "Unlock",
+  "quranChildUnlock": "Open apps",
   "quranChildStatusOff": "Quran Lock is off",
   "quranChildStatusOn": "Quran Lock is on · {strength}",
   "@quranChildStatusOn": {
@@ -3091,7 +3091,7 @@
   "orbitsWelcome": "Your sky begins with one ayah",
   "orbitsWelcomeSub": "Choose where to start, and each surah you hold will light up here.",
   "orbitsDone": "That's today. Masha'Allah.",
-  "orbitsDoneSub": "Your sky is bright. Come back tomorrow, or revise a little more.",
+  "orbitsDoneSub": "All done for today. Come back tomorrow, or revise more.",
   "orbitsBack": "Welcome back",
   "orbitsBackSub": "Nothing is lost. A few minutes of recent revision brings it back.",
   "orbitsSalaam": "As-salamu alaykum",
@@ -3151,7 +3151,7 @@
     }
   },
   "planHowYouLearn": "How you learn them",
-  "planJourney": "Your journey",
+  "planJourney": "Your plan",
   "planLearningDays": "{n, plural, one {# learning day} other {# learning days}}",
   "@planLearningDays": {
     "placeholders": {
@@ -3520,21 +3520,21 @@
   "createProfileBegin": "Bismillah, begin",
   "createProfileContinue": "Continue",
   "createProfileBusy": "Setting up…",
-  "firstStepChildTitle": "Let us set up your child",
-  "firstStepChildBody": "Create your free account, then add your child. They get their own gentle daily portion and you can follow their progress.",
+  "firstStepChildTitle": "Set up your child",
+  "firstStepChildBody": "Create your free account, then add your child. They get their own daily portion and you can follow their progress.",
   "firstStepChildCta": "Create your account",
   "firstStepLookAround": "Look around first",
   "firstStepAddChildLater": "Add your child later from Settings",
   "firstStepMushaf": "Open the Mushaf",
   "firstStepMushafBody": "Read page by page, just like the printed Quran. Tap the page any time to show the controls.",
   "firstStepSomeTitle": "Read Al-Fatihah with help",
-  "firstStepSomeBody": "Tap any word to hear it and see its meaning. Al-Fatihah is short, so it is a gentle place to begin.",
+  "firstStepSomeBody": "Tap any word to hear it and see its meaning. Al-Fatihah is short, so it is a good place to begin.",
   "firstStepSomeCta": "Start with Al-Fatihah",
   "firstStepListenTitle": "Listen and follow along",
   "firstStepListenBody": "Start with Al-Fatihah. Press play, and each word lights up as it is recited, with its meaning underneath.",
   "firstStepListenCta": "Listen to Al-Fatihah",
   "signIn": "Sign in",
-  "signInSubtitle": "Sign in to continue your Qur’an journey.",
+  "signInSubtitle": "Sign in to pick up where you left off.",
   "signInSubtitleSignUp": "Create a free account to track your reading, streaks and memorisation. Everything you have saved so far comes with you.",
   "signInSubtitleVerify": "Enter the 6-digit code sent to your email to verify your account.",
   "signInCodePlaceholder": "6-digit code",
@@ -3571,7 +3571,7 @@
       "email": {}
     }
   },
-  "signInCodeResentUnverified": "Let’s finish verifying your email. We sent a new 6-digit code to {email}.",
+  "signInCodeResentUnverified": "Your email isn't verified yet. We sent a new 6-digit code to {email}.",
   "@signInCodeResentUnverified": {
     "placeholders": {
       "email": {}
@@ -3810,7 +3810,7 @@
   "onboardingFlow_lookSmaller": "Smaller Arabic",
   "onboardingFlow_lookLarger": "Larger Arabic",
   "onboardingFlow_portionTitle": "Your daily portion",
-  "onboardingFlow_portionBody": "Small and steady is the point. Choose what fits your day.",
+  "onboardingFlow_portionBody": "Choose an amount that fits your day.",
   "onboardingFlow_portionCountBy": "Count by",
   "onboardingFlow_portionGuestNote": "A daily portion is kept with a free account. Your choice stays on this phone and is set for you when you make one.",
   "onboardingFlow_whileYouRead": "While you read",
@@ -3839,7 +3839,7 @@
   "qibla_needsLocation": "Allow location to use the compass. The Qibla is still shown from the top of the dial.",
   "qibla_findingNorth": "Finding north… hold your phone flat and away from metal.",
   "qibla_facing": "You are facing the Qibla",
-  "qibla_calibrate": "Compass needs calibrating — wave your phone in a figure of eight.",
+  "qibla_calibrate": "Compass needs calibrating. Wave your phone in a figure of eight.",
   "qibla_turnRight": "Turn right {degrees}°",
   "@qibla_turnRight": {
     "placeholders": {
@@ -4491,7 +4491,7 @@
     }
   },
   "todayScreen_makeItYoursTitle": "Make it yours",
-  "todayScreen_makeItYoursBody": "You finished your first day. Choose how the Quran looks for you.",
+  "todayScreen_makeItYoursBody": "Choose how the Quran looks for you.",
   "todayScreen_makeItYoursMore": "More in Customise",
   "readerDock_toolbar": "Reader controls",
   "readerDock_scroll": "Scroll",
@@ -4710,13 +4710,13 @@
   "teacherAddToFrontier": "Add to my Learn frontier",
   "teacherAddedToFrontier": "Added to your Learn frontier",
   "teacherGuestTitle": "Taste of Al-Fātiḥah",
-  "teacherGuestBody": "Explore two ayat word by word, slice a root family, and see how Arabic meaning unlocks — no account needed.",
+  "teacherGuestBody": "Explore two ayat word by word and slice a root family. No account needed.",
   "teacherGuestStart": "Try Al-Fātiḥah",
-  "teacherGuestSavePrompt": "Create a free Learner profile to save your progress and unlock Prayer surahs.",
+  "teacherGuestSavePrompt": "Create a free Learner profile to save your progress and open Prayer surahs.",
   "teacherBeatEncounter": "Notice in the ayah",
   "teacherBeatDrill": "Check your understanding",
   "teacherBeatUnlock": "Read it directly",
-  "teacherBeatImpact": "Unlocked in the Qur’an",
+  "teacherBeatImpact": "Read in the Qur’an",
   "teacherTapWordHint": "Tap a word to hear it and see its meaning.",
   "teacherPickMeaning": "What does the marked word mean here?",
   "teacherScore": "{correct} of {total} right",
@@ -4775,7 +4775,7 @@
   "teacherFragmentSnapTitle": "Snap the phrase",
   "teacherSkeletonZoom": "Skeleton view",
   "teacherIrabWhoActs": "Based on the endings, who is doing the action?",
-  "teacherArabicLabBadge": "Arabic Lab — Classical Example (Not Qur’an)",
+  "teacherArabicLabBadge": "Arabic Lab: classical example (not Qur’an)",
   "teacherArabicLabFlip": "Flip vowel endings",
   "teacherBalaghahTitle": "Why this Arabic?",
   "teacherIkhtilafLabel": "Grammarians note two readings",
@@ -4783,7 +4783,7 @@
   "teacherUstadhTitle": "Ask Ustādh (AI)",
   "teacherUstadhAiBadge": "AI explanation · grounded in verified records",
   "teacherUstadhReport": "Report inaccuracy",
-  "teacherUstadhReported": "Thank you — reported for review",
+  "teacherUstadhReported": "Thank you. Reported for review.",
   "teacherUstadhPlaceholder": "Ask why a word has this ending or root…",
   "teacherUstadhSend": "Ask",
   "fatihahPageLabel": "Al-Fātiḥah · the first page of the Mushaf",
@@ -4970,7 +4970,7 @@
   "adhkar_shareCopied": "Copied",
   "adhkar_shareImageFailed": "Couldn't share the picture. Try again",
   "adhkar_shareFooter": "Hisnul Muslim · Jariya",
-  "adhkar_shareSignature": "— Jariya",
+  "adhkar_shareSignature": "Shared from Jariya",
   "adhkar_source": "Source",
   "adhkar_sourceMore": "Show more",
   "adhkar_sourceLess": "Show less",
@@ -5016,7 +5016,7 @@
     }
   },
   "adhkarOfDay_name": "Adhkar of the day",
-  "adhkarOfDay_note": "One gentle reminder a day, at a different blessed moment each time.",
+  "adhkarOfDay_note": "One reminder a day, at a different time each day.",
   "adhkarOfDay_settingsHint": "Once a day: morning, evening, after a prayer or before sleep",
   "adhkarOfDay_titleSleep": "Adhkar before sleep",
   "adhkarOfDay_titleAfter": "Adhkar after {prayer}",
@@ -5039,7 +5039,7 @@
     }
   },
   "adhkarOfDay_askTitle": "A dua from Hisnul Muslim, once a day",
-  "adhkarOfDay_askLead": "Jariya can send you one reminder a day from Fortress of the Muslim. Each day it comes at a different moment the book ties to the prayers, and opens the right adhkar.",
+  "adhkarOfDay_askLead": "One reminder a day from Fortress of the Muslim, at a different prayer-linked time each day. Tapping it opens the right adhkar.",
   "adhkarOfDay_askOn": "Turn on",
   "adhkarOfDay_askNotNow": "Not now",
   "adhkarOfDay_askLater": "You can change this any time in Settings, under Reminders.",
@@ -5047,5 +5047,5 @@
   "adhkarOfDay_rowOn": "Once a day",
   "adhkarOfDay_rowOff": "Off",
   "adhkarOfDay_askDone": "Done",
-  "adhkarOfDay_askOnNote": "It's on. The first one will come at a moment of its own choosing."
+  "adhkarOfDay_askOnNote": "It's on. You'll get one reminder a day."
 }

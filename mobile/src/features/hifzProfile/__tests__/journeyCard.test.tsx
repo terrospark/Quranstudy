@@ -5,7 +5,7 @@ import { JourneyCard } from "../JourneyCard";
 
 const sky = skyPalette(palette("lapis", false));
 
-it("names Your journey, says how far you have come and opens on press", async () => {
+it("names Memorization, says how far you have come and opens on press", async () => {
   const onPress = jest.fn();
   await render(
     <JourneyCard
@@ -14,7 +14,7 @@ it("names Your journey, says how far you have come and opens on press", async ()
       summary={{ memorized: 12, learning: 0, chapters: {}, juzs: {} }}
     />,
   );
-  expect(screen.getByText("Your journey")).toBeTruthy();
+  expect(screen.getByText("Memorization")).toBeTruthy();
   expect(screen.getByText("12 ayat memorized")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("journey-card"));
   expect(onPress).toHaveBeenCalled();

@@ -28,7 +28,7 @@ describe('MakeItYoursCard', () => {
     await render(<MakeItYoursCard dayCompleted />);
     expect(screen.getByTestId('make-it-yours')).toBeTruthy();
     expect(screen.getByText('Make it yours')).toBeTruthy();
-    expect(screen.getByText('You finished your first day. Choose how the Quran looks for you.')).toBeTruthy();
+    expect(screen.getByText('Choose how the Quran looks for you.')).toBeTruthy();
   });
 
   it('is hidden while the day is open, on a child device, and when not fresh', async () => {
