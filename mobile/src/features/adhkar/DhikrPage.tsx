@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useChapters } from '../../api/queries';
@@ -15,12 +15,13 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { AR, arLine } from '../grammar/arabicFace';
 import { BeadCounter } from './BeadCounter';
 import { BasmalaPart, QuranPart } from './QuranPart';
-import { stepsFor } from './logic';
+import { onlySlot, stepsFor } from './logic';
+import { ARABIC_SIZES, DEFAULT_TEXT_SIZE, textScale, type DhikrTextSize } from './textSize';
 import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
+import { alignFor, isShortPart, isShortSource, splitNote } from './readingLayout';
 import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
 
 /** The du'a's Arabic on the page: the book's own text, in the lesson face, never the Mushaf's. */
-const AR_SIZE = 26;
 
 interface Props {
   item: HisnItem;
@@ -32,11 +33,19 @@ interface Props {
   showTranslit: boolean;
   /** The English meaning: hidden in the Arabic interface, which reads the Arabic alone. */
   showMeaning: boolean;
+  /** How large the words are (the Learner's choice); the page's usual size when omitted. */
+  textSize?: DhikrTextSize;
   /** Turn to the previous or next dhikr; null at the chapter's ends. */
   onPrevious?: (() => void) | null;
   onNext?: (() => void) | null;
   /** Set under the text, at the foot of the page (the page's own settings). */
   footer?: ReactNode;
+  /** Docked above the counter, outside the scroll, so it stays put while the text moves (the audio bar). */
+  dock?: ReactNode;
+  /** Set on the leaf itself, so it can be photographed to share. */
+  leafRef?: RefObject<ComponentRef<typeof View> | null>;
+  /** While the leaf is photographed it carries the book and app name at its foot; never otherwise. */
+  capturing?: boolean;
 }
 
 /**
@@ -44,28 +53,45 @@ interface Props {
  * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
  * page-turn buttons, so counting never fights with reading.
  */
-export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, onPrevious, onNext, footer }: Props) {
+export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer, dock, leafRef, capturing = false }: Props) {
   const j = useJariya();
+  const only = onlySlot(item, slot);
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
-        <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+        <View ref={leafRef} collapsable={false} style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <LeafCrest />
           <LeafCorners />
+          {only ? (
+            <Text
+              testID="dhikr-only-slot"
+              accessibilityRole="text"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.onlySlot, { color: j.muted }]}
+            >
+              {only === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening}
+            </Text>
+          ) : null}
           {item.parts.map((part, i) => {
             const prev = item.parts[i - 1];
             // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
             if (part.kind === 'basmala' && item.parts[i + 1]?.kind === 'quran') return null;
             return (
               <Fragment key={i}>
-                <Part part={part} basmala={prev?.kind === 'basmala'} showTranslit={showTranslit} showMeaning={showMeaning} />
+                <Part part={part} basmala={prev?.kind === 'basmala'} showTranslit={showTranslit} showMeaning={showMeaning} size={textSize} />
               </Fragment>
             );
           })}
           {item.source && <SourceNote key={item.id} source={item.source} />}
+          {capturing ? (
+            <Text testID="dhikr-share-footer" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shareFooter, { color: j.muted }]}>
+              {copy.adhkar.shareFooter}
+            </Text>
+          ) : null}
         </View>
         {footer}
       </ScrollView>
+      {dock}
       <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
         <TurnButton toward="previous" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
         <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} onUntap={onUntap} />
@@ -75,16 +101,16 @@ export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, show
   );
 }
 
-function Part({ part, basmala, showTranslit, showMeaning }: { part: HisnPart; basmala: boolean; showTranslit: boolean; showMeaning: boolean }) {
+function Part({ part, basmala, showTranslit, showMeaning, size }: { part: HisnPart; basmala: boolean; showTranslit: boolean; showMeaning: boolean; size: DhikrTextSize }) {
   switch (part.kind) {
     case 'quran':
-      return <QuranPart part={part} basmala={basmala} showTranslit={showTranslit} showMeaning={showMeaning} />;
+      return <QuranPart part={part} basmala={basmala} showTranslit={showTranslit} showMeaning={showMeaning} scale={textScale(size)} />;
     case 'basmala':
-      return <BasmalaPart />;
+      return <BasmalaPart scale={textScale(size)} />;
     case 'read':
       return <ReadPart surahs={part.surahs} />;
     default:
-      return <TextPart ar={part.ar} en={part.en} translit={part.translit} showTranslit={showTranslit} showMeaning={showMeaning} />;
+      return <TextPart ar={part.ar} en={part.en} translit={part.translit} showTranslit={showTranslit} showMeaning={showMeaning} size={size} />;
   }
 }
 
@@ -93,12 +119,17 @@ function Part({ part, basmala, showTranslit, showMeaning }: { part: HisnPart; ba
  * leaves empty is not drawn at all: the ta'awwudh before Ayat al-Kursi has no meaning of its own
  * here, and the English note before the three surahs (25:5) has no Arabic of its own.
  */
-function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean }) {
+function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean; size: DhikrTextSize }) {
   const j = useJariya();
   const sound = showTranslit ? (translit ?? '').trim() : '';
   const meaning = showMeaning ? en.trim() : '';
   const arabic = ar.trim();
   if (!arabic && !sound && !meaning) return null;
+  const scale = textScale(size);
+  const arSize = ARABIC_SIZES[size];
+  const short = isShortPart({ ar: arabic, meaning, translit: sound }, scale);
+  const sounded = splitNote(sound);
+  const meant = splitNote(meaning);
   return (
     <View testID="dhikr-text-part" style={styles.part}>
       {arabic ? (
@@ -106,21 +137,35 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning }: { ar: string;
           testID="dhikr-arabic"
           accessibilityLanguage="ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.arabic, { color: j.ink, fontSize: AR_SIZE, lineHeight: arLine(AR_SIZE) }]}
+          style={[styles.arabic, alignFor('arabic', short), { color: j.ink, fontSize: arSize, lineHeight: arLine(arSize) }]}
         >
           {arabic}
         </Text>
       ) : null}
       {arabic && (sound || meaning) ? <OrnamentDivider size={10} /> : null}
       {sound ? (
-        <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, { color: j.muted }]}>
-          {sound}
-        </Text>
+        <>
+          <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, alignFor('latin', short), { color: j.muted, fontSize: fontSize.subhead * scale, lineHeight: 23 * scale }]}>
+            {sounded.main}
+          </Text>
+          {sounded.note ? (
+            <Text testID="dhikr-translit-note" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, styles.translitAside, alignFor('latin', short), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
+              {sounded.note}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       {meaning ? (
-        <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.soft }]}>
-          {meaning}
-        </Text>
+        <>
+          <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, alignFor('latin', short), { color: j.soft, fontSize: 18 * scale, lineHeight: 27 * scale }]}>
+            {meant.main}
+          </Text>
+          {meant.note ? (
+            <Text testID="dhikr-meaning-note" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, alignFor('latin', short), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
+              {meant.note}
+            </Text>
+          ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -201,9 +246,10 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
   if (!note) return null;
   const noteIsArabic = note === source.ar;
   const long = note.length > FOLD_AT;
+  const short = isShortSource(note);
   return (
-    <View testID="dhikr-source" style={[styles.source, { borderTopColor: j.cardBorder }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, { color: j.muted }]}>
+    <View testID="dhikr-source" style={[styles.source, short && styles.sourceShort, { borderTopColor: j.cardBorder }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}>
         {copy.adhkar.source}
       </Text>
       <Text
@@ -211,7 +257,7 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
         accessibilityLanguage={noteIsArabic ? 'ar' : 'en'}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         numberOfLines={long && !open ? FOLDED_LINES : undefined}
-        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, { color: j.muted }]}
+        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}
       >
         {note}
       </Text>
@@ -241,19 +287,27 @@ const styles = StyleSheet.create({
   // The top padding leaves room for the crest that stands above the leaf.
   scrollContent: { paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.lg },
   leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
+  // Sits above the first part, in the leaf's flow (its gap spaces it from the text).
+  onlySlot: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: -space.md },
+  shareFooter: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', letterSpacing: 0.6 },
   part: { gap: space.md },
-  arabic: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
-  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23, textAlign: 'center' },
-  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27, textAlign: 'center' },
+  // Alignment comes from `alignFor`: centred when short, else by the text's language.
+  arabic: { fontFamily: AR },
+  translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23 },
+  meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27 },
+  // The bracketed aside under a meaning or transliteration: smaller, and muted.
+  aside: { fontFamily: typeTokens.ui, fontSize: fontSize.footnote, lineHeight: 19 },
+  translitAside: { fontStyle: 'italic' },
   read: { gap: space.sm, alignItems: 'center' },
   readButton: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.pill },
   readText: { fontFamily: typeTokens.uiMedium, ...text.body },
   counterRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   turn: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
-  source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs, alignItems: 'center' },
+  source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs },
+  sourceShort: { alignItems: 'center' },
   sourceLabel: { fontFamily: typeTokens.uiMedium, ...text.caption, textTransform: 'uppercase', letterSpacing: 0.6 },
-  sourceText: { fontFamily: typeTokens.ui, ...text.footnote, textAlign: 'center' },
-  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26, writingDirection: 'rtl' },
+  sourceText: { fontFamily: typeTokens.ui, ...text.footnote },
+  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26 },
   sourceToggle: { fontFamily: typeTokens.uiMedium, ...text.footnote },
 });

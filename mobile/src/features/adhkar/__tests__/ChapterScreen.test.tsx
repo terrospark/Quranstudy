@@ -96,6 +96,12 @@ jest.mock('../../prayer/usePrayerData', () => ({ usePrayerData: () => mockPrayer
 let mockDeviceLocationActive = true;
 jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLocationActive: mockDeviceLocationActive }) }));
 
+const mockCopy = jest.fn(async (_text: string) => true);
+const mockShare = jest.fn(async (_uri: string, _o: unknown) => undefined);
+const mockCapture = jest.fn(async (_ref: unknown, _o: unknown) => 'file:///dhikr.png');
+jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: (uri: string, o: unknown) => mockShare(uri, o) }));
+jest.mock('react-native-view-shot', () => ({ captureRef: (ref: unknown, o: unknown) => mockCapture(ref, o) }));
 jest.mock('../audioSource', () => ({ ...jest.requireActual('../audioSource'), refreshAdhkarAudio: jest.fn(async () => undefined) }));
 jest.mock('../audioFiles', () => ({ savedDhikrAudio: () => null, saveDhikrAudio: async (_id: number, url: string) => url }));
 
@@ -158,7 +164,7 @@ beforeEach(() => {
   mockDeviceLocationActive = true;
   mockRange = (c, from, to) => ({ data: Array.from({ length: to - from + 1 }, (_, i) => mockVerse(c, from + i)) });
   usePrayerSettings.setState({ useDeviceLocation: true });
-  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, audio: null, audioCheckedAt: 0 });
+  useAdhkar.setState({ favourites: [], progress: {}, lastOpened: null, showTranslit: true, showMeaning: null, textSize: 'medium', audio: null, audioCheckedAt: 0 });
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
 });
 
@@ -427,6 +433,82 @@ describe('the page', () => {
     expect(screen.queryByText(part.en)).toBeNull();
   });
 
+  describe('the Aa text-size control', () => {
+    const control = () => screen.getByTestId('adhkar-text-size');
+    const arabicSize = () => StyleSheet.flatten(screen.getAllByTestId('dhikr-arabic')[0]!.props.style).fontSize;
+
+    it('is a 44-point button named for what it does and valued by the current size', async () => {
+      await open({ id: '37' });
+      expect(control().props.accessibilityRole).toBe('button');
+      expect(control().props.accessibilityLabel).toBe(copy.adhkar.textSize);
+      expect(control().props.accessibilityValue).toEqual({ text: copy.adhkar.textSizeName('medium') });
+      const style = StyleSheet.flatten(control().props.style);
+      expect(style.width).toBeGreaterThanOrEqual(44);
+      expect(style.height).toBeGreaterThanOrEqual(44);
+    });
+
+    it('cycles medium → large → small → medium, the Arabic at 32, 22 then 26, and keeps the choice', async () => {
+      await open({ id: '37' });
+      expect(arabicSize()).toBe(26);
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('large');
+      expect(arabicSize()).toBe(32);
+      expect(control().props.accessibilityValue).toEqual({ text: copy.adhkar.textSizeName('large') });
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('small');
+      expect(arabicSize()).toBe(22);
+      await fireEvent.press(control());
+      expect(useAdhkar.getState().textSize).toBe('medium');
+      expect(arabicSize()).toBe(26);
+    });
+
+    it('opens at the size kept on the device, in every interface language', async () => {
+      useAdhkar.setState({ textSize: 'large' });
+      for (const account of ['en', 'ar', 'ha'] as const) {
+        useInterfaceLanguage.setState({ account, byLearner: {} });
+        const { unmount } = await open({ id: '37' });
+        expect(arabicSize()).toBe(32);
+        await unmount();
+      }
+    });
+  });
+
+  it('ar interface has a meaning toggle, off at first, that shows the meaning and keeps the choice', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+    expect(useAdhkar.getState().showMeaning).toBeNull();
+    expect(screen.queryByText(part.en)).toBeNull();
+    const show = screen.getByRole('button', { name: copy.adhkar.meaningShow });
+    expect(show).toBeTruthy();
+    await fireEvent.press(show);
+    expect(useAdhkar.getState().showMeaning).toBe(true);
+    expect(screen.getByText(part.en)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.meaningHide }));
+    expect(useAdhkar.getState().showMeaning).toBe(false);
+    expect(screen.queryByText(part.en)).toBeNull();
+  });
+
+  it('ar interface shows the meaning from the start once the Learner chose to', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useAdhkar.setState({ showMeaning: true });
+    await open({ id: '37' });
+    const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+    expect(screen.getByText(part.en)).toBeTruthy();
+  });
+
+  it('has no meaning toggle in English or Hausa, which always show the meaning, whatever was stored', async () => {
+    useAdhkar.setState({ showMeaning: false });
+    for (const account of ['en', 'ha'] as const) {
+      useInterfaceLanguage.setState({ account, byLearner: {} });
+      const { unmount } = await open({ id: '37' });
+      const part = chapterById(37)!.items[0]!.parts[0] as { en: string };
+      expect(screen.queryByTestId('adhkar-meaning-toggle')).toBeNull();
+      expect(screen.getByText(part.en)).toBeTruthy();
+      await unmount();
+    }
+  });
+
   it('ha interface shows English meaning', async () => {
     useInterfaceLanguage.setState({ account: 'ha', byLearner: {} });
     await open({ id: '37' });
@@ -685,6 +767,7 @@ describe('the recordings', () => {
     engine = fakeEngine();
     setDhikrEngine(engine);
     useDhikrAudio.getState().stop();
+    useDhikrAudio.setState({ failed: null });
   });
   afterEach(() => setDhikrEngine(null));
   const withAudio = (ids: number[]) => useAdhkar.setState({ audio: { baseUrl: BASE, ids } });
@@ -713,6 +796,74 @@ describe('the recordings', () => {
     await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.audioPause }));
     expect(useDhikrAudio.getState().current).toBeNull();
     expect(screen.getByRole('button', { name: copy.adhkar.listen })).toBeTruthy();
+  });
+
+  describe('the audio dock above the counter', () => {
+    const dock = () => screen.getByTestId('adhkar-audio-dock');
+
+    it('sits outside the scroll, between the page and the counter, with 44-point buttons', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      const scroll = screen.getByTestId(`dhikr-page-${morning[0]!.id}`);
+      expect(within(scroll).queryByTestId('adhkar-listen')).toBeNull();
+      expect(within(scroll).queryByTestId('adhkar-play-all')).toBeNull();
+      const siblings = dock().parent!.children.map((c) => (typeof c === 'string' ? '' : (c as { props: { testID?: string } }).props.testID ?? ''));
+      expect(siblings.indexOf(`dhikr-page-${morning[0]!.id}`)).toBeLessThan(siblings.indexOf('adhkar-audio-dock'));
+      for (const id of ['adhkar-listen', 'adhkar-play-all']) {
+        expect(StyleSheet.flatten(screen.getByTestId(id).props.style).minHeight).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    it('is in the interface’s reading order: Listen at the start edge, Play all after it', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      const ids = dock().children.map((c) => (c as { props: { testID?: string } }).props.testID);
+      expect(ids).toEqual(['adhkar-listen', 'adhkar-play-all']);
+      expect(StyleSheet.flatten(dock().props.style).flexDirection).toBe('row'); // reversed by the screen's own direction in Arabic
+    });
+
+    it('is not drawn when nothing on the page can be played', async () => {
+      await open({ id: '27', slot: 'morning' });
+      expect(screen.queryByTestId('adhkar-audio-dock')).toBeNull();
+    });
+
+    it('shows a spinner and "Loading…" from the press until the voice is heard, then Pause', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await act(async () => useDhikrAudio.setState({ current: morning[0]!.id, sounding: false, failed: null }));
+      expect(screen.getByTestId('adhkar-audio-loading')).toBeTruthy();
+      expect(screen.getByRole('button', { name: `${copy.adhkar.loading}…` })).toBeTruthy();
+      await act(async () => useDhikrAudio.setState({ sounding: true }));
+      expect(screen.queryByTestId('adhkar-audio-loading')).toBeNull();
+      expect(screen.getByRole('button', { name: copy.adhkar.audioPause })).toBeTruthy();
+    });
+
+    it('says "Couldn’t play. Try again" when the recording fails, and the button tries again', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.listen }));
+      await flush();
+      await act(async () => engine.emit({ error: 'boom' }));
+      expect(useDhikrAudio.getState().failed).toBe(morning[0]!.id);
+      const retry = screen.getByRole('button', { name: copy.adhkar.audioRetry });
+      expect(screen.queryByTestId('adhkar-audio-loading')).toBeNull();
+      engine.calls.length = 0;
+      await fireEvent.press(retry);
+      await flush();
+      expect(engine.calls).toContain(`load ${BASE}/${morning[0]!.id}.mp3`);
+      expect(useDhikrAudio.getState().failed).toBeNull();
+      expect(screen.queryByRole('button', { name: copy.adhkar.audioRetry })).toBeNull();
+    });
+
+    it('shows the failure only on the dhikr that failed', async () => {
+      withAudio(morning.map((i) => i.id));
+      await open({ id: '27', slot: 'morning' });
+      await act(async () => useDhikrAudio.setState({ failed: morning[0]!.id }));
+      expect(screen.getByRole('button', { name: copy.adhkar.audioRetry })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+      expect(screen.queryByRole('button', { name: copy.adhkar.audioRetry })).toBeNull();
+      expect(screen.getByRole('button', { name: copy.adhkar.listen })).toBeTruthy();
+    });
   });
 
   it('a page turned by hand stops the recording', async () => {
@@ -1114,6 +1265,18 @@ describe('chapter 27 opened with no slot: morning, evening or all', () => {
     expect(evening.length).toBeLessThan(ch27.items.length);
   });
 
+  it('labels an item that belongs to one half only when the whole chapter is read, and not inside a half', async () => {
+    const onlyOne = ch27.items.findIndex((i) => i.slots?.length === 1);
+    expect(onlyOne).toBeGreaterThan(-1);
+    const view = await open({ id: '27', slot: 'all' });
+    for (let i = 0; i < onlyOne; i++) await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.next }));
+    const label = ch27.items[onlyOne]!.slots![0] === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening;
+    expect(screen.getByTestId('dhikr-only-slot')).toHaveTextContent(label);
+    await view.unmount();
+    await open({ id: '27', slot: 'morning' });
+    expect(screen.queryByTestId('dhikr-only-slot')).toBeNull();
+  });
+
   it('does not ask again for the half already shown', async () => {
     await open({ id: '27', slot: 'morning' });
     await fireEvent.press(choice(copy.adhkar.slotMorning));
@@ -1126,6 +1289,96 @@ describe('chapter 27 opened with no slot: morning, evening or all', () => {
     await view.unmount();
     await open({ id: '37' });
     expect(screen.queryByTestId('adhkar-slot-chooser')).toBeNull();
+  });
+});
+
+describe('sharing a dhikr', () => {
+  const first = visibleItems(chapterById(37)!, null)[0]!;
+  const sheet = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: copy.adhkar.share }));
+    await act(async () => undefined);
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockCopy.mockClear();
+    mockShare.mockClear();
+    mockCapture.mockClear();
+  });
+
+  it('opens a small sheet from the Share button', async () => {
+    await open({ id: '37' });
+    expect(screen.queryByTestId('adhkar-share-sheet')).toBeNull();
+    await sheet();
+    expect(screen.getByTestId('adhkar-share-sheet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareCopyText })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareAsImage })).toBeTruthy();
+  });
+
+  it('copies the dhikr on the page: its text, its reference, then Jariya', async () => {
+    await open({ id: '37' });
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    expect(mockCopy).toHaveBeenCalledTimes(1);
+    const out = mockCopy.mock.calls[0]![0];
+    const part = first.parts[0] as { ar: string; en: string; translit: string };
+    expect(out.startsWith(part.ar.trim())).toBe(true);
+    expect(out).toContain(part.translit.trim());
+    expect(out).toContain(part.en.trim());
+    if (first.source?.en) expect(out).toContain(first.source.en);
+    expect(out.endsWith(copy.adhkar.shareSignature)).toBe(true);
+    expect(haptics.success).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: copy.adhkar.shareCopied })).toBeTruthy();
+  });
+
+  it('copies the Arabic reference in the Arabic interface, and leaves out the hidden meaning', async () => {
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    await open({ id: '37' });
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    const out = mockCopy.mock.calls[0]![0];
+    const part = first.parts[0] as { en: string };
+    expect(out).not.toContain(part.en.trim());
+    if (first.source?.ar) expect(out).toContain(first.source.ar);
+  });
+
+  it('copies a passage of the Quran as its reference, never its Arabic', async () => {
+    doneUpTo(25, null, 5);
+    await open({ id: '25' }); // 25:6 is Ayat al-Kursi
+    await sheet();
+    await fireEvent.press(screen.getByTestId('adhkar-share-copy'));
+    await act(async () => undefined);
+    const out = mockCopy.mock.calls[0]![0];
+    expect(out).toContain(copy.adhkar.quranLabel('2:255'));
+    expect(out).not.toContain('w1');
+  });
+
+  it('photographs the leaf with the book and app name at its foot, shares the picture, then takes the footer off', async () => {
+    await open({ id: '37' });
+    await sheet();
+    expect(screen.queryByTestId('dhikr-share-footer')).toBeNull();
+    let during = false;
+    mockCapture.mockImplementationOnce(async () => {
+      during = screen.queryByTestId('dhikr-share-footer') !== null;
+      return 'file:///dhikr.png';
+    });
+    await fireEvent.press(screen.getByTestId('adhkar-share-image'));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(during).toBe(true);
+    expect(mockCapture).toHaveBeenCalledWith(expect.objectContaining({ current: expect.anything() }), expect.objectContaining({ format: 'png' }));
+    expect(mockShare).toHaveBeenCalledWith('file:///dhikr.png', expect.objectContaining({ mimeType: 'image/png' }));
+    expect(screen.queryByTestId('dhikr-share-footer')).toBeNull();
+    expect(screen.queryByTestId('adhkar-share-sheet')).toBeNull();
+  });
+
+  it('says so, in the sheet, when the picture could not be taken', async () => {
+    await open({ id: '37' });
+    await sheet();
+    mockCapture.mockRejectedValueOnce(new Error('no'));
+    await fireEvent.press(screen.getByTestId('adhkar-share-image'));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(screen.getByTestId('adhkar-share-failed')).toHaveTextContent(copy.adhkar.shareImageFailed);
   });
 });
 

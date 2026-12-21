@@ -589,6 +589,16 @@ const shaped = {
       items: (n: number) => t("adhkar.items", { n }),
       translitShow: t("adhkar.translitShow"),
       translitHide: t("adhkar.translitHide"),
+      meaningShow: t("adhkar.meaningShow"),
+      meaningHide: t("adhkar.meaningHide"),
+      /** The "Aa" control's name; its value is the current size's name, and a press makes the text the next size. */
+      textSize: t("adhkar.textSize"),
+      textSizeName: (size: "small" | "medium" | "large") =>
+        size === "small"
+          ? t("adhkar.textSizeSmall")
+          : size === "large"
+            ? t("adhkar.textSizeLarge")
+            : t("adhkar.textSizeMedium"),
       counterLabel: (left: number) => t("adhkar.counterLabel", { left }),
       counterDone: t("adhkar.counterDone"),
       step: (step: number, steps: number) =>
@@ -614,6 +624,18 @@ const shaped = {
       playAll: t("adhkar.playAll"),
       playAllStop: t("adhkar.playAllStop"),
       audioError: t("adhkar.audioError"),
+      /** Said in the dock when a recording would not play; pressing it tries again. */
+      audioRetry: t("adhkar.audioRetry"),
+      /** The share button's name; it opens a small sheet with "Copy text" and "Share as image". */
+      share: t("adhkar.share"),
+      shareTitle: t("adhkar.shareTitle"),
+      shareCopyText: t("adhkar.shareCopyText"),
+      shareAsImage: t("adhkar.shareAsImage"),
+      shareCopied: t("adhkar.shareCopied"),
+      shareImageFailed: t("adhkar.shareImageFailed"),
+      /** Under the picture of a dhikr, and the line that ends its copied text. */
+      shareFooter: t("adhkar.shareFooter"),
+      shareSignature: t("adhkar.shareSignature"),
       /** The line under a dhikr naming where the book took it from (ADR 0025); long notes fold to a few lines. */
       source: t("adhkar.source"),
       sourceMore: t("adhkar.sourceMore"),
@@ -640,6 +662,9 @@ const shaped = {
       slotEvening: t("adhkar.slotEvening"),
       slotAll: t("adhkar.slotAll"),
       slotChooser: t("adhkar.slotChooser"),
+      /** A label on an item of chapter 27 that belongs to one half of the day, shown when the chapter is read whole. */
+      onlyMorning: t("adhkar.onlyMorning"),
+      onlyEvening: t("adhkar.onlyEvening"),
       /** The shared "Loading", for a Quran panel still on its way. */
       loading: t("readLoading"),
       quranLabel: (key: string) => t("adhkar.quranLabel", { key }),
