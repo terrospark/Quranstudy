@@ -101,7 +101,8 @@ export async function syncChildLock(
   }
 
   // Whether the Parent asks for the adhkar too: the phone's finishing tap waits for it (bridge.ts).
-  if (server.requireAdhkar) await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '1').catch(() => {});
+  // Only while the lock is on: with it off nothing is shielded, so nothing waits.
+  if (server.enabled && server.requireAdhkar) await AsyncStorage.setItem(CHILD_REQUIRE_ADHKAR_KEY, '1').catch(() => {});
   else await AsyncStorage.removeItem(CHILD_REQUIRE_ADHKAR_KEY).catch(() => {});
 
   const native = await quranSelfLockNative.state();

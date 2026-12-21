@@ -121,13 +121,17 @@ describe('syncChildLock', () => {
     expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBeNull();
   });
 
-  it('keeps the adhkar flag while the Parent has the lock off, and leaves it as it was offline', async () => {
-    serve({ ...answer, enabled: false, requireAdhkar: true });
+  it('keeps the adhkar flag only while the lock is on, and leaves it as it was offline', async () => {
+    serve({ ...answer, requireAdhkar: true });
     await run();
     expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
     serve(new ApiError(0, 'offline', 'offline'));
     await run();
     expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBe('1');
+    // The Parent turns the lock off while "Adhkar counts too" stays set: nothing waits for the adhkar.
+    serve({ ...answer, enabled: false, requireAdhkar: true });
+    await run();
+    expect(await AsyncStorage.getItem(CHILD_REQUIRE_ADHKAR_KEY)).toBeNull();
   });
 
   it('drains the outbox before it asks the server', async () => {
