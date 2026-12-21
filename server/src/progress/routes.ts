@@ -183,16 +183,21 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
     return rows[0] ?? null;
   }
 
-  async function recomputeStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
+  /** The streak as of `today`, from the completed days. Writes nothing. */
+  async function readStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
     const { rows } = await q.query<{ d: string }>(
       `select to_char(local_date, 'YYYY-MM-DD') as d from daily_portion_days
         where learner_id = $1 and completed order by local_date`,
       [learnerId],
     );
-    const streak = computeStreak(
+    return computeStreak(
       rows.map((r) => r.d),
       today,
     );
+  }
+
+  async function recomputeStreak(q: Queryable, learnerId: string, today: string): Promise<Streak> {
+    const streak = await readStreak(q, learnerId, today);
     await saveStreak(q, learnerId, streak);
     return streak;
   }
@@ -208,11 +213,15 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
   }
 
   /** The learner's local "today": from the client if plausible, else from their time zone. */
-  function resolveToday(clientDate: string | undefined, tz: string | undefined): string {
+  function resolveToday(
+    clientDate: string | undefined,
+    tz: string | undefined,
+    daysAhead = 2,
+  ): string {
     const serverToday = localToday(tz ?? 'Africa/Lagos', now());
     if (!clientDate) return serverToday;
     // Allow for time zones and travel, but not arbitrary dates.
-    if (clientDate < addDays(serverToday, -2) || clientDate > addDays(serverToday, 2)) {
+    if (clientDate < addDays(serverToday, -2) || clientDate > addDays(serverToday, daysAhead)) {
       throw app.httpErrors.badRequest('date is too far from today');
     }
     return clientDate;
@@ -630,7 +639,8 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
         endpoint: 'daily-portion-adhkar',
         mutate: async () => {
           const settings = await dailyPortionSettings(q, id);
-          const today = resolveToday(b.date, settings?.timezone);
+          // A late tick (offline outbox) may name a past day; a day ahead covers time-zone skew.
+          const today = resolveToday(b.date, settings?.timezone, 1);
           const column = b.slot === 'morning' ? 'adhkar_morning' : 'adhkar_evening';
           await q.query(
             `insert into daily_portion_days (learner_id, local_date, ${column})
@@ -638,7 +648,10 @@ export async function progressRoutes(app: FastifyInstance, deps: ProgressRouteDe
              on conflict (learner_id, local_date) do update set ${column} = true`,
             [id, today],
           );
-          const streak = await recomputeStreak(q, id, today);
+          // Read only: the mark never completes a day, and the date may be a past one, so
+          // recomputing against it would save a shorter streak than the real one.
+          const realToday = localToday(settings?.timezone ?? 'Africa/Lagos', now());
+          const streak = await readStreak(q, id, today > realToday ? today : realToday);
           return dailyPortionView(q, id, settings, today, streak);
         },
       });

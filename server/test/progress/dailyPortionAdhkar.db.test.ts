@@ -152,13 +152,77 @@ describe.skipIf(!TEST_DATABASE_URL)('adhkar on the Daily Portion day (Postgres +
     expect((await mark({ ...far, date: '2026-11-10' })).statusCode).toBe(400);
     expect((await mark({ ...far, date: '2026-11-04' })).statusCode).toBe(400);
     expect((await mark({ ...far, date: '2026-11-08' })).statusCode).toBe(200);
-    // The edges of the window are accepted.
+    // The edges of the window are accepted: two days back, one day ahead (time-zone skew).
     const edge = (n: string) => ({
       slot: 'morning',
       request_id: `3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e${n}`,
     });
-    expect((await mark({ ...edge('10'), date: '2026-11-09' })).statusCode).toBe(200);
     expect((await mark({ ...edge('11'), date: '2026-11-05' })).statusCode).toBe(200);
+  });
+
+  it('does not take a date more than one day ahead', async () => {
+    const edge = (n: string) => ({
+      slot: 'morning',
+      request_id: `3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e${n}`,
+    });
+    expect((await mark({ ...edge('12'), date: '2026-11-09' })).statusCode).toBe(400);
+    expect((await mark({ ...edge('13'), date: '2026-11-08' })).statusCode).toBe(200);
+  });
+
+  it('a late tick for yesterday keeps the streak and a completed day as they are', async () => {
+    const lid = otherId; // USER_B's learner: nothing else writes to it
+    await call(lid, 'PUT', '/daily-portion', { unit: 'ayahs', amount: 2 }, USER_B);
+    const days = ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'];
+    for (const d of days) {
+      await sql(
+        `insert into daily_portion_days (learner_id, local_date, amount_done, completed, completed_by)
+         values ($1, $2, 2, true, 'read')`,
+        [lid, d],
+      );
+    }
+    const before = (await call(lid, 'GET', `/daily-portion?date=${D1}`, undefined, USER_B)).json();
+    expect(before.streak.current).toBe(4);
+    const [stored] = await sql<{ current_length: number }>(
+      'select current_length, updated_at from streaks where learner_id = $1',
+      [lid],
+    );
+    expect(stored!.current_length).toBe(4);
+
+    const res = await call(
+      lid,
+      'POST',
+      '/daily-portion/adhkar',
+      { slot: 'evening', date: '2026-11-06', request_id: '3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e20' },
+      USER_B,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.json().streak.current).toBe(4);
+    expect(res.json().streak.lastCompleted).toBe(D1);
+    const [after] = await sql<{ current_length: number; last_completed_date: string }>(
+      `select current_length, to_char(last_completed_date, 'YYYY-MM-DD') as last_completed_date
+         from streaks where learner_id = $1`,
+      [lid],
+    );
+    expect(after!.current_length).toBe(4);
+    expect(after!.last_completed_date).toBe(D1);
+
+    // Ticking adhkar on a day that is already completed leaves the completion alone.
+    const same = await call(
+      lid,
+      'POST',
+      '/daily-portion/adhkar',
+      { slot: 'morning', date: D1, request_id: '3f1c1b0e-6a0b-4d6e-9f55-3c2d1a0b9e21' },
+      USER_B,
+    );
+    expect(same.json().today.completed).toBe(true);
+    expect(same.json().today.completed_by).toBe('read');
+    expect(same.json().today.amount_done).toBe(2);
+    expect(same.json().today.adhkar_morning).toBe(true);
+    const [row] = await sql<{ completed: boolean; completed_by: string; amount_done: number }>(
+      'select completed, completed_by, amount_done from daily_portion_days where learner_id = $1 and local_date = $2',
+      [lid, D1],
+    );
+    expect(row).toEqual({ completed: true, completed_by: 'read', amount_done: 2 });
     expect((await mark({ slot: 'morning', extra: 1 })).statusCode).toBe(400);
     expect((await mark({ slot: 'morning', request_id: undefined })).statusCode).toBe(400);
   });
