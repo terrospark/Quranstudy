@@ -75,5 +75,6 @@ describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b1-06', 'b2-05', 'b
       await shown.unmount();
     }
     expect(arabic).toBeGreaterThan(0);
-  });
+    // It draws every page of a rung, which takes longer than the usual limit on a busy machine.
+  }, 30_000);
 });

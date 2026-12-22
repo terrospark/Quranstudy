@@ -407,7 +407,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('الْوَلَدُ فِي الْمَدْرَسَةِ قَبْلَ الْفَجْرِ.', 'The boy is at school before dawn.'),
       w('أَأَنْتُنَّ مِنَ الْمَدِينَةِ؟', 'Are you (women) from the city?'),
       w('أَيْنَ كِتَابُكُنَّ؟', 'Where is your book? (to many women)'),
-      w('ذَهَبْتُنَّ إِلَى الْمَسْجِدِ قَبْلَ الْفَجْرِ.', 'You (women) went to the mosque before dawn.'),
+      w('ذَهَبْتُنَّ إِلَى الْبَحْرِ بَعْدَ الدَّرْسِ.', 'You (women) went to the sea after the lesson.'),
     ],
   },
   {

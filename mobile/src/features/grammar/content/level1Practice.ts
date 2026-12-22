@@ -21,7 +21,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
     pick('Make كِتَابٌ (“a book”) into “the book”.', ['الْكِتَابُ', 'الْكِتَابٌ', 'كِتَابُ'], 0, 'With الْ the word is known, so the doubled mark goes: الْكِتَابُ.'),
     pick('Look at the letter just after الْ. In which word is it doubled ( ـّ )?', ['الشَّمْسُ', 'الْقَمَرُ', 'الْكِتَابُ'], 0, 'The ش is doubled, and the ل before it is not said. In الْقَمَرُ and الْكِتَابُ the ل is said.'),
     meaning('الْبَحْرُ كَبِيرٌ', ['The sea is big.', 'A big sea.', 'The big sea.'], 0, 'A known word, then a word without الْ: a full sentence, “the sea is big”.'),
-    pick('In which word is the ل of الْ said?', ['الْقَلَمُ', 'الشَّمْسُ', 'النَّجْمُ'], 0, 'Before ق the ل is said. Before ش and ن it is not.'),
+    pick('In الشَّمْسُ the ل is not said, and the letter after it is doubled. In which word here is the ل said?', ['الْقَلَمُ', 'الشَّمْسُ', 'النَّجْمُ'], 0, 'Before ق the ل is said. Before ش and ن it is not.'),
     meaning('الْبَيْتُ جَدِيدٌ', ['The house is new.', 'The house is old.', 'A new house.'], 0, 'جَدِيدٌ is “new”, and قَدِيمٌ is “old”.'),
   ],
   'b1-04a': [

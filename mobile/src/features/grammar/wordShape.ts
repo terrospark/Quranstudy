@@ -89,8 +89,8 @@ function build(o: Outline, signs: readonly Sign[]): Omit<WordShape, 'box'> {
     // It grows away from the letters: up for a mark above them, down for one below.
     const lift = ((scale - 1) * tall) / 2 + 0.02 * EM;
     const [x, y] = [(at.left + at.right) / 2, (at.top + at.bottom) / 2 + (vowel === 'i' ? lift : -lift)];
-    // Two beads, one to each side of the doubled mark, so neither edge crosses it.
-    if (signs.includes('n')) seats.push(seat(vowel, x - r * 0.36, y, r), seat(vowel, x + r * 0.36, y, r));
+    // The second bead goes to the left, past the end of the word, where no other mark stands.
+    if (signs.includes('n')) seats.push(seat(vowel, x - r * 0.72, y, r), seat(vowel, x, y, r));
     else seats.push(seat(vowel, x, y, r));
     const [, left, top, right, bottom] = GLYPHS[o.g[o.e!][0]];
     grown = { x: x - (scale * (left + right)) / 2, y: y - (scale * (top + bottom)) / 2 };

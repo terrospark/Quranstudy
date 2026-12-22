@@ -75,6 +75,14 @@ describe('the mark on its bead', () => {
     }
   });
 
+  it('has its second bead on the free side, past the end of the word', () => {
+    for (const text of taughtTexts().filter((t) => signsOf(t).includes('n'))) {
+      const { s, left, right } = box(text);
+      const [second, first] = s.seats.map((x) => (x.box.left + x.box.right) / 2);
+      expect([text, Math.abs(first - (left + right) / 2) < 2, second < first]).toEqual([text, true, true]);
+    }
+  });
+
   it('has no bead edge drawn over another bead', async () => {
     await render(<TaughtWord text="بَيْتٌ" size={34} signs={['u', 'n']} />);
     for (const id of ['sign-n', 'sign-u']) expect(screen.getByTestId(id).props.stroke ?? null).toBeNull();
