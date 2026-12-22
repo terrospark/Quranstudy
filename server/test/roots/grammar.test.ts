@@ -114,7 +114,7 @@ describe('parseWordGrammar', () => {
       ['2fp_dobj', '-kunna (you, feminine plural)'],
       ['mA_rel', '-mā (what)'],
       ['man_rel', '-man (whom)'],
-      ['ma_interrog', '-ma (what?)'],
+      ['ma_interrog', '-ma (question)'],
     ])('names the ending %s', (code, name) => {
       expect(parseWordGrammar([word('PREP'), suffix(code)]).suffixes).toEqual([name]);
     });

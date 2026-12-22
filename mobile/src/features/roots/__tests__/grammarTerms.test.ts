@@ -21,7 +21,7 @@ afterAll(() => speak(null));
 function serverTerms(): string[] {
   const roots = join(__dirname, '../../../../../server/src/roots');
   const grammar = readFileSync(join(roots, 'grammar.ts'), 'utf8');
-  const tables = ['POS_NAMES', 'ASPECTS', 'MOODS', 'CASES', 'STATES', 'PREFIX_NAMES', 'SUFFIX_NAMES', 'PRONOUN_SUFFIX_NAMES'];
+  const tables = ['POS_NAMES', 'ASPECTS', 'MOODS', 'CASES', 'STATES', 'PREFIX_NAMES', 'SUFFIX_NAMES', 'PRONOUN_SUFFIX_NAMES', 'MAQAM_NAMES'];
   const named = tables.flatMap((name) => {
     const body = new RegExp(`const ${name}\\b[^=]*= \\{([^}]*)\\}`).exec(grammar)?.[1] ?? '';
     const values = [...body.matchAll(/: '([^']+)'/g)].map((m) => m[1]!);

@@ -215,6 +215,17 @@ const SUBJECT_NAMES: Record<string, string> = {
  * codes it had no name for as they are ('3mp_pron', '>a_ques'), so they are read here.
  */
 const MAQAM_QUESTION = '>a_ques+';
+const MAQAM_NAMES: Record<string, string> = {
+  '>a_ques+': 'a- (question)',
+  'la_rc+': 'la- (result)',
+  'li_sub+': 'li- (so that)',
+  'PRON:MA_REL': '-mā (what)',
+  'PRON:MA_INTERROG': '-ma (question)',
+  'PRON:MAN_REL': '-man (whom)',
+  'PRON:LA_NEG': '-lā (not)',
+  // Not a code of its own: mA_rel on a particle such as innamā, where it does not mean "what".
+  MA_ATTACHED: '-mā (attached)',
+};
 /** MAQAM's named endings are stored with a leading tatweel; older corpus forms are Buckwalter. */
 const TATWEEL = '\u0640';
 const LETTER_MARKS = /[\u064b-\u065f\u0670\u06d6-\u06ed]/g;
@@ -240,28 +251,13 @@ function maqamName(segment: CorpusSegment, stem: CorpusSegment | undefined): str
   for (const feature of segment.features) {
     const pronoun = /^PRON:([123][MFSDP]{1,2})_(?:PRON|POSS|DOBJ)$/.exec(feature);
     if (pronoun) return PRONOUN_SUFFIX_NAMES[`PRON:${pronoun[1]}`] ?? null;
-    switch (feature) {
-      case MAQAM_QUESTION:
-        return 'a- (question)';
-      case 'la_rc+':
-        return 'la- (result)';
-      case 'li_sub+':
-        return 'li- (so that)';
-      case 'wa_prep+': {
-        const lemma = (featureValue(stem?.features ?? [], 'LEM') ?? '').replace(LETTER_MARKS, '');
-        // An oath by the Lord; elsewhere (5:36:11) it only joins.
-        return lemma === '\u0631\u0628' ? 'wa- (oath)' : 'wa- (and)';
-      }
-      case 'PRON:MA_REL':
-        // After a preposition it means "what"; on particles such as innamā it does not.
-        return pos === 'PREP' || pos === 'P' ? '-mā (what)' : '-mā (attached)';
-      case 'PRON:MA_INTERROG':
-        return '-ma (what?)';
-      case 'PRON:MAN_REL':
-        return '-man (whom)';
-      case 'PRON:LA_NEG':
-        return '-lā (not)';
+    if (feature === 'wa_prep+') {
+      const lemma = (featureValue(stem?.features ?? [], 'LEM') ?? '').replace(LETTER_MARKS, '');
+      // An oath by the Lord; elsewhere (5:36:11) it only joins.
+      return lemma === '\u0631\u0628' ? 'wa- (oath)' : 'wa- (and)';
     }
+    if (feature === 'PRON:MA_REL' && pos !== 'PREP' && pos !== 'P') return MAQAM_NAMES.MA_ATTACHED!;
+    if (MAQAM_NAMES[feature]) return MAQAM_NAMES[feature]!;
   }
   return null;
 }
