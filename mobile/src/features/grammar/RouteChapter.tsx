@@ -37,6 +37,7 @@ import { stopSpeaking } from './speak';
 import { stepAfter, waypointById, waypointLabel } from './route';
 import { useDone, useRoute, useRouteLearnerId } from './routeStore';
 import { hueOf, stageColours } from './StarStage';
+import { readBy } from './voice';
 
 /** How far a finger must travel sideways for a swipe to turn the page. */
 const SWIPE = 60;
@@ -74,6 +75,10 @@ const OWN_NEXT: ReadonlySet<LessonPage['kind']> = new Set<LessonPage['kind']>(['
  * (ADR 0029): they come from Quran Foundation, are drawn from the Mushaf, and say so. Nothing is
  * graded or sent to Review; marking a chapter done is the Learner's own choice and locks nothing.
  */
+/** Says whose voice it is, and never calls an AI voice a person or a person an AI voice. */
+const footer = (waypointId: string) =>
+  ({ people: copy.chapterFooterPeople, mixed: copy.chapterFooterMixed, ai: copy.chapterFooter })[readBy(waypointId)];
+
 export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
@@ -310,7 +315,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.tag, { color: j.soft }]}
             >
-              {quran ? copy.rungAyahSource : copy.chapterFooter}
+              {quran ? copy.rungAyahSource : footer(waypointId)}
             </Text>
           </Column>
         </ScrollView>

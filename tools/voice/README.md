@@ -19,6 +19,19 @@ Spoken clips for the Arabic in the Arabic Ladder lessons, in a real teacher's cl
 Before shipping: get the teacher's written consent to clone his voice, and label the audio as
 AI-generated in the app. SILMA's terms require both. Never use SILMA's built-in demo voice.
 
+## Real readers, a man and a woman (ADR 0031)
+
+1. `node tools/voice/export-lines.mjs` after any change to the lessons.
+2. `node tools/voice/build-recorder.mjs OUT.html` makes the recording page: one file, no server.
+   A phone only lets a page use the microphone over https; on a computer, opening the file works.
+3. Each reader records, presses "Send my recordings" and sends the zip. Part of the lines is fine.
+4. `node tools/voice/import-readers.mjs ZIP...` cleans the sound, evens out the loudness and puts the
+   recordings in the app. It lists lines that must be read again.
+5. `node --test tools/voice/readers.test.mjs`, then the Learn tests in `mobile/`.
+
+Never commit a reader's zip: it holds their name and their permission. Keep it with the foundation.
+The AI voice below fills the lines nobody has read yet; it never replaces a person's recording.
+
 ## Endings
 
 SILMA by default puts a sukun on the last letter of every line and rewrites the vowel marks of any

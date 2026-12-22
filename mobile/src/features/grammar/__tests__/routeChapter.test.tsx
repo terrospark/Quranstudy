@@ -11,6 +11,7 @@ import { useLearner } from '../../../state/learner';
 import { useRoute } from '../routeStore';
 import { speak, stopSpeaking, warm } from '../speak';
 import { clipFor } from '../voice';
+import { readBy } from '../voice';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
 jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
@@ -136,7 +137,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     expect(screen.getByTestId('beads').props.accessibilityValue).toEqual({ text: copy.chapterPageOf(1, pages.length) });
     expect(screen.queryByTestId('chapter-teach')).toBeNull();
-    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(copy.chapterFooter);
+    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent({ people: copy.chapterFooterPeople, mixed: copy.chapterFooterMixed, ai: copy.chapterFooter }[readBy('b1-02')]);
     for (let i = 0; i < pages.length; i++) expect(screen.getByTestId(`bead-${i}`)).toBeTruthy();
   });
 

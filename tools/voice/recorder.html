@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Jariya voice recording</title>
+<style>
+@font-face{font-family:Lesson;src:url(data:font/ttf;base64,__FONT__)}
+:root{color-scheme:light dark;--bg:light-dark(#f6efe2,#1b1712);--card:light-dark(#fffaf0,#28221a);--ink:light-dark(#2c2116,#f3e9d8);--soft:light-dark(#6b5a45,#bfae95);--line:light-dark(#dccdb2,#463b2d);--go:light-dark(#1f5f8b,#8cc4ea);--on:light-dark(#fff,#10202c);--rec:light-dark(#b3261e,#ff9d94);--ok:light-dark(#2f6b45,#8fd0a6)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.15;margin:8px 0 12px}h2{font-size:19px;margin:28px 0 8px}p{margin:0 0 12px}
+button{font:inherit;font-weight:600;min-height:52px;padding:12px 20px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--go);color:var(--on);border-color:transparent;width:100%;font-size:20px;min-height:68px}
+.live .main{background:var(--rec);color:light-dark(#fff,#3b0906)}
+.row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
+.pick button[aria-pressed=true]{border:3px solid var(--go)}
+label{display:block;margin:16px 0}input[type=text]{display:block;width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+.tick{display:flex;gap:12px;align-items:flex-start}.tick input{width:26px;height:26px;flex:none;margin:0}
+ul{list-style:none;margin:0;padding:0}ol{padding-left:22px;margin:0 0 12px}ol li{margin-bottom:6px}
+.item{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;text-align:start;margin-bottom:8px;font-weight:500}
+.item b{font-weight:600}.count{color:var(--soft);white-space:nowrap;font-size:15px}.done .count{color:var(--ok);font-weight:600}
+.ar{font-family:Lesson,serif;direction:rtl;font-weight:400}
+.item .ar{font-size:27px;line-height:1.7;flex:1}
+.big{font-size:clamp(38px,10vw,58px);line-height:1.75;text-align:center;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px 16px;min-height:210px;display:grid;place-items:center;margin:12px 0}
+.live .big{border-color:var(--rec);box-shadow:0 0 0 2px var(--rec)}
+.hint{min-height:52px;text-align:center;color:var(--soft)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:0 0 14px}.meter i{display:block;height:100%;width:0;background:var(--ok)}
+.warn{color:var(--rec);font-weight:600}
+.back{min-height:44px;padding:8px 14px}
+progress{width:100%;height:12px;accent-color:var(--go)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const LEVELS = ['The first letters', 'Level 1', 'Level 2', 'Level 3'];
+const CONSENT = 'I am the person who is reading. I agree that Alameen Foundation may use these recordings of my voice in the Jariya app, which is free, and I understand that people will hear them.';
+const app = document.getElementById('app');
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k.startsWith('on') || k in e ? (e[k] = v) : e.setAttribute(k, v);
+  e.append(...kids.filter((x) => x !== null && x !== undefined));
+  return e;
+};
+const show = (...kids) => { app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); };
+
+/* ---- kept on this device ---- */
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open('jariya-voice', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('takes'); r.result.createObjectStore('people'); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const tx = async (store, mode, run) => {
+  const t = (await db).transaction(store, mode); const q = run(t.objectStore(store));
+  return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); });
+};
+const put = (store, key, v) => tx(store, 'readwrite', (s) => s.put(v, key));
+const get = (store, key) => tx(store, 'readonly', (s) => s.get(key));
+
+let who = null, person = null, mine = [], lessons = [], have = new Set();
+const id = (line) => who + ':' + line.key;
+
+async function enter(w) {
+  who = w; person = await get('people', w);
+  mine = DATA.lines.filter((l) => l.reader === w);
+  lessons = DATA.lessons.map((x) => ({ ...x, lines: mine.filter((l) => l.lesson === x.id) })).filter((x) => x.lines.length);
+  const keys = new Set(await tx('takes', 'readonly', (s) => s.getAllKeys()));
+  have = new Set(mine.filter((l) => keys.has(id(l))).map((l) => l.key));
+  navigator.storage?.persist?.();
+}
+const left = (x) => x.lines.filter((l) => !have.has(l.key)).length;
+
+/* ---- first page ---- */
+async function start() {
+  let pick = null;
+  const go = el('button', { className: 'main', disabled: true, textContent: 'Start' });
+  const name = el('input', { type: 'text', id: 'name', autocomplete: 'name' });
+  const agree = el('input', { type: 'checkbox', id: 'agree' });
+  const check = () => { go.disabled = !(pick && name.value.trim() && agree.checked); };
+  name.oninput = agree.onchange = check;
+  const choice = (w, t) => el('button', { textContent: t, 'aria-pressed': 'false', id: 'pick-' + w, onclick: async (e) => {
+    const old = await get('people', w);
+    if (old) { await enter(w); return home(); }
+    pick = w;
+    for (const b of e.target.parentNode.children) b.setAttribute('aria-pressed', b === e.target);
+    check();
+  } });
+  go.onclick = async () => {
+    await put('people', pick, { name: name.value.trim(), agreed: CONSENT, date: new Date().toISOString() });
+    await enter(pick); home();
+  };
+  show(el('h1', { textContent: 'Read the lessons for Jariya' }),
+    el('p', { textContent: 'You read short Arabic lines, one at a time. You can stop at any time and carry on later on the same phone or computer.' }),
+    el('h2', { textContent: 'Who is reading?' }),
+    el('div', { className: 'row pick' }, choice('m', 'A man'), choice('w', 'A woman')),
+    el('label', {}, 'Your name', name),
+    el('label', { className: 'tick' }, agree, el('span', { textContent: CONSENT })), go);
+}
+
+/* ---- all lessons ---- */
+function home(note) {
+  const n = have.size, next = lessons.find(left);
+  const list = el('div');
+  LEVELS.forEach((title, i) => {
+    const of = lessons.filter((x) => x.level === i);
+    if (!of.length) return;
+    list.append(el('h2', { textContent: title }));
+    for (const x of of) list.append(el('button', { className: 'item' + (left(x) ? '' : ' done'), onclick: () => lesson(x) },
+      el('b', { textContent: x.title }), el('span', { className: 'count', textContent: left(x) ? `${x.lines.length - left(x)} of ${x.lines.length}` : 'Done' })));
+  });
+  const send = el('button', { id: 'send', textContent: 'Send my recordings', disabled: !n, onclick: () => pack(send) });
+  show(el('h1', { textContent: `Welcome, ${person.name}` }),
+    note ? el('p', { className: 'warn', textContent: note }) : null,
+    el('p', { textContent: `${n} of ${mine.length} lines read.` }),
+    el('progress', { max: mine.length, value: n, 'aria-label': 'Lines read' }),
+    el('div', { style: 'margin-top:14px' }, next ? el('button', { className: 'main', id: 'carry-on', textContent: n ? 'Carry on reading' : 'Start reading', onclick: () => record(next, next.lines.findIndex((l) => !have.has(l.key))) }) : null),
+    el('div', { className: 'row' }, send),
+    el('p', { className: 'count', style: 'white-space:normal;margin-top:8px', textContent: 'Your recordings are only on this device until you send them. Send them at the end of each day, so nothing is lost. You can send as often as you like.' }),
+    el('h2', { textContent: 'How to read' }),
+    el('ol', {}, ...['Sit in a quiet room, with the phone about a hand away from your mouth.', 'Read slowly and clearly, as a kind teacher would.', 'Read the marks exactly as written, even when a line looks wrong. Some lines are wrong on purpose.', 'If you make a mistake, press Read it again.'].map((t) => el('li', { textContent: t }))),
+    list, el('div', { className: 'row' }, el('button', { textContent: 'Someone else is reading', onclick: start })));
+}
+
+/* ---- one lesson: listen back ---- */
+let player = null;
+async function play(line) {
+  release();
+  player?.pause();
+  const t = await get('takes', id(line));
+  if (!t) return;
+  player = new Audio(URL.createObjectURL(t.blob));
+  player.onended = () => URL.revokeObjectURL(player.src);
+  player.play();
+}
+function lesson(x) {
+  release();
+  const first = x.lines.findIndex((l) => !have.has(l.key));
+  show(el('button', { className: 'back', textContent: '‹ All lessons', onclick: () => home() }),
+    el('h1', { textContent: x.title }),
+    first >= 0 ? el('button', { className: 'main', textContent: first ? 'Carry on reading' : 'Start reading', onclick: () => record(x, first) })
+      : el('p', { textContent: 'This lesson is done. Listen to the lines, and read any of them again if you want to.' }),
+    el('ul', { style: 'margin-top:16px' }, ...x.lines.map((l, i) => el('li', { className: 'item' },
+      el('span', { className: 'ar', lang: 'ar', textContent: l.text }),
+      have.has(l.key) ? el('button', { textContent: 'Listen', onclick: () => play(l) }) : null,
+      el('button', { textContent: have.has(l.key) ? 'Again' : 'Read', onclick: () => record(x, i, true) })))));
+  if (first < 0) { const n = lessons.find(left); app.append(el('button', { className: 'main', textContent: n ? 'Next lesson' : 'All lessons', onclick: () => (n ? lesson(n) : home()) })); }
+}
+
+/* ---- the microphone ---- */
+let mic = null;
+async function openMic() {
+  if (mic) return mic;
+  // The browser's own clean-up swallows soft letters such as haa, so it is off.
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  const ears = ctx.createAnalyser(); ears.fftSize = 2048;
+  ctx.createMediaStreamSource(stream).connect(ears);
+  mic = { stream, ctx, ears, lock: await navigator.wakeLock?.request('screen').catch(() => null) };
+  return mic;
+}
+let take = null;
+function release() {
+  if (take) { take.drop = true; clearInterval(take.timer); take.rec.stop(); take = null; }
+  if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.ctx.close(); mic.lock?.release?.(); mic = null; }
+}
+const TYPE = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => window.MediaRecorder?.isTypeSupported(t));
+function begin(line, onLevel) {
+  const rec = new MediaRecorder(mic.stream, { mimeType: TYPE, audioBitsPerSecond: 128000 });
+  const t = { rec, peak: 0, heard: 0, loud: 0, drop: false };
+  const buf = new Float32Array(mic.ears.fftSize), step = 40;
+  t.timer = setInterval(() => {
+    mic.ears.getFloatTimeDomainData(buf);
+    let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v));
+    t.peak = Math.max(t.peak, p); if (p > 0.03) t.heard += step; if (p > 0.985) t.loud++;
+    onLevel(p);
+  }, step);
+  const bits = [];
+  rec.ondataavailable = (e) => e.data.size && bits.push(e.data);
+  t.saved = new Promise((ok, no) => { rec.onstop = () => {
+    if (t.drop) return ok();
+    put('takes', id(line), { blob: new Blob(bits, { type: rec.mimeType }), at: new Date().toISOString() }).then(() => { have.add(line.key); ok(); }, no);
+  }; });
+  rec.start();
+  take = t;
+}
+/** Ends the take. Returns what was wrong with it, or null when it is good and being saved. */
+function end() {
+  const t = take; take = null; clearInterval(t.timer);
+  const wrong = t.peak < 0.05 || t.heard < 120 ? 'I could not hear you well. Come closer and read it again.' : t.loud > 2 ? 'That was too loud. Move back a little and read it again.' : null;
+  t.drop = Boolean(wrong); t.rec.stop();
+  return { wrong, saved: t.saved };
+}
+
+/* ---- one line at a time ---- */
+function hintFor(l) {
+  if (l.say) return ['Say the name of the letter: ', el('span', { className: 'ar', style: 'font-size:26px', textContent: l.say })];
+  const end = /[.؟!]$/.test(l.text) ? 'A whole sentence: stop on the last letter, without its last vowel.' : 'Read the last vowel too, just as it is written.';
+  return [(l.wrong ? 'This one is wrong on purpose. Read it as written. ' : '') + end];
+}
+function record(x, i, single = false) {
+  if (!TYPE || !navigator.mediaDevices) return home('This browser cannot record. Open the page in Chrome or Safari.');
+  let live = false, busy = false;
+  const count = el('p', { className: 'count' }), big = el('div', { className: 'big ar', lang: 'ar', id: 'line' }), hint = el('div', { className: 'hint' });
+  const bar = el('i'), say = el('p', { className: 'warn hint', role: 'status' });
+  const main = el('button', { className: 'main', id: 'main' }), again = el('button', { id: 'again' }), stop = el('button', { id: 'stop' });
+  const box = el('div', {}, el('button', { className: 'back', textContent: '‹ ' + x.title, onclick: () => lesson(x) }), count, big, hint, el('div', { className: 'meter', 'aria-hidden': 'true' }, bar), say, main, el('div', { className: 'row' }, again, stop));
+  const level = (p) => { bar.style.width = Math.min(100, p * 130) + '%'; };
+  const draw = () => {
+    const l = x.lines[i];
+    box.className = live ? 'live' : '';
+    count.textContent = `Line ${i + 1} of ${x.lines.length}`;
+    big.textContent = l.text; hint.replaceChildren(...hintFor(l));
+    main.textContent = !live ? 'Start recording' : single || i === x.lines.length - 1 ? 'Done' : 'Next line';
+    again.textContent = live ? 'Read it again' : 'Listen'; again.disabled = !live && !have.has(l.key);
+    stop.textContent = live ? 'Pause' : 'Skip this line'; stop.disabled = !live && (single || i === x.lines.length - 1);
+    if (!live) level(0);
+  };
+  const on = async () => {
+    try { await openMic(); } catch { say.textContent = 'The microphone is off. Allow it for this page, then try again.'; return; }
+    if (!box.isConnected) return release();
+    live = true; begin(x.lines[i], level); draw();
+  };
+  const guard = (f) => async () => { if (busy) return; busy = true; try { await f(); } catch (e) { live = false; release(); say.textContent = 'That was not saved: ' + e.message; draw(); } finally { busy = false; } };
+  const fail = (wrong) => { say.textContent = wrong; live = false; draw(); };
+  main.onclick = guard(async () => {
+    if (!live) { say.textContent = ''; return on(); }
+    const { wrong, saved } = end();
+    if (wrong) return fail(wrong);
+    say.textContent = '';
+    if (single || i === x.lines.length - 1) { live = false; await saved; return lesson(x); }
+    i++; begin(x.lines[i], level); draw(); await saved;
+  });
+  again.onclick = guard(async () => {
+    if (!live) return play(x.lines[i]);
+    const t = take; take = null; t.drop = true; clearInterval(t.timer); t.rec.stop();
+    say.textContent = ''; begin(x.lines[i], level); draw();
+  });
+  stop.onclick = guard(async () => {
+    if (live) { live = false; release(); return draw(); } // the line on screen is not kept: it was not finished
+    i++; say.textContent = ''; draw();
+  });
+  box.pause = () => { if (live) { live = false; release(); draw(); } };
+  show(box); draw(); main.focus();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) app.firstChild?.pause?.(); });
+
+/* ---- one zip to send ---- */
+const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = (b) => { let c = ~0; for (const x of b) c = TABLE[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(files) {
+  const parts = [], dir = []; let at = 0, size = 0;
+  for (const [name, bytes] of files) {
+    const n = new TextEncoder().encode(name), sum = crc(bytes);
+    const head = (local) => { const v = new DataView(new ArrayBuffer(local ? 30 : 46)); let o = 0; const w2 = (x) => { v.setUint16(o, x, true); o += 2; }, w4 = (x) => { v.setUint32(o, x, true); o += 4; };
+      w4(local ? 0x04034b50 : 0x02014b50); if (!local) w2(20); w2(20); w2(0x800); w2(0); w2(0); w2(0x21); w4(sum); w4(bytes.length); w4(bytes.length); w2(n.length); w2(0);
+      if (!local) { w2(0); w2(0); w2(0); w4(0); w4(at); } return v.buffer; };
+    parts.push(head(true), n, bytes); dir.push(head(false), n); size += 46 + n.length; at += 30 + n.length + bytes.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, e.buffer], { type: 'application/zip' });
+}
+async function pack(button) {
+  button.disabled = true; button.textContent = 'Getting them ready…';
+  const files = [], clips = {};
+  for (const l of mine) {
+    if (!have.has(l.key)) continue;
+    const t = await get('takes', id(l)); const ext = t.blob.type.includes('mp4') ? 'mp4' : t.blob.type.includes('ogg') ? 'ogg' : 'webm';
+    files.push([`${l.key}.${ext}`, new Uint8Array(await t.blob.arrayBuffer())]);
+    clips[l.key] = { text: l.text, file: `${l.key}.${ext}`, at: t.at };
+  }
+  files.unshift(['manifest.json', new TextEncoder().encode(JSON.stringify({ kind: 'jariya-readers', reader: who, person, clips }, null, 1))]);
+  const name = `jariya-voice-${who === 'm' ? 'man' : 'woman'}-${files.length - 1}-lines.zip`;
+  const file = new File([zip(files)], name, { type: 'application/zip' });
+  const url = URL.createObjectURL(file);
+  const save = el('a', { href: url, download: name, id: 'save', textContent: 'Save the file' });
+  const canShare = navigator.canShare?.({ files: [file] });
+  button.replaceWith(el('div', {},
+    canShare ? el('button', { textContent: 'Send the file', onclick: () => navigator.share({ files: [file] }).catch(() => {}) }) : null,
+    el('p', { style: 'margin-top:10px' }, save, ` (${Math.max(1, Math.round(file.size / 1e6))} MB, ${files.length - 1} lines). Then send it to the person who asked you to read.`)));
+}
+
+start().catch(() => { app.textContent = 'This browser cannot keep recordings. Open the page in Chrome or Safari, not in a private window.'; });
+}
+</script>
+</body>
+</html>

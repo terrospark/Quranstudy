@@ -14,7 +14,11 @@ import { chapterFor } from './chapters';
 import { noteWords, signsFor } from './signs';
 import { speak } from './speak';
 import { TaughtWord } from './TaughtWord';
-import { clipFor } from './voice';
+import { clipFor, readBy } from './voice';
+
+/** Whose voice the note is read in. */
+const voiceNote = (waypointId: string) =>
+  ({ people: copy.voicePeopleNote, mixed: copy.voiceMixedNote, ai: copy.voiceAiNote })[readBy(waypointId)];
 
 /** The words an idea speaks about, large and with the signs it teaches. A tap says the word. */
 function NoteWords({ words, waypointId }: { words: readonly string[]; waypointId: string }) {
@@ -106,7 +110,7 @@ export function NoteSheet({ waypointId, focus, onClose }: { waypointId: string; 
           <ScrollView ref={scroll} contentContainerStyle={[styles.inside, { paddingBottom: insets.bottom + 20 }]}>
             <NoteBody waypointId={waypointId} focus={focus} onPlace={(y) => scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: false })} />
             <Text testID="note-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
-              {`${copy.chapterNotQuran}. ${copy.voiceAiNote}`}
+              {`${copy.chapterNotQuran}. ${voiceNote(waypointId)}`}
             </Text>
           </ScrollView>
         </View>

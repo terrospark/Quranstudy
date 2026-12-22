@@ -3,6 +3,7 @@ import { NOTICE } from '../content/notice';
 import { PRACTICE } from '../practice';
 import { splitRuns } from '../pages';
 import { clipFor, drillLine, isLoneLetters, listenRounds } from '../voice';
+import { CLIPS, READ_BY, REAL } from '../voiceClips';
 import awaiting from '../voiceAwaiting.json';
 
 describe('clipFor', () => {
@@ -23,7 +24,7 @@ describe('clipFor', () => {
     const words = CHAPTERS.flatMap((c) => c.words.map((w) => w.ar));
     const lone = words.filter(isLoneLetters);
     expect(lone.length).toBeGreaterThan(20);
-    for (const w of lone) expect(clipFor(w)).toBeNull();
+    for (const w of lone) if (!REAL.has(w.normalize('NFC').trim())) expect(clipFor(w)).toBeNull();
     // Whole words keep their voice.
     expect(words.some((w) => !isLoneLetters(w) && clipFor(w) !== null)).toBe(true);
   });
@@ -47,6 +48,11 @@ describe('clipFor', () => {
     // Lone letters are silent on purpose (see isLoneLetters).
     expect(silent.filter((t) => !isLoneLetters(t.normalize('NFC').trim()) && !(awaiting as string[]).includes(t.normalize('NFC').trim()))).toEqual([]);
   });
+});
+
+it('only calls a line or a lesson read by a person when that recording is in the app', () => {
+  for (const text of REAL) expect(CLIPS[text]).toBeDefined();
+  if (REAL.size === 0) expect(READ_BY).toEqual({});
 });
 
 describe('drillLine', () => {
