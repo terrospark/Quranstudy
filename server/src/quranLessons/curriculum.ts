@@ -14,6 +14,11 @@ export interface RootSiblingItem {
 
 export interface TeachItem {
   id: string;
+  /**
+   * Where the Mushaf writes these words ("surah:ayah:word"). Clients draw them from Quran Foundation;
+   * `arabic` is only for app versions that came before this field. Absent when it is not Quran.
+   */
+  places?: string[];
   arabic: string;
   transliteration: string;
   meaning: string;
@@ -26,6 +31,8 @@ export interface TeachItem {
 
 export interface PracticeItem {
   id: string;
+  /** As in TeachItem; absent for a blank or bare root letters. */
+  places?: string[];
   prompt: string;
   arabic: string;
   options: string[];
@@ -45,7 +52,6 @@ export interface UnlockedAyah {
   verse: number;
   verseKey: string;
   caption: string;
-  knownPercent: number;
 }
 
 export interface ApplyStep {
@@ -65,18 +71,18 @@ export interface QuranLesson {
   arabicTitle: string;
   subtitle: string;
   estimatedMinutes: number;
-  coveragePercent: number;
   grammarItemIds: string[];
   teach: TeachItem[];
   practice: PracticeItem[];
   apply: ApplyStep;
-  /** Real i+1 ayahs (>=85% known tokens) unlocked by completing this lesson. */
+  /** Ayat offered for reading once this lesson is complete. */
   unlockedAyahs: UnlockedAyah[];
 }
 
 export interface QuranLessonStage {
   stage: number;
   title: string;
+  /** Always empty: no honest figure exists for a stage. Kept because installed apps read it. */
   coverageLabel: string;
   description: string;
 }
@@ -94,7 +100,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
       {
         stage: 1,
         title: 'Foundations',
-        coverageLabel: '~50% Quran coverage',
+        coverageLabel: '',
         description:
           'High-frequency prepositions, pronouns, particles, and core nouns/verbs unlocked inside real ayahs.',
       },
@@ -109,11 +115,11 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         arabicTitle: 'بِسْمِ اللَّهِ وَالْحَمْدُ',
         subtitle: 'Prepositions بِـ & لِـ · Al-Fātiḥah 1:2',
         estimatedMinutes: 4,
-        coveragePercent: 12,
         grammarItemIds: ['prepositions.01', 'idafa.01'],
         teach: [
           {
             id: 's1-l1-t1',
+            places: ['1:1:1'],
             arabic: 'بِسْمِ',
             transliteration: 'bi-smi',
             meaning: 'In the name of',
@@ -134,6 +140,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l1-t2',
+            places: ['1:2:2'],
             arabic: 'لِلَّهِ',
             transliteration: 'lillāhi',
             meaning: 'belongs to Allah',
@@ -153,6 +160,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l1-t3',
+            places: ['1:2:3', '1:2:4'],
             arabic: 'رَبِّ الْعَالَمِينَ',
             transliteration: 'rabbi l-ʿālamīn',
             meaning: 'Lord of all the worlds',
@@ -175,6 +183,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         practice: [
           {
             id: 's1-l1-p1',
+            places: ['1:2:2'],
             prompt: 'What does the attached prefix لِـ mean in لِلَّهِ?',
             arabic: 'لِلَّهِ',
             options: ['from', 'for / belongs to', 'upon'],
@@ -184,6 +193,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l1-p2',
+            places: ['1:1:1'],
             prompt: 'Which two parts make up بِسْمِ?',
             arabic: 'بِسْمِ',
             options: [
@@ -196,6 +206,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l1-p3',
+            places: ['1:2:3'],
             prompt: 'Complete the phrase: رَبِّ ____ ("Lord of all the worlds")',
             arabic: 'رَبِّ ____',
             options: ['السَّمَاءِ', 'الْعَالَمِينَ', 'الْيَوْمِ'],
@@ -217,8 +228,8 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           ],
         },
         unlockedAyahs: [
-          { chapter: 1, verse: 1, verseKey: '1:1', caption: 'Al-Fātiḥah 1:1', knownPercent: 90 },
-          { chapter: 1, verse: 2, verseKey: '1:2', caption: 'Al-Fātiḥah 1:2', knownPercent: 88 },
+          { chapter: 1, verse: 1, verseKey: '1:1', caption: 'Al-Fātiḥah 1:1' },
+          { chapter: 1, verse: 2, verseKey: '1:2', caption: 'Al-Fātiḥah 1:2' },
         ],
       },
       {
@@ -229,11 +240,11 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         arabicTitle: 'فِي · مِنْ · عَلَى · إِلَى',
         subtitle: 'Ḥurūf al-Jarr · Al-Baqarah 2:2',
         estimatedMinutes: 4,
-        coveragePercent: 22,
         grammarItemIds: ['prepositions.02'],
         teach: [
           {
             id: 's1-l2-t1',
+            places: ['2:2:5'],
             arabic: 'فِيهِ',
             transliteration: 'fīhi',
             meaning: 'in it',
@@ -246,6 +257,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l2-t2',
+            places: ['96:2:3', '83:23:1', '96:8:2'],
             arabic: 'مِنْ · عَلَى · إِلَى',
             transliteration: 'min · ʿalā · ilā',
             meaning: 'from · upon · toward',
@@ -259,6 +271,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l2-t3',
+            places: ['2:2:7'],
             arabic: 'لِلْمُتَّقِينَ',
             transliteration: 'lil-muttaqīn',
             meaning: 'for the God-conscious',
@@ -274,6 +287,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         practice: [
           {
             id: 's1-l2-p1',
+            places: ['2:2:5'],
             prompt: 'What does فِيهِ mean?',
             arabic: 'فِيهِ',
             options: ['from him', 'in it', 'upon them'],
@@ -290,6 +304,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l2-p3',
+            places: ['2:2:7'],
             prompt: 'Which preposition is attached to الْمُتَّقِينَ in لِلْمُتَّقِينَ?',
             arabic: 'لِلْمُتَّقِينَ',
             options: ['لِـ (for)', 'بِـ (with)', 'فِي (in)'],
@@ -320,8 +335,8 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           ],
         },
         unlockedAyahs: [
-          { chapter: 2, verse: 2, verseKey: '2:2', caption: 'Al-Baqarah 2:2', knownPercent: 86 },
-          { chapter: 2, verse: 5, verseKey: '2:5', caption: 'Al-Baqarah 2:5', knownPercent: 85 },
+          { chapter: 2, verse: 2, verseKey: '2:2', caption: 'Al-Baqarah 2:2' },
+          { chapter: 2, verse: 5, verseKey: '2:5', caption: 'Al-Baqarah 2:5' },
         ],
       },
       {
@@ -332,11 +347,11 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         arabicTitle: 'هُوَ · هُمْ · أَنْتَ · لَا',
         subtitle: 'Detached Pronouns · Al-Ikhlāṣ 112:1',
         estimatedMinutes: 4,
-        coveragePercent: 32,
         grammarItemIds: ['pronouns.01'],
         teach: [
           {
             id: 's1-l3-t1',
+            places: ['112:1:2', '107:6:2'],
             arabic: 'هُوَ · هُمْ',
             transliteration: 'huwa · hum',
             meaning: 'He / it · They (masculine)',
@@ -349,6 +364,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l3-t2',
+            places: ['88:21:3', '56:67:2'],
             arabic: 'أَنْتَ · نَحْنُ',
             transliteration: 'anta · naḥnu',
             meaning: 'You (singular) · We',
@@ -360,6 +376,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l3-t3',
+            places: ['2:2:3'],
             arabic: 'لَا',
             transliteration: 'lā',
             meaning: 'no / not',
@@ -371,6 +388,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         practice: [
           {
             id: 's1-l3-p1',
+            places: ['112:1:2', '112:1:3', '112:1:4'],
             prompt: 'Why is there no word for "is" in هُوَ اللَّهُ أَحَدٌ?',
             arabic: 'هُوَ اللَّهُ أَحَدٌ',
             options: [
@@ -392,6 +410,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l3-p3',
+            places: ['2:2:3', '2:2:4', '2:2:5'],
             prompt: 'What does لَا do in لَا رَيْبَ فِيهِ?',
             arabic: 'لَا رَيْبَ فِيهِ',
             options: ['Negates: "there is no doubt in it"', 'Asks a question', 'Means "certainly"'],
@@ -418,14 +437,12 @@ export function loadQuranLessons(): QuranLessonCurriculum {
             verse: 1,
             verseKey: '112:1',
             caption: 'Al-Ikhlāṣ 112:1',
-            knownPercent: 92,
           },
           {
             chapter: 112,
             verse: 2,
             verseKey: '112:2',
             caption: 'Al-Ikhlāṣ 112:2',
-            knownPercent: 90,
           },
         ],
       },
@@ -437,11 +454,11 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         arabicTitle: 'ـهُ · ـهُمْ · ـنَا · ـكَ',
         subtitle: 'Attached Suffixes · Al-Fātiḥah 1:5',
         estimatedMinutes: 4,
-        coveragePercent: 41,
         grammarItemIds: ['pronouns.02'],
         teach: [
           {
             id: 's1-l4-t1',
+            places: ['91:14:5', '36:16:2'],
             arabic: 'رَبُّهُمْ · رَبُّنَا',
             transliteration: 'rabbuhum · rabbunā',
             meaning: 'their Lord · our Lord',
@@ -456,6 +473,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l4-t2',
+            places: ['1:5:1'],
             arabic: 'إِيَّاكَ',
             transliteration: 'iyyāka',
             meaning: 'You alone',
@@ -468,6 +486,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l4-t3',
+            places: ['1:6:1'],
             arabic: 'اهْدِنَا',
             transliteration: 'ihdinā',
             meaning: 'Guide us',
@@ -482,6 +501,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         practice: [
           {
             id: 's1-l4-p1',
+            places: ['36:16:2', '1:6:1'],
             prompt: 'What does ـنَا mean at the end of رَبُّنَا and اهْدِنَا?',
             arabic: 'رَبُّنَا · اهْدِنَا',
             options: ['our / us', 'their / them', 'your / you'],
@@ -491,6 +511,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l4-p2',
+            places: ['91:14:5'],
             prompt: 'Break down رَبُّهُمْ:',
             arabic: 'رَبُّهُمْ',
             options: [
@@ -503,6 +524,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l4-p3',
+            places: ['1:5:1'],
             prompt: 'Which suffix means "you" in إِيَّاكَ?',
             arabic: 'إِيَّاكَ',
             options: ['ـكَ', 'ـهُ', 'ـنَا'],
@@ -524,8 +546,8 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           ],
         },
         unlockedAyahs: [
-          { chapter: 1, verse: 5, verseKey: '1:5', caption: 'Al-Fātiḥah 1:5', knownPercent: 92 },
-          { chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6', knownPercent: 88 },
+          { chapter: 1, verse: 5, verseKey: '1:5', caption: 'Al-Fātiḥah 1:5' },
+          { chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6' },
         ],
       },
       {
@@ -536,11 +558,11 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         arabicTitle: 'وَ · إِنَّ · قَالَ · كَانَ',
         subtitle: 'Top Connectors & Verbs · Al-ʿAṣr 103:2',
         estimatedMinutes: 4,
-        coveragePercent: 50,
         grammarItemIds: ['inna-sisters.01'],
         teach: [
           {
             id: 's1-l5-t1',
+            places: ['103:3:4', '108:2:1', '103:2:1'],
             arabic: 'وَ · فَـ · إِنَّ',
             transliteration: 'wa · fa · inna',
             meaning: 'and · so/then · Indeed',
@@ -554,6 +576,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l5-t2',
+            places: ['20:19:1', '75:38:2'],
             arabic: 'قَالَ · كَانَ',
             transliteration: 'qāla · kāna',
             meaning: 'he said · he/it was',
@@ -567,6 +590,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l5-t3',
+            places: ['103:3:3'],
             arabic: 'آمَنُوا',
             transliteration: 'āmanū',
             meaning: 'they believed',
@@ -582,6 +606,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
         practice: [
           {
             id: 's1-l5-p1',
+            places: ['103:2:1', '103:2:2'],
             prompt: 'What does إِنَّ signal at the start of an ayah?',
             arabic: 'إِنَّ الْإِنسَانَ',
             options: ['Emphasis: "Indeed / Truly"', 'A question', 'Negation'],
@@ -590,6 +615,7 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           },
           {
             id: 's1-l5-p2',
+            places: ['103:3:3'],
             prompt: 'What does the ending ـوا indicate on آمَنُوا?',
             arabic: 'آمَنُوا',
             options: ['They (plural)', 'I (singular)', 'You (singular)'],
@@ -619,8 +645,8 @@ export function loadQuranLessons(): QuranLessonCurriculum {
           ],
         },
         unlockedAyahs: [
-          { chapter: 103, verse: 2, verseKey: '103:2', caption: 'Al-ʿAṣr 103:2', knownPercent: 90 },
-          { chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3', knownPercent: 86 },
+          { chapter: 103, verse: 2, verseKey: '103:2', caption: 'Al-ʿAṣr 103:2' },
+          { chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3' },
         ],
       },
       ...LESSONS_2_TO_4,

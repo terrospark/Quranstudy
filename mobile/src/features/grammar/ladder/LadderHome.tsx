@@ -6,6 +6,7 @@ import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { SentenceLine } from '../RouteSentence';
+import { GUEST } from '../routeStore';
 import { sentenceAt } from '../sentence';
 import { CanRead } from './CanRead';
 import { FindStep } from './FindStep';
@@ -34,9 +35,13 @@ export function LadderHome() {
         {copy.grammarRouteTitle}
       </Text>
       <TodayCard plan={plan} />
-      {learnerId ? null : (
-        <Text testID="ladder-no-learner" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.soft }]}>
-          {copy.ladderNoLearner}
+      {learnerId && learnerId !== GUEST ? null : (
+        <Text
+          testID={learnerId ? 'ladder-guest' : 'ladder-no-learner'}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={[styles.note, { color: j.soft }]}
+        >
+          {learnerId ? copy.ladderGuest : copy.ladderNoLearner}
         </Text>
       )}
       {say ? (

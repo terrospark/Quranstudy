@@ -4,10 +4,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
+import { page1Verses } from '../../../test-utils/page1';
 import { palette } from '../../../theme/palettes';
+import { AR, NATURAL_LINE } from '../../grammar/arabicFace';
 import { contrastRatio } from '../../prayer/colours';
 import { QuranLessonScreen } from '../QuranLessonScreen';
 import { QuranLessonSwift } from '../swift/QuranLessonSwift';
+import { uthmanicHafsText } from '../../reader/uthmanicHafsText';
 import { learnText } from '../learnText';
 import { useLessonSession } from '../useLessonSession';
 
@@ -15,10 +18,16 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
 }));
 jest.mock('../useLessonSession', () => ({ useLessonSession: jest.fn() }));
-jest.mock('../../../api/queries', () => ({ useRecitation: jest.fn(() => ({ data: [{}] })) }));
+// The real words of page 1, with a stand-in where Quran Foundation's translation goes.
+const mockVerses = page1Verses.map((v) => ({ ...v, translations: [{ text: `QF translation of ${v.verseKey}`, resourceName: 'QF resource' }] }));
+jest.mock('../../../api/queries', () => ({
+  useRecitation: jest.fn(() => ({ data: [{}] })),
+  useVerseByKey: (key: string) => ({ data: mockVerses.find((v) => v.verseKey === key), isError: false, refetch: jest.fn() }),
+}));
+jest.mock('../../reader/studyGlyph', () => ({ useStudyGlyph: () => undefined }));
 jest.mock('../../reader/useNowPlayingMeta', () => ({ useNowPlayingMeta: () => ({}) }));
 jest.mock('../../../audio/player', () => {
-  const state = { chapter: null, verseKey: null, playing: false, toggle: jest.fn(), playChapter: jest.fn() };
+  const state = { chapter: null, verseKey: null, playing: false, toggle: jest.fn(), playChapter: jest.fn(), playWord: jest.fn() };
   const usePlayer = Object.assign((sel: (s: typeof state) => unknown) => sel(state), { getState: () => state });
   return { usePlayer };
 });
@@ -34,9 +43,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+/** A Mushaf word as Quran Foundation sends it. The typed Arabic beside a place must never reach the screen. */
+const quran = (location: string) => page1Verses.flatMap((v) => v.words).find((w) => w.location === location)!.textUthmani!;
+
 const plain = {
   id: 't1',
-  arabic: 'بِسْمِ',
+  arabic: 'typed word 1',
+  places: ['1:1:1'],
   transliteration: 'bi-smi',
   meaning: 'In the name of',
   segments: [{ arabic: 'بِـ', role: 'preposition', gloss: 'in' }],
@@ -45,7 +58,8 @@ const plain = {
 const rooted = {
   ...plain,
   id: 't2',
-  arabic: 'ٱلْحَمْدُ',
+  arabic: 'typed word 2',
+  places: ['1:2:1'],
   meaning: 'The praise',
   root: 'ح م د',
   rootOccurrences: 12,
@@ -54,7 +68,8 @@ const rooted = {
 const question = {
   id: 'p1',
   prompt: 'What does this mean?',
-  arabic: 'بِسْمِ',
+  arabic: 'typed question',
+  places: ['1:1:1'],
   options: ['from', 'in / with', 'upon'],
   answer: 1,
   explanation: 'It means in or with.',
@@ -64,13 +79,13 @@ const apply = {
   verse: 2,
   verseKey: '1:2',
   caption: 'Al-Fātiḥah 1:2',
-  translation: 'All praise is due to Allah, Lord of all the worlds.',
+  translation: 'typed translation',
   words: [
-    { arabic: 'ٱلْحَمْدُ', gloss: 'the praise', known: true, root: 'ح م د' },
-    { arabic: 'رَبِّ', gloss: 'Lord', known: false },
+    { arabic: 'typed word 2', gloss: 'typed gloss 1', known: true, root: 'ح م د' },
+    { arabic: 'typed word 3', gloss: 'typed gloss 2', known: false },
   ],
 };
-const lesson = { id: 'l1', title: 'In the Name & Praise', arabicTitle: 'بِسْمِ', teach: [plain, rooted], practice: [question], apply };
+const lesson = { id: 'l1', title: 'In the Name & Praise', arabicTitle: 'typed title', teach: [plain, rooted], practice: [question], apply };
 
 const teach = (over: object = {}) => ({
   phase: 'teach',
@@ -122,8 +137,8 @@ const done = (over: object = {}) => ({
   ...over,
 });
 const opened = [
-  { chapter: 1, verse: 1, verseKey: '1:1', caption: 'Al-Fātiḥah 1:1', knownPercent: 90 },
-  { chapter: 1, verse: 2, verseKey: '1:2', caption: 'Al-Fātiḥah 1:2', knownPercent: 80 },
+  { chapter: 1, verse: 1, verseKey: '1:1', caption: 'Al-Fātiḥah 1:1' },
+  { chapter: 1, verse: 2, verseKey: '1:2', caption: 'Al-Fātiḥah 1:2' },
 ];
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
@@ -147,7 +162,8 @@ describe.each([
     const view = teach();
     await open(view);
     expect(screen.getByText(copy.lessonTeachStep(1, 2))).toBeTruthy();
-    expect(screen.getByText('بِسْمِ')).toBeTruthy();
+    expect(screen.getByRole('button', { name: quran('1:1:1') })).toBeTruthy();
+    expect(screen.queryByText(/typed/)).toBeNull();
     expect(screen.getByText('bi-smi')).toBeTruthy();
     expect(screen.getByText('In the name of')).toBeTruthy();
     expect(screen.getByText('بِـ')).toBeTruthy();
@@ -186,6 +202,8 @@ describe.each([
     await open(view);
     expect(screen.getByText(copy.lessonPracticeStep(1, 1))).toBeTruthy();
     expect(screen.getByText('What does this mean?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: quran('1:1:1') })).toBeTruthy();
+    expect(screen.queryByText(/typed/)).toBeNull();
     await press('in / with');
     expect(view.pick).toHaveBeenCalledWith(1);
     expect(screen.getByRole('button', { name: copy.lessonReadInAyah })).toBeTruthy();
@@ -220,9 +238,10 @@ describe.each([
     await open(view);
     expect(screen.getByText(copy.lessonReadStep)).toBeTruthy();
     expect(screen.getByText(copy.lessonReadBody('Al-Fātiḥah 1:2'))).toBeTruthy();
-    expect(screen.getByText('All praise is due to Allah, Lord of all the worlds.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: `ٱلْحَمْدُ, ${copy.lessonLearnedHere}` })).toBeTruthy();
-    await press('رَبِّ');
+    expect(screen.getByText('QF translation of 1:2')).toBeTruthy();
+    expect(screen.queryByText(/typed/)).toBeNull();
+    expect(screen.getByRole('button', { name: `${quran('1:2:1')}, ${copy.lessonLearnedHere}` })).toBeTruthy();
+    await press(quran('1:2:2'));
     expect(view.selectWord).toHaveBeenCalledWith(1);
     await press(copy.lessonComplete);
     expect(view.complete).toHaveBeenCalled();
@@ -230,14 +249,15 @@ describe.each([
 
   it('shows a tapped word with its meaning, root and whether it was learned here', async () => {
     await open(read({ selectedWordIndex: 0 }));
-    expect(screen.getByText('the praise')).toBeTruthy();
+    expect(screen.getByText('All praises and thanks')).toBeTruthy();
+    expect(screen.queryByText(/typed/)).toBeNull();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.lessonLearnedHere)).toBeTruthy();
   });
 
   it('a tapped word that was not taught here is a preview, with no root line when it has none', async () => {
     await open(read({ selectedWordIndex: 1 }));
-    expect(screen.getByText('Lord')).toBeTruthy();
+    expect(screen.getByText('(be) to Allah')).toBeTruthy();
     expect(screen.getByText(copy.lessonPreviewWord)).toBeTruthy();
     expect(screen.queryByText(copy.lessonRoot)).toBeNull();
   });
@@ -284,6 +304,9 @@ describe.each([
     await open(view);
     expect(screen.getByText(copy.lessonCompleteTitle)).toBeTruthy();
     expect(screen.getByText(lesson.title)).toBeTruthy();
+    expect(screen.getByRole('button', { name: quran('1:1:1') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: quran('1:2:1') })).toBeTruthy();
+    expect(screen.queryByText(/typed/)).toBeNull();
     expect(screen.getByText(copy.lessonCompletePlace(1, 3, 'Foundations'))).toBeTruthy();
     expect(screen.getByText(copy.lessonItemsAdded(2))).toBeTruthy();
     await press(copy.backToLessons);
@@ -301,7 +324,7 @@ describe.each([
     ['a rooted word', () => teach({ index: 1, item: rooted, canPrev: true })],
     ['a question', () => practice()],
     ['the ayah', () => read()],
-  ])('Quran-font Arabic keeps a line 2.25 times its size: %s', async (_step, view) => {
+  ])('teaching letters use the lesson face in a line that fits it, and only Mushaf words a Quran face: %s', async (_step, view) => {
     await open(view());
     type Node = { props?: { style?: unknown }; children?: unknown[] | null };
     const styles: { fontFamily?: string; fontSize?: number; lineHeight?: number }[] = [];
@@ -313,9 +336,11 @@ describe.each([
       n.children?.forEach(walk);
     };
     walk(screen.toJSON());
-    const arabic = styles.filter((st) => st.fontFamily === 'AmiriQuran');
-    expect(arabic.length).toBeGreaterThan(0);
-    for (const st of arabic) expect(st.lineHeight! / st.fontSize!).toBeGreaterThanOrEqual(2.25);
+    expect(styles.filter((st) => st.fontFamily === 'AmiriQuran')).toEqual([]);
+    expect(styles.filter((st) => st.fontFamily === 'UthmanicHafs').length).toBeGreaterThan(0);
+    for (const st of styles.filter((s) => s.fontFamily === AR)) {
+      expect(st.lineHeight! / st.fontSize!).toBeGreaterThanOrEqual(NATURAL_LINE.ScheherazadeNew);
+    }
   });
 
   it('marks a right and a wrong answer with a sign and in words, not by colour alone', async () => {
@@ -358,7 +383,6 @@ describe.each([
     expect(screen.getByText(copy.lessonAyatOpen(2))).toBeTruthy();
     expect(screen.getAllByText('Al-Fātiḥah 1:1').length).toBeGreaterThan(0);
     expect(screen.getByText('Al-Fātiḥah 1:2')).toBeTruthy();
-    expect(screen.queryByText(/90/)).toBeNull();
     await press(copy.readSurah('Al-Fātiḥah 1:1'));
     expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
   });
@@ -386,11 +410,11 @@ describe('Lesson screen (native) sizes and colours', () => {
     expect(style.height).toBeUndefined();
   });
 
-  it('the taught word is large and in the accent, its meaning 24, its parts tinted tiles', async () => {
+  it('the taught word is large, its meaning 24, its parts tinted tiles', async () => {
     given(teach());
     await show(<QuranLessonScreen lessonId="l1" onClose={jest.fn()} />);
-    const word = StyleSheet.flatten(screen.getByText('بِسْمِ').props.style);
-    expect(word.fontSize).toBe(44);
+    const word = within(screen.getByTestId('mushaf-ayah-1:1')).getByText(uthmanicHafsText(quran('1:1:1')));
+    expect(StyleSheet.flatten(word.props.style).fontSize).toBe(44);
     expect(StyleSheet.flatten(screen.getByText('In the name of').props.style).fontSize).toBe(24);
     const tile = StyleSheet.flatten(screen.getByTestId('lesson-segment').props.style);
     expect(tile.borderWidth).toBeUndefined();

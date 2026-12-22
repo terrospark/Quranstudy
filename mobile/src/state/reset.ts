@@ -11,6 +11,7 @@ import { useReaderPosition } from './readerPosition';
 import { GUEST_OWNER, switchPersonalScope } from './personalScope';
 import { useBookmarks } from './bookmarks';
 import { useUserHighlights } from '../features/reader/userHighlights';
+import { useHeardInSalah } from '../features/fatihah/heardInSalah';
 import { useMushafHighlights } from '../features/reader/mushafHighlights';
 import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
@@ -46,6 +47,7 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
     useBookmarks.getState().clear();
     useUserHighlights.setState(useUserHighlights.getInitialState(), true);
     useMushafHighlights.getState().clear();
+    useHeardInSalah.setState({ last: {} });
   }
   // Bookmarks and highlights stay saved for the person who signed out; the phone shows the guest's.
   void switchPersonalScope(GUEST_OWNER);

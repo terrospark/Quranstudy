@@ -3,12 +3,13 @@ import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { useLearner } from '../../../state/learner';
 import { useRoute } from '../routeStore';
-import { DAY_MS, dayOf, dueRungs, steadyQuestions } from '../steady';
+import { DAY_MS, dayOf, dueRungs, steadySet, type SteadyItem } from '../steady';
 import { SteadyScreen } from '../SteadyScreen';
 
 const mockActive: { id: string | null } = { id: 'L1' };
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
 jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
+jest.mock('../shuffle', () => ({ ...jest.requireActual('../shuffle'), newVisit: () => 0 }));
 jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => mockActive.id }));
@@ -23,18 +24,38 @@ function climbed(ids: readonly string[]) {
   });
 }
 
-/** Answers every question; `miss` names the rungs whose first pick is a wrong one. */
-async function answerAll(ids: readonly string[], miss: readonly string[] = []) {
-  const questions = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
-  for (const q of questions) {
-    expect(screen.getByTestId(`drill-${q.drill.id}`)).toBeTruthy();
-    if (miss.includes(q.rungId)) {
-      await fireEvent.press(screen.getByTestId(`drill-option-${(q.drill.answer + 1) % q.drill.options.length}`));
-    }
-    await fireEvent.press(screen.getByTestId(`drill-option-${q.drill.answer}`));
-    await fireEvent.press(screen.getByTestId('drill-next'));
+const dueNow = () => steadySet(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW), 0);
+const nextButton = (q: SteadyItem) => (q.task ? 'put-next' : 'drill-next');
+
+/** Touches the first tile not yet laid that carries `part`. */
+async function lay(part: string) {
+  const tile = screen
+    .getAllByTestId(/^put-tile-/)
+    .find((t) => t.props.accessibilityLabel.split(', ')[0] === part && !t.props.accessibilityState.disabled);
+  await fireEvent.press(tile!);
+}
+
+/** Answers one item right, after a wrong first touch when `miss` is set. */
+async function answer(q: SteadyItem, miss = false) {
+  if (q.task) {
+    expect(screen.getByTestId(`put-${q.task.id}`)).toBeTruthy();
+    if (miss) await lay(q.task.parts.find((p) => p !== q.task.parts[0])!);
+    for (const part of q.task.parts) await lay(part);
+    return;
   }
-  return questions;
+  expect(screen.getByTestId(`drill-${q.drill.id}`)).toBeTruthy();
+  if (miss) await fireEvent.press(screen.getByTestId(`drill-option-${(q.drill.answer + 1) % q.drill.options.length}`));
+  await fireEvent.press(screen.getByTestId(`drill-option-${q.drill.answer}`));
+}
+
+/** Answers everything; `miss` names the rungs whose first try is a wrong one. */
+async function answerAll(miss: readonly string[] = []) {
+  const items = dueNow();
+  for (const q of items) {
+    await answer(q, miss.includes(q.rungId));
+    await fireEvent.press(screen.getByTestId(nextButton(q)));
+  }
+  return items;
 }
 
 beforeEach(() => {
@@ -54,11 +75,11 @@ describe('the Steadying screen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('asks five questions from the due rungs, and a rung answered right first time waits longer', async () => {
+  it('asks ten questions from the due rungs, and a rung answered right first time waits longer', async () => {
     climbed(['b1-01', 'b1-02']);
     await render(<SteadyScreen />);
-    const questions = await answerAll(['b1-01', 'b1-02']);
-    expect(questions).toHaveLength(5);
+    const questions = await answerAll();
+    expect(questions).toHaveLength(10);
     expect(screen.getByTestId('steady-done')).toBeTruthy();
     expect(screen.getByText(copy.steadyDoneBody(2))).toBeTruthy();
     const climbs = useRoute.getState().climbs.L1;
@@ -70,7 +91,7 @@ describe('the Steadying screen', () => {
   it('brings a rung with a missed question back tomorrow, without a red mark or a score', async () => {
     climbed(['b1-01', 'b1-02']);
     await render(<SteadyScreen />);
-    await answerAll(['b1-01', 'b1-02'], ['b1-02']);
+    await answerAll(['b1-02']);
     expect(screen.getByText(copy.steadyDoneBody(1))).toBeTruthy();
     expect(screen.getByText(copy.steadyAgain(1))).toBeTruthy();
     const climbs = useRoute.getState().climbs.L1;
@@ -82,7 +103,7 @@ describe('the Steadying screen', () => {
   it('brings a missed rung back tomorrow even when it had reached the longest wait', async () => {
     useRoute.setState({ done: { L1: ['b1-01'] }, climbs: { L1: { 'b1-01': { at: NOW - 30 * DAY_MS, n: 3 } } } });
     await render(<SteadyScreen />);
-    await answerAll(['b1-01'], ['b1-01']);
+    await answerAll(['b1-01']);
     expect(screen.getByText(copy.steadyAgain(1))).toBeTruthy();
     const climbs = useRoute.getState().climbs.L1;
     expect(climbs['b1-01']).toEqual({ at: NOW, n: 3, again: true });
@@ -92,13 +113,13 @@ describe('the Steadying screen', () => {
   it('steadies each rung once when the last button is pressed twice before the screen redraws', async () => {
     climbed(['b1-01']);
     await render(<SteadyScreen />);
-    const questions = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
-    for (const q of questions.slice(0, -1)) {
-      await fireEvent.press(screen.getByTestId(`drill-option-${q.drill.answer}`));
-      await fireEvent.press(screen.getByTestId('drill-next'));
+    const items = dueNow();
+    for (const q of items.slice(0, -1)) {
+      await answer(q);
+      await fireEvent.press(screen.getByTestId(nextButton(q)));
     }
-    await fireEvent.press(screen.getByTestId(`drill-option-${questions[questions.length - 1].drill.answer}`));
-    const last = screen.getByTestId('drill-next');
+    await answer(items[items.length - 1]);
+    const last = screen.getByTestId(nextButton(items[items.length - 1]));
     await act(async () => {
       fireEvent.press(last);
       fireEvent.press(last);
@@ -118,8 +139,8 @@ describe('the Steadying screen', () => {
     expect(screen.queryByText(copy.steadyNothing)).toBeNull();
     expect(screen.queryByTestId('drill-next')).toBeNull();
     await act(async () => finish());
-    const [first] = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
-    expect(screen.getByTestId(`drill-${first.drill.id}`)).toBeTruthy();
+    const [first] = dueNow();
+    expect(screen.getByTestId(first.task ? `put-${first.task.id}` : `drill-${first.drill.id}`)).toBeTruthy();
     has.mockRestore();
     on.mockRestore();
   });
@@ -133,8 +154,8 @@ describe('the Steadying screen', () => {
   it('writes nothing until the last question is answered', async () => {
     climbed(['b1-01']);
     await render(<SteadyScreen />);
-    const [first] = steadyQuestions(dueRungs(useRoute.getState().climbs.L1, NOW), dayOf(NOW));
-    await fireEvent.press(screen.getByTestId(`drill-option-${first.drill.answer}`));
+    const [first] = dueNow();
+    await answer(first);
     expect(useRoute.getState().climbs.L1['b1-01']).toEqual({ at: twoDaysAgo, n: 0 });
   });
 });

@@ -77,11 +77,12 @@ interface WordProps {
   tint?: Tint;
   spokenByParent: boolean;
   speakGloss: boolean;
+  note?: string;
   onPress?: (word: Word) => void;
 }
 
 /** One word of an ayah, with its frame and what a screen reader says for it. */
-const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, maxScale, ink, tint, spokenByParent, speakGloss, onPress }: WordProps) {
+const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, maxScale, ink, tint, spokenByParent, speakGloss, note, onPress }: WordProps) {
   const j = useJariya();
   const marker = word.charType === 'end';
   const kind: WordFrame | undefined = marked ? 'marked' : frame;
@@ -108,7 +109,7 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
   // The meaning is spoken only where the screen shows it; in a check or a read-back it is the answer.
   const gloss = speakGloss ? word.translation?.text?.trim() : undefined;
   const tag =
-    kind === 'marked' ? copy.wordFrameMarked : kind === 'partner' ? copy.wordFramePartner : kind === 'missed' ? copy.wordFrameMissed : undefined;
+    note !== undefined ? note : kind === 'marked' ? copy.wordFrameMarked : kind === 'partner' ? copy.wordFramePartner : kind === 'missed' ? copy.wordFrameMissed : undefined;
   const label = [word.textUthmani, gloss, tag].filter(Boolean).join(', ');
   // A label that carries English is not read in an Arabic voice.
   const labelLanguage = gloss || tag ? undefined : 'ar';
@@ -160,6 +161,8 @@ interface Props {
   oneLine?: boolean;
   /** Let screen readers speak each word's meaning (only where the meaning is not being asked). */
   speakGloss?: boolean;
+  /** What a screen reader says after a word, by location, in place of the frame's own words ("" says nothing). */
+  notes?: Readonly<Record<string, string>>;
   onWordPress?: (word: Word) => void;
 }
 
@@ -178,7 +181,7 @@ export function joined(ayat: readonly (Verse | undefined)[]): Verse | undefined 
 }
 
 /** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
-export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, maxScale = MAX_FONT_SCALE, ink, tinted, align = 'center', oneLine = false, asOne = false, speakGloss = false, onWordPress }: Props) {
+export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, maxScale = MAX_FONT_SCALE, ink, tinted, align = 'center', oneLine = false, asOne = false, speakGloss = false, notes, onWordPress }: Props) {
   const j = useJariya();
   const { fontScale } = useWindowDimensions();
   // An answer without its words still carries the ayah: the same Uthmani text, in the bundled face.
@@ -209,6 +212,7 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
             tint={tinted?.locations.includes(w.location) ? tinted : undefined}
             spokenByParent={asOne}
             speakGloss={speakGloss}
+            note={notes?.[w.location]}
             onPress={onWordPress}
           />
         );

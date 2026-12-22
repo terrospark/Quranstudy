@@ -4,6 +4,7 @@ amends:
   - 0009-ayah-lessons-from-the-mushaf.md
 amended_by:
   - 0011-field-marks-grammar-on-the-mushaf.md
+  - 0029-learning-that-sticks.md
 ---
 
 # The Learn tab is the Fātiḥah Journey on a Dyed Page

@@ -393,6 +393,66 @@ export function journeyStates(done: ReadonlySet<string>): {
 }
 
 /**
+ * Light up my prayer (ADR 0029): the short surahs the journey goes on to after Al-Fātiḥah. All of
+ * them open together once Al-Fātiḥah is finished, because a Learner starts with the one they
+ * recite; inside a surah the ayat go in order. `learner_ayah_journey` enforces the same rule.
+ */
+export const JOURNEY_SURAHS: readonly { chapter: number; ayahCount: number }[] = [
+  { chapter: 112, ayahCount: 4 },
+  { chapter: 113, ayahCount: 5 },
+  { chapter: 114, ayahCount: 6 },
+  { chapter: 108, ayahCount: 3 },
+  { chapter: 103, ayahCount: 3 },
+  { chapter: 110, ayahCount: 3 },
+  { chapter: 109, ayahCount: 6 },
+];
+
+const keysOf = (chapter: number, ayahCount: number): string[] =>
+  Array.from({ length: ayahCount }, (_, i) => `${chapter}:${i + 1}`);
+
+const JOURNEY_KEYS: ReadonlySet<string> = new Set([
+  ...JOURNEY_VERSE_KEYS,
+  ...JOURNEY_SURAHS.flatMap((s) => keysOf(s.chapter, s.ayahCount)),
+]);
+
+/** Whether the journey has a lesson for this ayah at all, open or not. */
+export const isJourneyAyah = (verseKey: string): boolean => JOURNEY_KEYS.has(verseKey);
+
+export interface JourneySurah {
+  chapter: number;
+  /** False until Al-Fātiḥah is finished. */
+  open: boolean;
+  ayahs: Array<{ verseKey: string; state: JourneyAyahState }>;
+  /** The ayah to learn next in this surah; null while it is closed and once it is finished. */
+  current: string | null;
+}
+
+/** Where a Learner stands in each surah after Al-Fātiḥah. */
+export function journeySurahs(done: ReadonlySet<string>): JourneySurah[] {
+  const open = journeyStates(done).current === null;
+  return JOURNEY_SURAHS.map(({ chapter, ayahCount }) => {
+    const keys = keysOf(chapter, ayahCount);
+    const current = open ? (keys.find((k) => !done.has(k)) ?? null) : null;
+    return {
+      chapter,
+      open,
+      ayahs: keys.map((verseKey) => ({
+        verseKey,
+        state: done.has(verseKey) ? 'done' : verseKey === current ? 'current' : 'later',
+      })),
+      current,
+    };
+  });
+}
+
+/** The ayah to learn next in the surah `verseKey` belongs to. */
+export function currentBeside(done: ReadonlySet<string>, verseKey: string): string | null {
+  const chapter = Number(verseKey.split(':')[0]);
+  if (chapter === JOURNEY_CHAPTER) return journeyStates(done).current;
+  return journeySurahs(done).find((s) => s.chapter === chapter)?.current ?? null;
+}
+
+/**
  * An Ayah Lesson on one given ayah. The word taught is the ayah's own most useful unknown lemma
  * (the usual frontier choice, limited to this ayah and to lemmas, because only a lemma goes to
  * Review); the read-back is always this ayah. Distractors come from this ayah first, then from

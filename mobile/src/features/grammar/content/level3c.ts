@@ -138,7 +138,7 @@ export const LEVEL3C: readonly Chapter[] = [
     teach: [
       'The name of an action, in ـَ (fatha), can give the reason for another action. It is usually something of the heart, such as fear or love: لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ, “I did not go in for fear of the dog.”',
       'هَلَّا before the “now” shape urges: هَلَّا تَدْرُسُ, “Will you not study?” Before a finished action it blames: هَلَّا سَأَلْتَ الْمُدَرِّسَ, “Why did you not ask the teacher?”',
-      'لَا can join two words as “not”, after a plain statement or a command: خَرَجَ بِلَالٌ لَا زَيْدٌ, “Bilal went out, not Zayd.”',
+      'لَا can join two words as “not”, after a plain statement or a command: قَرَأْتُ الْكِتَابَ لَا الرِّسَالَةَ, “I read the book, not the letter.”',
     ],
     words: [
       w('خَوْفٌ', 'fear'),
@@ -153,7 +153,7 @@ export const LEVEL3C: readonly Chapter[] = [
       w('لَمْ أَدْخُلْ خَوْفًا مِنَ الْكَلْبِ.', 'I did not go in for fear of the dog.'),
       w('أَتَعَلَّمُ الْعَرَبِيَّةَ حُبًّا لِلْقُرْآنِ.', 'I am learning Arabic out of love for the Quran.'),
       w('هَلَّا سَأَلْتَ الْمُدَرِّسَ!', 'Why did you not ask the teacher?'),
-      w('خَرَجَ بِلَالٌ لَا زَيْدٌ.', 'Bilal went out, not Zayd.'),
+      w('قَرَأْتُ الْكِتَابَ لَا الرِّسَالَةَ.', 'I read the book, not the letter.'),
     ],
   },
   {
@@ -345,7 +345,7 @@ export const LEVEL3C_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('لَيْسَ الدَّرْسُ بِصَعْبٍ، بَلْ هُوَ سَهْلٌ', ['The lesson is not hard; rather, it is easy.', 'The lesson is hard and not easy.', 'The lesson is neither hard nor easy.'], 0, 'بَلْ sets aside what came before it.'),
   ],
   'b3-34': [
-    fill('“This is Zaynab’s house.” Fill the gap.', 'هَذَا بَيْتُ ـــ', ['زَيْنَبَ', 'زَيْنَبٍ', 'زَيْنَبِ'], 0, 'A woman’s name takes no doubled mark, and ـَ where others take ـِ.'),
+    fill('“This is Zaynab’s house.” Fill the gap.', 'هَذَا بَيْتُ ـــ', ['زَيْنَبَ', 'زَيْنَبٍ', 'زَيْنَبِ'], 0, 'The name زَيْنَبُ takes no doubled mark, and ـَ where others take ـِ.'),
     fill('“in many mosques”. Fill the gap.', 'فِي ـــ كَثِيرَةٍ', ['مَسَاجِدَ', 'مَسَاجِدٍ', 'مَسَاجِدُ'], 0, 'A plural of this shape takes ـَ after فِي, with no doubled mark.'),
     fill('“in the mosques”. Fill the gap.', 'فِي ـــ', ['الْمَسَاجِدِ', 'الْمَسَاجِدَ', 'الْمَسَاجِدُ'], 0, 'With ال it takes ـِ like any other word.'),
     pick('Which of these takes the doubled mark ( ـٌ ) at the end?', ['بِلَالٌ', 'أَحْمَدُ', 'عُثْمَانُ'], 0, 'أَحْمَدُ is shaped like an action, and عُثْمَانُ ends in ـَانُ.'),

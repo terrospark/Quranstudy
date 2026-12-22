@@ -204,4 +204,10 @@ export function chapterTally(done: readonly string[]) {
 /** The first chapter not yet done. A suggestion, never a gate. */
 export const nextChapter = (done: readonly string[]): Waypoint | null => ROUTE.find((w) => !done.includes(w.id)) ?? null;
 
+/** The rung after this one, done or not. Null at the top of the ladder. */
+export function stepAfter(waypointId: string): Waypoint | null {
+  const at = ROUTE.findIndex((w) => w.id === waypointId);
+  return at < 0 ? null : (ROUTE[at + 1] ?? null);
+}
+
 export const openChapter = (w: Waypoint) => router.push(`/practice/grammar-chapter?wp=${encodeURIComponent(w.id)}` as never);

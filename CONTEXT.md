@@ -163,8 +163,12 @@ The ayahs a Learner has read back and not yet recalled cleanly. From the next da
 _Avoid_: Backlog, due list (Review owns due items)
 
 **Fātiḥah Journey**:
-The Learn tab's one course: the seven ayat of Al-Fātiḥah taken as Ayah Lessons, in order, 1:1 to 1:7. An ayah is done once the Learner has sat through its lesson and read it back; it is never undone.
+The seven ayat of Al-Fātiḥah taken as Ayah Lessons on the Learn tab, in order, 1:1 to 1:7. The Prayer Surahs follow it. An ayah is done once the Learner has sat through its lesson and read it back; it is never undone.
 _Avoid_: Course, path, stage, level
+
+**Prayer Surahs**:
+The seven short surahs the journey goes on to after Al-Fātiḥah: 112, 113, 114, 108, 103, 110 and 109. They open together and may be learned in any order; the ayat inside one are in order (ADR 0029).
+_Avoid_: Course, path, stage
 
 **Dyed Page**:
 Page 1 of the Mushaf as the Learn tab shows it: the printed words never change colour or move, and the ground behind each done ayah is dyed indigo. The ayah being learned has a faint ground; later ayat are plain.
@@ -194,7 +198,7 @@ _Avoid_: Book 1, Book 2, Book 3
 _Avoid_: Route Practice
 
 **Steadying**:
-Meeting a Rung again after climbing it: a short mixed set of questions from Rungs that are due, 1, 3, 7 and 21 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
+Meeting a Rung again after climbing it: a short mixed set of questions from Rungs that are due, 1, 3, 7, 21, 60 and then every 120 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
 _Avoid_: Review (that is the server queue), revision, streak
 
 **Ustādh**:

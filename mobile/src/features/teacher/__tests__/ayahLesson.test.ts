@@ -7,6 +7,7 @@ import {
   quranFoundationGloss,
   RENDER_BACK_MAX_WORDS,
   tileFits,
+  turned,
 } from "../ayahLesson";
 
 function word(location: string, gloss: string | null, charType = "word"): Word {
@@ -228,5 +229,23 @@ describe("ayahLesson", () => {
       );
       expect(buildRenderBack(verse("2:282", long))).toBeNull();
     });
+  });
+});
+
+describe("turned", () => {
+  const q = {
+    location: "1:1:1",
+    options: ["a", "b", "c"].map((gloss) => ({ location: gloss, gloss })),
+    answerIndex: 0,
+  };
+
+  it("moves the meanings and keeps the right one right", () => {
+    for (const by of [0, 1, 2, 3, 4, 7]) {
+      const t = turned(q, by);
+      expect(t.options[t.answerIndex]!.gloss).toBe("a");
+      expect([...t.options].map((o) => o.gloss).sort()).toEqual(["a", "b", "c"]);
+    }
+    expect(turned(q, 1).answerIndex).not.toBe(q.answerIndex);
+    expect(turned(q, 2).answerIndex).not.toBe(turned(q, 1).answerIndex);
   });
 });

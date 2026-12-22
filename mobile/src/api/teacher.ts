@@ -207,11 +207,28 @@ export function useTeacherSession(learnerId: string | null, chapter?: number) {
 /** One ayah of the Al-Fātiḥah journey: done (dyed into the page), the current one, or later. */
 export type JourneyAyahState = 'done' | 'current' | 'later';
 
+export interface JourneyAyah {
+  verseKey: string;
+  state: JourneyAyahState;
+  completedAt: string | null;
+}
+
+/** One of the short surahs recited in prayer, learnt after Al-Fātiḥah in any order (ADR 0029). */
+export interface JourneySurah {
+  chapter: number;
+  /** False until all of Al-Fātiḥah is understood. */
+  open: boolean;
+  ayahs: JourneyAyah[];
+  current: string | null;
+}
+
 export interface FatihahJourney {
   chapter: 1;
-  ayahs: { verseKey: string; state: JourneyAyahState; completedAt: string | null }[];
+  ayahs: JourneyAyah[];
   /** The ayah to learn next; null once all seven are done. */
   current: string | null;
+  /** Missing in a journey kept on the phone from before the prayer surahs. */
+  surahs?: JourneySurah[];
 }
 
 export function useFatihahJourney(learnerId: string | null) {
@@ -238,7 +255,7 @@ export function useAyahSession(learnerId: string | null, verseKey: string | null
   });
 }
 
-/** Marks a Fātiḥah ayah as done. Queued offline; safe to replay. */
+/** Marks an ayah of the journey as done. Queued offline; safe to replay. */
 export function useAyahDone(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -266,10 +283,22 @@ export function useAyahDone(learnerId: string | null) {
 
 /** The journey with one more ayah done, so the page dyes before the server answers. */
 export function markDone(j: FatihahJourney, verseKey: string): FatihahJourney {
-  const done = new Set(j.ayahs.filter((a) => a.state === 'done').map((a) => a.verseKey));
+  const fatihah = settle(j.ayahs, verseKey);
+  const open = fatihah.current === null;
+  const surahs = j.surahs?.map((s) => {
+    // Al-Fātiḥah's last ayah opens every surah at once; the Learner picks the one they recite.
+    if (!open) return s;
+    return { ...s, open, ...settle(s.ayahs, verseKey) };
+  });
+  return { ...j, ...fatihah, ...(surahs ? { surahs } : null) };
+}
+
+/** One surah's ayat with `verseKey` done: the first one not done is current, the rest wait. */
+function settle(list: readonly JourneyAyah[], verseKey: string): { ayahs: JourneyAyah[]; current: string | null } {
+  const done = new Set(list.filter((a) => a.state === 'done').map((a) => a.verseKey));
   done.add(verseKey);
   let current: string | null = null;
-  const ayahs = j.ayahs.map((a) => {
+  const ayahs = list.map((a) => {
     if (done.has(a.verseKey)) {
       return { ...a, state: 'done' as const, completedAt: a.completedAt ?? new Date().toISOString() };
     }
@@ -279,7 +308,7 @@ export function markDone(j: FatihahJourney, verseKey: string): FatihahJourney {
     }
     return { ...a, state: 'later' as const };
   });
-  return { ...j, ayahs, current };
+  return { ayahs, current };
 }
 
 export function useSarfForge(learnerId: string | null, root: string | null) {

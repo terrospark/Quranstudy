@@ -1,5 +1,4 @@
 import { router } from '../../../navigation/router';
-import { Text as RNText } from 'react-native';
 import { Background, Button, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
@@ -26,7 +25,7 @@ import { GRAMMAR_ROUTE, LEARN_PATH_ROUTE, lessonRoute, REVIEW_ROUTE, WORDS_ROUTE
 import { LitMushafPage } from '../LitMushafPage';
 import type { LearnPathView } from '../useLearnPath';
 import { withSessionLength } from '../../settings/studyPrefs';
-import { litText, nextLessonLine, stageLine } from '../learnText';
+import { litText, nextLessonLine } from '../learnText';
 import { useLayout } from '../../../ui/primitives/useLayout';
 
 const go = (route: string) => {
@@ -224,7 +223,7 @@ function Stage({
               {stage.title}
             </Text>
           ) : null}
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{stageLine(stage.stage, stage.coverageLabel)}</Text>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft)]}>{copy.stageNumber(stage.stage)}</Text>
         </VStack>
         <Spacer />
         {progressKnown && stage.total > 0 ? (
@@ -259,20 +258,7 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
         modifiers={[padding({ top: 16, bottom: 16, leading: 16, trailing: 16 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
       >
       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(c.ink)]}>{nextLessonLine(started ? copy.lessonNext : copy.startHere, lesson.minutes)}</Text>
-      {lesson.arabicTitle ? (
-        <RNHostView matchContents={{ vertical: true }}>
-          <RNText
-            accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 54, color: c.ink, writingDirection: 'rtl', textAlign: 'right' }}
-          >
-            {lesson.arabicTitle}
-          </RNText>
-        </RNHostView>
-      ) : null}
       <Text modifiers={[swiftFont('display', 19), foregroundStyle(c.ink)]}>{lesson.title}</Text>
-      {lesson.coverage !== null ? (
-        <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(c.ink)]}>{litText.nextGain(lesson.coverage)}</Text>
-      ) : null}
       <Button
         onPress={() => go(lessonRoute(lesson.id))}
         modifiers={[

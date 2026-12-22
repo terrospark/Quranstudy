@@ -4,22 +4,21 @@ export const STAGES_2_TO_4: QuranLessonStage[] = [
   {
     stage: 2,
     title: 'Clause Structures',
-    coverageLabel: '~65% Quran coverage',
-    description: 'Idāfah chains, nominal vs. verbal sentences, and top 150 lemmas.',
+    coverageLabel: '',
+    description: 'Idāfah chains, and nominal vs. verbal sentences.',
   },
   {
     stage: 3,
     title: 'Root Families & Verb Forms',
-    coverageLabel: '~75% Quran coverage',
+    coverageLabel: '',
     description:
       'Triliteral root families, weak-letter mutations, and derived Forms II, IV, V, VIII, X.',
   },
   {
     stage: 4,
     title: 'Deep Comprehension',
-    coverageLabel: '~85% Quran coverage',
-    description:
-      'Relative pronouns, conditionals, emphasis particles, and full-ayah reading up to top 450 lemmas.',
+    coverageLabel: '',
+    description: 'Relative pronouns, conditionals, emphasis particles, and full-ayah reading.',
   },
 ];
 
@@ -32,11 +31,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     arabicTitle: 'مَالِكِ يَوْمِ الدِّينِ',
     subtitle: 'Iḍāfah & Genitive · Al-Fātiḥah 1:4',
     estimatedMinutes: 4,
-    coveragePercent: 58,
     grammarItemIds: ['idafa.01'],
     teach: [
       {
         id: 's2-l1-t1',
+        places: ['1:4:1', '1:4:2', '1:4:3'],
         arabic: 'مَالِكِ يَوْمِ الدِّينِ',
         transliteration: 'māliki yawmi d-dīn',
         meaning: 'Master of the Day of Judgment',
@@ -51,6 +50,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l1-t2',
+        places: ['35:29:4', '35:29:5'],
         arabic: 'كِتَابُ اللَّهِ',
         transliteration: 'kitābu llāhi',
         meaning: 'the Book of Allah',
@@ -66,6 +66,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's2-l1-p1',
+        places: ['1:4:1', '1:4:2', '1:4:3'],
         prompt: 'In مَالِكِ يَوْمِ الدِّينِ, why does يَوْمِ end in -i?',
         arabic: 'مَالِكِ يَوْمِ الدِّينِ',
         options: ['It is the second noun in an iḍāfah', 'It is a verb', 'It is plural'],
@@ -74,6 +75,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l1-p2',
+        places: ['1:4:1', '1:4:2', '1:4:3'],
         prompt: 'Which word means "Day" (root ي و م)?',
         arabic: 'مَالِكِ يَوْمِ الدِّينِ',
         options: ['مَالِكِ', 'يَوْمِ', 'الدِّينِ'],
@@ -82,6 +84,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l1-p3',
+        places: ['35:29:4', '35:29:5'],
         prompt: 'Can the first noun of an iḍāfah carry الـ (al-)?',
         arabic: 'كِتَابُ اللَّهِ',
         options: ['No — it drops الـ', 'Yes — always', 'Only in plural'],
@@ -101,9 +104,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الدِّينِ', gloss: 'of Judgment', root: 'د ي ن', known: true },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 1, verse: 4, verseKey: '1:4', caption: 'Al-Fātiḥah 1:4', knownPercent: 95 },
-    ],
+    unlockedAyahs: [{ chapter: 1, verse: 4, verseKey: '1:4', caption: 'Al-Fātiḥah 1:4' }],
   },
   {
     id: 'stage2-lesson-2',
@@ -113,11 +114,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     arabicTitle: 'جُمْلَة اسْمِيَّة · فِعْلِيَّة',
     subtitle: 'Subjects, Verbs & Objects · Al-Fātiḥah 1:6',
     estimatedMinutes: 4,
-    coveragePercent: 65,
     grammarItemIds: ['nominal-sentence.01'],
     teach: [
       {
         id: 's2-l2-t1',
+        places: ['1:6:2', '1:6:3'],
         arabic: 'الصِّرَاطَ الْمُسْتَقِيمَ',
         transliteration: 'aṣ-ṣirāṭa l-mustaqīm',
         meaning: 'the straight path',
@@ -131,6 +132,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l2-t2',
+        places: ['1:5:2'],
         arabic: 'نَعْبُدُ',
         transliteration: 'naʿbudu',
         meaning: 'we worship',
@@ -145,6 +147,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's2-l2-p1',
+        places: ['1:5:2'],
         prompt: 'What does the prefix نَـ mean on نَعْبُدُ?',
         arabic: 'نَعْبُدُ',
         options: ['we', 'they', 'he'],
@@ -153,6 +156,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l2-p2',
+        places: ['1:6:2', '1:6:3'],
         prompt: 'Why do both words in الصِّرَاطَ الْمُسْتَقِيمَ have الـ?',
         arabic: 'الصِّرَاطَ الْمُسْتَقِيمَ',
         options: ['Noun + matching adjective', 'It is an iḍāfah', 'It is a verb'],
@@ -162,6 +166,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's2-l2-p3',
+        places: ['1:5:2'],
         prompt: 'Which root means "to worship / serve"?',
         arabic: 'نَعْبُدُ',
         options: ['ع ب د', 'ص ر ط', 'ق و م'],
@@ -181,9 +186,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْمُسْتَقِيمَ', gloss: 'the straight', root: 'ق و م', known: true },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6', knownPercent: 95 },
-    ],
+    unlockedAyahs: [{ chapter: 1, verse: 6, verseKey: '1:6', caption: 'Al-Fātiḥah 1:6' }],
   },
   {
     id: 'stage3-lesson-1',
@@ -193,11 +196,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     arabicTitle: 'الرَّحْمَٰنِ الرَّحِيمِ',
     subtitle: 'Triliteral Roots · Al-Fātiḥah 1:3',
     estimatedMinutes: 4,
-    coveragePercent: 72,
     grammarItemIds: ['roots.01'],
     teach: [
       {
         id: 's3-l1-t1',
+        places: ['1:3:1', '1:3:2'],
         arabic: 'الرَّحْمَٰنِ · الرَّحِيمِ',
         transliteration: 'ar-raḥmāni · ar-raḥīm',
         meaning: 'Most Merciful · Especially Merciful',
@@ -218,6 +221,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's3-l1-t2',
+        places: ['8:23:2', '2:227:7', '1:2:4'],
         arabic: 'عَلِمَ · عَلِيمٌ · عَالَمِينَ',
         transliteration: 'ʿalima · ʿalīm · ʿālamīn',
         meaning: 'he knew · All-Knowing · worlds',
@@ -240,6 +244,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's3-l1-p1',
+        places: ['1:3:1', '1:3:2'],
         prompt: 'What 3-letter root connects الرَّحْمَٰنِ and الرَّحِيمِ?',
         arabic: 'الرَّحْمَٰنِ الرَّحِيمِ',
         options: ['ر ح م', 'ع ل م', 'ح م د'],
@@ -278,9 +283,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الرَّحِيمِ', gloss: 'The Especially Merciful', root: 'ر ح م', known: true },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 1, verse: 3, verseKey: '1:3', caption: 'Al-Fātiḥah 1:3', knownPercent: 98 },
-    ],
+    unlockedAyahs: [{ chapter: 1, verse: 3, verseKey: '1:3', caption: 'Al-Fātiḥah 1:3' }],
   },
   {
     id: 'stage3-lesson-2',
@@ -290,11 +293,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     arabicTitle: 'أَنزَلْنَاهُ · نَسْتَعِينُ',
     subtitle: 'Forms II, IV, X · Al-Qadr 97:1',
     estimatedMinutes: 4,
-    coveragePercent: 76,
     grammarItemIds: ['verb-tenses.01'],
     teach: [
       {
         id: 's3-l2-t1',
+        places: ['17:105:4', '17:105:2'],
         arabic: 'نَزَلَ → أَنزَلَ',
         transliteration: 'nazala → anzala',
         meaning: 'it came down → He sent it down (Form IV)',
@@ -310,6 +313,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's3-l2-t2',
+        places: ['1:5:4'],
         arabic: 'نَسْتَعِينُ',
         transliteration: 'nastaʿīn',
         meaning: 'we seek help (Form X)',
@@ -326,6 +330,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's3-l2-p1',
+        places: ['1:5:4'],
         prompt: 'What meaning does Form X (سْتَـ) add in نَسْتَعِينُ?',
         arabic: 'نَسْتَعِينُ',
         options: ['Seeking / asking for help', 'Repeated action', 'Passive'],
@@ -335,6 +340,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's3-l2-p2',
+        places: ['97:1:2'],
         prompt: 'Break down أَنزَلْنَاهُ:',
         arabic: 'أَنزَلْنَاهُ',
         options: ['We sent it down', 'They went down', 'He asked for it'],
@@ -343,6 +349,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's3-l2-p3',
+        places: ['1:5:4'],
         prompt: 'Which root lies behind نَسْتَعِينُ (the و mutates into ي)?',
         arabic: 'نَسْتَعِينُ',
         options: ['ع و ن', 'س ت ع', 'ن ع م'],
@@ -364,9 +371,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْقَدْرِ', gloss: 'of Decree', root: 'ق د ر', known: false },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 97, verse: 1, verseKey: '97:1', caption: 'Al-Qadr 97:1', knownPercent: 86 },
-    ],
+    unlockedAyahs: [{ chapter: 97, verse: 1, verseKey: '97:1', caption: 'Al-Qadr 97:1' }],
   },
   {
     id: 'stage4-lesson-1',
@@ -374,13 +379,13 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     order: 1,
     title: 'Relative Pronouns & Conditionals',
     arabicTitle: 'الَّذِينَ · إِذَا · قَدْ',
-    subtitle: 'Top 450 Lemmas · Al-ʿAṣr 103:3',
+    subtitle: 'Relatives & Conditionals · Al-ʿAṣr 103:3',
     estimatedMinutes: 4,
-    coveragePercent: 82,
     grammarItemIds: ['inna-sisters.01'],
     teach: [
       {
         id: 's4-l1-t1',
+        places: ['96:4:1', '103:3:2'],
         arabic: 'الَّذِي · الَّذِينَ',
         transliteration: 'alladhī · alladhīna',
         meaning: 'the one who · those who',
@@ -393,6 +398,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's4-l1-t2',
+        places: ['81:1:1', '87:14:1'],
         arabic: 'إِذَا · قَدْ',
         transliteration: 'idhā · qad',
         meaning: 'when · certainly / already',
@@ -407,6 +413,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's4-l1-p1',
+        places: ['103:3:2', '103:3:3'],
         prompt: 'What does الَّذِينَ آمَنُوا mean?',
         arabic: 'الَّذِينَ آمَنُوا',
         options: ['those who believed', 'he who believed', 'do not believe'],
@@ -423,6 +430,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's4-l1-p3',
+        places: ['87:14:1', '87:14:2'],
         prompt: 'What does قَدْ add before a past-tense verb?',
         arabic: 'قَدْ أَفْلَحَ',
         options: ['Certainty ("Certainly he succeeded")', 'Negation', 'Future question'],
@@ -444,9 +452,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الصَّالِحَاتِ', gloss: 'righteous deeds', root: 'ص ل ح', known: false },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3', knownPercent: 86 },
-    ],
+    unlockedAyahs: [{ chapter: 103, verse: 3, verseKey: '103:3', caption: 'Al-ʿAṣr 103:3' }],
   },
   {
     id: 'stage4-lesson-2',
@@ -456,11 +462,11 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     arabicTitle: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ',
     subtitle: 'Putting Roots & Grammar Together · Al-Falaq 113:1',
     estimatedMinutes: 4,
-    coveragePercent: 85,
     grammarItemIds: ['prepositions.01'],
     teach: [
       {
         id: 's4-l2-t1',
+        places: ['113:1:1', '113:1:2'],
         arabic: 'قُلْ أَعُوذُ',
         transliteration: 'qul aʿūdhu',
         meaning: 'Say: I seek refuge',
@@ -474,6 +480,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's4-l2-t2',
+        places: ['113:1:3', '113:1:4'],
         arabic: 'بِرَبِّ الْفَلَقِ',
         transliteration: 'bi-rabbi l-falaq',
         meaning: 'in the Lord of daybreak',
@@ -490,6 +497,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
     practice: [
       {
         id: 's4-l2-p1',
+        places: ['113:1:2'],
         prompt: 'What does the prefix أَ mean on أَعُوذُ?',
         arabic: 'أَعُوذُ',
         options: ['I (1st person singular)', 'We', 'They'],
@@ -498,6 +506,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's4-l2-p2',
+        places: ['113:1:3', '113:1:4'],
         prompt: 'What structure is رَبِّ الْفَلَقِ?',
         arabic: 'بِرَبِّ الْفَلَقِ',
         options: ['Iḍāfah (Lord of daybreak)', 'Verb + object', 'Detached pronoun'],
@@ -506,6 +515,7 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
       },
       {
         id: 's4-l2-p3',
+        places: ['113:1:1'],
         prompt: 'What does قُلْ mean?',
         arabic: 'قُلْ',
         options: ['Say! (command)', 'He said', 'They say'],
@@ -526,8 +536,6 @@ export const LESSONS_2_TO_4: QuranLesson[] = [
         { arabic: 'الْفَلَقِ', gloss: 'of daybreak', root: 'ف ل ق', known: false },
       ],
     },
-    unlockedAyahs: [
-      { chapter: 113, verse: 1, verseKey: '113:1', caption: 'Al-Falaq 113:1', knownPercent: 90 },
-    ],
+    unlockedAyahs: [{ chapter: 113, verse: 1, verseKey: '113:1', caption: 'Al-Falaq 113:1' }],
   },
 ];

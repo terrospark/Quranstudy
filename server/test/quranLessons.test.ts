@@ -10,7 +10,7 @@ import {
 } from '../src/quranLessons/routes.js';
 
 describe('quranLessons routes & Stage 1 curriculum', () => {
-  it('GET /quran-lessons returns all 4 stages (11 lessons up to 85% coverage) with valid Teach, Practice, and Apply', async () => {
+  it('GET /quran-lessons returns all 4 stages (11 lessons) with valid Teach, Practice, and Apply', async () => {
     const app = Fastify();
     await app.register(sensible);
     await quranLessonsPublicRoutes(app, loadQuranLessons());
@@ -32,8 +32,26 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
       expect(lesson.apply.words.length).toBeGreaterThan(0);
       expect(lesson.unlockedAyahs.length).toBeGreaterThan(0);
     }
-    expect(body.lessons[4].coveragePercent).toBe(50);
-    expect(body.lessons[10].coveragePercent).toBe(85);
+  });
+
+  it('claims no share of the Quran, which nobody measured', () => {
+    const { stages, lessons } = loadQuranLessons();
+    expect(stages.map((s) => s.coverageLabel)).toEqual(['', '', '', '']);
+    expect(JSON.stringify({ stages, lessons })).not.toMatch(
+      /coveragePercent|knownPercent|% Quran coverage|top \d+ lemmas/i,
+    );
+  });
+
+  it('names the Mushaf place of every taught word, and of every question that shows one', () => {
+    const { lessons } = loadQuranLessons();
+    for (const lesson of lessons) {
+      for (const item of [...lesson.teach, ...lesson.practice]) {
+        // A blank and bare root letters are not Quran words, so they have no place.
+        const letters = item.arabic.split(' ').every((w) => w === '____' || /^\p{L}$/u.test(w));
+        expect([item.id, item.places === undefined]).toEqual([item.id, letters]);
+        for (const place of item.places ?? []) expect(place).toMatch(/^\d{1,3}:\d{1,3}:\d{1,3}$/);
+      }
+    }
   });
 
   it('POST /learners/:id/quran-lessons/:lessonId/complete stores prefixed lesson_id and returns completedIds', async () => {
@@ -197,7 +215,7 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
     expect(progress.size).toBe(1);
   });
 
-  it('GET /learners/:id/quran-lessons/unlocked returns i+1 ayahs and surahComprehension for completed lessons', async () => {
+  it('GET /learners/:id/quran-lessons/unlocked returns the ayat opened, and no comprehension figure when nothing real was counted', async () => {
     const app = Fastify();
     await app.register(sensible);
     app.addHook('onRequest', async (req) => {
@@ -218,8 +236,7 @@ describe('quranLessons routes & Stage 1 curriculum', () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().unlockedAyahs[0]).toMatchObject({ verseKey: '1:1', chapter: 1, verse: 1 });
-    expect(res.json().surahComprehension).toHaveLength(6);
-    expect(res.json().surahComprehension[0]).toMatchObject({ chapter: 1, name: 'Al-Fātiḥah' });
+    expect(res.json().surahComprehension).toEqual([]);
   });
 
   it('gives each lesson item a stable uuid for the review log, whose request_id column is a uuid', () => {

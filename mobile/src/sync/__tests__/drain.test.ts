@@ -2,7 +2,7 @@ import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { drainOutbox, startDrainOnActive } from '../drain';
-import { allWrites, enqueue } from '../outbox';
+import { allWrites, enqueue, nextAttemptTime } from '../outbox';
 
 const mockApi = jest.fn<(path: string, init?: unknown) => Promise<unknown>>();
 jest.mock('../../api/client', () => {
@@ -131,6 +131,38 @@ describe('keeping the outbox moving', () => {
     mockApi.mockReset();
     // The app is open and in front.
     Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+  });
+
+  it('holds back a later ayah of the journey until the one before it has arrived', async () => {
+    const ayah = (requestId: string, learnerId = 'l1') => ({ ...write(requestId), type: 'teacher_journey_ayah' as const, learnerId });
+    await enqueue(USER, ayah('a1'));
+    await enqueue(USER, ayah('a2'));
+    await enqueue(USER, ayah('b1', 'l2'));
+    await enqueue(USER, write('r1'));
+    const sent: string[] = [];
+    let down = true;
+    mockApi.mockImplementation(async (_path, init) => {
+      const id = (init as { body: { request_id: string } }).body.request_id;
+      if (id === 'a1' && down) throw new ApiError(503, 'unavailable', 'try later');
+      sent.push(id);
+      return { ok: true };
+    });
+
+    await drainOutbox(USER);
+    expect(sent).toEqual(['b1', 'r1']);
+    await drainOutbox(USER);
+    expect(sent).toEqual(['b1', 'r1']);
+    const [first, second] = await allWrites(USER);
+    expect([first.status, second.status]).toEqual(['pending', 'pending']);
+    // Nothing is due before the first one is: otherwise the app would wake again and again.
+    expect(await nextAttemptTime(USER)).toBe(Date.parse(first.nextAttemptAt));
+
+    down = false;
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.parse(first.nextAttemptAt) + 1);
+    await drainOutbox(USER);
+    later.mockRestore();
+    expect(sent).toEqual(['b1', 'r1', 'a1', 'a2']);
+    expect(await allWrites(USER)).toEqual([]);
   });
 
   it('sends a write queued while a drain is already running', async () => {

@@ -2,7 +2,15 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { LessonAyahWords } from '../LessonParts';
+import { page1Verses } from '../../../test-utils/page1';
+import { LessonWords } from '../LessonMushaf';
+
+const mockVerses = page1Verses;
+jest.mock('../../../api/queries', () => ({
+  ...jest.requireActual('../../../api/queries'),
+  useVerseByKey: (key: string) => ({ data: mockVerses.find((v) => v.verseKey === key), isError: false, refetch: jest.fn() }),
+}));
+jest.mock('../../reader/studyGlyph', () => ({ useStudyGlyph: () => undefined }));
 
 /**
  * Quran content outside the reader stays right to left when the interface itself is Arabic.
@@ -24,6 +32,7 @@ const FILES = [
   'features/tafsir/AyahStudy.tsx',
   'features/teacher/MushafAyah.tsx',
   'features/grammar/ItemBody.tsx',
+  'features/lessons/LessonMushaf.tsx',
   'features/lessons/LessonParts.tsx',
   'features/lessons/QuranLessonScreen.tsx',
   'features/lessons/LitMushafPage.tsx',
@@ -86,11 +95,11 @@ describe('Quran content keeps its direction in a right-to-left interface', () =>
     expect(rows).toBeGreaterThanOrEqual(16);
   });
 
-  it('a lesson ayah row renders with direction ltr and row-reverse', async () => {
-    await render(<LessonAyahWords words={[{ arabic: 'بِسْمِ', known: true }, { arabic: 'ٱللَّهِ', known: false }]} selected={null} onSelect={() => {}} />);
-    const root = screen.toJSON();
-    if (!root || Array.isArray(root)) throw new Error('expected one root view');
-    expect(StyleSheet.flatten(root.props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
+  it("a lesson's Mushaf words render with direction ltr and row-reverse", async () => {
+    await render(<LessonWords places={['1:1:1', '1:1:2', '1:2:1']} size={30} />);
+    for (const id of ['lesson-words', 'mushaf-ayah-1:1', 'mushaf-ayah-1:2']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ direction: 'ltr', flexDirection: 'row-reverse' });
+    }
   });
 });
 

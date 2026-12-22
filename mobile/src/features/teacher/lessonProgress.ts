@@ -19,6 +19,8 @@ export interface LessonCheckpoint {
   beat: 'encounter' | 'drill' | 'unlock' | 'readBack' | 'look';
   drillIdx: number;
   results: { location: string; correct: boolean }[];
+  /** Missed words still to be asked again, by location. Missing in checkpoints saved before that step. */
+  pending?: string[];
   malamIdx: number;
   savedAt: number;
 }
@@ -63,6 +65,10 @@ export const useLessonProgress = create<Store>()(
   ),
 );
 
+/** The words answered wrong the first time, in the order they were asked. */
+export const missedOf = (results: readonly { location: string; correct: boolean }[]): string[] =>
+  results.filter((r) => !r.correct).map((r) => r.location);
+
 /** The saved checkpoint for `key` if it was made for this lesson and is still fresh. */
 export function freshCheckpoint(
   saved: LessonCheckpoint | undefined,
@@ -75,17 +81,22 @@ export function freshCheckpoint(
 }
 
 /**
- * Where a saved lesson picks up. A check answered before leaving is never asked again (each word
- * is graded once), and a step that no longer exists (a check with fewer questions, an ayah too
- * long to read back, the removed Look step) resumes at the Malam.
+ * Where a saved lesson picks up. A check answered before leaving is never graded again (each word
+ * is graded once), but words that were missed are still asked once more. A step that no longer
+ * exists (a check with fewer questions, an ayah too long to read back, the removed Look step)
+ * resumes at the Malam.
  */
 export function resumeStep(
   saved: LessonCheckpoint,
   questionCount: number,
   hasReadBack: boolean,
-): { beat: Exclude<LessonCheckpoint['beat'], 'look'>; drillIdx: number } {
+): { beat: Exclude<LessonCheckpoint['beat'], 'look'>; drillIdx: number; pending?: string[] } {
   const next = Math.max(saved.drillIdx, saved.results.length);
   const { beat } = saved;
+  if (beat === 'drill' && questionCount > 0 && saved.results.length >= questionCount) {
+    const pending = saved.pending ?? missedOf(saved.results);
+    if (pending.length > 0) return { beat, drillIdx: questionCount - 1, pending };
+  }
   const gone = beat === 'look' || (beat === 'drill' && next >= questionCount) || (beat === 'readBack' && !hasReadBack);
   return { beat: gone ? 'unlock' : beat, drillIdx: Math.min(next, Math.max(0, questionCount - 1)) };
 }

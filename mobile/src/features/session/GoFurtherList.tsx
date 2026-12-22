@@ -6,6 +6,7 @@ import { useJariya } from '../../theme/theme';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { lessonLine } from '../today/NextLessonCard';
 import type { TodayLesson } from '../today/useTodayCards';
 import { doneText } from './doneText';
 
@@ -58,7 +59,7 @@ export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Prop
         {copy.goFurther}
       </Text>
       {lesson
-        ? row('lesson', copy.fatihahSit, copy.fatihahNextLesson(lesson.n), onLesson)
+        ? row('lesson', copy.fatihahSit, lessonLine(lesson), onLesson)
         : null}
       {row('recite', doneText.recite, doneText.reciteLine, onRecite)}
       {root

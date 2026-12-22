@@ -20,12 +20,13 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { buildMeaningQuestion, buildRenderBack, lessonVerseKeys, mushafWord, quranFoundationGloss, type MeaningQuestion } from './ayahLesson';
+import { buildMeaningQuestion, buildRenderBack, lessonVerseKeys, mushafWord, quranFoundationGloss, turned, type MeaningQuestion } from './ayahLesson';
 import { AlloBoard, AlloLines } from './Allo';
 import { MushafAyah } from './MushafAyah';
 import { ReadBack } from './ReadBack';
 import { ErrorCard } from '../../ui/ErrorCard';
-import { freshCheckpoint, resumeStep, useLessonProgress } from './lessonProgress';
+import { ayahSetLine } from '../fatihah/prayerSurahs';
+import { freshCheckpoint, missedOf, resumeStep, useLessonProgress } from './lessonProgress';
 
 type Beat = 'encounter' | 'drill' | 'unlock' | 'readBack' | 'done';
 
@@ -38,13 +39,14 @@ const STEP: Record<Beat, number | null> = { encounter: 1, drill: 2, unlock: 3, r
  * meaning is its word-by-word gloss. Nothing is typed, transliterated or re-spelled by the app.
  *
  * 1. Encounter: the ayat containing the word, read word by word (tap to hear and see a meaning).
- * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words.
+ * 2. Check: pick the marked word's meaning among Quran Foundation glosses of nearby words. A
+ *    missed word is asked again until it is known; only the first answer is graded.
  * 3. Listen: the Malam reads the whole ayah word by word, each word's own audio and meaning.
  * 4. Read it back: the Learner gives each word's meaning in order; the ayah goes on their slate.
  * 5. Done: one result per checked word goes to the one Review queue. Reading back is not graded
  *    into Review; it only writes the slate.
  *
- * Given `verseKey` (an ayah of Al-Fātiḥah), it is that ayah's lesson in the Fātiḥah journey: the
+ * Given `verseKey` (an ayah of Al-Fātiḥah or of a prayer surah), it is that ayah's lesson in the journey: the
  * word taught comes from that ayah, the Malam reads that ayah, and reading it back dyes the ayah
  * into the Learner's page. When the Learner already knows every word of it, the lesson starts at
  * the Malam's reading, and nothing is graded.
@@ -56,7 +58,8 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const journey = verseKey !== null;
   const auto = useTeacherSession(journey ? null : learnerId);
   const ayahQuery = useAyahSession(journey ? learnerId : null, verseKey);
-  const { data: response, isLoading, isError } = journey ? ayahQuery : auto;
+  const sessionQuery = journey ? ayahQuery : auto;
+  const { data: response, isLoading, isError } = sessionQuery;
   const data = response?.session ?? null;
   // In the journey a lesson with no new word is still a lesson: the Malam reads, the Learner reads back.
   const readOnly = journey && response !== undefined && data === null;
@@ -67,6 +70,9 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const [drillIdx, setDrillIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<{ location: string; correct: boolean }[]>([]);
+  // Missed words still to be asked again, and how often one has been: null during the first pass.
+  const [pending, setPending] = useState<string[] | null>(null);
+  const [turns, setTurns] = useState(1);
   const [outcome, setOutcome] = useState<TeacherSessionResult | 'ungraded' | null>(null);
   const [focus, setFocus] = useState<Word | null>(null);
   const [failed, setFailed] = useState(false);
@@ -126,7 +132,9 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
     if (saved) {
       // A step that no longer exists (a check with fewer questions, an ayah too long to read back) resumes at the Malam.
       const step = resumeStep(saved, questions.length, Boolean(readBack));
-      setBeat(step.beat);
+      const again = step.pending?.filter((l) => questions.some((q) => q.location === l));
+      setBeat(again?.length === 0 ? 'unlock' : step.beat);
+      setPending(again?.length ? again : null);
       setDrillIdx(step.drillIdx);
       setResults(saved.results);
       setMalamIdx(saved.malamIdx);
@@ -141,10 +149,11 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
       beat,
       drillIdx,
       results,
+      ...(pending ? { pending } : null),
       malamIdx,
       savedAt: Date.now(),
     });
-  }, [checkpointKey, restoredKey, signature, beat, drillIdx, results, malamIdx]);
+  }, [checkpointKey, restoredKey, signature, beat, drillIdx, results, pending, malamIdx]);
 
   if (isLoading || ((data || readOnly) && !versesReady && !versesFailed)) {
     return (
@@ -154,7 +163,28 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
     );
   }
 
-  if (isError || (!data && !readOnly) || versesFailed) {
+  // A lesson that could not load says so and offers another try; it never looks like a finished one.
+  if (isError || versesFailed) {
+    const error = sessionQuery.error ?? verseQueries.find((q) => q.isError)?.error ?? new Error(copy.fatihahPageUnavailable);
+    return (
+      <View style={[styles.center, { backgroundColor: j.bg }]} testID="teacher-session-failed">
+        <ErrorCard
+          error={error}
+          onRetry={() => {
+            if (isError) void sessionQuery.refetch();
+            for (const q of verseQueries) if (q.isError) void q.refetch();
+          }}
+        />
+        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" hitSlop={12} style={styles.leave}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft }}>
+            {copy.cancel}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!data && !readOnly) {
     return (
       <View style={[styles.center, { backgroundColor: j.bg }]} testID="teacher-session-screen">
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft, textAlign: 'center' }}>
@@ -172,7 +202,8 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const encounter = data?.beats.encounter ?? { ayahs: [] };
   const highlight = encounter.ayahs.flatMap((a) => a.highlightLocations);
   const example = data?.target.example ? mushafWord(verses, data.target.example.location) : undefined;
-  const question = questions[drillIdx];
+  const missedAgain = pending ? questions.find((q) => q.location === pending[0]) : undefined;
+  const question = pending ? missedAgain && turned(missedAgain, turns) : questions[drillIdx];
 
   const hear = (word: Word) => {
     setFocus(word);
@@ -204,14 +235,23 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
     setPicked(idx);
     const correct = idx === question.answerIndex;
     void (correct ? haptics.success() : haptics.tick());
-    setResults((prev) => [...prev, { location: question.location, correct }]);
+    // Only the first answer to a word is graded; asking again is for learning it.
+    if (!pending) setResults((prev) => [...prev, { location: question.location, correct }]);
   };
 
   const nextDrill = () => {
+    const known = question !== undefined && picked === question.answerIndex;
     setPicked(null);
     setFocus(null);
-    if (drillIdx + 1 < questions.length) setDrillIdx((i) => i + 1);
-    else setBeat('unlock');
+    if (!pending && drillIdx + 1 < questions.length) {
+      setDrillIdx((i) => i + 1);
+      return;
+    }
+    // Every missed word comes back, with its meanings in other places, until it is known.
+    const left = pending ? (known ? pending.slice(1) : [...pending.slice(1), pending[0]!]) : missedOf(results);
+    if (pending) setTurns((t) => t + 1);
+    setPending(left.length > 0 ? left : null);
+    if (left.length === 0) setBeat('unlock');
   };
 
   // The allo under the book: the meaning of the word just heard, written in the Malam's ink.
@@ -300,6 +340,11 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
             {copy.teacherPickMeaning}
           </Text>
+          {pending ? (
+            <Text testID="teacher-again" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.goldText }]}>
+              {copy.routeAgain}
+            </Text>
+          ) : null}
           <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
             <MushafAyah
               verse={verses.get(question.location.split(':').slice(0, 2).join(':'))!}
@@ -453,7 +498,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
               style={[styles.beatLabel, { color: j.goldText, textAlign: 'center' }]}
               testID="journey-ayah-set"
             >
-              {copy.fatihahAyahSet(Number(verseKey.split(':')[1]))}
+              {ayahSetLine(verseKey)}
             </Text>
           ) : null}
           {readBackSlips !== null && readBack ? (
@@ -473,7 +518,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
           ) : null}
           <View style={[styles.card, { backgroundColor: j.card, borderColor: j.outline }]}>
             {failed ? (
-              <ErrorCard error={complete.error ?? new Error(copy.stageDone)} onRetry={() => { setFailed(false); finish(results); }} />
+              <ErrorCard error={complete.error ?? new Error(copy.stageDone)} onRetry={() => { setFailed(false); finished.current = false; finish(results); }} />
             ) : outcome === 'ungraded' ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.soft }]}>
                 {copy.teacherNothingGraded}
@@ -500,6 +545,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   content: { padding: 20, gap: 16, paddingBottom: 48 },
+  leave: { minHeight: 44, justifyContent: 'center' },
   topBar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   shrink: { flexShrink: 1 },
   step: { fontSize: 12, textAlign: 'center' },

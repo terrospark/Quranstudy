@@ -8,13 +8,15 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Column } from '../../ui/primitives/Column';
 import { DrillPage } from './ChapterPages';
+import { PutPage } from './PutPage';
+import { newVisit } from './shuffle';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { waypointById, waypointLabel } from './route';
 import { useClimbs, useRoute, useRouteLearnerId } from './routeStore';
-import { dayOf, dueRungs, steadyQuestions, type SteadyQuestion } from './steady';
+import { dayOf, dueRungs, steadySet, type SteadyItem } from './steady';
 
 /**
- * Steadying (ADR 0022): rungs climbed before come back after 1, 3, 7 and 21 days for a few mixed
+ * Steadying (ADR 0022): rungs climbed before come back after ever longer waits for a few mixed
  * questions. A rung holds when its questions were right at the first pick; otherwise it comes back
  * tomorrow. Nothing is scored, nothing is red, and it can be left at any point.
  */
@@ -30,8 +32,9 @@ export function SteadyScreen() {
   useEffect(() => useRoute.persist.onFinishHydration(() => setRead(true)), []);
   // The set is fixed once, when the saved ladder has been read and the Learner is known, so
   // steadying a rung does not reshuffle the questions and a cold start does not show "nothing".
-  const [set, setSet] = useState<readonly SteadyQuestion[] | null>(null);
-  if (set === null && read && learnerId) setSet(dueQuestions(climbs));
+  const [visit] = useState(newVisit);
+  const [set, setSet] = useState<readonly SteadyItem[] | null>(null);
+  if (set === null && read && learnerId) setSet(dueItems(climbs, visit));
   const questions = set ?? NO_QUESTIONS;
   const waiting = set === null && (!read || learnerId !== null);
   const [at, setAt] = useState(0);
@@ -51,6 +54,10 @@ export function SteadyScreen() {
 
   const q = questions[at];
   const from = q ? waypointById(q.rungId) : undefined;
+  const step = from ? copy.steadyFrom(copy.grammarRouteLesson(waypointLabel(from))) : undefined;
+  const first = (right: boolean) => {
+    if (!right) missed.current.add(q.rungId);
+  };
   return (
     <View testID="grammar-steady" style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top + 12 }]}>
       <Column wide style={styles.top}>
@@ -71,18 +78,17 @@ export function SteadyScreen() {
                 rungs.length - held > 0 ? copy.steadyAgain(rungs.length - held) : null,
               ]}
             />
+          ) : q.task ? (
+            <View key={`${at}-${q.task.id}`} style={styles.content}>
+              {step ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.from, { color: j.soft }]}>
+                  {step}
+                </Text>
+              ) : null}
+              <PutPage task={q.task} seed={visit} onFirst={first} onNext={next} />
+            </View>
           ) : (
-            <DrillPage
-              key={`${at}-${q.drill.id}`}
-              drill={q.drill}
-              n={at}
-              of={questions.length}
-              from={from ? copy.steadyFrom(copy.grammarRouteLesson(waypointLabel(from))) : undefined}
-              onFirst={(right) => {
-                if (!right) missed.current.add(q.rungId);
-              }}
-              onNext={next}
-            />
+            <DrillPage key={`${at}-${q.drill.id}`} drill={q.drill} n={at} of={questions.length} from={step} onFirst={first} onNext={next} />
           )}
         </Column>
       </ScrollView>
@@ -90,12 +96,12 @@ export function SteadyScreen() {
   );
 }
 
-const NO_QUESTIONS: readonly SteadyQuestion[] = [];
+const NO_QUESTIONS: readonly SteadyItem[] = [];
 
 /** The questions for the rungs due at this moment. */
-function dueQuestions(climbs: Parameters<typeof dueRungs>[0]): readonly SteadyQuestion[] {
+function dueItems(climbs: Parameters<typeof dueRungs>[0], visit: number): readonly SteadyItem[] {
   const start = Date.now();
-  return steadyQuestions(dueRungs(climbs, start), dayOf(start));
+  return steadySet(dueRungs(climbs, start), dayOf(start), visit);
 }
 
 function Done({ title, lines = [] }: { title: string; lines?: readonly (string | null)[] }) {
@@ -130,6 +136,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: font.display, fontSize: 20, lineHeight: 26 },
   scroll: { flexGrow: 1 },
   content: { gap: 16, paddingTop: 8 },
+  from: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   done: { gap: 12, paddingTop: 24 },
   doneTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },

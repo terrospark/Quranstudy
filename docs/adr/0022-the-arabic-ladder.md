@@ -1,6 +1,7 @@
 # 0022. The Arabic Ladder
 
 Date: 2026-12-15. Status: accepted. Changes the name and the scope set in 0013; its rules stand.
+Changed by 0029 (the order of a Rung, Steadying days, guests).
 
 ## Context
 

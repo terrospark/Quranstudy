@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FlipInYLeft, FlipInYRight, runOnJS } from 'react-native-reanimated';
@@ -10,14 +10,24 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Column } from '../../ui/primitives/Column';
+import { useAnnounce } from '../../ui/a11y';
 import { useReduceMotion } from '../orbits/useSkyMotion';
+import { AyahPage } from './AyahPage';
+import { CorrectPage } from './CorrectPage';
 import { CoverPage, DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from './ChapterPages';
 import { EndingFall } from './EndingFall';
+import { FamilyPage } from './FamilyPage';
 import { ListenPage } from './Listen';
-import { RoundBack, leaveGrammar } from './grammarNav';
-import { clampPage, lessonPages, pageId, type LessonPage } from './pages';
+import { HearPage } from './HearPage';
+import { RoundBack, leaveGrammar, openStep } from './grammarNav';
+import { MeetPage } from './MeetPage';
+import { clampPage, ideaPageOf, lessonPages, pageId, withAgain, type LessonPage } from './pages';
+import { PutPage } from './PutPage';
+import { QuranWordsPage } from './QuranWordsPage';
+import { newVisit } from './shuffle';
+import { StoryPage } from './StoryPage';
 import { stopSpeaking } from './speak';
-import { waypointById, waypointLabel } from './route';
+import { stepAfter, waypointById, waypointLabel } from './route';
 import { useDone, useRoute, useRouteLearnerId } from './routeStore';
 
 /** How far a finger must travel sideways for a swipe to turn the page. */
@@ -25,21 +35,30 @@ const SWIPE = 60;
 
 const KIND: Record<LessonPage['kind'], () => string> = {
   cover: () => copy.chapterKindCover,
+  meet: () => copy.chapterKindMeet,
+  put: () => copy.chapterKindPut,
+  correct: () => copy.chapterKindCorrect,
   teach: () => copy.chapterKindTeach,
   ending: () => copy.chapterKindEnding,
   words: () => copy.chapterKindWords,
   listen: () => copy.chapterKindListen,
+  hear: () => copy.chapterKindHear,
   example: () => copy.chapterKindExample,
+  family: () => copy.chapterKindFamily,
   drill: () => copy.chapterKindDrill,
+  story: () => copy.chapterKindStory,
+  quranWords: () => copy.chapterKindQuranWords,
+  ayah: () => copy.chapterKindAyah,
   finish: () => copy.chapterKindFinish,
 };
 
 /**
  * One chapter of the Arabic Ladder as a little book (ADR 0020, after ADR 0015): one idea per page,
- * turned by a swipe, the page buttons or the bead string at the top. All of it is written fresh for
- * Jariya and none of it is Quran: the Arabic is set in the Arabic UI font, never the Mushaf font,
- * and labelled "not from the Quran". Nothing is graded or sent to Review; marking a chapter done is
- * the Learner's own choice and never locks anything.
+ * turned by a swipe, the page buttons or the bead string at the top. The lesson is written fresh for
+ * Jariya and is not Quran: its Arabic is set in the Arabic UI font, never the Mushaf font, and
+ * labelled "not from the Quran". Only the close sounds, the frequent words and the ayah are Quran
+ * (ADR 0029): they come from Quran Foundation, are drawn from the Mushaf, and say so. Nothing is
+ * graded or sent to Review; marking a chapter done is the Learner's own choice and locks nothing.
  */
 export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const j = useJariya();
@@ -51,10 +70,22 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const waypoint = waypointById(waypointId);
   // Leaving the lesson stops the voice and lets go of the clips loaded for it.
   useEffect(() => () => stopSpeaking(true), []);
-  const pages = lessonPages(waypointId);
-  const [at, setAt] = useState(0);
+  // A rung left halfway opens where it was left, with the same questions; any other visit deals them afresh.
+  const [left] = useState(() => (learnerId ? useRoute.getState().places[learnerId]?.[waypointId] : undefined));
+  const [visit] = useState(() => left?.visit ?? newVisit());
+  const [picks, setPicks] = useState<Readonly<Record<string, boolean>>>(left?.picks ?? {});
+  const base = useMemo(() => lessonPages(waypointId, visit), [waypointId, visit]);
+  const pages = useMemo(() => withAgain(base, Object.keys(picks).filter((id) => !picks[id]), visit), [base, picks, visit]);
+  const [at, setAt] = useState(() => clampPage(left?.at ?? 0, Math.max(1, pages.length)));
   const [dir, setDir] = useState(1);
-  const [seen, setSeen] = useState<readonly number[]>([0]);
+  const [seen, setSeen] = useState<readonly number[]>(() => Array.from({ length: at + 1 }, (_, i) => i));
+  const keepPlace = useRoute((s) => s.keepPlace);
+  const end = at === pages.length - 1;
+  useEffect(() => {
+    if (learnerId && waypoint) keepPlace(learnerId, waypointId, at === 0 || end ? null : { visit, at, picks });
+  }, [learnerId, waypoint, waypointId, visit, at, end, picks, keepPlace]);
+
+  useAnnounce(copy.chapterPageOf(at + 1, pages.length));
 
   if (!waypoint || pages.length === 0) {
     return (
@@ -83,6 +114,19 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
     void haptics.success();
     leaveGrammar();
   };
+  const following = stepAfter(waypointId);
+  const goOn = () => {
+    if (!following) return;
+    if (learnerId && !done) markDone(learnerId, waypointId);
+    void haptics.success();
+    openStep(following.id);
+  };
+  const first = (id: string) => (right: boolean) => setPicks((was) => (id in was ? was : { ...was, [id]: right }));
+  const asked = base.flatMap((p) => (p.kind === 'drill' ? [p.drill] : []));
+  const toQuestion = (id: string | null) => {
+    const to = pages.findIndex((p) => p.kind === 'drill' && !p.again && (id ? p.drill.id === id : !(p.drill.id in picks)));
+    if (to >= 0) go(to);
+  };
   const swipe = Gesture.Pan()
     .activeOffsetX([-20, 20])
     .failOffsetY([-14, 14])
@@ -92,7 +136,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
     });
 
   const page = pages[at];
-  const last = at === pages.length - 1;
+  const quran = page.kind === 'ayah' || page.kind === 'quranWords' || page.kind === 'hear';
+  const idea = page.kind === 'drill' ? ideaPageOf(pages, waypointId, page.drill.id) : null;
   const entering = reduce ? undefined : (dir > 0 ? FlipInYRight : FlipInYLeft).duration(420);
 
   return (
@@ -104,7 +149,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.small, { color: j.soft }]}>
               {copy.grammarRouteLesson(waypointLabel(waypoint))}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.topTitle, { color: j.ink }]}>
+            <Text maxFontSizeMultiplier={1.4} numberOfLines={2} style={[styles.topTitle, { color: j.ink }]}>
               {waypoint.point}
             </Text>
           </View>
@@ -126,12 +171,50 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               {page.kind === 'ending' ? <EndingFall /> : null}
               {page.kind === 'words' ? <WordsPage words={page.words} /> : null}
               {page.kind === 'listen' ? <ListenPage rounds={page.rounds} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'hear' ? <HearPage rounds={page.rounds} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'example' ? (
                 <ExamplePage example={page.example} n={page.n} of={pages.filter((p) => p.kind === 'example').length} />
               ) : null}
-              {page.kind === 'drill' ? <DrillPage drill={page.drill} n={page.n} of={page.of} onNext={() => go(at + 1)} /> : null}
-              {page.kind === 'finish' ? <FinishPage waypointId={waypointId} done={done} canMark={learnerId !== null} onDone={finish} onBack={leaveGrammar} /> : null}
+              {page.kind === 'family' ? <FamilyPage family={page.family} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'meet' ? <MeetPage meeting={page.meeting} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'put' ? <PutPage task={page.task} seed={visit} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'correct' ? <CorrectPage correction={page.correction} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'drill' ? (
+                <DrillPage
+                  drill={page.drill}
+                  n={page.n}
+                  of={page.of}
+                  again={page.again}
+                  onFirst={page.again ? undefined : first(page.drill.id)}
+                  onIdea={idea === null ? undefined : () => go(idea)}
+                  onNext={() => go(at + 1)}
+                />
+              ) : null}
+              {page.kind === 'story' ? <StoryPage waypointId={waypointId} /> : null}
+              {page.kind === 'quranWords' ? <QuranWordsPage waypointId={waypointId} /> : null}
+              {page.kind === 'ayah' ? <AyahPage ayah={page.ayah} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'finish' ? (
+                <FinishPage
+                  waypointId={waypointId}
+                  done={done}
+                  canMark={learnerId !== null}
+                  onDone={finish}
+                  onBack={leaveGrammar}
+                  untried={asked.filter((d) => !(d.id in picks)).length}
+                  missed={asked.filter((d) => picks[d.id] === false)}
+                  onQuestion={toQuestion}
+                  next={following}
+                  onNext={goOn}
+                />
+              ) : null}
             </Animated.View>
+            <Text
+              testID={quran ? 'chapter-is-quran' : 'chapter-not-quran'}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[styles.tag, { color: j.soft }]}
+            >
+              {quran ? copy.rungAyahSource : `${copy.chapterNotQuran}. ${copy.voiceAiNote}`}
+            </Text>
           </Column>
         </ScrollView>
       </GestureDetector>
@@ -161,7 +244,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
           >
             {copy.chapterPageOf(at + 1, pages.length)}
           </Text>
-          {last ? (
+          {end ? (
             <View style={styles.round} />
           ) : (
             <Pressable
@@ -177,9 +260,6 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
             </Pressable>
           )}
         </View>
-        <Text testID="chapter-not-quran" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tag, { color: j.soft }]}>
-          {`${copy.chapterNotQuran}. ${copy.voiceAiNote}`}
-        </Text>
       </Column>
     </View>
   );
@@ -189,31 +269,40 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
  * The string of beads at the top: one bead per page, shaped by what the page holds (a diamond for
  * the cover, a dot for an idea, a square for the words, a ring for a question, a star at the end).
  * Pages already opened are filled; the open one is gold and larger. Tap a bead to go to its page.
+ * A screen reader meets the string as one control, swiped up or down to turn the page, instead of a
+ * stop for every bead.
  */
 function Beads({ pages, at, seen, onGo }: { pages: LessonPage[]; at: number; seen: readonly number[]; onGo: (i: number) => void }) {
   const j = useJariya();
   return (
-    <View style={styles.beads}>
+    <View
+      testID="beads"
+      style={styles.beads}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={copy.chapterPageGo(at + 1, KIND[pages[at].kind]())}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => onGo(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+    >
       <View style={[styles.thread, { backgroundColor: withAlpha(j.gold, 0.35) }]} />
       {pages.map((p, i) => {
         const on = i === at;
         const filled = on || seen.includes(i);
         const size = on ? 16 : 10;
         const colour = on ? j.gold : filled ? withAlpha(j.gold, 0.6) : j.bg;
-        const ring = p.kind === 'drill';
+        const ring = p.kind === 'drill' || p.kind === 'put' || p.kind === 'correct';
         const shape =
           p.kind === 'cover' || p.kind === 'example'
             ? { borderRadius: 2, transform: [{ rotate: '45deg' }] }
-            : p.kind === 'words'
+            : p.kind === 'words' || p.kind === 'family'
               ? { borderRadius: 3 }
               : { borderRadius: size };
         return (
           <Pressable
             key={pageId(p)}
             testID={`bead-${i}`}
-            accessibilityRole="button"
-            accessibilityLabel={copy.chapterPageGo(i + 1, KIND[p.kind]())}
-            accessibilityState={{ selected: on }}
+            accessible={false}
+            importantForAccessibility="no"
             hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             onPress={() => onGo(i)}
             style={styles.beadSlot}

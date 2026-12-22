@@ -7,7 +7,6 @@ function lesson(id: string, stage: number, order: number, extra: Partial<QuranLe
     stage,
     order,
     title: `Title ${id}`,
-    arabicTitle: 'بِسْمِ',
     subtitle: '',
     estimatedMinutes: 4,
     teach: [],
@@ -18,7 +17,7 @@ function lesson(id: string, stage: number, order: number, extra: Partial<QuranLe
 }
 
 function stage(n: number, extra: Partial<QuranLessonStage> = {}): QuranLessonStage {
-  return { stage: n, title: `Stage title ${n}`, coverageLabel: `~${n}0%`, description: '', ...extra };
+  return { stage: n, title: `Stage title ${n}`, description: '', ...extra };
 }
 
 function curriculum(stages: QuranLessonStage[], lessons: QuranLesson[]): QuranLessonCurriculum {
@@ -65,13 +64,12 @@ describe('learnPath', () => {
   it('turns missing details into null rather than a placeholder', () => {
     const path = learnPath(
       curriculum(
-        [stage(1, { coverageLabel: '  ' })],
-        [lesson('a', 1, 1, { arabicTitle: '', estimatedMinutes: undefined as unknown as number })],
+        [stage(1)],
+        [lesson('a', 1, 1, { estimatedMinutes: undefined as unknown as number })],
       ),
       new Set(),
     );
-    expect(path.stages[0]!.coverageLabel).toBeNull();
-    expect(path.stages[0]!.lessons[0]).toMatchObject({ arabicTitle: null, minutes: null });
+    expect(path.stages[0]!.lessons[0]).toMatchObject({ minutes: null });
   });
 
   it('treats zero or negative minutes as unknown', () => {
@@ -82,7 +80,7 @@ describe('learnPath', () => {
   it('keeps lessons whose stage has no stage entry, under an untitled stage', () => {
     const path = learnPath(curriculum([stage(1)], [lesson('a', 1, 1), lesson('z', 9, 1)]), new Set());
     expect(path.stages.map((s) => s.stage)).toEqual([1, 9]);
-    expect(path.stages[1]).toMatchObject({ title: '', coverageLabel: null, total: 1 });
+    expect(path.stages[1]).toMatchObject({ title: '', total: 1 });
     expect(path.lessonCount).toBe(2);
   });
 

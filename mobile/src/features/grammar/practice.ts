@@ -4,22 +4,17 @@ import { LEVEL2_PRACTICE } from './content/level2';
 import { LEVEL3_PRACTICE } from './content/level3';
 import type { Drill, Raw } from './content/make';
 import { levelRungs, waypointById } from './route';
+import { mixed, seedOf } from './shuffle';
 
 export type { Drill } from './content/make';
 
-
 const RAW: Record<string, readonly Raw[]> = { ...GROUND_PRACTICE, ...LEVEL1_PRACTICE, ...LEVEL2_PRACTICE, ...LEVEL3_PRACTICE };
 
-/** Shuffle options deterministically per drill, so the right answer is not always first. */
-function placed(raw: Raw, id: string): Drill {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const n = raw.options.length;
-  const shift = h % n;
-  const options = raw.options.map((_, i) => raw.options[(i + shift) % n]);
-  const answer = (raw.answer - shift + n) % n;
-  return { ...raw, id, options, answer };
-}
+/**
+ * The right option is always written first. This gives each question a fixed order of its own; the
+ * screens then mix the options again on every visit, so a place can never be learned by heart.
+ */
+const placed = (raw: Raw, id: string): Drill => mixed({ ...raw, id }, seedOf(id));
 
 export const PRACTICE: Record<string, readonly Drill[]> = Object.fromEntries(
   Object.entries(RAW).map(([wpId, drills]) => [wpId, drills.map((d, i) => placed(d, `${wpId}.${i + 1}`))]),
