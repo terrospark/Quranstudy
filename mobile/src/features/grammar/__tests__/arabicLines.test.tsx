@@ -4,6 +4,9 @@ import { NATURAL_LINE } from '../arabicFace';
 import { DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from '../ChapterPages';
 import { EndingFall } from '../EndingFall';
 import { ListenPage } from '../Listen';
+import { LookPage } from '../LookPage';
+import { NoteBody } from '../NoteSheet';
+import { NoticePage } from '../NoticePage';
 import { lessonPages, type LessonPage } from '../pages';
 
 jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
@@ -37,6 +40,9 @@ function shortLines(): string[] {
 
 const page = (waypointId: string, p: LessonPage, all: LessonPage[]) => {
   if (p.kind === 'teach') return <TeachPage text={p.text} n={p.n} />;
+  if (p.kind === 'look') return <LookPage words={p.words} n={p.n} of={p.of} />;
+  if (p.kind === 'notice') return <NoticePage notice={p.notice} onNext={jest.fn()} />;
+  if (p.kind === 'note') return <NoteBody waypointId={waypointId} focus={0} />;
   if (p.kind === 'ending') return <EndingFall />;
   if (p.kind === 'words') return <WordsPage words={p.words} />;
   if (p.kind === 'listen') return <ListenPage rounds={p.rounds} onNext={jest.fn()} />;
@@ -48,7 +54,7 @@ const page = (waypointId: string, p: LessonPage, all: LessonPage[]) => {
 
 // One step or more from each level, chosen to cover every kind of page, lone marks above and below
 // the line, the long word cards and questions with Arabic inside the English.
-describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b2-05', 'b2-23', 'b3-09'])('the Arabic on the pages of %s', (waypointId) => {
+describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b1-06', 'b2-05', 'b2-23', 'b3-09'])('the Arabic on the pages of %s', (waypointId) => {
   it('never sits in a line shorter than its face, so nothing is cut off', async () => {
     const pages = lessonPages(waypointId);
     let arabic = 0;
@@ -60,6 +66,8 @@ describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b2-05', 'b2-23', 'b
         // The answer brings up the explanation, which may hold Arabic too.
         await fireEvent.press(screen.getByTestId(`drill-option-${p.drill.answer}`));
       }
+      // Looking at the words brings up what they share, which holds Arabic too.
+      if (p.kind === 'notice') await fireEvent.press(screen.getByTestId('notice-middle'));
       expect(shortLines()).toEqual([]);
       arabic += texts().filter(
         (n) => natural((StyleSheet.flatten(n.props.style as never) as { fontFamily?: string }).fontFamily) > 0,

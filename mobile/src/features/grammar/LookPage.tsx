@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { copy } from '../../copy';
+import { haptics } from '../../haptics';
+import { withAlpha } from '../../theme/contrast';
+import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
+import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { Icon } from '../../ui/icons';
+import { Sounded } from './ChapterPages';
+import type { ArEn } from './chapters';
+import { pictureFor } from './content/pictures';
+import { plain } from './pages';
+import { pictureLabel } from './pictures';
+import { PictureSpot } from './PictureSpot';
+import { useWarm } from './Speak';
+import { speak } from './speak';
+import { TaughtWord } from './TaughtWord';
+import { clipFor } from './voice';
+
+/** How many cards stand side by side: one when large text meets a narrow window, four on a wide one. */
+export function cardsAcross(width: number, fontScale: number): 1 | 2 | 4 {
+  if (width >= 760) return 4;
+  return fontScale > 1.3 && width < 560 ? 1 : 2;
+}
+
+// Two or four cards and their 10-point gaps must fit a 320-point phone (about 239 points inside the page).
+export const CARD_WIDTH = { 1: '100%', 2: '47%', 4: '23.8%' } as const;
+
+/** One new word: its picture, the word, and its meaning a tap away. A word no picture shows has its meaning open. */
+function LookCard({ word, i, across }: { word: ArEn; i: number; across: 1 | 2 | 4 }) {
+  const j = useJariya();
+  const picture = pictureFor(word.ar);
+  const [open, setOpen] = useState(picture === null);
+  const clip = clipFor(word.ar);
+  const said = [word.ar, picture ? pictureLabel(picture.name) : null, open ? plain(word.en) : null].filter(Boolean).join(', ');
+  return (
+    <Pressable
+      testID={`look-card-${i}`}
+      accessibilityRole="button"
+      accessibilityLabel={said}
+      accessibilityHint={open ? (clip === null ? undefined : copy.voiceListen) : copy.chapterExampleShow}
+      accessibilityState={{ expanded: open }}
+      onPress={() => {
+        void haptics.select();
+        setOpen(true);
+        if (clip !== null) speak(clip);
+      }}
+      style={({ pressed }) => [
+        styles.card,
+        { width: CARD_WIDTH[across], backgroundColor: j.bg, borderColor: open ? withAlpha(j.gold, 0.7) : j.cardBorder },
+        pressed && { backgroundColor: withAlpha(j.gold, 0.12) },
+      ]}
+    >
+      {picture ? <PictureSpot use={picture} size={92} hidden /> : null}
+      <TaughtWord text={word.ar} size={34} testID={`look-word-${i}`} />
+      <Text
+        testID={open ? `look-en-${i}` : undefined}
+        accessibilityLiveRegion="polite"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.en, { color: open ? j.goldText : j.soft }, !open && styles.closed]}
+      >
+        {open ? <Sounded text={word.en} /> : copy.chapterExampleShow}
+      </Text>
+      {clip === null ? null : (
+        <View style={styles.sound}>
+          <Icon name="sound" size={18} color={j.goldText} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * The first thing a Level 1 rung shows (ADR 0030): its new words, seen and heard before any rule.
+ * The cards run from the right, the way Arabic is read.
+ */
+export function LookPage({ words, n, of }: { words: readonly ArEn[]; n: number; of: number }) {
+  const j = useJariya();
+  const { width, fontScale } = useWindowDimensions();
+  const across = cardsAcross(width, fontScale);
+  useWarm(...words.map((w) => w.ar));
+  const allOpen = words.every((w) => pictureFor(w.ar) === null);
+  return (
+    <View testID="chapter-look" style={styles.gap}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+        {of > 1 ? copy.lookTitleOf(n + 1, of) : copy.lookTitle}
+      </Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
+        {allOpen ? copy.lookHintRead : copy.lookHint}
+      </Text>
+      <View testID="look-cards" style={styles.cards}>
+        {words.map((w, i) => (
+          <LookCard key={w.ar} word={w} i={i} across={across} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: 14 },
+  title: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
+  body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
+  // Right to left whatever language the app is in: the first word stands on the right.
+  cards: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  card: { minHeight: 132, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
+  en: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  closed: { fontFamily: font.ui, fontSize: 14, lineHeight: 22, textDecorationLine: 'underline' },
+  sound: { position: 'absolute', top: 9, left: 9 },
+});

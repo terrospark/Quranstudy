@@ -9,6 +9,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { Icon } from '../../ui/icons';
 import { Column } from '../../ui/primitives/Column';
 import { useAnnounce } from '../../ui/a11y';
 import { useReduceMotion } from '../orbits/useSkyMotion';
@@ -17,11 +18,15 @@ import { CorrectPage } from './CorrectPage';
 import { CoverPage, DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from './ChapterPages';
 import { EndingFall } from './EndingFall';
 import { FamilyPage } from './FamilyPage';
+import { coverPicture, pictureFor } from './content/pictures';
 import { ListenPage } from './Listen';
 import { HearPage } from './HearPage';
 import { RoundBack, leaveGrammar, openStep } from './grammarNav';
+import { LookPage } from './LookPage';
 import { MeetPage } from './MeetPage';
-import { clampPage, ideaPageOf, lessonPages, pageId, withAgain, type LessonPage } from './pages';
+import { NoteBody, NoteSheet } from './NoteSheet';
+import { NoticePage } from './NoticePage';
+import { clampPage, ideaOf, ideaPageOf, layoutOf, lessonPages, pageId, withAgain, type LessonPage } from './pages';
 import { PutPage } from './PutPage';
 import { QuranWordsPage } from './QuranWordsPage';
 import { newVisit } from './shuffle';
@@ -35,6 +40,9 @@ const SWIPE = 60;
 
 const KIND: Record<LessonPage['kind'], () => string> = {
   cover: () => copy.chapterKindCover,
+  look: () => copy.chapterKindLook,
+  notice: () => copy.chapterKindNotice,
+  note: () => copy.chapterKindNote,
   meet: () => copy.chapterKindMeet,
   put: () => copy.chapterKindPut,
   correct: () => copy.chapterKindCorrect,
@@ -72,18 +80,26 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   useEffect(() => () => stopSpeaking(true), []);
   // A rung left halfway opens where it was left, with the same questions; any other visit deals them afresh.
   const [left] = useState(() => (learnerId ? useRoute.getState().places[learnerId]?.[waypointId] : undefined));
+  // A place kept under another page order points at the wrong page: open at the cover, keep the answers (ADR 0030).
+  const layout = layoutOf(waypointId);
+  const moved = left !== undefined && (left.layout ?? 1) !== layout;
   const [visit] = useState(() => left?.visit ?? newVisit());
   const [picks, setPicks] = useState<Readonly<Record<string, boolean>>>(left?.picks ?? {});
   const base = useMemo(() => lessonPages(waypointId, visit), [waypointId, visit]);
   const pages = useMemo(() => withAgain(base, Object.keys(picks).filter((id) => !picks[id]), visit), [base, picks, visit]);
-  const [at, setAt] = useState(() => clampPage(left?.at ?? 0, Math.max(1, pages.length)));
+  const [at, setAt] = useState(() => clampPage(moved ? 0 : (left?.at ?? 0), Math.max(1, pages.length)));
   const [dir, setDir] = useState(1);
   const [seen, setSeen] = useState<readonly number[]>(() => Array.from({ length: at + 1 }, (_, i) => i));
   const keepPlace = useRoute((s) => s.keepPlace);
   const end = at === pages.length - 1;
   useEffect(() => {
-    if (learnerId && waypoint) keepPlace(learnerId, waypointId, at === 0 || end ? null : { visit, at, picks });
-  }, [learnerId, waypoint, waypointId, visit, at, end, picks, keepPlace]);
+    if (!learnerId || !waypoint) return;
+    // In the readers' order the cover keeps the answers too, so a place that moved there loses none.
+    const nothing = end || (at === 0 && (layout === 1 || Object.keys(picks).length === 0));
+    keepPlace(learnerId, waypointId, nothing ? null : layout === 1 ? { visit, at, picks } : { visit, at, picks, layout });
+  }, [learnerId, waypoint, waypointId, visit, at, end, picks, layout, keepPlace]);
+  /** The note over the page: closed, or open at an idea (null for the top of it). */
+  const [note, setNote] = useState<{ focus: number | null } | null>(null);
 
   useAnnounce(copy.chapterPageOf(at + 1, pages.length));
 
@@ -137,7 +153,9 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
 
   const page = pages[at];
   const quran = page.kind === 'ayah' || page.kind === 'quranWords' || page.kind === 'hear';
-  const idea = page.kind === 'drill' ? ideaPageOf(pages, waypointId, page.drill.id) : null;
+  const readers = layout === 2;
+  const canOpenNote = readers && at < pages.findIndex((p) => p.kind === 'note');
+  const idea = page.kind !== 'drill' ? null : readers ? ideaOf(waypointId, page.drill.id) : ideaPageOf(pages, waypointId, page.drill.id);
   const entering = reduce ? undefined : (dir > 0 ? FlipInYRight : FlipInYLeft).duration(420);
 
   return (
@@ -166,14 +184,47 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               style={[styles.page, { backgroundColor: j.card, borderColor: j.cardBorder, shadowColor: j.ink }]}
             >
               <View style={[styles.spine, { backgroundColor: withAlpha(j.gold, 0.55) }]} />
-              {page.kind === 'cover' ? <CoverPage label={waypointLabel(waypoint)} point={waypoint.point} pages={pages.length} /> : null}
+              {canOpenNote ? (
+                <Pressable
+                  testID="note-open"
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void haptics.select();
+                    setNote({ focus: null });
+                  }}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.note, { borderColor: withAlpha(j.gold, 0.6), backgroundColor: withAlpha(j.gold, 0.08) }, pressed && styles.pressed]}
+                >
+                  <Icon name="tafsir" size={16} color={j.goldText} />
+                  <Text maxFontSizeMultiplier={1.6} style={[styles.noteText, { color: j.goldText }]}>
+                    {copy.noteOpen}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {page.kind === 'cover' ? (
+                <CoverPage
+                  label={waypointLabel(waypoint)}
+                  point={waypoint.point}
+                  pages={pages.length}
+                  picture={readers ? coverPicture(waypointId) : null}
+                  hint={readers ? copy.chapterCoverHintLook : undefined}
+                />
+              ) : null}
+              {page.kind === 'look' ? <LookPage words={page.words} n={page.n} of={page.of} /> : null}
+              {page.kind === 'notice' ? <NoticePage notice={page.notice} onNext={() => go(at + 1)} /> : null}
+              {page.kind === 'note' ? <NoteBody waypointId={waypointId} /> : null}
               {page.kind === 'teach' ? <TeachPage text={page.text} n={page.n} /> : null}
               {page.kind === 'ending' ? <EndingFall /> : null}
               {page.kind === 'words' ? <WordsPage words={page.words} /> : null}
               {page.kind === 'listen' ? <ListenPage rounds={page.rounds} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'hear' ? <HearPage rounds={page.rounds} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'example' ? (
-                <ExamplePage example={page.example} n={page.n} of={pages.filter((p) => p.kind === 'example').length} />
+                <ExamplePage
+                  example={page.example}
+                  n={page.n}
+                  of={pages.filter((p) => p.kind === 'example').length}
+                  picture={readers ? pictureFor(page.example.ar) : null}
+                />
               ) : null}
               {page.kind === 'family' ? <FamilyPage family={page.family} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'meet' ? <MeetPage meeting={page.meeting} onNext={() => go(at + 1)} /> : null}
@@ -186,7 +237,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                   of={page.of}
                   again={page.again}
                   onFirst={page.again ? undefined : first(page.drill.id)}
-                  onIdea={idea === null ? undefined : () => go(idea)}
+                  reveal={readers}
+                  onIdea={idea === null ? undefined : () => (readers ? setNote({ focus: idea }) : go(idea))}
                   onNext={() => go(at + 1)}
                 />
               ) : null}
@@ -218,6 +270,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
           </Column>
         </ScrollView>
       </GestureDetector>
+      {note ? <NoteSheet waypointId={waypointId} focus={note.focus} onClose={() => setNote(null)} /> : null}
       <Column wide style={[styles.bottom, { paddingBottom: insets.bottom + 10 }]}>
         <View style={styles.bar}>
           <Pressable
@@ -274,6 +327,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
  */
 function Beads({ pages, at, seen, onGo }: { pages: LessonPage[]; at: number; seen: readonly number[]; onGo: (i: number) => void }) {
   const j = useJariya();
+  // A long lesson on a narrow phone: smaller beads, so they stay apart.
+  const small = pages.length > 24 ? 7 : 10;
   return (
     <View
       testID="beads"
@@ -288,13 +343,13 @@ function Beads({ pages, at, seen, onGo }: { pages: LessonPage[]; at: number; see
       {pages.map((p, i) => {
         const on = i === at;
         const filled = on || seen.includes(i);
-        const size = on ? 16 : 10;
+        const size = on ? (small === 7 ? 13 : 16) : small;
         const colour = on ? j.gold : filled ? withAlpha(j.gold, 0.6) : j.bg;
         const ring = p.kind === 'drill' || p.kind === 'put' || p.kind === 'correct';
         const shape =
           p.kind === 'cover' || p.kind === 'example'
             ? { borderRadius: 2, transform: [{ rotate: '45deg' }] }
-            : p.kind === 'words' || p.kind === 'family'
+            : p.kind === 'words' || p.kind === 'look' || p.kind === 'note' || p.kind === 'family'
               ? { borderRadius: 3 }
               : { borderRadius: size };
         return (
@@ -357,6 +412,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
   },
+  note: { alignSelf: 'flex-end', minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  noteText: { fontFamily: font.uiSemiBold, fontSize: 13, lineHeight: 18 },
   spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
   bottom: { gap: 6, paddingTop: 6 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },

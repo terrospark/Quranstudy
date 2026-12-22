@@ -11,10 +11,12 @@ import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
+import type { PictureUse } from './content/pictures';
 import { difference } from './forms';
 import type { Drill } from './practice';
 import type { Waypoint } from './route';
 import { plain, splitRuns } from './pages';
+import { PictureSpot } from './PictureSpot';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
 import { AR, AR_MARK, arLine } from './arabicFace';
@@ -34,10 +36,10 @@ const MARK_NAME = /^ \((fatha|kasra|damma)\)/;
 const CLOSING = /^[.,:;!?”’)]+\s*/;
 
 /** Arabic-Indic digits, for the big numeral behind a teaching page. */
-const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
-/** The cover: a gold medallion with the lesson number, the point, and how the book works. */
-export function CoverPage({ label, point, pages }: { label: string; point: string; pages: number }) {
+/** The cover: a gold medallion with the lesson number, the rung's picture where it has one, the point, and how the book works. */
+export function CoverPage({ label, point, pages, picture = null, hint = copy.chapterCoverHint }: { label: string; point: string; pages: number; picture?: PictureUse | null; hint?: string }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   return (
@@ -51,6 +53,7 @@ export function CoverPage({ label, point, pages }: { label: string; point: strin
           </View>
         </View>
       </Animated.View>
+      {picture ? <PictureSpot use={picture} size={132} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.coverTitle, { color: j.ink }]}>
         {point}
       </Text>
@@ -58,7 +61,7 @@ export function CoverPage({ label, point, pages }: { label: string; point: strin
         {copy.chapterCoverPages(pages)}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
-        {copy.chapterCoverHint}
+        {hint}
       </Text>
     </View>
   );
@@ -89,10 +92,6 @@ function useArabicLift() {
  */
 export function TeachPage({ text, n }: { text: string; n: number }) {
   const j = useJariya();
-  const lift = useArabicLift();
-  const runs = splitRuns(text);
-  const voiced = [...new Set(runs.filter((r) => r.ar && clipFor(r.text) !== null).map((r) => r.text))];
-  useWarm(...voiced);
   return (
     <View testID="chapter-teach" style={styles.teach}>
       <Text
@@ -103,13 +102,27 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
       >
         {arabicDigits(n + 1)}
       </Text>
-      {/*
-        Laid out word by word, not as one paragraph of nested text: a line drawn by the text
-        engine under Arabic inside an English paragraph lands in the wrong place, so each Arabic
-        word is its own box and carries its own line, exactly as wide as the word.
-      */}
+      <TeachText text={text} />
+    </View>
+  );
+}
+
+/**
+ * Explanation text with its Arabic set apart, on a teaching page and in the note (ADR 0030).
+ *
+ * Laid out word by word, not as one paragraph of nested text: a line drawn by the text engine under
+ * Arabic inside an English paragraph lands in the wrong place, so each Arabic word is its own box
+ * and carries its own line, exactly as wide as the word.
+ */
+export function TeachText({ text, testID = 'teach-text' }: { text: string; testID?: string }) {
+  const j = useJariya();
+  const lift = useArabicLift();
+  const runs = splitRuns(text);
+  const voiced = [...new Set(runs.filter((r) => r.ar && clipFor(r.text) !== null).map((r) => r.text))];
+  useWarm(...voiced);
+  return (
       <View
-        testID="teach-text"
+        testID={testID}
         accessible
         accessibilityLabel={plain(text)}
         accessibilityActions={voiced.map((t, i) => ({ name: `speak-${i}`, label: `${copy.voiceListen}: ${t}` }))}
@@ -206,7 +219,6 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
           );
         })}
       </View>
-    </View>
   );
 }
 
@@ -340,7 +352,7 @@ export function WordsPage({ words }: { words: readonly ArEn[] }) {
 }
 
 /** One example on a slate: read the Arabic aloud first, then tap for the meaning. */
-export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: number }) {
+export function ExamplePage({ example, n, of, picture = null }: { example: ArEn; n: number; of: number; picture?: PictureUse | null }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   const [shown, setShown] = useState(false);
@@ -351,6 +363,11 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
         {copy.chapterExampleOf(n + 1, of)}
       </Text>
       <View style={[styles.slate, { borderColor: j.cardBorder, backgroundColor: j.card }]}>
+        {picture ? (
+          <View style={{ alignItems: 'center' }}>
+            <PictureSpot use={picture} size={132} />
+          </View>
+        ) : null}
         <Text
           testID="example-ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -399,7 +416,7 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
 }
 
 /** What to look at after a wrong pick, said only when the forms themselves show it for certain. */
-function missLine(drill: Drill, picked: number): string {
+function missLine(drill: Drill, picked: number, lead: string = copy.teacherTryAnother): string {
   const d = drill.optionsAr ? difference(drill.options[drill.answer], drill.options[picked]) : null;
   const why = {
     alTanwin: copy.missAlTanwin,
@@ -408,7 +425,7 @@ function missLine(drill: Drill, picked: number): string {
     feminine: copy.missFeminine,
     vowels: copy.missVowels,
   };
-  return d ? `${copy.teacherTryAnother} ${why[d]}` : copy.teacherTryAnother;
+  return d ? `${lead} ${why[d]}` : lead;
 }
 
 /** One practice question. Wrong picks fade and stay, and say what to look at; the right one rings and says why. */
@@ -421,6 +438,7 @@ export function DrillPage({
   onIdea,
   again = false,
   from,
+  reveal = false,
 }: {
   drill: Drill;
   n: number;
@@ -434,14 +452,19 @@ export function DrillPage({
   again?: boolean;
   /** Where the question comes from, when it is not the chapter on screen. */
   from?: string;
+  /** A first pick that misses shows the answer and its reason at once, instead of asking for another (ADR 0030). */
+  reveal?: boolean;
 }) {
   const j = useJariya();
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
-  const miss = wrong.length > 0 ? missLine(drill, wrong[wrong.length - 1]) : null;
-  useAnnounce(right ? copy.routePracticeRight : miss, wrong.length);
+  /** The answer is on show without having been picked. */
+  const shown = reveal && !right && wrong.length > 0;
+  const settled = right || shown;
+  const miss = wrong.length > 0 ? missLine(drill, wrong[wrong.length - 1], reveal ? copy.drillAnswerShown : undefined) : null;
+  useAnnounce(right ? copy.routePracticeRight : shown ? `${miss} ${drill.options[drill.answer]}` : miss, wrong.length);
   const pick = (i: number) => {
-    if (right) return;
+    if (settled) return;
     if (wrong.length === 0) onFirst?.(i === drill.answer);
     if (i === drill.answer) {
       void haptics.success();
@@ -451,7 +474,7 @@ export function DrillPage({
     }
   };
   // With the gap filled, the sentence reads whole once the right option is chosen.
-  const sentence = drill.ar && right && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
+  const sentence = drill.ar && settled && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
@@ -461,11 +484,11 @@ export function DrillPage({
         <Sounded text={drill.prompt} />
       </Text>
       {sentence ? (
-        <View style={[styles.slate, { borderColor: right ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
+        <View style={[styles.slate, { borderColor: settled ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
           <Text testID="drill-sentence" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
             {sentence}
           </Text>
-          {drill.optionsAr && !right ? null : (
+          {drill.optionsAr && !settled ? null : (
             <View style={styles.speakRow}>
               <SpeakButton text={drillLine(drill)} testID="drill-speak" />
             </View>
@@ -475,14 +498,14 @@ export function DrillPage({
       <View style={styles.options}>
         {drill.options.map((o, i) => {
           const isWrong = wrong.includes(i);
-          const isRight = right && i === drill.answer;
+          const isRight = settled && i === drill.answer;
           return (
             <Pressable
               key={o}
               testID={`drill-option-${i}`}
               accessibilityRole="button"
-              accessibilityState={{ disabled: right || isWrong, selected: isRight }}
-              accessibilityLabel={isWrong ? `${o}, ${copy.teacherTryAnother}` : isRight ? `${o}, ${copy.routePracticeRight}` : o}
+              accessibilityState={{ disabled: settled || isWrong, selected: isRight }}
+              accessibilityLabel={isWrong ? (reveal ? o : `${o}, ${copy.teacherTryAnother}`) : isRight ? `${o}, ${shown ? copy.drillAnswerShown : copy.routePracticeRight}` : o}
               onPress={() => pick(i)}
               style={({ pressed }) => [
                 styles.option,
@@ -527,13 +550,13 @@ export function DrillPage({
           </Text>
         </Pressable>
       ) : null}
-      {right ? (
+      {settled ? (
         <>
           <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
-            <Icon name="check" color={j.goldText} size={18} />
+            <Icon name={right ? 'check' : 'info'} color={j.goldText} size={18} />
             <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
               {'\u200E'}
-              <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text>
+              {right ? <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text> : null}
               <Sounded text={drill.why} />
             </Text>
           </View>

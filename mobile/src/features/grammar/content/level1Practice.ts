@@ -8,6 +8,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('أَهَذَا بَابٌ؟', ['Is this a door?', 'This is a door.', 'Where is the door?'], 0, 'أَ at the front turns a sentence into a question.'),
     fill('“What is this?” Fill the gap.', 'ـــ هَذَا؟', ['مَا', 'نَعَمْ', 'لَا'], 0, 'مَا asks “what?” about a thing.'),
     meaning('لَا، هَذَا قَلَمٌ', ['No, this is a pen.', 'Yes, this is a pen.', 'Is this a pen?'], 0, 'لَا is “no”, and نَعَمْ is “yes”.'),
+    fill('Asking about a person. Fill the gap.', 'ـــ هَذَا؟ هَذَا وَلَدٌ', ['مَنْ', 'مَا'], 0, 'مَنْ asks “who?” about a person. مَا asks about a thing.'),
   ],
   'b1-02': [
     meaning('ذَلِكَ جَبَلٌ', ['That is a mountain.', 'This is a mountain.', 'Is that a mountain?'], 0, 'ذَلِكَ points at something far: “that”.'),

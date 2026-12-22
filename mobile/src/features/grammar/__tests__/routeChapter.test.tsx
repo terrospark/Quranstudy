@@ -141,8 +141,8 @@ describe('RouteChapterScreen, a book of pages', () => {
   });
 
   it('turns forward and back with the page buttons, and stops at the ends', async () => {
-    const c = chapterFor('b1-02')!;
-    await render(<RouteChapterScreen waypointId="b1-02" />);
+    const c = chapterFor('b2-01')!;
+    await render(<RouteChapterScreen waypointId="b2-01" />);
     expect(screen.getByTestId('page-back').props.accessibilityState).toMatchObject({ disabled: true });
     for (const id of ['words', 'meet', 'teach-0']) {
       await fireEvent.press(screen.getByTestId('page-next'));
@@ -151,15 +151,15 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(c.teach[0]);
     for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('page-back'));
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
-    await openPage('b1-02', 'finish');
+    await openPage('b2-01', 'finish');
     expect(screen.queryByTestId('page-next')).toBeNull();
   });
 
   it('sets the Arabic inside an explanation apart from the English', async () => {
-    const pages = lessonPages('b1-02');
+    const pages = lessonPages('b2-01');
     const n = pages.findIndex((p) => p.kind === 'teach' && ARABIC.test(p.text));
     expect(n).toBeGreaterThan(0);
-    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await render(<RouteChapterScreen waypointId="b2-01" />);
     await fireEvent.press(screen.getByTestId(`bead-${n}`));
     expect(screen.getAllByTestId('teach-arabic').length).toBeGreaterThan(0);
   });
@@ -187,11 +187,11 @@ describe('RouteChapterScreen, a book of pages', () => {
   });
 
   it('says try another on a miss, explains on the right pick, then turns to the next page', async () => {
-    const [d1] = practiceFor('b1-02');
-    const ids = lessonPages('b1-02').map(pageId);
+    const [d1] = practiceFor('b2-01');
+    const ids = lessonPages('b2-01').map(pageId);
     const after = ids[ids.indexOf(`drill-${d1.id}`) + 1];
-    await render(<RouteChapterScreen waypointId="b1-02" />);
-    await openPage('b1-02', `drill-${d1.id}`);
+    await render(<RouteChapterScreen waypointId="b2-01" />);
+    await openPage('b2-01', `drill-${d1.id}`);
     const wrong = d1.options.findIndex((_, i) => i !== d1.answer);
     await fireEvent.press(screen.getByTestId(`drill-option-${wrong}`));
     expect(screen.getByTestId('drill-try')).toBeTruthy();
@@ -209,7 +209,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     await openPage('b1-03', `drill-${withAr.id}`);
     expect(StyleSheet.flatten(screen.getByTestId('drill-prompt').props.style).lineHeight).toBeGreaterThanOrEqual(22 * 2.04);
     // Lesson text: the Arabic words and the English around them share one line height, at least the Arabic face's own line, 2.04 times its size.
-    await openPage('b1-03', 'teach-0');
+    await openPage('b1-03', 'note');
     const ar = StyleSheet.flatten(screen.getAllByText(/[\u0621-\u064a]/)[0].props.style);
     expect(ar.lineHeight).toBeGreaterThanOrEqual(ar.fontSize * 2.04);
   });
@@ -309,14 +309,14 @@ describe('spoken Arabic in a chapter (ADR 0021)', () => {
   });
 
   it('reads a voiced phrase of an explanation aloud when it is tapped, and draws its line under the Arabic only', async () => {
-    const pages = lessonPages('b1-02');
+    const pages = lessonPages('b2-01');
     const n = pages.findIndex((p) => p.kind === 'teach' && splitRuns(p.text).some((r) => r.ar && clipFor(r.text) !== null));
     expect(n).toBeGreaterThan(0);
     const page = pages[n];
     if (page.kind !== 'teach') return;
     const arabic = splitRuns(page.text).filter((r) => r.ar);
     const at = arabic.findIndex((r) => clipFor(r.text) !== null);
-    await render(<RouteChapterScreen waypointId="b1-02" />);
+    await render(<RouteChapterScreen waypointId="b2-01" />);
     await fireEvent.press(screen.getByTestId(`bead-${n}`));
     const phrases = screen.getAllByTestId('teach-arabic');
     expect(phrases).toHaveLength(arabic.length);

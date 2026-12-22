@@ -15,6 +15,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../../../api/queries', () => ({ ...jest.requireActual('../../../api/queries'), useActiveLearnerId: () => 'L1' }));
 
 const RUNG = 'b1-02';
+/** A rung above Level 1, which still asks for a guess first. */
+const HIGHER = 'b2-01';
 const open = async (id: string) => fireEvent.press(screen.getByTestId(`bead-${lessonPages(RUNG).findIndex((p) => pageId(p) === id)}`));
 
 beforeEach(() => {
@@ -25,9 +27,9 @@ beforeEach(() => {
 
 describe('a rung that asks before it explains', () => {
   it('shows the meaning after one guess, right or wrong, and never says it was wrong', async () => {
-    const meeting = meetingFor(RUNG)!;
-    await render(<RouteChapterScreen waypointId={RUNG} />);
-    await open('meet');
+    const meeting = meetingFor(HIGHER)!;
+    await render(<RouteChapterScreen waypointId={HIGHER} />);
+    await fireEvent.press(screen.getByTestId(`bead-${lessonPages(HIGHER).findIndex((p) => p.kind === 'meet')}`));
     expect(screen.queryByTestId('meet-next')).toBeNull();
     await fireEvent.press(screen.getByTestId(`meet-option-${(meeting.answer + 1) % meeting.options.length}`));
     expect(screen.getByTestId(`meet-option-${meeting.answer}`).props.accessibilityState).toMatchObject({ selected: true });
@@ -72,8 +74,11 @@ describe('a question that was missed', () => {
     await fireEvent.press(screen.getByTestId(`drill-option-${(d.answer + 1) % d.options.length}`));
     await fireEvent.press(screen.getByTestId(`drill-option-${d.answer}`));
     const pages = withAgain(lessonPages(RUNG), [d.id]);
-    expect(pages.slice(-5).map(pageId)).toEqual([`again-${d.id}`, 'story', 'quranWords', 'ayah', 'finish']);
-    await fireEvent.press(screen.getByTestId(`bead-${pages.length - 5}`));
+    const again = pages.findIndex((p) => pageId(p) === `again-${d.id}`);
+    // With the other questions, before the story and the note that closes the lesson.
+    expect(pages[again - 1].kind).toBe('drill');
+    expect(pages.slice(again + 1).map((p) => p.kind).join(',')).toMatch(/^story,note,words,(listen,)?quranWords,ayah,finish$/);
+    await fireEvent.press(screen.getByTestId(`bead-${again}`));
     expect(screen.getByTestId(`lesson-page-again-${d.id}`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`bead-${pages.length - 1}`));
     await fireEvent.press(screen.getByTestId(`finish-missed-${d.id}`));
@@ -93,10 +98,10 @@ describe('a question that was missed', () => {
 describe('leaving and going on', () => {
   it('opens a rung left halfway where it was left', async () => {
     const view = await render(<RouteChapterScreen waypointId={RUNG} />);
-    await open('teach-1');
+    await open('example-1');
     await view.unmount();
     await render(<RouteChapterScreen waypointId={RUNG} />);
-    expect(screen.getByTestId('lesson-page-teach-1')).toBeTruthy();
+    expect(screen.getByTestId('lesson-page-example-1')).toBeTruthy();
   });
 
   it('remembers what was answered, right and wrong', async () => {
@@ -124,7 +129,7 @@ describe('leaving and going on', () => {
 
   it('forgets the place once the last page is reached', async () => {
     await render(<RouteChapterScreen waypointId={RUNG} />);
-    await open('teach-1');
+    await open('example-1');
     await open('finish');
     expect(useRoute.getState().places.L1?.[RUNG]).toBeUndefined();
   });

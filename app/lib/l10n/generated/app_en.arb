@@ -2840,6 +2840,41 @@
   "storyHide": "Hide the earlier lines",
   "storyNotReviewed": "This story was written for Jariya and has not yet been checked by a teacher of Arabic.",
   "chapterKindCorrect": "correct the student",
+  "chapterCoverHintLook": "First look and listen, then try it. The rules come together near the end. To read them sooner, tap Open the note.",
+  "chapterKindLook": "new words",
+  "chapterKindNotice": "what they share",
+  "chapterKindNote": "points to remember",
+  "lookTitle": "New words",
+  "lookTitleOf": "New words, {n} of {total}",
+  "@lookTitleOf": {
+    "placeholders": {
+      "n": {},
+      "total": {}
+    }
+  },
+  "lookHint": "Tap a card to hear the word and see its meaning.",
+  "lookHintRead": "Read each word with its meaning. Tap a card to hear it.",
+  "noticeTitle": "What do these share?",
+  "noticeHint": "Look at each one from right to left. Where are they alike? Any answer is fine.",
+  "noticeStart": "Start",
+  "noticeMiddle": "Middle",
+  "noticeEnd": "End",
+  "noticeSeen": "Yes, there.",
+  "noticeLook": "Look here: {place}.",
+  "@noticeLook": {
+    "placeholders": {
+      "place": {}
+    }
+  },
+  "noteTitle": "Points to remember",
+  "noteOpen": "Open the note",
+  "noteClose": "Close the note",
+  "drillAnswerShown": "Here is the answer.",
+  "pictureHouse": "A picture of a house",
+  "pictureDoor": "A picture of a door",
+  "pictureBook": "A picture of an open book",
+  "picturePen": "A picture of a pen",
+  "pictureMountain": "A picture of a mountain",
   "correctTitle": "Help a student",
   "correctHint": "A student wrote this line and meant “{meant}”. One word is wrong. Tap it.",
   "@correctHint": {

@@ -1,4 +1,5 @@
 import { CHAPTERS } from '../chapters';
+import { NOTICE } from '../content/notice';
 import { PRACTICE } from '../practice';
 import { splitRuns } from '../pages';
 import { clipFor, drillLine, isLoneLetters, listenRounds } from '../voice';
@@ -33,6 +34,11 @@ describe('clipFor', () => {
       for (const w of [...c.words, ...c.examples]) if (!clipFor(w.ar)) silent.push(w.ar);
       for (const p of c.teach)
         for (const r of splitRuns(p)) if (r.ar && !r.text.includes('ـ') && !clipFor(r.text)) silent.push(r.text);
+    }
+    for (const n of Object.values(NOTICE)) {
+      for (const w of n.words) if (!clipFor(w.ar)) silent.push(w.ar);
+      for (const said of [n.shares, ...Object.values(n.also ?? {})])
+        for (const r of splitRuns(said)) if (r.ar && !r.text.includes('ـ') && !clipFor(r.text)) silent.push(r.text);
     }
     for (const d of Object.values(PRACTICE).flat()) {
       const line = drillLine(d);

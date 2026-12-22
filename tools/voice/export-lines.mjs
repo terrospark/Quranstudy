@@ -21,6 +21,7 @@ const { CHAPTERS } = await load('chapters.ts');
 const { PRACTICE } = await load('practice.ts');
 const { splitRuns } = await load('pages.ts');
 const { STORY } = await load('story.ts');
+const { NOTICE } = await load('content/notice.ts');
 
 export const keyFor = (text) => createHash('sha1').update(text.normalize('NFC')).digest('hex').slice(0, 16);
 
@@ -40,6 +41,12 @@ for (const c of CHAPTERS) {
   c.examples.forEach((x, i) => add(x.ar, `${c.id}.example${i}`));
 }
 for (const [id, story] of Object.entries(STORY)) story.forEach((l, i) => add(l.ar, `${id}.story${i}`));
+for (const [id, notice] of Object.entries(NOTICE)) {
+  notice.words.forEach((w, i) => add(w.ar, `${id}.notice${i}`));
+  for (const said of [notice.shares, ...Object.values(notice.also ?? {})]) {
+    for (const r of splitRuns(said)) if (r.ar) add(r.text, `${id}.notice`);
+  }
+}
 for (const drills of Object.values(PRACTICE)) {
   for (const d of drills) {
     // A gap sentence is spoken whole, with the right answer in the gap.

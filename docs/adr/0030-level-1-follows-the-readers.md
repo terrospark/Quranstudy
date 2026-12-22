@@ -1,0 +1,50 @@
+---
+status: accepted
+amends:
+  - 0022-the-arabic-ladder.md
+  - 0029-learning-that-sticks.md
+---
+
+# Level 1 follows the readers
+
+The founder asked for the Learn tab to teach the way the Madinah Arabic Reader books do. Level 1 already followed their order of points, but its pages worked the other way round: a list of words, then the rule, then the sentences. A reader's lesson opens with pictures and short sentences, goes on to exercises, and gives its "points to remember" and its word list last. The rule arrives when the Learner has already met what it explains.
+
+## Decision
+
+For Level 1 only, a Rung's pages come in this order. A page appears only where the Rung has something for it.
+
+1. **Cover**, with the Rung's picture.
+2. **Look.** Every new word as a card with a picture, at most four on a page, laid from the right. A tap says the word and opens its meaning. A word no picture can show has its meaning open from the start.
+3. **Talk.** The example sentences, with the meaning one tap away.
+4. **Notice.** About three words that share one point stand together, and the Learner says where they are alike: at the start, the middle or the end. The place lights up whichever was tapped. It is not marked or counted. Only Rungs with data have it.
+5. **Practise.** All the questions together, then building, spelling and correcting, then questions from older Rungs. A missed question shows the answer and its reason at once, and still comes back once.
+6. **The family story.**
+7. **Points to remember**, the note: every idea of the Rung on one page, then the ending card.
+8. **The word list**, then listening and word families.
+9. **The Quran pages and the end**, as in ADR 0029.
+
+- **The note is never out of reach.** Every page before it has "Open the note", which shows the same note over the page. "See the idea again" opens it at the idea the question tests. The page and the sheet are one component.
+- **No word is needed before a page has shown it.** A test walks Level 1 page by page and holds the sentences, questions and story to this.
+- **"Who is this?" moves to the first Rung**, with three words for people, where the books have it.
+- **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover with every answer kept. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
+- The Ground, Level 2 and Level 3 keep the order of ADR 0029.
+
+### What comes from the books and what does not
+
+- From the books: the order of points, the order of a lesson, the kinds of exercise, and teaching with pictures. Single dictionary words are shared by any course.
+- Not from the books: every sentence, story, question, explanation and drawing. They are written or drawn for Jariya. No line, conversation, character or picture is copied.
+- No teacher has read this Arabic yet, and the app goes on saying so where it did. Lessons stay labelled "not from the Quran".
+
+## Considered Options
+
+- **The new order in every level.** Rejected for now: Levels 2 and 3 have few words a picture can show, and their Rungs have not been checked for words used before they are shown.
+- **The rule on a page of its own near the start as well.** Rejected: the Learner would read it first and have nothing to notice. The note one tap away serves whoever wants it early.
+- **Raising the store's version.** Rejected: it would empty every saved place, in all levels.
+- **Asking again after a miss, as other levels do.** Rejected here: with two or three options, a second guess teaches little, and the reason is what the Learner needs.
+
+## Consequences
+
+- A Learner who finished the first Rung before this change meets the words for people in the second Rung without having seen their cards. Their meanings are a tap away.
+- Meanings and explanations are still in English only. Page names and buttons are in English, Arabic and Hausa.
+- New lines have no recorded voice until they are sent to be recorded. They are listed as awaiting, show no sound button, and the page teaches without them.
+- A new Level 1 word should come with a picture, or its card opens with the meaning.
