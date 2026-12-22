@@ -1,4 +1,6 @@
 import { useFocusEffect } from 'expo-router';
+import { DOCK_BOTTOM_GAP, PAGE_BOTTOM_GAP } from './mushafLayout';
+import { pageEndRuns, startCovers } from './studyStart';
 import { router } from '../../navigation/router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
@@ -6,7 +8,7 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
+import { useActiveLearnerId, useChapters, useChapterStart, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
 import { useKnownByHand } from './knownByHand';
 import type { Verse } from '../../api/types';
@@ -227,6 +229,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   const noMeta = !meta && !!chaptersError;
   const showBismillah = meta ? meta.bismillahPre : noMeta && chapter !== 1 && chapter !== 9;
   const verses = useVerses(chapter, translationId);
+  // Study shows a long surah's first ayat while the rest load, when the place it opens at is there.
+  const chapterStart = useChapterStart(chapter, translationId);
+  const [playingAtOpen] = useState(() => usePlayer.getState().verseKey);
+  const whole = verses.data !== undefined;
+  const studyVerses = verses.data ?? (chapterStart && startCovers(chapterStart, start.verse, playingAtOpen) ? chapterStart : undefined);
   // The same list Play uses (usePlayAction): a whole-surah or other-source reciter has its own.
   const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource).data;
   const nowPlayingMeta = useNowPlayingMeta(chapter);
@@ -267,18 +274,9 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   );
   // Study list: the last ayah of each printed page (in this surah) carries that page's button.
   const pageEnds = useMemo(() => {
-    const ends = new Map<string, string[]>();
-    if (!pageTickOn || surface !== 'study' || !verses.data) return ends;
-    let run: string[] = [];
-    verses.data.forEach((v, i) => {
-      run.push(v.verseKey);
-      if (verses.data![i + 1]?.pageNumber !== v.pageNumber) {
-        ends.set(v.verseKey, run);
-        run = [];
-      }
-    });
-    return ends;
-  }, [pageTickOn, surface, verses.data]);
+    if (!pageTickOn || surface !== 'study' || !studyVerses) return new Map<string, string[]>();
+    return pageEndRuns(studyVerses, whole);
+  }, [pageTickOn, surface, studyVerses, whole]);
   const { mutate: markDone } = useMarkDone(learnerId);
   // Foreground time in the reader feeds the "time read" stat.
   useReadingTimer(learnerId);
@@ -330,9 +328,9 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       : headerBottom;
   const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
   const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
-  const mushafBottom = stableInsets.bottom + 4;
-  const dockBottom = stableInsets.bottom + 8;
-  const keys = useMemo(() => verses.data?.map((v) => v.verseKey), [verses.data]);
+  const mushafBottom = stableInsets.bottom + PAGE_BOTTOM_GAP;
+  const dockBottom = stableInsets.bottom + DOCK_BOTTOM_GAP;
+  const keys = useMemo(() => studyVerses?.map((v) => v.verseKey), [studyVerses]);
   // The text is read in the band between the header and the bottom controls; it follows the
   // recitation inside that band (open controls: player 56 + gap 8 + toolbar 64 + margin 16).
   const bottomInset = insets.bottom + 16 + 56 + 8 + 64;
@@ -349,9 +347,9 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   // Open at the requested ayah. The list mounts only once the verses are in, so this is right
   // on its first render and the list never shows ayah 1 first.
   const initialIndex = useMemo(() => {
-    if (!start.verse || !verses.data) return -1;
-    return verses.data.findIndex((v) => v.verseNumber === start.verse);
-  }, [start.verse, verses.data]);
+    if (!start.verse || !studyVerses) return -1;
+    return studyVerses.findIndex((v) => v.verseNumber === start.verse);
+  }, [start.verse, studyVerses]);
   const follow = useAutoScroll<ReaderListItem>(chapter, keys, headerBottom, bottomInset, indexForKey, initialIndex);
   const { list, onScrollBeginDrag: followPause, onScroll: followScroll } = follow;
   // Auto Scroll in the list: the same steady pace as Free roam. A juz is measured in words here
@@ -359,8 +357,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   const scrollOffset = useRef(0);
   const [contentHeight, setContentHeight] = useState(0);
   const chapterWords = useMemo(
-    () => (verses.data ?? []).reduce((n, v) => n + v.words.filter((w) => w.charType !== 'end').length, 0),
-    [verses.data],
+    () => (studyVerses ?? []).reduce((n, v) => n + v.words.filter((w) => w.charType !== 'end').length, 0),
+    [studyVerses],
   );
   const autoScroll = useTimedAutoScroll(list as never, {
     pxPerJuz: contentHeight > 0 && chapterWords > 0 ? (contentHeight * WORDS_PER_JUZ) / chapterWords : 24000,
@@ -643,7 +641,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
             </>
           )
           : (() => {
-              const first = verses.data?.find((v) => v.pageNumber === item.pageNumber);
+              const first = studyVerses?.find((v) => v.pageNumber === item.pageNumber);
               return <MushafPageFooter pageNumber={item.pageNumber} juz={first?.juzNumber} hizb={first?.hizbNumber} />;
             })()
         : (
@@ -663,7 +661,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
           </>
         )
     ),
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas, verses.data, surface, pageEnds],
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, tajweed, highlightStyle, dailyPortionMark, fadeMs, highlightedStartingVerseKey, onMarkDone, onPlayAyah, learnerId, knownLemmas, studyVerses, surface, pageEnds],
   );
 
   const surahHeader = useMemo(
@@ -796,13 +794,13 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         bottom={mushafBottom}
       />
     );
-  } else if (verses.error) {
+  } else if (verses.error && !studyVerses) {
     body = (
       <View style={{ paddingTop: top }}>
         <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
       </View>
     );
-  } else if (verses.isLoading || !verses.data) {
+  } else if (!studyVerses) {
     body = (
       <View style={[styles.loading, { paddingTop: top }]}>
         <ShimmerList rows={6} rowHeight={120} gap={16} />
@@ -813,7 +811,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       <FlashList
         ref={list}
         testID="reader-list"
-        data={verses.data as ReaderListItem[]}
+        data={studyVerses as ReaderListItem[]}
         extraData={renderItem}
         keyExtractor={readerItemKey}
         getItemType={readerItemType}
@@ -836,7 +834,19 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
           ...(windowWidth >= 768 ? { paddingHorizontal: Math.max(0, Math.round((windowWidth - 720) / 2)) } : {}),
         }}
         ListHeaderComponent={surahHeader}
-        ListFooterComponent={surahFooter}
+        ListFooterComponent={
+          whole ? (
+            surahFooter
+          ) : verses.error ? (
+            <View testID="study-more-failed" style={{ paddingTop: 16 }}>
+              <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
+            </View>
+          ) : (
+            <View testID="study-more-loading" style={{ paddingTop: 16 }}>
+              <ShimmerList rows={3} rowHeight={120} gap={16} />
+            </View>
+          )
+        }
       />
     );
     const preview = <Reanimated.View style={[styles.readerBody, pinch.previewStyle]}>{wordList}</Reanimated.View>;

@@ -44,18 +44,28 @@ describe('isShortSource', () => {
 
 describe('alignFor', () => {
   it('centres short text of either language', () => {
-    expect(alignFor('arabic', true).textAlign).toBe('center');
-    expect(alignFor('latin', true).textAlign).toBe('center');
+    for (const rtl of [true, false]) {
+      expect(alignFor('arabic', true, rtl).textAlign).toBe('center');
+      expect(alignFor('latin', true, rtl).textAlign).toBe('center');
+    }
   });
 
-  it('puts long Arabic at the right edge and long English at the left, by writing direction', () => {
-    expect(alignFor('arabic', false)).toEqual({ textAlign: 'auto', writingDirection: 'rtl' });
-    expect(alignFor('latin', false)).toEqual({ textAlign: 'auto', writingDirection: 'ltr' });
+  it('leaves long text to the screen when both read the same way', () => {
+    expect(alignFor('latin', false, false)).toEqual({ textAlign: 'auto', writingDirection: 'ltr' });
+    expect(alignFor('arabic', false, true)).toEqual({ textAlign: 'auto', writingDirection: 'rtl' });
   });
 
-  it('never names a physical side, which React Native swaps under a right-to-left layout', () => {
+  // iOS takes 'auto' from the screen's direction, not the text's: on an English screen long
+  // Arabic sat on the left edge. 'right' is the far edge of the screen, which is where text
+  // reading the other way starts (React Native swaps it to the left on a right-to-left screen).
+  it('sends long text that reads the other way from the screen to its own starting edge', () => {
+    expect(alignFor('arabic', false, false)).toEqual({ textAlign: 'right', writingDirection: 'rtl' });
+    expect(alignFor('latin', false, true)).toEqual({ textAlign: 'right', writingDirection: 'ltr' });
+  });
+
+  it('never says left, which would put Arabic on the left of an English screen', () => {
     for (const language of ['arabic', 'latin'] as const) {
-      for (const short of [true, false]) expect(['left', 'right']).not.toContain(alignFor(language, short).textAlign);
+      for (const short of [true, false]) for (const rtl of [true, false]) expect(alignFor(language, short, rtl).textAlign).not.toBe('left');
     }
   });
 });

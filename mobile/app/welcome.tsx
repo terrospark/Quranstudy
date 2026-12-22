@@ -1,5 +1,6 @@
 import { useSampleAyat } from '../src/features/reader/useSampleAyat';
 import { router } from '../src/navigation/router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,12 +40,17 @@ type Step = 'who' | 'level' | 'day' | 'start';
 /**
  * The first thing a new install sees: who is this for, how well do they read Arabic, what the
  * day looks like, and one clear first step. Skippable at every point; answering never needs an account.
+ *
+ * Opened with `?account=new` it is for a new account on a phone someone else used before: the same
+ * questions, then the name form (/setup) in place of the first step, since the account exists already.
  */
 export default function Welcome() {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const sample = useSampleAyat();
   const signedIn = useSignedIn();
+  const { account } = useLocalSearchParams<{ account?: string }>();
+  const signingUp = account === 'new' && signedIn;
   // Family setup is left out of the MVP: without it the app is for the person holding it.
   const askWho = inMvp('family');
   const [step, setStep] = useState<Step>(askWho ? 'who' : 'level');
@@ -63,11 +69,18 @@ export default function Welcome() {
     router.replace('/today');
     if (href !== '/today') router.push(href as never);
   };
+  /** A new account: the answers are kept and the name form comes next. */
+  const toNameForm = (who: Audience | null) => {
+    if (who) useWelcome.getState().complete(who, who === 'child' ? null : level);
+    else useWelcome.getState().skip();
+    router.replace('/setup');
+  };
   const skip = () => {
     // A day confirmed earlier is not kept when the person skips the rest.
     usePortionChoice.getState().setPending(null);
     useWelcome.getState().setPreset(null);
-    finish('/today');
+    if (signingUp) toNameForm(null);
+    else finish('/today');
   };
 
   const pickAudience = (a: Audience) => {
@@ -80,7 +93,8 @@ export default function Welcome() {
       setDayChosen(false);
     }
     // A parent setting up only for a child has no Arabic level of their own to ask about.
-    setStep(a === 'child' ? 'start' : 'level');
+    if (a === 'child' && signingUp) toNameForm(a);
+    else setStep(a === 'child' ? 'start' : 'level');
   };
   const pickLevel = (l: ArabicLevel) => {
     void haptics.tick();
@@ -96,7 +110,8 @@ export default function Welcome() {
     useWelcome.getState().setPreset(preset);
     // The choice waits here and is saved once: an account that already has settings keeps them (usePendingPortion).
     usePortionChoice.getState().setPending(dayChoiceFor(preset, adhkar));
-    setStep('start');
+    if (signingUp) toNameForm(audience);
+    else setStep('start');
   };
   const recap: [string, string][] = dayChosen
     ? [[text.recapDay, presetLine(preset)], ...(adhkar ? [[text.recapAdhkar, text.recapAdhkarValue] as [string, string]] : [])]
@@ -131,7 +146,7 @@ export default function Welcome() {
             ))}
           </>
         )}
-        {step === 'who' && !notOnThisPlatform('childSignIn') && (
+        {step === 'who' && !signingUp && !notOnThisPlatform('childSignIn') && (
           <Pressable accessibilityRole="button" accessibilityLabel={copy.welcomeChildJoin} onPress={() => router.push('/child-join')} style={styles.link}>
             <Text style={[styles.linkText, { color: j.accent }]}>{copy.welcomeChildJoin}</Text>
           </Pressable>
@@ -160,7 +175,7 @@ export default function Welcome() {
               {text.dayTitle}
             </Text>
             <Text style={[styles.subtitle, { color: j.soft }]}>{text.dayBody}</Text>
-            <DayStep preset={preset} onPreset={setPreset} adhkar={adhkar} onAdhkar={setAdhkar} signedIn={!!learnerId} />
+            <DayStep preset={preset} onPreset={setPreset} adhkar={adhkar} onAdhkar={setAdhkar} signedIn={!!learnerId} bare={signingUp} />
           </>
         )}
         {step === 'start' && plan && (

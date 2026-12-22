@@ -21,18 +21,21 @@ export interface HintDef {
   screen: HintScreen;
   region: HintRegion;
   anchor?: HintAnchor;
-  /** The old one-flag-per-screen tip this hint replaces. */
-  legacy: TipId;
+  /**
+   * The old one-flag-per-screen tip that already taught this. The old Reader cards closed at the
+   * first word tap, so that flag says the person has tapped a word and nothing about the rest.
+   */
+  legacy?: TipId;
 }
 
 /** In the order a person meets them. */
 export const HINTS: readonly HintDef[] = [
   { id: 'reader.ayah', screen: 'reader', region: 'aboveDock', legacy: 'reader' },
-  { id: 'reader.listen', screen: 'reader', region: 'aboveDock', anchor: 'play', legacy: 'reader' },
-  { id: 'reader.mode', screen: 'reader', region: 'underHeader', legacy: 'reader' },
-  { id: 'reader.surah', screen: 'reader', region: 'underHeader', legacy: 'reader' },
-  { id: 'reader.page', screen: 'reader', region: 'aboveDock', anchor: 'panel', legacy: 'reader' },
-  { id: 'reader.voice', screen: 'reader', region: 'aboveDock', anchor: 'mic', legacy: 'reader' },
+  { id: 'reader.listen', screen: 'reader', region: 'aboveDock', anchor: 'play' },
+  { id: 'reader.mode', screen: 'reader', region: 'underHeader' },
+  { id: 'reader.surah', screen: 'reader', region: 'underHeader' },
+  { id: 'reader.page', screen: 'reader', region: 'aboveDock', anchor: 'panel' },
+  { id: 'reader.voice', screen: 'reader', region: 'aboveDock', anchor: 'mic' },
   { id: 'tafsir.size', screen: 'tafsir', region: 'inline', legacy: 'tafsir' },
   { id: 'practice.word', screen: 'practice', region: 'inline', legacy: 'practice' },
 ];

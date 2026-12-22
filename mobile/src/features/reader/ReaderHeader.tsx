@@ -85,7 +85,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
             </Text>
           </View>
         )}
-        <HintPulse on={chipHinted} radius={22} style={styles.chipSlot}>
+        <HintPulse on={chipHinted} radius={22} inside style={styles.chipSlot}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.chipLabel(name)}

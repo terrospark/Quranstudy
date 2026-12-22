@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useDailyPortionHistory } from '../../../api/family';
-import { useChapters, useVerseRange } from '../../../api/queries';
-import type { Chapter, DailyPortionState, Verse, Word } from '../../../api/types';
+import { useChapters } from '../../../api/queries';
+import type { Chapter, DailyPortionState } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
@@ -16,7 +16,6 @@ jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
   useChapters: jest.fn(),
-  useVerseRange: jest.fn(),
 }));
 jest.mock('../../../api/family', () => ({ useDailyPortionHistory: jest.fn() }));
 jest.mock('../../../api/supabase', () => ({}));
@@ -38,12 +37,6 @@ function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
     ...over,
   };
 }
-const TEXT = 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ';
-const verse = {
-  verseKey: '34:18',
-  textUthmani: TEXT,
-  words: Array.from({ length: 4 }, (_, i) => ({ position: i + 1, charType: 'word' }) as Word),
-} as unknown as Verse;
 const week = (['done', 'done', 'missed', 'done', 'done', 'done', 'done'] as const).map((status, i) => ({ date: `2026-11-2${i + 1}`, status }));
 
 const hero = (s: DailyPortionState | undefined, dueCount = 0) => (
@@ -55,7 +48,6 @@ beforeEach(() => {
   useReaderPosition.setState({ lastReaderPath: null });
   useThemeSettings.setState({ showStats: true, family: 'lapis', appearance: 'light' });
   (useChapters as jest.Mock).mockReturnValue({ data: chapters });
-  (useVerseRange as jest.Mock).mockReturnValue({ data: [verse], error: null, refetch: jest.fn() });
   (useDailyPortionHistory as jest.Mock).mockReturnValue({ data: week });
 });
 
@@ -65,10 +57,18 @@ it('open: amount, title and Start reading', async () => {
   expect(screen.getByText("Today's portion")).toBeTruthy();
   expect(screen.getByText('5 ayat')).toBeTruthy();
   expect(screen.getByText('Saba 18 to 22')).toBeTruthy();
-  expect(screen.getByText(TEXT)).toBeTruthy();
   expect(screen.getByLabelText('0 of 5 ayat read')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Start reading' }));
   expect(router.push).toHaveBeenCalledWith('/reader/34?verse=18');
+});
+
+it('keeps the words of the button in sight, and a tap on them opens the portion too', async () => {
+  await render(hero(state()));
+  const words = screen.getByText('Start reading', { includeHiddenElements: true });
+  await fireEvent.press(words);
+  expect(router.push).toHaveBeenCalledWith('/reader/34?verse=18');
+  // A screen reader still finds one button.
+  expect(screen.getAllByRole('button')).toHaveLength(1);
 });
 
 it('done: Done today, read amount, week dots and Keep reading', async () => {
@@ -76,13 +76,12 @@ it('done: Done today, read amount, week dots and Keep reading', async () => {
   await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } })));
   expect(screen.getByText('Done today')).toBeTruthy();
   expect(screen.getByText('5 ayat read today')).toBeTruthy();
-  expect(screen.getByText('3 days flowing')).toBeTruthy();
+  expect(screen.getByTestId('done-more')).toHaveTextContent('3 days flowing · Saba 18 to 22');
   expect(screen.getAllByTestId('week-day-done')).toHaveLength(6);
   expect(screen.getAllByTestId('week-day-missed')).toHaveLength(1);
   expect(screen.getByText('Sat')).toBeTruthy();
   expect(screen.getByText('Fri')).toBeTruthy();
   expect(screen.getByLabelText('6 of 7 days flowed this week')).toBeTruthy();
-  expect(screen.queryByText(TEXT)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Keep reading' }));
   expect(router.push).toHaveBeenCalledWith('/reader/34?verse=22');
 });
@@ -109,17 +108,6 @@ it('hero text passes 4.5:1 on both gradient stops, light and dark', () => {
   expect(heroColours(palette('lapis', true)).ink).toBe('#F1F2F8');
   const solid = heroColours(palette('lapis', false, true));
   expect(solid.stops[0]).toBe(solid.stops[1]);
-});
-
-it('Arabic line has rtl direction, ar language and line height ≥ 2.25×', async () => {
-  await render(hero(state()));
-  const line = screen.getByText(TEXT);
-  const style = StyleSheet.flatten(line.props.style);
-  expect(style.writingDirection).toBe('rtl');
-  expect(style.fontFamily).toBe('AmiriQuran');
-  expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(2.25);
-  expect(line.props.accessibilityLanguage).toBe('ar');
-  expect(line.props.numberOfLines).toBeUndefined();
 });
 
 it('allows font scaling to 2 and wraps instead of clipping', async () => {
@@ -153,14 +141,12 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
   expect(c.fill).toBe('#23389A');
   expect(c.buttonFill).toBe('#FFFFFF');
   expect(c.buttonInk).toBe('#141E5C');
-  expect(StyleSheet.flatten(screen.getByText(TEXT).props.style).fontSize).toBe(30);
-  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(22);
-  // The board's hero: radius 28, a 52 pt button, and its star-lattice backdrop behind the words.
+  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(20);
+  // The board's hero: radius 28, a round button in the day's ring, and its star-lattice backdrop behind the words.
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).borderRadius).toBe(28);
   expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
-  const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Start reading' }).props.style);
-  expect(button.minHeight).toBe(52);
-  expect(button.backgroundColor).toBe('#FFFFFF');
+  const button = within(screen.getByRole('button', { name: 'Start reading' })).getByTestId('portion-ring-button');
+  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 48, backgroundColor: '#FFFFFF' });
 });
 
 it('open after some reading: the count reads done of goal', async () => {
@@ -177,8 +163,8 @@ it('done: the same blue card with a gold Done today pill and a white Keep readin
   const c = heroColours(palette('lapis', false));
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
   expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');
-  expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(24);
-  expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Keep reading' }).props.style).backgroundColor).toBe('#FFFFFF');
+  expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(20);
+  expect(StyleSheet.flatten(within(screen.getByRole('button', { name: 'Keep reading' })).getByTestId('portion-ring-button').props.style).backgroundColor).toBe('#FFFFFF');
   // One button, as on the board: the portion is changed from Settings.
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
 });
@@ -247,7 +233,7 @@ describe('ways', () => {
       ),
     );
     expect(screen.getByText('Done today')).toBeTruthy();
-    expect(screen.getByTestId('done-by').props.children).toBe('Done by memorizing');
+    expect(screen.getByTestId('done-more')).toHaveTextContent(/^Done by memorizing/);
     expect(screen.getByText('3 ayat memorized today')).toBeTruthy();
   });
 

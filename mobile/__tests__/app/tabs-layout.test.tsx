@@ -16,6 +16,8 @@ import TabsLayout from "../../app/(tabs)/_layout";
 import SearchLayout from "../../app/(tabs)/search/_layout";
 import { palette } from "../../src/theme/palettes";
 import { useThemeSettings } from "../../src/theme/settings";
+import { useAuth } from "../../src/state/auth";
+import { useWelcome } from "../../src/state/welcome";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -25,8 +27,9 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("../../src/api/queries", () => ({
   useChapters: () => ({ data: undefined }),
   useRecitation: () => ({ data: undefined }),
-  useMe: () => ({ data: undefined }),
+  useMe: () => ({ data: mockMe }),
 }));
+let mockMe: { account: { role: string } | null; learners: unknown[] } | undefined;
 
 let mockWidth = 390;
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
@@ -55,6 +58,8 @@ const routes = {
   "(tabs)/memorize": () => <Text>Memorize screen</Text>,
   "(tabs)/search/_layout": SearchLayout,
   "(tabs)/search/index": () => <Text>Search screen</Text>,
+  welcome: () => <Text>Welcome screen</Text>,
+  setup: () => <Text>Name screen</Text>,
 };
 
 type El = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
@@ -75,6 +80,9 @@ const part = (trigger: El, type: unknown) =>
 
 beforeEach(() => {
   seen.length = 0;
+  mockMe = undefined;
+  useAuth.getState().set("out");
+  useWelcome.setState({ stale: false });
   mockWidth = 390;
   Platform.OS = "ios";
   // An iPhone on iOS 26, where the system draws the bar; each case below says when it is not.
@@ -84,6 +92,31 @@ beforeEach(() => {
     family: "paper",
     appearance: "light",
     reduceGlass: false,
+  });
+});
+
+describe("a new account with no profile yet", () => {
+  beforeEach(() => {
+    useAuth.getState().set("in");
+    mockMe = { account: null, learners: [] };
+  });
+
+  it("goes to the name form when the welcome was answered for it", async () => {
+    await renderRouter(routes, { initialUrl: "/today" });
+    expect(await screen.findByText("Name screen")).toBeTruthy();
+  });
+
+  it("is asked the welcome questions first when the answers on this phone are someone else's", async () => {
+    useWelcome.setState({ stale: true });
+    await renderRouter(routes, { initialUrl: "/today" });
+    expect(await screen.findByText("Welcome screen")).toBeTruthy();
+  });
+
+  it("an account that already has a profile is never sent back to the welcome", async () => {
+    useWelcome.setState({ stale: true });
+    mockMe = { account: { role: "learner" }, learners: [{ id: "L1" }] };
+    await renderRouter(routes, { initialUrl: "/today" });
+    expect(await screen.findByText("Today screen")).toBeTruthy();
   });
 });
 

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { useMe } from '../../src/api/queries';
 import { useSignedIn } from '../../src/state/auth';
+import { useWelcome } from '../../src/state/welcome';
 import { useReaderSettings } from '../../src/features/reader/readerSettings';
 import { preloadMushafWidths } from '../../src/features/reader/mushafWidths';
 import { mushafFace } from '../../src/features/reader/script';
@@ -48,9 +49,13 @@ export default function TabsLayout() {
   const playing = usePlayer((s) => s.chapter != null);
   const signedIn = useSignedIn();
   const me = useMe();
+  const stale = useWelcome((s) => s.stale);
 
   // Signed in but nothing on the server yet: the first sign-in still has to create the profile.
-  if (signedIn && me.data && needsProfile(me.data)) return <Redirect href="/setup" />;
+  if (signedIn && me.data && needsProfile(me.data)) {
+    // Someone else answered the welcome on this phone and has since left: ask this person too.
+    return <Redirect href={stale ? '/welcome?account=new' : '/setup'} />;
+  }
 
   if (!native) {
     return (

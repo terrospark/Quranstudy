@@ -7,6 +7,15 @@ import { useRootThread } from '../rootThread';
 import { useKnownWords, useStartWord, useVocabWord } from '../../../api/vocab';
 import { copy } from '../../../copy';
 import { WordSheet } from '../WordSheet';
+import { useReaderSettings } from '../readerSettings';
+
+// What Quran Foundation sends for the printed page: a private glyph code and its page number.
+let mockGlyph: { codeV2?: string; v2Page?: number } = {};
+let mockFontLoaded = true;
+jest.mock('../qcfFont', () => ({
+  ...jest.requireActual('../qcfFont'),
+  useQcfPageFont: (page: number, enabled: boolean) => (enabled && mockFontLoaded ? `QCF2P${page}` : null),
+}));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../audio/player', () => ({
@@ -24,6 +33,7 @@ jest.mock('../useVerse', () => {
           audioUrl: null,
           transliteration: { text: 'al-ḥamdu' },
           translation: { text: 'All praises' },
+          ...mockGlyph,
         },
       ],
     },
@@ -79,6 +89,9 @@ const ROOT = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGlyph = {};
+  mockFontLoaded = true;
+  useReaderSettings.setState({ script: 'uthmani', tajweed: false, mushafGlyphs: true });
   (useKnownWords as jest.Mock).mockReturnValue({ data: { lemmas: [] } });
   (useWordGrammar as jest.Mock).mockReturnValue({
     data: { location: '1:2:1', lemma: 'حَمْد', pos: 'noun', line: 'Noun · masculine singular · nominative' },
@@ -94,6 +107,40 @@ beforeEach(() => {
   });
   (useVocabWord as jest.Mock).mockReturnValue({ data: { lemma: 'حَمْد', state: 'new', streak: 0, dueOn: null, example: null } });
   (useStartWord as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false, isSuccess: false });
+});
+
+describe('the word itself', () => {
+  const ready = () => mockRoot({ data: ROOT, error: null, isPending: false, refetch: jest.fn() });
+  const hero = () => screen.getByTestId('word-sheet-word');
+  const flatStyle = () => Object.assign({}, ...[hero().props.style].flat(Infinity));
+
+  it('is drawn as the printed Mushaf glyph, in its page font, so its marks sit where the page puts them', async () => {
+    mockGlyph = { codeV2: '\uFC52', v2Page: 562 };
+    ready();
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(hero().props.children).toBe('\uFC52');
+    expect(flatStyle().fontFamily).toBe('QCF2P562');
+    // A glyph code says nothing to a screen reader: it is given the word's own letters.
+    expect(hero().props.accessibilityLabel).toBe('ٱلْحَمْدُ');
+  });
+
+  it('keeps the text face while the page font is still loading', async () => {
+    mockGlyph = { codeV2: '\uFC52', v2Page: 562 };
+    mockFontLoaded = false;
+    ready();
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(hero().props.children).toBe('ٱلْحَمْدُ');
+    expect(flatStyle().fontFamily).not.toBe('QCF2P562');
+  });
+
+  it('keeps the coloured text when Tajweed colours are on (the page fonts are one colour)', async () => {
+    mockGlyph = { codeV2: '\uFC52', v2Page: 562 };
+    useReaderSettings.setState({ tajweed: true });
+    ready();
+    await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(flatStyle().fontFamily).not.toBe('QCF2P562');
+    expect(JSON.stringify(screen.toJSON())).not.toContain('\uFC52');
+  });
 });
 
 describe('word sheet layout', () => {

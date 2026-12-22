@@ -22,7 +22,7 @@ export function isSettled(id: HintId, s: Settled): boolean {
   if (s.done.includes(id)) return true;
   if ((s.skips[id] ?? 0) >= RETIRE_AFTER_SKIPS) return true;
   const def = HINTS.find((h) => h.id === id);
-  return !!def && s.oldSeen.includes(def.legacy);
+  return !!def?.legacy && s.oldSeen.includes(def.legacy);
 }
 
 /** The one hint to show now, or null. Pure: the caller says what is eligible and what happened. */

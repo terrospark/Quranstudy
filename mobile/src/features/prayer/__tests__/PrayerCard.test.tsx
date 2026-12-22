@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { PrayerCard } from '../PrayerCard';
 import { usePrayerSettings } from '../settings';
 import { contrastRatio } from '../colours';
+import { blend, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -30,16 +31,17 @@ jest.mock('../usePrayerData', () => ({
 }));
 jest.mock('../usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
-it('fills the NEXT prayer with the custom accent, readable on it', async () => {
+it('washes the NEXT prayer with the custom accent, dimly, readable on it', async () => {
   usePrayerSettings.setState({
     colours: { accent: { h: 120, s: 1, b: 1 }, highlight: null, text: null },
   });
   await render(<PrayerCard />);
 
   const tile = screen.getByLabelText(/^Asr, next prayer, .+, in 1h$/);
-  expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe('#00ff00');
+  const wash = StyleSheet.flatten(tile.props.style).backgroundColor;
+  expect(wash).toBe('#B3FFB3');
   const ink = StyleSheet.flatten(screen.getByText('Asr').props.style).color;
-  expect(contrastRatio(ink, '#00ff00')).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(ink, wash)).toBeGreaterThanOrEqual(4.5);
 
   usePrayerSettings.setState({ colours: { accent: null, highlight: null, text: null } });
 });
@@ -64,8 +66,8 @@ it('fills only the next prayer; the others sit straight on the card', async () =
   await render(<PrayerCard />);
   const j = palette('lapis', false);
   const next = screen.getByLabelText(/^Asr, next prayer/);
-  expect(StyleSheet.flatten(next.props.style).backgroundColor).toBe(j.buttonFill);
-  expect(StyleSheet.flatten(screen.getByText('Asr').props.style).color).toBe(j.buttonInk);
+  expect(StyleSheet.flatten(next.props.style).backgroundColor).toBe(blend(withAlpha(j.gold, 0.3), j.card));
+  expect(StyleSheet.flatten(screen.getByText('Asr').props.style).color).toBe(j.ink);
   const current = screen.getByLabelText(/^Dhuhr, /);
   expect(StyleSheet.flatten(current.props.style).backgroundColor).toBeUndefined();
   expect(contrastRatio(StyleSheet.flatten(screen.getByText('Fajr').props.style).color, j.card)).toBeGreaterThanOrEqual(4.5);

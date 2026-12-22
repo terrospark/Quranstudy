@@ -279,7 +279,7 @@ describe('Today: the family river', () => {
     await render(ui);
     const card = screen.getByTestId('your-stream');
     expect(within(card).getByText('Done today')).toBeTruthy();
-    expect(within(card).getByText('Al-Mulk 1 to 10')).toBeTruthy();
+    expect(within(card).getByText(/Al-Mulk 1 to 10$/)).toBeTruthy();
     expect(within(card).queryByRole('progressbar')).toBeNull();
     expect(within(card).queryByRole('button', { name: /Start reading|Continue reading/ })).toBeNull();
     await fireEvent.press(within(card).getByRole('button', { name: 'Keep reading' }));

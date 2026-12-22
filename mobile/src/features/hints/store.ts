@@ -9,6 +9,8 @@ export interface HintsState {
   done: HintId[];
   skips: Partial<Record<HintId, number>>;
   stopped: boolean;
+  /** Counts "Show tips again", so a screen that stayed open underneath starts its visit over. Not saved. */
+  resets: number;
   did: (id: HintId) => void;
   skipped: (id: HintId) => void;
   stopAll: () => void;
@@ -21,10 +23,11 @@ export const useHints = create<HintsState>()(
       done: [],
       skips: {},
       stopped: false,
+      resets: 0,
       did: (id) => set((s) => (s.done.includes(id) ? s : { done: [...s.done, id] })),
       skipped: (id) => set((s) => ({ skips: { ...s.skips, [id]: (s.skips[id] ?? 0) + 1 } })),
       stopAll: () => set({ stopped: true }),
-      reset: () => set({ done: [], skips: {}, stopped: false }),
+      reset: () => set((s) => ({ done: [], skips: {}, stopped: false, resets: s.resets + 1 })),
     }),
     {
       name: 'jariya.hints',

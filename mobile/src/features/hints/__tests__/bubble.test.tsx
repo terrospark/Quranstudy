@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { useReducedMotion, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 
 import { copy } from '../../../copy';
@@ -204,6 +204,27 @@ describe('HintPulse', () => {
     expect(withRepeat).toHaveBeenCalled();
     const timing = (withTiming as jest.Mock).mock.calls.find((c) => c[0] === 1.06);
     expect(timing?.[1].duration).toBe(900);
+  });
+
+  it('inside: the ring stays within the control and the control is not scaled', async () => {
+    await render(
+      <HintPulse on inside>
+        <Text>mode</Text>
+      </HintPulse>,
+    );
+    const ring = StyleSheet.flatten(screen.getByTestId('hint-pulse-ring').props.style);
+    expect([ring.top, ring.bottom, ring.start, ring.end]).toEqual([0, 0, 0, 0]);
+    expect((withTiming as jest.Mock).mock.calls.find((c) => c[0] === 1.06)).toBeUndefined();
+    expect(withRepeat).toHaveBeenCalled();
+  });
+
+  it('draws the ring in the colour it is given, for a control that sits on the accent colour', async () => {
+    await render(
+      <HintPulse on inside color="#fefefe">
+        <Text>mode</Text>
+      </HintPulse>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('hint-pulse-ring').props.style).borderColor).toBe('#fefefe');
   });
 
   it('keeps its children mounted when it turns on', async () => {

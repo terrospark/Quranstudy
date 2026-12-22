@@ -46,6 +46,7 @@ describe('readerQuiet', () => {
     voiceOpen: false,
     panelOpen: false,
     selected: false,
+    wordOpen: false,
     revealed: true,
     loading: false,
     playing: false,

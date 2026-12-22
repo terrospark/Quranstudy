@@ -31,10 +31,11 @@ const routes = {
   today: () => <Text>Today screen</Text>,
   'reader/[chapter]': () => <Text>Reader screen</Text>,
   'sign-in': () => <Text>Sign in screen</Text>,
+  setup: () => <Text>Name screen</Text>,
 };
 
 beforeEach(() => {
-  useWelcome.setState({ done: false, audience: null, level: null, preset: null, fresh: false });
+  useWelcome.setState({ done: false, audience: null, level: null, preset: null, fresh: false, stale: false });
   // The language was picked on the screen before (see language.test.tsx).
   useInterfaceLanguage.setState({ account: 'en', byLearner: {} });
   useAuth.getState().set('out');
@@ -178,4 +179,31 @@ it('drops a confirmed day when the welcome is skipped afterwards', async () => {
   await waitFor(() => screen.getByText('Today screen'));
   expect(usePortionChoice.getState().pending).toBeNull();
   expect(useWelcome.getState().preset).toBeNull();
+});
+
+describe('for a new account on a phone that was used before', () => {
+  beforeEach(() => {
+    useAuth.getState().set('in');
+    useWelcome.setState({ done: true, stale: true });
+  });
+
+  it('asks the level and the day, then goes to the name form with the answers kept', async () => {
+    await renderRouter(routes, { initialUrl: '/welcome?account=new' });
+    await fireEvent.press(screen.getByRole('button', { name: 'I can read slowly' }));
+    // The account exists already: nothing here is "until you make a free account".
+    expect(screen.queryByTestId('welcome-day-guest')).toBeNull();
+    expect(screen.queryByTestId('welcome-day-change')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Both, 1 page, or 3 new ayat' }));
+    await next();
+    await waitFor(() => screen.getByText('Name screen'));
+    expect(useWelcome.getState()).toMatchObject({ done: true, audience: 'me', level: 'some', preset: 'both', fresh: true, stale: false });
+    expect(usePortionChoice.getState().pending).toMatchObject({ ways: 'either' });
+  });
+
+  it('skipping goes to the name form and does not ask again', async () => {
+    await renderRouter(routes, { initialUrl: '/welcome?account=new' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => screen.getByText('Name screen'));
+    expect(useWelcome.getState()).toMatchObject({ stale: false, audience: null });
+  });
 });
