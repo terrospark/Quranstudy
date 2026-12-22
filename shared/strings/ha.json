@@ -1401,6 +1401,8 @@
   "lookTitleOf": "Sababbin kalmomi, {n} cikin {total}",
   "lookHint": "Taɓa kati don jin kalmar da ganin ma’anarta.",
   "lookHintRead": "Karanta kowace kalma da ma’anarta. Taɓa kati don ji.",
+  "lookHintReadOnly": "Karanta kowace kalma da ma’anarta.",
+  "lookHintSee": "Taɓa kati don ganin ma’anar kalmar.",
   "noticeTitle": "Me waɗannan suka yi tarayya a kai?",
   "noticeHint": "Duba kowanne daga dama zuwa hagu. A ina suka yi kama? Kowace amsa ta yi.",
   "noticeStart": "Farko",

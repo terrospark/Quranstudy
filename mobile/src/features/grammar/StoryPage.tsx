@@ -6,6 +6,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import { SpeakButton, useWarm } from './Speak';
 import { storyBefore, storyOf, type StoryLine } from './story';
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   line: { borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
-  row: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  row: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   ar: { flex: 1, fontFamily: AR, fontSize: 29, lineHeight: arLine(29), textAlign: 'right', writingDirection: 'rtl' },
   arBefore: { flex: 1, fontFamily: AR, fontSize: 23, lineHeight: arLine(23), textAlign: 'right', writingDirection: 'rtl' },
   show: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },

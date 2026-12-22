@@ -1403,6 +1403,8 @@
   "lookTitleOf": "New words, {n} of {total}",
   "lookHint": "Tap a card to hear the word and see its meaning.",
   "lookHintRead": "Read each word with its meaning. Tap a card to hear it.",
+  "lookHintReadOnly": "Read each word with its meaning.",
+  "lookHintSee": "Tap a card to see its meaning.",
   "noticeTitle": "What do these share?",
   "noticeHint": "Look at each one from right to left. Where are they alike? Any answer is fine.",
   "noticeStart": "Start",

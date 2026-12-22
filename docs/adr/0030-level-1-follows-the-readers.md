@@ -25,11 +25,11 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 
 - **The note is never out of reach.** Every page before it has "Open the note", which shows the same note over the page. "See the idea again" opens it at the idea the question tests. The page and the sheet are one component.
 - **No word is needed before a page has shown it.** A test walks Level 1 page by page and holds the sentences, questions and story to this.
-- **Signs on the ending, and they fade.** On look, notice, note and ending pages a taught word is drawn from the lesson font's own outlines, with a gold bead behind the mark above for -u, a teal drop below for -i, a rose leaf above for -a, a second bead for the -n, a bar under al- and two dots under the feminine ending. Place and shape carry the meaning, and colour repeats it, in fixed light and dark pairs that an accent does not change.
+- **Signs on the ending, and they fade.** On look, notice, note and ending pages a taught word is drawn from the lesson font's own outlines, with a gold bead behind the mark above for -u, a teal drop below for -i, a rose leaf above for -a, a second bead joined to it for the -n, a bar under al- and two dots under the feminine ending. The mark itself is drawn larger on its bead, so it can be read on a small card. Place and shape carry the meaning, and colour repeats it, in fixed light and dark pairs that an accent does not change.
 - Signs stand in the Rung that teaches the ending and in the next one. After that a new word is plain and a tap brings them back. A vowel that is not an ending gets no sign. Sentences stay ordinary text, and Quran text is never drawn this way.
 - **A picture shows only what it honestly can.** A word it would mislead on has its meaning open instead. People have no faces, and no prophet, angel or Quran text is ever drawn.
 - **"Who is this?" moves to the first Rung**, with three words for people, where the books have it.
-- **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover with every answer kept. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
+- **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover and asks its questions from the start, because 36 question ids now hold another question and an old answer must not stand for it. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
 - The Ground, Level 2 and Level 3 keep the order of ADR 0029.
 
 ### What moved to match the books

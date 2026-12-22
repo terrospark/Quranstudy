@@ -9,6 +9,7 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
 import type { PictureUse } from './content/pictures';
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
   coverTitle: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
   teach: { flexGrow: 1, minHeight: 220, justifyContent: 'center', paddingVertical: 8, gap: 18, width: '100%', maxWidth: 640, alignSelf: 'center' },
   numeral: { position: 'absolute', bottom: -56, right: -4, fontFamily: AR, fontSize: 120, lineHeight: 246 },
-  teachFlow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', direction: 'ltr' },
+  teachFlow: { ...quranLtr, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
   teachText: { fontFamily: font.uiMedium, fontSize: 19, lineHeight: TEACH_PITCH },
   teachGap: { marginRight: 6 },
   // Arabic runs right to left inside a paragraph that runs left to right.

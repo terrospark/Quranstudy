@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Quran text is always laid out right to left, whatever the interface language.
  *
@@ -12,4 +14,6 @@
  * physical left/right offsets that must not mirror:
  *   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap' }
  */
-export const quranLtr = { direction: 'ltr' } as const;
+const pinned = { direction: 'ltr' } as const;
+// React Native Web refuses `direction` in a style and calls the same CSS property `writingDirection`.
+export const quranLtr = Platform.OS === 'web' ? ({ writingDirection: 'ltr' } as unknown as typeof pinned) : pinned;

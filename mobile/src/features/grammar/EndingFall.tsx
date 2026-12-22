@@ -8,6 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { ENDING_BEFORE, endingFor, type BeforeId } from './ending';
 import { AR, arLine } from './arabicFace';
@@ -157,7 +158,7 @@ export function EndingFall() {
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 16, paddingVertical: 16, borderRadius: 24, gap: 10 },
   section: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
-  stage: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: TRACK + 8 },
+  stage: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: TRACK + 8 },
   track: { width: BEAD + 6, height: TRACK },
   line: { position: 'absolute', left: 0, right: 0, top: LINE, height: 3, borderRadius: 2 },
   bead: { position: 'absolute', left: 3, top: 0, width: BEAD, height: BEAD, borderRadius: BEAD / 2, borderWidth: 2 },

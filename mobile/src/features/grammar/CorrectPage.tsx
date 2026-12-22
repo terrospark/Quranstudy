@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import type { Correction } from './correct';
 import { MixedText } from './MixedText';
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 12, gap: 8, alignItems: 'center' },
   line: { fontFamily: AR, fontSize: 32, lineHeight: arLine(32), writingDirection: 'rtl', textAlign: 'center' },
   // The line reads from the right, whatever language the interface is in.
-  words: { flexDirection: 'row-reverse', direction: 'ltr', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   word: { minWidth: 44, minHeight: 48, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   wordText: { fontFamily: AR, fontSize: 28, lineHeight: arLine(28), writingDirection: 'rtl', textAlign: 'center' },
   struck: { textDecorationLine: 'line-through' },

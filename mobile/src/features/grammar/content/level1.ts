@@ -352,6 +352,7 @@ export const LEVEL1: readonly Chapter[] = [
     examples: [
       w('هَؤُلَاءِ طُلَّابٌ.', 'These are students.'),
       w('هَؤُلَاءِ مُدَرِّسُونَ.', 'These are teachers.'),
+      w('هَذَا كِتَابٌ مِنَ الْمُدَرِّسِينَ.', 'This is a book from the teachers.'),
       w('أُولَئِكَ مُسْلِمُونَ.', 'Those are Muslims.'),
       w('هُمْ فِي الْمَسْجِدِ.', 'They are in the mosque.'),
       w('الطُّلَّابُ ذَهَبُوا إِلَى الْمَسْجِدِ.', 'The students went to the mosque.'),
@@ -378,9 +379,9 @@ export const LEVEL1: readonly Chapter[] = [
     examples: [
       w('نَحْنُ مُسْلِمُونَ.', 'We are Muslims.'),
       w('هَذَا بَيْتُنَا.', 'This is our house.'),
-      w('أَيْنَ مُدَرِّسُكُمْ؟ مُدَرِّسُنَا فِي الْمَسْجِدِ.', 'Where is your teacher? Our teacher is in the mosque.'),
+      w('أَيْنَ مِفْتَاحُكُمْ؟ مِفْتَاحُنَا عَلَى الْمَكْتَبِ.', 'Where is your key? Our key is on the desk.'),
       w('أَأَنْتُمْ مِنَ الْهِنْدِ؟', 'Are you from India?'),
-      w('أَيْنَ ذَهَبْتُمْ؟ ذَهَبْنَا إِلَى الْمَدْرَسَةِ.', 'Where did you go? We went to the school.'),
+      w('أَذَهَبْتُمْ إِلَى الْبَحْرِ؟ لَا، ذَهَبْنَا إِلَى الْمَدِينَةِ.', 'Did you go to the sea? No, we went to the city.'),
       w('أَيُّ قَلَمٍ هَذَا؟', 'Which pen is this?'),
     ],
   },
@@ -406,7 +407,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('الْوَلَدُ فِي الْمَدْرَسَةِ قَبْلَ الْفَجْرِ.', 'The boy is at school before dawn.'),
       w('أَأَنْتُنَّ مِنَ الْمَدِينَةِ؟', 'Are you (women) from the city?'),
       w('أَيْنَ كِتَابُكُنَّ؟', 'Where is your book? (to many women)'),
-      w('أَذَهَبْتُنَّ إِلَى الدَّرْسِ؟ نَعَمْ، ذَهَبْنَا بَعْدَ الصَّلَاةِ.', 'Did you (women) go to the lesson? Yes, we went after the prayer.'),
+      w('ذَهَبْتُنَّ إِلَى الْمَسْجِدِ قَبْلَ الْفَجْرِ.', 'You (women) went to the mosque before dawn.'),
     ],
   },
   {
@@ -446,7 +447,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('هَذِهِ بُيُوتٌ جَدِيدَةٌ.', 'These are new houses.'),
       w('الْأَوْلَادُ فِي الْمَسْجِدِ.', 'The boys are in the mosque.'),
       w('الْأَقْلَامُ عَلَى الْمَكْتَبِ.', 'The pens are on the desk.'),
-      w('أَيْنَ الْكُتُبُ؟ هِيَ فِي الْغُرْفَةِ.', 'Where are the books? They are in the room.'),
+      w('أَيْنَ الْكُتُبُ؟ هِيَ تَحْتَ السَّرِيرِ.', 'Where are the books? They are under the bed.'),
       w('تِلْكَ مَسَاجِدُ كَبِيرَةٌ.', 'Those are big mosques.'),
     ],
   },
@@ -477,7 +478,7 @@ export const LEVEL1: readonly Chapter[] = [
   {
     id: 'b1-19',
     teach: [
-      'From three to ten, the number comes first and the thing counted follows, plural and ending in ـِ (kasra): ثَلَاثَةُ كُتُبٍ, “three books”.',
+      'From three to ten, the number comes first and the thing counted follows, plural and ending in ـِ (kasra): ثَلَاثَةُ كُتُبٍ, “three books”. A plural that never takes the doubled mark, like مَسَاجِدُ, ends in ـَ (fatha) here: ثَلَاثَةُ مَسَاجِدَ, “three mosques”.',
       'With a masculine thing, the number ends in ة: ثَلَاثَةُ, خَمْسَةُ, عَشَرَةُ.',
     ],
     words: [

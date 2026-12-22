@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import { TeachText, arabicDigits } from './ChapterPages';
 import { chapterFor } from './chapters';
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   idea: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 10 },
   numeral: { fontFamily: AR, fontSize: 24, lineHeight: arLine(24), marginBottom: -8 },
   // The first word the idea names stands on the right.
-  words: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   word: { flexGrow: 1, flexBasis: 96, minHeight: 48, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   over: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },

@@ -19,7 +19,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b1-03': [
     pick('Make كِتَابٌ (“a book”) into “the book”.', ['الْكِتَابُ', 'الْكِتَابٌ', 'كِتَابُ'], 0, 'With الْ the word is known, so the doubled mark goes: الْكِتَابُ.'),
-    pick('In which word is the ل of الْ not said?', ['الشَّمْسُ', 'الْقَمَرُ', 'الْكِتَابُ'], 0, 'Before ش the ل is not said; the ش is doubled instead.'),
+    pick('Look at the letter just after الْ. In which word is it doubled ( ـّ )?', ['الشَّمْسُ', 'الْقَمَرُ', 'الْكِتَابُ'], 0, 'The ش is doubled, and the ل before it is not said. In الْقَمَرُ and الْكِتَابُ the ل is said.'),
     meaning('الْبَحْرُ كَبِيرٌ', ['The sea is big.', 'A big sea.', 'The big sea.'], 0, 'A known word, then a word without الْ: a full sentence, “the sea is big”.'),
     pick('In which word is the ل of الْ said?', ['الْقَلَمُ', 'الشَّمْسُ', 'النَّجْمُ'], 0, 'Before ق the ل is said. Before ش and ن it is not.'),
     meaning('الْبَيْتُ جَدِيدٌ', ['The house is new.', 'The house is old.', 'A new house.'], 0, 'جَدِيدٌ is “new”, and قَدِيمٌ is “old”.'),
@@ -106,7 +106,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
     meaning('كِتَابُنَا', ['our book', 'my book', 'their book'], 0, 'The ending ـنَا means “our”.'),
     fill('Said to many people: “Where are you from?” Fill the gap.', 'مِنْ أَيْنَ ـــ؟', ['أَنْتُمْ', 'أَنْتَ', 'نَحْنُ'], 0, 'To many people, “you” is أَنْتُمْ.'),
     fill('“Which house?” Fill the gap.', 'أَيُّ ـــ؟', ['بَيْتٍ', 'بَيْتٌ', 'بَيْتًا'], 0, 'The word after أَيُّ ends in ـِ: بَيْتٍ.'),
-    pick('Change this to ask many people: أَذَهَبْتَ إِلَى الْمَدِينَةِ؟', ['أَذَهَبْتُمْ إِلَى الْمَدِينَةِ؟', 'أَذَهَبْنَا إِلَى الْمَدِينَةِ؟', 'أَذَهَبُوا إِلَى الْمَدِينَةِ؟'], 0, 'To many people, “you went” is ذَهَبْتُمْ.'),
+    pick('You asked one man this. Now ask many people the same: أَذَهَبْتَ إِلَى الْمَدِينَةِ؟', ['أَذَهَبْتُمْ إِلَى الْمَدِينَةِ؟', 'أَذَهَبْنَا إِلَى الْمَدِينَةِ؟', 'أَذَهَبُوا إِلَى الْمَدِينَةِ؟'], 0, 'To many people, “you went” is ذَهَبْتُمْ.'),
   ],
   'b1-15': [
     meaning('بَعْدَ الصَّلَاةِ', ['after the prayer', 'before the prayer', 'in the prayer'], 0, 'بَعْدَ means “after”.'),
@@ -124,10 +124,10 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b1-17': [
     pick('Which word means “books”?', ['كُتُبٌ', 'كِتَابٌ', 'كِتَابِي'], 0, 'Many plurals change the inside of the word: كِتَابٌ, كُتُبٌ.'),
-    pick('Which word means “houses”?', ['بُيُوتٌ', 'بَيْتٌ', 'بَنَاتٌ'], 0, 'بَيْتٌ, بُيُوتٌ: a broken plural.'),
+    pick('Which word means “houses”?', ['بُيُوتٌ', 'بَيْتٌ', 'بَابٌ'], 0, 'بَيْتٌ, بُيُوتٌ: a broken plural.'),
     pick('Change هَذَا بَيْتٌ كَبِيرٌ: say it about many houses.', ['هَذِهِ بُيُوتٌ كَبِيرَةٌ', 'هَذَا بُيُوتٌ كَبِيرَةٌ', 'هَذِهِ بُيُوتٌ كَبِيرٌ'], 0, 'Things in the plural take the “she” words: هَذِهِ, and a describing word with ة.'),
     fill('“These are new books.” Fill the gap.', 'ـــ كُتُبٌ جَدِيدَةٌ', ['هَذِهِ', 'هَذَا', 'هَؤُلَاءِ'], 0, 'The plural of a thing is treated as one feminine thing, so هَذِهِ.'),
-    pick('Read: الرِّجَالُ فِي الْمَسْجِدِ. Where are they?', ['هُمْ فِي الْمَسْجِدِ', 'هِيَ فِي الْمَسْجِدِ', 'هُمْ فِي الْبَيْتِ'], 0, 'رِجَالٌ are people, so “they” is هُمْ. Only things in the plural take هِيَ.'),
+    pick('Read: الرِّجَالُ فِي الْمَسْجِدِ. Where are they?', ['هُمْ فِي الْمَسْجِدِ', 'هُوَ فِي الْمَسْجِدِ', 'هُمْ فِي الْبَيْتِ'], 0, 'رِجَالٌ are many people, so “they” is هُمْ. هُوَ is only one man.'),
   ],
   'b1-18': [
     pick('Make بَابٌ (“a door”) into “two doors”.', ['بَابَانِ', 'بَابٌ', 'بَابًا'], 0, 'The ending ـَانِ makes two of a thing.'),
@@ -140,8 +140,8 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
     fill('“Three pens.” Fill the gap.', 'ـــ أَقْلَامٍ', ['ثَلَاثَةُ', 'ثَلَاثُ'], 0, 'قَلَمٌ is masculine, so the number takes ة: ثَلَاثَةُ.'),
     pick('In the family story: عَلَى الْمَكْتَبِ كِتَابَانِ. Are there three books on the desk?', ['لَا، كِتَابَانِ', 'نَعَمْ، ثَلَاثَةُ كُتُبٍ', 'نَعَمْ، أَرْبَعَةُ كُتُبٍ'], 0, 'كِتَابَانِ is “two books”. “Three books” is ثَلَاثَةُ كُتُبٍ.'),
     meaning('أَرْبَعَةُ كُتُبٍ', ['four books', 'three books', 'four pens'], 0, 'أَرْبَعَةُ is “four”, and كُتُبٌ is “books”.'),
-    pick('Which one says “five houses”?', ['خَمْسَةُ بُيُوتٍ', 'خَمْسَةُ بَيْتٍ', 'خَمْسَةُ بُيُوتٌ'], 0, 'The thing counted is plural and ends in ـِ.'),
-    pick('عِنْدِي قَلَمٌ means “I have a pen.” Now say you have four pens.', ['عِنْدِي أَرْبَعَةُ أَقْلَامٍ', 'عِنْدِي أَرْبَعَةُ قَلَمٍ', 'عِنْدِي أَرْبَعُ أَقْلَامٍ'], 0, 'قَلَمٌ is masculine, so the number takes ة. The thing counted is plural and ends in ـِ.'),
+    pick('Which one says “five houses”?', ['خَمْسَةُ بُيُوتٍ', 'خَمْسَةُ بَيْتٍ', 'خَمْسَةُ بُيُوتٌ'], 0, 'The thing counted is plural, and بُيُوتٌ ends in ـِ here: بُيُوتٍ.'),
+    pick('عِنْدِي قَلَمٌ means “I have a pen.” Now say you have four pens.', ['عِنْدِي أَرْبَعَةُ أَقْلَامٍ', 'عِنْدِي أَرْبَعَةُ قَلَمٍ', 'عِنْدِي أَرْبَعُ أَقْلَامٍ'], 0, 'قَلَمٌ is masculine, so the number takes ة. The thing counted is plural, and أَقْلَامٌ ends in ـِ here.'),
   ],
   'b1-20': [
     fill('“Three trees.” Fill the gap.', 'ـــ شَجَرَاتٍ', ['ثَلَاثُ', 'ثَلَاثَةُ'], 0, 'شَجَرَةٌ is feminine, so the number has no ة: ثَلَاثُ.'),
@@ -153,7 +153,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
   'b1-22': [
     fill('“This is Ahmad.” Fill the gap.', 'هَذَا ـــ', ['أَحْمَدُ', 'أَحْمَدٌ'], 0, 'A name like أَحْمَدُ never takes the doubled mark.'),
     pick('Which one is written the right way?', ['فَاطِمَةُ', 'فَاطِمَةٌ'], 0, 'A woman’s name like this one does not take the doubled mark.'),
-    fill('“I am hungry.” Fill the gap.', 'أَنَا ـــ', ['جَوْعَانُ', 'جَوْعَانٌ'], 0, 'A describing word like جَوْعَانُ never takes the doubled mark.'),
+    fill('A man says: “I am hungry.” Fill the gap.', 'أَنَا ـــ', ['جَوْعَانُ', 'جَوْعَانٌ'], 0, 'A describing word like جَوْعَانُ never takes the doubled mark.'),
     pick('Which one says “mosques”?', ['مَسَاجِدُ', 'مَسَاجِدٌ'], 0, 'Plurals shaped like مَسَاجِدُ never take the doubled mark.'),
     pick('Change الْقَلَمُ جَدِيدٌ: say the pen is white.', ['الْقَلَمُ أَبْيَضُ', 'الْقَلَمُ أَبْيَضٌ', 'الْقَلَمُ الْأَبْيَضُ'], 0, 'A colour like أَبْيَضُ never takes the doubled mark. With الْ on both words it is only “the white pen”.'),
   ],

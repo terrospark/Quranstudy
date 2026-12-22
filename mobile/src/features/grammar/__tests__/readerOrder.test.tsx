@@ -136,19 +136,23 @@ describe('a place kept on the phone', () => {
   const keep = (rung: string, place: Place) => useRoute.setState({ places: { L1: { [rung]: place } } });
   const first = practiceFor('b1-02')[0].id;
 
-  it('from the old order opens at the cover and keeps every answer', async () => {
+  it('from the old order opens at the cover and asks every question afresh, as its ids may now hold others', async () => {
     keep('b1-02', { visit: 0, at: 6, picks: { [first]: false } });
     await render(<RouteChapterScreen waypointId="b1-02" />);
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
-    expect(useRoute.getState().places.L1['b1-02']).toEqual({ visit: 0, at: 0, picks: { [first]: false }, layout: 2 });
-    // The missed question is still asked once more.
-    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, lessonPages('b1-02').length + 1));
+    expect(useRoute.getState().places.L1?.['b1-02']).toBeUndefined();
+    // No old miss brings back a question this Learner has not been asked.
+    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, lessonPages('b1-02').length));
+    await fireEvent.press(screen.getByTestId(`bead-${lessonPages('b1-02').length - 1}`));
+    expect(screen.queryByTestId('finish-untried')).not.toBeNull();
   });
 
   it('from this order opens where it was left', async () => {
-    keep('b1-02', { visit: 0, at: 3, picks: {}, layout: 2 });
+    keep('b1-02', { visit: 0, at: 3, picks: { [first]: false }, layout: 2 });
     await render(<RouteChapterScreen waypointId="b1-02" />);
     expect(screen.getByTestId(`lesson-page-${pageId(lessonPages('b1-02')[3])}`)).toBeTruthy();
+    // The missed question is still asked once more.
+    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(4, lessonPages('b1-02').length + 1));
   });
 
   it('in another level opens where it was left, and is kept as it always was', async () => {
@@ -232,7 +236,7 @@ describe('the look page', () => {
 });
 
 describe('the notice page', () => {
-  it('uses only words its rung or an earlier one teaches', () => {
+  it('has three words and one place that is the answer, in Level 1 only', () => {
     for (const [id, n] of Object.entries(NOTICE)) {
       expect(layoutOf(id)).toBe(2);
       expect(n.words).toHaveLength(3);

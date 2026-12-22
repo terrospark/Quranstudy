@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import type { WordFamily } from './family';
 import { speak } from './speak';
@@ -130,7 +131,7 @@ const styles = StyleSheet.create({
   meaning: { fontFamily: font.uiSemiBold, fontSize: 14, lineHeight: 20 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   centre: { textAlign: 'center' },
-  tiles: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  tiles: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   tile: {
     flexGrow: 1,
     flexBasis: 130,

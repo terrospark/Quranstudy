@@ -58,6 +58,29 @@ describe('the shape of a word', () => {
   });
 });
 
+describe('the mark on its bead', () => {
+  const box = (text: string) => {
+    const s = wordShape(text, signsOf(text))!;
+    const g = s.glyphs.find((x) => x.mark !== null)!;
+    const [, left, top, right, bottom] = (outlines.glyphs as unknown as [string, number, number, number, number][]).find((o) => o[0] === g.d)!;
+    return { s, g, left: g.x + left * g.scale, right: g.x + right * g.scale, top: g.y + top * g.scale, bottom: g.y + bottom * g.scale };
+  };
+
+  it('is drawn larger, and stands wholly on the beads', () => {
+    for (const text of taughtTexts().filter((t) => signsOf(t).some((x) => 'uia'.includes(x)))) {
+      const { s, g, left, right, top, bottom } = box(text);
+      expect([text, g.scale > 1 || bottom - top > 0.3 * outlines.em]).toEqual([text, true]);
+      const on = { left: Math.min(...s.seats.map((x) => x.box.left)), right: Math.max(...s.seats.map((x) => x.box.right)), top: Math.min(...s.seats.map((x) => x.box.top)), bottom: Math.max(...s.seats.map((x) => x.box.bottom)) };
+      expect([text, left >= on.left && right <= on.right && top >= on.top && bottom <= on.bottom]).toEqual([text, true]);
+    }
+  });
+
+  it('has no bead edge drawn over another bead', async () => {
+    await render(<TaughtWord text="بَيْتٌ" size={34} signs={['u', 'n']} />);
+    for (const id of ['sign-n', 'sign-u']) expect(screen.getByTestId(id).props.stroke ?? null).toBeNull();
+  });
+});
+
 describe('TaughtWord', () => {
   it('is one plain word to a screen reader, whatever signs it carries', async () => {
     await render(<TaughtWord testID="w" text="الْبَيْتُ" size={34} signs={['u', 'al']} />);

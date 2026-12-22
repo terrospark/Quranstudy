@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { TeachText } from './ChapterPages';
 import type { Notice, NoticePlace } from './content/notice';
 import { plain } from './pages';
@@ -138,16 +139,16 @@ const styles = StyleSheet.create({
   gap: { gap: 14 },
   title: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
-  row: { direction: 'ltr', flexDirection: 'row-reverse', gap: 8 },
+  row: { ...quranLtr, flexDirection: 'row-reverse', gap: 8 },
   stack: { gap: 8 },
   word: { borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 10, alignItems: 'center', gap: 4 },
   share: { flex: 1, minWidth: 0 },
   // The start is on the right here too, under the start of the word.
-  bar: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 3, width: 84, maxWidth: '90%', height: 8 },
+  bar: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', gap: 3, width: 84, maxWidth: '90%', height: 8 },
   part: { flex: 1, height: 3, borderRadius: 2 },
   lit: { height: 8, borderRadius: 4 },
   en: { fontFamily: font.ui, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  places: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  places: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   place: { flexGrow: 1, flexBasis: 88, minHeight: 52, borderRadius: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   reply: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
   filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },

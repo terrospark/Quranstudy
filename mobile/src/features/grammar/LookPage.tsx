@@ -7,6 +7,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { Sounded } from './ChapterPages';
 import type { ArEn } from './chapters';
 import { pictureFor } from './content/pictures';
@@ -58,7 +59,7 @@ function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; acro
       ]}
     >
       {picture ? <PictureSpot use={picture} size={92} hidden /> : null}
-      <TaughtWord text={word.ar} size={34} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
+      <TaughtWord text={word.ar} size={38} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
       <Text
         testID={open ? `look-en-${i}` : undefined}
         accessibilityLiveRegion="polite"
@@ -86,13 +87,14 @@ export function LookPage({ words, n, of, waypointId }: { words: readonly ArEn[];
   const across = cardsAcross(width, fontScale);
   useWarm(...words.map((w) => w.ar));
   const allOpen = words.every((w) => pictureFor(w.ar) === null);
+  const spoken = words.some((w) => clipFor(w.ar) !== null);
   return (
     <View testID="chapter-look" style={styles.gap}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         {of > 1 ? copy.lookTitleOf(n + 1, of) : copy.lookTitle}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
-        {allOpen ? copy.lookHintRead : copy.lookHint}
+        {allOpen ? (spoken ? copy.lookHintRead : copy.lookHintReadOnly) : spoken ? copy.lookHint : copy.lookHintSee}
       </Text>
       <View testID="look-cards" style={styles.cards}>
         {words.map((w, i) => (
@@ -108,7 +110,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   // Right to left whatever language the app is in: the first word stands on the right.
-  cards: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  cards: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   card: { minHeight: 132, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
   // Several things fill the whole square, so they start below the speaker sign.
   counted: { paddingTop: 32 },

@@ -80,11 +80,12 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   useEffect(() => () => stopSpeaking(true), []);
   // A rung left halfway opens where it was left, with the same questions; any other visit deals them afresh.
   const [left] = useState(() => (learnerId ? useRoute.getState().places[learnerId]?.[waypointId] : undefined));
-  // A place kept under another page order points at the wrong page: open at the cover, keep the answers (ADR 0030).
+  // A place kept under another page order points at the wrong page, and its answers belong to questions that
+  // may since have changed under the same id: open at the cover and ask them all (ADR 0030).
   const layout = layoutOf(waypointId);
   const moved = left !== undefined && (left.layout ?? 1) !== layout;
   const [visit] = useState(() => left?.visit ?? newVisit());
-  const [picks, setPicks] = useState<Readonly<Record<string, boolean>>>(left?.picks ?? {});
+  const [picks, setPicks] = useState<Readonly<Record<string, boolean>>>(moved ? {} : (left?.picks ?? {}));
   const base = useMemo(() => lessonPages(waypointId, visit), [waypointId, visit]);
   const pages = useMemo(() => withAgain(base, Object.keys(picks).filter((id) => !picks[id]), visit), [base, picks, visit]);
   const [at, setAt] = useState(() => clampPage(moved ? 0 : (left?.at ?? 0), Math.max(1, pages.length)));
@@ -94,7 +95,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const end = at === pages.length - 1;
   useEffect(() => {
     if (!learnerId || !waypoint) return;
-    // In the readers' order the cover keeps the answers too, so a place that moved there loses none.
+    // In the readers' order the cover keeps the answers too, so turning back to it loses none.
     const nothing = end || (at === 0 && (layout === 1 || Object.keys(picks).length === 0));
     keepPlace(learnerId, waypointId, nothing ? null : layout === 1 ? { visit, at, picks } : { visit, at, picks, layout });
   }, [learnerId, waypoint, waypointId, visit, at, end, picks, layout, keepPlace]);

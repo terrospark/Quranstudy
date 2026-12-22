@@ -64,11 +64,15 @@ export function TaughtWord({ text, size, signs = NONE, color, testID, maxScale =
         {bar ? <Rect testID="sign-al" x={bar.left} y={bar.top} width={bar.right - bar.left} height={bar.bottom - bar.top} rx={(bar.bottom - bar.top) / 2} fill={j.signs.teal.mark} /> : null}
         {seats.map((s, i) => {
           const ink = j.signs[COLOUR[s.vowel]];
-          return <Path key={i} testID={i === seats.length - 1 ? `sign-${s.vowel}` : 'sign-n'} d={s.d} fill={ink.seat} stroke={ink.mark} strokeWidth={0.022 * EM} />;
+          return <Path key={i} d={s.d} fill={ink.mark} stroke={ink.mark} strokeWidth={0.036 * EM} />;
         })}
+        {/* The light part goes over every edge, so two beads read as one shape and no line crosses the mark. */}
+        {seats.map((s, i) => (
+          <Path key={i} testID={i === seats.length - 1 ? `sign-${s.vowel}` : 'sign-n'} d={s.d} fill={j.signs[COLOUR[s.vowel]].seat} />
+        ))}
         {/* Placed by transform: the web build ignores x and y on a path, which piles the letters up. */}
         {glyphs.map((g, i) => (
-          <Path key={i} testID="glyph" d={g.d} transform={`translate(${g.x} ${g.y})`} fill={g.mark ? j.signs[COLOUR[g.mark]].mark : (color ?? j.ink)} />
+          <Path key={i} testID="glyph" d={g.d} transform={g.scale === 1 ? `translate(${g.x} ${g.y})` : `translate(${g.x} ${g.y}) scale(${g.scale})`} fill={g.mark ? j.signs[COLOUR[g.mark]].mark : (color ?? j.ink)} />
         ))}
         {dots.map((d, i) => (
           <Circle key={i} testID={i === 0 ? 'sign-taa' : undefined} cx={d.x} cy={d.y} r={d.r} fill={j.signs.rose.mark} />

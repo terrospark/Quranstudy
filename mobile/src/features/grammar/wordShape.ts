@@ -19,7 +19,7 @@ export const EM = outlines.em;
 
 /** The part of the line every word is drawn in, so cards side by side share one baseline. */
 export const ABOVE = Math.round(1.36 * EM);
-export const BELOW = Math.round(0.8 * EM);
+export const BELOW = Math.round(0.82 * EM);
 
 export type Vowel = 'u' | 'i' | 'a';
 interface Box {
@@ -31,8 +31,8 @@ interface Box {
 
 export interface WordShape {
   box: Box;
-  glyphs: { d: string; x: number; y: number; /** The ending's mark, drawn in the colour of its bead. */ mark: Vowel | null }[];
-  /** The beads, back one first. */
+  glyphs: { d: string; x: number; y: number; /** The ending's mark is drawn larger, so it can be read on its bead. */ scale: number; /** The ending's mark, drawn in the colour of its bead. */ mark: Vowel | null }[];
+  /** The beads: one, or two joined for the doubled ending. */
   seats: { vowel: Vowel; d: string; box: Box }[];
   /** The bar under al-. */
   bar: Box | null;
@@ -71,17 +71,29 @@ function seat(vowel: Vowel, x: number, y: number, r: number): { vowel: Vowel; d:
   return { vowel, d, box: { left: x - px, top: y - py, right: x + px, bottom: y + py } };
 }
 
+/** How much larger the ending's mark stands on its bead, and the longest it may become: a mark already joined to a shaddah is long. */
+const GROW = 1.45;
+const LONGEST = 0.42 * EM;
+
 function build(o: Outline, signs: readonly Sign[]): Omit<WordShape, 'box'> {
   const vowel = (['u', 'i', 'a'] as const).find((v) => signs.includes(v)) ?? null;
   const at = vowel === null || o.e === undefined ? null : boxOf(o.g[o.e]);
   const seats: WordShape['seats'] = [];
+  let scale = 1;
+  let grown: { x: number; y: number } | null = null;
   if (at && vowel) {
     // Where the font joins the mark to a shaddah they are one glyph, and the bead holds the whole of it.
-    const r = Math.max(at.right - at.left, (at.bottom - at.top) * 0.92) / 2 + 0.055 * EM;
-    const [x, y] = [(at.left + at.right) / 2, (at.top + at.bottom) / 2];
-    // The second bead looks out on the left, the side reading goes on to.
-    if (signs.includes('n')) seats.push(seat(vowel, x - r * 0.72, y, r));
-    seats.push(seat(vowel, x, y, r));
+    const [wide, tall] = [at.right - at.left, at.bottom - at.top];
+    scale = Math.max(1, Math.min(GROW, LONGEST / Math.max(wide, tall)));
+    const r = (Math.max(wide, tall * 0.92) / 2) * scale + 0.055 * EM;
+    // It grows away from the letters: up for a mark above them, down for one below.
+    const lift = ((scale - 1) * tall) / 2 + 0.02 * EM;
+    const [x, y] = [(at.left + at.right) / 2, (at.top + at.bottom) / 2 + (vowel === 'i' ? lift : -lift)];
+    // Two beads, one to each side of the doubled mark, so neither edge crosses it.
+    if (signs.includes('n')) seats.push(seat(vowel, x - r * 0.36, y, r), seat(vowel, x + r * 0.36, y, r));
+    else seats.push(seat(vowel, x, y, r));
+    const [, left, top, right, bottom] = GLYPHS[o.g[o.e!][0]];
+    grown = { x: x - (scale * (left + right)) / 2, y: y - (scale * (top + bottom)) / 2 };
   }
   const al = signs.includes('al') && o.a ? around(o.a.map((i) => boxOf(o.g[i]))) : null;
   const bar = al && { left: al.left, right: al.right, top: 0.14 * EM, bottom: 0.21 * EM };
@@ -90,7 +102,7 @@ function build(o: Outline, signs: readonly Sign[]): Omit<WordShape, 'box'> {
   // Under the letter, and under the bead of -i where there is one.
   const low = taa && Math.max(taa.bottom, ...(vowel === 'i' ? seats.map((s) => s.box.bottom) : [0])) + 0.13 * EM;
   const dots = taa && low !== null ? [-1, 1].map((side) => ({ x: (taa.left + taa.right) / 2 + side * r * 1.5, y: low, r })) : [];
-  return { glyphs: o.g.map(([glyph, x, y], i) => ({ d: GLYPHS[glyph][0], x, y, mark: i === o.e && seats.length > 0 ? vowel : null })), seats, bar, dots };
+  return { glyphs: o.g.map(([glyph, x, y], i) => (i === o.e && grown ? { d: GLYPHS[glyph][0], ...grown, scale, mark: vowel } : { d: GLYPHS[glyph][0], x, y, scale: 1, mark: null })), seats, bar, dots };
 }
 
 /** True when tools/words/bake.py has drawn this text. */

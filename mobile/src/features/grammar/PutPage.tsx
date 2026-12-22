@@ -8,6 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { AR, arLine } from './arabicFace';
 import { Sounded } from './ChapterPages';
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
   english: { fontFamily: font.display, fontSize: 18, lineHeight: 25, textAlign: 'center' },
   speak: { alignItems: 'center' },
   // Arabic tiles are dealt from the right, whatever language the interface is in.
-  tiles: { flexDirection: 'row-reverse', direction: 'ltr', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
+  tiles: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   tile: { minWidth: 52, minHeight: 56, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   tileText: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl', textAlign: 'center' },
   slip: { borderStyle: 'dashed', opacity: 0.6 },
