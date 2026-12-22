@@ -12,17 +12,17 @@ import { Icon } from '../../ui/icons';
 import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
-import type { PictureUse } from './content/pictures';
+import { answerPicture, coverPicture, type PictureUse } from './content/pictures';
 import { difference } from './forms';
 import type { Drill } from './practice';
 import type { Waypoint } from './route';
 import { plain, splitRuns } from './pages';
-import { PictureSpot } from './PictureSpot';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
 import { AR, AR_MARK, arLine } from './arabicFace';
 import { SpeakButton, useWarm } from './Speak';
 import { speak } from './speak';
+import { hueOf, stageColours, StarStage, type Hue } from './StarStage';
 import { clipFor, drillLine } from './voice';
 
 export { AR };
@@ -39,22 +39,43 @@ const CLOSING = /^[.,:;!?”’)]+\s*/;
 /** Arabic-Indic digits, for the big numeral behind a teaching page. */
 export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
-/** The cover: a gold medallion with the lesson number, the rung's picture where it has one, the point, and how the book works. */
-export function CoverPage({ label, point, pages, picture = null, hint = copy.chapterCoverHint }: { label: string; point: string; pages: number; picture?: PictureUse | null; hint?: string }) {
+/** A stage's size on this screen: smaller on a short phone or beside very large text, so the words stay in sight. */
+function useStageSize(full: number): number {
+  const { height, fontScale } = useWindowDimensions();
+  return Math.round(height < 700 || fontScale > 1.5 ? full * 0.7 : full);
+}
+
+/** The cover: the rung's picture on its star with the lesson number on a small gold medallion, the point, and how the book works. */
+export function CoverPage({
+  label,
+  point,
+  pages,
+  picture = null,
+  hue = 0,
+  hint = copy.chapterCoverHint,
+}: {
+  label: string;
+  point: string;
+  pages: number;
+  picture?: PictureUse | null;
+  hue?: Hue;
+  hint?: string;
+}) {
   const j = useJariya();
   const reduce = useReduceMotion();
+  const stage = useStageSize(236);
   return (
     <View style={styles.cover}>
-      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(12)} style={styles.medalSlot}>
-        <View style={[styles.medal, { borderColor: j.gold, backgroundColor: j.bg }]}>
+      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(12)} style={picture ? styles.coverStage : styles.medalSlot}>
+        {picture ? <StarStage use={picture} size={stage} hue={hue} hidden /> : null}
+        <View style={[styles.medal, picture && styles.medalSmall, { borderColor: j.gold, backgroundColor: j.bg }]}>
           <View style={styles.medalUpright}>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, { color: j.goldText }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, picture && styles.medalTextSmall, { color: j.goldText }]}>
               {label}
             </Text>
           </View>
         </View>
       </Animated.View>
-      {picture ? <PictureSpot use={picture} size={132} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.coverTitle, { color: j.ink }]}>
         {point}
       </Text>
@@ -353,22 +374,28 @@ export function WordsPage({ words }: { words: readonly ArEn[] }) {
 }
 
 /** One example on a slate: read the Arabic aloud first, then tap for the meaning. */
-export function ExamplePage({ example, n, of, picture = null }: { example: ArEn; n: number; of: number; picture?: PictureUse | null }) {
+export function ExamplePage({ example, n, of, picture = null, hue = 0 }: { example: ArEn; n: number; of: number; picture?: PictureUse | null; hue?: Hue }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   const [shown, setShown] = useState(false);
-  const size = example.ar.length > 28 ? 32 : 40;
+  const long = example.ar.length > 28;
+  // With no picture to look at, the sentence itself is what fills the page.
+  const size = picture ? (long ? 32 : 40) : long ? 38 : 50;
+  const stage = useStageSize(200);
+  const c = stageColours(j, hue);
+  const edge = c.edge;
   return (
     <View testID="chapter-examples" style={styles.gap}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
         {copy.chapterExampleOf(n + 1, of)}
       </Text>
-      <View style={[styles.slate, { borderColor: j.cardBorder, backgroundColor: j.card }]}>
-        {picture ? (
-          <View style={{ alignItems: 'center' }}>
-            <PictureSpot use={picture} size={132} />
-          </View>
-        ) : null}
+      {picture ? (
+        <View style={styles.stageRow}>
+          <StarStage use={picture} size={stage} hue={hue} />
+        </View>
+      ) : null}
+      <View testID="example-slate" style={[styles.slate, { borderColor: edge, backgroundColor: picture || j.highContrast ? j.card : c.wash }, picture ? null : styles.slateTall]}>
+        {picture ? <View style={[styles.tail, { borderColor: edge, backgroundColor: j.card }]} /> : null}
         <Text
           testID="example-ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -457,6 +484,7 @@ export function DrillPage({
   reveal?: boolean;
 }) {
   const j = useJariya();
+  const reduce = useReduceMotion();
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
   /** The answer is on show without having been picked. */
@@ -475,6 +503,9 @@ export function DrillPage({
     }
   };
   // With the gap filled, the sentence reads whole once the right option is chosen.
+  // Its picture comes with the answer, never before it: it could give the answer away.
+  const picture = settled ? answerPicture(drill.id, drillLine(drill)) : null;
+  const stage = useStageSize(150);
   const sentence = drill.ar && settled && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
@@ -486,6 +517,11 @@ export function DrillPage({
       </Text>
       {sentence ? (
         <View style={[styles.slate, { borderColor: settled ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
+          {picture ? (
+            <Animated.View testID="drill-picture" entering={reduce ? undefined : ZoomIn.springify().damping(14)} style={styles.stageRow}>
+              <StarStage use={picture} size={stage} hue={0} hidden />
+            </Animated.View>
+          ) : null}
           <Text testID="drill-sentence" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
             {sentence}
           </Text>
@@ -514,7 +550,7 @@ export function DrillPage({
                 { borderColor: isRight ? j.gold : j.cardBorder, backgroundColor: isRight ? withAlpha(j.gold, 0.1) : j.card },
                 isRight && styles.optionRight,
                 isWrong && styles.optionWrong,
-                pressed && styles.pressed,
+                pressed && styles.keyDown,
               ]}
             >
               <View style={styles.optionRow}>
@@ -611,8 +647,15 @@ export function FinishPage({
   const s = sentenceAt(waypointId);
   // Only the rungs that build the sentence show it; the course note belongs to those rungs too.
   const own = hasSentence(waypointId);
+  const picture = coverPicture(waypointId);
+  const stage = useStageSize(200);
   return (
     <View testID="chapter-finish" style={styles.gap}>
+      {picture ? (
+        <View style={styles.stageRow}>
+          <StarStage use={picture} size={stage} hue={hueOf(waypointId)} hidden />
+        </View>
+      ) : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, styles.center, { color: j.ink }]}>
         {own ? copy.chapterFinishTitle : copy.ladderStepEnd}
       </Text>
@@ -738,6 +781,13 @@ const styles = StyleSheet.create({
   cover: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 12 },
   medalSlot: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   medal: { width: 108, height: 108, borderRadius: 18, borderWidth: 3, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+  coverStage: { alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  // With a picture the number is a small seal at the star's lower corner.
+  medalSmall: { position: 'absolute', bottom: -6, end: 6, width: 52, height: 52, borderRadius: 12, borderWidth: 2.5 },
+  medalTextSmall: { fontSize: 19, lineHeight: 24 },
+  stageRow: { alignItems: 'center' },
+  // The line is said by the picture above it: a small turned square makes the slate a speech bubble.
+  tail: { position: 'absolute', top: -10, left: '50%', marginLeft: -9, width: 18, height: 18, borderTopWidth: 1.5, borderLeftWidth: 1.5, transform: [{ rotate: '45deg' }] },
   medalUpright: { transform: [{ rotate: '-45deg' }] },
   medalText: { fontFamily: font.display, fontSize: 34, lineHeight: 40 },
   coverTitle: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
@@ -782,13 +832,17 @@ const styles = StyleSheet.create({
   tileBack: { paddingTop: 30, paddingHorizontal: 4 },
   tileNote: { fontFamily: font.uiMedium, fontSize: 13, lineHeight: 18 },
   slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 12, gap: 10, alignItems: 'stretch' },
+  slateTall: { minHeight: 260, justifyContent: 'center', gap: 18 },
   exampleEn: { fontFamily: font.display, fontSize: 18, lineHeight: 25, textAlign: 'center' },
   prompt: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 25 },
   arabic: { fontFamily: AR, fontSize: 34, lineHeight: arLine(34), writingDirection: 'rtl', textAlign: 'center' },
   options: { gap: 8 },
-  option: { minHeight: 52, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
-  optionRight: { borderWidth: 2.5 },
-  optionWrong: { borderStyle: 'dashed', opacity: 0.6 },
+  // An answer is a key to press: its lower edge is thick.
+  option: { minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
+  optionRight: { borderWidth: 2.5, borderBottomWidth: 4 },
+  // One width all round: iOS draws a dashed edge only then.
+  optionWrong: { borderStyle: 'dashed', borderBottomWidth: 1.5, opacity: 0.6 },
+  keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   // An Arabic answer's own line already leaves room above and below it.
   optionTight: { paddingVertical: 2 },
   optionAr: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl', textAlign: 'right' },

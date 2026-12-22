@@ -12,10 +12,11 @@ import { Sounded } from './ChapterPages';
 import type { ArEn } from './chapters';
 import { pictureFor } from './content/pictures';
 import { plain } from './pages';
-import { PictureSpot, spotLabel } from './PictureSpot';
+import { spotLabel } from './PictureSpot';
 import { signsFor } from './signs';
 import { useWarm } from './Speak';
 import { speak } from './speak';
+import { hueOf, stageColours, StarStage, type Hue } from './StarStage';
 import { TaughtWord } from './TaughtWord';
 import { clipFor } from './voice';
 
@@ -31,6 +32,10 @@ export const CARD_WIDTH = { 1: '100%', 2: '47%', 4: '23.8%' } as const;
 /** One new word: its picture, the word, and its meaning a tap away. A word no picture shows has its meaning open. */
 function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; across: 1 | 2 | 4; waypointId: string }) {
   const j = useJariya();
+  const { width } = useWindowDimensions();
+  // Neighbouring cards take different colours.
+  const hue = ((hueOf(waypointId) + i) % 4) as Hue;
+  const c = stageColours(j, hue);
   const picture = pictureFor(word.ar);
   const [open, setOpen] = useState(picture === null);
   // Signs taught in this rung or the last stand on the word; older ones come back on a tap.
@@ -54,11 +59,11 @@ function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; acro
       style={({ pressed }) => [
         styles.card,
         (picture?.count ?? 1) > 1 && styles.counted,
-        { width: CARD_WIDTH[across], backgroundColor: j.bg, borderColor: open ? withAlpha(j.gold, 0.7) : j.cardBorder },
+        { width: CARD_WIDTH[across], backgroundColor: picture ? c.wash : j.bg, borderColor: open ? withAlpha(j.gold, 0.7) : picture ? c.edge : j.cardBorder },
         pressed && { backgroundColor: withAlpha(j.gold, 0.12) },
       ]}
     >
-      {picture ? <PictureSpot use={picture} size={110} hidden /> : null}
+      {picture ? <StarStage use={picture} size={width < 360 ? 92 : 112} hue={hue} hidden /> : null}
       <TaughtWord text={word.ar} size={38} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
       <Text
         testID={open ? `look-en-${i}` : undefined}
@@ -111,7 +116,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   // Right to left whatever language the app is in: the first word stands on the right.
   cards: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  card: { minHeight: 132, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
+  card: { minHeight: 132, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
   // Several things fill the whole square, so they start below the speaker sign.
   counted: { paddingTop: 32 },
   en: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22, textAlign: 'center' },

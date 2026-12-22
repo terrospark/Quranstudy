@@ -13,6 +13,7 @@ import { newVisit } from './shuffle';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { waypointById, waypointLabel } from './route';
 import { useClimbs, useRoute, useRouteLearnerId } from './routeStore';
+import { StarStage } from './StarStage';
 import { dayOf, dueRungs, steadySet, type SteadyItem } from './steady';
 
 /**
@@ -108,6 +109,9 @@ function Done({ title, lines = [] }: { title: string; lines?: readonly (string |
   const j = useJariya();
   return (
     <View testID="steady-done" style={styles.done}>
+      <View style={styles.stage}>
+        <StarStage use={{ name: 'star' }} size={200} hue={0} hidden />
+      </View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneTitle, { color: j.ink }]}>
         {title}
       </Text>
@@ -138,6 +142,7 @@ const styles = StyleSheet.create({
   content: { gap: 16, paddingTop: 8 },
   from: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   done: { gap: 12, paddingTop: 24 },
+  stage: { alignItems: 'center', paddingBottom: 8 },
   doneTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   button: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, marginTop: 8 },

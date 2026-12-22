@@ -132,7 +132,7 @@ export function CorrectPage({ correction, onNext }: { correction: Correction; on
                 styles.option,
                 { borderColor: slip === i ? j.soft : j.gold, backgroundColor: j.card },
                 slip === i && styles.slip,
-                pressed && styles.pressed,
+                pressed && styles.keyDown,
               ]}
             >
               <Text maxFontSizeMultiplier={1.4} style={[styles.wordText, { color: j.ink }]}>
@@ -184,10 +184,11 @@ const styles = StyleSheet.create({
   word: { minWidth: 44, minHeight: 48, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   wordText: { fontFamily: AR, fontSize: 28, lineHeight: arLine(28), writingDirection: 'rtl', textAlign: 'center' },
   struck: { textDecorationLine: 'line-through' },
-  option: { minWidth: 72, minHeight: 56, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  option: { minWidth: 72, minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   show: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   slip: { borderStyle: 'dashed', opacity: 0.6 },
   filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },
 });

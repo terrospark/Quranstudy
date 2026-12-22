@@ -32,6 +32,13 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 - **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover and asks its questions from the start, because 36 question ids now hold another question and an old answer must not stand for it. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
 - The Ground, Level 2 and Level 3 keep the order of ADR 0029.
 
+### The look (added 2026-12-23)
+
+- **The pictures lead, inside the design the app already has.** Every step has one picture, standing on an eight-point star, and is met with it everywhere: on the Learn tab, on the ladder, on its cover and on its last page. In the Ground and Levels 2 and 3 it is a companion, not a claim about what a word means.
+- Each step also keeps one of four colours, mixed from the theme's own, so every theme, light or dark, still looks like itself. Increase Contrast leaves only the outline.
+- A question shows its picture only after it is answered. Where a page has a button of its own, "Turn the page" is drawn quieter, so one button leads.
+- No step looks locked, because none is. Quran pages stay plain. Order, words, questions and saved places did not change.
+
 ### What moved to match the books
 
 New here: "and" (b1-02), "she", "a girl student" and "he went" (b1-04a), "to" and "he went out" (b1-04b, because b1-04a was full), "a son" (b1-05), "I have" for family, "not", "you went" and "I went" (b1-10), "your father" and "your brother" (b1-11, because b1-10 was full), "she went" (b1-12), "they went" (b1-13), "your" to many and "we went" (b1-14), "your" to many women (b1-15), the words for two (b1-18), and colours and words like "hungry" (b1-22). Moved: "this house" with al- from b1-07 to b1-08, "has" from b1-10 to b1-09, the feminine "who" from b1-09 to b1-12, "which?" from b1-12 to b1-14, "they" for women from b1-15 to b1-13, and the first plurals that change inside from b1-17 to b1-13. The dual in -ayni and the kasra of the -āt plural left Level 1; Level 2 already teaches both. b1-21 opens with a short passage of our own. Al-maktab is "the office" in b1-04a and "a desk" from b1-08.

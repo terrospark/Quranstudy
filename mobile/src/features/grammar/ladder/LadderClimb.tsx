@@ -4,6 +4,8 @@ import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { Icon } from '../../../ui/icons';
+import { StarStage } from '../StarStage';
+import { levelPicture } from './levelPicture';
 import { LEVELS, levelRungs, type Level, type LevelId } from '../route';
 
 const NODE = 22;
@@ -129,6 +131,9 @@ function LevelRow({
         ) : null}
         {empty ? null : <Steps total={rungs.length} climbed={rungs.map((w) => done.includes(w.id))} />}
       </View>
+      <View style={styles.picture}>
+        <StarStage use={levelPicture(level.id)} size={here ? 84 : 62} hue={level.id} hidden />
+      </View>
     </Pressable>
   );
 }
@@ -177,6 +182,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  picture: { width: 84, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   body: { flex: 1, minWidth: 0, paddingVertical: 12, gap: 6, justifyContent: 'center' },
   bodyHere: { paddingVertical: 16 },
   nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },

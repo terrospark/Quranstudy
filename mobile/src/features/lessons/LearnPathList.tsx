@@ -8,7 +8,8 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { SfSymbol } from '../../ui/native/Symbol';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
-import { Icon, type IconName } from '../../ui/icons';
+import type { PictureName } from '../grammar/pictures';
+import { StarStage, type Hue } from '../grammar/StarStage';
 import type { LearnLesson, LearnStage } from './learnPath';
 import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
@@ -110,18 +111,20 @@ export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCo
       {dueCount > 0 ? (
         <Door
           testID="door-review"
-          icon="star"
+          picture="star"
+          hue={0}
           title={copy.reviewAndStrengthen}
           sub={copy.dueCount(dueCount)}
           accent
           route={REVIEW_ROUTE}
         />
       ) : null}
-      <Door testID="door-words" icon="sparkle" title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
+      <Door testID="door-words" picture="bookOnDesk" hue={1} title={copy.learnWordsTile} sub={copy.learnWordsTileSub} route={WORDS_ROUTE} />
       {topicCount === null ? null : (
         <Door
           testID="door-grammar"
-          icon="book"
+          picture="school"
+          hue={2}
           title={copy.learnGrammarTile}
           sub={topicCount > 0 ? copy.learnGrammarTileSub(topicCount) : null}
           route={GRAMMAR_ROUTE}
@@ -131,17 +134,19 @@ export function LearnDoors({ dueCount, topicCount }: { dueCount: number; topicCo
   );
 }
 
-/** One door to practice: an icon in a soft disc, its name, and one line under it. Review carries its count in gold. */
+/** One door to practice: a picture on its star, its name, and one line under it. Review carries its count in gold. */
 function Door({
   testID,
-  icon,
+  picture,
+  hue,
   title,
   sub,
   accent = false,
   route,
 }: {
   testID: string;
-  icon: IconName;
+  picture: PictureName;
+  hue: Hue;
   title: string;
   sub: string | null;
   accent?: boolean;
@@ -157,9 +162,7 @@ function Door({
       style={({ pressed }) => [styles.door, pressed && styles.pressed]}
     >
       <Card style={styles.doorCard}>
-        <View style={[styles.doorIcon, { backgroundColor: accent ? j.goldFaint : j.tintFill }]}>
-          <Icon name={icon} color={accent ? j.goldText : j.tintInk} size={18} />
-        </View>
+        <StarStage use={{ name: picture, size: 'big' }} size={76} hue={hue} hidden />
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tileTitle, { color: j.ink }]}>
           {title}
         </Text>
@@ -349,7 +352,6 @@ const styles = StyleSheet.create({
   doors: { flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
   door: { flex: 1 },
   doorCard: { flex: 1, borderRadius: 24, padding: 16, gap: 4 },
-  doorIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   intro: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1 },

@@ -34,6 +34,7 @@ import { StoryPage } from './StoryPage';
 import { stopSpeaking } from './speak';
 import { stepAfter, waypointById, waypointLabel } from './route';
 import { useDone, useRoute, useRouteLearnerId } from './routeStore';
+import { hueOf, stageColours } from './StarStage';
 
 /** How far a finger must travel sideways for a swipe to turn the page. */
 const SWIPE = 60;
@@ -59,6 +60,9 @@ const KIND: Record<LessonPage['kind'], () => string> = {
   ayah: () => copy.chapterKindAyah,
   finish: () => copy.chapterKindFinish,
 };
+
+/** Pages that carry their own way on once they are answered. */
+const OWN_NEXT: ReadonlySet<LessonPage['kind']> = new Set<LessonPage['kind']>(['notice', 'listen', 'hear', 'family', 'meet', 'put', 'correct', 'drill', 'ayah']);
 
 /**
  * One chapter of the Arabic Ladder as a little book (ADR 0020, after ADR 0015): one idea per page,
@@ -157,6 +161,12 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   const readers = layout === 2;
   const canOpenNote = readers && at < pages.findIndex((p) => p.kind === 'note');
   const idea = page.kind !== 'drill' ? null : readers ? ideaOf(waypointId, page.drill.id) : ideaPageOf(pages, waypointId, page.drill.id);
+  // Each rung keeps one colour, on its cover and its last page. Quran pages stay plain.
+  const hue = hueOf(waypointId);
+  const tint = stageColours(j, hue);
+  const tinted = page.kind === 'cover' || page.kind === 'finish';
+  // These pages have a button of their own to press, so turning the page is the quieter choice.
+  const asks = OWN_NEXT.has(page.kind);
   const entering = reduce ? undefined : (dir > 0 ? FlipInYRight : FlipInYLeft).duration(420);
 
   return (
@@ -182,9 +192,9 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               key={pageId(page)}
               entering={entering}
               testID={`lesson-page-${pageId(page)}`}
-              style={[styles.page, { backgroundColor: j.card, borderColor: j.cardBorder, shadowColor: j.ink }]}
+              style={[styles.page, { backgroundColor: tinted ? tint.wash : j.card, borderColor: tinted ? tint.edge : j.cardBorder, shadowColor: j.ink }]}
             >
-              <View style={[styles.spine, { backgroundColor: withAlpha(j.gold, 0.55) }]} />
+              <View style={[styles.spine, { backgroundColor: quran ? withAlpha(j.gold, 0.55) : tint.solid }]} />
               {canOpenNote ? (
                 <Pressable
                   testID="note-open"
@@ -207,7 +217,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                   label={waypointLabel(waypoint)}
                   point={waypoint.point}
                   pages={pages.length}
-                  picture={readers ? coverPicture(waypointId) : null}
+                  picture={coverPicture(waypointId)}
+                  hue={hue}
                   hint={readers ? copy.chapterCoverHintLook : undefined}
                 />
               ) : null}
@@ -224,7 +235,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                   example={page.example}
                   n={page.n}
                   of={pages.filter((p) => p.kind === 'example').length}
-                  picture={readers ? pictureFor(page.example.ar) : null}
+                  picture={pictureFor(page.example.ar)}
+                  hue={hue}
                 />
               ) : null}
               {page.kind === 'family' ? <FamilyPage family={page.family} onNext={() => go(at + 1)} /> : null}
@@ -291,7 +303,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
             testID="page-of"
             accessibilityLiveRegion="polite"
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            numberOfLines={1}
+            numberOfLines={2}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             style={[styles.small, styles.pageOf, { color: j.soft }]}
@@ -306,9 +318,9 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
               accessibilityRole="button"
               accessibilityLabel={copy.chapterPageNext}
               onPress={() => go(at + 1)}
-              style={({ pressed }) => [styles.turn, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.turn, asks ? { borderColor: j.cardBorder } : { backgroundColor: j.buttonFill, borderColor: j.buttonFill }, pressed && styles.pressed]}
             >
-              <Text maxFontSizeMultiplier={1.3} style={[styles.turnText, { color: j.buttonInk }]}>
+              <Text maxFontSizeMultiplier={1.3} style={[styles.turnText, { color: asks ? j.ink : j.buttonInk }]}>
                 {copy.chapterPageNext} ›
               </Text>
             </Pressable>
@@ -421,7 +433,7 @@ const styles = StyleSheet.create({
   round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   arrow: { fontFamily: font.uiSemiBold, fontSize: 28, lineHeight: 32 },
   pageOf: { flex: 1, textAlign: 'center' },
-  turn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  turn: { minHeight: 52, borderRadius: 26, borderWidth: 1.5, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   turnText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   tag: { fontFamily: font.ui, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   pressed: { opacity: 0.85 },

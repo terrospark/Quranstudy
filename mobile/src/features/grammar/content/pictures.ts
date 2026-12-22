@@ -180,11 +180,79 @@ const BY_TEXT = new Map(Object.entries(PICTURES).map(([ar, use]) => [ar.normaliz
 
 export const pictureFor = (ar: string): PictureUse | null => BY_TEXT.get(ar.normalize('NFC').trim()) ?? null;
 
+/**
+ * The picture a question ends on, by question id, chosen by hand from what its whole sentence says. Never
+ * worked out from its words: “three trees” would find the cars that teach “three”.
+ */
+const ANSWERS: Readonly<Record<string, PictureUse>> = {
+  'b1-01.1': { name: 'book' },
+  'b1-01.3': { name: 'door' },
+  'b1-01.5': { name: 'pen' },
+  'b1-02.1': { name: 'mountain', place: 'far' },
+  'b1-02.2': { name: 'star', place: 'far' },
+  'b1-03.3': { name: 'sea' },
+  'b1-03.5': { name: 'house' },
+  'b1-06.1': { name: 'tree' },
+  'b1-06.4': { name: 'mother' },
+  'b1-07.1': { name: 'tree', place: 'far' },
+  'b1-07.2': { name: 'mountain', place: 'far' },
+  'b1-08.4': { name: 'car' },
+  'b1-09.2': { name: 'house', size: 'big' },
+  'b1-09.4': { name: 'pen' },
+  'b1-17.4': { name: 'book', count: 3 },
+  'b1-18.5': { name: 'book', count: 2 },
+  'b1-20.1': { name: 'tree', count: 3 },
+  'b1-20.2': { name: 'teacherWoman', count: 4 },
+  'b1-20.3': { name: 'car', count: 10 },
+  'b1-20.4': { name: 'girl', count: 5 },
+  'b2-01.1': { name: 'house' },
+  'b2-01.2': { name: 'studentGirl' },
+  'b2-04.2': { name: 'mosque' },
+  'b2-05.3': { name: 'teacher' },
+  'b2-07.1': { name: 'mosque' },
+  'b2-09.2': { name: 'teacher' },
+  'b2-11.1': { name: 'mosque' },
+  'b2-15.5': { name: 'boy' },
+  'b2-18.3': { name: 'moon' },
+  'b2-20.2': { name: 'man', count: 2 },
+  'b2-31.2': { name: 'car' },
+  'b3-02.4': { name: 'car' },
+  'b3-06.4': { name: 'house' },
+  'b3-11.3': { name: 'house', size: 'big' },
+  'b3-19.4': { name: 'teacher' },
+  'b3-23.1': { name: 'mosque' },
+  'b3-23.3': { name: 'teacher' },
+  'b3-31.1': { name: 'teacher' },
+  'b3-34.2': { name: 'mosque', count: 3 },
+  'b3-34.3': { name: 'mosque', count: 3 },
+};
+
+/** The picture shown once a question is answered: its own, or the one its finished sentence already has. */
+export const answerPicture = (drillId: string, line: string | undefined): PictureUse | null =>
+  ANSWERS[drillId] ?? (line ? pictureFor(line) : null);
+
+/** Every question with a picture of its own, for the test that holds this list to the lessons. */
+export const answeredIds = (): string[] => Object.keys(ANSWERS);
+
 /** Every text that has a picture, for the test that holds this list to the lessons. */
 export const picturedTexts = (): string[] => [...BY_TEXT.keys()];
 
-/** The picture on a rung's cover. */
+/**
+ * The picture that stands for a rung, on its cover and wherever the ladder lists it. On the Ground it is a
+ * thing whose Arabic name holds one of the letters taught; in Levels 2 and 3 it is only the rung's
+ * companion, never a claim about what a word means.
+ */
 const COVERS: Readonly<Record<string, PictureUse>> = {
+  'g-01': { name: 'door' },
+  'g-02': { name: 'mountain' },
+  'g-03': { name: 'sun' },
+  'g-04': { name: 'moon' },
+  'g-05': { name: 'book' },
+  'g-06': { name: 'pen' },
+  'g-07': { name: 'house' },
+  'g-08': { name: 'teacher' },
+  'g-09': { name: 'sea' },
+  'g-10': { name: 'star' },
   'b1-01': { name: 'house' },
   'b1-02': { name: 'moon' },
   'b1-03': { name: 'sun' },
@@ -209,6 +277,71 @@ const COVERS: Readonly<Record<string, PictureUse>> = {
   'b1-21': { name: 'book' },
   'b1-22': { name: 'makkah' },
   'b1-23': { name: 'comingFrom' },
+  'b2-01': { name: 'star' },
+  'b2-02': { name: 'man' },
+  'b2-03': { name: 'big' },
+  'b2-04': { name: 'walking' },
+  'b2-05': { name: 'student' },
+  'b2-06': { name: 'calling' },
+  'b2-07': { name: 'goingTo' },
+  'b2-08': { name: 'book' },
+  'b2-09': { name: 'she' },
+  'b2-10': { name: 'pen' },
+  'b2-11': { name: 'bookOnDesk' },
+  'b2-12': { name: 'dawn' },
+  'b2-13': { name: 'school' },
+  'b2-14': { name: 'teacher' },
+  'b2-15': { name: 'far' },
+  'b2-16': { name: 'city' },
+  'b2-17': { name: 'goingTo' },
+  'b2-18': { name: 'near' },
+  'b2-19': { name: 'mountain' },
+  'b2-20': { name: 'boy' },
+  'b2-21': { name: 'bed' },
+  'b2-22': { name: 'room' },
+  'b2-23': { name: 'studentGirl' },
+  'b2-24': { name: 'car' },
+  'b2-25': { name: 'father' },
+  'b2-26': { name: 'inFront' },
+  'b2-27': { name: 'key' },
+  'b2-28': { name: 'tree' },
+  'b2-29': { name: 'newJar' },
+  'b2-30': { name: 'girlAndBoy' },
+  'b2-31': { name: 'mosque' },
+  'b3-01': { name: 'behind' },
+  'b3-02': { name: 'walking' },
+  'b3-03': { name: 'door' },
+  'b3-04': { name: 'boy' },
+  'b3-05': { name: 'big' },
+  'b3-06': { name: 'mosque' },
+  'b3-07': { name: 'pen' },
+  'b3-08': { name: 'calling' },
+  'b3-09': { name: 'oldJar' },
+  'b3-10': { name: 'house' },
+  'b3-11': { name: 'bookOnDesk' },
+  'b3-12': { name: 'dawn' },
+  'b3-13': { name: 'they' },
+  'b3-14': { name: 'moon' },
+  'b3-15': { name: 'key' },
+  'b3-16': { name: 'teacher' },
+  'b3-17': { name: 'goingOut' },
+  'b3-18': { name: 'star' },
+  'b3-19': { name: 'near' },
+  'b3-20': { name: 'student' },
+  'b3-21': { name: 'theyWomen' },
+  'b3-22': { name: 'oldJar' },
+  'b3-23': { name: 'sitting' },
+  'b3-24': { name: 'tree' },
+  'b3-25': { name: 'praying' },
+  'b3-26': { name: 'mountain' },
+  'b3-27': { name: 'he' },
+  'b3-28': { name: 'book' },
+  'b3-29': { name: 'water' },
+  'b3-30': { name: 'inside' },
+  'b3-31': { name: 'sitting' },
+  'b3-32': { name: 'small' },
+  'b3-33': { name: 'sun' },
+  'b3-34': { name: 'short' },
 };
 
 export const coverPicture = (waypointId: string): PictureUse | null => COVERS[waypointId] ?? null;
