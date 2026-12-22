@@ -2638,7 +2638,27 @@ const messages: Record<string, string> = {
   "progress.badge.unit_sounds": "وحدة الأصوات",
   "progress.badge.unit_joining": "وحدة وصل الحروف",
   "profileAndSettings": "الملف الشخصي والإعدادات",
-  "profileMine": "ملفي الشخصي"
+  "profileMine": "ملفي الشخصي",
+  "searchScreen.title": "البحث في القرآن",
+  "searchScreen.placeholder": "كلمة أو عبارة أو سورة أو آية (2:255)",
+  "searchScreen.jumpTag": "انتقال مباشر إلى الآية",
+  "searchScreen.openAyah": "افتح {surah} {key}",
+  "searchScreen.emptyTitle": "استكشف القرآن بالموضوع أو الآية",
+  "searchScreen.searchFor": "ابحث عن {term}",
+  "searchScreen.topicMercy": "رحمة",
+  "searchScreen.topicPatience": "صبر",
+  "searchScreen.topicLight": "نور",
+  "searchScreen.topicGuidance": "هدى",
+  "searchScreen.searching": "جارٍ البحث في القرآن",
+  "searchScreen.failed": "البحث غير متاح مؤقتًا. حاول مرة أخرى.",
+  "searchScreen.noMatches": "لا توجد نتائج مطابقة لـ «{query}».",
+  "searchScreen.resultCount": "{n, plural, zero {لا نتائج} one {نتيجة واحدة مرتبة} two {نتيجتان مرتبتان} few {# نتائج مرتبة} many {# نتيجة مرتبة} other {# نتيجة مرتبة}}",
+  "searchScreen.results": "نتائج مرتبة",
+  "searchScreen.moreResults": "مزيد من النتائج المرتبة",
+  "searchScreen.rankLabel": "الترتيب {rank}، {surah}، الآية {n}",
+  "searchScreen.loadingTranslation": "جارٍ تحميل الترجمة…",
+  "searchScreen.translationFailed": "الترجمة غير متاحة.",
+  "searchScreen.translationMissing": "الترجمة المختارة غير متاحة."
 };
 
 export default messages;

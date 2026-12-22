@@ -5446,5 +5446,53 @@
   "progress_badge_unit_sounds": "Sounds unit",
   "progress_badge_unit_joining": "Joining unit",
   "profileAndSettings": "Profile and settings",
-  "profileMine": "My profile"
+  "profileMine": "My profile",
+  "searchScreen_title": "Search Quran",
+  "searchScreen_placeholder": "Word, phrase, surah, or ayah (2:255)",
+  "searchScreen_jumpTag": "DIRECT AYAH JUMP",
+  "searchScreen_openAyah": "Open {surah} {key}",
+  "@searchScreen_openAyah": {
+    "placeholders": {
+      "key": {},
+      "surah": {}
+    }
+  },
+  "searchScreen_emptyTitle": "Explore the Qur’an by Theme or Verse",
+  "searchScreen_searchFor": "Search {term}",
+  "@searchScreen_searchFor": {
+    "placeholders": {
+      "term": {}
+    }
+  },
+  "searchScreen_topicMercy": "Mercy",
+  "searchScreen_topicPatience": "Patience",
+  "searchScreen_topicLight": "Light",
+  "searchScreen_topicGuidance": "Guidance",
+  "searchScreen_searching": "Searching Quran",
+  "searchScreen_failed": "Search is temporarily unavailable. Please try again.",
+  "searchScreen_noMatches": "No exact matches for “{query}”.",
+  "@searchScreen_noMatches": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "searchScreen_resultCount": "{n, plural, one {# ranked result} other {# ranked results}}",
+  "@searchScreen_resultCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "searchScreen_results": "Ranked results",
+  "searchScreen_moreResults": "More ranked results",
+  "searchScreen_rankLabel": "Rank {rank}, {surah}, ayah {n}",
+  "@searchScreen_rankLabel": {
+    "placeholders": {
+      "n": {},
+      "rank": {},
+      "surah": {}
+    }
+  },
+  "searchScreen_loadingTranslation": "Loading translation…",
+  "searchScreen_translationFailed": "Translation unavailable.",
+  "searchScreen_translationMissing": "Selected translation unavailable."
 }

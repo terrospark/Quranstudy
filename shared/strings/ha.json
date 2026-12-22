@@ -2820,5 +2820,27 @@
     }
   },
   "profileAndSettings": "Bayanan kai da saituna",
-  "profileMine": "Bayanan kaina"
+  "profileMine": "Bayanan kaina",
+  "searchScreen": {
+    "title": "Bincika Alƙur'ani",
+    "placeholder": "Kalma, jumla, sura ko aya (2:255)",
+    "jumpTag": "JE KAI TSAYE ZUWA AYA",
+    "openAyah": "Buɗe {surah} {key}",
+    "emptyTitle": "Bincika Alƙur'ani ta jigo ko aya",
+    "searchFor": "Bincika {term}",
+    "topicMercy": "Rahama",
+    "topicPatience": "Haƙuri",
+    "topicLight": "Haske",
+    "topicGuidance": "Shiriya",
+    "searching": "Ana bincike a Alƙur'ani",
+    "failed": "Bincike ba ya aiki a yanzu. Ka sake gwadawa.",
+    "noMatches": "Ba a sami abin da ya dace da “{query}” ba.",
+    "resultCount": "{n, plural, one {Sakamako # a jere} other {Sakamako # a jere}}",
+    "results": "Sakamako a jere",
+    "moreResults": "Ƙarin sakamako a jere",
+    "rankLabel": "Matsayi na {rank}, {surah}, aya {n}",
+    "loadingTranslation": "Ana loda fassara…",
+    "translationFailed": "Babu fassara a yanzu.",
+    "translationMissing": "Fassarar da ka zaɓa ba ta samu ba."
+  }
 }

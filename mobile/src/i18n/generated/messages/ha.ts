@@ -2697,7 +2697,27 @@ const messages: Record<string, string> = {
   "progress.badge.unit_sounds": "Sashen sautuka",
   "progress.badge.unit_joining": "Sashen haɗa haruffa",
   "profileAndSettings": "Bayanan kai da saituna",
-  "profileMine": "Bayanan kaina"
+  "profileMine": "Bayanan kaina",
+  "searchScreen.title": "Bincika Alƙur'ani",
+  "searchScreen.placeholder": "Kalma, jumla, sura ko aya (2:255)",
+  "searchScreen.jumpTag": "JE KAI TSAYE ZUWA AYA",
+  "searchScreen.openAyah": "Buɗe {surah} {key}",
+  "searchScreen.emptyTitle": "Bincika Alƙur'ani ta jigo ko aya",
+  "searchScreen.searchFor": "Bincika {term}",
+  "searchScreen.topicMercy": "Rahama",
+  "searchScreen.topicPatience": "Haƙuri",
+  "searchScreen.topicLight": "Haske",
+  "searchScreen.topicGuidance": "Shiriya",
+  "searchScreen.searching": "Ana bincike a Alƙur'ani",
+  "searchScreen.failed": "Bincike ba ya aiki a yanzu. Ka sake gwadawa.",
+  "searchScreen.noMatches": "Ba a sami abin da ya dace da “{query}” ba.",
+  "searchScreen.resultCount": "{n, plural, one {Sakamako # a jere} other {Sakamako # a jere}}",
+  "searchScreen.results": "Sakamako a jere",
+  "searchScreen.moreResults": "Ƙarin sakamako a jere",
+  "searchScreen.rankLabel": "Matsayi na {rank}, {surah}, aya {n}",
+  "searchScreen.loadingTranslation": "Ana loda fassara…",
+  "searchScreen.translationFailed": "Babu fassara a yanzu.",
+  "searchScreen.translationMissing": "Fassarar da ka zaɓa ba ta samu ba."
 };
 
 export default messages;

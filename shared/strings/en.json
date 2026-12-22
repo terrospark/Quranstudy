@@ -2867,5 +2867,27 @@
     }
   },
   "profileAndSettings": "Profile and settings",
-  "profileMine": "My profile"
+  "profileMine": "My profile",
+  "searchScreen": {
+    "title": "Search Quran",
+    "placeholder": "Word, phrase, surah, or ayah (2:255)",
+    "jumpTag": "DIRECT AYAH JUMP",
+    "openAyah": "Open {surah} {key}",
+    "emptyTitle": "Explore the Qur’an by Theme or Verse",
+    "searchFor": "Search {term}",
+    "topicMercy": "Mercy",
+    "topicPatience": "Patience",
+    "topicLight": "Light",
+    "topicGuidance": "Guidance",
+    "searching": "Searching Quran",
+    "failed": "Search is temporarily unavailable. Please try again.",
+    "noMatches": "No exact matches for “{query}”.",
+    "resultCount": "{n, plural, one {# ranked result} other {# ranked results}}",
+    "results": "Ranked results",
+    "moreResults": "More ranked results",
+    "rankLabel": "Rank {rank}, {surah}, ayah {n}",
+    "loadingTranslation": "Loading translation…",
+    "translationFailed": "Translation unavailable.",
+    "translationMissing": "Selected translation unavailable."
+  }
 }

@@ -2744,7 +2744,27 @@ const messages: Record<string, string> = {
   "progress.badge.unit_sounds": "Sounds unit",
   "progress.badge.unit_joining": "Joining unit",
   "profileAndSettings": "Profile and settings",
-  "profileMine": "My profile"
+  "profileMine": "My profile",
+  "searchScreen.title": "Search Quran",
+  "searchScreen.placeholder": "Word, phrase, surah, or ayah (2:255)",
+  "searchScreen.jumpTag": "DIRECT AYAH JUMP",
+  "searchScreen.openAyah": "Open {surah} {key}",
+  "searchScreen.emptyTitle": "Explore the Qur’an by Theme or Verse",
+  "searchScreen.searchFor": "Search {term}",
+  "searchScreen.topicMercy": "Mercy",
+  "searchScreen.topicPatience": "Patience",
+  "searchScreen.topicLight": "Light",
+  "searchScreen.topicGuidance": "Guidance",
+  "searchScreen.searching": "Searching Quran",
+  "searchScreen.failed": "Search is temporarily unavailable. Please try again.",
+  "searchScreen.noMatches": "No exact matches for “{query}”.",
+  "searchScreen.resultCount": "{n, plural, one {# ranked result} other {# ranked results}}",
+  "searchScreen.results": "Ranked results",
+  "searchScreen.moreResults": "More ranked results",
+  "searchScreen.rankLabel": "Rank {rank}, {surah}, ayah {n}",
+  "searchScreen.loadingTranslation": "Loading translation…",
+  "searchScreen.translationFailed": "Translation unavailable.",
+  "searchScreen.translationMissing": "Selected translation unavailable."
 };
 
 export default messages;
