@@ -358,6 +358,7 @@ export const LEVEL1: readonly Chapter[] = [
       w('مُدَرِّسَاتٌ', 'women teachers'),
       w('طَالِبَاتٌ', 'women students'),
       w('سَيَّارَاتٌ', 'cars'),
+      w('رَأَيْتُ', 'I saw'),
     ],
     examples: [
       w('الْمُدَرِّسَاتُ فِي الْمَدْرَسَةِ.', 'The women teachers are in the school.'),
@@ -436,6 +437,10 @@ export const LEVEL1: readonly Chapter[] = [
       w('ثَلَاثُ', 'three (with feminine)'),
       w('أَرْبَعُ', 'four (with feminine)'),
       w('خَمْسُ', 'five (with feminine)'),
+      w('سِتُّ', 'six (with feminine)'),
+      w('سَبْعُ', 'seven (with feminine)'),
+      w('ثَمَانِي', 'eight (with feminine)'),
+      w('تِسْعُ', 'nine (with feminine)'),
       w('عَشْرُ', 'ten (with feminine)'),
       w('بَنَاتٌ', 'girls'),
       w('أَخَوَاتٌ', 'sisters'),
