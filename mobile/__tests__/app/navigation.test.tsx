@@ -201,6 +201,8 @@ describe('four-tab navigation', () => {
 
   it('shows the selected QF translation with Arabic and navigates without playback', async () => {
     const arabic = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    // A stand-in word: what matters is that the Mushaf's word is drawn, not the search service's text.
+    const word = 'printed-word';
     const translation = 'In the name of Allah, the Most Compassionate, Most Merciful.';
     (api as jest.Mock).mockImplementation(async (path: string) => {
       if (path.startsWith('/v1/content/chapters')) return { chapters: [] };
@@ -220,7 +222,7 @@ describe('four-tab navigation', () => {
             page_number: 1,
             juz_number: 1,
             hizb_number: 1,
-            words: [],
+            words: [{ id: 1, position: 1, char_type_name: 'word', location: '1:1:1', text_uthmani: word }],
             translations: [{ resource_id: 20, text: translation }],
           },
         };
@@ -232,7 +234,9 @@ describe('four-tab navigation', () => {
 
     await renderRouter(routes, { initialUrl: '/search?q=mercy' });
     await until(() => screen.getByText(translation));
-    expect(screen.getByText(arabic)).toBeTruthy();
+    expect(screen.getByTestId('mushaf-ayah-1:1')).toBeTruthy();
+    expect(screen.getByText(word)).toBeTruthy();
+    expect(screen.queryByText(arabic)).toBeNull();
     expect(api).toHaveBeenCalledWith(
       '/v1/content/verses/1:1?language=en&translations=20',
       expect.objectContaining({ signal: expect.anything() }),

@@ -8,22 +8,21 @@ import type { QuranSearchHit } from '../../../src/api/types';
 import { useReaderSettings } from '../../../src/features/reader/readerSettings';
 import { translationForDisplay } from '../../../src/features/reader/VerseTile';
 import { copy } from '../../../src/copy';
-import { highlightParts, markedWords, queryWords } from '../../../src/features/search/highlight';
+import { highlightParts, markedWords, matches, queryWords } from '../../../src/features/search/highlight';
 import { searchText, suggestedSearches } from '../../../src/features/search/searchText';
+import { MushafAyah } from '../../../src/features/teacher/MushafAyah';
 import { useSettledQuery } from '../../../src/features/search/useSettledQuery';
 import { useLanguageCode } from '../../../src/i18n/store';
 import { haptics } from '../../../src/haptics';
 import { withAlpha } from '../../../src/theme/contrast';
 import { useJariya } from '../../../src/theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../../src/theme/type';
-import { arabicA11y } from '../../../src/ui/a11y';
 import { AccessibleText } from '../../../src/ui/AccessibleText';
 import { ErrorCard } from '../../../src/ui/ErrorCard';
 import { Icon } from '../../../src/ui/icons';
 import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
 import { Card } from '../../../src/ui/primitives/Card';
-import { quranLtr } from '../../../src/ui/quranDirection';
 
 function verseLocation(key: string): { chapter: number; verse: number } | null {
   const match = /^(\d{1,3}):(\d{1,3})$/.exec(key.trim());
@@ -76,12 +75,23 @@ function SearchResultRow({ hit, rank, translationId, chapterName, query }: Searc
   // The service marks its matches in the snippet; what the Learner typed covers Arabic and unmarked results.
   const terms = [...new Set([...markedWords(hit.name), ...queryWords(query)])];
   const fill = j.goldFaint;
+  const verse = verseQuery.data;
+  // Imlaei spelling is what Learners type; it is only compared, never shown.
+  const found = verse?.words
+    .filter((w) => w.charType !== 'end' && [w.textUthmani, w.textImlaei].some((form) => !!form && matches(form, terms)))
+    .map((w) => w.location);
+  const drawn = !!verse?.words.length;
+  const failed = !drawn && !verseQuery.isLoading;
+  const retry = () => void verseQuery.refetch();
   const reference = `${chapterName} · ${location.chapter}:${location.verse}`;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={searchText('rankLabel', { rank, surah: chapterName, n: location.verse })}
+      // The row is one element to a screen reader, so the Retry inside it is offered as an action.
+      accessibilityActions={failed ? [{ name: 'retry', label: copy.grammarRetry }] : undefined}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'retry' && retry()}
       onPress={() => router.push(`/reader/${location.chapter}?verse=${location.verse}` as never)}
       style={({ pressed }) => [
         styles.result,
@@ -102,10 +112,19 @@ function SearchResultRow({ hit, rank, translationId, chapterName, query }: Searc
           {`#${rank}`}
         </AccessibleText>
       </View>
-      {!!arabic && (
-        <AccessibleText {...arabicA11y} style={[styles.arabic, { color: j.ink }]}>
-          <Marked text={arabic} terms={terms} fill={fill} />
-        </AccessibleText>
+      {verse && drawn ? (
+        <MushafAyah verse={verse} size={26} marked={found} />
+      ) : failed ? (
+        <View style={styles.wait}>
+          <AccessibleText style={[styles.match, { color: j.soft }]}>{copy.grammarAyahError}</AccessibleText>
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
+            <AccessibleText style={[styles.moreText, { color: j.accent }]}>{copy.grammarRetry}</AccessibleText>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.wait}>
+          <ActivityIndicator color={j.accent} accessibilityLabel={copy.grammarAyahLoading} />
+        </View>
       )}
       {!!cleanTranslation && (
         <AccessibleText style={[styles.match, { color: j.ink }]}>
@@ -115,10 +134,8 @@ function SearchResultRow({ hit, rank, translationId, chapterName, query }: Searc
       {!cleanTranslation && !rawMatch && verseQuery.isLoading && (
         <AccessibleText style={[styles.match, { color: j.soft }]}>{searchText('loadingTranslation')}</AccessibleText>
       )}
-      {!cleanTranslation && !verseQuery.isLoading && !rawMatch && (
-        <AccessibleText style={[styles.match, { color: j.soft }]}>
-          {searchText(verseQuery.isError ? 'translationFailed' : 'translationMissing')}
-        </AccessibleText>
+      {!cleanTranslation && !!verse && !rawMatch && (
+        <AccessibleText style={[styles.match, { color: j.soft }]}>{searchText('translationMissing')}</AccessibleText>
       )}
       {!!rawMatch && !cleanTranslation && (
         <AccessibleText style={[styles.match, { color: j.ink }]}>
@@ -304,7 +321,8 @@ const styles = StyleSheet.create({
   refPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   rank: { fontFamily: font.uiSemiBold, fontSize: 12 },
   reference: { fontFamily: font.uiSemiBold, fontSize: 12.5 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 48, textAlign: 'right', writingDirection: 'rtl', ...quranLtr },
+  wait: { minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
   match: { fontFamily: font.reading, fontSize: 17, lineHeight: 25 },
   more: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   moreText: { fontFamily: font.uiSemiBold, fontSize: 15 },

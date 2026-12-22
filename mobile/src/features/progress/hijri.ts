@@ -52,18 +52,23 @@ export function toHijri(date: Date): HijriDate {
   return intlHijri(date) ?? tabularHijri(date);
 }
 
-/** "14 Jumada al-Ula 1448 AH", in the interface language. */
-export function formatHijri(date: Date): string {
-  return hijriDateText(toHijri(date));
+/** UTC noon of the day a moment falls on where the phone is, so no later step can shift the day. */
+function localDay(moment: Date): Date {
+  return new Date(Date.UTC(moment.getFullYear(), moment.getMonth(), moment.getDate(), 12));
+}
+
+/** "14 Jumada al-Ula 1448 AH", in the interface language, for the phone's own day. */
+export function formatHijri(moment: Date): string {
+  return hijriDateText(toHijri(localDay(moment)));
 }
 
 /** "Jumada al-Ula 1448", the chip for the current month. */
-export function hijriMonthLabel(date: Date): string {
-  const h = toHijri(date);
+export function hijriMonthLabel(moment: Date): string {
+  const h = toHijri(localDay(moment));
   return hijriMonthYear(h.month, h.year);
 }
 
-/** "4 March 2025". */
-export function formatGregorian(date: Date): string {
-  return longDate({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() });
+/** "4 March 2025", for the phone's own day. */
+export function formatGregorian(moment: Date): string {
+  return longDate({ year: moment.getFullYear(), month: moment.getMonth() + 1, day: moment.getDate() });
 }

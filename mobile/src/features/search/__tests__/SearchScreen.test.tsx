@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Search from '../../../../app/(tabs)/search/index';
-import { useQuranSearch } from '../../../api/queries';
+import { useQuranSearch, useVerseByKey } from '../../../api/queries';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { useWelcome } from '../../../state/welcome';
 import { latinWordsOn, wordsOn } from '../../../test-utils/spokenText';
@@ -33,10 +33,11 @@ jest.mock('../../../ui/NowPlaying', () => ({ useTabContentInset: () => 0 }));
 jest.mock('../../../api/queries', () => ({
   useChapters: () => ({ data: [{ id: 2, nameSimple: 'Al-Baqarah' }] }),
   useQuranSearch: jest.fn(),
-  useVerseByKey: () => ({ data: undefined, isLoading: false, isError: false }),
+  useVerseByKey: jest.fn(),
 }));
 
 const mockSearch = useQuranSearch as unknown as jest.Mock;
+const mockVerse = useVerseByKey as unknown as jest.Mock;
 const lastSent = () => mockSearch.mock.lastCall?.[0] as string;
 const type = (text: string) => act(async () => mockBar.props?.onChangeText({ nativeEvent: { text } }));
 const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
@@ -45,6 +46,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockBar.setText.mockClear();
   mockSearch.mockReset();
+  mockVerse.mockReset();
+  mockVerse.mockReturnValue({ data: undefined, isLoading: false, isError: false });
   // Answers at once, with a hit named after the query it was asked.
   mockSearch.mockImplementation((q: string) => ({
     isLoading: false,
@@ -67,6 +70,64 @@ it('a failed search says so and can be tried again', async () => {
   await wait(SEARCH_WAIT_MS);
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(refetch).toHaveBeenCalledTimes(1);
+});
+
+describe('the ayah of a result', () => {
+  // Stand-in words, never typed Quran text: the search service's own Arabic must not be drawn.
+  const word = (position: number, textUthmani: string, textImlaei: string, charType = 'word') => ({
+    position, charType, location: `2:255:${position}`, textUthmani, textImlaei, codeV2: '', v2Page: 0, translation: null,
+  });
+  const verse = {
+    verseKey: '2:255',
+    words: [word(1, 'printed-one', 'other'), word(2, 'printed-two', 'mercy'), word(3, '9', 'mercy', 'end')],
+    translations: [{ resourceId: 20, text: 'A translation' }],
+  };
+  const search = async () => {
+    mockSearch.mockImplementation((q: string) => ({
+      isLoading: false, isError: false,
+      data: q ? { pagination: { totalRecords: 1, nextPage: null }, result: { verses: [{ key: '2:255', name: '', arabic: 'service-text' }] } } : undefined,
+    }));
+    await render(<Search />);
+    await type('mercy');
+    await wait(SEARCH_WAIT_MS);
+  };
+
+  it('is drawn from the Mushaf words, with the searched word framed', async () => {
+    mockVerse.mockReturnValue({ data: verse, isLoading: false, isError: false });
+    await search();
+    expect(screen.getByTestId('mushaf-ayah-2:255')).toBeTruthy();
+    expect(screen.getByText('printed-one')).toBeTruthy();
+    expect(screen.getByLabelText(/^printed-two, /)).toBeTruthy();
+    expect(screen.queryByLabelText(/^printed-one/)).toBeNull();
+    expect(screen.queryByText('service-text')).toBeNull();
+    expect(screen.getByText('A translation')).toBeTruthy();
+  });
+
+  it('shows that it is loading, never other Arabic', async () => {
+    mockVerse.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+    await search();
+    expect(screen.getByLabelText('Loading the ayah')).toBeTruthy();
+    expect(screen.queryByText('service-text')).toBeNull();
+  });
+
+  it('offers a retry when the ayah comes without its words', async () => {
+    mockVerse.mockReturnValue({ data: { ...verse, words: [] }, isLoading: false, isError: false, refetch: jest.fn() });
+    await search();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByText('service-text')).toBeNull();
+    expect(screen.getByText('A translation')).toBeTruthy();
+  });
+
+  it('can be tried again when it fails, by touch and by screen reader', async () => {
+    const refetch = jest.fn();
+    mockVerse.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch });
+    await search();
+    expect(screen.queryByText('service-text')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+    await fireEvent(screen.getByRole('button', { name: /Al-Baqarah/ }), 'accessibilityAction', { nativeEvent: { actionName: 'retry' } });
+    expect(refetch).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('waiting for typing to stop', () => {

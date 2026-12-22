@@ -57,8 +57,21 @@ describe('parseWordGrammar', () => {
     expect(result.prefixes).toEqual(['wa- (and)', 'bi- (with)']);
     expect(result.suffixes).toEqual(['-hi (him)']);
     expect(result.line).toContain('indicative');
-    expect(parseWordGrammar(stem('POS:P', 'P')).line).toBe('Particle');
+    expect(parseWordGrammar(stem('POS:P', 'P')).line).toBe('Preposition');
     expect(parseWordGrammar(stem('POS:COND', 'COND')).pos).toBe('conditional particle');
+  });
+
+  it.each([
+    ['P', 'preposition'],
+    ['PRON', 'pronoun'],
+    ['PRO', 'prohibition particle'],
+    ['AMD', 'amendment particle'],
+    ['EXL', 'explanation particle'],
+    ['EXP', 'exceptive particle'],
+    ['IMPN', 'imperative verbal noun'],
+    ['INT', 'interpretation particle'],
+  ])('names the corpus tag %s as the corpus does', (tag, name) => {
+    expect(parseWordGrammar(stem(`POS:${tag}`, tag)).pos).toBe(name);
   });
 
   it('tolerates words with multiple segments and no stem', () => {
