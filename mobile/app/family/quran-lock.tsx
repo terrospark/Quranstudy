@@ -1,3 +1,6 @@
+import { errorText } from '../../src/api/errorText';
+import { formatPrayerTime } from '../../src/features/prayer/times';
+import { dayMonth } from '../../src/i18n/calendar';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { useEffect, useState } from 'react';
@@ -21,6 +24,7 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 
@@ -31,10 +35,11 @@ const overrides = () => [
 ];
 const TAMPER_SHOWN = 10;
 
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const dayAndClock = (iso: string) =>
-  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const clock = (iso: string) => formatPrayerTime(new Date(iso));
+const dayAndClock = (iso: string) => {
+  const at = new Date(iso);
+  return `${dayMonth(at.getMonth() + 1, at.getDate())} ${formatPrayerTime(at)}`;
+};
 
 const CLOCK_TICK_MS = 30_000;
 
@@ -48,7 +53,7 @@ function friendly(e: unknown): string {
     if (e.code === 'policy_ack_required') return copy.quranLockPolicyAckNeeded;
     if (e.code === 'device_required') return copy.quranLockDeviceNeeded;
     if (e.code === 'allowlist_full') return copy.quranLockAllowlistFull;
-    if (e.code === 'offline') return e.message || copy.quranLockGeneric;
+    if (e.code === 'offline') return errorText(e, copy.quranLockGeneric);
     if (e.status === 400) return copy.quranLockBadChange;
   }
   return copy.quranLockGeneric;
@@ -66,15 +71,6 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
       style={[styles.button, quiet ? styles.quiet : { backgroundColor: j.buttonFill }, disabled && { opacity: 0.5 }]}
     >
       <Text style={[styles.buttonText, { color: quiet ? j.accent : j.buttonInk }]}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Back() {
-  const j = useJariya();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.quranLockParentBack} onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>{`‹ ${copy.quranLockParentBack}`}</Text>
     </Pressable>
   );
 }
@@ -140,7 +136,7 @@ export default function ParentQuranLockScreen() {
     run((cbs) => update.mutate(changes, cbs), after);
 
   return (
-    <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+    <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockIntro}</Text>
 
@@ -388,5 +384,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   choice: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

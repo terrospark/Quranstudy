@@ -6,6 +6,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
+import { reflectionText } from './todayText';
 import { useReflectionText } from './useReflectionText';
 
 /** The day's few ayahs (one surah) with their translation and reference. */
@@ -23,7 +24,7 @@ export function ReflectionCard() {
   return (
     <Card testID="reflection-card" style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={[styles.label, { color: j.ink }]}>Reflection of the day</Text>
+        <Text style={[styles.label, { color: j.ink }]}>{reflectionText.title}</Text>
         <View style={[styles.dot, { backgroundColor: j.accent }]} />
       </View>
       <View style={[styles.arabicBox, { backgroundColor: withAlpha(j.accent, 0.05), borderColor: withAlpha(j.accent, 0.14) }]}>

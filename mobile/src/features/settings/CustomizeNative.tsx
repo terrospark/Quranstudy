@@ -22,6 +22,7 @@ import { KhatmahStylePreview } from './KhatmahStylePreview';
 import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from './studyPrefs';
 import { useLookDraft } from './useLookDraft';
 import { usePaperSubtitle } from './paperSubtitle';
+import { BackButton } from '../../ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
@@ -44,9 +45,7 @@ export function CustomizeNative() {
     <LargeTitle
       title={copy.customizeTitle}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <Column wide style={styles.stack}>
@@ -214,8 +213,6 @@ function StudySections() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
   stack: { gap: 16, paddingTop: 4 },
   section: { gap: 8 },
   sectionTitle: { marginHorizontal: 8 },

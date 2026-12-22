@@ -1,3 +1,4 @@
+import { errorText } from '../src/api/errorText';
 import { router } from '../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -18,6 +19,7 @@ import { ErrorCard } from '../src/ui/ErrorCard';
 import { Glass } from '../src/ui/Glass';
 import { LargeTitle } from '../src/ui/LargeTitle';
 import { NativeOnly } from '../src/platform/NativeOnly';
+import { BackButton } from '../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -27,7 +29,7 @@ function friendly(e: unknown): string {
     if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
     if (e.code === 'consent_required') return copy.quranLockNoConsent;
-    return e.message || copy.quranLockGeneric;
+    return errorText(e, copy.quranLockGeneric);
   }
   return copy.quranLockGeneric;
 }
@@ -44,15 +46,6 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
       style={[styles.button, quiet ? styles.quiet : { backgroundColor: j.buttonFill }, disabled && { opacity: 0.5 }]}
     >
       <Text style={[styles.buttonText, { color: quiet ? j.accent : j.buttonInk }]}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Back() {
-  const j = useJariya();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
     </Pressable>
   );
 }
@@ -96,7 +89,7 @@ function AndroidQuranLockScreen() {
 
   if (!supported) {
     return (
-      <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+      <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
         <View style={styles.stack}>
           <Glass style={styles.card}>
             <Text style={[styles.body, { color: j.ink }]}>{copy.quranLockUnsupported}</Text>
@@ -137,7 +130,7 @@ function AndroidQuranLockScreen() {
   };
 
   return (
-    <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+    <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockIntro}</Text>
 
@@ -287,7 +280,6 @@ const styles = StyleSheet.create({
   quiet: { minHeight: 44 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   permRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });
 
 /**

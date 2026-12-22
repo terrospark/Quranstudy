@@ -14,6 +14,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { wordText } from '../reader/script';
 import { useWordPathSession, WORD_PATH_STAGES } from './useWordPathSession';
+import { BackButton } from '../../ui/BackButton';
 
 const RATINGS: readonly WordRating[] = ['again', 'hard', 'good', 'easy'];
 const ratingLabel = (rating: WordRating) =>
@@ -50,14 +51,9 @@ export function WordPathScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.readerBack}
-          onPress={leave}
-          style={styles.back}
-        >
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-        </Pressable>
+        <View style={styles.back}>
+          <BackButton onPress={leave} />
+        </View>
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -477,7 +473,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   modes: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
   modeButton: {

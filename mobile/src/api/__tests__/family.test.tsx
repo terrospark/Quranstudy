@@ -1,3 +1,4 @@
+import { useWelcome } from '../../state/welcome';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -65,6 +66,8 @@ const daysAgo = (n: number) => {
 };
 
 describe('labels', () => {
+  beforeEach(() => useWelcome.setState({ done: true }));
+
   it('has a label for every level and goal', () => {
     expect(LEVEL_LABELS.cannot_read).toBe('Starting out');
     expect(LEVEL_LABELS.memorizing).toBe('Memorizing');

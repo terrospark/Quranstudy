@@ -1,6 +1,7 @@
 import { useChapters } from '../../api/queries';
 import type { DailyPortionState, DailyPortionUnit, PortionWay } from '../../api/types';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
 import { portionCard } from '../river/portionCard';
@@ -148,7 +149,7 @@ export function usePortionHero(state: DailyPortionState | undefined): PortionHer
     ...card,
     amount: `${amount} ${copy.unitLabel(amount, unit)}`,
     way: 'read',
-    progressLabel: `${card.done} of ${card.goal} ${copy.unitLabel(card.goal, card.unit)} read`,
+    progressLabel: t('todayScreen.portionReadProgress', { done: card.done, total: card.goal, unit: copy.unitLabel(card.goal, card.unit) }),
     go: { kind: 'read', path: card.path },
   };
 }

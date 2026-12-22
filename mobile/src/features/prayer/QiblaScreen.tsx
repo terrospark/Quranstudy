@@ -14,6 +14,7 @@ import { Icon } from '../../ui/icons';
 import { usePrayerLocation } from './location';
 import { usePrayerSettings } from './settings';
 import { distanceToKaabaKm, normalizeHeading, qiblaBearing, signedTurn } from './qibla';
+import { wholeNumber } from '../progress/progressText';
 import { qiblaText, qiblaBearingLine, qiblaDistance, qiblaTurn } from './qiblaText';
 
 const DIAL = 288;
@@ -220,7 +221,7 @@ export function QiblaScreen() {
       }
     >
       <View style={styles.content}>
-        <Text style={[styles.location, { color: j.muted }]}>{qiblaDistance(location.name, km.toLocaleString())}</Text>
+        <Text style={[styles.location, { color: j.muted }]}>{qiblaDistance(location.name, wholeNumber(km))}</Text>
 
         <View style={styles.stage}>
           <Svg width={26} height={22} viewBox="0 0 26 22" style={styles.pointer}>

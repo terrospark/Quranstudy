@@ -261,7 +261,7 @@ const shaped = {
   createProfileStep: (n: number, total: number) =>
     t("createProfileStep", { n, total }),
   createProfilePreview: (level: string, goal: string) =>
-    t("createProfilePreview", { level, goal }),
+    `${t(`level.${level}` as MessageKey)} · ${t(`goal.${goal}` as MessageKey)}`,
   profileHafizOf: (juz: string) => t("profileHafizOf", { juz }),
   profileJuzHeld: (n: number) => t("profileJuzHeld", { n }),
   profileSince: (date: string) => t("profileSince", { date }),

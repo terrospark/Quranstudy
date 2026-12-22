@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { familyText } from './familyText';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Path } from 'react-native-svg';
 import { LEVEL_LABELS, type Level } from '../../api/family';
@@ -63,7 +64,7 @@ export function JourneyStones({ initial, level, disabled, onPick }: Props) {
             key={stage}
             accessibilityRole="button"
             accessibilityLabel={LEVEL_LABELS[stage]}
-            accessibilityValue={{ text: state }}
+            accessibilityValue={{ text: familyText(state === 'done' ? 'stageDone' : state === 'later' ? 'stageLater' : 'stageCurrent') }}
             accessibilityState={{ selected: current, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => onPick(stage)}

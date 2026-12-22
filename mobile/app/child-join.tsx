@@ -1,3 +1,5 @@
+import { childDeviceText, familyText } from '../src/features/family/familyText';
+import { errorText } from '../src/api/errorText';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from '../src/navigation/router';
 import { useRef, useState } from 'react';
@@ -58,7 +60,7 @@ function ChildJoin() {
       finish();
     } catch (e) {
       setScanFailed(true);
-      setError(explain(e) ?? (e instanceof Error ? e.message : 'That did not work. Try again.'));
+      setError(explain(e) ?? errorText(e, copy.quranLockGeneric));
     } finally {
       setBusy(false);
     }
@@ -70,7 +72,7 @@ function ChildJoin() {
     if (!token) {
       handled.current = true;
       setScanFailed(true);
-      setError('That is not a Jariya code. Ask your parent to show the code from their app.');
+      setError(childDeviceText('notJariyaCode'));
       return;
     }
     handled.current = true;
@@ -80,17 +82,17 @@ function ChildJoin() {
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: 24, paddingBottom: insets.bottom + 16 }]}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-        {mode === 'scan' ? 'Scan your parent’s code' : 'Sign in with your PIN'}
+        {childDeviceText(mode === 'scan' ? 'scanTitle' : 'pinTitle')}
       </Text>
       <Text style={[styles.note, { color: j.soft }]}>
         {mode === 'scan'
-          ? 'Ask your parent to open your profile in Jariya on their phone and tap “Show code”.'
+          ? childDeviceText('scanHow', { button: familyText('codeShow') })
           : copy.childJoinTypeHint}
       </Text>
 
       {mode === 'scan' ? (
         permission?.granted ? (
-          <View style={styles.camera} accessibilityLabel="Camera for scanning the code">
+          <View style={styles.camera} accessibilityLabel={childDeviceText('camera')}>
             <CameraView
               style={StyleSheet.absoluteFill}
               facing="back"
@@ -102,12 +104,12 @@ function ChildJoin() {
           <View style={[styles.camera, styles.center, { backgroundColor: j.surface }]}>
             <Text style={[styles.note, { color: j.soft, textAlign: 'center' }]}>
               {permission && !permission.canAskAgain
-                ? 'The camera is turned off for Jariya. You can turn it on in Settings, or use your PIN instead.'
-                : 'Jariya needs the camera to scan the code. It is not used for anything else.'}
+                ? childDeviceText('cameraOff')
+                : childDeviceText('cameraWhy')}
             </Text>
             {(!permission || permission.canAskAgain) && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Allow camera" onPress={() => void requestPermission()} style={[styles.button, { backgroundColor: j.buttonFill }]}>
-                <Text style={[styles.buttonText, { color: j.buttonInk }]}>Allow camera</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={childDeviceText('allowCamera')} onPress={() => void requestPermission()} style={[styles.button, { backgroundColor: j.buttonFill }]}>
+                <Text style={[styles.buttonText, { color: j.buttonInk }]}>{childDeviceText('allowCamera')}</Text>
               </Pressable>
             )}
           </View>
@@ -138,8 +140,8 @@ function ChildJoin() {
             style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
           />
           <TextInput
-            accessibilityLabel="PIN"
-            placeholder="6-digit PIN"
+            accessibilityLabel={childDeviceText('pin')}
+            placeholder={childDeviceText('pinPlaceholder')}
             placeholderTextColor={j.muted}
             keyboardType="number-pad"
             secureTextEntry
@@ -151,13 +153,13 @@ function ChildJoin() {
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Sign in"
+            accessibilityLabel={copy.signIn}
             accessibilityState={{ disabled: !canSignIn }}
             disabled={!canSignIn}
             onPress={() => void run(() => joinWithPin(email, username, pin), typedError)}
             style={[styles.button, { backgroundColor: j.buttonFill, opacity: canSignIn ? 1 : 0.5 }]}
           >
-            <Text style={[styles.buttonText, { color: j.buttonInk }]}>Sign in</Text>
+            <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.signIn}</Text>
           </Pressable>
         </View>
       )}
@@ -181,10 +183,10 @@ function ChildJoin() {
         }}
         style={styles.link}
       >
-        <Text style={[styles.linkText, { color: j.accent }]}>{mode === 'scan' ? copy.childJoinUseName : 'Scan a code instead'}</Text>
+        <Text style={[styles.linkText, { color: j.accent }]}>{mode === 'scan' ? copy.childJoinUseName : childDeviceText('scanInstead')}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.link}>
-        <Text style={[styles.linkText, { color: j.soft }]}>Back</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.link}>
+        <Text style={[styles.linkText, { color: j.soft }]}>{copy.readerBack}</Text>
       </Pressable>
     </View>
   );

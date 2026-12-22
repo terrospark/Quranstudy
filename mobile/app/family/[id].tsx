@@ -1,3 +1,5 @@
+import { familyText } from '../../src/features/family/familyText';
+import { errorText } from '../../src/api/errorText';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { useRef, useState, type ReactNode } from 'react';
@@ -9,6 +11,7 @@ import { targetLabel, useTarget } from '../../src/api/hifz';
 import { useChapters, useHifzSummary, useMe, useDailyPortion } from '../../src/api/queries';
 import type { DailyPortionState } from '../../src/api/types';
 import { copy } from '../../src/copy';
+import { t as say } from '../../src/i18n/store';
 import { HistoryDots } from '../../src/features/family/HistoryDots';
 import { JourneyStones } from '../../src/features/family/JourneyStones';
 import { initialOf, ProfileHeader } from '../../src/features/family/ProfileHeader';
@@ -23,11 +26,12 @@ import { Glass } from '../../src/ui/Glass';
 import { config } from '../../src/config';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Shimmer } from '../../src/ui/Shimmer';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 
 const Loading = ({ height }: { height: number }) => (
-  <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
+  <View accessible accessibilityLabel={copy.readLoading} accessibilityRole="progressbar">
     <Shimmer width="100%" height={height} radius={14} />
   </View>
 );
@@ -76,14 +80,14 @@ export default function ChildPage() {
 
   if (!me.data && me.error) {
     return (
-      <LargeTitle title="Profile">
+      <LargeTitle title={copy.settingsProfile}>
         <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
       </LargeTitle>
     );
   }
   if (!me.data) {
     return (
-      <LargeTitle title="Profile">
+      <LargeTitle title={copy.settingsProfile}>
         <View style={styles.pad}>
           <Loading height={240} />
         </View>
@@ -92,16 +96,16 @@ export default function ChildPage() {
   }
   if (!learner || !id) {
     return (
-      <LargeTitle title="Profile not found">
+      <LargeTitle title={familyText('profileNotFound')}>
         <View style={[styles.pad, { gap: 14 }]}>
-          <Text style={[styles.body, { color: j.soft }]}>This profile is no longer on your account.</Text>
+          <Text style={[styles.body, { color: j.soft }]}>{copy.profileGone}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={copy.readerBack}
             onPress={leave}
             style={[styles.button, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.buttonText, { color: j.buttonInk }]}>Back</Text>
+            <Text style={[styles.buttonText, { color: j.buttonInk }]}>{copy.readerBack}</Text>
           </Pressable>
         </View>
       </LargeTitle>
@@ -120,7 +124,7 @@ export default function ChildPage() {
       await update.mutateAsync({ level });
       void haptics.select();
     } catch (e) {
-      setLevelError(e instanceof Error ? e.message : 'Could not save the change.');
+      setLevelError(errorText(e, familyText('saveFailed')));
       void haptics.warn();
     } finally {
       inFlight.current = false;
@@ -130,7 +134,7 @@ export default function ChildPage() {
 
   const askMove = (stage: Level) => {
     if (stage === learner.level || moving) return;
-    confirmAction({ title: `Move ${name} to ${LEVEL_LABELS[stage]}?`, cancel: 'Cancel', confirm: 'Move', onConfirm: () => void move(stage) });
+    confirmAction({ title: familyText('moveTitle', { name, level: LEVEL_LABELS[stage] }), cancel: copy.cancel, confirm: familyText('move'), onConfirm: () => void move(stage) });
   };
 
   const t = target.data?.target ?? null;
@@ -155,9 +159,7 @@ export default function ChildPage() {
     <LargeTitle
       title={name}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
       header={
         <ProfileHeader
@@ -180,7 +182,7 @@ export default function ChildPage() {
           <Loading height={72} />
         )}
 
-        <Section title="Journey" hint={copy.journeyHint}>
+        <Section title={familyText('readingLevel')} hint={copy.journeyHint}>
           <JourneyStones initial={initialOf(name)} level={learner.level} disabled={moving} onPick={askMove} />
           {levelError && (
             <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>
@@ -192,7 +194,7 @@ export default function ChildPage() {
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <SettingCard
-              label="Main goal"
+              label={familyText('mainGoal')}
               value={GOAL_LABELS[learner.goal]}
               href={{ pathname: '/family/goal', params }}
             />
@@ -204,15 +206,15 @@ export default function ChildPage() {
           </View>
           <View style={styles.gridRow}>
             <SettingCard
-              label="Memorization target"
-              value={tLabel ?? (target.data ? 'Not set' : target.error ? copy.couldNotLoad : '…')}
+              label={copy.targetSheetTitle}
+              value={tLabel ?? (target.data ? say('onboardingFlow.placeNotSet') : target.error ? copy.couldNotLoad : '…')}
               href={{ pathname: '/family/target', params }}
             />
             <SettingCard label={copy.restDays} value={copy.restDaysValue} />
           </View>
         </View>
 
-        <Section title="Last 14 days">
+        <Section title={familyText('last14Days')}>
           {history.data ? (
             <HistoryDots
               days={history.data}
@@ -228,8 +230,8 @@ export default function ChildPage() {
 
         {!own && (
           <SettingCard
-            label={`Sign in on ${name}'s device`}
-            value="QR code, or a name and PIN"
+            label={familyText('signInOnDevice', { name })}
+            value={familyText('signInOnDeviceValue')}
             href={{ pathname: '/family/devices', params }}
             hint={copy.settingOpensPage}
           />
@@ -249,11 +251,11 @@ export default function ChildPage() {
         {!own && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${name}`}
+            accessibilityLabel={familyText('removeName', { name })}
             onPress={() => router.push({ pathname: '/family/remove', params })}
             style={styles.quiet}
           >
-            <Text style={[styles.quietText, { color: j.error }]}>{`Remove ${name}`}</Text>
+            <Text style={[styles.quietText, { color: j.error }]}>{familyText('removeName', { name })}</Text>
           </Pressable>
         )}
       </View>
@@ -283,6 +285,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   quiet: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   quietText: { fontFamily: 'Inter-Medium', fontSize: 15, textAlign: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  headerText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });

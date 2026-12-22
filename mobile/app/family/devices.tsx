@@ -1,3 +1,6 @@
+import { childDeviceText, familyText } from '../../src/features/family/familyText';
+import { errorText } from '../../src/api/errorText';
+import { readableDate } from '../../src/i18n/dates';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
@@ -30,9 +33,10 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
-const message = (e: unknown) => (e instanceof Error ? e.message : 'That did not work. Try again.');
+const message = (e: unknown) => errorText(e, copy.quranLockGeneric);
 /** The one conflict the server reports for a name is another child of this family: said in our words. */
 const saveMessage = (e: unknown) => (e instanceof ApiError && e.code === 'username_taken' ? copy.childLoginNameTaken : message(e));
 /** A full new PIN the server would refuse as easy to guess: said on the spot, and not sent. */
@@ -116,22 +120,22 @@ function ParentPinCard() {
   if (status.data.set && !editing) {
     return (
       <Glass style={styles.card}>
-        <Text style={[styles.title, { color: j.ink }]}>Parent PIN</Text>
+        <Text style={[styles.title, { color: j.ink }]}>{copy.quranChildPinLabel}</Text>
         <Text style={[styles.note, { color: j.soft }]}>
-          {"Only you should know it. Your child's phone asks for it to sign out or change Quran Lock."}
+          {familyText('parentPinWhy')}
         </Text>
-        <Button title="Change Parent PIN" quiet onPress={() => setEditing(true)} />
+        <Button title={familyText('parentPinChange')} quiet onPress={() => setEditing(true)} />
       </Glass>
     );
   }
   const mismatch = again.length === 6 && again !== pin;
   return (
     <Glass style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Choose a Parent PIN</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{familyText('parentPinChoose')}</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        {"You type it on your child's phone to sign out or change Quran Lock. Keep it to yourself."}
+        {familyText('parentPinUse')}
       </Text>
-      <Field label="Parent PIN" value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
+      <Field label={copy.quranChildPinLabel} value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Field label={copy.parentPinAgainLabel} value={again} onChangeText={(t) => { save.reset(); setAgain(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
       {tooEasy(pin) ? (
@@ -142,7 +146,7 @@ function ParentPinCard() {
         save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(save.error)}</Text>
       )}
       <Button
-        title="Save Parent PIN"
+        title={familyText('parentPinSave')}
         disabled={!PIN_RE.test(pin) || tooEasy(pin) || again !== pin || save.isPending}
         onPress={() => save.mutate(pin, { onSuccess: leaveEditor })}
       />
@@ -177,7 +181,7 @@ function LoginCard({ learnerId, name, email }: { learnerId: string; name: string
   if (current && !editing) {
     return (
       <Glass style={styles.card}>
-        <Text style={[styles.title, { color: j.ink }]}>{`${name}'s sign-in`}</Text>
+        <Text style={[styles.title, { color: j.ink }]}>{familyText('childSignIn', { name })}</Text>
         {email && <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginEmailLine({ email })}</Text>}
         <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginNameLine({ name: current })}</Text>
         <Button title={copy.childLoginChange} quiet onPress={() => { setUsername(current); setEditing(true); }} />
@@ -187,7 +191,7 @@ function LoginCard({ learnerId, name, email }: { learnerId: string; name: string
   const ok = isSignInName(username) && PIN_RE.test(pin) && !tooEasy(pin);
   return (
     <Glass style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Set up ${name}'s sign-in`}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{familyText('childSignInSetUp', { name })}</Text>
       <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginHow}</Text>
       <Field
         label={copy.childLoginNameLabel}
@@ -198,7 +202,7 @@ function LoginCard({ learnerId, name, email }: { learnerId: string; name: string
         autoCorrect={false}
       />
       <Text style={[styles.note, { color: j.soft }]}>{copy.childLoginNameHint}</Text>
-      <Field label="Child PIN" value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
+      <Field label={childDeviceText('childPin')} value={pin} onChangeText={(t) => { save.reset(); setPin(t.replace(/\D/g, '').slice(0, 6)); }} keyboardType="number-pad" secureTextEntry maxLength={6} {...pinFieldProps} />
       <Text style={[styles.note, { color: j.soft }]}>{copy.parentPinHint}</Text>
       {tooEasy(pin) ? (
         <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{copy.parentPinGuessable}</Text>
@@ -206,7 +210,7 @@ function LoginCard({ learnerId, name, email }: { learnerId: string; name: string
         save.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{saveMessage(save.error)}</Text>
       )}
       <Button
-        title="Save sign-in"
+        title={familyText('childSignInSave')}
         disabled={!ok || save.isPending}
         onPress={() => save.mutate({ username: tidySignInName(username), pin }, { onSuccess: leaveEditor })}
       />
@@ -234,17 +238,17 @@ function QrCard({ learnerId, name }: { learnerId: string; name: string }) {
   const live = pairing && left > 0;
   return (
     <Glass style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{`Sign in on ${name}'s device`}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{familyText('signInOnDevice', { name })}</Text>
       <Text style={[styles.note, { color: j.soft }]}>
-        On their device choose “My parent set this up for me”, then scan this code. It works once, for 10 minutes.
+        {familyText('codeHow', { choice: copy.welcomeChildJoin })}
       </Text>
       {live ? (
         <View style={styles.qr}>
           <QrCode value={pairingLink(pairing.token)} />
-          <Text style={[styles.note, { color: j.soft }]}>{`Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</Text>
+          <Text style={[styles.note, { color: j.soft }]}>{familyText('codeExpires', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })}</Text>
         </View>
       ) : (
-        <Button title={pairing ? 'Show a new code' : 'Show code'} disabled={create.isPending} onPress={start} />
+        <Button title={familyText(pairing ? 'codeShowNew' : 'codeShow')} disabled={create.isPending} onPress={start} />
       )}
       {create.error && <Text accessibilityRole="alert" style={[styles.note, { color: j.error }]}>{message(create.error)}</Text>}
     </Glass>
@@ -257,32 +261,32 @@ function DevicesCard({ learnerId, name }: { learnerId: string; name: string }) {
   const revoke = useRevokeDevice(learnerId);
   return (
     <Glass style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Signed-in devices</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{familyText('devicesSignedIn')}</Text>
       {devices.error && !devices.data ? (
         <ErrorCard error={devices.error} onRetry={() => void devices.refetch()} />
       ) : !devices.data ? (
         <Text style={[styles.note, { color: j.soft }]}>…</Text>
       ) : devices.data.length === 0 ? (
-        <Text style={[styles.note, { color: j.soft }]}>{`${name} is not signed in on any device.`}</Text>
+        <Text style={[styles.note, { color: j.soft }]}>{familyText('devicesNone', { name })}</Text>
       ) : (
         devices.data.map((d) => (
           <View key={d.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { color: j.ink }]}>{d.label}</Text>
               <Text style={[styles.note, { color: j.soft }]}>
-                {d.lastSeenAt ? `Last used ${new Date(d.lastSeenAt).toLocaleDateString()}` : 'Not used yet'}
+                {d.lastSeenAt ? familyText('deviceLastUsed', { date: readableDate(d.lastSeenAt) }) : familyText('deviceNotUsed')}
               </Text>
             </View>
             <Button
-              title="Sign out"
+              title={familyText('signOut')}
               quiet
               disabled={revoke.isPending}
               onPress={() =>
                 confirmAction({
-                  title: `Sign out ${d.label}?`,
-                  body: `${name} will be signed out on that device straight away.`,
-                  cancel: 'Cancel',
-                  confirm: 'Sign out',
+                  title: familyText('deviceSignOutTitle', { device: d.label }),
+                  body: familyText('deviceSignOutBody', { name }),
+                  cancel: copy.cancel,
+                  confirm: familyText('signOut'),
                   destructive: true,
                   onConfirm: () => revoke.mutate(d.id),
                 })
@@ -304,18 +308,16 @@ export default function ChildDevices() {
   const learner = me.data?.learners.find((l) => l.id === id && l.kind === 'child');
   return (
     <LargeTitle
-      title="Sign-in & devices"
+      title={familyText('devicesTitle')}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <View style={styles.stack}>
         {!me.data && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !learner ? (
-          <Text style={[styles.note, { color: j.soft }]}>This profile is not available.</Text>
+          <Text style={[styles.note, { color: j.soft }]}>{familyText('profileUnavailable')}</Text>
         ) : (
           <>
             <ParentPinCard />
@@ -342,5 +344,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   qr: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

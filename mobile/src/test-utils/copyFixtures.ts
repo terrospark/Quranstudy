@@ -1088,6 +1088,6 @@ export const args: Args = {
   signInCodeResentUnverified: [["a@example.com"]],
   signInCodeResent: [["a@example.com"]],
   createProfileStep: [[1, 3]],
-  createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "other"]],
+  createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "daily_reading"]],
   prayerLocationFallback: [["Kano"]],
 };

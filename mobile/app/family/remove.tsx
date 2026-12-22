@@ -1,3 +1,5 @@
+import { familyText } from '../../src/features/family/familyText';
+import { errorText } from '../../src/api/errorText';
 import { router } from '../../src/navigation/router';
 import { useRef, useState } from 'react';
 import { Pressable } from 'react-native';
@@ -33,7 +35,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
   const name = learner.displayName;
 
   if (learner.kind === 'self') {
-    return <Text style={[sheet.rowText, { color: j.soft }]}>Your own profile cannot be removed.</Text>;
+    return <Text style={[sheet.rowText, { color: j.soft }]}>{familyText('removeOwn')}</Text>;
   }
 
   const ready = sameName(typed, name) && !busy;
@@ -57,7 +59,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
       // opened from (Family, Today or Practice); busy stays set while they go.
       router.dismiss(2);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove the profile.');
+      setError(errorText(e, familyText('removeFailed')));
       setBusy(false);
       void haptics.warn();
     } finally {
@@ -71,7 +73,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
         {copy.removeWarning(name)}
       </Text>
       <TextInput
-        accessibilityLabel="Type the nickname to confirm"
+        accessibilityLabel={familyText('removeTypeName')}
         placeholder={name}
         placeholderTextColor={j.muted}
         autoCapitalize="none"
@@ -94,13 +96,13 @@ function RemoveForm({ learner }: { learner: Learner }) {
       {/* Disabled is outlined with muted text, never faded. */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${name}`}
+        accessibilityLabel={familyText('removeName', { name })}
         accessibilityState={{ disabled: !ready }}
         disabled={!ready}
         onPress={() => void onRemove()}
         style={[sheet.button, removeStyle.button]}
       >
-        <Text style={[sheet.buttonText, { color: removeStyle.ink }]}>{`Remove ${name}`}</Text>
+        <Text style={[sheet.buttonText, { color: removeStyle.ink }]}>{familyText('removeName', { name })}</Text>
       </Pressable>
     </>
   );
@@ -108,7 +110,7 @@ function RemoveForm({ learner }: { learner: Learner }) {
 
 export default function RemoveSheet() {
   return (
-    <ProfileSheet title="Remove profile" note={false}>
+    <ProfileSheet title={familyText('removeProfile')} note={false}>
       {(l) => <RemoveForm learner={l} />}
     </ProfileSheet>
   );
