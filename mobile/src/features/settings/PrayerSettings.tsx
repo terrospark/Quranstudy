@@ -1,6 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import * as Location from 'expo-location';
 import {
+  AppState,
   FlatList,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -11,6 +14,7 @@ import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { setPrayerNotificationsEnabled } from '../prayer/notifications';
+import { radius, size, space } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { cityById, PRAYER_CITIES } from '../prayer/cities';
@@ -211,6 +215,21 @@ export function PrayerSettingsPanel() {
   const j = useJariya();
   const settings = usePrayerSettings();
   const { status, request } = usePrayerLocation();
+  const refused = settings.useDeviceLocation && status === 'denied';
+  // Back from the phone's settings with location allowed: use it without a second tap.
+  useEffect(() => {
+    if (!refused) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void Location.getForegroundPermissionsAsync().then(
+        (permission) => {
+          if (permission.granted) void request();
+        },
+        () => undefined,
+      );
+    });
+    return () => sub.remove();
+  }, [refused, request]);
   // The place the times are worked out for, also when the phone's own place is wanted but refused.
   const place = resolvePrayerLocation(settings, null);
   const methods = methodLabels();
@@ -244,6 +263,17 @@ export function PrayerSettingsPanel() {
             },
           }}
         />
+        {refused ? (
+          <Pressable
+            testID="prayer-open-settings"
+            accessibilityRole="button"
+            accessibilityLabel={copy.reminderOpenSettings}
+            onPress={() => void Linking.openSettings()}
+            style={[styles.openSettings, { borderColor: j.cardBorder }]}
+          >
+            <Text style={[styles.openSettingsText, { color: j.accent }]}>{copy.reminderOpenSettings}</Text>
+          </Pressable>
+        ) : null}
         <Choice label={copy.prayerCalculationMethod}>
           <PillChoice
             label={copy.prayerCalculationMethod}
@@ -331,6 +361,8 @@ export function PrayerSettingsPanel() {
 }
 
 const styles = StyleSheet.create({
+  openSettings: { alignSelf: 'flex-start', minHeight: 44, marginHorizontal: space.lg, marginBottom: space.md, paddingHorizontal: space.lg, borderWidth: 1, borderRadius: radius.pill, justifyContent: 'center' },
+  openSettingsText: { fontFamily: 'Inter-Medium', fontSize: size.subhead },
   stack: { gap: 18 },
   choice: { gap: 10, paddingHorizontal: 14, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   controlLabel: { fontFamily: font.uiSemiBold, fontSize: 14 },

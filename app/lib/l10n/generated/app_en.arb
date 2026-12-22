@@ -1515,6 +1515,13 @@
       "surah": {}
     }
   },
+  "readJuzNoStart": "No surah starts in Juz' {n}. It is all within {surah}.",
+  "@readJuzNoStart": {
+    "placeholders": {
+      "n": {},
+      "surah": {}
+    }
+  },
   "readJuzToggle": "Juz' {n}, {open, select, true {collapse} other {expand}}",
   "@readJuzToggle": {
     "placeholders": {
@@ -3881,6 +3888,7 @@
   "onboardingFlow_recapAdhkar": "Adhkar",
   "onboardingFlow_recapAdhkarValue": "Morning and evening",
   "qibla_needsLocation": "Allow location to use the compass. The Qibla is still shown from the top of the dial.",
+  "qibla_allowLocation": "Allow location",
   "qibla_findingNorth": "Finding north… hold your phone flat and away from metal.",
   "qibla_facing": "You are facing the Qibla",
   "qibla_calibrate": "Compass needs calibrating. Wave your phone in a figure of eight.",

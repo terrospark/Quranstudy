@@ -270,9 +270,7 @@ export function WordPathScreen() {
             const groupStarts = index === 0 || session.items[index - 1]?.groupKey !== item.groupKey;
             return (
               <View key={item.lemma}>
-                {groupStarts ? (
-                  <Text style={[styles.groupHeading, { color: j.muted }]}>{item.groupKey}</Text>
-                ) : null}
+                {groupStarts ? <GroupHeading item={item} first={index === 0} /> : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -458,6 +456,13 @@ function AyahExample({
   );
 }
 
+/** The root a run of words shares. A word with no root is its own group: its name is not written twice. */
+function GroupHeading({ item, first }: { item: { lemma: string; groupKey: string }; first: boolean }) {
+  const j = useJariya();
+  if (item.groupKey === item.lemma) return first ? null : <View style={styles.groupGap} />;
+  return <Text style={[styles.groupHeading, { color: j.muted }]}>{item.groupKey}</Text>;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: {
@@ -539,6 +544,7 @@ const styles = StyleSheet.create({
   form: { fontFamily: 'Inter-Regular', fontSize: 14 },
   errorText: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },
   listHeading: { fontFamily: 'Fraunces-SemiBold', fontSize: 19 },
+  groupGap: { height: 16 },
   groupHeading: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 12,
@@ -552,12 +558,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 8,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderRadius: 12,
   },
   rank: { width: 30, fontFamily: 'Inter-Medium', fontSize: 13 },
   rowText: { flex: 1 },
-  rowLemma: { fontFamily: 'AmiriQuran', fontSize: 21, writingDirection: 'rtl' },
+  rowLemma: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: arabicLineHeight(21), writingDirection: 'rtl' },
   rowGloss: { fontFamily: 'Inter-Regular', fontSize: 13 },
   rowMeta: { fontFamily: 'Inter-Medium', fontSize: 12 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },

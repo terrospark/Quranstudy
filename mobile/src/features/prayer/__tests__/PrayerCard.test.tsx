@@ -63,7 +63,7 @@ it('is titled Prayer times, says the city and the next prayer, and keeps the fiv
 it('the title opens the prayer settings', async () => {
   await render(<PrayerCard />);
   await fireEvent.press(screen.getByRole('button', { name: 'Prayer times for London, change prayer settings' }));
-  expect(router.navigate).toHaveBeenCalledWith('/settings');
+  expect(router.navigate).toHaveBeenCalledWith('/prayer-settings');
 });
 
 it('fills only the next prayer; the others sit straight on the card', async () => {

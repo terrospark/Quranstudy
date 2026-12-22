@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React from 'react';
 import { JourneyNative } from '../JourneyNative';
@@ -44,6 +44,11 @@ jest.mock('../../../api/profile', () => ({
 const mockDue = jest.fn(() => ({ data: [{ verseKey: '112:1' }, { verseKey: '112:2' }] as { verseKey: string }[] | undefined }));
 jest.mock('../../../api/hifz', () => ({ useHifzDue: () => mockDue() }));
 
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 const insets = { top: 47, right: 0, bottom: 34, left: 0 };
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const wrap = (el: React.ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
@@ -189,5 +194,25 @@ describe.each([
     expect(words).toContain('وحدة الحروف');
     // The Learner's initial stands on the profile button.
     expect(latinWordsOn(screen.toJSON(), ['Aminu']).filter((s) => s !== 'A')).toEqual([]);
+  });
+});
+
+describe('Progress on iPad', () => {
+  beforeEach(() => {
+    mockWidth = 834;
+    mockUseLearnerProfile.mockReturnValue({ data: mockProfile, isLoading: false, error: null, refetch: jest.fn() });
+  });
+  afterEach(() => {
+    mockWidth = 390;
+  });
+
+  it.each([
+    ['native', JourneyNative, 'journey-stacks', ['journey-khatm-depth', 'journey-rings', 'journey-start-revision'], ['journey-telemetry']],
+    ['SwiftUI', JourneySwift, 'swift-two-stacks', ['journey-khatm-depth'], ['journey-rings', 'journey-group-hifz', 'journey-group-history']],
+  ] as const)('cuts the same list once into two columns (%s)', async (_name, Screen, id, left, right) => {
+    await render(wrap(<Screen />));
+    const [first, second] = screen.getByTestId(id).children as unknown as Parameters<typeof within>[0][];
+    for (const card of left) expect(within(first!).getByTestId(card)).toBeTruthy();
+    for (const card of right) expect(within(second!).getByTestId(card)).toBeTruthy();
   });
 });

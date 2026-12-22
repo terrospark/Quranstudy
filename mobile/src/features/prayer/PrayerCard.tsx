@@ -57,7 +57,7 @@ export function PrayerCard() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={prayerSettingsLabel(prayer.city)}
-            onPress={() => router.navigate('/settings')}
+            onPress={() => router.navigate('/prayer-settings')}
             style={({ pressed }) => [styles.headingText, pressed && styles.pressed]}
           >
             {headingText}
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headingText: { flex: 1, minHeight: 44, justifyContent: 'center', gap: 2 },
   pressed: { opacity: 0.7 },
-  // No fill, so the sun or moon behind the card shows through; a thin ring keeps it a button.
+  // No fill, so the sun behind the card shows through late in the day; a thin ring keeps it a button.
   qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   qiblaText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },

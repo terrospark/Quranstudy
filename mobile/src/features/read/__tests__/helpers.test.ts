@@ -1,5 +1,5 @@
 import type { Chapter, Juz } from '../../../api/types';
-import { juzStart, surahsByStartingJuz, surahDescriptor } from '../readLayout';
+import { juzRows, juzStart, surahsByStartingJuz, surahDescriptor } from '../readLayout';
 import { relativeDay } from '../relativeDay';
 import { surahSubtitle } from '../surahSubtitle';
 import { weekDays } from '../weekDays';
@@ -23,6 +23,16 @@ describe('Read layout', () => {
       { juz: 3, chapters: [aliImran] },
       { juz: 4, chapters: [nisa] },
     ]);
+  });
+
+  it('keeps a row for a juz in which no surah starts, naming the surah it lies within', () => {
+    expect(juzRows([fatihah, madani, aliImran, nisa], juzs)).toEqual([
+      { juz: 1, chapters: [fatihah, madani] },
+      { juz: 2, chapters: [], within: madani },
+      { juz: 3, chapters: [aliImran] },
+      { juz: 4, chapters: [nisa] },
+    ]);
+    expect(juzRows([], juzs)).toEqual([]);
   });
 
   it('finds each juz start and formats the requested surah subtitle', () => {

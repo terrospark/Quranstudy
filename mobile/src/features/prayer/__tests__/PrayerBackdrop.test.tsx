@@ -1,5 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { arcPoint, dayProgress, PrayerBackdrop } from '../PrayerBackdrop';
+import { arcPoint, dayProgress, moonPoint, PrayerBackdrop } from '../PrayerBackdrop';
+
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
+afterEach(() => {
+  mockFontScale = 1;
+});
 
 const at = (h: number, m = 0) => new Date(2026, 10, 28, h, m);
 const times = { Fajr: at(5), Dhuhr: at(12), Asr: at(15), Maghrib: at(18), Isha: at(19) };
@@ -44,4 +53,19 @@ it('shows a crescent at night', async () => {
   await laidOut(at(23));
   expect(screen.getByTestId('prayer-moon', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByTestId('prayer-sun', { includeHiddenElements: true })).toBeNull();
+});
+
+it('keeps the moon clear of the Qibla button, on whichever side it is', () => {
+  // The button: 44 high, up to about 110 wide with its icon and label, 16 in from the card's edge.
+  for (const width of [288, 350, 385, 532]) {
+    const { x } = moonPoint(width);
+    expect(x + 9).toBeLessThan(width - 16 - 110);
+    expect(x - 9).toBeGreaterThan(16 + 110);
+  }
+});
+
+it('leaves the moon out at large text, where the title reaches the middle', async () => {
+  mockFontScale = 1.5;
+  await laidOut(at(23));
+  expect(screen.queryByTestId('prayer-moon', { includeHiddenElements: true })).toBeNull();
 });

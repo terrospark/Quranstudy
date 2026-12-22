@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
 import { CustomizeNative } from '../../src/features/settings/CustomizeNative';
@@ -57,6 +58,23 @@ describe.each([
     expect(s.glass).toBe('minimal');
     expect(s.reduceGlass).toBe(true);
     expect(s.accent).toBe('garnet');
+  });
+
+  it('shows every theme as a named colour circle, one of them selected, with its whole name readable', async () => {
+    await render(wrap(<Screen />));
+    for (const f of FAMILIES) {
+      const circle = screen.getByRole('radio', { name: f.label });
+      expect(circle.props.testID).toBe(`settings-theme-${f.value}`);
+      expect(circle.props.accessibilityState).toEqual(expect.objectContaining({ selected: f.value === 'paper' }));
+      expect(StyleSheet.flatten(circle.props.style).minHeight).toBeGreaterThanOrEqual(44);
+      const label = within(circle).getByText(f.label);
+      expect(StyleSheet.flatten(label.props.style).fontSize).toBeGreaterThanOrEqual(12);
+      expect(label.props.numberOfLines).toBeUndefined();
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+    }
+    await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
+    expect(screen.getByRole('radio', { name: 'Night & Gold' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Paper' }).props.accessibilityState.selected).toBe(false);
   });
 
   it('saves study preferences the moment they change, without Apply', async () => {

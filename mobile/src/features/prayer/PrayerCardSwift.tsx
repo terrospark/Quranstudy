@@ -64,7 +64,7 @@ export function PrayerCardSwift() {
           modifiers={[
             frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }),
             // A child's phone has no prayer settings to open, so the city line is just text.
-            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings'))),
+            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/prayer-settings'))),
           ]}
         >
           <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{todayText.prayerTimesTitle}</Text>
@@ -77,7 +77,7 @@ export function PrayerCardSwift() {
           modifiers={[
             padding({ horizontal: 16 }),
             frame({ minWidth: 44, minHeight: 44 }),
-            // No fill, so the sun or moon behind the card shows through the Qibla button.
+            // No fill, so the sun behind the card shows through the Qibla button late in the day.
             clipShape('capsule'),
             ...tappable(copy.qiblaLink, () => {
               void haptics.select();

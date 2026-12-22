@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import type { DailyPortionDay } from '../../../api/family';
 import { HistoryDots } from '../HistoryDots';
-import { JourneyStones } from '../JourneyStones';
+import { JourneyStones, stonesFitAcross } from '../JourneyStones';
 import { ProfileHeader } from '../ProfileHeader';
 import { SettingCard } from '../SettingCard';
 import { StatTiles } from '../StatTiles';
@@ -13,6 +13,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 393, height: 852, scale: 3, fontScale: 1 }),
+}));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 
 beforeEach(() => jest.clearAllMocks());
@@ -64,6 +68,25 @@ describe('JourneyStones', () => {
     // The current stone is larger and carries the initial.
     const width = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).width;
     expect(width('stone-reads_slowly')).toBeGreaterThan(width('stone-memorizing'));
+  });
+
+  it('never breaks a stage name inside a word: wider columns for longer words, a list when they cannot fit', async () => {
+    const names = ['Starting out', 'Learning letters', 'Reading slowly', 'Reading fluently', 'Memorizing'];
+    expect(stonesFitAcross(353, 1, names)).toBe(true);
+    expect(stonesFitAcross(240, 1, names)).toBe(false);
+    expect(stonesFitAcross(353, 1.4, names)).toBe(false);
+
+    await render(<JourneyStones initial="Y" level="reads_slowly" onPick={jest.fn()} />);
+    const layout = (width: number) =>
+      fireEvent(screen.getByTestId('journey-stones'), 'layout', { nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } });
+    const grow = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+    await layout(353);
+    expect(StyleSheet.flatten(screen.getByTestId('journey-stones').props.style).flexDirection).toBe('row');
+    expect(grow('Memorizing').flexGrow).toBe('Memorizing'.length);
+    await layout(240);
+    expect(StyleSheet.flatten(screen.getByTestId('journey-stones').props.style).flexDirection).toBeUndefined();
+    expect(grow('Memorizing').flexDirection).toBe('row');
+    expect(screen.getAllByRole('button')).toHaveLength(5);
   });
 });
 

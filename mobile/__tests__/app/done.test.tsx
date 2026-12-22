@@ -225,6 +225,18 @@ it('family line: all flowed / waiting for names / none for one learner', async (
   expect(screen.queryByText(/Waiting for|streams have flowed/)).toBeNull();
 });
 
+it('never tells the reader the family is waiting for the reader', async () => {
+  setup(['Aisha', 'Yusuf', 'Maryam'], [dailyPortion(false), dailyPortion(false), dailyPortion()]);
+  await render(ui);
+  expect(screen.getByText(/^Waiting for Yusuf/)).toBeTruthy();
+  expect(screen.queryByText(/Waiting for.*Aisha/)).toBeNull();
+
+  // Only the reader's own record is behind: neither "waiting" nor "all have flowed".
+  setup(['Aisha', 'Yusuf'], [dailyPortion(false), dailyPortion()]);
+  await render(ui);
+  expect(screen.queryByText(/Waiting for|streams have flowed/)).toBeNull();
+});
+
 it('has one button, Done today, 54 pt tall, that goes back', async () => {
   await render(ui);
   expect(screen.queryByRole('button', { name: 'Keep reading' })).toBeNull();

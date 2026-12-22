@@ -11,7 +11,7 @@ import { chapterReads, recentReads, useReadingStats } from '../../api/reading';
 import type { Chapter, Juz } from '../../api/types';
 import { copy } from '../../copy';
 import { relativeDay } from '../../features/read/relativeDay';
-import { OFTEN_RECITED, juzStart, surahDescriptor, surahsByStartingJuz } from '../../features/read/readLayout';
+import { OFTEN_RECITED, juzRows, juzStart, surahDescriptor, surahsByStartingJuz, type JuzRow } from '../../features/read/readLayout';
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { filterSurahs } from '../../features/reader/surahChooser';
@@ -131,15 +131,20 @@ function SurahGroupsSwift({
   /** Every group shows while a search narrows the list, so a match is never hidden in a closed juz. */
   open?: boolean;
 }) {
+  const j = useJariya();
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
-  const groups = useMemo(() => surahsByStartingJuz(chapters, juzs), [chapters, juzs]);
+  const groups = useMemo<JuzRow[]>(() => (open ? surahsByStartingJuz(chapters, juzs) : juzRows(chapters, juzs)), [chapters, juzs, open]);
   // 114 rows of native views made in one go kept the tab blank for about a second. The first juz groups
   // (more than a screenful) come at once, the rest a few per frame below them.
   const shown = useGrowingCount(groups.length, 3, 3);
   useStartupMark('Read: surah list built', groups.length > 0 && shown === groups.length);
   return (
     <LazyVStack alignment="leading" spacing={16}>
-      {groups.slice(0, shown).map((group) => (
+      {groups.slice(0, shown).map((group) => group.within ? (
+        <Text key={group.juz} testID={`juz-note-${group.juz}`} modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>
+          {copy.readJuzNoStart(group.juz, group.within.nameSimple)}
+        </Text>
+      ) : (
         <SurahGroupSwift
           key={group.juz}
           juz={group.juz}

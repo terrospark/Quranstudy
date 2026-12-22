@@ -5,6 +5,7 @@ export const qiblaText = {
   get qiblaTitle() { return t('qiblaLink'); },
   get qiblaBack() { return t('readerBack'); },
   get qiblaNeedsLocation() { return t('qibla.needsLocation'); },
+  get qiblaAllowLocation() { return t('qibla.allowLocation'); },
   get qiblaFindingNorth() { return t('qibla.findingNorth'); },
   get qiblaFacing() { return t('qibla.facing'); },
   get qiblaCalibrate() { return t('qibla.calibrate'); },

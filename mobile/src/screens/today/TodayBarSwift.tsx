@@ -1,5 +1,5 @@
 import { Capsule, HStack, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { accessibilityHidden, foregroundStyle, frame, padding, rotationEffect } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, accessibilityHidden, foregroundStyle, frame, padding, rotationEffect } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { useHijri } from '../../features/prayer/usePrayerData';
 import { dateLine } from '../../features/today/dateLine';
@@ -25,7 +25,7 @@ export function TodayBarSwift({ date, name }: Props) {
       <Text modifiers={[swiftFont('uiMedium', size.subhead), foregroundStyle(j.muted)]}>
         {dateLine(date, hijri?.formatted ?? null, locale)}
       </Text>
-      <Text modifiers={[swiftFont('display', size.title), foregroundStyle(j.ink)]}>{copy.greeting(name)}</Text>
+      <Text modifiers={[swiftFont('display', size.title), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.greeting(name)}</Text>
       <StarRuleSwift />
     </VStack>
   );

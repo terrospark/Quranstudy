@@ -204,4 +204,11 @@ describe.each([
     await press(copy.readerBack);
     expect(router.replace).toHaveBeenCalledWith('/learn');
   });
+
+  it('a word that is its own group is shown once; a root still heads its words', async () => {
+    given(session({ items: [allah, item('هُوَ', 'he', 'new', { groupKey: 'هُوَ' })] }));
+    await show(<Screen />);
+    expect(screen.getAllByText('هُوَ')).toHaveLength(1);
+    expect(screen.getByText('ا ل ه')).toBeTruthy();
+  });
 });

@@ -204,5 +204,11 @@ describe('Read home in SwiftUI', () => {
     await fireEvent.changeText(screen.getByTestId('read-find-surah-swift'), 'zzz');
     expect(screen.getByText('No surah matches.')).toBeTruthy();
   });
-});
 
+  it("says why the list goes from Juz' 1 to Juz' 3, but not while searching", async () => {
+    await render(ui);
+    expect(screen.getByText("No surah starts in Juz' 2. It is all within Al-Baqarah.")).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('read-find-surah-swift'), '3');
+    expect(screen.queryByText(/No surah starts in/)).toBeNull();
+  });
+});

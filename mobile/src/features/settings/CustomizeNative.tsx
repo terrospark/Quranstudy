@@ -14,7 +14,8 @@ import { Column } from '../../ui/primitives/Column';
 import { SectionLabel } from '../../ui/primitives/EditorialText';
 import { Row } from '../../ui/primitives/Row';
 import { LookPreviewCard } from './LookPreviewCard';
-import { APPEARANCES, FAMILIES, glassOptions } from './options';
+import { ThemeSwatches } from './ThemeSwatches';
+import { APPEARANCES, glassOptions } from './options';
 import { AccentSwatches } from './AccentSwatches';
 import { PRESET_IDS, presetLabel } from './presets';
 import { KhatmahStylePreview } from './KhatmahStylePreview';
@@ -95,7 +96,7 @@ export function CustomizeNative() {
         <Section title={copy.settingsAppearance}>
           <Row icon="palette" label={copy.settingsTheme} last />
           <View style={styles.control}>
-            <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={draft.family} onChange={(v) => set('family', v)} />
+            <ThemeSwatches value={draft.family} onChange={(v) => set('family', v)} />
           </View>
           <Row icon="mode" label={copy.settingsMode} last />
           <View style={styles.control}>
