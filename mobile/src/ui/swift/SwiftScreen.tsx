@@ -24,6 +24,7 @@ import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 import { useTabContentInset } from '../NowPlaying';
+import { useColumns } from '../primitives/columns';
 import { useLayout } from '../primitives/useLayout';
 import { settingsHref } from '../settingsHref';
 import { swiftFont } from './type';
@@ -37,8 +38,11 @@ type Props = {
   onRefresh?: () => Promise<void>;
   /** The page fill behind the content (a colour or gradient, edge to edge); the paper colour by default. */
   wash?: ShapeStyle;
-  /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
-  column?: 'wide' | 'narrow';
+  /**
+   * 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width;
+   * 'columns' centres one column or two, for content in `SwiftTwoStacks`.
+   */
+  column?: 'wide' | 'narrow' | 'columns';
   /** 'inline' keeps the title in the bar, for a page whose own heading is the large one (Today). */
   titleSize?: 'large' | 'inline';
   /** Pushed above the tabs (Settings, /hifz): there is no tab bar or pill to clear. */
@@ -54,6 +58,8 @@ type Props = {
 export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', titleSize = 'large', pushed = false, testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
+  const { total } = useColumns();
+  const maxContent = column === 'columns' ? total : columnWidth;
   const insets = useSafeAreaInsets();
   const tabInset = useTabContentInset();
   const bottomClearance = (pushed ? 0 : tabInset) + insets.bottom + 16;
@@ -81,9 +87,9 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
                 spacing={16}
                 modifiers={[
                   padding({ horizontal: margin, top: 4 }),
-                  ...(column === 'narrow'
+                  ...(column !== 'wide'
                     ? [
-                        frame({ maxWidth: columnWidth + 2 * margin }),
+                        frame({ maxWidth: maxContent + 2 * margin }),
                         frame({ maxWidth: Infinity, alignment: 'center' }),
                       ]
                     : []),

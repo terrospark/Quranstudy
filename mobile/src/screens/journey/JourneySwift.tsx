@@ -31,6 +31,7 @@ import {
   SwiftScreen,
   swiftFont,
   SwiftSectionLabel,
+  SwiftTwoStacks,
 } from '../../ui/swift';
 import { readableDate } from '../../i18n/dates';
 import { formatDuration } from './JourneyNative';
@@ -224,252 +225,256 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   }, []);
 
   return (
-    <>
-      <PendingSyncNotice />
-      {__DEV__ && inMvp('algorithmLab') ? (
-        <SwiftCard compact onPress={() => router.push('/algorithm-lab')} label="Algorithm Lab" testID="journey-algorithm-lab">
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>Algorithm Lab (dev) ›</Text>
-        </SwiftCard>
-      ) : null}
-      <LearnerCardSwift profile={profile} />
-
-      {/* Khatmah: one gold segment per juz, a star on each completed juz. */}
-      <SwiftCard testID="journey-khatm-depth">
-        <VStack spacing={12} alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
-          <HStack alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
-            <SwiftSectionLabel>{copy.khatmahTitle}</SwiftSectionLabel>
-            <Spacer />
-            <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{`${khatmPercent}%`}</Text>
-          </HStack>
-          <KhatmahRingSwift chapters={reading.chapters} />
-          <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{copy.khatmahRemaining(khatmah.remaining)}</Text>
-          <Row label={copy.statAyat} value={`${wholeNumber(reading.ayat_read)} / ${wholeNumber(TOTAL_AYAT)}`} />
-          <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>{copy.khatmahEstimate}</Text>
-        </VStack>
-      </SwiftCard>
-
-      {/* Habit: consistency and goal completion kept separate (spec :141-142), then the streak. */}
-      <SwiftCard testID="journey-rings">
-        <VStack spacing={16} alignment="leading">
-          <Bar
-            testID="journey-bar-consistency"
-            value={consistency}
-            color={j.teal}
-            caption={copy.journeyConsistency}
-            subtitle={progressText('ofLast28Days', { n: habit?.qualifying_days_28 ?? 0 })}
-          />
-          <Bar
-            testID="journey-bar-completion"
-            value={completion}
-            color={j.gold}
-            caption={copy.journeyGoalCompletion}
-            subtitle={progressText('ofLast28Days', { n: goalDays })}
-          />
-        </VStack>
-        {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
-        {(streak?.current ?? 0) > 0 || (streak?.longest ?? 0) > 0 || streak?.lastCompleted ? (
-          <VStack spacing={6} testID="journey-streak">
-            {(streak?.current ?? 0) > 0 ? <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} /> : null}
-            {(streak?.longest ?? 0) > 0 ? <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} /> : null}
-            {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={readableDate(streak.lastCompleted)} /> : null}
-          </VStack>
-        ) : null}
-        <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyTagline}</Text>
-      </SwiftCard>
-
-      <SwiftSectionLabel>{copy.journeyContinue}</SwiftSectionLabel>
-      <HStack spacing={10}>
-        <SwiftCard compact onPress={openMushaf} label={copy.journeyOpenMushaf} testID="journey-open-mushaf">
-          <HStack spacing={8} alignment="center">
-            <Image systemName="book.fill" size={18} color={j.accent} />
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyOpenMushaf}</Text>
-          </HStack>
-        </SwiftCard>
-        <SwiftCard compact onPress={startRevision} label={revisionDue ? `${copy.journeyStartRevision}: ${revisionDue}` : copy.journeyStartRevision} testID="journey-start-revision">
-          <HStack spacing={8} alignment="center">
-            <Image systemName="arrow.triangle.2.circlepath" size={18} color={j.teal} />
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyStartRevision}</Text>
-            {revisionDue ? <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.teal)]}>{`(${revisionDue})`}</Text> : null}
-          </HStack>
-        </SwiftCard>
-      </HStack>
-
-      {todayPlan ? (
-        <SwiftCard compact testID="journey-today-plan">
-          <HStack alignment="center">
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{progressText('todayPlan')}</Text>
-          </HStack>
-          <ProgressView
-            value={Math.min(1, analytics.targetCompletion)}
-            modifiers={[
-              progressViewStyle('linear'),
-              tint(j.accent),
-              accessibilityLabel(progressText('todayPlanProgress', { percent: pct(analytics.targetCompletion) })),
-            ]}
-          />
-          {todayPlan.estimatedDurationMinutes ? (
-            <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>
-              {progressText('aboutMinutes', { n: todayPlan.estimatedDurationMinutes })}
-            </Text>
+    <SwiftTwoStacks
+      first={<>
+          <PendingSyncNotice />
+          {__DEV__ && inMvp('algorithmLab') ? (
+            <SwiftCard compact onPress={() => router.push('/algorithm-lab')} label="Algorithm Lab" testID="journey-algorithm-lab">
+              <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>Algorithm Lab (dev) ›</Text>
+            </SwiftCard>
           ) : null}
-        </SwiftCard>
-      ) : null}
+          <LearnerCardSwift profile={profile} />
 
-      <SwiftGroup title={copy.journeyHifz} icon="star.fill" testID="journey-group-hifz">
-        {/* Hifz / memorisation */}
-        <SwiftCard compact testID="journey-hifz">
-          <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} />
-          <Row label={copy.journeyLearning} value={`${effectiveLearning}`} />
-          {localHifzStats.totalReps > 0 ? (
-            <Row label={progressText('loggedReps')} value={progressText('loggedRepsValue', { reps: localHifzStats.totalReps, reviews: localHifzStats.totalReviews })} />
-          ) : null}
-          {hifzDetail?.target ? (
-            <>
-              <Row label={copy.journeyTarget} value={scopeLabel(hifzDetail.target.scope)} />
-              <Row label={copy.journeyMemorized} value={`${hifzDetail.target.memorizedInScope}`} />
-              {hifzDetail.target.paceStatus ? (
-                <Row
-                  label={copy.journeyTarget}
-                  value={hifzDetail.target.paceStatus === 'on_pace' ? copy.journeyOnPace : copy.journeyBehind}
-                />
-              ) : null}
-            </>
-          ) : (
-            <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyNoTarget}</Text>
-          )}
-        </SwiftCard>
-
-      </SwiftGroup>
-
-      <SwiftGroup title={copy.journeyVocabulary} icon="character.book.closed.fill" testID="journey-group-vocabulary">
-        {/* Vocabulary 6 stages */}
-        <SwiftSectionLabel>{copy.journeyStages}</SwiftSectionLabel>
-        <SwiftCard compact testID="journey-stages">
-          {vocabularyStages.map((stage) => (
-            <Row key={stage} label={stageLabel(stage)} value={`${stageCounts[stage] ?? 0}`} />
-          ))}
-        </SwiftCard>
-
-        {/* Vocabulary dimensions */}
-        <SwiftSectionLabel>{copy.journeyVocabulary}</SwiftSectionLabel>
-        <SwiftCard compact>
-          {vocabularyDimensions.map((dim) => (
-            <Row key={dim} label={dimensionLabel(dim)} value={unknown(vocabulary.dimensions[dim])} />
-          ))}
-        </SwiftCard>
-
-      </SwiftGroup>
-
-      <SwiftGroup title={copy.progressHistory} icon="calendar" testID="journey-group-history">
-        {activity.length ? (
-          <SwiftCard compact testID="journey-activity">
-            <SwiftSectionLabel>{copy.journeyActivity}</SwiftSectionLabel>
-            <ActivityDots days={activity} />
+          {/* Khatmah: one gold segment per juz, a star on each completed juz. */}
+          <SwiftCard testID="journey-khatm-depth">
+            <VStack spacing={12} alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
+              <HStack alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
+                <SwiftSectionLabel>{copy.khatmahTitle}</SwiftSectionLabel>
+                <Spacer />
+                <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(j.goldText)]}>{`${khatmPercent}%`}</Text>
+              </HStack>
+              <KhatmahRingSwift chapters={reading.chapters} />
+              <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{copy.khatmahRemaining(khatmah.remaining)}</Text>
+              <Row label={copy.statAyat} value={`${wholeNumber(reading.ayat_read)} / ${wholeNumber(TOTAL_AYAT)}`} />
+              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>{copy.khatmahEstimate}</Text>
+            </VStack>
           </SwiftCard>
-        ) : null}
-        <SwiftSectionLabel>{copy.journeyAnalytics}</SwiftSectionLabel>
-        <HStack spacing={8}>
-          <Metric
-            value={String(reading.ayat_read)}
-            caption={copy.journeyReading}
-            sub={formatDuration(reading.seconds)}
-            color={j.accent}
-            icon="book.fill"
-          />
-          <Metric
-            value={String(vocabulary.introduced)}
-            caption={copy.journeyWordsLearned}
-            sub={progressText('kept', { n: analytics.wordsRetained ?? 0 })}
-            color={j.goldText}
-            icon="sparkle"
-          />
-          <Metric
-            value={String(vocabulary.due)}
-            caption={copy.journeyDue}
-            sub={progressText('daysActive', { n: analytics.reviewDays28 ?? 0 })}
-            color={j.teal}
-            icon="arrow.triangle.2.circlepath"
-          />
-          <Metric
-            value={String(effectiveMemorized)}
-            caption={copy.journeyMemorized}
-            sub={progressText('learningCount', { n: effectiveLearning })}
-            color={j.flame}
-            icon="star.fill"
-          />
-        </HStack>
 
-        {/* Reading & Memory Insights */}
-        <SwiftCard compact testID="journey-telemetry">
-          <VStack spacing={6}>
-            <SwiftSectionLabel>{progressText('insights')}</SwiftSectionLabel>
-            <Row label={progressText('readingFrequency')} value={`${pct(analytics.readingFrequency)}%`} />
-            <Row label={progressText('targetCompletion')} value={`${pct(analytics.targetCompletion)}%`} />
-            <Row label={progressText('recallAccuracy')} value={unknown(analytics.recallAccuracy)} />
-            <Row label={progressText('contextual')} value={unknown(analytics.contextualUnderstanding)} />
-            <Row
-              label={progressText('vocabRetention')}
-              value={
-                analytics.wordsIntroduced > 0
-                  ? `${analytics.wordsRetained} / ${analytics.wordsIntroduced}`
-                  : progressText('wordCount', { n: analytics.wordsRetained })
-              }
-            />
-            {localHifzStats.totalReps > 0 || savedBookmarksCount > 0 ? (
-              <Row
-                label={progressText('readerReps')}
-                value={progressText('repsSaved', { reps: localHifzStats.totalReps, saved: savedBookmarksCount })}
+      </>}
+      second={<>
+          {/* Habit: consistency and goal completion kept separate (spec :141-142), then the streak. */}
+          <SwiftCard testID="journey-rings">
+            <VStack spacing={16} alignment="leading">
+              <Bar
+                testID="journey-bar-consistency"
+                value={consistency}
+                color={j.teal}
+                caption={copy.journeyConsistency}
+                subtitle={progressText('ofLast28Days', { n: habit?.qualifying_days_28 ?? 0 })}
               />
+              <Bar
+                testID="journey-bar-completion"
+                value={completion}
+                color={j.gold}
+                caption={copy.journeyGoalCompletion}
+                subtitle={progressText('ofLast28Days', { n: goalDays })}
+              />
+            </VStack>
+            {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
+            {(streak?.current ?? 0) > 0 || (streak?.longest ?? 0) > 0 || streak?.lastCompleted ? (
+              <VStack spacing={6} testID="journey-streak">
+                {(streak?.current ?? 0) > 0 ? <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} /> : null}
+                {(streak?.longest ?? 0) > 0 ? <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} /> : null}
+                {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={readableDate(streak.lastCompleted)} /> : null}
+              </VStack>
             ) : null}
-          </VStack>
-        </SwiftCard>
-
-        {/* Achievements */}
-        <SwiftSectionLabel>{copy.journeyAchievements}</SwiftSectionLabel>
-        <SwiftCard compact testID="journey-achievements">
-          {badges.length || lessons.length ? (
-            <>
-              {badges.map((b) => (
-                <Row key={b.badgeKey} label={badgeLabel(b.badgeKey)} value={readableDate(b.awardedAt)} />
-              ))}
-              {lessons.length ? (
-                <Row label={copy.journeyLessons} value={`${lessons.length}`} />
-              ) : null}
-            </>
-          ) : (
-            <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyNoBadges}</Text>
-          )}
-        </SwiftCard>
-
-        {/* Daily reflection */}
-        {profile.reflection?.from ? (
-          <SwiftCard compact testID="journey-reflection">
-            <SwiftSectionLabel>{copy.journeyDailyReflection}</SwiftSectionLabel>
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>
-              {profile.reflection.to && profile.reflection.to !== profile.reflection.from
-                ? `${profile.reflection.from} – ${profile.reflection.to}`
-                : profile.reflection.from}
-            </Text>
+            <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyTagline}</Text>
           </SwiftCard>
-        ) : null}
 
-        {/* Recent plan history */}
-        {planHistory.length ? (
-          <>
-            <SwiftSectionLabel>{copy.journeyPlanHistory}</SwiftSectionLabel>
-            <SwiftCard compact testID="journey-history">
-              {planHistory.slice(0, 7).map((p) => (
-                <Row
-                  key={p.id}
-                  label={readableDate(p.date)}
-                  value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`}
-                />
+          <SwiftSectionLabel>{copy.journeyContinue}</SwiftSectionLabel>
+          <HStack spacing={10}>
+            <SwiftCard compact onPress={openMushaf} label={copy.journeyOpenMushaf} testID="journey-open-mushaf">
+              <HStack spacing={8} alignment="center">
+                <Image systemName="book.fill" size={18} color={j.accent} />
+                <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyOpenMushaf}</Text>
+              </HStack>
+            </SwiftCard>
+            <SwiftCard compact onPress={startRevision} label={revisionDue ? `${copy.journeyStartRevision}: ${revisionDue}` : copy.journeyStartRevision} testID="journey-start-revision">
+              <HStack spacing={8} alignment="center">
+                <Image systemName="arrow.triangle.2.circlepath" size={18} color={j.teal} />
+                <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyStartRevision}</Text>
+                {revisionDue ? <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.teal)]}>{`(${revisionDue})`}</Text> : null}
+              </HStack>
+            </SwiftCard>
+          </HStack>
+
+          {todayPlan ? (
+            <SwiftCard compact testID="journey-today-plan">
+              <HStack alignment="center">
+                <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{progressText('todayPlan')}</Text>
+              </HStack>
+              <ProgressView
+                value={Math.min(1, analytics.targetCompletion)}
+                modifiers={[
+                  progressViewStyle('linear'),
+                  tint(j.accent),
+                  accessibilityLabel(progressText('todayPlanProgress', { percent: pct(analytics.targetCompletion) })),
+                ]}
+              />
+              {todayPlan.estimatedDurationMinutes ? (
+                <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>
+                  {progressText('aboutMinutes', { n: todayPlan.estimatedDurationMinutes })}
+                </Text>
+              ) : null}
+            </SwiftCard>
+          ) : null}
+
+          <SwiftGroup title={copy.journeyHifz} icon="star.fill" testID="journey-group-hifz">
+            {/* Hifz / memorisation */}
+            <SwiftCard compact testID="journey-hifz">
+              <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} />
+              <Row label={copy.journeyLearning} value={`${effectiveLearning}`} />
+              {localHifzStats.totalReps > 0 ? (
+                <Row label={progressText('loggedReps')} value={progressText('loggedRepsValue', { reps: localHifzStats.totalReps, reviews: localHifzStats.totalReviews })} />
+              ) : null}
+              {hifzDetail?.target ? (
+                <>
+                  <Row label={copy.journeyTarget} value={scopeLabel(hifzDetail.target.scope)} />
+                  <Row label={copy.journeyMemorized} value={`${hifzDetail.target.memorizedInScope}`} />
+                  {hifzDetail.target.paceStatus ? (
+                    <Row
+                      label={copy.journeyTarget}
+                      value={hifzDetail.target.paceStatus === 'on_pace' ? copy.journeyOnPace : copy.journeyBehind}
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyNoTarget}</Text>
+              )}
+            </SwiftCard>
+
+          </SwiftGroup>
+
+          <SwiftGroup title={copy.journeyVocabulary} icon="character.book.closed.fill" testID="journey-group-vocabulary">
+            {/* Vocabulary 6 stages */}
+            <SwiftSectionLabel>{copy.journeyStages}</SwiftSectionLabel>
+            <SwiftCard compact testID="journey-stages">
+              {vocabularyStages.map((stage) => (
+                <Row key={stage} label={stageLabel(stage)} value={`${stageCounts[stage] ?? 0}`} />
               ))}
             </SwiftCard>
-          </>
-        ) : null}
-      </SwiftGroup>
-    </>
+
+            {/* Vocabulary dimensions */}
+            <SwiftSectionLabel>{copy.journeyVocabulary}</SwiftSectionLabel>
+            <SwiftCard compact>
+              {vocabularyDimensions.map((dim) => (
+                <Row key={dim} label={dimensionLabel(dim)} value={unknown(vocabulary.dimensions[dim])} />
+              ))}
+            </SwiftCard>
+
+          </SwiftGroup>
+
+          <SwiftGroup title={copy.progressHistory} icon="calendar" testID="journey-group-history">
+            {activity.length ? (
+              <SwiftCard compact testID="journey-activity">
+                <SwiftSectionLabel>{copy.journeyActivity}</SwiftSectionLabel>
+                <ActivityDots days={activity} />
+              </SwiftCard>
+            ) : null}
+            <SwiftSectionLabel>{copy.journeyAnalytics}</SwiftSectionLabel>
+            <HStack spacing={8}>
+              <Metric
+                value={String(reading.ayat_read)}
+                caption={copy.journeyReading}
+                sub={formatDuration(reading.seconds)}
+                color={j.accent}
+                icon="book.fill"
+              />
+              <Metric
+                value={String(vocabulary.introduced)}
+                caption={copy.journeyWordsLearned}
+                sub={progressText('kept', { n: analytics.wordsRetained ?? 0 })}
+                color={j.goldText}
+                icon="sparkle"
+              />
+              <Metric
+                value={String(vocabulary.due)}
+                caption={copy.journeyDue}
+                sub={progressText('daysActive', { n: analytics.reviewDays28 ?? 0 })}
+                color={j.teal}
+                icon="arrow.triangle.2.circlepath"
+              />
+              <Metric
+                value={String(effectiveMemorized)}
+                caption={copy.journeyMemorized}
+                sub={progressText('learningCount', { n: effectiveLearning })}
+                color={j.flame}
+                icon="star.fill"
+              />
+            </HStack>
+
+            {/* Reading & Memory Insights */}
+            <SwiftCard compact testID="journey-telemetry">
+              <VStack spacing={6}>
+                <SwiftSectionLabel>{progressText('insights')}</SwiftSectionLabel>
+                <Row label={progressText('readingFrequency')} value={`${pct(analytics.readingFrequency)}%`} />
+                <Row label={progressText('targetCompletion')} value={`${pct(analytics.targetCompletion)}%`} />
+                <Row label={progressText('recallAccuracy')} value={unknown(analytics.recallAccuracy)} />
+                <Row label={progressText('contextual')} value={unknown(analytics.contextualUnderstanding)} />
+                <Row
+                  label={progressText('vocabRetention')}
+                  value={
+                    analytics.wordsIntroduced > 0
+                      ? `${analytics.wordsRetained} / ${analytics.wordsIntroduced}`
+                      : progressText('wordCount', { n: analytics.wordsRetained })
+                  }
+                />
+                {localHifzStats.totalReps > 0 || savedBookmarksCount > 0 ? (
+                  <Row
+                    label={progressText('readerReps')}
+                    value={progressText('repsSaved', { reps: localHifzStats.totalReps, saved: savedBookmarksCount })}
+                  />
+                ) : null}
+              </VStack>
+            </SwiftCard>
+
+            {/* Achievements */}
+            <SwiftSectionLabel>{copy.journeyAchievements}</SwiftSectionLabel>
+            <SwiftCard compact testID="journey-achievements">
+              {badges.length || lessons.length ? (
+                <>
+                  {badges.map((b) => (
+                    <Row key={b.badgeKey} label={badgeLabel(b.badgeKey)} value={readableDate(b.awardedAt)} />
+                  ))}
+                  {lessons.length ? (
+                    <Row label={copy.journeyLessons} value={`${lessons.length}`} />
+                  ) : null}
+                </>
+              ) : (
+                <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.journeyNoBadges}</Text>
+              )}
+            </SwiftCard>
+
+            {/* Daily reflection */}
+            {profile.reflection?.from ? (
+              <SwiftCard compact testID="journey-reflection">
+                <SwiftSectionLabel>{copy.journeyDailyReflection}</SwiftSectionLabel>
+                <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>
+                  {profile.reflection.to && profile.reflection.to !== profile.reflection.from
+                    ? `${profile.reflection.from} – ${profile.reflection.to}`
+                    : profile.reflection.from}
+                </Text>
+              </SwiftCard>
+            ) : null}
+
+            {/* Recent plan history */}
+            {planHistory.length ? (
+              <>
+                <SwiftSectionLabel>{copy.journeyPlanHistory}</SwiftSectionLabel>
+                <SwiftCard compact testID="journey-history">
+                  {planHistory.slice(0, 7).map((p) => (
+                    <Row
+                      key={p.id}
+                      label={readableDate(p.date)}
+                      value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`}
+                    />
+                  ))}
+                </SwiftCard>
+              </>
+            ) : null}
+          </SwiftGroup>
+      </>}
+    />
   );
 }
 
@@ -484,7 +489,7 @@ export function JourneySwift() {
   return (
     <SwiftScreen
       title={copy.journey}
-      column="narrow"
+      column="columns"
       trailing={<ProfileToolbarButton />}
       onRefresh={onRefresh}
       testID="journey-swift"

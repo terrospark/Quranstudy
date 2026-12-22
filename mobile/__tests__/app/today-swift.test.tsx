@@ -27,9 +27,10 @@ import { useLearner } from '../../src/state/learner';
 import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
+let mockWidth = 390;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
@@ -250,6 +251,12 @@ describe('Today in SwiftUI', () => {
     await render(ui);
     await fireEvent.press(within(screen.getByTestId('prayer-card-swift')).getByRole('button', { name: 'Qibla' }));
     expect(router.navigate).toHaveBeenCalledWith('/prayer/qibla');
+  });
+
+  it('the prayer card title opens the prayer settings, not the general ones', async () => {
+    await render(ui);
+    await fireEvent.press(within(screen.getByTestId('prayer-card-swift')).getByRole('button', { name: /settings/i }));
+    expect(router.navigate).toHaveBeenCalledWith('/prayer-settings');
   });
 
   it('draws the river as wide as the content column, not the window', async () => {
@@ -543,5 +550,35 @@ describe('Today in SwiftUI: next up', () => {
   it('is absent while the portion is still open', async () => {
     await render(ui);
     expect(screen.queryByTestId('next-up-card')).toBeNull();
+  });
+});
+
+describe('Today on iPad, in SwiftUI', () => {
+  afterEach(() => {
+    mockWidth = 390;
+  });
+
+  it('cuts the same list once: what to do now, then the rest, with a river as wide as its column', async () => {
+    mockWidth = 1194;
+    (useRootOfTheDay as jest.Mock).mockReturnValue({ data: { letters: 'حمد', meaning: ['praise', 'praised'], words: [{ location: '1:2:1', gloss: 'All praises' }] }, error: null, isPending: false, refetch: jest.fn() });
+    await render(ui);
+    const stacks = screen.getByTestId('swift-two-stacks');
+    const [first, second] = stacks.children as unknown as Parameters<typeof within>[0][];
+    expect(within(first!).getByTestId('prayer-card-swift')).toBeTruthy();
+    expect(within(first!).getByTestId('your-stream')).toBeTruthy();
+    expect(within(first!).queryByTestId('stat-tiles')).toBeNull();
+    const ids = within(second!)
+      .getAllByTestId(/^(stat-tiles|lesson-card|review-card|root-of-the-day|reflection-card)$/)
+      .map((node) => node.props.testID as string);
+    expect(ids).toEqual(['stat-tiles', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
+    expect(screen.getByTestId('river-svg', { includeHiddenElements: true }).props.width).toBe(532);
+  });
+
+  it('has one large heading: the greeting; the navigation title stays small', async () => {
+    await render(ui);
+    const mods = screen.getByTestId('swift-scroll').props.modifiers as Mod[];
+    expect(mods).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'navigationBarTitleDisplayMode', params: ['inline'] })]));
+    const greeting = screen.getByText('Assalamu alaykum, Aisha').props.modifiers as Mod[];
+    expect(greeting).toEqual(expect.arrayContaining([expect.objectContaining({ $type: 'accessibilityAddTraits', params: [['isHeader']] })]));
   });
 });
