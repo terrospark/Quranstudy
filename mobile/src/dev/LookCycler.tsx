@@ -94,6 +94,6 @@ function Chip({ label }: { label: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   chipWrap: { position: 'absolute', top: 4, start: 0, end: 0, alignItems: 'center' },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, opacity: 0.85 },
-  chipText: { fontSize: 11 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, opacity: 0.85 },
+  chipText: { fontSize: 12 },
 });

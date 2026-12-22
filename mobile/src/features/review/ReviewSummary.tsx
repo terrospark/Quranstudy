@@ -65,19 +65,19 @@ export function ReviewSummary({ good, total, results, onAgain, onDone }: ReviewS
 
 const styles = StyleSheet.create({
   wrap: { gap: 16, paddingHorizontal: 20, paddingTop: 8 },
-  card: { alignItems: 'center', gap: 18, paddingHorizontal: 16, paddingVertical: 32 },
-  rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 3 },
-  headline: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
+  card: { alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 32 },
+  rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  ring: { width: 36, height: 36, borderRadius: 999, borderWidth: 3 },
+  headline: { fontFamily: 'Fraunces-SemiBold', fontSize: 28, lineHeight: 34, textAlign: 'center' },
   body: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 280 },
-  buttons: { flexDirection: 'row', gap: 10 },
+  buttons: { flexDirection: 'row', gap: 12 },
   button: {
     flex: 1,
     minHeight: 56,
     paddingHorizontal: 16,
-    borderRadius: 28,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 17, textAlign: 'center' },
 });

@@ -195,9 +195,9 @@ export function AccountSection() {
 
 const styles = StyleSheet.create({
   // Rows carry their own 16 pt side padding; these blocks sit beside them in the card.
-  danger: { gap: 10, paddingBottom: 14, paddingHorizontal: 16 },
-  hint: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, paddingHorizontal: 16, paddingBottom: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
+  danger: { gap: 12, paddingBottom: 16, paddingHorizontal: 16 },
+  hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 20, paddingHorizontal: 16, paddingBottom: 8 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontFamily: 'Inter-Regular', fontSize: 17 },
   button: {
     minHeight: 48,
     borderRadius: 24,
@@ -206,5 +206,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
+  buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 17, textAlign: 'center' },
 });

@@ -4,7 +4,7 @@ import { contrast } from '../../../theme/contrast';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { palette } from '../../../theme/palettes';
 import { shape } from '../../../theme/shape';
-import { scale } from '../../../theme/type';
+import { size } from '../../../theme/scale';
 import { Card } from '../Card';
 import { Row } from '../Row';
 import { ChoicePill } from '../ChoicePill';
@@ -207,7 +207,7 @@ describe('shared UI components', () => {
         <SectionLabel>Continue</SectionLabel>
       </>,
     );
-    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'BricolageGrotesque-Bold', fontWeight: undefined, fontSize: scale.heading });
+    expect(flat(screen.getByText('Read'))).toMatchObject({ fontFamily: 'BricolageGrotesque-Bold', fontWeight: undefined, fontSize: size.heading });
     expect(flat(screen.getByText('Continue'))).toMatchObject({
       fontFamily: 'InstrumentSans-Medium',
       fontWeight: undefined,

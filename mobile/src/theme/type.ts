@@ -116,9 +116,6 @@ export function resolveFont(family: string | undefined, boldText: boolean, text?
   return { fontFamily: fontFamilyForAccessibility(family, boldText) };
 }
 
-// Point sizes.
-export const scale = Object.freeze({ title: 28, heading: 20, subheading: 17, body: 17, small: 14, caption: 12 });
-
 /**
  * Figures that change or line up (times, counts, ayah keys, degrees, page/juz numbers): every digit
  * the same width, so a ticking number never shifts sideways. Big standalone reward numbers keep the

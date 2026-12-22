@@ -52,5 +52,5 @@ export function WeekDrops({ days }: { days: DailyPortionDay[] }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
 });

@@ -1,5 +1,5 @@
 import { fonts } from '../fonts';
-import { brandCanDraw, resolveFont, scale, serifCanDraw, type, typeForAccessibility } from '../type';
+import { brandCanDraw, resolveFont, serifCanDraw, type, typeForAccessibility } from '../type';
 
 // The project has no Node typings, so describe the few calls used here.
 const fs = jest.requireActual('fs') as { readdirSync(dir: string): string[] };
@@ -20,10 +20,9 @@ describe('type tokens', () => {
     }
   });
 
-  it('has three heading sizes', () => {
-    expect(scale).toEqual({ title: 28, heading: 20, subheading: 17, body: 17, small: 14, caption: 12 });
+  it('keeps no list of sizes of its own: there is one scale, in scale.ts', () => {
+    expect(Object.keys(jest.requireActual<Record<string, unknown>>('../type'))).not.toContain('scale');
     expect(Object.isFrozen(type)).toBe(true);
-    expect(Object.isFrozen(scale)).toBe(true);
   });
 
   it('ships an OFL licence file for the reading serif', () => {

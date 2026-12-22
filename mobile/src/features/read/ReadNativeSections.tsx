@@ -51,9 +51,9 @@ export function ContinueNative({
 }
 
 const styles = StyleSheet.create({
-  continueCard: { borderRadius: 22, padding: 14, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
+  continueCard: { borderRadius: 24, padding: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
   continueText: { flex: 1, minWidth: 0, gap: 2 },
   continueLine: { fontFamily: 'Inter-Regular', fontSize: 13, opacity: 0.9 },
-  continueName: { fontFamily: typeTokens.display, fontSize: 18 },
-  continueArabic: { fontFamily: 'AmiriQuran', fontSize: 24, writingDirection: 'rtl' },
+  continueName: { fontFamily: typeTokens.display, fontSize: 17 },
+  continueArabic: { fontFamily: 'AmiriQuran', fontSize: 22, writingDirection: 'rtl' },
 });

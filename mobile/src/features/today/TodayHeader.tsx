@@ -3,7 +3,8 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE, scale } from '../../theme/type';
+import { text } from '../../theme/scale';
+import { MAX_FONT_SCALE } from '../../theme/type';
 import { useHijri } from '../prayer/usePrayerData';
 import { dateLine } from './dateLine';
 import { StarRule } from './StarRule';
@@ -33,6 +34,6 @@ export function TodayHeader({ date, name }: Props) {
 
 const styles = StyleSheet.create({
   root: { gap: 4, paddingRight: 12 },
-  date: { fontFamily: 'Inter-Medium', fontSize: scale.small, lineHeight: 20 },
-  title: { fontFamily: 'Fraunces-SemiBold', fontSize: scale.title, lineHeight: 34 },
+  date: { fontFamily: 'Inter-Medium', ...text.subhead },
+  title: { fontFamily: 'Fraunces-SemiBold', ...text.title },
 });
