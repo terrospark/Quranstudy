@@ -55,6 +55,7 @@ import { HEADER_BAR_HEIGHT, HEADER_GAP } from './freeroam/FreeroamHeaderSwift';
 import { MODE_CAPSULE_HEIGHT } from './swift/ReadingModeSwitchSwift';
 import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { useAutoScroll } from './useAutoScroll';
+import { useKeepPlace } from './useKeepPlace';
 import { useTimedAutoScroll } from './freeroam/useTimedAutoScroll';
 import { useCollapsingBar } from './useCollapsingBar';
 import { useReadingTimer } from './useReadingTimer';
@@ -381,6 +382,17 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     reduceMotion,
   });
   const { running: autoRunning, stop: autoStop, noteUserDrag: autoDrag } = autoScroll;
+  // Turning the phone lays every ayah out again: bring back the one that was at the top.
+  const keepPlace = useKeepPlace<ReaderListItem>({
+    listRef: list,
+    keys,
+    width: windowWidth,
+    top: headerBottom + 8,
+    openedAt: initialIndex > 0 && keys ? keys[initialIndex] : null,
+    active: layout === 'wordByWord',
+    // Auto Scroll carries on from the new offset, not from the one it was counting.
+    onMove: autoDrag,
+  });
   // The "Aa Page" panel's auto-scroll speed; Study's list and the scrolling Mushaf each pace their own scroll by it.
   const [autoSpeed, setAutoSpeed] = useState<AutoScrollSpeed>('off');
   usePacedAutoScroll(autoScroll, surface === 'study' ? autoSpeed : 'off', () => setAutoSpeed('off'));
@@ -484,6 +496,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     (e) => {
       followScroll(e);
       barScroll(e);
+      keepPlace(e);
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
       scrollOffset.current = contentOffset?.y ?? 0;
       const total = contentSize?.height ?? 0;
@@ -493,7 +506,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       // The end of the surah ends Auto Scroll.
       if (autoRunning && scrollOffset.current + (layoutMeasurement?.height ?? 0) >= total - 2) autoStop();
     },
-    [followScroll, barScroll, autoRunning, autoStop],
+    [followScroll, barScroll, keepPlace, autoRunning, autoStop],
   );
   // The recitation moves the text itself, and the other layouts have no list to move.
   useEffect(() => {

@@ -1030,6 +1030,37 @@ describe('reader dock', () => {
   });
 });
 
+describe('turning the phone in Study', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('brings the ayah that was at the top back under the header', async () => {
+    const turnTo = (width: number, height: number) =>
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+    useReaderSettings.setState({ layout: 'wordByWord' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    turnTo(393, 852);
+    await render(wrap(<ReaderScreen chapter={2} />));
+    const list = (FlashList as unknown as jest.Mock).mock.lastCall[0].ref.current;
+    const ayah = list.getLayout(4);
+    const top = -(FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    const scrollToIndex = jest.spyOn(list, 'scrollToIndex').mockResolvedValue(undefined);
+    await fireEvent.scroll(screen.getByTestId('reader-list'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: list.getFirstItemOffset() + ayah.y - top + 10 },
+        contentSize: { width: 393, height: 5000 },
+        layoutMeasurement: { width: 393, height: 852 },
+      },
+    });
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    turnTo(852, 393);
+    await screen.rerender(wrap(<ReaderScreen chapter={2} />));
+    const sideways = (FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 4, viewPosition: 0, viewOffset: sideways, animated: false });
+  });
+});
+
 describe('reader chrome by platform', () => {
   afterEach(() => {
     mockSwift = true;

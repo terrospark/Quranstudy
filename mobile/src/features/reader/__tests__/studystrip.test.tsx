@@ -25,7 +25,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const yasin: Chapter = {
   id: 36,
   nameSimple: 'Ya-Sin',
-  nameArabic: 'يس',
+  nameArabic: 'س',
   translatedName: 'Ya Sin',
   versesCount: 83,
   revelationPlace: 'makkah',
