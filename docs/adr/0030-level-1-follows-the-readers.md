@@ -14,7 +14,7 @@ The founder asked for the Learn tab to teach the way the Madinah Arabic Reader b
 For Level 1 only, a Rung's pages come in this order. A page appears only where the Rung has something for it.
 
 1. **Cover**, with the Rung's picture.
-2. **Look.** Every new word as a card with a picture, at most four on a page, laid from the right. A tap says the word and opens its meaning. A word no picture can show has its meaning open from the start.
+2. **Look.** Every new word as a card with a picture, at most four on a page, laid from the right. A tap says the word and opens its meaning. A word no picture can show has its meaning open from the start, and stands after the words that have one.
 3. **Talk.** The example sentences, with the meaning one tap away.
 4. **Notice.** About three words that share one point stand together, and the Learner says where they are alike: at the start, the middle or the end. The place lights up whichever was tapped. It is not marked or counted. Only Rungs with data have it.
 5. **Practise.** All the questions together, then building, spelling and correcting, then questions from older Rungs. A missed question shows the answer and its reason at once, and still comes back once.
@@ -25,6 +25,9 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 
 - **The note is never out of reach.** Every page before it has "Open the note", which shows the same note over the page. "See the idea again" opens it at the idea the question tests. The page and the sheet are one component.
 - **No word is needed before a page has shown it.** A test walks Level 1 page by page and holds the sentences, questions and story to this.
+- **Signs on the ending, and they fade.** On look, notice, note and ending pages a taught word is drawn from the lesson font's own outlines, with a gold bead behind the mark above for -u, a teal drop below for -i, a rose leaf above for -a, a second bead for the -n, a bar under al- and two dots under the feminine ending. Place and shape carry the meaning, and colour repeats it, in fixed light and dark pairs that an accent does not change.
+- Signs stand in the Rung that teaches the ending and in the next one. After that a new word is plain and a tap brings them back. A vowel that is not an ending gets no sign. Sentences stay ordinary text, and Quran text is never drawn this way.
+- **A picture shows only what it honestly can.** A word it would mislead on has its meaning open instead. People have no faces, and no prophet, angel or Quran text is ever drawn.
 - **"Who is this?" moves to the first Rung**, with three words for people, where the books have it.
 - **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover with every answer kept. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
 - The Ground, Level 2 and Level 3 keep the order of ADR 0029.
