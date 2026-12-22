@@ -2897,7 +2897,7 @@ const messages: Record<string, string> = {
   "mushafPaper.night.name": "Daren Madina",
   "mushafPaper.night.description": "Takarda mai duhu da tawada mai haske da ba ta wahalar da ido (bambanci 14:1), da alamomin zinariya.",
   "scriptNames.uthmani.label": "Usmani",
-  "scriptNames.uthmani.description": "Rubutun Usmani da nau’in Amiri Quran",
+  "scriptNames.uthmani.description": "Rubutun Usmani, kamar yadda Mushaf na Madina yake",
   "scriptNames.naskh.label": "Naskhi",
   "scriptNames.naskh.description": "Rubutun Usmani ɗin nan da nau’in Scheherazade New, wanda ya fi sauƙin karantawa",
   "scriptNames.modern.label": "Rubutun zamani",

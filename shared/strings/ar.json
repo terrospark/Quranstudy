@@ -2987,7 +2987,7 @@
   "scriptNames": {
     "uthmani": {
       "label": "عثماني",
-      "description": "الرسم العثماني بخط أميري قرآن"
+      "description": "الرسم العثماني كما في مصحف المدينة"
     },
     "naskh": {
       "label": "نسخ",

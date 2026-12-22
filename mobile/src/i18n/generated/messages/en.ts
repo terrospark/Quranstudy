@@ -2926,7 +2926,7 @@ const messages: Record<string, string> = {
   "mushafPaper.night.name": "Madinah Night",
   "mushafPaper.night.description": "Charcoal paper with glare-free high-contrast ivory ink (14:1 contrast) and gold medallions.",
   "scriptNames.uthmani.label": "Uthmani",
-  "scriptNames.uthmani.description": "Uthmani script in Amiri Quran",
+  "scriptNames.uthmani.description": "Uthmani script, as the Madinah Mushaf prints it",
   "scriptNames.naskh.label": "Naskh",
   "scriptNames.naskh.description": "Same Uthmani text in Scheherazade New, a clearer book face",
   "scriptNames.modern.label": "Modern spelling",

@@ -3077,7 +3077,7 @@
   "scriptNames": {
     "uthmani": {
       "label": "Uthmani",
-      "description": "Uthmani script in Amiri Quran"
+      "description": "Uthmani script, as the Madinah Mushaf prints it"
     },
     "naskh": {
       "label": "Naskh",

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { columnWidth } from '../settings/tiles';
 import { router } from 'expo-router';
 import { useActiveLearnerId, useReciters, useVerseByKey, useVerses } from '../../../api/queries';
 import { copy } from '../../../copy';
@@ -206,6 +207,12 @@ describe('reader settings sheet: Sound and Reading aids', () => {
     expect(router.push).toHaveBeenCalledWith('/offline-mushaf');
     await fireEvent.press(screen.getByRole('radio', { name: copy.recallHideArabic }));
     expect(useReaderSettings.getState().recallHide).toBe('arabic');
+  });
+});
+
+describe('a grid of tiles', () => {
+  it('gives each tile its share of the row, over the equal split a single row uses', () => {
+    expect(columnWidth(2)).toEqual({ flexGrow: 0, flexShrink: 0, flexBasis: '48.5%' });
   });
 });
 

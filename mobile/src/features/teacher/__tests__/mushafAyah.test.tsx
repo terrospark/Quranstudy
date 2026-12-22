@@ -56,7 +56,7 @@ describe('an ayah in a row', () => {
   it('shows one line only as a preview, and every line otherwise', async () => {
     const view = await render(<MushafAyah verse={ayah(2)} size={20} maxScale={1} oneLine />);
     const box = () => StyleSheet.flatten(screen.getByTestId('mushaf-ayah-1:2').props.style);
-    expect(box()).toMatchObject({ height: 41, overflow: 'hidden' });
+    expect(box()).toMatchObject({ height: 41, rowGap: 20, overflow: 'hidden' });
     await view.rerender(<MushafAyah verse={ayah(2)} size={20} maxScale={1} />);
     expect(box().height).toBeUndefined();
   });

@@ -290,7 +290,7 @@ export function ReaderSettingsSheet() {
                   accessibilityLabel={`${choice.label}. ${choice.description}`}
                   face={j.bg}
                   onPress={() => setScript(choice.value)}
-                  style={[columnWidth(2), styles.scriptTile]}
+                  style={columnWidth(2)}
                 >
                   <ScriptSample script={choice.value} />
                 </Tile>
@@ -668,7 +668,6 @@ const styles = StyleSheet.create({
   pinned: { gap: 10, paddingTop: 12, paddingBottom: 12, marginHorizontal: -20, paddingHorizontal: 20 },
   panel: { gap: 12 },
   tileArabic: { minHeight: TILE_LINE },
-  scriptTile: { flex: 0 },
   highlightTile: { flex: 1 },
   highlightSample: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingVertical: 8, minHeight: HIGHLIGHT_LINE + 16 },
   highlightLit: { borderRadius: 8, paddingHorizontal: 4 },

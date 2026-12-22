@@ -2838,7 +2838,7 @@
   "mushafPaper_night_name": "ليل المدينة",
   "mushafPaper_night_description": "ورق فحمي بحبر عاجي واضح لا يُتعب العين (تباين 14:1) وعلامات آيات ذهبية.",
   "scriptNames_uthmani_label": "عثماني",
-  "scriptNames_uthmani_description": "الرسم العثماني بخط أميري قرآن",
+  "scriptNames_uthmani_description": "الرسم العثماني كما في مصحف المدينة",
   "scriptNames_naskh_label": "نسخ",
   "scriptNames_naskh_description": "النص العثماني نفسه بخط شهرزاد، وهو أوضح للقراءة",
   "scriptNames_modern_label": "إملاء حديث",

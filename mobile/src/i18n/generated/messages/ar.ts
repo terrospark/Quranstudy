@@ -2838,7 +2838,7 @@ const messages: Record<string, string> = {
   "mushafPaper.night.name": "ليل المدينة",
   "mushafPaper.night.description": "ورق فحمي بحبر عاجي واضح لا يُتعب العين (تباين 14:1) وعلامات آيات ذهبية.",
   "scriptNames.uthmani.label": "عثماني",
-  "scriptNames.uthmani.description": "الرسم العثماني بخط أميري قرآن",
+  "scriptNames.uthmani.description": "الرسم العثماني كما في مصحف المدينة",
   "scriptNames.naskh.label": "نسخ",
   "scriptNames.naskh.description": "النص العثماني نفسه بخط شهرزاد، وهو أوضح للقراءة",
   "scriptNames.modern.label": "إملاء حديث",

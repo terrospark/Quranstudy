@@ -189,8 +189,9 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
       </QuranText>
     );
   }
+  // One line: the words that wrap are cut off, and the gap keeps their tall marks out of sight too.
   return (
-    <View style={[styles.row, align === 'start' && styles.start, oneLine && { height: Math.ceil(size * LINE * Math.min(fontScale, maxScale)) + 2 * FRAME, overflow: 'hidden' }]}
+    <View style={[styles.row, align === 'start' && styles.start, oneLine && { height: Math.ceil(size * LINE * Math.min(fontScale, maxScale)) + 2 * FRAME, rowGap: size, overflow: 'hidden' }]}
       {...(asOne ? { accessible: true, accessibilityLanguage: 'ar', accessibilityLabel: verse.textUthmani } : null)}
       testID={`mushaf-ayah-${verse.verseKey}`}>
       {verse.words.map((w) => {
