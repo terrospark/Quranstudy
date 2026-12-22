@@ -12,12 +12,12 @@ export const LEVEL2A: readonly Chapter[] = [
     teach: [
       'إِنَّ at the front of a sentence means “indeed”. The word after it ends in ـَ (fatha): الْبَيْتُ جَدِيدٌ becomes إِنَّ الْبَيْتَ جَدِيدٌ, “Indeed the house is new.”',
       'With a small ending it is one word: إِنَّهُ “indeed he”, إِنَّهَا “indeed she”, إِنِّي “indeed I”.',
-      'لَعَلَّ means “perhaps”, and works the same way: لَعَلَّ الْمُدَرِّسَ مَرِيضٌ, “Perhaps the teacher is sick.”',
+      'لَعَلَّ means “perhaps”, and works the same way. It is said in hope, “I hope”, or in fear, “I am afraid”: لَعَلَّ الْمُدَرِّسَ مَرِيضٌ, “Perhaps the teacher is sick.”',
       'أَمْ is “or” inside a question. مِائَةٌ is a hundred and أَلْفٌ a thousand; the thing counted is one, and ends in ـٍ: مِائَةُ كِتَابٍ, أَلْفُ رَجُلٍ.',
     ],
     words: [
       w('إِنَّ', 'indeed'),
-      w('لَعَلَّ', 'perhaps'),
+      w('لَعَلَّ', 'perhaps (in hope or fear)'),
       w('أَمْ', 'or (in a question)'),
       w('مِائَةٌ', 'a hundred'),
       w('أَلْفٌ', 'a thousand'),
