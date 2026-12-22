@@ -184,15 +184,18 @@ function Section({
   return (
     <View style={styles.sectionWrap}>
       <View style={styles.sectionHeaderRow}>
-        <Text
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel={progressText('sectionToggle', { title, open: String(open) })}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((v) => !v)}
-          style={[styles.section, { color: j.ink }]}
+          style={styles.sectionToggle}
         >
-          {`${open ? '▾' : '▸'}  ${title}`}
-        </Text>
+          <View style={open ? styles.chevronOpen : null}>
+            <Icon name="chevron" color={j.soft} size={14} mirror={!open} />
+          </View>
+          <Text style={[styles.section, { color: j.ink }]}>{title}</Text>
+        </Pressable>
         {badge ? (
           <View style={[styles.sectionBadge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}>
             <Text style={[styles.sectionBadgeText, { color: j.soft }]}>{badge}</Text>
@@ -668,7 +671,9 @@ const styles = StyleSheet.create({
   graceBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   graceBadgeText: { fontFamily: font.uiSemiBold, fontSize: 11 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  section: { fontSize: 18, fontWeight: '600' },
+  sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, flexShrink: 1 },
+  chevronOpen: { transform: [{ rotate: '90deg' }] },
+  section: { fontSize: 18, fontWeight: '600', flexShrink: 1 },
   sectionBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
   sectionBadgeText: { fontFamily: font.uiSemiBold, fontSize: 11 },
   sectionWrap: { gap: 6 },
