@@ -385,6 +385,12 @@ const shaped = {
   verseAt: (n: number) => t("verseAt", { n }),
   continueFromVerse: (n: number) => t("continueFromVerse", { n }),
   versesPlace: (n: number, place: string) => t("versesPlace", { n, place }),
+  studyStripFacts: (n: number, ayat: number, place: string) =>
+    t("studyStripFacts", { n, total: 114, ayat, place }),
+  surahEndOf: (surah: string) => t("surahEndOf", { surah }),
+  surahPreviousNamed: (surah: string) => t("surahPreviousNamed", { surah }),
+  surahNextNamed: (surah: string) => t("surahNextNamed", { surah }),
+  surahNextShort: (surah: string) => t("surahNextShort", { surah }),
   completedVerses: (n: number) => t("completedVerses", { n }),
   ofAyat: (read: number, total: number) => t("ofAyat", { read, total }),
   settingsAppVersionValue: (version: string) =>

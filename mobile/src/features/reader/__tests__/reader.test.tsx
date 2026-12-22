@@ -26,7 +26,7 @@ import { FlashList } from '@shopify/flash-list';
 import { localDate } from '../../../api/dates';
 import { useDailySession } from '../../../state/dailySession';
 import { useTips } from '../../../state/tips';
-import { useHints } from '../../hints';
+import { QUIET_MS, useHints } from '../../hints';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -598,6 +598,46 @@ describe('reader screen', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it('shows one card when the verses and the recitation both fail, and its Retry asks for everything that failed', async () => {
+    const verses = jest.fn();
+    const audio = jest.fn();
+    const chapterList = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: verses });
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline'), refetch: audio });
+    (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], error: new Error('Offline'), refetch: chapterList });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getAllByText('Try again')).toHaveLength(1);
+    expect(screen.queryByText(copy.errorAudio)).toBeNull();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(verses).toHaveBeenCalledTimes(1);
+    expect(audio).toHaveBeenCalledTimes(1);
+    expect(chapterList).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves what did not fail alone when the verses are retried', async () => {
+    const audio = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: audio });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(audio).not.toHaveBeenCalled();
+  });
+
+  it('reads the failure out, and shows no tip while there are no ayat', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(say).toHaveBeenCalledWith(copy.errorVerses);
+    say.mockRestore();
+    // Real time: fake timers here would stop the animation clock for every test after this one.
+    await act(async () => void (await new Promise((done) => setTimeout(done, QUIET_MS + 300))));
+    expect(screen.queryByTestId('reader-hints')).toBeNull();
+    // The ayat arrive: now the first tip may point at one.
+    (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+    await screen.rerender(wrap(<ReaderScreen chapter={1} />));
+    expect(await screen.findByTestId('reader-hints', {}, { timeout: QUIET_MS + 1500 })).toBeTruthy();
+  }, 15000);
+
   it('reads the verses with the chosen translation', async () => {
     useReaderSettings.setState({ translationId: 85 });
     await render(wrap(<ReaderScreen chapter={1} />));
@@ -990,6 +1030,37 @@ describe('reader dock', () => {
   });
 });
 
+describe('turning the phone in Study', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('brings the ayah that was at the top back under the header', async () => {
+    const turnTo = (width: number, height: number) =>
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+    useReaderSettings.setState({ layout: 'wordByWord' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    turnTo(393, 852);
+    await render(wrap(<ReaderScreen chapter={2} />));
+    const list = (FlashList as unknown as jest.Mock).mock.lastCall[0].ref.current;
+    const ayah = list.getLayout(4);
+    const top = -(FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    const scrollToIndex = jest.spyOn(list, 'scrollToIndex').mockResolvedValue(undefined);
+    await fireEvent.scroll(screen.getByTestId('reader-list'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: list.getFirstItemOffset() + ayah.y - top + 10 },
+        contentSize: { width: 393, height: 5000 },
+        layoutMeasurement: { width: 393, height: 852 },
+      },
+    });
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    turnTo(852, 393);
+    await screen.rerender(wrap(<ReaderScreen chapter={2} />));
+    const sideways = (FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 4, viewPosition: 0, viewOffset: sideways, animated: false });
+  });
+});
+
 describe('reader chrome by platform', () => {
   afterEach(() => {
     mockSwift = true;
@@ -1369,11 +1440,13 @@ describe('user-friendly reader controls', () => {
     expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
   });
 
-  it('switches to Mushaf view in one tap from the Surah header and offers Next surah at the end', async () => {
+  it('switches to the Mushaf in one tap from the header, which the strip does not repeat, and offers Next surah at the end', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [fatihah, baqarah], isLoading: false, error: null, refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: 'Next surah: Al-Baqarah' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Mushaf view' }));
+    expect(screen.getByTestId('study-strip')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to Mushaf view' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
     expect(useReaderSettings.getState().layout).toBe('mushaf');
   });
 
@@ -1394,10 +1467,9 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
   });
 
-  it('the show line tells the truth when transliteration is on and the translation is off', async () => {
+  it('the show pill tells the truth when transliteration is on and the translation is off', async () => {
     useReaderSettings.setState({ showTranslation: false, showTransliteration: true, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.studyShowHintTranslitOnly)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelTranslitOnly })).toBeTruthy();
   });
 
@@ -1405,17 +1477,15 @@ describe('user-friendly reader controls', () => {
     useReaderSettings.setState({ showTranslation: true, showTransliteration: false, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: copy.studyShowLabelMeaning })).toBeTruthy();
-    expect(screen.getByText(copy.studyShowHintMeaning)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: true, showWordMeanings: true });
-    expect(screen.getByText(copy.studyShowHintTranslit)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.studyShowLabelTranslit })).toBeTruthy();
     expect(screen.getByText('tr-In (the) name')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: false, showTransliteration: false, showWordMeanings: false });
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabic })).toBeTruthy();
-    // Arabic means nothing underneath; Words can bring the gloss back, and the line then says so.
+    // Arabic means nothing underneath; Words can bring the gloss back, and the pill then says so.
     await fireEvent.press(screen.getByTestId('dock-words'));
-    expect(screen.getByText(copy.studyShowHintArabicGloss)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabicGloss })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: false });

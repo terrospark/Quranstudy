@@ -1,5 +1,5 @@
 import { router } from '../../../navigation/router';
-import { Button, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, foregroundStyle, frame, lineLimit, monospacedDigit, tint, toggleStyle } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,8 +14,7 @@ import { useSwiftPulse } from '../../hints/swiftPulse';
 import { HEADER_HEIGHT, MEANINGS_MIN_WIDTH, portionLabel } from '../ReaderHeader';
 import { MODE_SWITCH_HEIGHT } from '../ReadingModeSwitch';
 import { useChipName } from '../readerChrome';
-import { useStartPortionHere } from '../../river/useStartPortionHere';
-import { readerMenuItems, showReaderMenu } from '../readerMenu';
+import { useStudyMenu } from '../useStudyMenu';
 import { useReaderSettings } from '../readerSettings';
 import { ChromeHost } from './chrome';
 import { ReadingModeSwitchSwift } from './ReadingModeSwitchSwift';
@@ -49,7 +48,10 @@ function SurahChip({ name, subtitle, ink, muted }: { name: string; subtitle?: st
       modifiers={[buttonStyle('bordered'), buttonBorderShape('capsule'), tint(ink), accessibilityLabel(copy.chipLabel(name)), ...pulse]}
     >
       <VStack>
-        <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1), frame({ maxWidth: Infinity })]}>{`${name} ▾`}</Text>
+        <HStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
+          <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(ink), lineLimit(1)]}>{name}</Text>
+          <Image systemName="chevron.down" size={11} color={ink} />
+        </HStack>
         {subtitle ? (
           <Text modifiers={[swiftFont('ui', 11), foregroundStyle(muted), lineLimit(1), monospacedDigit(), frame({ maxWidth: Infinity })]}>
             {subtitle}
@@ -64,15 +66,13 @@ function SurahChip({ name, subtitle, ink, muted }: { name: string; subtitle?: st
 export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, onVoice, revealed, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const showTranslation = useReaderSettings((s) => s.showTranslation);
-  const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const layout = useReaderSettings((s) => s.layout);
   const name = useChipName(chapter, meta);
-  const startPortion = useStartPortionHere(chapter);
   const { width } = useContentDimensions();
   const showWordMeanings = useReaderSettings((s) => s.showWordMeanings);
   const setShowWordMeanings = useReaderSettings((s) => s.setShowWordMeanings);
   const roomy = width >= MEANINGS_MIN_WIDTH;
+  const openMenu = useStudyMenu({ chapter, meta, onVoice, withMeanings: !roomy });
 
   const isMushaf = layout === 'mushaf';
   const ink = j.ink;
@@ -114,7 +114,7 @@ export function ReaderHeaderSwift({ chapter, meta, onClose, portion, onTafsir, o
             systemImage="ellipsis"
             label={copy.readerMore}
             color={ink}
-            onPress={() => showReaderMenu(readerMenuItems({ translation: { shown: showTranslation, set: setShowTranslation }, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
+            onPress={openMenu}
           />
         )}
       </ChromeHost>

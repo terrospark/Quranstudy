@@ -8,10 +8,9 @@ import { useChipName } from './readerChrome';
 import { hintDid } from '../hints/store';
 import { useHintOn } from '../hints/useHint';
 import { HintPulse } from '../hints/HintPulse';
-import { MODE_SWITCH_HEIGHT, ReadingModeSwitch } from './ReadingModeSwitch';
+import { MODE_SWITCH_HEIGHT, ReadingModeSwitch, useCompactHeader } from './ReadingModeSwitch';
 import { useReaderSettings } from './readerSettings';
-import { useStartPortionHere } from '../river/useStartPortionHere';
-import { readerMenuItems, showReaderMenu } from './readerMenu';
+import { useStudyMenu } from './useStudyMenu';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
@@ -20,7 +19,8 @@ import { MAX_FONT_SCALE, numeric, type as font } from '../../theme/type';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
 export const HEADER_HEIGHT = 44;
-
+/** The row's side padding where the screen has no notch at its side. */
+const ROW_SIDE = 4;
 
 interface Props {
   chapter: number;
@@ -48,11 +48,8 @@ function Button({ icon, label, onPress, color }: { icon: IconName; label: string
 export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoice, mushafSubtitle }: Props) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
-  const showTranslation = useReaderSettings((s) => s.showTranslation);
-  const setShowTranslation = useReaderSettings((s) => s.setShowTranslation);
   const layout = useReaderSettings((s) => s.layout);
   const name = useChipName(chapter, meta);
-  const startPortion = useStartPortionHere(chapter);
   const chipHinted = useHintOn('reader.surah');
 
   const isMushaf = layout === 'mushaf';
@@ -63,6 +60,8 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
   // Below 360 pt the row has no room for the toggle; it moves into the More menu.
   // The portion badge takes the room the surah name needs, so on a phone Meanings then moves into More.
   const roomy = useContentDimensions().width >= (portion ? MEANINGS_WITH_PORTION_MIN_WIDTH : MEANINGS_MIN_WIDTH);
+  const openMenu = useStudyMenu({ chapter, meta, onVoice, withMeanings: !roomy });
+  const compact = useCompactHeader();
   const iconColor = j.soft;
   const borderColor = j.outline;
 
@@ -73,10 +72,10 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
       radius={0}
       style={[
         styles.header,
-        { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT + MODE_SWITCH_HEIGHT },
+        { paddingTop: insets.top, minHeight: insets.top + HEADER_HEIGHT + (compact ? 0 : MODE_SWITCH_HEIGHT) },
       ]}
     >
-      <View style={styles.row}>
+      <View testID="reader-header-row" style={[styles.row, { paddingLeft: Math.max(ROW_SIDE, insets.left), paddingRight: Math.max(ROW_SIDE, insets.right) }]}>
         <Button icon="back" label={copy.readerBack} color={iconColor} onPress={onClose} />
         {portion && (
           <View accessible accessibilityLabel={portionLabel(portion)} style={[styles.portion, { borderColor }]}>
@@ -97,9 +96,14 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
           style={styles.chip}
         >
           <View style={[styles.chipStack, mushafSubtitle ? styles.chipStackTall : null, { borderColor }]}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.chipText, { color: ink }]}>
-              {`${name} ▾`}
-            </Text>
+            <View style={styles.chipName}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.chipText, { color: ink }]}>
+                {name}
+              </Text>
+              <View style={styles.chevronDown}>
+                <Icon name="chevron" color={ink} size={12} mirror={false} />
+              </View>
+            </View>
             {mushafSubtitle && (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipSub, { color: muted }]}>
                 {mushafSubtitle}
@@ -108,6 +112,7 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
           </View>
         </Pressable>
         </HintPulse>
+        {compact && <ReadingModeSwitch inRow />}
         {/* The Mushaf keeps just Back and the surah name: tafsir, settings and the rest are in the bar's More list. */}
         {!isMushaf && (
           <>
@@ -131,12 +136,12 @@ export function ReaderHeader({ chapter, meta, onClose, portion, onTafsir, onVoic
               icon="more"
               label={copy.readerMore}
               color={iconColor}
-              onPress={() => showReaderMenu(readerMenuItems({ translation: { shown: showTranslation, set: setShowTranslation }, push: (p) => router.push(p as never), onVoice, portion: startPortion, meanings: roomy ? undefined : { shown: showWordMeanings, set: setShowWordMeanings } }))}
+              onPress={openMenu}
             />
           </>
         )}
       </View>
-      <ReadingModeSwitch />
+      {!compact && <ReadingModeSwitch />}
     </Glass>
   );
 }
@@ -175,7 +180,6 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     alignItems: 'center',
     minHeight: HEADER_HEIGHT,
-    paddingHorizontal: 4,
     gap: 2,
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -184,7 +188,9 @@ const styles = StyleSheet.create({
   // The chip is a 44 pt touch target holding a PILL_HEIGHT outline, so it leaves a gap above the mode switch.
   chipSlot: { flex: 1, minWidth: 0 },
   chip: { minHeight: 44, paddingHorizontal: 2, justifyContent: 'center' },
-  chipText: { fontFamily: font.uiSemiBold, fontSize: PILL_FONT, textAlign: 'center' },
+  chipName: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  chevronDown: { transform: [{ rotate: '90deg' }] },
+  chipText: { flexShrink: 1, fontFamily: font.uiSemiBold, fontSize: PILL_FONT, textAlign: 'center' },
   chipStack: { height: PILL_HEIGHT, borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', gap: 1 },
   // Two lines (surah and page) on the Mushaf need the row's full height.
   chipStackTall: { height: 42, borderRadius: 21 },
