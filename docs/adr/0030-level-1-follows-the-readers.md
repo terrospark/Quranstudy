@@ -32,6 +32,10 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 - **Saved places.** A place kept on the phone now says which page order it was counted in. One from the old order opens at the cover with every answer kept. The store's version is not raised, because that would drop every place. Rungs done, steadying and question ids are unchanged.
 - The Ground, Level 2 and Level 3 keep the order of ADR 0029.
 
+### What moved to match the books
+
+New here: "and" (b1-02), "she", "a girl student" and "he went" (b1-04a), "to" and "he went out" (b1-04b, because b1-04a was full), "a son" (b1-05), "I have" for family, "not", "you went" and "I went" (b1-10), "your father" and "your brother" (b1-11, because b1-10 was full), "she went" (b1-12), "they went" (b1-13), "your" to many and "we went" (b1-14), "your" to many women (b1-15), the words for two (b1-18), and colours and words like "hungry" (b1-22). Moved: "this house" with al- from b1-07 to b1-08, "has" from b1-10 to b1-09, the feminine "who" from b1-09 to b1-12, "which?" from b1-12 to b1-14, "they" for women from b1-15 to b1-13, and the first plurals that change inside from b1-17 to b1-13. The dual in -ayni and the kasra of the -āt plural left Level 1; Level 2 already teaches both. b1-21 opens with a short passage of our own. Al-maktab is "the office" in b1-04a and "a desk" from b1-08.
+
 ### What comes from the books and what does not
 
 - From the books: the order of points, the order of a lesson, the kinds of exercise, and teaching with pictures. Single dictionary words are shared by any course.
@@ -47,7 +51,7 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 
 ## Consequences
 
-- A Learner who finished the first Rung before this change meets the words for people in the second Rung without having seen their cards. Their meanings are a tap away.
+- A Learner who finished the first Rung before this change meets the words for people in the second Rung without having seen their cards. The note of the second Rung now gives those meanings.
 - Meanings and explanations are still in English only. Page names and buttons are in English, Arabic and Hausa.
 - New lines have no recorded voice until they are sent to be recorded. They are listed as awaiting, show no sound button, and the page teaches without them.
 - A new Level 1 word should come with a picture, or its card opens with the meaning.
