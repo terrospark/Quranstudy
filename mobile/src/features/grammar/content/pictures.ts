@@ -13,18 +13,150 @@ export interface PictureUse {
 
 /**
  * Which picture shows an Arabic word or line of the lessons (ADR 0030), by its exact text. A word
- * with no entry is one no picture shows: its card opens with the meaning already written.
+ * with no entry is one no picture shows honestly (a question word, a name, a country, “beautiful”): its
+ * card opens with the meaning already written. A man's name never gets a drawing of a person.
  */
 const PICTURES: Readonly<Record<string, PictureUse>> = {
+  // b1-01
+  'هَذَا': { name: 'near' },
   'بَيْتٌ': { name: 'house' },
   'بَابٌ': { name: 'door' },
   'كِتَابٌ': { name: 'book' },
   'قَلَمٌ': { name: 'pen' },
   'جَبَلٌ': { name: 'mountain' },
+  'رَجُلٌ': { name: 'man' },
+  'وَلَدٌ': { name: 'boy' },
+  'طَالِبٌ': { name: 'student' },
   'هَذَا كِتَابٌ.': { name: 'book' },
   'مَا هَذَا؟ هَذَا قَلَمٌ.': { name: 'pen' },
   'أَهَذَا بَابٌ؟ نَعَمْ، هَذَا بَابٌ.': { name: 'door' },
   'أَهَذَا جَبَلٌ؟ لَا، هَذَا بَيْتٌ.': { name: 'house' },
+  'مَنْ هَذَا؟ هَذَا طَالِبٌ.': { name: 'student' },
+  'أَهَذَا رَجُلٌ؟ لَا، هَذَا وَلَدٌ.': { name: 'boy' },
+  // b1-02
+  'ذَلِكَ': { name: 'far' },
+  'نَجْمٌ': { name: 'star' },
+  'قَمَرٌ': { name: 'moon' },
+  'ذَلِكَ نَجْمٌ.': { name: 'star', place: 'far' },
+  'مَا ذَلِكَ؟ ذَلِكَ قَمَرٌ.': { name: 'moon', place: 'far' },
+  'أَذَلِكَ رَجُلٌ؟ لَا، ذَلِكَ وَلَدٌ.': { name: 'boy', place: 'far' },
+  // b1-03
+  'الشَّمْسُ': { name: 'sun' },
+  'الْقَمَرُ': { name: 'moon' },
+  'كَبِيرٌ': { name: 'big' },
+  'صَغِيرٌ': { name: 'small' },
+  'جَدِيدٌ': { name: 'newJar' },
+  'قَدِيمٌ': { name: 'oldJar' },
+  'بَارِدٌ': { name: 'cold' },
+  'الْمَاءُ': { name: 'water' },
+  'الْبَحْرُ': { name: 'sea' },
+  'الْبَحْرُ كَبِيرٌ.': { name: 'sea' },
+  'الْمَاءُ بَارِدٌ.': { name: 'cold' },
+  // b1-04a
+  'هُوَ': { name: 'he' },
+  'فِي': { name: 'inside' },
+  'الْمُدَرِّسُ': { name: 'teacher' },
+  'الْمَسْجِدُ': { name: 'mosque' },
+  'الْمَكْتَبُ': { name: 'desk' },
+  'أَيْنَ الْمُدَرِّسُ؟ هُوَ فِي الْمَسْجِدِ.': { name: 'mosque' },
+  // b1-04b
+  'مِنْ': { name: 'comingFrom' },
+  'الْمَدِينَةُ': { name: 'city' },
+  'أَنَا مِنَ الْمَدِينَةِ.': { name: 'city' },
+  // b1-05
+  'يَا': { name: 'calling' },
+  'مِفْتَاحٌ': { name: 'key' },
+  'هَذَا بَيْتُ الْمُدَرِّسِ.': { name: 'house' },
+  'مِفْتَاحُ الْبَابِ فِي الْبَيْتِ.': { name: 'key' },
+  // b1-06
+  'سَيَّارَةٌ': { name: 'car' },
+  'شَجَرَةٌ': { name: 'tree' },
+  'مَدْرَسَةٌ': { name: 'school' },
+  'بِنْتٌ': { name: 'girl' },
+  'أُمٌّ': { name: 'mother' },
+  'هَذِهِ سَيَّارَةٌ.': { name: 'car' },
+  'هَذِهِ بِنْتٌ، وَهَذَا وَلَدٌ.': { name: 'girlAndBoy' },
+  // b1-07
+  'غُرْفَةٌ': { name: 'room' },
+  'تِلْكَ شَجَرَةٌ.': { name: 'tree', place: 'far' },
+  'تِلْكَ الْمَدِينَةُ كَبِيرَةٌ.': { name: 'city', place: 'far' },
+  'هَذِهِ الْغُرْفَةُ جَمِيلَةٌ.': { name: 'room' },
+  // b1-08
+  'عَلَى': { name: 'on' },
+  'تَحْتَ': { name: 'under' },
+  'خَلْفَ': { name: 'behind' },
+  'أَمَامَ': { name: 'inFront' },
+  'جَلَسَ': { name: 'sitting' },
+  'السَّرِيرُ': { name: 'bed' },
+  'الْكِتَابُ عَلَى الْمَكْتَبِ.': { name: 'bookOnDesk' },
+  // b1-09
+  'طَوِيلٌ': { name: 'tall' },
+  'قَصِيرٌ': { name: 'short' },
+  'هَذَا بَيْتٌ جَمِيلٌ.': { name: 'house' },
+  // b1-10
+  'أَبٌ': { name: 'father' },
+  'عِنْدَ الْمُدَرِّسِ سَيَّارَةٌ جَدِيدَةٌ.': { name: 'car' },
+  // b1-12
+  'أَيُّ قَلَمٍ هَذَا؟': { name: 'pen', count: 3 },
+  // b1-13
+  'مُدَرِّسُونَ': { name: 'teacher', count: 3 },
+  'هُمْ': { name: 'they' },
+  'هَؤُلَاءِ مُدَرِّسُونَ.': { name: 'teacher', count: 3 },
+  'هُمْ فِي الْمَسْجِدِ.': { name: 'mosque' },
+  // b1-14
+  'هَذَا بَيْتُنَا.': { name: 'house' },
+  // b1-15
+  'الصَّلَاةُ': { name: 'praying' },
+  'الْفَجْرُ': { name: 'dawn' },
+  'هُنَّ': { name: 'theyWomen' },
+  'هُنَّ فِي الْمَسْجِدِ.': { name: 'mosque' },
+  // b1-16
+  'مُدَرِّسَاتٌ': { name: 'teacherWoman', count: 3 },
+  'طَالِبَاتٌ': { name: 'studentGirl', count: 3 },
+  'سَيَّارَاتٌ': { name: 'car', count: 3 },
+  'هَؤُلَاءِ طَالِبَاتٌ.': { name: 'studentGirl', count: 3 },
+  // b1-17
+  'كُتُبٌ': { name: 'book', count: 3 },
+  'بُيُوتٌ': { name: 'house', count: 3 },
+  'أَقْلَامٌ': { name: 'pen', count: 3 },
+  'رِجَالٌ': { name: 'man', count: 3 },
+  'أَوْلَادٌ': { name: 'boy', count: 3 },
+  'طُلَّابٌ': { name: 'student', count: 3 },
+  'مَسَاجِدُ': { name: 'mosque', count: 3 },
+  'هَذِهِ بُيُوتٌ جَدِيدَةٌ.': { name: 'house', count: 3 },
+  // b1-18
+  'كِتَابَانِ': { name: 'book', count: 2 },
+  'بَابَانِ': { name: 'door', count: 2 },
+  'بِنْتَانِ': { name: 'girl', count: 2 },
+  'عِنْدِي قَلَمَانِ.': { name: 'pen', count: 2 },
+  'فِي الْمَسْجِدِ رَجُلَانِ.': { name: 'man', count: 2 },
+  // b1-19, counted in pens, a masculine word
+  'ثَلَاثَةٌ': { name: 'pen', count: 3 },
+  'أَرْبَعَةٌ': { name: 'pen', count: 4 },
+  'خَمْسَةٌ': { name: 'pen', count: 5 },
+  'سِتَّةٌ': { name: 'pen', count: 6 },
+  'سَبْعَةٌ': { name: 'pen', count: 7 },
+  'ثَمَانِيَةٌ': { name: 'pen', count: 8 },
+  'تِسْعَةٌ': { name: 'pen', count: 9 },
+  'عَشَرَةٌ': { name: 'pen', count: 10 },
+  'عِنْدِي ثَلَاثَةُ أَقْلَامٍ.': { name: 'pen', count: 3 },
+  'فِي الْبَيْتِ خَمْسَةُ أَوْلَادٍ.': { name: 'boy', count: 5 },
+  'فِي الْمَدِينَةِ عَشَرَةُ بُيُوتٍ.': { name: 'house', count: 10 },
+  // b1-20, counted in cars, a feminine word
+  'ثَلَاثُ': { name: 'car', count: 3 },
+  'أَرْبَعُ': { name: 'car', count: 4 },
+  'خَمْسُ': { name: 'car', count: 5 },
+  'سِتُّ': { name: 'car', count: 6 },
+  'سَبْعُ': { name: 'car', count: 7 },
+  'ثَمَانِي': { name: 'car', count: 8 },
+  'تِسْعُ': { name: 'car', count: 9 },
+  'عَشْرُ': { name: 'car', count: 10 },
+  'بَنَاتٌ': { name: 'girl', count: 3 },
+  'فِي الْمَدْرَسَةِ خَمْسُ مُدَرِّسَاتٍ.': { name: 'teacherWoman', count: 5 },
+  'فِي الْبَيْتِ ثَلَاثُ أَخَوَاتٍ.': { name: 'girl', count: 3 },
+  'أَمَامَ الْبَيْتِ أَرْبَعُ سَيَّارَاتٍ.': { name: 'car', count: 4 },
+  // b1-22
+  'مَكَّةُ': { name: 'makkah' },
 };
 
 const BY_TEXT = new Map(Object.entries(PICTURES).map(([ar, use]) => [ar.normalize('NFC'), use]));
@@ -37,6 +169,29 @@ export const picturedTexts = (): string[] => [...BY_TEXT.keys()];
 /** The picture on a rung's cover. */
 const COVERS: Readonly<Record<string, PictureUse>> = {
   'b1-01': { name: 'house' },
+  'b1-02': { name: 'moon' },
+  'b1-03': { name: 'sun' },
+  'b1-04a': { name: 'mosque' },
+  'b1-04b': { name: 'city' },
+  'b1-05': { name: 'key' },
+  'b1-06': { name: 'tree' },
+  'b1-07': { name: 'room' },
+  'b1-08': { name: 'on' },
+  'b1-09': { name: 'tall' },
+  'b1-10': { name: 'father' },
+  'b1-11': { name: 'pen' },
+  'b1-12': { name: 'girl' },
+  'b1-13': { name: 'they' },
+  'b1-14': { name: 'school' },
+  'b1-15': { name: 'dawn' },
+  'b1-16': { name: 'studentGirl' },
+  'b1-17': { name: 'book', count: 3 },
+  'b1-18': { name: 'door', count: 2 },
+  'b1-19': { name: 'pen', count: 5 },
+  'b1-20': { name: 'car', count: 4 },
+  'b1-21': { name: 'book' },
+  'b1-22': { name: 'makkah' },
+  'b1-23': { name: 'comingFrom' },
 };
 
 export const coverPicture = (waypointId: string): PictureUse | null => COVERS[waypointId] ?? null;
