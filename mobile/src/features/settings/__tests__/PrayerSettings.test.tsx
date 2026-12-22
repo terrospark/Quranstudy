@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PrayerSettingsPanel } from '../PrayerSettings';
+import { copy } from '../../../copy';
+import { resolvePrayerLocation } from '../../prayer/resolveLocation';
 import { usePrayerSettings } from '../../prayer/settings';
 import { settingsText } from '../settingsText';
 
@@ -43,6 +45,24 @@ describe('PrayerSettingsPanel colours', () => {
 });
 
 describe('PrayerSettingsPanel', () => {
+  it('names the place the times are really for when the phone gives no location', async () => {
+    usePrayerSettings.setState({ cityId: 'london', useDeviceLocation: true });
+    const options = new Intl.DateTimeFormat().resolvedOptions();
+    const zone = jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ ...options, timeZone: 'Asia/Dubai' });
+    try {
+      const place = resolvePrayerLocation({ cityId: 'london', useDeviceLocation: true }, null);
+      expect(place.name).not.toContain('London');
+      await render(<PrayerSettingsPanel />);
+      expect(screen.getByText(place.name)).toBeTruthy();
+      expect(screen.getByText(copy.prayerLocationFallback(place.name))).toBeTruthy();
+      expect(screen.getByText(copy.prayerLocationUnavailable(place.name))).toBeTruthy();
+      expect(screen.queryByText(/London/)).toBeNull();
+    } finally {
+      zone.mockRestore();
+      usePrayerSettings.setState({ useDeviceLocation: false });
+    }
+  });
+
   it('searches cities in place and picks one', async () => {
     usePrayerSettings.getState().setCity('london');
     await render(<PrayerSettingsPanel />);

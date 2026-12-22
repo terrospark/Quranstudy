@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Divider, HStack, Image, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityElement,
+  accessibilityHidden,
   accessibilityLabel,
   foregroundStyle,
   frame,
@@ -37,6 +38,8 @@ type RowProps = {
 export function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: RowProps) {
   const j = useJariya();
   const a11y = subtitle ? `${label}, ${subtitle}` : label;
+  // Said once for the row's words. A trailing switch or button stays its own element, or VoiceOver cannot reach it.
+  const words = [accessibilityElement('ignore'), accessibilityLabel(a11y)];
   return (
     <VStack alignment="leading" spacing={0}>
       <HStack
@@ -44,11 +47,11 @@ export function SwiftRow({ icon, label, subtitle, onPress, trailing, last }: Row
         alignment="center"
         modifiers={[
           frame({ minHeight: 56 }),
-          ...(onPress ? tappable(a11y, onPress) : [accessibilityElement('ignore'), accessibilityLabel(a11y)]),
+          ...(onPress ? tappable(a11y, onPress) : trailing ? [] : words),
         ]}
       >
-        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={j.ink} />
-        <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <Image systemName={(SF[icon] ?? 'circle') as SFSymbol} size={22} color={j.ink} modifiers={[accessibilityHidden(true)]} />
+        <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), ...(trailing && !onPress ? words : [])]}>
           <Text modifiers={[swiftFont('ui', 17), foregroundStyle(j.ink)]}>{label}</Text>
           {subtitle ? <Text modifiers={[swiftFont('ui', 14), foregroundStyle(j.muted)]}>{subtitle}</Text> : null}
         </VStack>

@@ -140,6 +140,18 @@ describe('Settings in SwiftUI', () => {
     }
   });
 
+  it('no row hides its switch from VoiceOver', async () => {
+    await render(ui);
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThan(1);
+    for (const one of switches) {
+      for (let up = one.parent; up; up = up.parent) {
+        const mods = Array.isArray(up.props.modifiers) ? (up.props.modifiers as Mod[]) : [];
+        expect(mods.map((m) => m.$type)).not.toContain('accessibilityElement');
+      }
+    }
+  });
+
   it('the prayer reminders switch is a compact row that updates the prayer store', async () => {
     await render(ui);
     await fireEvent(screen.getByRole('switch', { name: copy.prayerReminder }), 'valueChange', true);

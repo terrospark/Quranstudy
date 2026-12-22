@@ -15,6 +15,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { cityById, PRAYER_CITIES } from '../prayer/cities';
 import { usePrayerLocation } from '../prayer/location';
+import { resolvePrayerLocation } from '../prayer/resolveLocation';
 import {
   CALCULATION_METHODS,
   HIGH_LATITUDE_RULES,
@@ -123,6 +124,8 @@ function CitySearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const city = cityById(settings.cityId);
+  // The place the times are worked out for: not always the saved city, when the phone's own place is wanted but refused.
+  const place = resolvePrayerLocation(settings, null);
   const here = settings.useDeviceLocation && status === 'available';
   const needle = query.trim().toLowerCase();
   const cities = PRAYER_CITIES.filter((c) => `${c.name} ${c.country}`.toLowerCase().includes(needle));
@@ -135,9 +138,9 @@ function CitySearch() {
           icon: 'map',
           label: settingsText.city,
           hint: settings.useDeviceLocation
-            ? (status === 'denied' || status === 'unavailable' ? copy.prayerLocationFallback(city.name) : copy.prayerUsingDeviceLocation)
+            ? (status === 'denied' || status === 'unavailable' ? copy.prayerLocationFallback(place.name) : copy.prayerUsingDeviceLocation)
             : copy.prayerCityHint(city.country),
-          value: here ? copy.prayerCurrentLocationName : city.name,
+          value: here ? copy.prayerCurrentLocationName : place.name,
           expanded: open,
           onPress: () => setOpen((o) => !o),
         }}
@@ -208,15 +211,16 @@ export function PrayerSettingsPanel() {
   const j = useJariya();
   const settings = usePrayerSettings();
   const { status, request } = usePrayerLocation();
-  const city = cityById(settings.cityId);
+  // The place the times are worked out for, also when the phone's own place is wanted but refused.
+  const place = resolvePrayerLocation(settings, null);
   const methods = methodLabels();
   const highLatitude = highLatitudeLabels();
   const prayers = prayerLabels();
   const spec = METHOD_SPECS[settings.method] ?? METHOD_SPECS.mwl;
   const locationHint = status === 'denied'
-    ? copy.prayerLocationDenied(city.name)
+    ? copy.prayerLocationDenied(place.name)
     : status === 'unavailable'
-      ? copy.prayerLocationUnavailable(city.name)
+      ? copy.prayerLocationUnavailable(place.name)
       : status === 'loading'
         ? copy.prayerLocationLoading
         : copy.prayerCurrentLocationHint;

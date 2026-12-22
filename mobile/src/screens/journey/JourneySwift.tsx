@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { router } from '../../navigation/router';
 import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityHidden,
   accessibilityLabel,
   foregroundStyle,
   frame,
@@ -10,6 +11,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { useActiveLearnerId } from '../../api/queries';
+import { useHifzDue } from '../../api/hifz';
 import { useLearnerProfile } from '../../api/profile';
 import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { KhatmahRingSwift, useKhatmah } from '../../features/progress/KhatmahRing';
@@ -105,7 +107,8 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
   const rows = [shown.slice(0, 14), shown.slice(14, 28)];
   return (
     <VStack spacing={8} alignment="leading">
-      <VStack spacing={6} alignment="leading">
+      {/* The line below says what the dots show; 28 unnamed images would only be noise to VoiceOver. */}
+      <VStack spacing={6} alignment="leading" modifiers={[accessibilityHidden(true)]}>
         {rows.map((row, i) => (
           <HStack key={i} spacing={4}>
             {row.map((d) => {
@@ -176,6 +179,10 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   const lessons = profile.lessons ?? [];
   const planHistory = profile.planHistory ?? [];
   const stageCounts = vocabulary.stageCounts ?? {};
+  // Start revision opens the ayat due, so it counts those; vocabulary.due is words.
+  const revisionDue = useHifzDue(profile.identity.id).data?.length ?? 0;
+  // The API sends the percentage only; one day of 28 is over 3 points, so rounding gives the days back exactly.
+  const goalDays = Math.round(((habit?.goal_completion_28d ?? 0) * 28) / 100);
   const consistency = (habit?.consistency_28d ?? 0) / 100;
   const completion = (habit?.goal_completion_28d ?? 0) / 100;
 
@@ -226,7 +233,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       <LearnerCardSwift profile={profile} />
 
       {/* Khatmah: one gold segment per juz, a star on each completed juz. */}
-      <SwiftCard testID="journey-khatm-depth" label={copy.khatmahTitle}>
+      <SwiftCard testID="journey-khatm-depth">
         <VStack spacing={12} alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
           <HStack alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
             <SwiftSectionLabel>{copy.khatmahTitle}</SwiftSectionLabel>
@@ -241,7 +248,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       </SwiftCard>
 
       {/* Habit: consistency and goal completion kept separate (spec :141-142), then the streak. */}
-      <SwiftCard label={copy.journeyHafizProfile} testID="journey-rings">
+      <SwiftCard testID="journey-rings">
         <VStack spacing={16} alignment="leading">
           <Bar
             testID="journey-bar-consistency"
@@ -255,7 +262,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             value={completion}
             color={j.gold}
             caption={copy.journeyGoalCompletion}
-            subtitle={`${habit?.qualifying_days_7 ?? 0} of the last 7 days`}
+            subtitle={`${goalDays} of the last 28 days`}
           />
         </VStack>
         {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
@@ -277,11 +284,11 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyOpenMushaf}</Text>
           </HStack>
         </SwiftCard>
-        <SwiftCard compact onPress={startRevision} label={`${copy.journeyStartRevision}: ${vocabulary.due}`} testID="journey-start-revision">
+        <SwiftCard compact onPress={startRevision} label={revisionDue ? `${copy.journeyStartRevision}: ${revisionDue}` : copy.journeyStartRevision} testID="journey-start-revision">
           <HStack spacing={8} alignment="center">
             <Image systemName="arrow.triangle.2.circlepath" size={18} color={j.teal} />
             <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{copy.journeyStartRevision}</Text>
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.teal)]}>{`(${vocabulary.due})`}</Text>
+            {revisionDue ? <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.teal)]}>{`(${revisionDue})`}</Text> : null}
           </HStack>
         </SwiftCard>
       </HStack>

@@ -290,10 +290,14 @@ function Frame({ onClose, position, banner, children }: FrameProps) {
               testID={`review-pip-${result ?? (i === position.index ? 'current' : 'todo')}`}
               style={[
                 styles.pip,
-                {
-                  backgroundColor:
-                    result === 'good' ? j.accent : result === 'hard' ? j.gold : i === position.index ? j.muted : j.outline,
-                },
+                // Told apart by shape as well as colour: this ayah is taller, the ones to come are hollow.
+                result === 'good'
+                  ? { backgroundColor: j.accent }
+                  : result === 'hard'
+                    ? { backgroundColor: j.gold }
+                    : i === position.index
+                      ? [styles.pipCurrent, { backgroundColor: j.ink }]
+                      : [styles.pipTodo, { borderColor: j.outline }],
               ]}
             />
           ))}
@@ -314,8 +318,10 @@ const styles = StyleSheet.create({
   heading: { flex: 1, minWidth: 0 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 28 },
   progress: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
-  pips: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  pips: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   pip: { flex: 1, height: 6, borderRadius: 3 },
+  pipCurrent: { height: 10, borderRadius: 5 },
+  pipTodo: { borderWidth: 1 },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   margin: { marginHorizontal: 20 },
@@ -329,7 +335,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wide: { flexGrow: 0 },
+  wide: { flexGrow: 0, flexBasis: 'auto' },
   answerText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   retry: { minHeight: 48, justifyContent: 'center' },
   retryText: { fontFamily: 'Inter-SemiBold', fontSize: 15 },

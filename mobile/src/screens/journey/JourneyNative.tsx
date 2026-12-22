@@ -2,6 +2,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react';
 import { router } from '../../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';
+import { useHifzDue } from '../../api/hifz';
 import { useLearnerProfile } from '../../api/profile';
 import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { copy } from '../../copy';
@@ -212,6 +213,10 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
   const lessons = profile.lessons ?? [];
   const planHistory = profile.planHistory ?? [];
   const stageCounts = vocabulary.stageCounts ?? {};
+  // Start revision opens the ayat due, so it counts those; vocabulary.due is words.
+  const revisionDue = useHifzDue(profile.identity.id).data?.length ?? 0;
+  // The API sends the percentage only; one day of 28 is over 3 points, so rounding gives the days back exactly.
+  const goalDays = Math.round(((habit?.goal_completion_28d ?? 0) * 28) / 100);
 
   // Live on-device Hifz & bookmark tracking from the reader
   const memosMap = useBookmarks((s) => s.memos);
@@ -337,7 +342,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           value={(habit?.goal_completion_28d ?? 0) / 100}
           color={j.gold}
           caption={copy.journeyGoalCompletion}
-          subtitle={`${habit?.qualifying_days_7 ?? 0} of the last 7 days`}
+          subtitle={`${goalDays} of the last 28 days`}
         />
         <Text style={[styles.subtle, { color: j.muted }]}>
           Consistent days & completed goals over the last 28 days
@@ -417,12 +422,12 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         </Text>
         <Text
           accessibilityRole="button"
-          accessibilityLabel={`${copy.journeyStartRevision}: ${vocabulary.due}`}
+          accessibilityLabel={revisionDue ? `${copy.journeyStartRevision}: ${revisionDue}` : copy.journeyStartRevision}
           onPress={startRevision}
           style={[styles.action, { color: j.teal, borderColor: j.outline, backgroundColor: j.card }]}
           testID="journey-start-revision"
         >
-          {`${copy.journeyStartRevision} (${vocabulary.due})`}
+          {revisionDue ? `${copy.journeyStartRevision} (${revisionDue})` : copy.journeyStartRevision}
         </Text>
       </View>
 

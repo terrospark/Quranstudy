@@ -37,6 +37,9 @@ jest.mock('../../../api/profile', () => ({
   useLearnerProfile: (learnerId: string | null) => mockUseLearnerProfile(learnerId),
 }));
 
+const mockDue = jest.fn(() => ({ data: [{ verseKey: '112:1' }, { verseKey: '112:2' }] as { verseKey: string }[] | undefined }));
+jest.mock('../../../api/hifz', () => ({ useHifzDue: () => mockDue() }));
+
 const insets = { top: 47, right: 0, bottom: 34, left: 0 };
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const wrap = (el: React.ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
@@ -84,6 +87,14 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     badges: [{ badgeKey: 'first_khatmah', awardedAt: '2026-11-02T08:00:00.000Z' }],
   });
 
+  it('lets VoiceOver into the SwiftUI Khatmah and habit cards', async () => {
+    await render(wrap(<JourneySwift />));
+    for (const id of ['journey-khatm-depth', 'journey-rings']) {
+      const mods = (screen.getByTestId(id).props.modifiers ?? []) as { $type: string }[];
+      expect(mods.map((m) => m.$type)).not.toContain('accessibilityElement');
+    }
+  });
+
   describe.each([
     ['native', JourneyNative],
     ['SwiftUI', JourneySwift],
@@ -93,6 +104,24 @@ describe('Journey screens (QHVLE Phase 5)', () => {
       expect(screen.getByTestId('journey-bar-consistency')).toBeTruthy();
       expect(screen.getByTestId('journey-bar-completion')).toBeTruthy();
       expect(screen.getAllByText('75%').length).toBeGreaterThan(0);
+    });
+
+    it('counts the ayat due on Start revision, not the words', async () => {
+      const view = await render(wrap(<Screen />));
+      expect(screen.getByLabelText('Start revision: 2')).toBeTruthy();
+      expect(screen.queryByLabelText('Start revision: 4')).toBeNull();
+      await view.unmount();
+      mockDue.mockReturnValueOnce({ data: undefined });
+      await render(wrap(<Screen />));
+      expect(screen.getByLabelText('Start revision')).toBeTruthy();
+      expect(screen.queryByText(/\(0\)/)).toBeNull();
+    });
+
+    it('gives both habit bars the same 28 days', async () => {
+      await render(wrap(<Screen />));
+      expect(screen.getByText('21 of the last 28 days')).toBeTruthy();
+      expect(screen.getByText('17 of the last 28 days')).toBeTruthy(); // 60% of 28
+      expect(screen.queryByText(/of the last 7 days/)).toBeNull();
     });
 
     it('never shows a streak of zero', async () => {
