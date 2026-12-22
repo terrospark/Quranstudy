@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
-import { AUDIO_LISTS_MAX_CHARS, dropOldAnswers, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
+import { AUDIO_LISTS_MAX_CHARS, AYAHS_MAX, AYAHS_MAX_CHARS, keepRecentAyahs, dropOldAnswers, dropPastDays, keepSavedAnswers, forgetSavedCache, portionForNewDay, isSaved, keepRecentAudioLists, persistOptions, STORAGE_KEY } from '../persistCache';
 import type { DailyPortionState } from '../types';
 import { refKey } from '../../audio/downloads/manifest';
 import { useDownloads } from '../../audio/downloads/store';
@@ -266,6 +266,42 @@ describe('recitation lists', () => {
       keepRecentAudioLists(given, now);
       expect(given.clientState.queries).toHaveLength(8);
     });
+  });
+});
+
+describe('keepRecentAyahs', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z');
+  const HOUR = 60 * 60 * 1000;
+  const saved = (queryKey: unknown[], data: unknown, ageMs: number) => ({
+    queryKey,
+    queryHash: JSON.stringify(queryKey),
+    state: { data, dataUpdatedAt: now - ageMs, status: 'success' },
+  });
+  const kept = (queries: ReturnType<typeof saved>[]) =>
+    keepRecentAyahs({ timestamp: now, buster: 'b', clientState: { mutations: [], queries } } as unknown as Parameters<typeof keepRecentAyahs>[0], now)
+      .clientState.queries.map((q) => q.queryKey);
+
+  it('keeps the most recent ayat of the lessons and everything that is not one', () => {
+    const ayat = Array.from({ length: AYAHS_MAX + 5 }, (_, i) => saved(['verse-by-key', `2:${i + 1}`, 20], { verseKey: `2:${i + 1}` }, i * HOUR));
+    const keys = kept([saved(['me'], {}, 0), ...ayat, saved(['recitation', 7, 1], [], 99 * HOUR)]);
+    expect(keys).toHaveLength(AYAHS_MAX + 2);
+    expect(keys).toContainEqual(['verse-by-key', '2:1', 20]);
+    expect(keys).not.toContainEqual(['verse-by-key', `2:${AYAHS_MAX + 1}`, 20]);
+  });
+
+  it('lets go of one older than a week, and of more text than the phone should read at launch', () => {
+    const long = saved(['verse-by-key', '2:282', 20], 'x'.repeat(AYAHS_MAX_CHARS), 0);
+    expect(kept([long, saved(['verse-by-key', '1:1', 20], {}, HOUR), saved(['verse-by-key', '1:2', 20], {}, 8 * 24 * HOUR)])).toEqual([['verse-by-key', '1:1', 20]]);
+  });
+
+  it('comes back on the next launch, so a lesson opened before still shows its Quran offline', async () => {
+    const before = new QueryClient();
+    before.setQueryData(['verse-by-key', '112:1', 20], { verseKey: '112:1' });
+    await persistQueryClientSave({ ...persistOptions, queryClient: before });
+    await flush();
+    const after = new QueryClient();
+    await persistQueryClientRestore({ ...persistOptions, queryClient: after });
+    expect(after.getQueryData(['verse-by-key', '112:1', 20])).toEqual({ verseKey: '112:1' });
   });
 });
 

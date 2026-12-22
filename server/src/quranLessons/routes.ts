@@ -35,15 +35,14 @@ export interface LessonImpact {
   itemsEnrolled: number;
 }
 
-const GOAL_SURAHS: { chapter: number; name: string; arabicName: string; fallbackTokens: number }[] =
-  [
-    { chapter: 1, name: 'Al-Fātiḥah', arabicName: 'الفاتحة', fallbackTokens: 29 },
-    { chapter: 112, name: 'Al-Ikhlāṣ', arabicName: 'الإخلاص', fallbackTokens: 15 },
-    { chapter: 113, name: 'Al-Falaq', arabicName: 'الفلق', fallbackTokens: 23 },
-    { chapter: 114, name: 'An-Nās', arabicName: 'الناس', fallbackTokens: 20 },
-    { chapter: 67, name: 'Al-Mulk', arabicName: 'الملك', fallbackTokens: 333 },
-    { chapter: 18, name: 'Al-Kahf', arabicName: 'الكهف', fallbackTokens: 1583 },
-  ];
+const GOAL_SURAHS: { chapter: number; name: string; arabicName: string }[] = [
+  { chapter: 1, name: 'Al-Fātiḥah', arabicName: 'الفاتحة' },
+  { chapter: 112, name: 'Al-Ikhlāṣ', arabicName: 'الإخلاص' },
+  { chapter: 113, name: 'Al-Falaq', arabicName: 'الفلق' },
+  { chapter: 114, name: 'An-Nās', arabicName: 'الناس' },
+  { chapter: 67, name: 'Al-Mulk', arabicName: 'الملك' },
+  { chapter: 18, name: 'Al-Kahf', arabicName: 'الكهف' },
+];
 
 function extractLessonRoots(lesson: QuranLesson): string[] {
   const roots = new Set<string>();
@@ -93,10 +92,7 @@ async function computeLessonImpact(
 async function computeSurahComprehension(
   q: Queryable,
   learnerId: string,
-  curriculum: QuranLessonCurriculum,
-  completed: ReadonlySet<string>,
 ): Promise<SurahComprehension[]> {
-  const completedLessons = curriculum.lessons.filter((l) => completed.has(l.id));
   const chapters = GOAL_SURAHS.map((s) => s.chapter);
   try {
     const { rows } = await q.query<{
@@ -127,10 +123,10 @@ async function computeSurahComprehension(
     );
     if (rows && rows.length > 0) {
       const byChapter = new Map(rows.map((r) => [r.chapter, r]));
-      return GOAL_SURAHS.map((s) => {
-        const row = byChapter.get(s.chapter);
-        const totalTokens = row?.total_tokens ?? s.fallbackTokens;
-        const knownTokens = row?.known_tokens ?? 0;
+      return GOAL_SURAHS.filter((s) => byChapter.has(s.chapter)).map((s) => {
+        const row = byChapter.get(s.chapter)!;
+        const totalTokens = row.total_tokens;
+        const knownTokens = row.known_tokens;
         const percent =
           totalTokens > 0 ? Math.min(100, Math.round((knownTokens / totalTokens) * 100)) : 0;
         return {
@@ -144,30 +140,10 @@ async function computeSurahComprehension(
       });
     }
   } catch {
-    // Fall back to curriculum-derived estimate when running in unit tests without quran_words
+    // No count is better than an invented one: clients draw nothing for an empty list.
   }
 
-  const maxCoverage = completedLessons.reduce((acc, l) => Math.max(acc, l.coveragePercent), 0);
-  return GOAL_SURAHS.map((s) => {
-    const chapterAyahs = completedLessons.flatMap((l) =>
-      l.unlockedAyahs.filter((a) => a.chapter === s.chapter),
-    );
-    const boost =
-      chapterAyahs.length > 0 ? Math.max(...chapterAyahs.map((a) => a.knownPercent)) : 0;
-    const percent = Math.min(
-      100,
-      Math.max(boost, Math.round(maxCoverage * (s.chapter === 1 ? 1.15 : 0.85))),
-    );
-    const knownTokens = Math.round((percent / 100) * s.fallbackTokens);
-    return {
-      chapter: s.chapter,
-      name: s.name,
-      arabicName: s.arabicName,
-      knownTokens,
-      totalTokens: s.fallbackTokens,
-      percent,
-    };
-  });
+  return [];
 }
 
 async function ownLearner(app: FastifyInstance, q: Queryable, id: string) {
@@ -228,7 +204,7 @@ export async function quranLessonsLearnerRoutes(
           unlockedAyahs.push(ayah);
         }
       }
-      const surahComprehension = await computeSurahComprehension(q, id, curriculum, completed);
+      const surahComprehension = await computeSurahComprehension(q, id);
       return { unlockedAyahs, surahComprehension };
     });
   });

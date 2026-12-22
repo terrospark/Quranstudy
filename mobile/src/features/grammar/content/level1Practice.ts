@@ -151,7 +151,7 @@ export const LEVEL1_PRACTICE: Record<string, readonly Raw[]> = {
   ],
   'b1-22': [
     fill('“This is Ahmad.” Fill the gap.', 'هَذَا ـــ', ['أَحْمَدُ', 'أَحْمَدٌ'], 0, 'A name like أَحْمَدُ never takes the doubled mark.'),
-    pick('Which one is written the right way?', ['فَاطِمَةُ', 'فَاطِمَةٌ'], 0, 'A woman’s name never takes the doubled mark.'),
+    pick('Which one is written the right way?', ['فَاطِمَةُ', 'فَاطِمَةٌ'], 0, 'A woman’s name like this one does not take the doubled mark.'),
     meaning('عُمَرُ فِي الْمَسْجِدِ', ['Umar is in the mosque.', 'Umar is from the mosque.', 'Ahmad is in the mosque.'], 0, 'عُمَرُ is one of the names that never take the doubled mark.'),
     pick('Which one says “mosques”?', ['مَسَاجِدُ', 'مَسَاجِدٌ'], 0, 'Plurals shaped like مَسَاجِدُ never take the doubled mark.'),
     meaning('هَذِهِ فَاطِمَةُ', ['This is Fatimah.', 'That is Fatimah.', 'Where is Fatimah?'], 0, 'هَذِهِ, because Fatimah is a woman.'),

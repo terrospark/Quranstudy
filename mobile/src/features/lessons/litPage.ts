@@ -180,53 +180,26 @@ export function faintAlpha(ink: string, surface: string, ground = '#FFFFFF'): nu
 
 export interface BarSegment {
   id: string;
-  number: number;
-  title: string;
-  /** Width as a share of 100: how much of the Quran's words this lesson adds. */
-  share: number;
   completed: boolean;
   isNext: boolean;
 }
 
 export interface LessonBar {
   segments: BarSegment[];
-  /** What the course leaves for later reading, as a share of 100. */
-  rest: number;
-  /** % of the Quran's words a learner has met (the furthest done lesson's coverage); null if unknown. */
-  familiar: number | null;
   done: number;
 }
 
 /**
- * One segment per lesson, as wide as the coverage it adds. Null when any lesson lacks a coverage
- * figure or the figures do not rise, so the bar is never drawn from made-up numbers.
+ * One equal piece per lesson. It counts lessons, never a share of the Quran: how much of the Quran
+ * a lesson opens has not been measured, so the app does not say it (ADR 0029).
  */
 export function lessonBar(path: LearnPath | null, progressKnown: boolean): LessonBar | null {
-  if (!path) return null;
-  const lessons = path.stages.flatMap((s) => s.lessons);
+  const lessons = path?.stages.flatMap((s) => s.lessons) ?? [];
   if (lessons.length === 0) return null;
-  const segments: BarSegment[] = [];
-  let previous = 0;
-  let number = 0;
-  for (const l of lessons) {
-    number += 1;
-    if (l.coverage === null || l.coverage <= previous) return null;
-    segments.push({
-      id: l.id,
-      number,
-      title: l.title,
-      share: l.coverage - previous,
-      completed: progressKnown && l.completed,
-      isNext: progressKnown && l.isNext,
-    });
-    previous = l.coverage;
-  }
-  const done = segments.filter((s) => s.completed).length;
-  const reached = lessons.filter((l) => progressKnown && l.completed).map((l) => l.coverage ?? 0);
-  return {
-    segments,
-    rest: Math.max(0, 100 - previous),
-    familiar: progressKnown ? (reached.length ? Math.max(...reached) : 0) : null,
-    done,
-  };
+  const segments = lessons.map((l) => ({
+    id: l.id,
+    completed: progressKnown && l.completed,
+    isNext: progressKnown && l.isNext,
+  }));
+  return { segments, done: segments.filter((s) => s.completed).length };
 }

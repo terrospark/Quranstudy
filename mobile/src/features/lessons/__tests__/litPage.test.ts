@@ -13,35 +13,33 @@ import { buildLitPage, FATIHAH_LESSONS, faintAlpha, lessonBar } from '../litPage
 jest.mock('../../../api/queries', () => ({ useVersesByPage: jest.fn() }));
 jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: () => null, useHoldForQcfFont: () => false }));
 
-/** The real course: ids, order and coverage as the server ships them. */
-const COURSE: [string, number, number, number][] = [
-  ['stage1-lesson-1', 1, 1, 12],
-  ['stage1-lesson-2', 1, 2, 22],
-  ['stage1-lesson-3', 1, 3, 32],
-  ['stage1-lesson-4', 1, 4, 41],
-  ['stage1-lesson-5', 1, 5, 50],
-  ['stage2-lesson-1', 2, 1, 58],
-  ['stage2-lesson-2', 2, 2, 65],
-  ['stage3-lesson-1', 3, 1, 72],
-  ['stage3-lesson-2', 3, 2, 76],
-  ['stage4-lesson-1', 4, 1, 82],
-  ['stage4-lesson-2', 4, 2, 85],
+/** The real course: ids and order as the server ships them. */
+const COURSE: [string, number, number][] = [
+  ['stage1-lesson-1', 1, 1],
+  ['stage1-lesson-2', 1, 2],
+  ['stage1-lesson-3', 1, 3],
+  ['stage1-lesson-4', 1, 4],
+  ['stage1-lesson-5', 1, 5],
+  ['stage2-lesson-1', 2, 1],
+  ['stage2-lesson-2', 2, 2],
+  ['stage3-lesson-1', 3, 1],
+  ['stage3-lesson-2', 3, 2],
+  ['stage4-lesson-1', 4, 1],
+  ['stage4-lesson-2', 4, 2],
 ];
 
-const curriculum = (coverage = true): QuranLessonCurriculum => ({
+const curriculum = (): QuranLessonCurriculum => ({
   version: 1,
   stages: [1, 2, 3, 4].map((stage) => ({ stage, title: `Stage ${stage}` })) as never,
   lessons: COURSE.map(
-    ([id, stage, order, pct]) =>
+    ([id, stage, order]) =>
       ({
         id,
         stage,
         order,
         title: `Lesson ${id}`,
-        arabicTitle: '',
         subtitle: '',
         estimatedMinutes: 4,
-        ...(coverage ? { coveragePercent: pct } : {}),
         teach: [],
         practice: [],
         apply: {} as never,
@@ -123,25 +121,24 @@ describe('buildLitPage', () => {
 });
 
 describe('lessonBar', () => {
-  it('sizes each lesson by what it adds and leaves the rest of the Quran visible', () => {
+  it('is one piece per lesson, counted, never sized by a share of the Quran', () => {
     const bar = lessonBar(pathAfter('stage1-lesson-1', 'stage1-lesson-2'), true)!;
-    expect(bar.segments.map((s) => s.share)).toEqual([12, 10, 10, 9, 9, 8, 7, 7, 4, 6, 3]);
-    expect(bar.rest).toBe(15);
-    expect(bar.familiar).toBe(22);
+    expect(bar.segments.map((s) => s.id)).toEqual(COURSE.map(([id]) => id));
     expect(bar.done).toBe(2);
-    expect(bar.segments[2]!.isNext).toBe(true);
+    expect(bar.segments.filter((s) => s.completed).map((s) => s.id)).toEqual(['stage1-lesson-1', 'stage1-lesson-2']);
+    expect(bar.segments.filter((s) => s.isNext).map((s) => s.id)).toEqual(['stage1-lesson-3']);
+    expect(Object.keys(bar).sort()).toEqual(['done', 'segments']);
   });
 
-  it('reports 0% before the first lesson, and no figure when progress is unknown', () => {
-    expect(lessonBar(pathAfter(), true)!.familiar).toBe(0);
+  it('claims nothing about the Learner while progress is unknown', () => {
     const unknown = lessonBar(withoutNext(pathAfter('stage1-lesson-1')), false)!;
-    expect(unknown.familiar).toBeNull();
+    expect(unknown.done).toBe(0);
     expect(unknown.segments.some((s) => s.completed || s.isNext)).toBe(false);
   });
 
-  it('draws nothing rather than invent widths when coverage is missing', () => {
-    expect(lessonBar(learnPath(curriculum(false), new Set()), true)).toBeNull();
+  it('draws nothing without a path or without lessons', () => {
     expect(lessonBar(null, true)).toBeNull();
+    expect(lessonBar(learnPath({ version: 1, stages: [], lessons: [] }, new Set()), true)).toBeNull();
   });
 });
 

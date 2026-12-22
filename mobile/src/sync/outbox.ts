@@ -134,12 +134,36 @@ export async function enqueue(
   });
 }
 
-/** Writes ready to send now: pending, not yet due for retry. FIFO by creation. */
+/**
+ * Finished ayat of the journey must arrive in the order they were finished: the server refuses an
+ * ayah whose one before it has not arrived, and a refused write is given up.
+ */
+export const keepsOrder = (w: QueuedWrite): boolean => w.type === 'teacher_journey_ayah';
+
+/**
+ * Waiting writes with the moment each may be tried. One that keeps order waits for every earlier
+ * one of the same Learner. The queue is in order of creation.
+ */
+function waiting(queue: readonly QueuedWrite[]): { write: QueuedWrite; at: number }[] {
+  const line = new Map<string, number>();
+  return queue
+    .filter((w) => w.status === 'pending')
+    .map((write) => {
+      const own = Date.parse(write.nextAttemptAt);
+      if (!keepsOrder(write)) return { write, at: own };
+      const at = Math.max(own, line.get(write.learnerId) ?? 0);
+      line.set(write.learnerId, at);
+      return { write, at };
+    });
+}
+
+/** Writes ready to send now: pending, not waiting for a retry. FIFO by creation. */
 export async function dueWrites(userId: string): Promise<QueuedWrite[]> {
   const now = Date.now();
   const queue = await readQueue(userId);
-  return queue
-    .filter((w) => w.status === 'pending' && Date.parse(w.nextAttemptAt) <= now)
+  return waiting(queue)
+    .filter((w) => w.at <= now)
+    .map((w) => w.write)
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
@@ -195,7 +219,7 @@ export async function recoverInflight(userId: string): Promise<void> {
 
 /** When the next waiting write may be tried (ms since epoch), or null when nothing is waiting. */
 export async function nextAttemptTime(userId: string): Promise<number | null> {
-  const times = (await readQueue(userId)).filter((w) => w.status === 'pending').map((w) => Date.parse(w.nextAttemptAt));
+  const times = waiting(await readQueue(userId)).map((w) => w.at);
   return times.length ? Math.min(...times) : null;
 }
 

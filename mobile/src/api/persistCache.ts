@@ -54,6 +54,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export function keepSavedAnswers(qc: QueryClient): void {
   for (const head of SAVED) qc.setQueryDefaults([head], { gcTime: MAX_AGE_MS });
   qc.setQueryDefaults(['roots', 'day'], { gcTime: MAX_AGE_MS });
+  qc.setQueryDefaults(['verse-by-key'], { gcTime: MAX_AGE_MS });
   qc.setQueryDefaults(['teacher', 'journey'], { gcTime: MAX_AGE_MS });
   qc.setQueryDefaults(['teacher', 'feed'], { gcTime: MAX_AGE_MS });
 }
@@ -74,6 +75,16 @@ export const AUDIO_LISTS_MAX = 4;
  */
 export const AUDIO_LISTS_MAX_CHARS = 400_000;
 
+/**
+ * One ayah looked up by its key: the real words inside a lesson. The most recent are saved so that a
+ * lesson opened before still shows its Quran offline; see keepRecentAyahs.
+ */
+const isAyah = (key: QueryKey): boolean => key[0] === 'verse-by-key';
+
+/** How many single ayat are kept on the phone, newest first, and their size together as saved text. */
+export const AYAHS_MAX = 40;
+export const AYAHS_MAX_CHARS = 250_000;
+
 const shouldDehydrateQuery = (query: Query): boolean => {
   if (query.state.status !== 'success') return false;
   // Worked out on the phone and not yet answered by the server (see reflectionQuery): nothing to keep.
@@ -82,6 +93,7 @@ const shouldDehydrateQuery = (query: Query): boolean => {
   if (isSaved(key)) return true;
   // The reciter catalogue is small; it refreshes behind once a day.
   if (key[0] === 'reciters') return true;
+  if (isAyah(key)) return true;
   if (!isAudioList(key) || !Array.isArray(query.state.data)) return false;
   const list = query.state.data as { url?: string }[];
   // An empty list is asked for again, not remembered. A downloaded surah's list is kept with its
@@ -94,18 +106,33 @@ const shouldDehydrateQuery = (query: Query): boolean => {
  * AUDIO_LISTS_MAX_CHARS together, none older than a week. Everything else is kept as it is.
  */
 export function keepRecentAudioLists(client: PersistedClient, now = Date.now()): PersistedClient {
+  return keepRecent(client, isAudioList, AUDIO_LISTS_MAX, AUDIO_LISTS_MAX_CHARS, now);
+}
+
+/** The saved cache with only the most recent single ayat, under the same three limits. */
+export function keepRecentAyahs(client: PersistedClient, now = Date.now()): PersistedClient {
+  return keepRecent(client, isAyah, AYAHS_MAX, AYAHS_MAX_CHARS, now);
+}
+
+function keepRecent(
+  client: PersistedClient,
+  match: (key: QueryKey) => boolean,
+  max: number,
+  maxChars: number,
+  now: number,
+): PersistedClient {
   const queries = client.clientState.queries;
   const lists = queries
-    .filter((q) => isAudioList(q.queryKey))
+    .filter((q) => match(q.queryKey))
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt);
   if (lists.length === 0) return client;
   const kept = new Set<string>();
   let chars = 0;
   for (const q of lists) {
-    if (kept.size >= AUDIO_LISTS_MAX) break;
+    if (kept.size >= max) break;
     if (now - q.state.dataUpdatedAt > MAX_AGE_MS) break;
     const size = JSON.stringify(q.state.data)?.length ?? 0;
-    if (chars + size > AUDIO_LISTS_MAX_CHARS) continue;
+    if (chars + size > maxChars) continue;
     chars += size;
     kept.add(q.queryHash);
   }
@@ -113,7 +140,7 @@ export function keepRecentAudioLists(client: PersistedClient, now = Date.now()):
     ...client,
     clientState: {
       ...client.clientState,
-      queries: queries.filter((q) => !isAudioList(q.queryKey) || kept.has(q.queryHash)),
+      queries: queries.filter((q) => !match(q.queryKey) || kept.has(q.queryHash)),
     },
   };
 }
@@ -134,7 +161,7 @@ export function dropOldAnswers(client: PersistedClient, now = Date.now()): Persi
 }
 
 /** Bump when a saved answer's parsed shape changes in a way that would break an older copy. */
-const CACHE_SCHEMA = 1;
+const CACHE_SCHEMA = 2;
 
 /**
  * The saved answers outlive an over-the-air update, so the first launch after one still opens on
@@ -156,7 +183,7 @@ const storagePersister = createAsyncStoragePersister({
 
 export const persister: Persister = {
   ...storagePersister,
-  persistClient: (client) => storagePersister.persistClient(dropOldAnswers(keepRecentAudioLists(client))),
+  persistClient: (client) => storagePersister.persistClient(dropOldAnswers(keepRecentAyahs(keepRecentAudioLists(client)))),
   restoreClient: async () => {
     const client = await storagePersister.restoreClient();
     return client && dropOldAnswers(client);

@@ -14,11 +14,15 @@ import { clipFor } from '../voice';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() } }));
 jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
+// Visit 0 keeps every question's options where the course data has them, so a test can name a place.
+jest.mock('../shuffle', () => ({ ...jest.requireActual('../shuffle'), newVisit: () => 0 }));
 jest.mock('../../../haptics', () => ({ haptics: { success: jest.fn(), select: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({
   ...jest.requireActual('../../../api/queries'),
   useActiveLearnerId: () => mockActive.id,
+  // The ayah page has its own test; here it only has to stand in its place while it loads.
+  useVerseByKey: () => ({ data: undefined, isError: false, refetch: jest.fn() }),
 }));
 /** The Learner the server knows of; null stands for no signal and nothing cached. */
 const mockActive: { id: string | null } = { id: 'L1' };
@@ -31,7 +35,7 @@ const ARABIC = /[؀-ۿ]/;
 beforeEach(() => {
   mockActive.id = 'L1';
   useLearner.setState({ learnerId: null });
-  useRoute.setState({ done: {} });
+  useRoute.setState({ done: {}, places: {} });
   jest.clearAllMocks();
 });
 
@@ -140,10 +144,12 @@ describe('RouteChapterScreen, a book of pages', () => {
     const c = chapterFor('b1-02')!;
     await render(<RouteChapterScreen waypointId="b1-02" />);
     expect(screen.getByTestId('page-back').props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(screen.getByTestId('page-next'));
-    expect(screen.getByTestId('lesson-page-teach-0')).toBeTruthy();
+    for (const id of ['words', 'meet', 'teach-0']) {
+      await fireEvent.press(screen.getByTestId('page-next'));
+      expect(screen.getByTestId(`lesson-page-${id}`)).toBeTruthy();
+    }
     expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(c.teach[0]);
-    await fireEvent.press(screen.getByTestId('page-back'));
+    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('page-back'));
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     await openPage('b1-02', 'finish');
     expect(screen.queryByTestId('page-next')).toBeNull();
@@ -181,7 +187,9 @@ describe('RouteChapterScreen, a book of pages', () => {
   });
 
   it('says try another on a miss, explains on the right pick, then turns to the next page', async () => {
-    const [d1, d2] = practiceFor('b1-02');
+    const [d1] = practiceFor('b1-02');
+    const ids = lessonPages('b1-02').map(pageId);
+    const after = ids[ids.indexOf(`drill-${d1.id}`) + 1];
     await render(<RouteChapterScreen waypointId="b1-02" />);
     await openPage('b1-02', `drill-${d1.id}`);
     const wrong = d1.options.findIndex((_, i) => i !== d1.answer);
@@ -191,7 +199,7 @@ describe('RouteChapterScreen, a book of pages', () => {
     await fireEvent.press(screen.getByTestId(`drill-option-${d1.answer}`));
     expect(screen.getByTestId('drill-why')).toHaveTextContent(new RegExp(copy.routePracticeRight));
     await fireEvent.press(screen.getByTestId('drill-next'));
-    expect(screen.getByTestId(`drill-${d2.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`lesson-page-${after}`)).toBeTruthy();
   });
 
   it('gives a question that holds Arabic a line tall enough for its marks, so none is cut off', async () => {
@@ -214,11 +222,13 @@ describe('RouteChapterScreen, a book of pages', () => {
     expect(screen.getByTestId('drill-sentence')).toHaveTextContent(d.ar!);
     await fireEvent.press(screen.getByTestId(`drill-option-${d.answer}`));
     expect(screen.getByTestId('drill-sentence')).toHaveTextContent(d.ar!.replace('ـــ', d.options[d.answer]));
-    for (let i = 0; i < drills.length; i++) {
-      if (i > 0) await fireEvent.press(screen.getByTestId(`drill-option-${drills[i].answer}`));
+    for (const x of drills) {
+      await openPage('b1-14', `drill-${x.id}`);
+      if (x !== d) await fireEvent.press(screen.getByTestId(`drill-option-${x.answer}`));
       await fireEvent.press(screen.getByTestId('drill-next'));
     }
-    expect(screen.getByTestId('chapter-finish')).toBeTruthy();
+    await openPage('b1-14', 'finish');
+    expect(screen.getByTestId('finish-all-right')).toBeTruthy();
     expect(screen.getByTestId('route-sentence')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chapter-mark-done'));
     expect(useRoute.getState().done.L1).toEqual(['b1-14']);

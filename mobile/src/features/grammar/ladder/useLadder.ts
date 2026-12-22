@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { levelOf } from '../route';
-import { useClimbs, useDone, useRouteLearnerId } from '../routeStore';
+import { useAdoptGuest, useClimbs, useDone, useRouteLearnerId } from '../routeStore';
 import { dueRungs } from '../steady';
 import { todayPlan } from './today';
 
@@ -11,6 +11,7 @@ import { todayPlan } from './today';
  * a rung climbed on Monday would never fall due while the app stayed in memory.
  */
 export function useLadder() {
+  useAdoptGuest();
   const learnerId = useRouteLearnerId();
   const done = useDone(learnerId);
   const climbs = useClimbs(learnerId);

@@ -1,4 +1,4 @@
-import { freshCheckpoint, resumeStep, type LessonCheckpoint } from '../lessonProgress';
+import { freshCheckpoint, missedOf, resumeStep, type LessonCheckpoint } from '../lessonProgress';
 
 const saved = (over: Partial<LessonCheckpoint>): LessonCheckpoint => ({
   signature: 's',
@@ -32,6 +32,24 @@ describe('resumeStep', () => {
 
   it('a lesson left on the old Look step resumes at the Malam, since that step is gone', () => {
     expect(resumeStep(saved({ beat: 'look' }), 3, true).beat).toBe('unlock');
+  });
+});
+
+describe('missed words', () => {
+  const miss = (location: string) => ({ location, correct: false });
+
+  it('are the ones answered wrong the first time, in the order they were asked', () => {
+    expect(missedOf([miss('a'), r('b'), miss('c')])).toEqual(['a', 'c']);
+  });
+
+  it('are still asked again when the lesson was left after the last check', () => {
+    expect(resumeStep(saved({ drillIdx: 1, results: [miss('a'), r('b')] }), 2, true)).toEqual({ beat: 'drill', drillIdx: 1, pending: ['a'] });
+  });
+
+  it('pick up at the ones not known yet, and go on once none is left', () => {
+    const results = [miss('a'), miss('b')];
+    expect(resumeStep(saved({ drillIdx: 1, results, pending: ['b'] }), 2, true).pending).toEqual(['b']);
+    expect(resumeStep(saved({ drillIdx: 1, results, pending: [] }), 2, true).beat).toBe('unlock');
   });
 });
 

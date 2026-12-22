@@ -82,6 +82,17 @@ export function buildMeaningQuestion(
   };
 }
 
+/** The same question with its meanings in other places, so asking again tests the word, not the spot. */
+export function turned(q: MeaningQuestion, by: number): MeaningQuestion {
+  const n = q.options.length;
+  const shift = ((by % n) + n) % n;
+  return {
+    ...q,
+    options: q.options.map((_, i) => q.options[(i + shift) % n]!),
+    answerIndex: (q.answerIndex - shift + n) % n,
+  };
+}
+
 /** The verse keys a lesson needs from Quran Foundation, each once, in lesson order. */
 export function lessonVerseKeys(session: {
   beats: {

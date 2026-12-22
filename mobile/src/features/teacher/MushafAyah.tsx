@@ -28,6 +28,7 @@ interface WordProps {
   dimmed: boolean;
   size: number;
   speakGloss: boolean;
+  note?: string;
   onPress?: (word: Word) => void;
 }
 
@@ -35,7 +36,7 @@ interface WordProps {
  * One Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph once that page's
  * font is on the phone, and until then its Uthmani text in the KFGQPC Hafs face.
  */
-const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, speakGloss, onPress }: WordProps) {
+const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, speakGloss, note, onPress }: WordProps) {
   const j = useJariya();
   const glyph = useStudyGlyph(word, MUSHAF);
   const marker = word.charType === 'end';
@@ -71,7 +72,7 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
   // The meaning is spoken only where the screen shows it; in a check or a read-back it is the answer.
   const gloss = speakGloss ? word.translation?.text?.trim() : undefined;
   const tag =
-    kind === 'marked' ? copy.wordFrameMarked : kind === 'partner' ? copy.wordFramePartner : kind === 'missed' ? copy.wordFrameMissed : undefined;
+    note !== undefined ? note : kind === 'marked' ? copy.wordFrameMarked : kind === 'partner' ? copy.wordFramePartner : kind === 'missed' ? copy.wordFrameMissed : undefined;
   const label = [word.textUthmani, gloss, tag].filter(Boolean).join(', ');
   // A label that carries English is not read in an Arabic voice.
   const labelLanguage = gloss || tag ? undefined : 'ar';
@@ -111,11 +112,13 @@ interface Props {
   size?: number;
   /** Let screen readers speak each word's meaning (only where the meaning is not being asked). */
   speakGloss?: boolean;
+  /** What a screen reader says after a word, by location, in place of the frame's own words ("" says nothing). */
+  notes?: Readonly<Record<string, string>>;
   onWordPress?: (word: Word) => void;
 }
 
 /** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
-export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, speakGloss = false, onWordPress }: Props) {
+export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, speakGloss = false, notes, onWordPress }: Props) {
   return (
     <View style={styles.row} testID={`mushaf-ayah-${verse.verseKey}`}>
       {verse.words.map((w) => {
@@ -129,6 +132,7 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
             dimmed={dimOthers && !isMarked && !frames?.[w.location] && w.charType !== 'end'}
             size={size}
             speakGloss={speakGloss}
+            note={notes?.[w.location]}
             onPress={onWordPress}
           />
         );

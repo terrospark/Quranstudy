@@ -5,7 +5,7 @@ import type { QuranLessonCurriculum } from '../../../api/quranLessons';
 import { learnPath } from '../learnPath';
 import { LearnPathList, LearnStages } from '../LearnPathList';
 import { LearnPathListSwift, LearnStagesSwift } from '../swift/LearnPathListSwift';
-import { litText, nextLessonLine, stageLine } from '../learnText';
+import { litText, nextLessonLine } from '../learnText';
 import type { LearnPathView } from '../useLearnPath';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -26,6 +26,7 @@ const lesson = (id: string, stage: number, order: number, extra: object = {}) =>
   practice: [],
   ...extra,
 });
+// As an older API answered, and as a phone may still hold it: with coverage claims and typed Arabic titles.
 const curriculum = {
   version: 1,
   stages: [
@@ -68,9 +69,10 @@ describe.each([
     expect(screen.getByTestId('next-lesson')).toBeTruthy();
   });
 
-  it('shows each stage with its number, title, coverage when present and progress', async () => {
+  it('shows each stage with its number, title and progress, and no claim about the Quran', async () => {
     await render(<List view={ready(['a'])} topicCount={13} />);
-    expect(screen.getByText(stageLine(1, 'About half of all words'))).toBeTruthy();
+    expect(screen.getByText(copy.stageNumber(1))).toBeTruthy();
+    expect(screen.queryByText(/half of all words/)).toBeNull();
     expect(screen.getByText('Foundations')).toBeTruthy();
     expect(screen.getByText(copy.stageProgress(1, 2))).toBeTruthy();
     expect(screen.getByText(copy.stageNumber(2))).toBeTruthy();
@@ -78,7 +80,7 @@ describe.each([
     expect(screen.getByText(copy.stageProgress(0, 1))).toBeTruthy();
   });
 
-  it('calls it Next once a lesson is done, and leaves out minutes and Arabic the lesson lacks', async () => {
+  it('calls it Next once a lesson is done, and leaves out minutes the lesson lacks', async () => {
     await render(<List view={ready(['a', 'b'])} topicCount={13} />);
     expect(screen.getByText(copy.lessonNext)).toBeTruthy();
     expect(screen.queryByText(new RegExp(copy.startHere))).toBeNull();
@@ -171,24 +173,22 @@ describe.each([
     expect(screen.getByRole('button', { name: copy.learnGrammarTile })).toBeTruthy();
   });
 
-  it('makes the next lesson a card with its Arabic title, minutes and a start button', async () => {
+  it('makes the next lesson a card with its minutes and a start button, and no typed Arabic', async () => {
     await render(<Home view={ready()} topicCount={13} />);
     expect(screen.getByText(nextLessonLine(copy.startHere, 4))).toBeTruthy();
-    expect(screen.getByText('عنوان a')).toBeTruthy();
+    expect(screen.queryByText(/عنوان/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: copy.startLesson }));
     expect(router.push).toHaveBeenLastCalledWith('/practice/lesson?id=a');
   });
 
-  it("says where the next lesson brings the learner only when the course gives its coverage", async () => {
+  it('never says how much of the Quran a lesson opens, even from an older answer', async () => {
     const withCoverage = {
       ...curriculum,
       lessons: curriculum.lessons.map((l, i) => ({ ...l, coveragePercent: [12, 22, 32][i] })),
     } as unknown as QuranLessonCurriculum;
-    const first = await render(<Home view={ready()} topicCount={13} />);
-    expect(screen.queryByText(litText.nextGain(12))).toBeNull();
-    await first.unmount();
     await render(<Home view={{ ...ready(), path: learnPath(withCoverage, new Set(['a'])) }} topicCount={13} />);
-    expect(screen.getByText(litText.nextGain(22))).toBeTruthy();
+    expect(screen.getByTestId('next-lesson')).toBeTruthy();
+    expect(screen.queryByText(/%|٪/)).toBeNull();
   });
 
   it('has no next card when every lesson is complete', async () => {

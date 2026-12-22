@@ -21,7 +21,7 @@ const lesson = (id: string, stage: number, order: number) => ({
 });
 const data = {
   version: 1,
-  stages: [{ stage: 1, title: 'Foundations', coverageLabel: '~50%', description: '' }],
+  stages: [{ stage: 1, title: 'Foundations', coverageLabel: '', description: '' }],
   lessons: [lesson('a', 1, 1), lesson('b', 1, 2)],
 };
 const refetchCurriculum = jest.fn();

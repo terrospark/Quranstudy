@@ -159,7 +159,7 @@ export function LitMushafPage({ path, progressKnown, initialWidth }: Props) {
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={progressKnown ? litText.barLabel(bar.done, bar.segments.length) : undefined}
-          accessibilityValue={bar.familiar === null ? undefined : { min: 0, max: 100, now: bar.familiar }}
+          accessibilityValue={progressKnown ? { min: 0, max: bar.segments.length, now: bar.done } : undefined}
           style={styles.barWrap}
           testID="lesson-bar"
         >
@@ -170,7 +170,6 @@ export function LitMushafPage({ path, progressKnown, initialWidth }: Props) {
                 testID={`bar-${s.id}`}
                 style={[
                   styles.segment,
-                  { flex: s.share },
                   s.completed
                     ? { backgroundColor: j.accent }
                     : s.isNext
@@ -179,10 +178,9 @@ export function LitMushafPage({ path, progressKnown, initialWidth }: Props) {
                 ]}
               />
             ))}
-            {bar.rest > 0 ? <View style={[styles.segment, { flex: bar.rest, backgroundColor: withAlpha(j.ink, 0.05) }]} /> : null}
           </View>
-          {bar.familiar !== null ? (
-            <Text style={[styles.familiar, { color: j.soft }]}>{litText.familiar(bar.familiar)}</Text>
+          {progressKnown ? (
+            <Text style={[styles.barLine, { color: j.soft }]}>{litText.barLabel(bar.done, bar.segments.length)}</Text>
           ) : null}
         </View>
       ) : null}
@@ -318,5 +316,5 @@ const styles = StyleSheet.create({
   barWrap: { gap: 8 },
   bar: { flexDirection: 'row', height: 8, gap: 2, borderRadius: 4, overflow: 'hidden' },
   segment: { height: 8 },
-  familiar: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  barLine: { fontFamily: font.ui, fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });

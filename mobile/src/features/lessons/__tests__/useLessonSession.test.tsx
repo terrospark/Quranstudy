@@ -30,7 +30,7 @@ jest.mock('../../../api/queries', () => ({
 
 const CURRICULUM = {
   version: 1,
-  stages: [{ stage: 1, title: 'Foundations', coverageLabel: '~50%', description: 'Core' }],
+  stages: [{ stage: 1, title: 'Foundations', coverageLabel: '', description: 'Core' }],
   lessons: [
     {
       id: 'stage1-lesson-1',

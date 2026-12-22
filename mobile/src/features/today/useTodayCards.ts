@@ -5,12 +5,13 @@ import type { DailyPortionState, DailyPortionUnit } from '../../api/types';
 import { useIsGuest } from '../../state/auth';
 import { useThemeSettings } from '../../theme/settings';
 import { useFatihahJourney } from '../../api/teacher';
+import { ayahOfKey, nextAyah } from '../fatihah/prayerSurahs';
 
 export const FIRST_LESSON_ID = 'stage1-lesson-1';
 
 /** `week` is null until the week's history has loaded: unknown is never shown as zero. */
 export type TodayStats = { streak: number; ayatRead: number; week: number | null; unit: DailyPortionUnit };
-/** The Learner's next ayah of the Al-Fātiḥah journey (ADR 0010). */
+/** The Learner's next ayah: Al-Fātiḥah (ADR 0010), then a prayer surah they have begun (ADR 0029). */
 export type TodayLesson = { verseKey: string; n: number };
 export type TodayCards = {
   stats: TodayStats | null;
@@ -42,8 +43,8 @@ export function useTodayCards(learnerId: string | null, state: DailyPortionState
         }
       : null;
 
-  const current = guest ? null : journey.data?.current ?? null;
-  const lesson: TodayLesson | null = current ? { verseKey: current, n: Number(current.split(':')[1]) } : null;
+  const current = guest ? null : nextAyah(journey.data);
+  const lesson: TodayLesson | null = current ? { verseKey: current, n: ayahOfKey(current) } : null;
 
   const refetch = async () => {
     // refetch ignores `enabled`, so never ask for a learner's data without one.

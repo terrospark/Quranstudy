@@ -442,7 +442,7 @@ export const LEVEL1: readonly Chapter[] = [
     ],
     examples: [
       w('فِي الْمَدْرَسَةِ خَمْسُ مُدَرِّسَاتٍ.', 'There are five women teachers in the school.'),
-      w('عِنْدِي ثَلَاثُ أَخَوَاتٍ.', 'I have three sisters.'),
+      w('فِي الْبَيْتِ ثَلَاثُ أَخَوَاتٍ.', 'There are three sisters in the house.'),
       w('أَمَامَ الْبَيْتِ أَرْبَعُ سَيَّارَاتٍ.', 'There are four cars in front of the house.'),
     ],
   },

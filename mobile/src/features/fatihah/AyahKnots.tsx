@@ -16,33 +16,37 @@ interface Props {
   onSelect: (verseKey: string) => void;
   /** The dye colour, for knots that have been untied. */
   thread: string;
+  /** The ayat on the thread, in order; Al-Fātiḥah's seven unless given. */
+  keys?: readonly string[];
+  /** The line under the thread, when it is not Al-Fātiḥah's own count. */
+  count?: string;
+  /** False for a surah that has no dyed page above it. */
+  onPage?: boolean;
 }
 
-const KNOT_ORDER = JOURNEY_VERSE_KEYS.map((k) => `knot-${k}`);
-
-export function stateText(state: DyeState): string | null {
-  if (state === 'done') return copy.fatihahStateDone;
+export function stateText(state: DyeState, onPage = true): string | null {
+  if (state === 'done') return onPage ? copy.fatihahStateDone : copy.prayerStateDone;
   if (state === 'current') return copy.fatihahStateCurrent;
   if (state === 'later') return copy.fatihahStateLater;
   return null;
 }
 
 /**
- * The seven ayat as seven knots on the dyer's thread, in order (right to left, as the page reads).
+ * The ayat as knots on the dyer's thread, in order (right to left, as the page reads).
  * A knot is tied until its ayah is dyed, then it hangs loose. Not a score: there is nothing to
- * collect, only the place each ayah has reached. To a screen reader they are the seven ayat.
+ * collect, only the place each ayah has reached. To a screen reader they are the ayat.
  */
-export function AyahKnots({ states, selected, onSelect, thread }: Props) {
+export function AyahKnots({ states, selected, onSelect, thread, keys = JOURNEY_VERSE_KEYS, count, onPage = true }: Props) {
   const j = useJariya();
   const done = [...states.values()].filter((s) => s === 'done').length;
   const known = states.size > 0;
   return (
     <View style={styles.wrap} testID="ayah-knots">
-      {/* Drawn right to left like the page, but read 1 → 7 by a screen reader. */}
-      <View style={styles.row} experimental_accessibilityOrder={KNOT_ORDER}>
-        {JOURNEY_VERSE_KEYS.map((verseKey, i) => {
+      {/* Drawn right to left like the page, but read from ayah 1 on by a screen reader. */}
+      <View style={styles.row} experimental_accessibilityOrder={keys.map((k) => `knot-${k}`)}>
+        {keys.map((verseKey, i) => {
           const state = states.get(verseKey) ?? 'neutral';
-          const label = copy.fatihahAyahLabel(i + 1, stateText(state) ?? '').replace(/\.\s*$/, '');
+          const label = copy.fatihahAyahLabel(i + 1, stateText(state, onPage) ?? '').replace(/\.\s*$/, '');
           const isSelected = selected === verseKey;
           return (
             <Pressable
@@ -73,7 +77,7 @@ export function AyahKnots({ states, selected, onSelect, thread }: Props) {
       </View>
       {known ? (
         <Text style={[styles.count, { color: j.ink }]} testID="knots-count">
-          {copy.fatihahKnots(done)}
+          {count ?? copy.fatihahKnots(done)}
         </Text>
       ) : null}
     </View>

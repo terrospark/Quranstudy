@@ -27,4 +27,18 @@ describe("MushafAyah frames", () => {
     expect(screen.getByLabelText(`w1, ${copy.wordFrameMissed}`)).toBeTruthy();
     expect(screen.getByLabelText("w3")).toBeTruthy();
   });
+
+  it("says a screen's own note in place of the frame's words, and nothing for an empty one", async () => {
+    await render(
+      <MushafAyah
+        verse={verse}
+        marked={["1:6:1"]}
+        frames={{ "1:6:2": "partner" }}
+        notes={{ "1:6:1": "", "1:6:2": "learned here" }}
+        onWordPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("w1").props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByLabelText("w2, learned here")).toBeTruthy();
+  });
 });

@@ -166,6 +166,11 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="adhkar/[id]" />
         {/* Guests can try Lesson 1 before signing up. */}
         <Stack.Screen name="practice/lesson" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        {/* The Arabic Ladder is open to guests; their steps are kept on this phone (ADR 0029). */}
+        <Stack.Screen name="practice/grammar" />
+        <Stack.Screen name="practice/grammar-chapter" />
+        <Stack.Screen name="practice/grammar-steady" />
+        <Stack.Screen name="practice/grammar-placement" />
         <Stack.Protected guard={!!session}>
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
@@ -218,10 +223,6 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="practice/words" />
           <Stack.Screen name="practice/word-path" />
           <Stack.Screen name="practice/word" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
-          <Stack.Screen name="practice/grammar" />
-          <Stack.Screen name="practice/grammar-chapter" />
-          <Stack.Screen name="practice/grammar-steady" />
-          <Stack.Screen name="practice/grammar-placement" />
           {/* Opens once a day when the goal is met; no swipe-down, the buttons close it. */}
           <Stack.Screen name="done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         </Stack.Protected>

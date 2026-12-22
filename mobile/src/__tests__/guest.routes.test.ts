@@ -17,7 +17,6 @@ const SIGNED_IN_ONLY: Record<string, string> = {
   'src/screens/today/PortionHeroSwift.tsx': 'Today draws GuestPortionHeroSwift for a guest; this one needs a learner',
   'src/features/today/ReviewCard.tsx': 'only shown with reviews due, which a guest has none of',
   'src/screens/today/TodayCardsSwift.tsx': 'review card only shown with reviews due, which a guest has none of',
-  'src/features/grammar/route.ts': 'the Arabic Ladder is drawn by LearnNative, and app/(tabs)/learn.tsx shows FatihahGuest to a guest',
   'src/features/onboarding/DayStep.tsx': 'the Change link is drawn only when the welcome passes signedIn (app/welcome.tsx passes signedIn={!!learnerId})',
   'src/features/family/CreateProfileForm.tsx': 'pushes only after the profile was created, which needs a session',
   'src/features/today/heroGo.ts': 'run only by PortionHero and PortionHeroSwift, which need a learner',

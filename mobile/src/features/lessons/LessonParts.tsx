@@ -1,12 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { quranLtr } from '../../ui/quranDirection';
+import { AR, arLine } from '../grammar/arabicFace';
 import { learnText } from './learnText';
 
 interface StepSource {
@@ -104,55 +104,6 @@ export function LessonDoneBadge() {
   );
 }
 
-interface AyahWord {
-  arabic: string;
-  known: boolean;
-}
-
-/**
- * The lesson's ayah, word by word, wrapping right to left. A word taught in this lesson has a gold
- * border and says so when read aloud, so the mark never rests on colour alone.
- */
-export function LessonAyahWords({
-  words,
-  selected,
-  onSelect,
-}: {
-  words: readonly AyahWord[];
-  selected: number | null;
-  onSelect: (index: number) => void;
-}) {
-  const j = useJariya();
-  return (
-    <View style={styles.words}>
-      {words.map((w, i) => {
-        const active = selected === i;
-        return (
-          <Pressable
-            key={i}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={w.known ? `${w.arabic}, ${copy.lessonLearnedHere}` : w.arabic}
-            onPress={() => onSelect(i)}
-            style={[
-              styles.word,
-              {
-                borderColor: w.known ? j.gold : j.outline,
-                borderWidth: w.known ? 2 : 1,
-                backgroundColor: active ? j.goldFaint : 'transparent',
-              },
-            ]}
-          >
-            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.wordArabic, { color: j.ink }]}>
-              {w.arabic}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   parts: { flexDirection: 'row', gap: 6 },
   part: { flex: 1, gap: 6 },
@@ -160,11 +111,8 @@ const styles = StyleSheet.create({
   partLabel: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15 },
   segments: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   segment: { minWidth: 96, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', gap: 2 },
-  segmentArabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: arabicLineHeight(26), writingDirection: 'rtl' },
+  segmentArabic: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl' },
   segmentGloss: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   segmentRole: { fontFamily: 'Inter-Regular', fontSize: 12 },
   doneBadge: { alignSelf: 'center', width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  word: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  wordArabic: { fontFamily: 'AmiriQuran', fontSize: 28, lineHeight: arabicLineHeight(28), writingDirection: 'rtl' },
 });

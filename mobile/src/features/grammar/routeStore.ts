@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useActiveLearnerId } from '../../api/queries';
+import { useIsGuest } from '../../state/auth';
 import { useLearner } from '../../state/learner';
 import { STEADY_DAYS } from './steadyDays';
 
@@ -21,9 +23,25 @@ export interface Climb {
 
 export type Climbs = Record<string, Climb>;
 
+/** Where a rung was left, so it opens there again with the same questions (ADR 0029). */
+export interface Place {
+  /** The visit's seed: the same one deals the same pages. */
+  visit: number;
+  at: number;
+  /** Each question's first pick: right or missed. */
+  picks: Readonly<Record<string, boolean>>;
+}
+
+/** Whose ladder a guest climbs, until an account takes it over (ADR 0029). Never a server id. */
+export const GUEST = 'guest';
+
 interface RouteState {
   done: Record<string, string[]>;
   climbs: Record<string, Climbs>;
+  /** Rungs left halfway, per Learner. */
+  places: Record<string, Record<string, Place>>;
+  /** Keeps the place reached in a rung, or lets go of it (null) when the rung is finished. */
+  keepPlace: (learnerId: string, waypointId: string, place: Place | null) => void;
   markDone: (learnerId: string, waypointId: string, now?: number) => void;
   /** Marks rungs done without a climb: the Learner knew them already, so they never come back for steadying. */
   skip: (learnerId: string, waypointIds: readonly string[]) => void;
@@ -31,6 +49,8 @@ interface RouteState {
   unmark: (learnerId: string, waypointIds: readonly string[]) => void;
   /** A steadying of one rung: right moves it to the next, longer wait; a miss brings it back the next day and keeps the wait it had reached. */
   steadied: (learnerId: string, waypointId: string, right: boolean, now?: number) => void;
+  /** Hands what a guest climbed on this phone to the Learner who signed in. The Learner's own progress wins. */
+  adoptGuest: (learnerId: string) => void;
 }
 
 /** Version 1 kept only `done`. Its rungs start their first wait when the app is updated. */
@@ -50,6 +70,15 @@ export const useRoute = create<RouteState>()(
     (set) => ({
       done: {},
       climbs: {},
+      places: {},
+      keepPlace: (learnerId, waypointId, place) =>
+        set((s) => {
+          const mine = { ...s.places[learnerId] };
+          if (place) mine[waypointId] = place;
+          else if (mine[waypointId]) delete mine[waypointId];
+          else return s;
+          return { places: { ...s.places, [learnerId]: mine } };
+        }),
       markDone: (learnerId, waypointId, now = Date.now()) =>
         set((s) => {
           const mine = s.done[learnerId] ?? [];
@@ -84,6 +113,22 @@ export const useRoute = create<RouteState>()(
           const next: Climb = right ? { at: now, n: Math.min(was.n + 1, STEADY_DAYS.length) } : { at: now, n: was.n, again: true };
           return { climbs: { ...s.climbs, [learnerId]: { ...s.climbs[learnerId], [waypointId]: next } } };
         }),
+      adoptGuest: (learnerId) =>
+        set((s) => {
+          if (learnerId === GUEST || !(s.done[GUEST] || s.climbs[GUEST] || s.places[GUEST])) return s;
+          const { [GUEST]: done = [], ...allDone } = s.done;
+          const { [GUEST]: climbs = {}, ...allClimbs } = s.climbs;
+          const { [GUEST]: places = {}, ...allPlaces } = s.places;
+          const mine = allDone[learnerId] ?? [];
+          // A rung the Learner has done keeps their own waits, even when it was skipped and has none.
+          const fresh = done.filter((id) => !mine.includes(id));
+          const freshClimbs = Object.fromEntries(Object.entries(climbs).filter(([id]) => fresh.includes(id)));
+          return {
+            done: { ...allDone, [learnerId]: [...mine, ...fresh] },
+            climbs: { ...allClimbs, [learnerId]: { ...freshClimbs, ...allClimbs[learnerId] } },
+            places: { ...allPlaces, [learnerId]: { ...places, ...allPlaces[learnerId] } },
+          };
+        }),
     }),
     {
       name: 'jariya-grammar-route',
@@ -101,12 +146,24 @@ const NO_CLIMBS: Climbs = {};
 export const useClimbs = (learnerId: string | null) => useRoute((s) => (learnerId ? (s.climbs[learnerId] ?? NO_CLIMBS) : NO_CLIMBS));
 
 /**
- * Whose ladder this is. The account's Learners come from the server, so with no signal and nothing
- * cached there is no active Learner yet; the one last chosen on this phone stands in, so a chapter
- * finished offline is still kept.
+ * Whose ladder this is. A guest climbs under GUEST. The account's Learners come from the server, so
+ * with no signal and nothing cached there is no active Learner yet; the one last chosen on this
+ * phone stands in, so a chapter finished offline is still kept.
  */
 export function useRouteLearnerId(): string | null {
+  const guest = useIsGuest();
   const active = useActiveLearnerId();
   const stored = useLearner((s) => s.learnerId);
-  return active ?? stored ?? null;
+  return guest ? GUEST : (active ?? stored ?? null);
+}
+
+/** After sign-in, the active Learner takes over what was climbed as a guest on this phone. */
+export function useAdoptGuest() {
+  const guest = useIsGuest();
+  const active = useActiveLearnerId();
+  const waiting = useRoute((s) => !!(s.done[GUEST] || s.climbs[GUEST] || s.places[GUEST]));
+  const adoptGuest = useRoute((s) => s.adoptGuest);
+  useEffect(() => {
+    if (!guest && active && waiting) adoptGuest(active);
+  }, [guest, active, waiting, adoptGuest]);
 }

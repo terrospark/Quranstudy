@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildAyahSession,
+  currentBeside,
+  isJourneyAyah,
   journeyStates,
+  journeySurahs,
+  JOURNEY_SURAHS,
   JOURNEY_VERSE_KEYS,
   type FrontierAyah,
   type FrontierToken,
@@ -101,5 +105,55 @@ describe('Fātiḥah journey', () => {
   it('returns no word to check when every lemma of the ayah is known', () => {
     const known = Object.fromEntries(AYAH_2.tokens.map((t) => [`l2:lemma:${t.lemma}`, 1]));
     expect(session(AYAH_2, known)).toBeNull();
+  });
+});
+
+describe('the prayer surahs after Al-Fātiḥah', () => {
+  const FATIHAH = [...JOURNEY_VERSE_KEYS];
+  const at = (done: string[], chapter: number) =>
+    journeySurahs(new Set(done)).find((s) => s.chapter === chapter)!;
+
+  it('holds the seven surahs whole: thirty ayat', () => {
+    expect(JOURNEY_SURAHS.map((s) => s.chapter).sort((a, b) => a - b)).toEqual([
+      103, 108, 109, 110, 112, 113, 114,
+    ]);
+    expect(JOURNEY_SURAHS.reduce((n, s) => n + s.ayahCount, 0)).toBe(30);
+  });
+
+  it('keeps every surah closed until the last ayah of Al-Fātiḥah', () => {
+    for (const s of journeySurahs(new Set(FATIHAH.slice(0, 6)))) {
+      expect(s.open).toBe(false);
+      expect(s.current).toBeNull();
+      expect(s.ayahs.every((a) => a.state === 'later')).toBe(true);
+    }
+  });
+
+  it('opens them all together, each at its first ayah', () => {
+    for (const s of journeySurahs(new Set(FATIHAH))) {
+      expect(s.open).toBe(true);
+      expect(s.current).toBe(`${s.chapter}:1`);
+    }
+  });
+
+  it('goes in order inside a surah and leaves the others where they are', () => {
+    const done = [...FATIHAH, '112:1', '112:2'];
+    expect(at(done, 112).ayahs.map((a) => a.state)).toEqual(['done', 'done', 'current', 'later']);
+    expect(at(done, 114).current).toBe('114:1');
+    expect(at([...done, '112:3', '112:4'], 112).current).toBeNull();
+  });
+
+  it('knows the next ayah beside any ayah', () => {
+    expect(currentBeside(new Set(['1:1']), '1:5')).toBe('1:2');
+    expect(currentBeside(new Set(['1:1']), '112:1')).toBeNull();
+    expect(currentBeside(new Set([...FATIHAH, '113:1']), '113:4')).toBe('113:2');
+  });
+
+  it('has a lesson for those ayat and no others', () => {
+    for (const k of ['1:1', '1:7', '103:3', '109:6', '112:4', '114:6']) {
+      expect(isJourneyAyah(k), k).toBe(true);
+    }
+    for (const k of ['1:0', '1:8', '103:4', '111:1', '2:255', '112:01', '112', '', '112:1 ']) {
+      expect(isJourneyAyah(k), k).toBe(false);
+    }
   });
 });
