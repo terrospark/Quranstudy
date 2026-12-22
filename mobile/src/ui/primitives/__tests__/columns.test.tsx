@@ -73,6 +73,20 @@ it('turning the device moves the cards and does not start them again', async () 
   expect(mounted).toHaveBeenCalledTimes(1);
 });
 
+it('keeps the same gap between the columns in either reading direction', async () => {
+  await render(wrap(<TwoStacks testID="stacks" first={<Text>one</Text>} second={<Text>two</Text>} />));
+  const row = screen.getByTestId('stacks');
+  const margin = (node: unknown) => {
+    const style = StyleSheet.flatten((node as typeof row).props.style);
+    expect(style.marginStart).toBeUndefined();
+    expect(style.marginLeft).toBeUndefined();
+    return style.marginHorizontal as number;
+  };
+  const [first, second] = row.children;
+  expect(margin(first)).toBe(margin(second));
+  expect(margin(row)).toBe(-margin(first));
+});
+
 it('SwiftUI: two stacks side by side, top aligned; on a phone the cards alone', async () => {
   const ui = () => <SwiftTwoStacks first={<Text>one</Text>} second={<Text>two</Text>} />;
   await render(wrap(ui()));

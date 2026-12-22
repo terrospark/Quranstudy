@@ -13,7 +13,7 @@ export default function Privacy() {
     <LargeTitle
       title={copy.privacyTitle}
       right={
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.done}>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))} style={styles.done}>
           <Text style={[styles.doneText, { color: j.accent }]}>{copy.done}</Text>
         </Pressable>
       }

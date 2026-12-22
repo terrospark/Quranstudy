@@ -12,6 +12,9 @@ export const readerWords = (key: KeysOf<'readerWords'>, params?: Params) => t(`r
 /** What is said about a surah: where it was revealed, how many ayat (surahFacts.*). */
 export const surahFacts = (key: KeysOf<'surahFacts'>, params?: Params) => t(`surahFacts.${key}`, params);
 
+/** The way back to the ayah being recited, and the links under a surah (readerFooter.*). */
+export const readerFooter = (key: KeysOf<'readerFooter'>, params?: Params) => t(`readerFooter.${key}`, params);
+
 /** The Offline Mushaf sheet (offlineMushaf.*). */
 export const offlineText = (key: KeysOf<'offlineMushaf'>, params?: Params) => t(`offlineMushaf.${key}`, params);
 

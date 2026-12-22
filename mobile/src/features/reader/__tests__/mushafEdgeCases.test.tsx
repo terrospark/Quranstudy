@@ -7,7 +7,7 @@ import { usePlayer } from '../../../audio/player';
 import { markReaderMounted, useReaderPosition } from '../../../state/readerPosition';
 import { startingPlace } from '../ReadingModeSwitch';
 import type { ComponentProps } from 'react';
-import { AppState, FlatList } from 'react-native';
+import { AppState, FlatList, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useChapters, useVersesByPage } from '../../../api/queries';
@@ -174,6 +174,39 @@ describe('Mushaf edge cases', () => {
     expect([...new Set(mounts.map((m) => m.index))]).toEqual([item]);
     expect(onPageChange).toHaveBeenLastCalledWith(305);
     usePlayer.setState({ chapter: null, verseKey: null, playing: false });
+  });
+
+  describe('in a browser, which snaps to the first page after a turn', () => {
+    const os = Platform.OS;
+    beforeEach(() => {
+      Platform.OS = 'web' as typeof Platform.OS;
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      Platform.OS = os;
+    });
+    const turn = async () => {
+      const view = await render(wrap(<MushafPager {...props} />));
+      await settleAt(303);
+      mockWindow = { ...mockWindow, width: 844, height: 390 };
+      width = 844;
+      await view.rerender(wrap(<MushafPager {...props} />));
+      mounts.push({ instance: {}, index: 0 }); // the browser's snap
+    };
+
+    it('puts the page back', async () => {
+      await turn();
+      await act(async () => jest.advanceTimersByTime(600));
+      expect(listIndexNow()).toBe(303);
+    });
+
+    it('leaves a page the learner has since swiped to', async () => {
+      await turn();
+      await settleAt(305);
+      await act(async () => jest.advanceTimersByTime(600));
+      expect(listIndexNow()).toBe(305);
+    });
   });
 
   it('phone locked while reading Al-Kahf and listening to Al-Baqarah: Continue stays on Al-Kahf', async () => {

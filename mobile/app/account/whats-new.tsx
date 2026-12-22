@@ -16,8 +16,8 @@ export default function WhatsNew() {
     <LargeTitle
       title={copy.whatsNewTitle}
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={() => router.back()} style={styles.done}>
-          <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))} style={styles.done}>
+          <Text style={[styles.doneText, { color: j.accent }]}>{copy.done}</Text>
         </Pressable>
       }
     >

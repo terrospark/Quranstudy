@@ -71,7 +71,7 @@ function Item({
         ) : symbol ? (
           <Image systemName={symbol} size={20} color={ink} />
         ) : null}
-        <Text modifiers={[swiftFont('uiSemiBold', 11, label), foregroundStyle(ink), lineLimit(1)]}>{label}</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 12, label), foregroundStyle(ink), lineLimit(1)]}>{label}</Text>
       </VStack>
     </Button>
   );

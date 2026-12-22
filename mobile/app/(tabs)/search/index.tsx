@@ -18,6 +18,7 @@ import { useJariya } from '../../../src/theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../../src/theme/type';
 import { arabicA11y } from '../../../src/ui/a11y';
 import { AccessibleText } from '../../../src/ui/AccessibleText';
+import { ErrorCard } from '../../../src/ui/ErrorCard';
 import { Icon } from '../../../src/ui/icons';
 import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
@@ -241,9 +242,7 @@ export default function Search() {
         ) : settled.waiting || search.isLoading ? (
           <ActivityIndicator accessibilityLabel={searchText('searching')} color={j.accent} style={styles.spinner} />
         ) : search.isError ? (
-          <AccessibleText style={[styles.message, { color: j.soft }]}>
-            {searchText('failed')}
-          </AccessibleText>
+          <ErrorCard error={search.error} message={searchText('failed')} onRetry={() => void search.refetch()} />
         ) : hits.length === 0 ? (
           <AccessibleText style={[styles.message, { color: j.soft }]}>
             {searchText('noMatches', { query: query.trim() })}

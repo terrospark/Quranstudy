@@ -89,6 +89,10 @@ interface Props {
   onAutoScroll: (speed: AutoScrollSpeed) => void;
   /** The ayat are on the screen. Until they are, tips wait and a failed recitation says nothing: the ayat's own card speaks for both. */
   ayatShown?: boolean;
+  /** The rest of the surah's ayat failed to load, under the ones already shown. */
+  ayatError?: Error | null;
+  /** Asks again for everything that failed, not the recitation alone. */
+  onRetryAll?: () => void;
   /** The Learner has scrolled this Reader at least once. */
   scrolled?: boolean;
   screenReader?: boolean;
@@ -105,7 +109,7 @@ interface Props {
  * its "Aa Page" panel, the meaning ribbon for a tapped ayah, the reading options sheet, the
  * first-run Pages-or-Scroll chooser, the voice sheet and the first-use tips.
  */
-export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, ayatShown = true, scrolled = false, screenReader = false, onFromHere, onExpand }: Props) {
+export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, ayatShown = true, ayatError = null, onRetryAll, scrolled = false, screenReader = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
   const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
@@ -266,7 +270,8 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     loading,
     playing,
     focused,
-    ayatShown,
+    // An error card is on screen: a tip would lie over it, or over the ayat beside it.
+    ayatShown: ayatShown && !error && !ayatError,
   });
   const eligible = readerEligibleHints({ rail, scrollSurface: surface === 'scroll', voiceReady });
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
@@ -293,7 +298,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
         >
           {error && ayatShown && !panelOpen ? (
             <View style={styles.error}>
-              <ErrorCard error={error} message={copy.errorAudio} onRetry={retry} />
+              <ErrorCard error={ayatError ?? error} message={ayatError ? copy.errorVerses : copy.errorAudio} onRetry={onRetryAll ?? retry} />
             </View>
           ) : null}
           <Dock {...dockProps} panel={panel} />

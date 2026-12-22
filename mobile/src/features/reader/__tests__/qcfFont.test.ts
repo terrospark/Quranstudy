@@ -278,7 +278,7 @@ describe('Mushaf themes', () => {
     expect(textStyle.color).toBe(style.bannerNameInk);
     expect(screen.queryByText('سُورَةُ يس')).toBeNull();
     // Still read out as the surah's name.
-    expect(screen.getByLabelText('Surah سُورَةُ يس')).toBeTruthy();
+    expect(screen.getByLabelText('سُورَةُ يس')).toBeTruthy();
   });
 
   it.each([

@@ -234,7 +234,14 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     prevGeometryRef.current = { width, twoUp };
     const target = spreadIndex(currentPageRef.current);
     indexRef.current = target;
-    listRef.current?.scrollToOffset({ offset: target * width, animated: false });
+    const place = () => listRef.current?.scrollToOffset({ offset: target * width, animated: false });
+    place();
+    if (Platform.OS !== 'web') return;
+    // A browser snaps again once the resized pages are laid out, and lands on the first page: put it back.
+    const timers = [50, 250, 600].map((ms) => setTimeout(() => {
+      if (indexRef.current === target) place();
+    }, ms));
+    return () => timers.forEach(clearTimeout);
   }, [spreadIndex, twoUp, width]);
 
   const registeredPages = useRef(new Map<string, number>());

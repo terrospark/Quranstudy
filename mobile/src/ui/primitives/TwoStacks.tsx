@@ -19,11 +19,13 @@ type Props = {
 export function TwoStacks({ first, second, cardMargin = 0, gap = COLUMN_GAP, testID }: Props) {
   const two = useColumns().columns === 2;
   // Cards that carry their own margin would stand 2 x cardMargin apart; draw the columns together.
-  const pull = two ? COLUMN_GAP - 2 * cardMargin : 0;
+  // Half on each side of both, and taken off the row again, so it is the same in either direction.
+  const half = two ? (COLUMN_GAP - 2 * cardMargin) / 2 : 0;
+  const side = two && { marginHorizontal: half };
   return (
-    <View testID={testID} style={[{ gap: two ? 0 : gap }, two && styles.row]}>
-      <View pointerEvents="box-none" style={[{ gap }, two && styles.column]}>{first}</View>
-      <View pointerEvents="box-none" style={[{ gap }, two && styles.column, two && { marginStart: pull }]}>{second}</View>
+    <View testID={testID} style={[{ gap: two ? 0 : gap }, two && styles.row, two && { marginHorizontal: -half }]}>
+      <View pointerEvents="box-none" style={[{ gap }, two && styles.column, side]}>{first}</View>
+      <View pointerEvents="box-none" style={[{ gap }, two && styles.column, side]}>{second}</View>
     </View>
   );
 }

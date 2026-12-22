@@ -96,7 +96,7 @@ export const SurahBanner = memo(function SurahBanner({
 
   const content = (
     <View
-      accessibilityLabel={onPress ? undefined : `Surah ${cleanName}`}
+      accessibilityLabel={onPress ? undefined : cleanName}
       style={[
         styles.outer,
         {

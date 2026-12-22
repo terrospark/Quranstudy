@@ -1662,6 +1662,21 @@ describe('user-friendly reader controls', () => {
       expect(screen.getByTestId('study-more-failed')).toBeTruthy();
       expect(screen.queryByTestId('study-more-loading')).toBeNull();
     });
+
+    it('shows one card, whose Retry asks for both, when the rest and the recitation fail', async () => {
+      const ayat = jest.fn();
+      const audio = jest.fn();
+      (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch: ayat });
+      (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('offline'), refetch: audio });
+      await render(wrap(<ReaderScreen chapter={2} />));
+      expect(screen.getByTestId('band-2:1')).toBeTruthy();
+      expect(screen.getByText(copy.errorVerses)).toBeTruthy();
+      expect(screen.queryByText(copy.errorAudio)).toBeNull();
+      expect(screen.queryByTestId('study-more-failed')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+      expect(ayat).toHaveBeenCalledTimes(1);
+      expect(audio).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('renders Freeroam as a continuous page scroll with a header strip, and switches back to Study', async () => {

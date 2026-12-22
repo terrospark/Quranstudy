@@ -66,6 +66,7 @@ import { MushafPager, type MushafPagerHandle } from './MushafPager';
 import { HeaderCapsule } from './HeaderCapsule';
 import { DOCK_ESTIMATE, ReaderShell, usePacedAutoScroll } from './ReaderShell';
 import { pageText } from './text/page';
+import { readerFooter } from './text/readerWords';
 import type { AutoScrollSpeed } from './dock/types';
 import { shellText } from './text/shell';
 import { useMushafStyle } from './mushafStyles';
@@ -559,13 +560,16 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     if (surface === 'scroll') return undefined;
     // Away from the Study list its last report is stale: the carried ayah stands in until it reports again.
     if (layout !== 'wordByWord') firstVisible.current = null;
-    const read = surface === 'pages' ? mushafVisibleVerse : visibleVerse;
+    // While the page still holds the ayah the reader came in on, that ayah is the place, not the page's first.
+    const came = start.verse;
+    const pageHoldsIt = came != null && !!pageVerses?.some((v) => v.verseKey === `${chapter}:${came}`);
+    const read = surface !== 'pages' ? visibleVerse : pageHoldsIt ? () => came : mushafVisibleVerse;
     setReadingPlaceSource(() => {
       const verse = read();
       return verse ? { chapter, verse } : null;
     });
     return () => setReadingPlaceSource(null);
-  }, [layout, surface, chapter, visibleVerse, mushafVisibleVerse]);
+  }, [layout, surface, chapter, visibleVerse, mushafVisibleVerse, pageVerses, start.verse]);
 
   // The playback sheet asks which ayah is on screen through this.
   useEffect(() => {
@@ -879,9 +883,12 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         ListFooterComponent={
           whole ? (
             surahFooter
+          ) : verses.error && recitationError ? (
+            // Both failed: ReaderShell's card, always in view, speaks for the two of them.
+            null
           ) : verses.error ? (
             <View testID="study-more-failed" style={{ paddingTop: 16 }}>
-              <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
+              <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={retryAll} />
             </View>
           ) : (
             <View testID="study-more-loading" style={{ paddingTop: 16 }}>
@@ -962,7 +969,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       {surface !== 'scroll' && (
         <HeaderCapsule
           shown={headerHidden && !screenReaderEnabled}
-          label={[meta?.nameSimple ?? `Surah ${chapter}`, isMushafMode ? pageText.pageLabel(mushafPage) : null].filter(Boolean).join(' · ')}
+          label={[meta?.nameSimple ?? copy.surahNumber(chapter), isMushafMode ? pageText.pageLabel(mushafPage) : null].filter(Boolean).join(' · ')}
           top={stableInsets.top + 6}
           onPress={revealChrome}
         />
@@ -1001,7 +1008,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         <View style={[styles.returnPillWrap, { bottom: insets.bottom + DOCK_ESTIMATE + 16 }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Return to playing ayah ${playingVerseKey}`}
+            accessibilityLabel={readerFooter('returnToPlaying', { key: playingVerseKey })}
             onPress={() => {
               void haptics.select();
               follow.resumeFollow();
@@ -1009,7 +1016,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
             style={[styles.returnPill, { backgroundColor: j.buttonFill, shadowColor: j.ink }]}
           >
             <Text style={[styles.returnPillText, { color: j.buttonInk }]}>
-              {`Return to ${playingVerseKey} ↑`}
+              {`${readerFooter('returnTo', { key: playingVerseKey })} ↑`}
             </Text>
           </Pressable>
         </View>
@@ -1034,8 +1041,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         onAutoScroll={setAutoSpeed}
         busy={pinch.readout !== null}
         ayatShown={ayatShown}
+        ayatError={surface === 'study' ? versesError : null}
+        onRetryAll={retryAll}
         scrolled={scrolled}
-        screenReader={screenReaderEnabled}
+        // A browser cannot say whether a screen reader is on (react-native-web always answers yes).
+        screenReader={screenReaderEnabled && Platform.OS !== 'web'}
         onFromHere={(key) => {
           if (Number(key.split(':')[0]) === chapter && playOrToggleAyah(chapter, recitation, key, { meta: nowPlayingMeta })) void haptics.tick();
         }}

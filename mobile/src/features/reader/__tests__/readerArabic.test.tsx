@@ -58,9 +58,7 @@ describe('the reader in Arabic', () => {
     await show(
       <AyahShareCard verseKey="2:255" verseNumber={255} arabicText="" englishText="" surahNameSimple="Al-Baqarah" styleId="green" onChangeStyleId={jest.fn()} />,
     );
-    // SurahBanner writes its own English "Surah" before the name it is given; that label is its file's to fix.
-    const bannerLabel = 'Surah سورة Al-Baqarah';
-    expect(latinWordsOn(screen.toJSON(), [bannerLabel, 'JARIYA', 'Jariya', 'Al-Baqarah'])).toEqual([]);
+    expect(latinWordsOn(screen.toJSON(), ['JARIYA', 'Jariya', 'Al-Baqarah'])).toEqual([]);
   });
 
   it('word-by-word study of an ayah holds no English', async () => {

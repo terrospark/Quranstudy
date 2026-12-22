@@ -104,6 +104,22 @@ describe('Family in Arabic', () => {
     expect(latin()).toEqual([]);
   });
 
+  it('the family list holds no English when a child has a memorization target', async () => {
+    const path = '/v1/learners/l2/hifz/target';
+    const none = answers[path];
+    answers[path] = {
+      target: { scope: 'juz', juz: 30, from_chapter: null, to_chapter: null, weekly_pace: 5 },
+      progress: { total: 564, memorized: 9, this_week: 2, pace_status: 'behind' },
+    };
+    try {
+      await show(Family);
+      await waitFor(() => expect(screen.getByText(/564/)).toBeTruthy());
+      expect(latin()).toEqual([]);
+    } finally {
+      answers[path] = none;
+    }
+  });
+
   it('signing a child in and their devices hold no English, code and dates included', async () => {
     await show(ChildDevices);
     await waitFor(() => expect(screen.getByText('آخر استخدام 18 نوفمبر 2026')).toBeTruthy());

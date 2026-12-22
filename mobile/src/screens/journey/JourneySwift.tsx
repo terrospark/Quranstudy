@@ -92,8 +92,8 @@ function Metric({
       <VStack alignment="center" spacing={3}>
         <Image systemName={icon} size={18} color={color} />
         <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink), accessibilityLabel(value)]}>{value}</Text>
-        <Text modifiers={[swiftFont('uiMedium', 11), foregroundStyle(j.muted)]}>{caption}</Text>
-        {sub ? <Text modifiers={[swiftFont('ui', 10), foregroundStyle(j.soft)]}>{sub}</Text> : null}
+        <Text modifiers={[swiftFont('uiMedium', 12), foregroundStyle(j.muted)]}>{caption}</Text>
+        {sub ? <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.soft)]}>{sub}</Text> : null}
       </VStack>
     </SwiftCard>
   );
@@ -145,16 +145,18 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+type OpenGroups = { open: ReadonlySet<string>; toggle: (id: string) => void };
+
 /**
  * A titled group that opens on tap, so the first screen stays calm (Learner card, khatmah,
  * habit) and the detail is one tap away.
  */
-function SwiftGroup({ title, icon, testID, children }: { title: string; icon: SFSymbol; testID: string; children: ReactNode }) {
+function SwiftGroup({ title, icon, testID, groups, children }: { title: string; icon: SFSymbol; testID: string; groups: OpenGroups; children: ReactNode }) {
   const j = useJariya();
-  const [open, setOpen] = useState(false);
+  const open = groups.open.has(testID);
   const toggle = () => {
     void haptics.select();
-    setOpen((o) => !o);
+    groups.toggle(testID);
   };
   return (
     <VStack spacing={10} alignment="leading" testID={testID}>
@@ -173,6 +175,12 @@ function SwiftGroup({ title, icon, testID, children }: { title: string; icon: SF
 
 function JourneyContent({ profile }: { profile: LearnerProfile }) {
   const j = useJariya();
+  // Held here, not in the group: going between one and two columns builds the cards anew.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const groups: OpenGroups = {
+    open,
+    toggle: (id) => setOpen((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id])),
+  };
   const { habit, vocabulary, reading, hifz, analytics, todayPlan } = profile;
   const streak = profile.streak;
   const activity = profile.activity ?? [];
@@ -246,7 +254,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
               <KhatmahRingSwift chapters={reading.chapters} />
               <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{copy.khatmahRemaining(khatmah.remaining)}</Text>
               <Row label={copy.statAyat} value={`${wholeNumber(reading.ayat_read)} / ${wholeNumber(TOTAL_AYAT)}`} />
-              <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>{copy.khatmahEstimate}</Text>
+              <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{copy.khatmahEstimate}</Text>
             </VStack>
           </SwiftCard>
 
@@ -319,7 +327,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             </SwiftCard>
           ) : null}
 
-          <SwiftGroup title={copy.journeyHifz} icon="star.fill" testID="journey-group-hifz">
+          <SwiftGroup title={copy.journeyHifz} icon="star.fill" testID="journey-group-hifz" groups={groups}>
             {/* Hifz / memorisation */}
             <SwiftCard compact testID="journey-hifz">
               <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} />
@@ -345,7 +353,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
           </SwiftGroup>
 
-          <SwiftGroup title={copy.journeyVocabulary} icon="character.book.closed.fill" testID="journey-group-vocabulary">
+          <SwiftGroup title={copy.journeyVocabulary} icon="character.book.closed.fill" testID="journey-group-vocabulary" groups={groups}>
             {/* Vocabulary 6 stages */}
             <SwiftSectionLabel>{copy.journeyStages}</SwiftSectionLabel>
             <SwiftCard compact testID="journey-stages">
@@ -364,7 +372,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
           </SwiftGroup>
 
-          <SwiftGroup title={copy.progressHistory} icon="calendar" testID="journey-group-history">
+          <SwiftGroup title={copy.progressHistory} icon="calendar" testID="journey-group-history" groups={groups}>
             {activity.length ? (
               <SwiftCard compact testID="journey-activity">
                 <SwiftSectionLabel>{copy.journeyActivity}</SwiftSectionLabel>

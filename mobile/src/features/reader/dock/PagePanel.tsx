@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   ring: { padding: 2, borderWidth: 2, borderRadius: 18 },
   chip: { width: 44, height: 44, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 16, height: 16, borderRadius: 8 },
-  swatchText: { fontFamily: font.uiSemiBold, fontSize: 11 },
+  swatchText: { fontFamily: font.uiSemiBold, fontSize: 12 },
   section: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   sizeText: { flex: 1, gap: 2 },
   step: { minWidth: 48, height: 44, paddingHorizontal: 13, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

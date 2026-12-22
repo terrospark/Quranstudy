@@ -215,4 +215,15 @@ describe('Progress on iPad', () => {
     for (const card of left) expect(within(first!).getByTestId(card)).toBeTruthy();
     for (const card of right) expect(within(second!).getByTestId(card)).toBeTruthy();
   });
+
+  it('keeps an opened group open when the iPad goes to one column (SwiftUI)', async () => {
+    await render(wrap(<JourneySwift />));
+    expect(screen.queryByTestId('journey-hifz')).toBeNull();
+    await fireEvent.press(screen.getByTestId('journey-group-hifz-toggle'));
+    expect(screen.getByTestId('journey-hifz')).toBeTruthy();
+    mockWidth = 390;
+    await screen.rerender(wrap(<JourneySwift />));
+    expect(screen.queryByTestId('swift-two-stacks')).toBeNull();
+    expect(screen.getByTestId('journey-hifz')).toBeTruthy();
+  });
 });

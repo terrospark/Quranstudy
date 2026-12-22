@@ -59,6 +59,16 @@ afterEach(() => {
   useInterfaceLanguage.setState({ account: null, byLearner: {} });
 });
 
+it('a failed search says so and can be tried again', async () => {
+  const refetch = jest.fn();
+  mockSearch.mockImplementation(() => ({ isLoading: false, isError: true, error: new Error('offline'), data: undefined, refetch }));
+  await render(<Search />);
+  await type('mercy');
+  await wait(SEARCH_WAIT_MS);
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+});
+
 describe('waiting for typing to stop', () => {
   it('sends one search after a short wait, not one for each letter', async () => {
     await render(<Search />);
