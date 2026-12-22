@@ -2858,7 +2858,7 @@ const messages: Record<string, string> = {
   "family.consentPending": "Ba a tabbatar ba tukuna. Buɗe mahaɗin da ke cikin imel ɗin da muka aika maka.",
   "family.consentTitle": "Izinin iyaye",
   "family.consentWhy": "Kafin a ƙara bayanan yaro ko matashi, muna buƙatar izininka a matsayin mahaifinsa ko mai kula da shi (Dokar Kare Bayanai ta Nijeriya ta 2023).",
-  "family.consentKept": "Ga kowane yaro, sunan laƙabi, rukunin shekaru (ƙasa da 13 ko 13–17) da ci gaban koyonsa kaɗai muke ajiyewa. Babu sunan gaske, hotuna, wuri ko lambobin waya. Babu talla, babu bin diddigi, babu hira, kuma ba a taɓa sayar da komai. Za ka iya goge bayanan ko janye izini a kowane lokaci.",
+  "family.consentKept": "Ga kowane yaro muna ajiye:\n• sunan laƙabi, rukunin shekaru (ƙasa da 13 ko 13–17), da matakin karatunsa da burinsa\n• ci gaban koyonsa da karatunsa, da saitunansa\n• idan ka saita masa shiga: sunan shiga, PIN ɗinsa (a ɓoye, ba za mu iya karanta shi ba), da na'urorin da ya shiga da su, da lokacin da aka yi amfani da kowace na ƙarshe\n• idan ka kunna Makullin Alƙur'ani: saitunansa, manhajojin da ka zaɓa a bar su a buɗe, lokacin da wayar ta haɗu na ƙarshe, lokutan da ka buɗe manhajoji da wuri, da ko an kashe wani izini\n\nBa ma taɓa ganin manhajojin da yaronka ke amfani da su. Yi amfani da sunan laƙabi, ba cikakken sunansa ba. Ba ma neman hotuna, wuri ko lambobin waya. Babu talla, babu bin diddigi, babu hira, kuma ba a taɓa sayar da komai. Za ka iya goge bayanan ko janye izini a kowane lokaci.",
   "family.consentSent": "Mun aika maka mahaɗin tabbatarwa ta imel. Buɗe shi, sannan ka dawo.",
   "family.checkAgain": "Sake dubawa",
   "family.sendAgain": "Sake aika imel ɗin",

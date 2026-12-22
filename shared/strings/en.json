@@ -3013,7 +3013,7 @@
     "consentPending": "Not confirmed yet. Open the link in the email we sent you.",
     "consentTitle": "Parental consent",
     "consentWhy": "Before adding a child or teen profile, we need your consent as their parent or guardian (Nigeria Data Protection Act 2023).",
-    "consentKept": "For each child we keep only a nickname, an age band (under 13 or 13–17) and their learning progress. No real names, photos, location or contacts. No ads, no tracking, no chat, and nothing is ever sold. You can delete a profile or withdraw consent at any time.",
+    "consentKept": "For each child we keep:\n• a nickname, an age band (under 13 or 13–17), and their reading level and goal\n• their learning and reading progress, and their settings\n• if you set up their sign-in: a sign-in name, their PIN (scrambled, so we can't read it), and the devices they are signed in on, with when each was last used\n• if you turn on Quran Lock: its settings, any apps you choose to keep open, when the phone last connected, when you opened the apps early, and whether a permission was turned off\n\nWe never see which apps your child uses. Please use a nickname, not their full name. We do not ask for photos, location or contacts. No ads, no tracking, no chat, and nothing is ever sold. You can delete a profile or withdraw consent at any time.",
     "consentSent": "We've emailed you a link to confirm. Open it, then come back.",
     "checkAgain": "Check again",
     "sendAgain": "Send the email again",
