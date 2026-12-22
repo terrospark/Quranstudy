@@ -90,7 +90,7 @@ export function TodaySwift() {
   };
 
   return (
-    <SwiftScreen title={copy.tabToday} trailing={<SettingsToolbarButton />} onRefresh={refresh} testID="today-swift">
+    <SwiftScreen title={copy.tabToday} trailing={<SettingsToolbarButton />} onRefresh={refresh} titleSize="inline" testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
       <PrayerCardSwift />
       {guest ? <GuestPortionHeroSwift /> : null}

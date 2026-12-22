@@ -39,6 +39,8 @@ type Props = {
   wash?: ShapeStyle;
   /** 'narrow' centres a 608 pt column on a tablet (Settings, Memorize); 'wide' fills the width. */
   column?: 'wide' | 'narrow';
+  /** 'inline' keeps the title in the bar, for a page whose own heading is the large one (Today). */
+  titleSize?: 'large' | 'inline';
   /** Pushed above the tabs (Settings, /hifz): there is no tab bar or pill to clear. */
   pushed?: boolean;
   testID?: string;
@@ -49,7 +51,7 @@ type Props = {
  * One SwiftUI host per tab screen (spec §4.6): a navigation stack with the native large title and
  * toolbar over a scroll view of content, with room at the bottom for the tab bar and the pill.
  */
-export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', pushed = false, testID, children }: Props) {
+export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column = 'wide', titleSize = 'large', pushed = false, testID, children }: Props) {
   const j = useJariya();
   const { margin, columnWidth } = useLayout();
   const insets = useSafeAreaInsets();
@@ -64,7 +66,7 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
               testID="swift-scroll"
               modifiers={[
                 navigationTitle(title),
-                navigationBarTitleDisplayMode('large'),
+                navigationBarTitleDisplayMode(titleSize),
                 scrollContentBackground('hidden'),
                 // iOS 26: content blurs and fades under the title and tab bars, so glass stays legible.
                 scrollEdgeEffectStyle('soft', 'all'),
