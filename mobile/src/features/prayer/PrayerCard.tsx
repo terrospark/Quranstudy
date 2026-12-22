@@ -121,7 +121,7 @@ export function PrayerCard() {
 const NIGHT_ALIGN = [{ alignItems: 'flex-start' }, { alignItems: 'center' }, { alignItems: 'flex-end' }] as const;
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 20, padding: 16, gap: 12 },
+  card: { marginHorizontal: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headingText: { flex: 1, minHeight: 44, justifyContent: 'center', gap: 2 },
   pressed: { opacity: 0.7 },
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
   sub: { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 18 },
   prayers: { flexDirection: 'row', gap: 4 },
-  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 10, gap: 4 },
+  prayer: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 7, gap: 3 },
   prayerName: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15 },
   prayerNameNarrow: { fontSize: 11, letterSpacing: -0.2 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 15, fontVariant: ['tabular-nums'] },

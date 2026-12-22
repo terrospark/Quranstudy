@@ -8,7 +8,23 @@ import { copy } from '../../../copy';
 import { Slide } from '../freeroam/Slide';
 import { DockItem, PlayButton, Reveal } from './parts';
 import type { ReaderDockNativeProps } from './types';
+import { DOCK_BOTTOM_GAP, MUSHAF_CHROME, PAGE_BOTTOM_GAP } from '../mushafLayout';
 import { useDockTone } from './tone';
+
+/**
+ * The folded pill's size and place. Over a printed Mushaf page it is small enough to sit in the
+ * page's footer strip, with its bottom edge on the page's: at full size it covered the last line
+ * of Quran text. The buttons keep a 44pt target through `slop`. Anywhere else the text scrolls
+ * under it, so it keeps its full size.
+ */
+/** The glass pill's own border, top and bottom. */
+export const PILL_EDGE = 1;
+
+export function foldedPill(onPage: boolean): { button: number; pad: number; bottom: number; slop: number } {
+  if (!onPage) return { button: 44, pad: 6, bottom: 8, slop: 0 };
+  const pad = 1;
+  return { button: MUSHAF_CHROME.normal.footer - 2 * (pad + PILL_EDGE), pad, bottom: PAGE_BOTTOM_GAP - DOCK_BOTTOM_GAP, slop: 6 };
+}
 
 /**
  * The reader's single glass dock: Pages/Scroll (or Study's Words), Meaning, Play, "Aa Page", Listen,
@@ -45,6 +61,7 @@ export function ReaderDock({
   const showMic = micAvailable && !!onMic && !panel;
   // Folded, the dock keeps Play and a way back to everything else; without onExpand it just hides.
   const folded = !revealed && !!onExpand;
+  const pill = foldedPill(pages);
   return (
     <View pointerEvents="box-none" style={styles.wrap}>
     <Slide shown={revealed} offset={28}>
@@ -102,15 +119,15 @@ export function ReaderDock({
     </Reveal>
     </Slide>
     {onExpand ? (
-      <Slide shown={folded} offset={20} style={styles.pillRow}>
+      <Slide shown={folded} offset={20} style={[styles.pillRow, { bottom: pill.bottom }]} testID={`${testID}-pill-row`}>
         <Glass kind="chrome" strength="bar" backing={0.72} radius={28} style={styles.pill} testID={`${testID}-pill`}>
           <View
             accessibilityRole="toolbar"
             accessibilityElementsHidden={!folded}
             importantForAccessibility={folded ? 'auto' : 'no-hide-descendants'}
-            style={styles.pillRow2}
+            style={[styles.pillRow2, { padding: pill.pad }]}
           >
-            <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={44} />
+            <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={pill.button} slop={pill.slop} />
             <Pressable
               testID="dock-expand"
               accessibilityRole="button"
@@ -120,7 +137,7 @@ export function ReaderDock({
                 onExpand();
               }}
               hitSlop={6}
-              style={({ pressed }) => [styles.expand, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.expand, { width: Math.max(pill.button, 44), height: pill.button }, pressed && styles.pressed]}
             >
               <View style={styles.chevronUp}>
                 <Icon name="chevron" color={j.muted} size={20} mirror={false} />
@@ -137,10 +154,10 @@ export function ReaderDock({
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 12 },
   stack: { gap: 8 },
-  pillRow: { position: 'absolute', left: 0, right: 0, bottom: 8, alignItems: 'center' },
+  pillRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: { borderRadius: 28 },
-  pillRow2: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6 },
-  expand: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pillRow2: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  expand: { alignItems: 'center', justifyContent: 'center' },
   chevronUp: { transform: [{ rotate: '-90deg' }] },
   bar: { borderRadius: 36 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 6 },

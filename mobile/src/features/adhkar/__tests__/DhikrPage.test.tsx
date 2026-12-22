@@ -141,7 +141,7 @@ describe('how long text sits on the leaf', () => {
 
   it('aligns a long dhikr by language: Arabic to the right, English and transliteration to the left', async () => {
     await render(page(one(long(200), long(300), long(200))));
-    expect(align('dhikr-arabic')).toMatchObject({ textAlign: 'auto', writingDirection: 'rtl' });
+    expect(align('dhikr-arabic')).toMatchObject({ textAlign: 'right', writingDirection: 'rtl' });
     expect(align('dhikr-meaning')).toMatchObject({ textAlign: 'auto', writingDirection: 'ltr' });
     expect(align('dhikr-translit')).toMatchObject({ textAlign: 'auto', writingDirection: 'ltr' });
   });
@@ -151,11 +151,12 @@ describe('how long text sits on the leaf', () => {
     expect(align('dhikr-arabic').textAlign).toBe('center');
   });
 
-  it('gives the same alignment whichever way the interface reads, never a physical side', async () => {
+  it('keeps long Arabic on the right whichever way the interface reads', async () => {
     for (const code of ['en', 'ar'] as const) {
       useInterfaceLanguage.setState({ account: code, byLearner: {} });
       const { unmount } = await render(page(one(long(200), long(300))));
-      expect(align('dhikr-arabic').textAlign).toBe('auto');
+      // An English screen needs the far edge named; an Arabic screen already starts on the right.
+      expect(align('dhikr-arabic').textAlign).toBe(code === 'en' ? 'right' : 'auto');
       expect(align('dhikr-arabic').writingDirection).toBe('rtl');
       expect(align('dhikr-meaning').writingDirection).toBe('ltr');
       await unmount();
@@ -269,6 +270,6 @@ describe('the text size', () => {
     expect(flat('dhikr-arabic').textAlign).toBe('center');
     await small.unmount();
     await render(<DhikrPage item={item(ar)} slot={null} taps={0} onTap={() => {}} showTranslit={false} showMeaning={false} textSize="large" />);
-    expect(flat('dhikr-arabic').textAlign).toBe('auto');
+    expect(flat('dhikr-arabic').textAlign).toBe('right');
   });
 });

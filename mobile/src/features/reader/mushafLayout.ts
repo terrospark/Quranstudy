@@ -473,6 +473,10 @@ export function fitQcfPageBox(input: QcfFitInput): MushafPageFit {
  * them has its font scaling capped), never content-sized: a larger system text size must not
  * grow them and squeeze the lines out of the room the layout gave them.
  */
+/** How far the printed page's bottom edge, and the dock's, sit above the bottom safe area. */
+export const PAGE_BOTTOM_GAP = 4;
+export const DOCK_BOTTOM_GAP = 8;
+
 export const MUSHAF_CHROME = {
   normal: { header: 36, headerGap: 12, footer: 36 },
   compact: { header: 24, headerGap: 6, footer: 24 },

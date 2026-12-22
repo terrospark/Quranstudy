@@ -4,6 +4,8 @@ import { resetSignedOutState } from '../reset';
 import { useHeardInSalah } from '../../features/fatihah/heardInSalah';
 import { wipeAll } from '../../sync/outbox';
 import { rescheduleReminders } from '../../features/reminders/notifications';
+import { usePortionChoice } from '../../features/onboarding/portionChoice';
+import { useWelcome } from '../welcome';
 
 jest.mock('../../api/supabase', () => ({}));
 jest.mock('../../sync/outbox', () => ({ wipeAll: jest.fn(async () => undefined) }));
@@ -62,6 +64,33 @@ describe('resetSignedOutState and the answer about salah', () => {
     expect(useHeardInSalah.getState().last).toEqual(last);
     resetSignedOutState({ accountDeleted: true });
     expect(useHeardInSalah.getState().last).toEqual({});
+  });
+});
+
+describe('resetSignedOutState and the welcome answers', () => {
+  it('forgets what the last person answered, so the next account on this phone is asked again', () => {
+    useWelcome.setState({ done: true, audience: 'me', level: 'fluent', preset: 'both', fresh: true, lookDismissed: true, portionWish: true, stale: false });
+    usePortionChoice.setState({ pending: { ways: 'read', unit: 'pages', amount: 1, memorizeUnit: 'ayahs', memorizeAmount: 3, includeAdhkar: false } });
+    resetSignedOutState();
+    expect(useWelcome.getState()).toMatchObject({
+      audience: null, level: null, preset: null, fresh: false, lookDismissed: false, portionWish: false, stale: true,
+    });
+    expect(usePortionChoice.getState().pending).toBeNull();
+  });
+
+  it('still counts the welcome as seen, so a signed-out phone opens on Today', () => {
+    useWelcome.setState({ done: true });
+    resetSignedOutState();
+    expect(useWelcome.getState().done).toBe(true);
+  });
+
+  it('answering or skipping the welcome makes the answers current again', () => {
+    useWelcome.setState({ stale: true });
+    useWelcome.getState().complete('me', 'some');
+    expect(useWelcome.getState().stale).toBe(false);
+    useWelcome.setState({ stale: true });
+    useWelcome.getState().skip();
+    expect(useWelcome.getState().stale).toBe(false);
   });
 });
 

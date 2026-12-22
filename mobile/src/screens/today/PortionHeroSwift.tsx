@@ -1,19 +1,20 @@
 import { router } from '../../navigation/router';
-import { Text as RNText } from 'react-native';
-import { Background, Button, HStack, Image, ProgressView, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Background, Button, HStack, Image, ProgressView, RNHostView, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityHidden,
   accessibilityLabel,
-  accessibilityValue,
   background,
   buttonBorderShape,
   buttonStyle,
+  contentShape,
   controlSize,
   cornerRadius,
   foregroundStyle,
   frame,
-  multilineTextAlignment,
+  onTapGesture,
   padding,
   progressViewStyle,
+  shapes,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { useDailyPortionHistory } from '../../api/family';
@@ -24,10 +25,11 @@ import { HeroBackdrop } from '../../features/today/HeroBackdrop';
 import { runHeroGo, type HeroGo } from '../../features/today/heroGo';
 import { WeekCircles } from '../../features/today/WeekCircles';
 import { heroColours } from '../../features/today/heroColours';
+import { PortionRing, RING_SIZE } from '../../features/today/PortionRing';
 import { usePortionHero } from '../../features/today/usePortionHero';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
-import { SwiftButton, SwiftCard, SwiftError, swiftFont } from '../../ui/swift';
+import { SwiftButton, SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
@@ -55,9 +57,9 @@ export function GuestPortionHeroSwift() {
 }
 
 /**
- * Today's portion in SwiftUI, leading the Today screen: the amount, where it runs, its first ayah
- * when that is short, and the one button that opens it. Once the portion is read the hero goes
- * quiet and shows the week instead. What it says comes from `usePortionHero`, shared with the
+ * Today's portion in SwiftUI, kept to about one row so the adhkar card below it is on screen too:
+ * the amount, where it runs, and one round button with the day's progress as its ring. Once the
+ * portion is read it shows the week as well. What it says comes from `usePortionHero`, shared with the
  * React Native twin.
  */
 export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 0 }: Props) {
@@ -98,14 +100,13 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
 
   const c = heroColours(j);
   const ink = foregroundStyle(c.ink);
-  const soft = foregroundStyle(c.ink);
   const card = (children: React.ReactNode) => (
     <Background modifiers={[background(c.fill), cornerRadius(HERO_RADIUS)]}>
       <VStack
         testID="your-stream"
         alignment="leading"
-        spacing={16}
-        modifiers={[padding({ top: 22, leading: 20, trailing: 20, bottom: 20 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
+        spacing={10}
+        modifiers={[padding({ horizontal: 18, vertical: 14 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}
       >
         {children}
       </VStack>
@@ -124,48 +125,56 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       <Text modifiers={[swiftFont('uiSemiBold', 14), ink, frame({ minHeight: 30 })]}>{label}</Text>
     </Button>
   );
-  const main = (label: string, to: HeroGo) => (
-    <Button
-      onPress={() => run(to)}
-      modifiers={[buttonStyle('borderedProminent'), buttonBorderShape('capsule'), controlSize('large'), tint(c.buttonFill), accessibilityLabel(label)]}
-    >
-      <HStack testID="swift-button-label" spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity, minHeight: 24 })]}>
-        <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(c.buttonInk), multilineTextAlignment('center')]}>{label}</Text>
-      </HStack>
-    </Button>
+  /** The words, then the ring button. The words take a tap too, but VoiceOver gets one button. */
+  const lead = (words: React.ReactNode, value: number, label: string, to: HeroGo) => (
+    <HStack spacing={14} alignment="center">
+      <VStack
+        alignment="leading"
+        spacing={2}
+        modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), contentShape(shapes.rectangle()), onTapGesture(() => run(to))]}
+      >
+        {words}
+        <Text modifiers={[swiftFont('uiSemiBold', 14), ink, accessibilityHidden(true)]}>{label}</Text>
+      </VStack>
+      {/* Drawn in RN and takes no touches, so the tap is the stack's. */}
+      <ZStack testID="portion-ring" modifiers={[frame({ width: RING_SIZE, height: RING_SIZE }), ...tappable(label, () => run(to))]}>
+        <RNHostView matchContents>
+          <PortionRing value={value} colours={c} />
+        </RNHostView>
+      </ZStack>
+    </HStack>
   );
   // The board gives the hero one button. Changing the portion lives in Settings ("Daily portion").
   const actions = dueCount > 0 ? <HStack spacing={8}>{quiet(copy.review(dueCount), () => go('/review'), true)}</HStack> : null;
 
   if (view.kind === 'done') {
     const week = history.slice(-WEEK);
+    const more = [view.by, view.streak, view.detail].filter(Boolean).join(' · ');
     return card(
       <>
-        <HStack spacing={8} alignment="center">
-          <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
-          <Spacer />
-          <HStack
-            testID="done-pill"
-            spacing={6}
-            alignment="center"
-            modifiers={[padding({ horizontal: 12, vertical: 6 }), background(c.pillFill), cornerRadius(15)]}
-          >
-            <Image systemName="checkmark" size={12} color={c.pillInk} />
-            <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(c.pillInk)]}>{copy.doneToday}</Text>
-          </HStack>
-        </HStack>
-        <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[swiftFont('display', 24), ink]}>{view.read}</Text>
-          {view.by ? <Text testID="done-by" modifiers={[swiftFont('ui', 14), soft]}>{view.by}</Text> : null}
-          {view.streak ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.streak}</Text> : null}
-          {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
-        </VStack>
+        {lead(
+          <>
+            <HStack
+              testID="done-pill"
+              spacing={6}
+              alignment="center"
+              modifiers={[padding({ horizontal: 10, vertical: 4 }), background(c.pillFill), cornerRadius(13)]}
+            >
+              <Image systemName="checkmark" size={12} color={c.pillInk} />
+              <Text modifiers={[swiftFont('uiSemiBold', 13), foregroundStyle(c.pillInk)]}>{copy.doneToday}</Text>
+            </HStack>
+            <Text modifiers={[swiftFont('display', 20), ink]}>{view.read}</Text>
+            {more ? <Text testID="done-more" modifiers={[swiftFont('ui', 13), ink]}>{more}</Text> : null}
+          </>,
+          1,
+          view.action,
+          view.go,
+        )}
         {week.length > 0 ? (
           <RNHostView matchContents={{ vertical: true }}>
             <WeekCircles days={week} ink={c.ink} fill={c.fill} label={(d, open) => copy.weekDrops(d, week.length, open)} />
           </RNHostView>
         ) : null}
-        {main(view.action, view.go)}
         {actions}
       </>,
     );
@@ -174,21 +183,29 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   if (view.kind === 'either') {
     return card(
       <>
-        <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
-        <Text modifiers={[swiftFont('display', 22), ink]}>{view.summary}</Text>
-        {view.rows.map((r) => (
-          <VStack
-            key={r.way}
-            testID={`hero-row-${r.way}`}
-            alignment="leading"
-            spacing={6}
-            modifiers={[accessibilityLabel(`${r.label}: ${r.progress}`)]}
-          >
-            <Text modifiers={[swiftFont('ui', 14), soft]}>{r.progress}</Text>
-            <ProgressView value={r.fraction} modifiers={[progressViewStyle('linear'), tint(c.ink)]} />
-          </VStack>
-        ))}
-        {main(view.action, view.go)}
+        {lead(
+          <>
+            <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
+            <Text modifiers={[swiftFont('display', 18), ink]}>{view.summary}</Text>
+          </>,
+          Math.max(0, ...view.rows.map((r) => r.fraction)),
+          view.action,
+          view.go,
+        )}
+        <HStack spacing={14} alignment="bottom">
+          {view.rows.map((r) => (
+            <VStack
+              key={r.way}
+              testID={`hero-row-${r.way}`}
+              alignment="leading"
+              spacing={6}
+              modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), accessibilityLabel(`${r.label}: ${r.progress}`)]}
+            >
+              <Text modifiers={[swiftFont('ui', 13), ink]}>{r.progress}</Text>
+              <ProgressView value={r.fraction} modifiers={[progressViewStyle('linear'), tint(c.ink)]} />
+            </VStack>
+          ))}
+        </HStack>
         {view.chooser ? <HStack spacing={8}>{quiet(copy.portionChooseHow, () => run({ kind: 'choose' }), false)}</HStack> : null}
         {actions}
       </>,
@@ -198,38 +215,21 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
   const { done, goal } = view;
   return card(
     <>
-      <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('uiSemiBold', 14), ink]}>{copy.todayPortion}</Text>
-        <Spacer />
-        <Text modifiers={[swiftFont('ui', 14), ink]}>{done > 0 ? `${done}/${view.amount}` : view.amount}</Text>
-      </HStack>
-      {view.arabic ? (
-        <RNHostView matchContents={{ vertical: true }}>
-          {/* Amiri Quran carries tall marks above and below the line: the generous line height keeps them clear. */}
-          <RNText
-            accessibilityLanguage="ar"
-            style={{ fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl', color: c.ink }}
-          >
-            {view.arabic}
-          </RNText>
-        </RNHostView>
-      ) : null}
-      <VStack alignment="leading" spacing={2}>
-        <Text modifiers={[swiftFont('display', 22), ink]}>{view.title}</Text>
-        {view.detail ? <Text modifiers={[swiftFont('ui', 14), soft]}>{view.detail}</Text> : null}
-      </VStack>
-      {done > 0 ? (
-        <ProgressView
-          value={done / Math.max(goal, 1)}
-          modifiers={[
-            progressViewStyle('linear'),
-            tint(c.ink),
-            accessibilityLabel(view.progressLabel),
-            accessibilityValue(`${done} of ${goal}`),
-          ]}
-        />
-      ) : null}
-      {main(view.action, view.go)}
+      {lead(
+        <>
+          <HStack spacing={8} alignment="center">
+            <Text modifiers={[swiftFont('uiSemiBold', 13), ink]}>{copy.todayPortion}</Text>
+            <Text testID="portion-count" modifiers={[swiftFont('ui', 13), ink, accessibilityLabel(view.progressLabel)]}>
+              {done > 0 ? `${done}/${view.amount}` : view.amount}
+            </Text>
+          </HStack>
+          <Text modifiers={[swiftFont('display', 20), ink]}>{view.title}</Text>
+          {view.detail ? <Text modifiers={[swiftFont('ui', 13), ink]}>{view.detail}</Text> : null}
+        </>,
+        done / Math.max(goal, 1),
+        view.action,
+        view.go,
+      )}
       {actions}
     </>,
   );

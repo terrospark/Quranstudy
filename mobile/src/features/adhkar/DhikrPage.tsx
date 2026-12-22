@@ -121,6 +121,7 @@ function Part({ part, basmala, showTranslit, showMeaning, size }: { part: HisnPa
  */
 function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: string; en: string; translit: string | null; showTranslit: boolean; showMeaning: boolean; size: DhikrTextSize }) {
   const j = useJariya();
+  const rtl = isRtl(useLanguageCode());
   const sound = showTranslit ? (translit ?? '').trim() : '';
   const meaning = showMeaning ? en.trim() : '';
   const arabic = ar.trim();
@@ -137,7 +138,7 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: s
           testID="dhikr-arabic"
           accessibilityLanguage="ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.arabic, alignFor('arabic', short), { color: j.ink, fontSize: arSize, lineHeight: arLine(arSize) }]}
+          style={[styles.arabic, alignFor('arabic', short, rtl), { color: j.ink, fontSize: arSize, lineHeight: arLine(arSize) }]}
         >
           {arabic}
         </Text>
@@ -145,11 +146,11 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: s
       {arabic && (sound || meaning) ? <OrnamentDivider size={10} /> : null}
       {sound ? (
         <>
-          <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, alignFor('latin', short), { color: j.muted, fontSize: fontSize.subhead * scale, lineHeight: 23 * scale }]}>
+          <Text testID="dhikr-translit" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.translit, alignFor('latin', short, rtl), { color: j.muted, fontSize: fontSize.subhead * scale, lineHeight: 23 * scale }]}>
             {sounded.main}
           </Text>
           {sounded.note ? (
-            <Text testID="dhikr-translit-note" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, styles.translitAside, alignFor('latin', short), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
+            <Text testID="dhikr-translit-note" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, styles.translitAside, alignFor('latin', short, rtl), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
               {sounded.note}
             </Text>
           ) : null}
@@ -157,11 +158,11 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: s
       ) : null}
       {meaning ? (
         <>
-          <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, alignFor('latin', short), { color: j.soft, fontSize: 18 * scale, lineHeight: 27 * scale }]}>
+          <Text testID="dhikr-meaning" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, alignFor('latin', short, rtl), { color: j.soft, fontSize: 18 * scale, lineHeight: 27 * scale }]}>
             {meant.main}
           </Text>
           {meant.note ? (
-            <Text testID="dhikr-meaning-note" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, alignFor('latin', short), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
+            <Text testID="dhikr-meaning-note" accessibilityLanguage="en" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.aside, alignFor('latin', short, rtl), { color: j.muted, fontSize: fontSize.footnote * scale, lineHeight: 19 * scale }]}>
               {meant.note}
             </Text>
           ) : null}
@@ -240,7 +241,9 @@ const FOLDED_LINES = 3;
  */
 export function SourceNote({ source }: { source: HisnSourceRef }) {
   const j = useJariya();
-  const arabic = useLanguageCode() === 'ar';
+  const code = useLanguageCode();
+  const arabic = code === 'ar';
+  const rtl = isRtl(code);
   const [open, setOpen] = useState(false);
   const note = (arabic ? source.ar ?? source.en : source.en ?? source.ar) ?? '';
   if (!note) return null;
@@ -249,7 +252,7 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
   const short = isShortSource(note);
   return (
     <View testID="dhikr-source" style={[styles.source, short && styles.sourceShort, { borderTopColor: j.cardBorder }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sourceLabel, alignFor(noteIsArabic ? 'arabic' : 'latin', short, rtl), { color: j.muted }]}>
         {copy.adhkar.source}
       </Text>
       <Text
@@ -257,7 +260,7 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
         accessibilityLanguage={noteIsArabic ? 'ar' : 'en'}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         numberOfLines={long && !open ? FOLDED_LINES : undefined}
-        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, alignFor(noteIsArabic ? 'arabic' : 'latin', short), { color: j.muted }]}
+        style={[styles.sourceText, noteIsArabic && styles.sourceArabic, alignFor(noteIsArabic ? 'arabic' : 'latin', short, rtl), { color: j.muted }]}
       >
         {note}
       </Text>

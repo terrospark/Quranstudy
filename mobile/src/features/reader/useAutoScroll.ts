@@ -4,6 +4,7 @@ import type { FlashListRef } from '@shopify/flash-list';
 import { usePlayer } from '../../audio/player';
 import { useA11y } from '../../ui/a11y';
 import { useFollowPause } from './followPause';
+import { grewAround } from './studyStart';
 import { ayahInView, ayahLead, ayahOutOfBand, setWordFollower, wordScrollDelta, type Band } from './follow';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
 
@@ -93,6 +94,8 @@ export function useAutoScroll<T>(
     if (started) pause.clear();
     if (!started && verseKey === last.verseKey && keys === last.keys) return;
     if (!verseKey || !keys || pause.paused()) return;
+    // The rest of a long surah arrived below the ayat already listed: leave the reader where they are.
+    if (!started && verseKey === last.verseKey && grewAround(last.keys, keys, verseKey)) return;
     const index = indexForKey ? indexForKey(verseKey) : keys.indexOf(verseKey);
     if (index < 0) return;
     // The list is already opening at this ayah. A second scroll while it measures its rows leaves

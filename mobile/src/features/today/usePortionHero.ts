@@ -1,15 +1,11 @@
-import { useChapters, useVerseRange } from '../../api/queries';
+import { useChapters } from '../../api/queries';
 import type { DailyPortionState, DailyPortionUnit, PortionWay } from '../../api/types';
 import { copy } from '../../copy';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
-import { useReaderSettings } from '../reader/readerSettings';
 import { portionCard } from '../river/portionCard';
 import { dayDone, doneByLabel, eitherPlan, wayCard } from '../portion/wayModel';
 import type { HeroGo } from './heroGo';
-
-/** The hero shows the portion's first ayah only when it is this short; a longer ayah is left out, never cut. */
-export const HERO_ARABIC_MAX_WORDS = 10;
 
 /** What the portion hero on Today shows; both renderers draw from this. */
 export type PortionHeroView =
@@ -20,8 +16,6 @@ export type PortionHeroView =
       kind: 'open';
       /** "5 ayat". */
       amount: string;
-      /** The first ayah of the portion, exactly as fetched, or null when it is long, missing or not known. */
-      arabic: string | null;
       title: string;
       detail: string | null;
       action: string;
@@ -63,7 +57,7 @@ export type PortionHeroView =
 
 const unitOf = (unit: 'ayahs' | 'pages' | null) => unit ?? 'ayahs';
 
-/** Today's portion as the hero shows it. The Arabic line is optional: the hero works without it. */
+/** Today's portion as the hero shows it. */
 export function usePortionHero(state: DailyPortionState | undefined): PortionHeroView {
   const chapters = useChapters().data ?? [];
   const lastReaderPath = useReaderPosition((s) => s.lastReaderPath);
@@ -71,19 +65,6 @@ export function usePortionHero(state: DailyPortionState | undefined): PortionHer
   const ways = state?.settings?.ways ?? 'read';
   const readOnly = ways === 'read';
   const card = state && readOnly ? portionCard(state, chapters, lastReaderPath) : null;
-
-  // The first ayah of the slice the hero leads with: the read slice, or the memorize slice when that is the only way.
-  // Minutes have no fixed first ayah, "either" shows two slices compactly, and a finished day shows none.
-  const lead = ways === 'memorize' ? state?.memorize : state?.portion;
-  const wantsArabic = readOnly ? card?.kind === 'open' && state?.settings?.unit !== 'minutes' : ways === 'memorize' && !!state && !dayDone(state);
-  const firstKey = wantsArabic ? (lead?.keys[0] ?? '') : '';
-  // Just that ayah, a small answer kept on the phone, not its whole surah.
-  const [chapter, ayah] = firstKey.split(':').map(Number);
-  const translationId = useReaderSettings((s) => s.translationId);
-  const firstAyah = useVerseRange(chapter || 0, ayah || 0, ayah || 0, translationId).data?.[0];
-  const verse = firstKey ? firstAyah : undefined;
-  const words = verse?.words?.filter((w) => w.charType === 'word').length ?? 0;
-  const arabic = verse && words > 0 && words <= HERO_ARABIC_MAX_WORDS ? verse.textUthmani : null;
 
   if (!state) return { kind: 'hidden' };
   if (!state.settings) return { kind: 'unset' };
@@ -117,7 +98,6 @@ export function usePortionHero(state: DailyPortionState | undefined): PortionHer
       return {
         kind: 'open',
         amount: `${mAmount} ${copy.unitLabel(mAmount, unitOf(state.settings.memorizeUnit))}`,
-        arabic,
         title: m.range ?? copy.portionWayMemorize,
         detail: null,
         action: m.action,
@@ -167,7 +147,6 @@ export function usePortionHero(state: DailyPortionState | undefined): PortionHer
   return {
     ...card,
     amount: `${amount} ${copy.unitLabel(amount, unit)}`,
-    arabic,
     way: 'read',
     progressLabel: `${card.done} of ${card.goal} ${copy.unitLabel(card.goal, card.unit)} read`,
     go: { kind: 'read', path: card.path },

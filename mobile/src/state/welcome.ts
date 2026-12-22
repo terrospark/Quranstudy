@@ -23,12 +23,19 @@ interface WelcomeState {
   remindersAsked: boolean;
   /** A guest asked for the daily-portion reminder; switched on once they have a learner. */
   portionWish: boolean;
+  /**
+   * Someone signed out or deleted their account on this phone after the welcome was done, so its
+   * answers were dropped. The next account with no profile is asked again before the name form.
+   */
+  stale: boolean;
   setPreset: (preset: DayPreset | null) => void;
   dismissLook: () => void;
   setRemindersAsked: (asked: boolean) => void;
   setPortionWish: (wish: boolean) => void;
   complete: (audience: Audience, level: ArabicLevel | null) => void;
   skip: () => void;
+  /** The person who answered has left this phone: drop their answers, keep the fact that the welcome was seen. */
+  forget: () => void;
 }
 
 export const useWelcome = create<WelcomeState>()(
@@ -42,12 +49,24 @@ export const useWelcome = create<WelcomeState>()(
       lookDismissed: false,
       remindersAsked: false,
       portionWish: false,
+      stale: false,
       setPreset: (preset) => set({ preset }),
       dismissLook: () => set({ lookDismissed: true }),
       setRemindersAsked: (remindersAsked) => set({ remindersAsked }),
       setPortionWish: (portionWish) => set({ portionWish }),
-      complete: (audience, level) => set({ done: true, audience, level, fresh: true }),
-      skip: () => set({ done: true }),
+      complete: (audience, level) => set({ done: true, audience, level, fresh: true, stale: false }),
+      skip: () => set({ done: true, stale: false }),
+      forget: () =>
+        set((s) => ({
+          audience: null,
+          level: null,
+          preset: null,
+          fresh: false,
+          lookDismissed: false,
+          portionWish: false,
+          // A phone that never finished the welcome still gets it from the start, as a new install does.
+          stale: s.done,
+        })),
     }),
     { name: 'jariya.welcome', storage: createJSONStorage(() => AsyncStorage) },
   ),

@@ -92,4 +92,19 @@ describe('prayerTileColours', () => {
       });
     }
   }
+
+  it('Increase Contrast keeps the solid fill, and any picked colour stays readable', () => {
+    const high = palette('lapis', false, true);
+    expect(prayerTileColours(none, high).activeTile).toBe(high.buttonFill);
+    for (const dark of [false, true]) {
+      for (const contrastOn of [false, true]) {
+        for (let h = 0; h < 360; h += 30) {
+          for (const b of [0.1, 0.5, 1]) {
+            const c = prayerTileColours({ ...none, highlight: { h, s: 1, b } }, palette('lapis', dark, contrastOn));
+            expect(contrastRatio(c.activeTime, c.activeTile)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
 });

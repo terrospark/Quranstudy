@@ -45,6 +45,7 @@ export function useHint(
   const { eligible, quiet } = opts;
   const done = useHints((s) => s.done);
   const stopped = useHints((s) => s.stopped);
+  const resets = useHints((s) => s.resets);
 
   const [loaded, setLoaded] = useState(storesLoaded);
   const [picked, setPicked] = useState<HintId | null>(null);
@@ -65,6 +66,21 @@ export function useHint(
     eligibleRef.current = eligible;
     screenRef.current = screen;
   });
+
+  // "Show tips again" was pressed while this screen stayed open under Settings: its visit starts over.
+  const seenResets = useRef(resets);
+  useEffect(() => {
+    if (seenResets.current === resets) return;
+    seenResets.current = resets;
+    visit.current = { shown: [], skipped: false };
+    pickedRef.current = null;
+    tickingRef.current = false;
+    setPicked(null);
+    setMuted(false);
+    setTicking(false);
+    setQuietReady(false);
+    setRearm((n) => n + 1);
+  }, [resets]);
 
   // A break in quiet starts the count again.
   if (quiet !== wasQuiet) {

@@ -63,7 +63,7 @@ describe('useHint', () => {
     expect(result.current.phase).toBe('show');
   });
 
-  it('waits for both stores to load, and shows nothing for a long-time user (old tip seen)', async () => {
+  it('waits for both stores to load; a long-time user (old tip seen) starts at the second Reader hint', async () => {
     useTips.setState({ seen: ['reader'] });
     let finish: () => void = () => {};
     let loaded = false;
@@ -77,8 +77,8 @@ describe('useHint', () => {
     expect(result.current.hint).toBeNull();
     loaded = true;
     await act(async () => finish());
-    await advance(10_000);
-    expect(result.current.hint).toBeNull();
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.listen');
   });
 
   it('shows the hint once the stores have loaded when the person is new', async () => {
@@ -275,6 +275,33 @@ describe('useHint', () => {
     expect(again.result.current.hint).toBe('reader.ayah');
   });
 
+  it('show tips again brings hints back on a screen that stayed open after Not now', async () => {
+    const { result } = await mount();
+    await advance(QUIET_MS);
+    await act(async () => result.current.notNow());
+    expect(result.current.hint).toBeNull();
+    // Settings opened over this screen: the screen never unmounted.
+    await act(async () => resetAllHints());
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.ayah');
+  });
+
+  it('show tips again starts the count of two again on a screen that stayed open', async () => {
+    const { result } = await mount();
+    await advance(QUIET_MS);
+    await act(async () => hintDid('reader.ayah'));
+    await advance(DONE_MS);
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.listen');
+    await act(async () => hintDid('reader.listen'));
+    await advance(DONE_MS);
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBeNull();
+    await act(async () => resetAllHints());
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.ayah');
+  });
+
   it('stopAll hides the tick too', async () => {
     const { result } = await mount();
     await advance(QUIET_MS);
@@ -292,11 +319,11 @@ describe('useHint', () => {
     expect(result.current.hint).toBe('reader.mode');
   });
 
-  it('a long-time user (old tip seen, new store empty) sees no hint at all', async () => {
+  it('a long-time user (old tip seen, new store empty) is not told to tap an ayah again, and gets the rest', async () => {
     useTips.setState({ seen: ['reader'] });
     const { result } = await mount();
-    await advance(10_000);
-    expect(result.current.hint).toBeNull();
+    await advance(QUIET_MS);
+    expect(result.current.hint).toBe('reader.listen');
   });
 
   it('show tips again after skip tips brings every hint back, also for someone with only the old store', async () => {

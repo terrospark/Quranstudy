@@ -17,6 +17,8 @@ import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
 import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
 import { rescheduleReminders } from '../features/reminders/notifications';
+import { usePortionChoice } from '../features/onboarding/portionChoice';
+import { useWelcome } from './welcome';
 
 /**
  * Drops what the signed-out user left behind on screen (shared family phone).
@@ -50,6 +52,10 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
   // Bookmarks and highlights stay saved for the person who signed out; the phone shows the guest's.
   void switchPersonalScope(GUEST_OWNER);
   useChildDevice.getState().set(null);
+  // The welcome answers (who it is for, Arabic level, the day) belonged to the person who left.
+  // Without this the next account made on the phone was given their level, goal and day.
+  useWelcome.getState().forget();
+  usePortionChoice.getState().setPending(null);
   // The reminders were the signed-out Learner's. Cleared here, on a real sign-out, and not whenever
   // auth reads 'out' (offline with an expired token reads 'out' too).
   try {

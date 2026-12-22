@@ -1,3 +1,5 @@
+import { blend, withAlpha } from '../../theme/contrast';
+
 export type HsbColour = { h: number; s: number; b: number };
 export type PrayerColourSlot = 'accent' | 'highlight' | 'text';
 export type PrayerColours = Record<PrayerColourSlot, HsbColour | null>;
@@ -90,23 +92,29 @@ export function resolvePrayerColours(
   };
 }
 
-/** White or near-black, whichever reads better on the fill. */
+/** White or near-black, whichever reads better on the fill; plain black on the few mid tones where neither reaches 4.5. */
 function inkOn(fill: string): string {
-  return contrastRatio('#FFFFFF', fill) >= contrastRatio('#141A33', fill) ? '#FFFFFF' : '#141A33';
+  const ink = contrastRatio('#FFFFFF', fill) >= contrastRatio('#141A33', fill) ? '#FFFFFF' : '#141A33';
+  return contrastRatio(ink, fill) >= 4.5 ? ink : '#000000';
 }
 
+/** How strongly the next prayer's tile is tinted: as quiet as the sun's glow behind the card. */
+const HIGHLIGHT = 0.3;
+
 /**
- * Prayer tiles as the prototype draws them: every tile tinted, the current one filled with the accent.
- * Colours the learner picked in prayer settings win over the theme's: a custom highlight fills the
- * current tile, else a custom accent does, and the text on it is whichever of white or ink reads better.
+ * Prayer tiles: the next one washed with the sun's gold, as dim as the sun behind the card. A colour
+ * the learner picked in prayer settings takes the gold's place, just as dim: a custom highlight, else
+ * a custom accent. Increase Contrast keeps a solid fill. The text on it is always readable.
  */
 export function prayerTileColours(
   custom: PrayerColours,
-  theme: { tintFill: string; tintInk: string; buttonFill: string; buttonInk: string; ink: string; soft: string },
+  theme: { tintFill: string; tintInk: string; buttonFill: string; buttonInk: string; ink: string; soft: string; gold: string; card: string; highContrast: boolean },
 ) {
   const accent = custom.accent ? hsbToHex(custom.accent) : theme.tintInk;
-  const activeTile = custom.highlight ? hsbToHex(custom.highlight) : custom.accent ? accent : theme.buttonFill;
-  const activeInk = custom.highlight || custom.accent ? inkOn(activeTile) : theme.buttonInk;
+  const picked = custom.highlight ? hsbToHex(custom.highlight) : custom.accent ? accent : null;
+  const activeTile = theme.highContrast ? (picked ?? theme.buttonFill) : blend(withAlpha(picked ?? theme.gold, HIGHLIGHT), theme.card);
+  const own = theme.highContrast && !picked ? theme.buttonInk : theme.ink;
+  const activeInk = contrastRatio(own, activeTile) >= 4.5 ? own : inkOn(activeTile);
   return {
     accent,
     tile: theme.tintFill,

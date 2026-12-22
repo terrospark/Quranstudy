@@ -50,6 +50,7 @@ export function PrayerCardSwift() {
   return (
     <SwiftCard
       testID="prayer-card-swift"
+      compact
       backdrop={
         <RNHostView>
           <PrayerBackdrop times={prayer.times} />
@@ -88,7 +89,7 @@ export function PrayerCardSwift() {
           <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(colours.accent), fixedSize({ horizontal: true, vertical: false })]}>{copy.qiblaLink}</Text>
         </HStack>
       </HStack>
-      <HStack spacing={6} alignment="center" modifiers={[padding({ top: 4 })]}>
+      <HStack spacing={6} alignment="center">
         {PRAYER_NAMES.map((name: PrayerName) => {
           const next = prayer.nextPrayer === name;
           const time = formatPrayerTime(prayer.times[name]);
@@ -97,9 +98,9 @@ export function PrayerCardSwift() {
               key={name}
               testID={next ? 'prayer-next-tile' : undefined}
               alignment="center"
-              spacing={4}
+              spacing={3}
               modifiers={[
-                padding({ horizontal: 2, vertical: 10 }),
+                padding({ horizontal: 2, vertical: 7 }),
                 frame({ maxWidth: Infinity }),
                 // Only the next prayer is filled; the rest sit straight on the card.
                 ...(next ? [background(colours.activeTile), cornerRadius(14)] : []),
@@ -116,7 +117,7 @@ export function PrayerCardSwift() {
         })}
       </HStack>
       {night.length ? (
-        <HStack spacing={6} alignment="top" modifiers={[padding({ top: 4 })]}>
+        <HStack spacing={6} alignment="top">
           {night.flatMap(([label, time], i) => [
             ...(i > 0 ? [<Spacer key={`gap-${label}`} />] : []),
             // Label over time, so neither is cut short on a narrow phone.
