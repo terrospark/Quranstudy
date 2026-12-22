@@ -26,13 +26,18 @@ import {
   useMushafLayout,
   type MushafMarkStyles,
 } from './MushafLines';
+import { MushafPageScroller, SidewaysAreaProvider, type SidewaysArea } from './MushafPageScroller';
 import { MushafWidthCalibrator } from './MushafWidthCalibrator';
 import { SurahBanner } from './SurahBanner';
 import {
   MUSHAF_CHROME,
   MUSHAF_CHROME_MAX_FONT_SCALE,
+  MUSHAF_SIDEWAYS_FONT,
+  MUSHAF_SIDEWAYS_INK_ROOM,
+  isSidewaysPhone,
   mushafChromeHeight,
   mushafPageColumn,
+  mushafSidewaysColumn,
   type MushafPageFit,
 } from './mushafLayout';
 import { useMushafHighlights } from './mushafHighlights';
@@ -82,8 +87,13 @@ interface MushafPagerProps {
   translationId?: number;
   /** Space above the page (safe-area top). */
   top: number;
-  /** Space below the page (safe-area bottom). */
+  /** Space below the page (safe-area bottom; on a phone held sideways, the dock's room too). */
   bottom: number;
+  /** The header and dock are put away. Only a phone held sideways uses it: its page then runs between the safe edges. */
+  chromeHidden?: boolean;
+  /** The settled safe edges of the glass. */
+  safeTop?: number;
+  safeBottom?: number;
 }
 
 /** Opens a printed page in the book. */
@@ -143,6 +153,9 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     translationId = 20,
     top,
     bottom,
+    chromeHidden = false,
+    safeTop = 0,
+    safeBottom = 0,
     ...rest
   } = props;
   const { width, height } = useContentDimensions();
@@ -177,7 +190,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   }, [chapter, edition, initialPrint, initialVerse, meta?.firstPage, pageOfVerse, requestedPage, verses]);
   const isLandscape = width > height;
   const twoUp = isLandscape && width >= TWO_UP_MIN_WIDTH && height >= TWO_UP_MIN_HEIGHT;
-  const isCompactLandscape = isLandscape && height < 500;
+  const isCompactLandscape = isSidewaysPhone(width, height);
   const pageWidth = twoUp ? Math.floor(width / 2) : width;
   // On phones rotated to landscape, keep single-page text clear of the camera notch / Dynamic Island.
   const horizontalInset = twoUp ? 0 : Math.max(insets.left, insets.right);
@@ -280,9 +293,10 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     const geometry = wordGeometry(1, PixelRatio.getFontScale(), script, false);
     const face = mushafFace(script);
     const lineHeight = geometry.arabicFont * face.lineRatio;
-    const verticalFit = Math.min(1, blockHeight / Math.max(1, maxLines * lineHeight));
+    // Sideways the page scrolls, so its height does not size the text.
+    const verticalFit = isCompactLandscape ? 1 : Math.min(1, blockHeight / Math.max(1, maxLines * lineHeight));
     return snapMushafTypeScale(fontScale * Math.max(verticalFit, 0.55));
-  }, [blockHeight, fontScale, maxLines, script]);
+  }, [blockHeight, fontScale, isCompactLandscape, maxLines, script]);
 
   // Turn to the page the recitation reaches, unless the reader is already there or just turned
   // a page by hand: the next ayah after the pause brings the book back.
@@ -359,6 +373,13 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(Math.min(pageCount, current + 1));
   }, [pageCount, pause, warmNeighbours, onSwipeStart]);
 
+  const area = useMemo<SidewaysArea | null>(
+    () => (isCompactLandscape
+      ? { height, headerRoom: top, dockRoom: bottom, safeTop, safeBottom, chromeHidden, onDrag: pause.note }
+      : null),
+    [bottom, chromeHidden, height, isCompactLandscape, pause, safeBottom, safeTop, top],
+  );
+
   // A stable renderItem keeps FlatList from remounting every page on each parent render.
   const {
     readerStyle, highlightStyle, fadeMs, startingVerseKey,
@@ -426,6 +447,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
   return (
     <View style={styles.pagerRoot}>
       <MushafWidthCalibrator family={mushafFace(script).family} />
+      <SidewaysAreaProvider value={area}>
       <FlatList
         key={`${edition.id}-${twoUp ? 'two-up' : 'one-up'}`}
         ref={listRef}
@@ -448,6 +470,7 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
         showsHorizontalScrollIndicator={false}
         renderItem={renderItem}
       />
+      </SidewaysAreaProvider>
     </View>
   );
 });
@@ -508,7 +531,7 @@ interface PageViewProps {
   bottom: number;
   /** Height of the text block; a short page is set on the same block as a full one. */
   blockHeight: number;
-  /** Compact chrome heights when a phone is rotated to landscape. */
+  /** A phone held sideways: compact chrome, the text sized by the width, and the page scrolls. */
   compact?: boolean;
   /** Whether two pages are open side-by-side on a tablet/desktop spread. */
   twoUp?: boolean;
@@ -580,15 +603,20 @@ export const MushafPageView = memo(function MushafPageView({
   const face = mushafFace(script);
   // One centred text column for every page of this screen: wide screens get a book-width column
   // instead of lines stretched across the glass, and the reader's Text Size narrows it, never loosens it.
-  const { containerWidth, horizontalPad } = mushafPageColumn({
-    pageWidth: width,
-    horizontalInset,
-    blockHeight,
-    lineRatio: face.lineRatio,
-    script,
-    userScale: userFontScale,
-    gridLines: mushafEdition(script).gridLines,
-  });
+  const { gridLines } = mushafEdition(script);
+  const { containerWidth, horizontalPad } = compact
+    ? mushafSidewaysColumn({ pageWidth: width, horizontalInset, script, userScale: userFontScale })
+    : mushafPageColumn({
+      pageWidth: width,
+      horizontalInset,
+      blockHeight,
+      lineRatio: face.lineRatio,
+      script,
+      userScale: userFontScale,
+      gridLines,
+    });
+  // Until the words are here the frame stands at about a full page's height.
+  const emptyHeight = compact ? Math.round(gridLines * face.lineRatio * Math.min(MUSHAF_SIDEWAYS_FONT, containerWidth / 16)) : undefined;
   const headers = useMemo(() => page.lines.filter((line) => lineStartsSurah(line)).length, [page.lines]);
   // The frame's two lines stand inside the page's existing side margin: what they take comes off
   // the margin, never off the text column, so the fifteen lines keep the width they were fitted to.
@@ -610,13 +638,14 @@ export const MushafPageView = memo(function MushafPageView({
           styles.page,
           {
             width,
-            paddingTop: top,
-            paddingBottom: bottom,
-            paddingHorizontal: horizontalInset,
             backgroundColor: style.page,
             ...(twoUp && isOddPage ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: `${style.rule}55` } : {}),
           },
         ]}
+      >
+      <MushafPageScroller
+        testID={`mushaf-page-scroll-${page.pageNumber}`}
+        contentStyle={{ paddingTop: top, paddingBottom: bottom, paddingHorizontal: horizontalInset }}
       >
         {/* Tactile crimson/gold Mushaf bookmark ribbon hanging cleanly below the top header */}
         {isBookmarked && (
@@ -633,15 +662,6 @@ export const MushafPageView = memo(function MushafPageView({
             <View style={[styles.bookmarkRibbonTail, { borderTopColor: hl.accent }]} />
           </View>
         )}
-      {/* Tactile open-book inner spine shadow along the binding edge */}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.spine,
-          isOddPage ? styles.spineLeft : styles.spineRight,
-          { backgroundColor: style.spine },
-        ]}
-      />
       {/* The running head: the surahs on this page. Juz and Hizb moved to the footer. */}
       <View style={[styles.runningHead, compact && styles.runningHeadCompact]}>
         <Text
@@ -656,15 +676,15 @@ export const MushafPageView = memo(function MushafPageView({
       </View>
       <View
         testID={`mushaf-page-frame-${page.pageNumber}`}
-        style={[styles.frame, compact && styles.frameCompact, { borderColor: style.rule, marginHorizontal: frameMargin }]}
+        style={[styles.frame, compact && styles.frameCompact, compact && styles.hug, { borderColor: style.rule, marginHorizontal: frameMargin }]}
       >
-      <View style={[styles.frameInner, compact && styles.frameInnerCompact, { borderColor: style.bannerGold ?? style.rule }]}>
+      <View style={[styles.frameInner, compact && styles.frameInnerCompact, compact && styles.hug, compact && !failed && waiting && { height: emptyHeight }, { borderColor: style.bannerGold ?? style.rule }]}>
       {failed ? (
-        <MushafPageError pageNumber={page.pageNumber} style={style} compact={compact} onRetry={onRetry} />
+        <MushafPageError pageNumber={page.pageNumber} style={style} compact={compact} scrolls={compact} onRetry={onRetry} />
       ) : waiting ? (
         <MushafPageSkeleton tint={style.muted} />
       ) : (
-        <Animated.View testID="mushaf-page-ink" style={[styles.inkIn, { opacity: ink }]}>
+        <Animated.View testID="mushaf-page-ink" style={[styles.inkIn, compact && styles.hug, { opacity: ink }]}>
         <MushafPageLayoutProvider
           fontScale={fontScale}
           script={script}
@@ -672,9 +692,11 @@ export const MushafPageView = memo(function MushafPageView({
           face={face}
           qcfFamily={qcfFamily}
           items={page.lines}
-          blockHeight={blockHeight}
+          // Sideways there is no block to fill: the lines keep their own height and the page scrolls.
+          blockHeight={compact ? undefined : blockHeight}
           headers={headers}
           containerWidth={containerWidth}
+          maxFontSize={compact ? MUSHAF_SIDEWAYS_FONT : undefined}
         >
           <MushafPageLines
             page={page}
@@ -695,6 +717,7 @@ export const MushafPageView = memo(function MushafPageView({
             words={words}
             ayahs={ayahs}
             toggleAyah={toggleAyah}
+            scrolls={compact}
           />
         </MushafPageLayoutProvider>
         </Animated.View>
@@ -712,6 +735,16 @@ export const MushafPageView = memo(function MushafPageView({
           compact={compact}
         />
       </View>
+      </MushafPageScroller>
+      {/* Tactile open-book inner spine shadow along the binding edge */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.spine,
+          isOddPage ? styles.spineLeft : styles.spineRight,
+          { backgroundColor: style.spine },
+        ]}
+      />
     </View>
   );
 
@@ -726,15 +759,18 @@ export const MushafPageError = memo(function MushafPageError({
   pageNumber,
   style,
   compact,
+  scrolls = false,
   onRetry,
 }: {
   pageNumber: number;
   style: MushafStyle;
   compact: boolean;
+  /** The page scrolls: the card takes its own height instead of filling the frame. */
+  scrolls?: boolean;
   onRetry?: () => void;
 }) {
   return (
-    <View testID={`mushaf-page-error-${pageNumber}`} accessibilityRole="alert" style={styles.errorWrap}>
+    <View testID={`mushaf-page-error-${pageNumber}`} accessibilityRole="alert" style={[styles.errorWrap, scrolls && styles.errorWrapScroll]}>
       <Text accessibilityLanguage="en" style={[styles.errorTitle, { color: style.ink }]}>
         {pageText.errorTitle(pageNumber)}
       </Text>
@@ -821,6 +857,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   ayahs,
   toggleAyah,
   onAyahPress,
+  scrolls = false,
 }: {
   page: MushafPage;
   chapter: number;
@@ -842,6 +879,8 @@ export const MushafPageLines = memo(function MushafPageLines({
   toggleAyah: (verseKey: string) => void;
   /** Freeroam: a tap on any word selects its ayah instead of opening the word sheet. */
   onAyahPress?: AyahPress;
+  /** The page scrolls instead of filling a fixed block: the lines take their own height. */
+  scrolls?: boolean;
 }) {
   const fit = useMushafLayout()?.pageFit(page.pageNumber) ?? null;
   // One stable handler per line, each adding the band of the tapped ayah's lines (when the fit is known).
@@ -858,7 +897,7 @@ export const MushafPageLines = memo(function MushafPageLines({
   const recitedVerse = useRecitedVerseKey();
 
   return (
-    <View style={[styles.lines, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
+    <View testID={`mushaf-page-lines-${page.pageNumber}`} style={[styles.lines, scrolls && styles.linesScroll, { gap: fit?.leading ?? 0, paddingHorizontal: horizontalPad }]}>
       {page.lines.map((line, lineIndex) => {
         const startsSurah = lineStartsSurah(line);
         const surahId = startingSurahIdOf(line, chapter);
@@ -1029,6 +1068,11 @@ const styles = StyleSheet.create({
     fontFamily: 'NotoKufiArabic-SemiBold',
   },
   lines: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', overflow: 'hidden' },
+  // Sideways nothing is cut: the marks of the first and last line may stand past their boxes.
+  hug: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', overflow: 'visible' },
+  linesScroll: {
+    flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', overflow: 'visible', paddingVertical: MUSHAF_SIDEWAYS_INK_ROOM,
+  },
   bottomBar: { height: MUSHAF_CHROME.normal.footer, justifyContent: 'center', overflow: 'hidden' },
   bottomBarCompact: { height: MUSHAF_CHROME.compact.footer },
   inkIn: { flex: 1 },
@@ -1048,6 +1092,7 @@ const styles = StyleSheet.create({
   frameInner: { flex: 1, borderWidth: 1, borderRadius: 7, paddingTop: 4, paddingBottom: 2, overflow: 'hidden' },
   frameInnerCompact: { paddingTop: 0, paddingBottom: 0 },
   errorWrap: { direction: 'ltr', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20 },
+  errorWrapScroll: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingVertical: 16 },
   errorTitle: { fontFamily: 'Inter-SemiBold', fontWeight: '700', fontSize: 17, lineHeight: 22, textAlign: 'center' },
   errorBody: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
   errorAction: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

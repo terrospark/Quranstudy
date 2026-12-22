@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { MotionChooser, PagePanel, ReadingOptionsSheet, type PagePanelProps, type PaperSwatch } from '..';
 import { SCHEMES, draw } from '../__fixtures__/harness';
 
@@ -202,5 +203,13 @@ describe.each(SCHEMES)('MotionChooser (%s)', (scheme) => {
     expect(screen.getByTestId('motion-scroll').props.accessibilityState).toEqual({ selected: true });
     await view.rerender(<MotionChooser visible={false} value="scroll" onChange={onChange} onStart={onStart} />);
     expect(screen.queryByTestId('motion-chooser')).toBeNull();
+  });
+
+  it('keeps its question in view while the choices scroll, when the sheet is taller than the glass', async () => {
+    await draw(<MotionChooser visible value="pages" onChange={jest.fn()} onStart={jest.fn()} />, scheme);
+    const scroll = within(screen.getByTestId('motion-chooser-scroll'));
+    expect(scroll.queryByText('How would you like to read?')).toBeNull();
+    for (const id of ['motion-pages', 'motion-scroll', 'motion-start']) expect(scroll.getByTestId(id)).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('motion-chooser-scroll').props.style)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
   });
 });

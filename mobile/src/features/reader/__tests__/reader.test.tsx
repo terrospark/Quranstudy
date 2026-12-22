@@ -1536,7 +1536,7 @@ describe('user-friendly reader controls', () => {
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
     (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
     await render(wrap(<ReaderScreen chapter={2} />));
-    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-3').props.style).paddingTop).toBeGreaterThanOrEqual(112);
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-scroll-3').props.contentContainerStyle).paddingTop).toBeGreaterThanOrEqual(112);
     await screen.unmount();
 
     useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
@@ -1556,11 +1556,8 @@ describe('user-friendly reader controls', () => {
     expect(pager.props.scrollEnabled).not.toBe(false);
     expect(screen.queryByLabelText('Reset page zoom')).toBeNull();
 
-    const page = screen.getByTestId('mushaf-page-3');
-    const flattenedStyle = Array.isArray(page.props.style)
-      ? Object.assign({}, ...page.props.style.filter(Boolean))
-      : page.props.style;
-    expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
+    const page = StyleSheet.flatten(screen.getByTestId('mushaf-page-scroll-3').props.contentContainerStyle);
+    expect(page.paddingTop).toBeGreaterThanOrEqual(60);
   });
 
   describe('Study while the rest of a long surah loads', () => {

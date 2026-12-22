@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { DOCK_BOTTOM_GAP, PAGE_BOTTOM_GAP } from './mushafLayout';
+import { DOCK_BOTTOM_GAP, PAGE_BOTTOM_GAP, isSidewaysPhone } from './mushafLayout';
 import { pageEndRuns, startCovers } from './studyStart';
 import { router } from '../../navigation/router';
 import { playOrToggleAyah } from './ayahActions';
@@ -327,8 +327,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       ? stableInsets.top + (readerSwiftUI() ? 6 + HEADER_BAR_HEIGHT + HEADER_GAP + MODE_CAPSULE_HEIGHT + 8 : 64 + modeSwitchHeight)
       : headerBottom;
   const headerSlide = Math.max(headerMeasured, stableInsets.top + HEADER_HEIGHT + modeSwitchHeight) + HEADER_SHADOW;
-  const mushafTop = stableInsets.top + HEADER_HEIGHT + modeSwitchHeight + (sessionBar ? SESSION_BAR_HEIGHT : 0) + 16;
-  const mushafBottom = stableInsets.bottom + PAGE_BOTTOM_GAP;
+  // On a phone held sideways the page scrolls under the controls: this is the room it keeps for them
+  // at its top and foot, so its first and last lines can always be brought clear.
+  const sideways = isSidewaysPhone(windowWidth, windowHeight);
+  const mushafTop = headerBottom + (sideways ? 8 : 16);
+  const mushafBottom = stableInsets.bottom + (sideways ? DOCK_BOTTOM_GAP + DOCK_ESTIMATE : PAGE_BOTTOM_GAP);
   const dockBottom = stableInsets.bottom + DOCK_BOTTOM_GAP;
   const keys = useMemo(() => studyVerses?.map((v) => v.verseKey), [studyVerses]);
   // The text is read in the band between the header and the bottom controls; it follows the
@@ -727,7 +730,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     setChromeOverride((hidden) => !(hidden ?? false));
   }, [playTucked, revealChrome]);
   // The Mushaf page keeps the SAME geometry whether the chrome is shown or hidden — only the
-  // chrome fades. This is what keeps every page static when the widget disappears.
+  // chrome fades. This is what keeps every page static when the widget disappears. On a phone held
+  // sideways the layout is the same too, but the pager scrolls the page's top up to the safe edge.
   const top = isMushafMode ? mushafTop : headerBottom + 8;
   // In Mushaf / Freeroam mode, mount the pager IMMEDIATELY as soon as we know which printed page to open
   // (from `initialPage` or the cached chapter `firstPage`) — never block on fetching all 286
@@ -792,6 +796,9 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         translationId={translationId}
         top={top}
         bottom={mushafBottom}
+        chromeHidden={headerHidden}
+        safeTop={stableInsets.top}
+        safeBottom={stableInsets.bottom}
       />
     );
   } else if (verses.error && !studyVerses) {

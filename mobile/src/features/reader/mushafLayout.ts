@@ -389,6 +389,44 @@ export function mushafPageColumn(input: {
   return { containerWidth, horizontalPad: pad + (available - containerWidth) / 2 };
 }
 
+/** A phone held sideways: too short to show a printed page whole, so the page scrolls instead. */
+export const MUSHAF_SIDEWAYS_MAX_HEIGHT = 500;
+export function isSidewaysPhone(width: number, height: number): boolean {
+  return width > height && height < MUSHAF_SIDEWAYS_MAX_HEIGHT;
+}
+
+/** Largest page font on a phone held sideways: the size the page fonts are drawn at upright. */
+export const MUSHAF_SIDEWAYS_FONT = 36;
+/** Room inside the frame above the first line and below the last, for the marks that stand past them. */
+export const MUSHAF_SIDEWAYS_INK_ROOM = 16;
+/** Room the reader's side rail takes, and the window width it appears from (see ReaderShell). */
+export const MUSHAF_RAIL = { from: 900, width: 96 } as const;
+
+/**
+ * The text column on a phone held sideways. The WIDTH sets the page font, up to
+ * `MUSHAF_SIDEWAYS_FONT`, and the column is no wider than that font fills, so words do not drift
+ * apart; the height plays no part, because the page scrolls.
+ */
+export function mushafSidewaysColumn(input: {
+  pageWidth: number;
+  horizontalInset: number;
+  script: string;
+  userScale: number;
+}): { containerWidth: number; horizontalPad: number } {
+  const { pageWidth, horizontalInset, script, userScale } = input;
+  const inside = Math.max(0, pageWidth - 2 * horizontalInset);
+  const rail = pageWidth >= MUSHAF_RAIL.from ? MUSHAF_RAIL.width : 0;
+  const available = Math.max(0, inside - 2 * mushafSidePad(userScale) - rail);
+  const units = MUSHAF_TYPICAL_LINE_UNITS[script] ?? MUSHAF_TYPICAL_LINE_UNITS.uthmani!;
+  const forText = (MUSHAF_SIDEWAYS_FONT * units) / MUSHAF_COLUMN_FILL;
+  // Uthmani pages are drawn in the page fonts, or in the bundled face with tajweed colours: one
+  // column has to carry both.
+  const forFont = script === 'uthmani' ? Math.max(forText, (MUSHAF_SIDEWAYS_FONT * QCF_REGULAR_LINE_EM) / 0.98) : forText;
+  const scale = Math.max(MUSHAF_MIN_TEXT_SCALE, Math.min(1, userScale));
+  const containerWidth = Math.floor(Math.min(available, Math.ceil(forFont)) * scale);
+  return { containerWidth, horizontalPad: (inside - containerWidth) / 2 };
+}
+
 /**
  * QCF V2 (King Fahd Complex page-font) layout fit.
  *
