@@ -452,8 +452,8 @@ export const AyahStudy = memo(function AyahStudy({
 });
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: 16, marginTop: 2 },
-  tab: { minHeight: 44, justifyContent: 'center' },
+  tabs: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  tab: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   tabText: { fontFamily: font.uiMedium, fontSize: 13, paddingBottom: 3, borderBottomWidth: 1.5 },
   translation: { fontFamily: 'Inter-Regular', fontSize: 14.5, lineHeight: 22 },
   inline: { gap: 6, paddingTop: 2 },

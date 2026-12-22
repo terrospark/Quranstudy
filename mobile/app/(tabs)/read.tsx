@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   groups: { gap: 16 },
   juzNote: { ...textSize.footnote, fontFamily: 'Inter-Regular' },
   group: { gap: 8 },
-  groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groupHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   groupDiamond: { fontSize: 10 },
   groupProgress: { fontFamily: 'Inter-Medium', fontSize: 12.5 },
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },
-  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase' },
+  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
   // One row of equal tiles: Arabic name over its English name. Wraps to two rows only at very large text sizes.
   belovedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   belovedPill: {

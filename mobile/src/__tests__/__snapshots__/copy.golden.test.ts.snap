@@ -1842,6 +1842,7 @@ exports[`copy output is unchanged 1`] = `
   "readCount([2,2])": "Read 2 of 2",
   "readJuzN([1])": "Juz' 1",
   "readJuzN([30])": "Juz' 30",
+  "readJuzNoStart([2,"Al-Baqarah"])": "No surah starts in Juz' 2. It is all within Al-Baqarah.",
   "readJuzProgress([0,7])": "0 of 7 read",
   "readJuzProgress([3,7])": "3 of 7 read",
   "readJuzStart([2])": "Juz' 2 start",

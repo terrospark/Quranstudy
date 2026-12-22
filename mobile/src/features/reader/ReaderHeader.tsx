@@ -194,5 +194,5 @@ const styles = StyleSheet.create({
   chipStack: { height: PILL_HEIGHT, borderWidth: 1, borderRadius: PILL_HEIGHT / 2, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', gap: 1 },
   // Two lines (surah and page) on the Mushaf need the row's full height.
   chipStackTall: { height: 42, borderRadius: 21 },
-  chipSub: { fontFamily: font.ui, fontSize: 11, textAlign: 'center', ...numeric },
+  chipSub: { fontFamily: font.ui, fontSize: 12, textAlign: 'center', ...numeric },
 });

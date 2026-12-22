@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   emptyHeading: { fontFamily: font.display, fontSize: 22, textAlign: 'center' },
   message: { fontFamily: font.reading, fontSize: 16.5, lineHeight: 24, textAlign: 'center' },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
-  chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontFamily: font.uiSemiBold, fontSize: 13 },
   jumpCard: { padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   jumpLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },

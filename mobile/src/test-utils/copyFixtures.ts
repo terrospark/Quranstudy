@@ -486,6 +486,7 @@ export const args: Args = {
   verseAt: [[0], [1], [2], [12], [1234]],
   continueFromVerse: [[0], [1], [2], [12], [1234]],
   readJuzN: [[1], [30]],
+  readJuzNoStart: [[2, "Al-Baqarah"]],
   reciterNoMatch: [["Sudais"]],
   wordsHeroDue: [[1], [14]],
   wordsHeroRoot: [["ك ت ب"]],

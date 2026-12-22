@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
   },
-  dockLabel: { fontFamily: font.uiSemiBold, fontSize: 11 },
+  dockLabel: { fontFamily: font.uiSemiBold, fontSize: 12 },
   note: { fontFamily: font.ui, fontSize: 12.5, lineHeight: 17 },
   block: { gap: 8 },
   label: { fontFamily: font.uiSemiBold, fontSize: 13 },
