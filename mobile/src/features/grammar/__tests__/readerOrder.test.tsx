@@ -1,4 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import ar from '../../../../../shared/strings/ar.json';
+import en from '../../../../../shared/strings/en.json';
+import ha from '../../../../../shared/strings/ha.json';
 import { copy } from '../../../copy';
 import { useLearner } from '../../../state/learner';
 import { CHAPTERS, chapterFor } from '../chapters';
@@ -8,7 +11,8 @@ import { coverPicture, pictureFor, picturedTexts } from '../content/pictures';
 import { CARD_WIDTH, cardsAcross } from '../LookPage';
 import { sideBySide } from '../NoticePage';
 import { LOOK_MOST, ideaOf, layoutOf, lessonPages, lookPages, pageId, plain, withAgain, type LessonPage } from '../pages';
-import { pictureLabel } from '../pictures';
+import { PICTURE_NAMES, pictureLabel } from '../pictures';
+import { PictureSpot, spotLabel } from '../PictureSpot';
 import { PRACTICE, practiceFor, type Drill } from '../practice';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useRoute, type Place } from '../routeStore';
@@ -62,11 +66,12 @@ describe('the page order of Level 1 (ADR 0030)', () => {
     }
   });
 
-  it('shares the words out over look pages, in order, at most four a page and none left alone', () => {
+  it('shares the words out over look pages, those with a picture first, at most four a page and none left alone', () => {
     for (const id of LEVEL_1) {
       const words = chapterFor(id)!.words;
       const pages = lessonPages(id).flatMap((p) => (p.kind === 'look' ? [p.words] : []));
-      expect(pages.flat()).toEqual(words);
+      const seen = words.filter((w) => pictureFor(w.ar) !== null);
+      expect(pages.flat()).toEqual([...seen, ...words.filter((w) => !seen.includes(w))]);
       for (const p of pages) expect(p.length).toBeLessThanOrEqual(LOOK_MOST);
       if (words.length > 1) for (const p of pages) expect([id, p.length > 1]).toEqual([id, true]);
     }
@@ -173,7 +178,7 @@ describe('the look page', () => {
     const one = at(pictured.ar);
     await openAt('b1-01', one.page);
     const card = () => screen.getByTestId(`look-card-${one.i}`);
-    expect(card().props.accessibilityLabel).toBe(`${pictured.ar}, ${pictureLabel(pictureFor(pictured.ar)!.name)}`);
+    expect(card().props.accessibilityLabel).toBe(`${pictured.ar}, ${spotLabel(pictureFor(pictured.ar)!)}`);
     expect(card().props.accessibilityState).toMatchObject({ expanded: false });
     expect(screen.queryByTestId(`look-en-${one.i}`)).toBeNull();
     await fireEvent.press(card());
@@ -197,9 +202,32 @@ describe('the look page', () => {
   it('has every picture belong to a line of the lessons and be described in words', () => {
     const lines = new Set(CHAPTERS.flatMap((c) => [...c.words, ...c.examples].map((x) => x.ar.normalize('NFC'))));
     expect(picturedTexts().filter((t) => !lines.has(t))).toEqual([]);
-    for (const t of picturedTexts()) expect(pictureLabel(pictureFor(t)!.name).length).toBeGreaterThan(5);
-    expect(coverPicture('b1-01')).not.toBeNull();
+    // Every drawing has words of its own in every language, and no two say the same.
+    for (const all of [en, ar, ha] as unknown as Record<string, string>[]) {
+      const said = PICTURE_NAMES.map((n) => all[`picture${n[0].toUpperCase()}${n.slice(1)}`]);
+      expect(said.every((s) => s?.length > 5)).toBe(true);
+      expect(new Set(said).size).toBe(said.length);
+    }
+    for (const id of LEVEL_1) expect([id, coverPicture(id) !== null]).toEqual([id, true]);
     expect(coverPicture('b1-99')).toBeNull();
+  });
+
+  it('says how many and how far, and keeps many inside the square', async () => {
+    expect(spotLabel({ name: 'pen', count: 3 })).toBe(copy.pictureCount(pictureLabel('pen'), 3));
+    expect(spotLabel({ name: 'star', place: 'far' })).toBe(copy.pictureAway(pictureLabel('star')));
+    for (let count = 1; count <= 10; count++) {
+      const shown = await render(<PictureSpot use={{ name: 'pen', count }} size={92} />);
+      const drawn = screen.getAllByTestId('picture-pen', { includeHiddenElements: true });
+      expect(drawn).toHaveLength(count);
+      const across = count > 9 ? 4 : count > 4 ? 3 : count > 1 ? 2 : 1;
+      expect(Math.ceil(count / across)).toBeLessThanOrEqual(across);
+      await shown.unmount();
+    }
+  });
+
+  it('draws no person for a man’s name', () => {
+    for (const name of ['مُحَمَّدٌ', 'بِلَالٌ', 'زَيْدٌ', 'أَحْمَدُ', 'عُمَرُ', 'فَاطِمَةُ']) expect([name, pictureFor(name)]).toEqual([name, null]);
+    for (const t of picturedTexts()) expect(t).not.toMatch(/مُحَمَّد|أَحْمَد|بِلَال|عُمَر|فَاطِمَة/);
   });
 });
 

@@ -210,7 +210,7 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                   hint={readers ? copy.chapterCoverHintLook : undefined}
                 />
               ) : null}
-              {page.kind === 'look' ? <LookPage words={page.words} n={page.n} of={page.of} /> : null}
+              {page.kind === 'look' ? <LookPage words={page.words} n={page.n} of={page.of} waypointId={waypointId} /> : null}
               {page.kind === 'notice' ? <NoticePage notice={page.notice} onNext={() => go(at + 1)} /> : null}
               {page.kind === 'note' ? <NoteBody waypointId={waypointId} /> : null}
               {page.kind === 'teach' ? <TeachPage text={page.text} n={page.n} /> : null}

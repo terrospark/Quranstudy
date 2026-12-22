@@ -65,7 +65,27 @@ export interface Jariya {
   flame: string;
   flameText: string;
   washes: Washes;
+  /** The signs drawn on a taught word. The same in every theme and accent, so each keeps its own colour. */
+  signs: SignInks;
 }
+
+/** A mark's colour and the bead behind it. */
+export interface SignInk {
+  mark: string;
+  seat: string;
+}
+
+/** Gold for the ending -u, teal for -i and the bar under al-, rose for -a and the feminine ending. */
+export interface SignInks {
+  gold: SignInk;
+  teal: SignInk;
+  rose: SignInk;
+}
+
+const SIGNS: Record<'light' | 'dark', SignInks> = {
+  light: { gold: { mark: '#7A5610', seat: '#F7E2AE' }, teal: { mark: '#23389A', seat: '#D3DAF6' }, rose: { mark: '#8A2F5D', seat: '#F7D5E4' } },
+  dark: { gold: { mark: '#F0C76C', seat: '#4A3D14' }, teal: { mark: '#B4C1FF', seat: '#2C3A86' }, rose: { mark: '#F5B0CD', seat: '#5A2443' } },
+};
 
 /** Ordered colour stops for each gradient. */
 export interface Washes {
@@ -97,7 +117,7 @@ type Extras = Pick<
   | 'flameText'
   | 'washes'
 >;
-type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | 'tintFill' | 'tintInk' | keyof Extras>;
+type Base = Omit<Jariya, 'highContrast' | 'outline' | 'surface' | 'tintFill' | 'tintInk' | 'signs' | keyof Extras>;
 type FullBase = Base & Extras;
 
 const darkGlass = {
@@ -618,6 +638,7 @@ export function palette(family: Family, dark: boolean, highContrast = false, acc
   const full: FullBase = isFull(base) ? base : { ...base, ...extrasFrom(base, surface, outline) };
   const tintFill = blend(withAlpha(full.accent, 0.14), full.bg);
   const tintInk = contrast(full.accent, tintFill) >= 4.5 ? full.accent : full.ink;
+  const signs = SIGNS[dark ? 'dark' : 'light'];
   const built: Jariya = highContrast
     ? {
         ...full,
@@ -630,8 +651,9 @@ export function palette(family: Family, dark: boolean, highContrast = false, acc
         glassEdge: withAlpha(base.ink, dark ? 0.38 : 0.26),
         ringTrack: withAlpha(base.ink, dark ? 0.3 : 0.2),
         surface,
+        signs,
       }
-    : { ...full, tintFill, tintInk, highContrast, outline, surface };
+    : { ...full, tintFill, tintInk, highContrast, outline, surface, signs };
   cache.set(key, built);
   return built;
 }

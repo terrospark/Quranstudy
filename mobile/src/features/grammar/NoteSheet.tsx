@@ -10,6 +10,39 @@ import { Icon } from '../../ui/icons';
 import { AR, arLine } from './arabicFace';
 import { TeachText, arabicDigits } from './ChapterPages';
 import { chapterFor } from './chapters';
+import { noteWords, signsFor } from './signs';
+import { speak } from './speak';
+import { TaughtWord } from './TaughtWord';
+import { clipFor } from './voice';
+
+/** The words an idea speaks about, large and with the signs it teaches. A tap says the word. */
+function NoteWords({ words, waypointId }: { words: readonly string[]; waypointId: string }) {
+  const j = useJariya();
+  if (words.length === 0) return null;
+  return (
+    <View style={styles.words}>
+      {words.map((ar) => {
+        const clip = clipFor(ar);
+        return (
+          <Pressable
+            key={ar}
+            testID="note-word"
+            accessibilityRole={clip === null ? 'text' : 'button'}
+            accessibilityLabel={ar}
+            accessibilityHint={clip === null ? undefined : copy.voiceListen}
+            disabled={clip === null}
+            onPress={() => {
+              if (clip !== null) speak(clip);
+            }}
+            style={({ pressed }) => [styles.word, { backgroundColor: j.bg }, pressed && { backgroundColor: withAlpha(j.gold, 0.12) }]}
+          >
+            <TaughtWord text={ar} size={36} signs={signsFor(ar, waypointId).now} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 /**
  * "Points to remember" (ADR 0030): every idea of the rung together, as the readers close a lesson.
@@ -39,6 +72,7 @@ export function NoteBody({ waypointId, focus = null, onPlace }: { waypointId: st
               </Text>
             ) : null}
             <TeachText text={text} />
+            <NoteWords words={noteWords(text, waypointId)} waypointId={waypointId} />
           </View>
         );
       })}
@@ -85,6 +119,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
   idea: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 10 },
   numeral: { fontFamily: AR, fontSize: 24, lineHeight: arLine(24), marginBottom: -8 },
+  // The first word the idea names stands on the right.
+  words: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  word: { flexGrow: 1, flexBasis: 96, minHeight: 48, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   over: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { maxHeight: '88%', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },

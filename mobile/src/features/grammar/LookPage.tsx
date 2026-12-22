@@ -11,8 +11,8 @@ import { Sounded } from './ChapterPages';
 import type { ArEn } from './chapters';
 import { pictureFor } from './content/pictures';
 import { plain } from './pages';
-import { pictureLabel } from './pictures';
-import { PictureSpot } from './PictureSpot';
+import { PictureSpot, spotLabel } from './PictureSpot';
+import { signsFor } from './signs';
 import { useWarm } from './Speak';
 import { speak } from './speak';
 import { TaughtWord } from './TaughtWord';
@@ -28,12 +28,15 @@ export function cardsAcross(width: number, fontScale: number): 1 | 2 | 4 {
 export const CARD_WIDTH = { 1: '100%', 2: '47%', 4: '23.8%' } as const;
 
 /** One new word: its picture, the word, and its meaning a tap away. A word no picture shows has its meaning open. */
-function LookCard({ word, i, across }: { word: ArEn; i: number; across: 1 | 2 | 4 }) {
+function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; across: 1 | 2 | 4; waypointId: string }) {
   const j = useJariya();
   const picture = pictureFor(word.ar);
   const [open, setOpen] = useState(picture === null);
+  // Signs taught in this rung or the last stand on the word; older ones come back on a tap.
+  const [tapped, setTapped] = useState(false);
+  const signs = signsFor(word.ar, waypointId);
   const clip = clipFor(word.ar);
-  const said = [word.ar, picture ? pictureLabel(picture.name) : null, open ? plain(word.en) : null].filter(Boolean).join(', ');
+  const said = [word.ar, picture ? spotLabel(picture) : null, open ? plain(word.en) : null].filter(Boolean).join(', ');
   return (
     <Pressable
       testID={`look-card-${i}`}
@@ -44,16 +47,18 @@ function LookCard({ word, i, across }: { word: ArEn; i: number; across: 1 | 2 | 
       onPress={() => {
         void haptics.select();
         setOpen(true);
+        setTapped(true);
         if (clip !== null) speak(clip);
       }}
       style={({ pressed }) => [
         styles.card,
+        (picture?.count ?? 1) > 1 && styles.counted,
         { width: CARD_WIDTH[across], backgroundColor: j.bg, borderColor: open ? withAlpha(j.gold, 0.7) : j.cardBorder },
         pressed && { backgroundColor: withAlpha(j.gold, 0.12) },
       ]}
     >
       {picture ? <PictureSpot use={picture} size={92} hidden /> : null}
-      <TaughtWord text={word.ar} size={34} testID={`look-word-${i}`} />
+      <TaughtWord text={word.ar} size={34} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
       <Text
         testID={open ? `look-en-${i}` : undefined}
         accessibilityLiveRegion="polite"
@@ -75,7 +80,7 @@ function LookCard({ word, i, across }: { word: ArEn; i: number; across: 1 | 2 | 
  * The first thing a Level 1 rung shows (ADR 0030): its new words, seen and heard before any rule.
  * The cards run from the right, the way Arabic is read.
  */
-export function LookPage({ words, n, of }: { words: readonly ArEn[]; n: number; of: number }) {
+export function LookPage({ words, n, of, waypointId }: { words: readonly ArEn[]; n: number; of: number; waypointId: string }) {
   const j = useJariya();
   const { width, fontScale } = useWindowDimensions();
   const across = cardsAcross(width, fontScale);
@@ -91,7 +96,7 @@ export function LookPage({ words, n, of }: { words: readonly ArEn[]; n: number; 
       </Text>
       <View testID="look-cards" style={styles.cards}>
         {words.map((w, i) => (
-          <LookCard key={w.ar} word={w} i={i} across={across} />
+          <LookCard key={w.ar} word={w} i={i} across={across} waypointId={waypointId} />
         ))}
       </View>
     </View>
@@ -105,6 +110,8 @@ const styles = StyleSheet.create({
   // Right to left whatever language the app is in: the first word stands on the right.
   cards: { direction: 'ltr', flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   card: { minHeight: 132, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
+  // Several things fill the whole square, so they start below the speaker sign.
+  counted: { paddingTop: 32 },
   en: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   closed: { fontFamily: font.ui, fontSize: 14, lineHeight: 22, textDecorationLine: 'underline' },
   sound: { position: 'absolute', top: 9, left: 9 },

@@ -3,6 +3,7 @@ import { chapterFor, type ArEn } from './chapters';
 import { correctionFor, type Correction } from './correct';
 import { endingFallFor } from './ending';
 import { NOTICE, type Notice } from './content/notice';
+import { pictureFor } from './content/pictures';
 import { familyOf, type WordFamily } from './family';
 import { buildFrom, spellFrom, type PutBack } from './forms';
 import { practiceFor, type Drill } from './practice';
@@ -73,6 +74,12 @@ export function lookPages(words: readonly ArEn[]): LessonPage[] {
   }));
 }
 
+/** The words a picture shows, then the small words, each in the lesson's own order: a rung opens on what can be seen. */
+export const picturesFirst = (words: readonly ArEn[]): ArEn[] => {
+  const seen = (w: ArEn) => pictureFor(w.ar) !== null;
+  return [...words.filter(seen), ...words.filter((w) => !seen(w))];
+};
+
 const isGround = (waypointId: string) => waypointId.startsWith('g-');
 
 /** The first example, with the meanings of two others beside its own. Not in the Ground, where examples are letters. */
@@ -137,7 +144,7 @@ export function lessonPages(waypointId: string, visit = 0): LessonPage[] {
     const notice = NOTICE[waypointId];
     return [
       { kind: 'cover' },
-      ...lookPages(chapter.words),
+      ...lookPages(picturesFirst(chapter.words)),
       ...examples,
       ...(notice ? [{ kind: 'notice', notice } as const] : []),
       ...ask(own),

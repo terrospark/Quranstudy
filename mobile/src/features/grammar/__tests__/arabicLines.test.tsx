@@ -40,7 +40,7 @@ function shortLines(): string[] {
 
 const page = (waypointId: string, p: LessonPage, all: LessonPage[]) => {
   if (p.kind === 'teach') return <TeachPage text={p.text} n={p.n} />;
-  if (p.kind === 'look') return <LookPage words={p.words} n={p.n} of={p.of} />;
+  if (p.kind === 'look') return <LookPage words={p.words} n={p.n} of={p.of} waypointId={waypointId} />;
   if (p.kind === 'notice') return <NoticePage notice={p.notice} onNext={jest.fn()} />;
   if (p.kind === 'note') return <NoteBody waypointId={waypointId} focus={0} />;
   if (p.kind === 'ending') return <EndingFall />;

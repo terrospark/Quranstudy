@@ -54,6 +54,13 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
     expect(p.tintFill).toMatch(/^#[0-9A-F]{6}$/i);
     expect(contrast(p.tintInk, p.tintFill)).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(['gold', 'teal', 'rose'] as const)('the %s sign on a taught word >= 4.5 on its bead, the page and a card', (sign) => {
+    const { mark, seat } = p.signs[sign];
+    for (const ground of [seat, p.bg, blend(p.card, p.bg)]) expect(contrast(mark, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the sign colours apart when the Learner picks an accent', () => {
+    expect(palette(family, dark, false, '#2E7D32').signs).toEqual(p.signs);
+  });
 });
 
 const NEW_TOKENS = [
