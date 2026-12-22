@@ -14,9 +14,10 @@ import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
 import { answerPicture, coverPicture, type PictureUse } from './content/pictures';
 import { difference } from './forms';
+import { PageNext } from './PageNext';
 import type { Drill } from './practice';
 import type { Waypoint } from './route';
-import { plain, splitRuns } from './pages';
+import { plain, soundOnly, splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
 import { AR, AR_MARK, arLine } from './arabicFace';
@@ -49,14 +50,15 @@ function useStageSize(full: number): number {
 export function CoverPage({
   label,
   point,
-  pages,
+  parts,
   picture = null,
   hue = 0,
   hint = copy.chapterCoverHint,
 }: {
   label: string;
   point: string;
-  pages: number;
+  /** What the lesson holds, in order. */
+  parts: readonly string[];
   picture?: PictureUse | null;
   hue?: Hue;
   hint?: string;
@@ -80,7 +82,7 @@ export function CoverPage({
         {point}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.goldText }]}>
-        {copy.chapterCoverPages(pages)}
+        {parts.join(' · ')}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
         {hint}
@@ -381,7 +383,7 @@ export function ExamplePage({ example, n, of, picture = null, hue = 0 }: { examp
   const long = example.ar.length > 28;
   // With no picture to look at, the sentence itself is what fills the page.
   const size = picture ? (long ? 32 : 40) : long ? 38 : 50;
-  const stage = useStageSize(200);
+  const stage = useStageSize(170);
   const c = stageColours(j, hue);
   const edge = c.edge;
   return (
@@ -417,13 +419,7 @@ export function ExamplePage({ example, n, of, picture = null, hue = 0 }: { examp
               <Sounded text={example.en} />
             </Text>
           </Animated.View>
-        ) : null}
-      </View>
-      {shown ? null : (
-        <>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
-            {copy.chapterExampleHint}
-          </Text>
+        ) : (
           <Pressable
             testID="example-show"
             accessibilityRole="button"
@@ -431,14 +427,19 @@ export function ExamplePage({ example, n, of, picture = null, hue = 0 }: { examp
               void haptics.select();
               setShown(true);
             }}
-            style={({ pressed }) => [styles.outline, { borderColor: j.gold }, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.outline, styles.show, { borderColor: j.gold }, pressed && styles.pressed]}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
-              {copy.chapterExampleShow}
+              {soundOnly(example.en) ? copy.chapterExampleSound : copy.chapterExampleShow}
             </Text>
           </Pressable>
-        </>
-      )}
+        )}
+      </View>
+      {n === 0 && !shown ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
+          {copy.chapterExampleHint}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -505,7 +506,7 @@ export function DrillPage({
   // With the gap filled, the sentence reads whole once the right option is chosen.
   // Its picture comes with the answer, never before it: it could give the answer away.
   const picture = settled ? answerPicture(drill.id, drillLine(drill)) : null;
-  const stage = useStageSize(150);
+  const stage = useStageSize(120);
   const sentence = drill.ar && settled && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
@@ -575,6 +576,19 @@ export function DrillPage({
           {miss}
         </Text>
       ) : null}
+      {settled ? (
+        <>
+          <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
+            <Icon name={right ? 'check' : 'info'} color={j.goldText} size={18} />
+            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
+              <Text>{'\u200E'}</Text>
+              {right ? <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text> : null}
+              <Sounded text={drill.why} />
+            </Text>
+          </View>
+          <PageNext testID="drill-next" onPress={onNext} />
+        </>
+      ) : null}
       {wrong.length > 0 && !right && onIdea ? (
         <Pressable
           testID="drill-idea"
@@ -586,28 +600,6 @@ export function DrillPage({
             {copy.drillSeeIdea}
           </Text>
         </Pressable>
-      ) : null}
-      {settled ? (
-        <>
-          <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
-            <Icon name={right ? 'check' : 'info'} color={j.goldText} size={18} />
-            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
-              {'\u200E'}
-              {right ? <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text> : null}
-              <Sounded text={drill.why} />
-            </Text>
-          </View>
-          <Pressable
-            testID="drill-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
-        </>
       ) : null}
     </View>
   );
@@ -703,7 +695,7 @@ export function FinishPage({
               style={({ pressed }) => [styles.option, { borderColor: j.cardBorder, backgroundColor: j.card }, pressed && styles.pressed]}
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionEn, hasArabic(d.why) && styles.tallLine, { color: j.ink }]}>
-                {'\u200E'}
+                <Text>{'\u200E'}</Text>
                 <Sounded text={d.why} />
               </Text>
             </Pressable>
@@ -716,16 +708,17 @@ export function FinishPage({
         </Text>
       ) : null}
       {next && onNext ? (
-        <Pressable
-          testID="chapter-next-step"
-          accessibilityRole="button"
-          onPress={onNext}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, styles.center, { color: j.buttonInk }]}>
-            {done || !canMark ? copy.finishNext(next.point) : copy.finishDoneNext(next.point)}
+        <>
+          <Text testID="finish-next-point" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
+            {copy.finishNext(next.point)}
           </Text>
-        </Pressable>
+          <PageNext
+            testID="chapter-next-step"
+            label={copy.grammarRouteContinue}
+            said={done || !canMark ? copy.finishNext(next.point) : copy.finishDoneNext(next.point)}
+            onPress={onNext}
+          />
+        </>
       ) : null}
       {done || !canMark ? (
         <>
@@ -748,20 +741,19 @@ export function FinishPage({
             </Text>
           </Pressable>
         </>
-      ) : (
+      ) : next ? (
         <Pressable
           testID="chapter-mark-done"
           accessibilityRole="button"
           onPress={onDone}
-          style={({ pressed }) => [
-            next ? [styles.outline, { borderColor: j.cardBorder }] : [styles.filled, { backgroundColor: j.buttonFill }],
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.outline, { borderColor: j.cardBorder }, pressed && styles.pressed]}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: next ? j.ink : j.buttonInk }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
             {copy.chapterMarkDone}
           </Text>
         </Pressable>
+      ) : (
+        <PageNext testID="chapter-mark-done" label={copy.chapterMarkDone} onPress={onDone} />
       )}
       {own ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
@@ -849,8 +841,8 @@ const styles = StyleSheet.create({
   optionEn: { fontFamily: font.ui, fontSize: 16, lineHeight: 22 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', minHeight: 48 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  show: { alignSelf: 'stretch', marginTop: 4 },
   pressed: { opacity: 0.85 },
   flex: { flex: 1 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

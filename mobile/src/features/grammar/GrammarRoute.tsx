@@ -38,7 +38,7 @@ export function GrammarRouteScreen() {
           <Text testID="route-tally" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
             {copy.grammarRouteFound(tally.done, tally.total)}
           </Text>
-          <TodayCard plan={plan} />
+          <TodayCard plan={plan} started={tally.done > 0} />
           {learnerId ? null : (
             <Text testID="ladder-no-learner" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.soft }]}>
               {copy.ladderNoLearner}

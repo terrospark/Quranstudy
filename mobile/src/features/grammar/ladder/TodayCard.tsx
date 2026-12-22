@@ -22,7 +22,7 @@ const POP = 34;
  * first when climbed rungs are due. A suggestion only: every rung stays open below. The step's own
  * picture stands on the card and rises out of its top edge.
  */
-export function TodayCard({ plan }: { plan: TodayPlan }) {
+export function TodayCard({ plan, started }: { plan: TodayPlan; started: boolean }) {
   const j = useJariya();
   const c = heroColours(j);
   const { next, steady, first } = plan;
@@ -71,7 +71,7 @@ export function TodayCard({ plan }: { plan: TodayPlan }) {
             <Pressable
               testID="route-next"
               accessibilityRole="button"
-              accessibilityLabel={`${copy.ladderClimb}: ${step}, ${next.point}`}
+              accessibilityLabel={`${started ? copy.ladderGoOn : copy.ladderClimb}: ${step}, ${next.point}`}
               onPress={() => {
                 void haptics.select();
                 openChapter(next);
@@ -79,7 +79,7 @@ export function TodayCard({ plan }: { plan: TodayPlan }) {
               style={({ pressed }) => [styles.button, { backgroundColor: c.buttonFill }, pressed && styles.pressed]}
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: c.buttonInk }]}>
-                {copy.ladderClimb}
+                {started ? copy.ladderGoOn : copy.ladderClimb}
               </Text>
             </Pressable>
           ) : null}
@@ -102,7 +102,7 @@ export function TodayCard({ plan }: { plan: TodayPlan }) {
               </Text>
             </Pressable>
           ) : null}
-      </View>
+        </View>
       </View>
       {picture && next ? (
         <View style={styles.picture} pointerEvents="none">

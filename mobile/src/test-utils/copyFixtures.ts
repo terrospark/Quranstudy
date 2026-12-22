@@ -1064,7 +1064,6 @@ export const args: Args = {
   routePracticeOf: [[1, 3]],
   chapterPageOf: [[2, 12]],
   chapterPageGo: [[3, "the idea"]],
-  chapterCoverPages: [[12]],
   lookTitleOf: [[1, 3]],
   pictureCount: [['Pens', 3]],
   pictureAway: [['A house']],

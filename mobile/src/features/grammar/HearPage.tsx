@@ -14,6 +14,7 @@ import { Icon } from '../../ui/icons';
 import { quranLtr } from '../../ui/quranDirection';
 import { MushafAyah } from '../teacher/MushafAyah';
 import { AR, arLine } from './arabicFace';
+import { PageNext } from './PageNext';
 import { verseKeyOf } from './quranWords';
 import type { HearRound } from './soundPairs';
 
@@ -163,16 +164,7 @@ function Round({ round, onNext }: { round: HearRound; onNext: () => void }) {
         {feedback}
       </Text>
       {right ? (
-        <Pressable
-          testID="hear-next"
-          accessibilityRole="button"
-          onPress={onNext}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-            {copy.routePracticeNext}
-          </Text>
-        </Pressable>
+        <PageNext testID="hear-next" onPress={onNext} />
       ) : null}
     </>
   );
@@ -201,7 +193,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },

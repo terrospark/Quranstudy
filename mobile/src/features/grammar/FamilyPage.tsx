@@ -10,6 +10,7 @@ import { useAnnounce } from '../../ui/a11y';
 import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import type { WordFamily } from './family';
+import { PageNext } from './PageNext';
 import { speak } from './speak';
 import { useWarm } from './Speak';
 import { clipFor } from './voice';
@@ -107,16 +108,7 @@ export function FamilyPage({ family, onNext }: { family: WordFamily; onNext: () 
         {reply}
       </Text>
       {whole ? (
-        <Pressable
-          testID="family-next"
-          accessibilityRole="button"
-          onPress={onNext}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-            {copy.routePracticeNext}
-          </Text>
-        </Pressable>
+        <PageNext testID="family-next" onPress={onNext} />
       ) : null}
     </View>
   );
@@ -146,8 +138,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   word: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31), textAlign: 'center', writingDirection: 'rtl' },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },
 });

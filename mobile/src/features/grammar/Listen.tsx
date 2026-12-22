@@ -5,13 +5,14 @@ import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
+import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { AR, arLine } from './arabicFace';
 import { Sounded } from './ChapterPages';
+import { PageNext } from './PageNext';
 import { useWarm } from './Speak';
 import { speak } from './speak';
 import { clipFor, type ListenRound } from './voice';
@@ -118,16 +119,7 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
       </Text>
       {right ? (
         <Animated.View entering={reduce ? undefined : ZoomIn.duration(240)}>
-          <Pressable
-            testID="listen-next"
-            accessibilityRole="button"
-            onPress={next}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="listen-next" onPress={next} />
         </Animated.View>
       ) : null}
     </View>
@@ -136,16 +128,14 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
 
 const styles = StyleSheet.create({
   gap: { gap: 14 },
-  small: { fontSize: 14, lineHeight: 20 },
+  small: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
   center: { textAlign: 'center' },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  title: { fontFamily: font.display, fontSize: 22, lineHeight: 28 },
   big: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   options: { gap: 10 },
   option: { borderWidth: 1.5, borderRadius: 18, paddingVertical: 6, paddingHorizontal: 16, alignItems: 'center', minHeight: 56, justifyContent: 'center' },
   optionAr: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31), writingDirection: 'rtl' },
-  optionEn: { fontSize: 14, lineHeight: 20 },
+  optionEn: { fontFamily: font.ui, fontSize: 14, lineHeight: 20 },
   faded: { opacity: 0.35 },
-  filled: { borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   pressed: { opacity: 0.8 },
-  buttonText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
 });

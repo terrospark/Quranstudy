@@ -63,7 +63,7 @@ function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; acro
         pressed && { backgroundColor: withAlpha(j.gold, 0.12) },
       ]}
     >
-      {picture ? <StarStage use={picture} size={width < 360 ? 92 : 112} hue={hue} hidden /> : null}
+      {picture ? <StarStage use={picture} size={width < 360 ? 76 : 84} hue={hue} hidden /> : null}
       <TaughtWord text={word.ar} size={38} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
       <Text
         testID={open ? `look-en-${i}` : undefined}
@@ -98,9 +98,12 @@ export function LookPage({ words, n, of, waypointId }: { words: readonly ArEn[];
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         {of > 1 ? copy.lookTitleOf(n + 1, of) : copy.lookTitle}
       </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
-        {allOpen ? (spoken ? copy.lookHintRead : copy.lookHintReadOnly) : spoken ? copy.lookHint : copy.lookHintSee}
-      </Text>
+      {/* How the cards work is said once, on the first page of them. */}
+      {n === 0 ? (
+        <Text testID="look-hint" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
+          {allOpen ? (spoken ? copy.lookHintRead : copy.lookHintReadOnly) : spoken ? copy.lookHint : copy.lookHintSee}
+        </Text>
+      ) : null}
       <View testID="look-cards" style={styles.cards}>
         {words.map((w, i) => (
           <LookCard key={w.ar} word={w} i={i} across={across} waypointId={waypointId} />
@@ -116,7 +119,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   // Right to left whatever language the app is in: the first word stands on the right.
   cards: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  card: { minHeight: 132, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
+  card: { minHeight: 120, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 20, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
   // Several things fill the whole square, so they start below the speaker sign.
   counted: { paddingTop: 32 },
   en: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22, textAlign: 'center' },

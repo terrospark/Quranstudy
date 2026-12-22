@@ -274,3 +274,6 @@ export function splitRuns(text: string): Run[] {
 
 /** Where a swipe or a tap on a bead lands: always a real page. */
 export const clampPage = (i: number, count: number) => Math.max(0, Math.min(count - 1, i));
+
+/** Whether a meaning is only how the Arabic sounds, as on the letter steps, where `{ba}` marks a sound. */
+export const soundOnly = (en: string) => /\{/.test(en) && en.replace(/\{[^}]*\}/g, '').replace(/[\s.,;:–-]/g, '') === '';

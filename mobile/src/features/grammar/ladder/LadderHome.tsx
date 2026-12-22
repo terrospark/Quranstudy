@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { router } from '../../../navigation/router';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../../copy';
@@ -31,12 +32,25 @@ export function LadderHome() {
     void haptics.select();
     router.push(LADDER_ROUTE as never);
   };
+  // Someone new who already reads Arabic must find the way past the letters at once; later it is out of the way.
+  const fresh = done.length === 0;
+  // Once tapped, the answer and its undo stay where the finger was, instead of jumping down the page.
+  const [stay, setStay] = useState(false);
+  const onTop = fresh || stay;
+  const skip = (
+    // The key keeps the undo alive when the links move.
+    <View key="skip" testID="ladder-skip" style={styles.links}>
+      <CanRead learnerId={learnerId} done={done} onSkip={() => setStay(true)} />
+      <FindStep learnerId={learnerId} done={done} />
+    </View>
+  );
   return (
     <View style={styles.stack} testID="ladder-home">
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heading, { color: j.ink }]}>
         {copy.grammarRouteTitle}
       </Text>
-      <TodayCard plan={plan} />
+      <TodayCard plan={plan} started={!fresh} />
+      {onTop ? skip : null}
       {learnerId && learnerId !== GUEST ? null : (
         <Text
           testID={learnerId ? 'ladder-guest' : 'ladder-no-learner'}
@@ -69,10 +83,7 @@ export function LadderHome() {
       ) : null}
       <StepShelf level={plan.next?.level ?? level} done={done} nextId={plan.next?.id ?? null} />
       <LadderClimb done={done} level={level} onPress={openLadder} />
-      <View style={styles.links}>
-        <CanRead learnerId={learnerId} done={done} />
-        <FindStep learnerId={learnerId} done={done} />
-      </View>
+      {onTop ? null : skip}
     </View>
   );
 }

@@ -134,9 +134,9 @@ describe('RouteChapterScreen, a book of pages', () => {
     const pages = lessonPages('b1-02');
     await render(<RouteChapterScreen waypointId="b1-02" />);
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
-    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, pages.length));
+    expect(screen.getByTestId('beads').props.accessibilityValue).toEqual({ text: copy.chapterPageOf(1, pages.length) });
     expect(screen.queryByTestId('chapter-teach')).toBeNull();
-    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(`${copy.chapterNotQuran}. ${copy.voiceAiNote}`);
+    expect(screen.getByTestId('chapter-not-quran')).toHaveTextContent(copy.chapterFooter);
     for (let i = 0; i < pages.length; i++) expect(screen.getByTestId(`bead-${i}`)).toBeTruthy();
   });
 

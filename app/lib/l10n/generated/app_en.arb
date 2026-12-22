@@ -2523,7 +2523,7 @@
   "grammarPractiseTitle": "Practise by topic",
   "grammarRouteTitle": "Arabic Ladder",
   "grammarRouteCredit": "Levels 1 to 3 follow the order of the lessons in the Madinah Arabic course by Dr. V. Abdur Rahim. The explanations, words, examples and drills are written fresh by Jariya; nothing is copied from the books. Not made or endorsed by Dr. Abdur Rahim or the Islamic University of Madinah.",
-  "grammarRouteFound": "{n} of {total} steps climbed",
+  "grammarRouteFound": "{n} of {total} steps done",
   "@grammarRouteFound": {
     "placeholders": {
       "n": {},
@@ -2558,7 +2558,7 @@
   "grammarSentenceAdds": "Adds to your sentence",
   "grammarSentenceAdded": "Added here",
   "grammarSentenceStops": "Steps that add to the sentence",
-  "ladderLevel": "{level, select, 0 {The Ground} other {Level {level}}}",
+  "ladderLevel": "{level, select, 0 {Letters and sounds} other {Level {level}}}",
   "@ladderLevel": {
     "placeholders": {
       "level": {}
@@ -2572,7 +2572,8 @@
   },
   "ladderToday": "Your next step",
   "ladderFirst": "Start here",
-  "ladderClimb": "Climb",
+  "ladderClimb": "Start",
+  "ladderGoOn": "Continue",
   "ladderTop": "You are at the top of the ladder.",
   "ladderTopBody": "Every step is finished. You can open any step again.",
   "ladderLevelTally": "{n} of {total}",
@@ -2585,15 +2586,15 @@
   "ladderWhole": "See the whole ladder",
   "ladderComing": "Being written",
   "ladderNotReviewed": "This level has not yet been checked by a teacher of Arabic. If something looks wrong, tell us.",
-  "ladderSteady": "{n, plural, one {Steady # step first} other {Steady # steps first}}",
+  "ladderSteady": "{n, plural, one {Refresh # step first} other {Refresh # steps first}}",
   "@ladderSteady": {
     "placeholders": {
       "n": {}
     }
   },
-  "ladderSteadyBody": "Steps you climbed before come back for a few questions, so they hold.",
+  "ladderSteadyBody": "Steps you finished before come back for a few questions, so you remember them.",
   "ladderSay": "What you can say now",
-  "ladderDue": "To steady",
+  "ladderDue": "To refresh",
   "ladderHere": "You are here",
   "ladderShowLevel": "Show the steps of {level}",
   "@ladderShowLevel": {
@@ -2611,14 +2612,14 @@
   "ladderNoLearner": "Choose who is learning to keep your place on the ladder.",
   "ladderGuest": "Your steps are kept on this phone, and they stay yours if you create an account.",
   "ladderCanRead": "I can already read Arabic",
-  "ladderCanReadDone": "The Ground is marked as climbed. You start at Level 1.",
+  "ladderCanReadDone": "Letters and sounds is marked as done. You start at Level 1.",
   "ladderUndo": "Undo",
-  "ladderStepEnd": "That is the whole step.",
+  "ladderStepEnd": "You finished this step.",
   "placeTitle": "Find your step",
   "placeIntro": "A few questions that get harder. After two misses we stop, and that is your step. Nothing is scored.",
   "placeBegin": "Begin",
   "placeResult": "Your step",
-  "placeBelow": "{n, plural, one {# step below it will be marked as climbed.} other {# steps below it will be marked as climbed.}} They stay open, and any of them can be opened.",
+  "placeBelow": "{n, plural, one {# step below it will be marked as done.} other {# steps below it will be marked as done.}} They stay open, and any of them can be opened.",
   "@placeBelow": {
     "placeholders": {
       "n": {}
@@ -2628,16 +2629,16 @@
   "placeKeep": "Leave my ladder as it is",
   "placeFirst": "Start at the first step. Everything is taught from there.",
   "placeTop": "You answered them all.",
-  "placeTopBody": "{n, plural, one {The # step left will be marked as climbed.} other {The # steps left will be marked as climbed.}} New levels are being written.",
+  "placeTopBody": "{n, plural, one {The # step left will be marked as done.} other {The # steps left will be marked as done.}} New levels are being written.",
   "@placeTopBody": {
     "placeholders": {
       "n": {}
     }
   },
-  "placeTopAccept": "Mark them as climbed",
-  "steadyTitle": "Steadying",
-  "steadyDone": "Steadied.",
-  "steadyDoneBody": "{n, plural, one {# step holds.} other {# steps hold.}} They will come back later, further apart each time.",
+  "placeTopAccept": "Mark them as done",
+  "steadyTitle": "Refresh",
+  "steadyDone": "Refreshed.",
+  "steadyDoneBody": "{n, plural, one {You still remember # step.} other {You still remember # steps.}} They will come back later, further apart each time.",
   "@steadyDoneBody": {
     "placeholders": {
       "n": {}
@@ -2649,7 +2650,7 @@
       "n": {}
     }
   },
-  "steadyNothing": "Nothing needs steadying today.",
+  "steadyNothing": "Nothing to refresh today.",
   "steadyBack": "Back to the ladder",
   "steadyFrom": "From {step}",
   "@steadyFrom": {
@@ -2662,12 +2663,13 @@
   "chapterWords": "Words",
   "chapterExamples": "Examples",
   "chapterNotQuran": "Arabic for learning the language, not from the Quran",
+  "chapterFooter": "Practice Arabic, not from the Quran. AI voice.",
   "endingFallTitle": "Watch the ending fall",
   "endingFallBefore": "What comes before it?",
   "endingFallKnown": "Which house?",
   "endingFallKey": "Gold sits above the line for -u. Teal falls below it for -i.",
-  "chapterMarkDone": "Mark chapter done",
-  "chapterIsDone": "Chapter done",
+  "chapterMarkDone": "Finish for now",
+  "chapterIsDone": "Step done",
   "chapterPageOf": "Page {n} of {total}",
   "@chapterPageOf": {
     "placeholders": {
@@ -2675,7 +2677,8 @@
       "total": {}
     }
   },
-  "chapterPageNext": "Turn the page",
+  "chapterPageSkip": "Skip",
+  "chapterPartQuran": "From the Quran",
   "chapterPageBack": "Page back",
   "chapterPageGo": "Go to page {n}, {kind}",
   "@chapterPageGo": {
@@ -2684,13 +2687,7 @@
       "n": {}
     }
   },
-  "chapterCoverHint": "One idea on each page. Swipe, or tap Turn the page. Stop any time; it opens where you left it.",
-  "chapterCoverPages": "{n} pages",
-  "@chapterCoverPages": {
-    "placeholders": {
-      "n": {}
-    }
-  },
+  "chapterCoverHint": "One small idea at a time. Stop whenever you like; it opens where you left it.",
   "chapterKindCover": "cover",
   "chapterKindTeach": "the idea",
   "chapterKindEnding": "endings",
@@ -2698,7 +2695,7 @@
   "chapterKindExample": "example",
   "chapterKindDrill": "question",
   "chapterKindFinish": "your sentence",
-  "chapterWordsHint": "Read the Arabic, say what it means, then tap the tile to turn it over.",
+  "chapterWordsHint": "Say each one aloud, then tap the card to check.",
   "chapterWordsTurned": "{n} of {total} turned",
   "@chapterWordsTurned": {
     "placeholders": {
@@ -2707,8 +2704,9 @@
     }
   },
   "chapterWordsAll": "All turned. Well read.",
-  "chapterExampleHint": "Read it aloud first. Then tap to see the meaning.",
+  "chapterExampleHint": "Read it aloud first, then check.",
   "chapterExampleShow": "Show the meaning",
+  "chapterExampleSound": "Show how it sounds",
   "chapterExampleOf": "Example {n} of {total}",
   "@chapterExampleOf": {
     "placeholders": {
@@ -2750,7 +2748,7 @@
   "putWholeFirst": "All of it right the first time.",
   "putSayAloud": "Now say it out loud, then play it and compare.",
   "routeAgain": "Once more",
-  "drillSeeIdea": "See the idea again",
+  "drillSeeIdea": "See the rule",
   "missAlTanwin": "A word with al- never takes the n sound at the end.",
   "missEnding": "Same word, but look at its ending.",
   "missAl": "Look for al- (the): one has it and the other does not.",
@@ -2798,7 +2796,7 @@
     }
   },
   "rungAyahFound": "You found it. This is what the ayah says:",
-  "rungAyahFailed": "The ayah did not load. Try again, or turn the page and come back to it.",
+  "rungAyahFailed": "The ayah did not load. Try again, or go on and come back to it.",
   "rungAyahSource": "This page is from the Quran. The text and meanings come from Quran Foundation.",
   "chapterKindQuranWords": "words from the Quran",
   "quranWordsTitle": "Words the Quran repeats",
@@ -2840,7 +2838,7 @@
   "storyHide": "Hide the earlier lines",
   "storyNotReviewed": "This story was written for Jariya and has not yet been checked by a teacher of Arabic.",
   "chapterKindCorrect": "correct the student",
-  "chapterCoverHintLook": "First look and listen, then try it. The rules come together near the end. To read them sooner, tap Open the note.",
+  "chapterCoverHintLook": "Look and listen first, then try it. Stop whenever you like; it opens where you left it.",
   "chapterKindLook": "new words",
   "chapterKindNotice": "what they share",
   "chapterKindNote": "points to remember",
@@ -2869,7 +2867,7 @@
     }
   },
   "noteTitle": "Points to remember",
-  "noteOpen": "Open the note",
+  "noteOpen": "Rules",
   "noteClose": "Close the note",
   "drillAnswerShown": "Here is the answer.",
   "pictureHouse": "A picture of a house",

@@ -11,6 +11,7 @@ import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import type { Correction } from './correct';
 import { MixedText } from './MixedText';
+import { PageNext } from './PageNext';
 import { SpeakButton, useWarm } from './Speak';
 
 /**
@@ -150,16 +151,7 @@ export function CorrectPage({ correction, onNext }: { correction: Correction; on
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
             {copy.putSayAloud}
           </Text>
-          <Pressable
-            testID="correct-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="correct-next" onPress={onNext} />
         </>
       ) : (
         <Pressable testID="correct-show" accessibilityRole="button" onPress={show} style={({ pressed }) => [styles.show, pressed && styles.pressed]}>
@@ -187,7 +179,6 @@ const styles = StyleSheet.create({
   option: { minWidth: 72, minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   show: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   slip: { borderStyle: 'dashed', opacity: 0.6 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },

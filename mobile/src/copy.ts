@@ -608,7 +608,6 @@ const shaped = {
   routePracticeOf: (n: number, total: number) => t("routePracticeOf", { n, total }),
   chapterPageOf: (n: number, total: number) => t("chapterPageOf", { n, total }),
   chapterPageGo: (n: number, kind: string) => t("chapterPageGo", { n, kind }),
-  chapterCoverPages: (n: number) => t("chapterCoverPages", { n }),
   chapterWordsTurned: (n: number, total: number) => t("chapterWordsTurned", { n, total }),
   chapterExampleOf: (n: number, total: number) => t("chapterExampleOf", { n, total }),
   listenOf: (n: number, total: number) => t("listenOf", { n, total }),

@@ -8,6 +8,7 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
 import { AR, arLine } from './arabicFace';
+import { PageNext } from './PageNext';
 import type { Meeting } from './pages';
 import { SpeakButton } from './Speak';
 
@@ -73,16 +74,7 @@ export function MeetPage({ meeting, onNext }: { meeting: Meeting; onNext: () => 
           <Text testID="meet-after" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
             {after}
           </Text>
-          <Pressable
-            testID="meet-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.meetNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="meet-next" label={copy.meetNext} onPress={onNext} />
         </>
       ) : null}
     </View>
@@ -101,8 +93,6 @@ const styles = StyleSheet.create({
   optionText: { fontFamily: font.ui, fontSize: 16, lineHeight: 22 },
   is: { borderWidth: 2.5 },
   other: { opacity: 0.55 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },
 });

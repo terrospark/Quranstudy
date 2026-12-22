@@ -10,6 +10,7 @@ import { useAnnounce } from '../../ui/a11y';
 import { quranLtr } from '../../ui/quranDirection';
 import { TeachText } from './ChapterPages';
 import type { Notice, NoticePlace } from './content/notice';
+import { PageNext } from './PageNext';
 import { plain } from './pages';
 import { useWarm } from './Speak';
 import { speak } from './speak';
@@ -107,16 +108,7 @@ export function NoticePage({ notice, onNext }: { notice: Notice; onNext: () => v
             )}
             <TeachText text={notice.shares} testID="notice-shares" />
           </View>
-          <Pressable
-            testID="notice-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.button, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="notice-next" onPress={onNext} />
         </>
       ) : (
         <View style={styles.places}>
@@ -158,7 +150,6 @@ const styles = StyleSheet.create({
   places: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   place: { flexGrow: 1, flexBasis: 88, minHeight: 52, borderRadius: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   reply: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   button: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },
 });

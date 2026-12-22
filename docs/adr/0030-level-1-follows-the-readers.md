@@ -36,8 +36,18 @@ For Level 1 only, a Rung's pages come in this order. A page appears only where t
 
 - **The pictures lead, inside the design the app already has.** Every step has one picture, standing on an eight-point star, and is met with it everywhere: on the Learn tab, on the ladder, on its cover and on its last page. In the Ground and Levels 2 and 3 it is a companion, not a claim about what a word means.
 - Each step also keeps one of four colours, mixed from the theme's own, so every theme, light or dark, still looks like itself. Increase Contrast leaves only the outline.
-- A question shows its picture only after it is answered. Where a page has a button of its own, "Turn the page" is drawn quieter, so one button leads.
+- A question shows its picture only after it is answered. One button leads on every page (see below).
 - No step looks locked, because none is. Quran pages stay plain. Order, words, questions and saved places did not change.
+
+### Easier to use (added 2026-12-23)
+
+A walk through the first lessons as a beginner found two "next" buttons on one page, a page count that grew after a wrong answer, words only we understood, and answers hidden below the screen.
+
+- **One button, always in the same place.** The bottom bar holds the only way on. It says "Next"; on a question not yet answered it says "Skip", outlined, because no page is a gate. A page's own action takes its place there.
+- **Progress is a bar in parts** (new words, examples, rules, practice, from the Quran), with the part's name above it. The count of pages is no longer shown, because questions asked once more made it grow. A screen reader still hears it.
+- **Everyday words.** Start or Continue, Next, Rules, See the rule, Finish for now, Letters and sounds, Refresh. Rung, Ground, climbing and Steadying stay as our own words in code and documents.
+- **Less to scroll.** Rules sits in the header, a hint shows once per kind of page, pictures are a little smaller, each page opens at its top, and an answer brings its reason into view.
+- **A Learner who already reads Arabic** finds the way past the letters right under the first card. It moves to the foot of the screen once a step is done.
 
 ### What moved to match the books
 

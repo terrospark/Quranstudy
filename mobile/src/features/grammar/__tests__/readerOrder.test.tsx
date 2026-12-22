@@ -142,7 +142,7 @@ describe('a place kept on the phone', () => {
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
     expect(useRoute.getState().places.L1?.['b1-02']).toBeUndefined();
     // No old miss brings back a question this Learner has not been asked.
-    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(1, lessonPages('b1-02').length));
+    expect(screen.getByTestId('beads').props.accessibilityValue).toEqual({ text: copy.chapterPageOf(1, lessonPages('b1-02').length) });
     await fireEvent.press(screen.getByTestId(`bead-${lessonPages('b1-02').length - 1}`));
     expect(screen.queryByTestId('finish-untried')).not.toBeNull();
   });
@@ -152,7 +152,7 @@ describe('a place kept on the phone', () => {
     await render(<RouteChapterScreen waypointId="b1-02" />);
     expect(screen.getByTestId(`lesson-page-${pageId(lessonPages('b1-02')[3])}`)).toBeTruthy();
     // The missed question is still asked once more.
-    expect(screen.getByTestId('page-of')).toHaveTextContent(copy.chapterPageOf(4, lessonPages('b1-02').length + 1));
+    expect(screen.getByTestId('beads').props.accessibilityValue).toEqual({ text: copy.chapterPageOf(4, lessonPages('b1-02').length + 1) });
   });
 
   it('in another level opens where it was left, and is kept as it always was', async () => {

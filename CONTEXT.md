@@ -187,18 +187,18 @@ The one course that takes a Learner from reading the script to the end of the th
 _Avoid_: Madinah Route, Madinah Book, grammar course
 
 **Rung**:
-One chapter of the Arabic Ladder: an explanation, words, examples and Ladder Practice on one point. The interface calls it a "step" with its number ("Step 12"). Progress is the Rungs climbed, kept on the phone per Learner.
+One chapter of the Arabic Ladder: an explanation, words, examples and Ladder Practice on one point. The interface calls it a "step" with its number ("Step 12"). Progress is the Rungs climbed (the interface says "done"), kept on the phone per Learner.
 _Avoid_: Waypoint (the code's older name), lesson, unit
 
 **Level**:
-A stretch of the Arabic Ladder: the Ground (reading the script), then Level 1, 2 and 3 (the order of Books 1, 2 and 3). A Level a teacher of Arabic has not yet read says so.
+A stretch of the Arabic Ladder: the Ground (reading the script; the interface calls it "Letters and sounds"), then Level 1, 2 and 3 (the order of Books 1, 2 and 3). A Level a teacher of Arabic has not yet read says so.
 _Avoid_: Book 1, Book 2, Book 3
 
 **Ladder Practice**: the drills for one Rung of the Arabic Ladder. They use the course's kinds of drill in Jariya's own plain-Arabic sentences, always labelled "not from the Quran", and are never graded (ADR 0014).
 _Avoid_: Route Practice
 
 **Steadying**:
-Meeting a Rung again after climbing it: a short mixed set of questions from Rungs that are due, 1, 3, 7, 21, 60 and then every 120 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
+Meeting a Rung again after climbing it (the interface says "Refresh"): a short mixed set of questions from Rungs that are due, 1, 3, 7, 21, 60 and then every 120 days after the last time. Separate from Review (the server's queue for Hifz and Practice items); it lives on the phone and never marks anything wrong against the Learner.
 _Avoid_: Review (that is the server queue), revision, streak
 
 **Ustādh**:
