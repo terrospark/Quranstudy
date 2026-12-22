@@ -97,4 +97,76 @@ describe('parseWordGrammar', () => {
     const alhamdu = [seg('PREFIX|Al+', 'DET', 'Al'), seg('STEM|POS:N|M|NOM', 'N')];
     expect(parseWordGrammar(alhamdu).state).toBe('definite');
   });
+
+  // Codes from the MAQAM dataset, as imported rows hold them. Forms are made-up letters.
+  describe('MAQAM codes', () => {
+    const word = (pos: string, form = '', more = '') =>
+      seg(`STEM|POS:${pos}${more ? `|${more}` : ''}`, pos, form);
+    const suffix = (code: string) => seg(`SUFFIX|PRON:${code.toUpperCase()}`, 'PRON', code);
+    const prefix = (code: string) => seg(`PREFIX|${code}+`, 'P', code);
+    const ASKING = '\u0623\u064e\u0628\u064e\u062a';
+
+    it.each([
+      ['3mp_pron', '-hum (them)'],
+      ['3ms_pron', '-hu (him)'],
+      ['1s_pron', '-ī (me)'],
+      ['2d_poss', '-kumā (you two)'],
+      ['2fp_dobj', '-kunna (you, feminine plural)'],
+      ['mA_rel', '-mā (what)'],
+      ['man_rel', '-man (whom)'],
+      ['ma_interrog', '-ma (question)'],
+    ])('names the ending %s', (code, name) => {
+      expect(parseWordGrammar([word('PREP'), suffix(code)]).suffixes).toEqual([name]);
+    });
+
+    it('reads -hi from a word that ends so', () => {
+      const form = '\u0628\u0650\u0647\u0650';
+      expect(parseWordGrammar([word('PREP', form), suffix('3ms_pron')]).suffixes).toEqual([
+        '-hi (him)',
+      ]);
+    });
+
+    it('does not call the mā on a particle "what"', () => {
+      expect(parseWordGrammar([word('ACC'), suffix('mA_rel')]).suffixes).toEqual([
+        '-mā (attached)',
+      ]);
+      expect(parseWordGrammar([word('SUB'), suffix('lA_neg')]).suffixes).toEqual(['-lā (not)']);
+    });
+
+    it('names the prefixes, and wa- as an oath only before the Lord', () => {
+      expect(parseWordGrammar([prefix('la_rc'), word('V')]).prefixes).toEqual(['la- (result)']);
+      expect(parseWordGrammar([prefix('li_sub'), word('V')]).prefixes).toEqual(['li- (so that)']);
+      const lord = word('N', '', 'LEM:\u0631\u064e\u0628\u0651');
+      expect(parseWordGrammar([prefix('wa_prep'), lord]).prefixes).toEqual(['wa- (oath)']);
+      expect(parseWordGrammar([prefix('wa_prep'), word('N')]).prefixes).toEqual(['wa- (and)']);
+    });
+
+    it('names a question only where the word opens with one', () => {
+      expect(parseWordGrammar([prefix('>a_ques'), word('V', ASKING)]).prefixes).toEqual([
+        'a- (question)',
+      ]);
+      const own = word('N', ASKING, `LEM:${ASKING}`);
+      expect(parseWordGrammar([prefix('>a_ques'), own]).prefixes).toEqual([]);
+      const other = word('REL', '\u0627\u0644\u0628');
+      expect(parseWordGrammar([prefix('>a_ques'), seg('PREFIX|li+', 'P'), other]).prefixes).toEqual(
+        [],
+      );
+    });
+
+    it('gives the disconnected letters no attached parts', () => {
+      const letters = [prefix('>a_ques'), seg('PREFIX|li+', 'P'), word('INL', ASKING)];
+      expect(parseWordGrammar(letters).line).not.toContain('with prefix');
+    });
+
+    it("never takes an attached object for the verb's own subject", () => {
+      const verb = [
+        word('V', '', 'PERF|3MS'),
+        seg('SUFFIX|PRON:3MS', 'PRON', '\u0640\u0647\u064f'),
+      ];
+      expect(parseWordGrammar(verb).suffixes).toEqual(['-hu (him)']);
+      expect(parseWordGrammar([word('V', '', 'IMPF|3MP'), suffix('3mp_pron')]).suffixes).toEqual([
+        '-hum (them)',
+      ]);
+    });
+  });
 });
