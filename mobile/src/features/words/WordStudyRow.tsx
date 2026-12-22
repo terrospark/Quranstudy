@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { LemmaOccurrence } from '../../api/roots';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
@@ -29,7 +30,7 @@ export const WordStudyRow = memo(function WordStudyRow({ occurrence }: { occurre
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ayah ${verseKey}`}
+      accessibilityLabel={t('tafsirAyah', { key: verseKey })}
       onPress={() =>
         failed ? void refetch() : router.push(`/reader/${occurrence.chapter}?verse=${occurrence.verse}`)
       }

@@ -19,6 +19,7 @@ import { useJariya } from '../src/theme/theme';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import { Glass } from '../src/ui/Glass';
 import { LargeTitle } from '../src/ui/LargeTitle';
+import { BackButton } from '../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
@@ -44,15 +45,6 @@ function Button({
       style={[styles.button, quiet ? styles.quiet : { backgroundColor: j.buttonFill }, disabled && { opacity: 0.5 }]}
     >
       <Text style={[styles.buttonText, { color: quiet ? j.accent : j.buttonInk }]}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Back() {
-  const j = useJariya();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>{`‹ ${copy.readerBack}`}</Text>
     </Pressable>
   );
 }
@@ -101,7 +93,7 @@ export function QuranSelfLockScreen() {
 
   if (!isSelfLockAvailable()) {
     return (
-      <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+      <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
         <View style={styles.stack}>
           <Glass style={styles.card}>
             <Text style={[styles.body, { color: j.ink }]}>{copy.quranLockUnsupported}</Text>
@@ -145,7 +137,7 @@ export function QuranSelfLockScreen() {
   const switchDisabled = lock.busy || foreign || (!enabled && (!learnerId || !hasDailyPortion));
 
   return (
-    <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+    <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranSelfLockIntro}</Text>
 
@@ -264,7 +256,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   quiet: { minHeight: 44 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
   time: { fontFamily: 'Inter-SemiBold', fontSize: 20, minWidth: 72, textAlign: 'center' },
   step: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

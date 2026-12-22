@@ -20,6 +20,9 @@ import { Shimmer } from '../../ui/Shimmer';
 import { arabicFace, wordText } from '../reader/script';
 import { nastaliqText } from '../reader/MushafLines';
 import type { Script } from '../reader/readerSettings';
+import { readerWords } from '../reader/text/readerWords';
+import { formBadgeText } from '../roots/grammarTerms';
+import { wordPageText } from '../roots/wordPageText';
 import { TafsirText } from './TafsirText';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
 
@@ -137,7 +140,7 @@ function InlineRoots({
           <View style={[styles.rootsSummaryDot, { backgroundColor: accentColor }]} />
           <Text style={[styles.rootsSummaryText, { color: textColor }]}>
             {withRoots.length > 0
-              ? `${uniqueRootsCount} ${uniqueRootsCount === 1 ? 'Triliteral Root' : 'Triliteral Roots'}${totalWordsCount > 0 ? ` · ${totalWordsCount} Words` : ''}`
+              ? [wordPageText('rootCount', { n: uniqueRootsCount }), ...(totalWordsCount > 0 ? [wordPageText('wordsTitle', { n: totalWordsCount })] : [])].join(' · ')
               : copy.wordsAndRoots}
           </Text>
         </View>
@@ -167,16 +170,14 @@ function InlineRoots({
             const gloss = matchedWord?.translation.text || item.gloss || '';
             const translit = matchedWord?.transliteration.text || '';
             const wordPos = matchedWord?.position ?? item.location.split(':')[2];
-            const formBadge = item.formLabel && item.formLabel !== 'word'
-              ? item.formLabel.charAt(0).toUpperCase() + item.formLabel.slice(1)
-              : null;
+            const formBadge = formBadgeText(item.formLabel);
 
             return (
               <Pressable
                 key={item.location}
                 testID={`inline-root-card-${item.location}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Root ${letters}${gloss ? `, ${gloss}` : ''}`}
+                accessibilityLabel={gloss ? wordPageText('rootAndGloss', { letters, gloss }) : copy.wordsHeroRoot(letters)}
                 onPress={(event) => {
                   event.stopPropagation();
                   openWord(item.location);
@@ -187,7 +188,7 @@ function InlineRoots({
                 <View style={styles.rootCardTop}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Explore root ${letters}`}
+                    accessibilityLabel={wordPageText('exploreRoot', { letters })}
                     onPress={(event) => {
                       event.stopPropagation();
                       router.push(`/root/${encodeURIComponent(rootObj.letters)}` as never);
@@ -205,7 +206,7 @@ function InlineRoots({
                       {letters}
                     </Text>
                     <Text accessibilityElementsHidden style={[styles.rootPillTag, { color: accentColor }]}>
-                      ROOT ›
+                      {`${wordPageText('rootTag')} ›`}
                     </Text>
                   </Pressable>
 
@@ -244,7 +245,7 @@ function InlineRoots({
                         {matchedWord?.audioUrl && (
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Listen to word ${wordPos}`}
+                            accessibilityLabel={wordPageText('listenWord', { n: wordPos })}
                             onPress={(event) => {
                               event.stopPropagation();
                               if (matchedWord.audioUrl) {
@@ -309,7 +310,7 @@ function InlineRoots({
                     )}
                     {item.lemma && (
                       <View style={[styles.morphBadge, { backgroundColor: withAlpha(textColor, 0.06), borderColor }]}>
-                        <Text style={[styles.morphBadgeText, { color: mutedColor }]}>Lemma </Text>
+                        <Text style={[styles.morphBadgeText, { color: mutedColor }]}>{`${readerWords('lemma')} `}</Text>
                         <Text accessibilityLanguage="ar" style={[styles.morphLemmaArabic, { color: textColor }]}>
                           {item.lemma}
                         </Text>
@@ -327,7 +328,7 @@ function InlineRoots({
       {particles.length > 0 && (
         <View style={[styles.particlesCard, { backgroundColor: cardBg, borderColor }]}>
           <Text style={[styles.particlesLabel, { color: mutedColor }]}>
-            Particles & Pronouns in this Ayah
+            {wordPageText('particles')}
           </Text>
           <View style={styles.particlesRow}>
             {particles.map((item) => {

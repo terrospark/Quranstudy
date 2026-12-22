@@ -2,6 +2,7 @@ import { statTiles } from '../../features/today/statTiles';
 import { router } from '../../navigation/router';
 import { Button, RNHostView } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { copy } from '../../copy';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { streamFill } from '../../features/river/fill';
@@ -40,7 +41,7 @@ function SettingsToolbarButton() {
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),
         tint(j.ink),
-        accessibilityLabel('Profile and settings'),
+        accessibilityLabel(copy.profileAndSettings),
       ]}
     />
   );
@@ -89,7 +90,7 @@ export function TodaySwift() {
   };
 
   return (
-    <SwiftScreen title="Today" trailing={<SettingsToolbarButton />} onRefresh={refresh} testID="today-swift">
+    <SwiftScreen title={copy.tabToday} trailing={<SettingsToolbarButton />} onRefresh={refresh} testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
       <PrayerCardSwift />
       {guest ? <GuestPortionHeroSwift /> : null}

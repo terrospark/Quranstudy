@@ -4,20 +4,23 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../src/api/client';
+import { errorText } from '../../src/api/errorText';
 import { useActiveLearnerId } from '../../src/api/queries';
 import { useLemma, useWordRoot } from '../../src/api/roots';
 import { useStartWord, useVocabWords, type VocabWord } from '../../src/api/vocab';
 import { copy } from '../../src/copy';
 import { WordGrammarLine, WordLemmaSection } from '../../src/features/roots/WordGrammarSection';
 import { WordRootLink } from '../../src/features/roots/WordRootLink';
+import { wordPageText } from '../../src/features/roots/wordPageText';
 import { useJariya } from '../../src/theme/theme';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { Shimmer } from '../../src/ui/Shimmer';
+import { BackButton } from '../../src/ui/BackButton';
 
 const stateLabel = (state: VocabWord['state']) =>
-  state === 'new' ? copy.filterNew : state === 'learning' ? copy.filterLearning : 'Known';
+  state === 'new' ? copy.filterNew : state === 'learning' ? copy.filterLearning : copy.lessonKnown;
 
 export default function PracticeWordRoute() {
   const j = useJariya();
@@ -47,7 +50,7 @@ export default function PracticeWordRoute() {
       {
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'new_word_daily_cap_reached') {
-            setCapMessage("You've reached today's new-word limit.");
+            setCapMessage(wordPageText('capReached'));
           }
         },
       },
@@ -57,14 +60,9 @@ export default function PracticeWordRoute() {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.readerBack}
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-        </Pressable>
+        <View style={styles.back}>
+          <BackButton onPress={() => router.back()} />
+        </View>
         <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
           {copy.wordDetailTitle}
         </Text>
@@ -101,10 +99,10 @@ export default function PracticeWordRoute() {
               </Text>
             </View>
             <View style={styles.stats}>
-              <StatTile label="Occurrences" value={word.occurrences} />
-              {lemmaData.data ? <StatTile label="Surahs" value={surahCount} /> : null}
+              <StatTile label={wordPageText('occurrences')} value={word.occurrences} />
+              {lemmaData.data ? <StatTile label={copy.readTabSurahs} value={surahCount} /> : null}
               {rootLetters ? (
-                <StatTile label="Root letters" value={rootLetters.split('').join(' ')} />
+                <StatTile label={wordPageText('rootLetters')} value={rootLetters.split('').join(' ')} />
               ) : null}
             </View>
           </Glass>
@@ -113,34 +111,34 @@ export default function PracticeWordRoute() {
             {word.state === 'new' ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={start.isSuccess ? 'In your word path' : 'Learn this word'}
+                accessibilityLabel={start.isSuccess ? copy.wordPathInPath : wordPageText('learn')}
                 accessibilityState={{ disabled: start.isPending, busy: start.isPending }}
                 disabled={start.isPending || start.isSuccess}
                 onPress={beginLearning}
                 style={[styles.primaryButton, { backgroundColor: j.buttonFill }]}
               >
                 <Text style={[styles.primaryText, { color: j.buttonInk }]}>
-                  {start.isPending ? 'Adding…' : start.isSuccess ? 'In your word path' : 'Learn this word'}
+                  {start.isPending ? wordPageText('adding') : start.isSuccess ? copy.wordPathInPath : wordPageText('learn')}
                 </Text>
               </Pressable>
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="In your word path"
+                accessibilityLabel={copy.wordPathInPath}
                 onPress={() => router.push('/practice/word-path')}
                 style={[styles.primaryButton, { backgroundColor: j.buttonFill }]}
               >
-                <Text style={[styles.primaryText, { color: j.buttonInk }]}>In your word path</Text>
+                <Text style={[styles.primaryText, { color: j.buttonInk }]}>{copy.wordPathInPath}</Text>
               </Pressable>
             )}
           </View>
           {capReached || capMessage ? (
             <Text accessibilityRole="alert" style={[styles.errorText, { color: j.soft }]}>
-              {capMessage || "You've reached today's new-word limit."}
+              {capMessage || wordPageText('capReached')}
             </Text>
           ) : start.error ? (
             <Text accessibilityRole="alert" style={[styles.errorText, { color: j.soft }]}>
-              {start.error.message}
+              {errorText(start.error)}
             </Text>
           ) : null}
 
@@ -179,7 +177,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   body: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   loading: { paddingHorizontal: 20, paddingTop: 20, gap: 14 },

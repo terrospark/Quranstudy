@@ -14,6 +14,8 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+import { formBadgeText } from '../roots/grammarTerms';
+import { readerWords } from './text/readerWords';
 
 /** Every word of one ayah with its meaning and root; tap a word to study it. */
 export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
@@ -32,7 +34,7 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
   } else if (error) {
     body = <ErrorCard error={error} message={copy.errorAyah} onRetry={refetch} />;
   } else if (settled) {
-    body = <Text style={[sheet.rowText, { color: j.soft }]}>This ayah couldn’t be found</Text>;
+    body = <Text style={[sheet.rowText, { color: j.soft }]}>{readerWords('ayahNotFound')}</Text>;
   } else {
     body = <Shimmer width="100%" height={160} radius={16} />;
   }
@@ -67,14 +69,12 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
   const root = info === undefined ? '' : info?.root ? info.root.letters.split('').join(' ') : '—';
   const rootMeanings = Array.isArray(info?.root?.meaning) ? info!.root!.meaning : [];
   const occurrences = typeof info?.root?.occurrences === 'number' && info.root.occurrences > 0 ? info.root.occurrences : null;
-  const formBadge = info?.formLabel && info.formLabel !== 'word'
-    ? info.formLabel.charAt(0).toUpperCase() + info.formLabel.slice(1)
-    : null;
+  const formBadge = formBadgeText(info?.formLabel);
   const wordFontSize = 28 * face.sizeFactor * fontScale;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${text}: ${word.translation.text}${root && root !== '—' ? `, root ${root}` : ''}`}
+      accessibilityLabel={`${text}: ${word.translation.text}${root && root !== '—' ? `, ${readerWords('rootSpoken', { letters: root })}` : ''}`}
       onPress={() => openWord(word.location)}
       style={[sheet.row, styles.row, { borderColor: j.outline, backgroundColor: j.surface }]}
     >
@@ -105,17 +105,17 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
             )}
             {info?.lemma && (
               <View style={[styles.badge, { backgroundColor: j.goldFaint, borderColor: j.outline }]}>
-                <Text style={[styles.badgeText, { color: j.muted }]}>{`Lemma: ${info.lemma}`}</Text>
+                <Text style={[styles.badgeText, { color: j.muted }]}>{readerWords('lemmaIs', { word: info.lemma })}</Text>
               </View>
             )}
             {occurrences !== null && (
-              <Text style={[styles.freqText, { color: j.muted }]}>{`${occurrences}× in Qur’an`}</Text>
+              <Text style={[styles.freqText, { color: j.muted }]}>{readerWords('timesInQuran', { n: occurrences })}</Text>
             )}
           </View>
         )}
         {rootMeanings.length > 0 && (
           <Text numberOfLines={1} style={[styles.rootMeaningLine, { color: j.soft }]}>
-            {`Root: ${rootMeanings.slice(0, 3).join(', ')}`}
+            {readerWords('rootMeans', { meanings: rootMeanings.slice(0, 3).join(', ') })}
           </Text>
         )}
       </View>

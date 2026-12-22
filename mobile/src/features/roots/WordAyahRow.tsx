@@ -4,12 +4,14 @@ import { router } from '../../navigation/router';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
 import { useVerseAlone } from '../reader/useVerse';
+import { wordPageText } from './wordPageText';
 
 interface Props {
   verseKey: string;
@@ -30,7 +32,7 @@ export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, acce
     <Glass style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? `Ayah ${verseKey}, matching word highlighted`}
+        accessibilityLabel={accessibilityLabel ?? wordPageText('wordHighlighted', { key: verseKey })}
         onPress={() =>
           failed ? void refetch() : router.push(`/reader/${chapter}?verse=${verseNumber}`)
         }
@@ -40,7 +42,7 @@ export const WordAyahRow = memo(function WordAyahRow({ verseKey, locations, acce
           <Text style={[styles.reference, { color: j.muted }]}>{verseKey}</Text>
         </View>
         {failed ? (
-          <Text style={[styles.failed, { color: j.soft }]}>Ayah couldn’t load. Tap to retry.</Text>
+          <Text style={[styles.failed, { color: j.soft }]}>{copy.ayahLoadFailed}</Text>
         ) : verse ? (
           <View style={styles.words}>
             {verse.words

@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../AccessibleText';
 import { Host, Slider as SwiftSlider } from '@expo/ui/swift-ui';
@@ -57,7 +58,7 @@ export function Slider(props: Props) {
     <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: spoken }} style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Slower"
+        accessibilityLabel={copy.decreaseItem(label)}
         accessibilityState={{ disabled: value <= min }}
         onPress={() => nudge(-1)}
         style={styles.button}
@@ -69,7 +70,7 @@ export function Slider(props: Props) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Faster"
+        accessibilityLabel={copy.increaseItem(label)}
         accessibilityState={{ disabled: value >= max }}
         onPress={() => nudge(1)}
         style={styles.button}

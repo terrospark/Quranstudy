@@ -9,6 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useChapters, useRecitation } from '../api/queries';
 import { usePlayer } from '../audio/player';
+import { copy } from '../copy';
+import { readerWords } from '../features/reader/text/readerWords';
+import { t } from '../i18n/store';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import type { ReciterId } from '../api/types';
 import { Icon } from './icons';
@@ -110,7 +113,7 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
   const reciterKind = useReaderSettings((s) => s.reciterKind);
   const reciterSource = useReaderSettings((s) => s.reciterSource);
   const total = useRecitation(reciterId, chapter, reciterKind, reciterSource).data?.length ?? 0;
-  const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? `Surah ${chapter}`;
+  const name = useChapters().data?.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
   const ayah = verseKey ? Number(verseKey.split(':')[1]) : null;
 
   const open = () => router.push((ayah ? `/reader/${chapter}?verse=${ayah}` : `/reader/${chapter}`) as never);
@@ -120,7 +123,7 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
       <Pressable
         testID="now-playing-body"
         accessibilityRole="button"
-        accessibilityLabel={`Now playing ${name}${ayah ? `, ayah ${ayah}` : ''}. Open reader`}
+        accessibilityLabel={ayah ? readerWords('nowPlayingAyah', { name, n: ayah }) : readerWords('nowPlaying', { name })}
         onPress={open}
         style={styles.body}
       >
@@ -129,15 +132,15 @@ function PillContent({ chapter, reciterId, compact }: { chapter: number; reciter
         </Text>
         {ayah && !compact ? (
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={[styles.ayah, { color: j.soft }]}>
-            {`Ayah ${ayah}`}
+            {t('ayahLabel', { n: ayah })}
           </Text>
         ) : null}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={toggle} style={styles.button}>
+      <Pressable accessibilityRole="button" accessibilityLabel={playing ? copy.pause : copy.play} onPress={toggle} style={styles.button}>
         <Icon name={playing ? 'pause' : 'play'} color={j.ink} size={22} />
       </Pressable>
       {!compact && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Stop recitation" onPress={stop} style={styles.button}>
+        <Pressable accessibilityRole="button" accessibilityLabel={readerWords('stopRecitation')} onPress={stop} style={styles.button}>
           <Icon name="close" color={j.soft} size={20} />
         </Pressable>
       )}

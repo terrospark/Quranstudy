@@ -5,6 +5,9 @@ import QuranLock from '../../app/quran-lock';
 import { ApiError } from '../../src/api/client';
 import { quranLockNative } from '../../src/native/quranLock';
 import { useChildDevice } from '../../src/state/childDevice';
+import { useInterfaceLanguage } from '../../src/i18n/store';
+import { useWelcome } from '../../src/state/welcome';
+import { latinWordsOn } from '../../src/test-utils/spokenText';
 import { waitFor } from '../../src/test-utils/waitFor';
 
 const mockApi = jest.fn();
@@ -205,5 +208,22 @@ describe('Quran Lock child screen', () => {
     expect(screen.queryByLabelText('Open Usage Access settings')).toBeNull();
     await act(async () => {});
     expect(mockApi).not.toHaveBeenCalled();
+  });
+
+  it('holds no English in Arabic, before and after the PIN', async () => {
+    useWelcome.setState({ done: true });
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    try {
+      await renderScreen();
+      const pin = await find(() => screen.getByLabelText('رمز الوالد'));
+      // The apps on the phone keep their own names.
+      expect(latinWordsOn(screen.toJSON(), ['PIN'])).toEqual([]);
+      await fireEvent.changeText(pin, '123456');
+      await fireEvent.press(screen.getByLabelText('غيّر الإعدادات'));
+      await find(() => screen.getByRole('switch'));
+      expect(latinWordsOn(screen.toJSON(), ['PIN', 'Maps'])).toEqual([]);
+    } finally {
+      await act(async () => useInterfaceLanguage.setState({ account: null, byLearner: {} }));
+    }
   });
 });

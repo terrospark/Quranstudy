@@ -1,5 +1,6 @@
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { t } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { arcPath, clamp01 } from './arc';
 import { useFill } from './useFill';
@@ -29,7 +30,7 @@ export function ProgressRing({ value, size = 48, label }: Props) {
       height={size}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={label ? `${label}, ${pct} percent` : `${pct} percent`}
+      accessibilityLabel={label ? t('readerWords.percentOf', { label, n: pct }) : t('readerWords.percent', { n: pct })}
       accessibilityValue={{ min: 0, max: 100, now: pct }}
     >
       <Path d={path} stroke={j.track} strokeWidth={STROKE} fill="none" />

@@ -1,3 +1,7 @@
+import { familyText } from './familyText';
+import { errorText } from '../../api/errorText';
+import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { router } from '../../navigation/router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -23,10 +27,7 @@ import { ConsentStep } from './ConsentStep';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
 type Age = NewChild['ageBand'];
-const AGES = [
-  { value: 'under_13', label: 'Under 13' },
-  { value: '13_17', label: '13–17' },
-] as const;
+const AGES: readonly Age[] = ['under_13', '13_17'];
 
 function Chips<T extends string>({
   label,
@@ -99,11 +100,11 @@ export function AddChildForm() {
   const draft = (): NewChild | null => {
     const name = nickname.trim();
     if (name.length < 1 || name.length > 30) {
-      setError('Enter a nickname, 1 to 30 characters.');
+      setError(familyText('nicknameError'));
       return null;
     }
     if (!age) {
-      setError('Choose their age.');
+      setError(familyText('chooseAge'));
       return null;
     }
     setError(null);
@@ -119,7 +120,7 @@ export function AddChildForm() {
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'consent_required') return false;
-      setError(e instanceof Error ? e.message : 'Could not add the child.');
+      setError(errorText(e, familyText('addChildFailed')));
       setStep('form');
       return true;
     }
@@ -132,7 +133,7 @@ export function AddChildForm() {
       setSent(true);
     } catch (e) {
       setSent(false);
-      setMessage(e instanceof Error ? e.message : 'Could not send the email.');
+      setMessage(errorText(e, familyText('emailFailed')));
     }
   };
 
@@ -146,7 +147,7 @@ export function AddChildForm() {
       const read = await consent.refetch();
       const status = read.isError ? undefined : read.data;
       if (!status) {
-        setError('We could not check consent. Check your internet and try again.');
+        setError(familyText('consentCheckFailed'));
         return;
       }
       if (status === 'confirmed' && (await create(child))) return;
@@ -171,11 +172,11 @@ export function AddChildForm() {
       const read = await consent.refetch();
       const status = read.isError ? undefined : read.data;
       if (!status) {
-        setMessage('We could not check consent. Check your internet and try again.');
+        setMessage(familyText('consentCheckFailed'));
       } else if (status !== 'confirmed') {
-        setMessage('Not confirmed yet. Open the link in the email we sent you.');
+        setMessage(familyText('consentPending'));
       } else if (!(await create(child))) {
-        setMessage('Not confirmed yet. Open the link in the email we sent you.');
+        setMessage(familyText('consentPending'));
       }
     } finally {
       inFlight.current = false;
@@ -198,12 +199,12 @@ export function AddChildForm() {
         />
       ) : (
         <>
-          <Text style={[sheet.heading, { color: j.ink }]}>Add a child</Text>
+          <Text style={[sheet.heading, { color: j.ink }]}>{familyText('addChildTitle')}</Text>
           <View style={{ gap: 8 }}>
-            <Text style={[sheet.label, { color: j.muted }]}>Nickname</Text>
+            <Text style={[sheet.label, { color: j.muted }]}>{familyText('nickname')}</Text>
             <TextInput
-              accessibilityLabel="Nickname"
-              placeholder="Nickname"
+              accessibilityLabel={familyText('nickname')}
+              placeholder={familyText('nickname')}
               placeholderTextColor={j.muted}
               maxLength={30}
               value={nickname}
@@ -221,12 +222,12 @@ export function AddChildForm() {
               }}
             />
             <Text style={{ fontFamily: 'Inter-Regular', fontSize: 13, color: j.soft }}>
-              Use a nickname, not their full name.
+              {familyText('nicknameHint')}
             </Text>
           </View>
-          <SegmentedControl label="Age" options={AGES} value={(age ?? '') as Age} onChange={setAge} />
-          <Chips label="Reading level" labels={LEVEL_LABELS} value={level} onChange={setLevel} />
-          <Chips label="Main goal" labels={GOAL_LABELS} value={goal} onChange={setGoal} />
+          <SegmentedControl label={familyText('age')} options={AGES.map((band) => ({ value: band, label: t(`ageBand.${band}`) }))} value={(age ?? '') as Age} onChange={setAge} />
+          <Chips label={familyText('readingLevel')} labels={LEVEL_LABELS} value={level} onChange={setLevel} />
+          <Chips label={familyText('mainGoal')} labels={GOAL_LABELS} value={goal} onChange={setGoal} />
           {error && (
             <Text accessibilityRole="alert" style={{ fontFamily: 'Inter-Regular', fontSize: 15, color: j.error }}>
               {error}
@@ -234,13 +235,13 @@ export function AddChildForm() {
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add child"
+            accessibilityLabel={familyText('addChild')}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={() => void onAdd()}
             style={[sheet.button, { backgroundColor: j.buttonFill, opacity: busy ? 0.6 : 1 }]}
           >
-            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{busy ? 'Saving…' : 'Add child'}</Text>
+            <Text style={[sheet.buttonText, { color: j.buttonInk }]}>{busy ? copy.lessonSaving : familyText('addChild')}</Text>
           </Pressable>
         </>
       )}

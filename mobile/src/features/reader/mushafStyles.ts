@@ -3,6 +3,7 @@ import { accentHex } from '../../theme/accents';
 import { palette, type Jariya } from '../../theme/palettes';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
+import { t } from '../../i18n/store';
 import { pageText } from './text/page';
 
 /**
@@ -54,8 +55,12 @@ export interface MushafStyle {
 export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
   green: {
     id: 'green',
-    name: 'Madinah Green',
-    description: 'Ivory paper with classic Madinah green surah banners and medallions.',
+    get name() {
+      return t('mushafPaper.green.name');
+    },
+    get description() {
+      return t('mushafPaper.green.description');
+    },
     isDark: false,
     page: '#FAF7F0',
     ink: '#111315',
@@ -78,8 +83,12 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
   },
   cyan: {
     id: 'cyan',
-    name: 'Cyan & Rose',
-    description: 'Madinah floral edition with cyan arabesque banners and rose medallions.',
+    get name() {
+      return t('mushafPaper.cyan.name');
+    },
+    get description() {
+      return t('mushafPaper.cyan.description');
+    },
     isDark: false,
     page: '#FAF8F4',
     ink: '#111315',
@@ -102,8 +111,12 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
   },
   warm: {
     id: 'warm',
-    name: 'Warm Parchment',
-    description: 'Soft cream parchment with sepia ink and gold-olive ornaments for long sessions.',
+    get name() {
+      return t('mushafPaper.warm.name');
+    },
+    get description() {
+      return t('mushafPaper.warm.description');
+    },
     isDark: false,
     page: '#F4ECD8',
     ink: '#1A140E',
@@ -126,8 +139,12 @@ export const MUSHAF_STYLES: Record<MushafStyleId, MushafStyle> = {
   },
   night: {
     id: 'night',
-    name: 'Madinah Night',
-    description: 'Charcoal paper with glare-free high-contrast ivory ink (14:1 contrast) and gold medallions.',
+    get name() {
+      return t('mushafPaper.night.name');
+    },
+    get description() {
+      return t('mushafPaper.night.description');
+    },
     isDark: true,
     page: '#15171A',
     ink: '#EDE9E1',

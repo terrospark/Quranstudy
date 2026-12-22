@@ -291,7 +291,7 @@ export function MapSheetSwift() {
             >
               <VStack alignment="leading" spacing={8} modifiers={[padding({ top: 0, bottom: 110, horizontal: 12 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}>
                 {w.chapters.error ? <SwiftError error={w.chapters.error} message={copy.errorSurah} onRetry={() => void w.chapters.refetch()} /> : null}
-                {!w.chapters.error && !w.chapters.data ? <SwiftLoading label="Loading" /> : null}
+                {!w.chapters.error && !w.chapters.data ? <SwiftLoading label={copy.readLoading} /> : null}
                 {w.now ? <NowReading w={w} now={w.now} /> : null}
                 {w.chapters.data && w.list.length === 0 ? (
                   <VStack alignment="center" spacing={0} modifiers={[padding({ vertical: 36, horizontal: 20 }), frame({ maxWidth: Infinity })]}>

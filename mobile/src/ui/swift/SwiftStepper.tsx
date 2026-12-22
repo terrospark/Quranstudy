@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { HStack, Spacer, Text } from '@expo/ui/swift-ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../theme/theme';
@@ -14,8 +15,8 @@ export function SwiftStepper({ label, value, min, max, onChange }: Props) {
     <HStack spacing={12} alignment="center">
       <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${label} ${value}`}</Text>
       <Spacer />
-      <SwiftIconButton hitArea systemImage="minus" label={`Decrease ${lower}`} disabled={value <= min} onPress={() => onChange(value - 1)} />
-      <SwiftIconButton hitArea systemImage="plus" label={`Increase ${lower}`} disabled={value >= max} onPress={() => onChange(value + 1)} />
+      <SwiftIconButton hitArea systemImage="minus" label={copy.decreaseItem(lower)} disabled={value <= min} onPress={() => onChange(value - 1)} />
+      <SwiftIconButton hitArea systemImage="plus" label={copy.increaseItem(lower)} disabled={value >= max} onPress={() => onChange(value + 1)} />
     </HStack>
   );
 }

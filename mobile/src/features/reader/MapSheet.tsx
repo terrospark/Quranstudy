@@ -3,6 +3,7 @@ import { memo, useEffect, useRef } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { Chapter } from '../../api/types';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { haptics } from '../../haptics';
 import { useBookmarks } from '../../state/bookmarks';
 import { useJariya } from '../../theme/theme';
@@ -16,6 +17,8 @@ import { ShimmerList } from '../../ui/Shimmer';
 import { PLACES, goFromSheet, usePlaySurah, useSurahChooser, type SurahChooser } from './surahChooser';
 import { surahChooserText as text } from './surahChooserText';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
+import { pageText } from './text/page';
+import { readerWords } from './text/readerWords';
 
 /** The surah's number inside an eight-point star: two squares, one turned 45 degrees. */
 function StarBadge({ n }: { n: number }) {
@@ -105,22 +108,22 @@ function SavedBookmarks({ chapters }: { chapters: readonly Chapter[] }) {
     <Glass testID="saved-bookmarks-section" style={[styles.bookmarksCard, { borderColor: j.glassEdge }]}>
       <View style={styles.bookmarksHeader}>
         <Icon name="bookmark" color={j.accent} size={15} />
-        <Text style={[styles.bookmarksTitle, { color: j.muted }]}>Saved Bookmarks</Text>
+        <Text style={[styles.bookmarksTitle, { color: j.muted }]}>{readerWords('savedBookmarks')}</Text>
       </View>
       {bookmarks.slice(0, 6).map((b, idx) => {
         const ch = chapters.find((c) => c.id === b.chapter);
-        const title = ch ? `${ch.nameSimple} · Ayah ${b.verse}` : `Ayah ${b.verseKey}`;
-        const sub = b.pageNumber ? `Page ${b.pageNumber}` : `Surah ${b.chapter}`;
+        const title = ch ? readerWords('placeInSurah', { name: ch.nameSimple, n: b.verse }) : t('tafsirAyah', { key: b.verseKey });
+        const sub = b.pageNumber ? pageText.pageLabel(b.pageNumber) : copy.surahNumber(b.chapter);
         const path = b.pageNumber ? `/reader/${b.chapter}?page=${b.pageNumber}&verse=${b.verse}` : `/reader/${b.chapter}?verse=${b.verse}`;
         return (
           <View key={b.verseKey} style={[styles.bookmarkRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: j.outline }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Saved bookmark ${title}`} onPress={() => goFromSheet(path)} style={styles.bookmarkMain}>
+            <Pressable accessibilityRole="button" accessibilityLabel={readerWords('savedBookmark', { place: title })} onPress={() => goFromSheet(path)} style={styles.bookmarkMain}>
               <Text style={[styles.bookmarkName, { color: j.ink }]}>{title}</Text>
               <Text style={[styles.bookmarkSub, { color: j.muted }]}>{sub}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Remove bookmark ${b.verseKey}`}
+              accessibilityLabel={readerWords('removeBookmark', { key: b.verseKey })}
               onPress={() => {
                 void haptics.select();
                 removeBookmark(b.verseKey);

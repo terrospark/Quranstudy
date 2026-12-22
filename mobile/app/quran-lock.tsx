@@ -1,3 +1,4 @@
+import { errorText } from '../src/api/errorText';
 import { router } from '../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -7,6 +8,7 @@ import { ApiError } from '../src/api/client';
 import { TIME_RE, useQuranLock, useUpdateQuranLock, type QuranLockChanges } from '../src/api/quranLock';
 import { config } from '../src/config';
 import { copy } from '../src/copy';
+import { t } from '../src/i18n/store';
 import { ChildLockScreen } from '../src/features/quranLock/child/ChildLockScreen';
 import { syncQuranLock } from '../src/features/quranLock/sync';
 import { quranLockNative, type LaunchableApp, type Permissions } from '../src/native/quranLock';
@@ -18,6 +20,7 @@ import { ErrorCard } from '../src/ui/ErrorCard';
 import { Glass } from '../src/ui/Glass';
 import { LargeTitle } from '../src/ui/LargeTitle';
 import { NativeOnly } from '../src/platform/NativeOnly';
+import { BackButton } from '../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -27,7 +30,7 @@ function friendly(e: unknown): string {
     if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
     if (e.code === 'consent_required') return copy.quranLockNoConsent;
-    return e.message || copy.quranLockGeneric;
+    return errorText(e, copy.quranLockGeneric);
   }
   return copy.quranLockGeneric;
 }
@@ -48,20 +51,11 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
   );
 }
 
-function Back() {
-  const j = useJariya();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
-    </Pressable>
-  );
-}
-
 function PermissionRow({ name, granted, openLabel, onOpen }: { name: string; granted: boolean; openLabel: string; onOpen: () => void }) {
   const j = useJariya();
   return (
     <View style={styles.permRow}>
-      <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{`${name}: ${granted ? 'allowed' : 'not allowed'}`}</Text>
+      <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{t(granted ? 'androidLock.allowed' : 'androidLock.notAllowed', { name })}</Text>
       <Button quiet title={openLabel} onPress={onOpen} />
     </View>
   );
@@ -96,7 +90,7 @@ function AndroidQuranLockScreen() {
 
   if (!supported) {
     return (
-      <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+      <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
         <View style={styles.stack}>
           <Glass style={styles.card}>
             <Text style={[styles.body, { color: j.ink }]}>{copy.quranLockUnsupported}</Text>
@@ -137,22 +131,22 @@ function AndroidQuranLockScreen() {
   };
 
   return (
-    <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+    <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockIntro}</Text>
 
         <Glass style={styles.card}>
-          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Permissions</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{t('androidLock.permissions')}</Text>
           <PermissionRow
-            name="Usage Access"
+            name={t('androidLock.usage')}
             granted={perms?.usageAccess === true}
-            openLabel="Open Usage Access settings"
+            openLabel={t('androidLock.openUsage')}
             onOpen={() => void quranLockNative.openUsageAccessSettings()}
           />
           <PermissionRow
-            name="Display over other apps"
+            name={t('androidLock.overlay')}
             granted={perms?.overlay === true}
-            openLabel="Open Display over other apps settings"
+            openLabel={t('androidLock.openOverlay')}
             onOpen={() => void quranLockNative.openOverlaySettings()}
           />
         </Glass>
@@ -165,24 +159,24 @@ function AndroidQuranLockScreen() {
 
         {!unlocked ? (
           <Glass style={styles.card}>
-            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Parent PIN needed</Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{t('androidLock.pinNeeded')}</Text>
             <Text style={[styles.note, { color: j.soft }]}>
-              Settings are read-only until a parent types their Parent PIN. The PIN is not saved.
+              {t('androidLock.pinWhy')}
             </Text>
             <TextInput
-              accessibilityLabel="Parent PIN"
-              placeholder="Parent PIN"
+              accessibilityLabel={copy.quranChildPinLabel}
+              placeholder={copy.quranChildPinLabel}
               placeholderTextColor={j.muted}
               keyboardType="number-pad"
               secureTextEntry
               {...pinFieldProps}
               maxLength={6}
               value={pin}
-              onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(text) => setPin(text.replace(/\D/g, '').slice(0, 6))}
               style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
             />
             <Button
-              title="Change settings"
+              title={t('androidLock.change')}
               disabled={!PIN_RE.test(pin)}
               onPress={() => {
                 setError(null);
@@ -196,9 +190,9 @@ function AndroidQuranLockScreen() {
           <>
             <Glass style={styles.card}>
               <View style={styles.permRow}>
-                <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{data.enabled ? 'Quran Lock is on' : 'Quran Lock is off'}</Text>
+                <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{data.enabled ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
                 <Switch
-                  accessibilityLabel="Quran Lock on or off"
+                  accessibilityLabel={t('androidLock.toggle')}
                   value={data.enabled}
                   disabled={busy}
                   onValueChange={(on) => (on ? setDisclosing(true) : change({ enabled: false }))}
@@ -218,14 +212,14 @@ function AndroidQuranLockScreen() {
                   disabled={busy}
                   onPress={() => change({ enabled: true, acknowledgedPolicy: true }, () => setDisclosing(false))}
                 />
-                <Button quiet title="Not now" onPress={() => setDisclosing(false)} />
+                <Button quiet title={copy.quranLockParentNotNow} onPress={() => setDisclosing(false)} />
               </Glass>
             )}
 
             <Glass style={styles.card}>
-              <Text style={[styles.label, { color: j.soft }]}>Lock Start Time (24-hour, like 16:00)</Text>
+              <Text style={[styles.label, { color: j.soft }]}>{copy.quranLockParentStartLabel}</Text>
               <TextInput
-                accessibilityLabel="Lock Start Time"
+                accessibilityLabel={copy.quranLockParentStartA11y}
                 placeholderTextColor={j.muted}
                 keyboardType="numbers-and-punctuation"
                 maxLength={5}
@@ -234,26 +228,26 @@ function AndroidQuranLockScreen() {
                 style={[styles.input, { color: j.ink, borderColor: j.outline, backgroundColor: j.surface }]}
               />
               <Button
-                title="Save start time"
+                title={copy.quranLockParentSaveStart}
                 disabled={busy || time === null || !TIME_RE.test(time) || time === data.lockStartTime}
                 onPress={() => time && change({ lockStartTime: time }, () => setTime(null))}
               />
             </Glass>
 
             <Glass style={styles.card}>
-              <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>Apps that stay open</Text>
+              <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>{copy.quranLockParentAppsTitle}</Text>
               {data.allowlist.map((a) => (
                 <View key={a.package} style={styles.permRow}>
                   <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{a.label}</Text>
-                  <Button quiet title={`Remove ${a.label}`} disabled={busy} onPress={() => change({ allowlistRemove: [a.package] })} />
+                  <Button quiet title={copy.quranLockParentRemove({ label: a.label })} disabled={busy} onPress={() => change({ allowlistRemove: [a.package] })} />
                 </View>
               ))}
-              {data.allowlist.length === 0 && <Text style={[styles.note, { color: j.soft }]}>No apps added yet.</Text>}
+              {data.allowlist.length === 0 && <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockParentNoApps}</Text>}
               <Text style={[styles.note, { color: j.soft }]}>
-                The list of apps on this phone is only shown here. Only the app you add is sent.
+                {t('androidLock.listPrivate')}
               </Text>
               {apps === null ? (
-                <Button quiet title="Add an app" onPress={loadApps} />
+                <Button quiet title={t('androidLock.addApp')} onPress={loadApps} />
               ) : (
                 apps
                   .filter((a) => !allowed.has(a.package))
@@ -261,7 +255,7 @@ function AndroidQuranLockScreen() {
                     <Button
                       key={a.package}
                       quiet
-                      title={`Add ${a.label}`}
+                      title={t('androidLock.add', { name: a.label })}
                       disabled={busy}
                       onPress={() => change({ allowlistAdd: [{ package: a.package, label: a.label }] })}
                     />
@@ -287,7 +281,6 @@ const styles = StyleSheet.create({
   quiet: { minHeight: 44 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   permRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });
 
 /**

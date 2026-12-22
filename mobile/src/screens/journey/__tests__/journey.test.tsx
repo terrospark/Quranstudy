@@ -4,6 +4,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React from 'react';
 import { JourneyNative } from '../JourneyNative';
 import { JourneySwift } from '../JourneySwift';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import { useBookmarks } from '../../../state/bookmarks';
+import { useWelcome } from '../../../state/welcome';
+import { latinWordsOn, wordsOn } from '../../../test-utils/spokenText';
 
 const mockProfile = {
   identity: { id: 'l1', kind: 'self', displayName: 'Aminu', avatarKey: null, level: 'reads_fluently', goal: 'daily_reading' },
@@ -138,5 +142,52 @@ describe('Journey screens (QHVLE Phase 5)', () => {
       expect(screen.queryByText('2026-11-18')).toBeNull();
       expect(screen.getAllByText('Nov 18, 2026').length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe.each([
+  ['native', JourneyNative],
+  ['SwiftUI', JourneySwift],
+])('Progress for someone who reads only Arabic (%s)', (_name, Screen) => {
+  const full = {
+    ...mockProfile,
+    identity: { ...mockProfile.identity, createdAt: '2026-03-04T08:00:00.000Z' },
+    streak: { current: 4, longest: 9, graceAvailable: true, lastCompleted: '2026-11-18' },
+    activity: [
+      { date: '2026-11-17', ayahsRead: 3, seconds: 600, dailyPortionCompleted: true, targetMet: true, restDay: false },
+      { date: '2026-11-18', ayahsRead: 1, seconds: 60, dailyPortionCompleted: false, targetMet: false, restDay: false },
+    ],
+    vocabulary: { ...mockProfile.vocabulary, stageCounts: { unseen: 1, introduced: 2, learning: 3, developing: 4, established: 5, mastered: 6 }, establishedMastered: 11 },
+    hifzDetail: { target: { scope: 'juz', memorizedInScope: 2, paceStatus: 'on_pace' } },
+    badges: ['first_lesson', 'first_khatmah', 'unit_letters', 'unit_sounds', 'unit_joining', 'streak_7'].map((badgeKey) => ({ badgeKey, awardedAt: '2026-11-02T08:00:00.000Z' })),
+    lessons: [{ id: 'x' }],
+    planHistory: [{ id: 'p1', date: '2026-11-17', activitiesCompleted: 2, activitiesTotal: 3 }],
+    todayPlan: { estimatedDurationMinutes: 12, vocabulary: { dueReviews: 3, newWords: 2, contextExercises: 1 } },
+    reflection: { from: '2:255', to: '2:255' },
+  };
+
+  beforeEach(() => {
+    useWelcome.setState({ done: true });
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useBookmarks.setState({ memoDetails: { '1:1': { repsCompleted: 3, reviewsCount: 2 } } } as never);
+    mockUseLearnerProfile.mockReturnValue({ data: full, isLoading: false, error: null, refetch: jest.fn() } as never);
+  });
+  afterEach(() => {
+    useInterfaceLanguage.setState({ account: null, byLearner: {} });
+    useBookmarks.setState({ memoDetails: {} } as never);
+  });
+
+  it('shows and says no Latin letters but the Learner’s name', async () => {
+    await render(wrap(<Screen />));
+    for (const id of ['hifz', 'vocabulary', 'history']) {
+      const toggle = screen.queryByTestId(`journey-group-${id}-toggle`);
+      if (toggle) await fireEvent.press(toggle);
+    }
+    for (const closed of screen.queryAllByLabelText(/، توسيع$/)) await fireEvent.press(closed);
+    const words = wordsOn(screen.toJSON());
+    expect(words).toContain('21 من آخر 28 يومًا');
+    expect(words).toContain('وحدة الحروف');
+    // The Learner's initial stands on the profile button.
+    expect(latinWordsOn(screen.toJSON(), ['Aminu']).filter((s) => s !== 'A')).toEqual([]);
   });
 });

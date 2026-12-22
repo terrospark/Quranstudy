@@ -13,6 +13,7 @@ import { adhkarStepWanted, useAdhkarStep, useAdhkarStepAt, type AdhkarStepModel 
 import { useLockRequiresAdhkar } from '../../features/today/useLockRequiresAdhkar';
 import { RootLettersBox, useRootOfTheDayLine } from '../../features/roots/RootOfTheDayCard';
 import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
+import { reflectionText } from '../../features/today/todayText';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
@@ -143,9 +144,9 @@ export function ReflectionSwift() {
   return (
     <SwiftCard testID="reflection-card">
       <HStack spacing={8} alignment="center">
-        <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>Reflection of the day</Text>
+        <Text modifiers={[swiftFont('display', 18), foregroundStyle(j.ink)]}>{reflectionText.title}</Text>
         <Spacer />
-        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>QUR’AN</Text>
+        <Text modifiers={[swiftFont('uiSemiBold', 11), foregroundStyle(j.accent)]}>{reflectionText.tag}</Text>
       </HStack>
       {/* The host view clips at its edges; the padding keeps tall marks on the first line and tails on the last inside it. */}
       <RNHostView matchContents={{ vertical: true }}>

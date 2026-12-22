@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { router } from '../../navigation/router';
 import { copy } from '../../copy';
+import { readerWords } from './text/readerWords';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { Chips } from '../../ui/Chips';
@@ -159,7 +160,7 @@ export function PlaybackSheet() {
       />
       {sleepRemaining !== null && (
         <Text testID="sleep-timer-countdown" style={[styles.creditText, { color: j.accent }]}>
-          {`Pausing recitation in ${sleepRemaining} min`}
+          {readerWords('pausingIn', { n: sleepRemaining })}
         </Text>
       )}
 

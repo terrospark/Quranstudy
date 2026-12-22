@@ -7,7 +7,11 @@ import { useChapters, useQuranSearch, useVerseByKey } from '../../../src/api/que
 import type { QuranSearchHit } from '../../../src/api/types';
 import { useReaderSettings } from '../../../src/features/reader/readerSettings';
 import { translationForDisplay } from '../../../src/features/reader/VerseTile';
+import { copy } from '../../../src/copy';
 import { highlightParts, markedWords, queryWords } from '../../../src/features/search/highlight';
+import { searchText, suggestedSearches } from '../../../src/features/search/searchText';
+import { useSettledQuery } from '../../../src/features/search/useSettledQuery';
+import { useLanguageCode } from '../../../src/i18n/store';
 import { haptics } from '../../../src/haptics';
 import { withAlpha } from '../../../src/theme/contrast';
 import { useJariya } from '../../../src/theme/theme';
@@ -19,8 +23,6 @@ import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
 import { Card } from '../../../src/ui/primitives/Card';
 import { quranLtr } from '../../../src/ui/quranDirection';
-
-const SUGGESTED_SEARCHES = ['Mercy', 'Patience', 'Light', 'Guidance', '2:255', '67:1'] as const;
 
 function verseLocation(key: string): { chapter: number; verse: number } | null {
   const match = /^(\d{1,3}):(\d{1,3})$/.exec(key.trim());
@@ -78,7 +80,7 @@ function SearchResultRow({ hit, rank, translationId, chapterName, query }: Searc
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Rank ${rank}, ${chapterName}, ayah ${location.verse}`}
+      accessibilityLabel={searchText('rankLabel', { rank, surah: chapterName, n: location.verse })}
       onPress={() => router.push(`/reader/${location.chapter}?verse=${location.verse}` as never)}
       style={({ pressed }) => [
         styles.result,
@@ -110,11 +112,11 @@ function SearchResultRow({ hit, rank, translationId, chapterName, query }: Searc
         </AccessibleText>
       )}
       {!cleanTranslation && !rawMatch && verseQuery.isLoading && (
-        <AccessibleText style={[styles.match, { color: j.soft }]}>Loading translation…</AccessibleText>
+        <AccessibleText style={[styles.match, { color: j.soft }]}>{searchText('loadingTranslation')}</AccessibleText>
       )}
       {!cleanTranslation && !verseQuery.isLoading && !rawMatch && (
         <AccessibleText style={[styles.match, { color: j.soft }]}>
-          {verseQuery.isError ? 'Translation unavailable.' : 'Selected translation unavailable.'}
+          {searchText(verseQuery.isError ? 'translationFailed' : 'translationMissing')}
         </AccessibleText>
       )}
       {!!rawMatch && !cleanTranslation && (
@@ -140,13 +142,16 @@ export default function Search() {
   const { query, page } = state;
   const searchBar = useRef<SearchBarCommands>(null);
   const translationId = useReaderSettings((s) => s.translationId);
+  useLanguageCode(); // the words below follow the interface language
   const j = useJariya();
   const tabInset = useTabContentInset();
   const chapterQuery = useChapters();
   const chapters = useMemo(() => chapterQuery.data ?? [], [chapterQuery.data]);
   const directJump = useMemo(() => verseLocation(query), [query]);
   const directChapter = directJump ? chapters.find((c) => c.id === directJump.chapter) : undefined;
-  const search = useQuranSearch(query, translationId, page);
+  const directName = directJump ? (directChapter?.nameSimple ?? copy.surahNumber(directJump.chapter)) : '';
+  const settled = useSettledQuery(query);
+  const search = useQuranSearch(settled.query, translationId, page);
   const hits = search.data?.result?.verses ?? [];
   const chapterNames = useMemo(() => new Map(chapters.map((chapter) => [chapter.id, chapter.nameSimple])), [chapters]);
 
@@ -162,16 +167,22 @@ export default function Search() {
     void haptics.select();
     searchBar.current?.setText(term);
     changeQuery(term);
+    settled.settle(term);
   };
 
   return (
     <>
-      <Stack.Title large>Search Quran</Stack.Title>
+      <Stack.Title large>{searchText('title')}</Stack.Title>
       <Stack.SearchBar
         ref={searchBar}
-        placeholder="Word, phrase, surah, or ayah (2:255)"
+        placeholder={searchText('placeholder')}
         placement="automatic"
         onChangeText={(event) => changeQuery(event.nativeEvent.text ?? '')}
+        onSearchButtonPress={(event) => {
+          const text = event.nativeEvent.text ?? query;
+          if (text !== query) changeQuery(text);
+          settled.settle(text);
+        }}
       />
       <ScrollView
         style={{ backgroundColor: j.bg }}
@@ -182,7 +193,7 @@ export default function Search() {
         {directJump && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Open ${directChapter?.nameSimple ?? `Surah ${directJump.chapter}`} ${directJump.chapter}:${directJump.verse}`}
+            accessibilityLabel={searchText('openAyah', { surah: directName, key: `${directJump.chapter}:${directJump.verse}` })}
             onPress={() => router.push(`/reader/${directJump.chapter}?verse=${directJump.verse}` as never)}
           >
             <Card style={[styles.jumpCard, { borderColor: j.goldBadge, borderWidth: 1 }]}>
@@ -191,9 +202,9 @@ export default function Search() {
                   <Icon name="book" color={j.goldText} size={18} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <AccessibleText style={[styles.jumpEyebrow, { color: j.goldText }]}>DIRECT AYAH JUMP</AccessibleText>
+                  <AccessibleText style={[styles.jumpEyebrow, { color: j.goldText }]}>{searchText('jumpTag')}</AccessibleText>
                   <AccessibleText style={[styles.jumpTitle, { color: j.ink }]}>
-                    {`${directChapter?.nameSimple ?? `Surah ${directJump.chapter}`} · ${directJump.chapter}:${directJump.verse}`}
+                    {`${directName} · ${directJump.chapter}:${directJump.verse}`}
                   </AccessibleText>
                 </View>
               </View>
@@ -206,43 +217,43 @@ export default function Search() {
           <Card style={[styles.emptyCard, { borderColor: j.goldBadge ? withAlpha(j.goldBadge, 0.35) : j.outline, borderWidth: 1 }]}>
             <OrnamentDivider />
             <AccessibleText accessibilityRole="header" style={[styles.emptyHeading, { color: j.ink }]}>
-              Explore the Qur&apos;an by Theme or Verse
+              {searchText('emptyTitle')}
             </AccessibleText>
             <AccessibleText style={[styles.message, { color: j.soft }]}>
-              Search for a word, phrase, or surah name.
+              {copy.emptySearchPrompt}
             </AccessibleText>
             <View style={styles.chipsWrap}>
-              {SUGGESTED_SEARCHES.map((term) => (
+              {suggestedSearches(translationId).map(({ label, term }) => (
                 <Pressable
                   key={term}
                   accessibilityRole="button"
-                  accessibilityLabel={`Search ${term}`}
+                  accessibilityLabel={searchText('searchFor', { term: label })}
                   onPress={() => applyChip(term)}
                   style={[styles.chip, { backgroundColor: j.goldFaint, borderColor: j.outline }]}
                 >
                   <AccessibleText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: j.ink }]}>
-                    {term}
+                    {label}
                   </AccessibleText>
                 </Pressable>
               ))}
             </View>
           </Card>
-        ) : search.isLoading ? (
-          <ActivityIndicator accessibilityLabel="Searching Quran" color={j.accent} style={styles.spinner} />
+        ) : settled.waiting || search.isLoading ? (
+          <ActivityIndicator accessibilityLabel={searchText('searching')} color={j.accent} style={styles.spinner} />
         ) : search.isError ? (
           <AccessibleText style={[styles.message, { color: j.soft }]}>
-            Search is temporarily unavailable. Please try again.
+            {searchText('failed')}
           </AccessibleText>
         ) : hits.length === 0 ? (
           <AccessibleText style={[styles.message, { color: j.soft }]}>
-            No exact matches for “{query.trim()}”.
+            {searchText('noMatches', { query: query.trim() })}
           </AccessibleText>
         ) : (
           <>
             <AccessibleText style={[styles.resultCount, { color: j.soft }]}>
               {search.data?.pagination?.totalRecords != null
-                ? `${search.data.pagination.totalRecords} ranked result${search.data.pagination.totalRecords === 1 ? '' : 's'}`
-                : 'Ranked results'}
+                ? searchText('resultCount', { n: search.data.pagination.totalRecords })
+                : searchText('results')}
             </AccessibleText>
             {hits.map((hit, index) => {
               const location = verseLocation(hit.key);
@@ -254,7 +265,7 @@ export default function Search() {
                   rank={((page - 1) * 30) + index + 1}
                   translationId={translationId}
                   query={query}
-                  chapterName={chapterNames.get(location.chapter) ?? `Surah ${location.chapter}`}
+                  chapterName={chapterNames.get(location.chapter) ?? copy.surahNumber(location.chapter)}
                 />
               );
             })}
@@ -264,7 +275,7 @@ export default function Search() {
                 onPress={() => setSearchState({ ...state, page: search.data?.pagination?.nextPage ?? page + 1 })}
                 style={[styles.more, { backgroundColor: j.buttonFill }]}
               >
-                <AccessibleText style={[styles.moreText, { color: j.buttonInk }]}>More ranked results</AccessibleText>
+                <AccessibleText style={[styles.moreText, { color: j.buttonInk }]}>{searchText('moreResults')}</AccessibleText>
               </Pressable>
             )}
           </>

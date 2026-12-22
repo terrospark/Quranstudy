@@ -15,7 +15,8 @@ import { useHifzDue } from '../../api/hifz';
 import { useLearnerProfile } from '../../api/profile';
 import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { KhatmahRingSwift, useKhatmah } from '../../features/progress/KhatmahRing';
-import { LearnerCardSwift, labelOf } from '../../features/progress/LearnerCardSwift';
+import { LearnerCardSwift } from '../../features/progress/LearnerCardSwift';
+import { badgeLabel, dimensionLabel, progressText, scopeLabel, stageLabel, vocabularyDimensions, vocabularyStages, wholeNumber } from '../../features/progress/progressText';
 import { openReader } from '../../features/reader/SurahList';
 import { haptics } from '../../haptics';
 import { useBookmarks } from '../../state/bookmarks';
@@ -46,7 +47,7 @@ function PendingSyncNotice() {
   return (
     <SwiftCard compact testID="sync-pending-badge">
       <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>
-        {count} {count === 1 ? 'change' : 'changes'} waiting to sync
+        {progressText('waitingToSync', { n: count })}
       </Text>
     </SwiftCard>
   );
@@ -126,7 +127,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
         ))}
       </VStack>
       <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.soft)]}>
-        {`${totalAyat28} ayat · ${formatDuration(totalSec28)} read · ${completed28} goals met in 28d`}
+        {progressText('activitySummary', { ayat: totalAyat28, time: formatDuration(totalSec28), goals: completed28 })}
       </Text>
     </VStack>
   );
@@ -242,7 +243,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           </HStack>
           <KhatmahRingSwift chapters={reading.chapters} />
           <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{copy.khatmahRemaining(khatmah.remaining)}</Text>
-          <Row label="Ayat read" value={`${reading.ayat_read.toLocaleString()} / ${TOTAL_AYAT.toLocaleString()}`} />
+          <Row label={copy.statAyat} value={`${wholeNumber(reading.ayat_read)} / ${wholeNumber(TOTAL_AYAT)}`} />
           <Text modifiers={[swiftFont('ui', 11), foregroundStyle(j.muted)]}>{copy.khatmahEstimate}</Text>
         </VStack>
       </SwiftCard>
@@ -255,14 +256,14 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
             value={consistency}
             color={j.teal}
             caption={copy.journeyConsistency}
-            subtitle={`${habit?.qualifying_days_28 ?? 0} of the last 28 days`}
+            subtitle={progressText('ofLast28Days', { n: habit?.qualifying_days_28 ?? 0 })}
           />
           <Bar
             testID="journey-bar-completion"
             value={completion}
             color={j.gold}
             caption={copy.journeyGoalCompletion}
-            subtitle={`${goalDays} of the last 28 days`}
+            subtitle={progressText('ofLast28Days', { n: goalDays })}
           />
         </VStack>
         {/* A streak of zero is not shown: nothing to celebrate, and nothing to scold. */}
@@ -296,19 +297,19 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       {todayPlan ? (
         <SwiftCard compact testID="journey-today-plan">
           <HStack alignment="center">
-            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>Today&apos;s plan</Text>
+            <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(j.ink)]}>{progressText('todayPlan')}</Text>
           </HStack>
           <ProgressView
             value={Math.min(1, analytics.targetCompletion)}
             modifiers={[
               progressViewStyle('linear'),
               tint(j.accent),
-              accessibilityLabel(`Today's plan: ${pct(analytics.targetCompletion)}% goal completion`),
+              accessibilityLabel(progressText('todayPlanProgress', { percent: pct(analytics.targetCompletion) })),
             ]}
           />
           {todayPlan.estimatedDurationMinutes ? (
             <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>
-              {`~${todayPlan.estimatedDurationMinutes} min`}
+              {progressText('aboutMinutes', { n: todayPlan.estimatedDurationMinutes })}
             </Text>
           ) : null}
         </SwiftCard>
@@ -320,11 +321,11 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} />
           <Row label={copy.journeyLearning} value={`${effectiveLearning}`} />
           {localHifzStats.totalReps > 0 ? (
-            <Row label="Logged ayah repetitions" value={`${localHifzStats.totalReps}× (${localHifzStats.totalReviews} reviews)`} />
+            <Row label={progressText('loggedReps')} value={progressText('loggedRepsValue', { reps: localHifzStats.totalReps, reviews: localHifzStats.totalReviews })} />
           ) : null}
           {hifzDetail?.target ? (
             <>
-              <Row label={copy.journeyTarget} value={labelOf(hifzDetail.target.scope)} />
+              <Row label={copy.journeyTarget} value={scopeLabel(hifzDetail.target.scope)} />
               <Row label={copy.journeyMemorized} value={`${hifzDetail.target.memorizedInScope}`} />
               {hifzDetail.target.paceStatus ? (
                 <Row
@@ -344,16 +345,16 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         {/* Vocabulary 6 stages */}
         <SwiftSectionLabel>{copy.journeyStages}</SwiftSectionLabel>
         <SwiftCard compact testID="journey-stages">
-          {(['unseen', 'introduced', 'learning', 'developing', 'established', 'mastered'] as const).map((stage) => (
-            <Row key={stage} label={labelOf(stage)} value={`${stageCounts[stage] ?? 0}`} />
+          {vocabularyStages.map((stage) => (
+            <Row key={stage} label={stageLabel(stage)} value={`${stageCounts[stage] ?? 0}`} />
           ))}
         </SwiftCard>
 
         {/* Vocabulary dimensions */}
         <SwiftSectionLabel>{copy.journeyVocabulary}</SwiftSectionLabel>
         <SwiftCard compact>
-          {(['recognition', 'meaning', 'context', 'retention'] as const).map((dim) => (
-            <Row key={dim} label={labelOf(dim)} value={unknown(vocabulary.dimensions[dim])} />
+          {vocabularyDimensions.map((dim) => (
+            <Row key={dim} label={dimensionLabel(dim)} value={unknown(vocabulary.dimensions[dim])} />
           ))}
         </SwiftCard>
 
@@ -378,21 +379,21 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           <Metric
             value={String(vocabulary.introduced)}
             caption={copy.journeyWordsLearned}
-            sub={`${analytics.wordsRetained ?? 0} kept`}
+            sub={progressText('kept', { n: analytics.wordsRetained ?? 0 })}
             color={j.goldText}
             icon="sparkle"
           />
           <Metric
             value={String(vocabulary.due)}
             caption={copy.journeyDue}
-            sub={`${analytics.reviewDays28 ?? 0}d active`}
+            sub={progressText('daysActive', { n: analytics.reviewDays28 ?? 0 })}
             color={j.teal}
             icon="arrow.triangle.2.circlepath"
           />
           <Metric
             value={String(effectiveMemorized)}
             caption={copy.journeyMemorized}
-            sub={`${effectiveLearning} learning`}
+            sub={progressText('learningCount', { n: effectiveLearning })}
             color={j.flame}
             icon="star.fill"
           />
@@ -401,23 +402,23 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         {/* Reading & Memory Insights */}
         <SwiftCard compact testID="journey-telemetry">
           <VStack spacing={6}>
-            <SwiftSectionLabel>Reading & Memory Insights</SwiftSectionLabel>
-            <Row label="Reading frequency (28d)" value={`${pct(analytics.readingFrequency)}%`} />
-            <Row label="Daily target completion" value={`${pct(analytics.targetCompletion)}%`} />
-            <Row label="Recall accuracy" value={unknown(analytics.recallAccuracy)} />
-            <Row label="Contextual understanding" value={unknown(analytics.contextualUnderstanding)} />
+            <SwiftSectionLabel>{progressText('insights')}</SwiftSectionLabel>
+            <Row label={progressText('readingFrequency')} value={`${pct(analytics.readingFrequency)}%`} />
+            <Row label={progressText('targetCompletion')} value={`${pct(analytics.targetCompletion)}%`} />
+            <Row label={progressText('recallAccuracy')} value={unknown(analytics.recallAccuracy)} />
+            <Row label={progressText('contextual')} value={unknown(analytics.contextualUnderstanding)} />
             <Row
-              label="Vocabulary retention"
+              label={progressText('vocabRetention')}
               value={
                 analytics.wordsIntroduced > 0
                   ? `${analytics.wordsRetained} / ${analytics.wordsIntroduced}`
-                  : `${analytics.wordsRetained} words`
+                  : progressText('wordCount', { n: analytics.wordsRetained })
               }
             />
             {localHifzStats.totalReps > 0 || savedBookmarksCount > 0 ? (
               <Row
-                label="Reader Hifz reps & bookmarks"
-                value={`${localHifzStats.totalReps} reps · ${savedBookmarksCount} saved`}
+                label={progressText('readerReps')}
+                value={progressText('repsSaved', { reps: localHifzStats.totalReps, saved: savedBookmarksCount })}
               />
             ) : null}
           </VStack>
@@ -429,7 +430,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           {badges.length || lessons.length ? (
             <>
               {badges.map((b) => (
-                <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={readableDate(b.awardedAt)} />
+                <Row key={b.badgeKey} label={badgeLabel(b.badgeKey)} value={readableDate(b.awardedAt)} />
               ))}
               {lessons.length ? (
                 <Row label={copy.journeyLessons} value={`${lessons.length}`} />
@@ -488,7 +489,7 @@ export function JourneySwift() {
       onRefresh={onRefresh}
       testID="journey-swift"
     >
-      {profile.isLoading ? <SwiftLoading label="Loading your journey…" /> : null}
+      {profile.isLoading ? <SwiftLoading label={progressText('loading')} /> : null}
       {profile.error ? <SwiftError error={profile.error} onRetry={() => void profile.refetch()} /> : null}
       {profile.data ? <JourneyContent profile={profile.data} /> : null}
     </SwiftScreen>

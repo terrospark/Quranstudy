@@ -1,13 +1,32 @@
-// English strings for the buttons under the share card. The lead moves them into the catalogs later.
+import { t } from '../../../i18n/store';
 
+/** The buttons under the share card, read at render time. */
 export const sharePictureText = {
-  save: 'Save to Photos',
-  saving: 'Saving…',
-  saved: 'Saved to Photos',
-  share: 'Share',
-  failed: 'Could not save the picture. Try again.',
-  deniedTitle: 'Allow Jariya to add photos',
-  deniedBody: 'To save pictures, let Jariya add to your photo library in Settings.',
-  openSettings: 'Open Settings',
-  notNow: 'Not now',
-} as const;
+  get save() {
+    return t('sharePicture.save');
+  },
+  get saving() {
+    return t('lessonSaving');
+  },
+  get saved() {
+    return t('sharePicture.saved');
+  },
+  get share() {
+    return t('freeroamShare');
+  },
+  get failed() {
+    return t('sharePicture.failed');
+  },
+  get deniedTitle() {
+    return t('sharePicture.deniedTitle');
+  },
+  get deniedBody() {
+    return t('sharePicture.deniedBody');
+  },
+  get openSettings() {
+    return t('reciteOpenSettings');
+  },
+  get notNow() {
+    return t('quranLockParentNotNow');
+  },
+};

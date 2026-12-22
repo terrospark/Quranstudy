@@ -8,6 +8,7 @@ import type { Verse, Word } from '../../api/types';
 import { useAyahRoots } from '../../api/roots';
 import { usePlayer } from '../../audio/player';
 import { copy } from '../../copy';
+import { readerWords } from './text/readerWords';
 import { haptics } from '../../haptics';
 import { usePlayback } from '../../state/playback';
 import { useJariya } from '../../theme/theme';
@@ -468,7 +469,7 @@ export const VerseTile = memo(function VerseTile({
               <Pressable
                 testID={`ayah-key-${verse.verseKey}`}
                 accessibilityRole="button"
-                accessibilityLabel={`More actions for ayah ${verse.verseKey}`}
+                accessibilityLabel={readerWords('moreActions', { key: verse.verseKey })}
                 onPress={(event) => {
                   event.stopPropagation();
                   void haptics.select();
@@ -514,7 +515,7 @@ export const VerseTile = memo(function VerseTile({
               {onPlayAyah && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={activePlaying ? `Pause ayah ${verse.verseKey}` : `Play ayah ${verse.verseKey}`}
+                  accessibilityLabel={activePlaying ? readerWords('pauseAyah', { key: verse.verseKey }) : readerWords('playAyah', { key: verse.verseKey })}
                   onPress={(event) => {
                     event.stopPropagation();
                     onPlayAyah(verse.verseKey);
@@ -538,7 +539,7 @@ export const VerseTile = memo(function VerseTile({
             <Pressable
               testID={`ring-${verse.verseKey}`}
               accessibilityRole="button"
-              accessibilityLabel={`Ayah ${verse.verseNumber}, actions`}
+              accessibilityLabel={readerWords('ayahActions', { n: verse.verseNumber })}
               onPress={(event) => { event.stopPropagation(); openAyah(verse.verseKey); }}
               style={styles.ringHit}
             >
@@ -568,14 +569,14 @@ export const VerseTile = memo(function VerseTile({
               </View>
             )}
             {dailyPortion === 'done' && (
-              <View accessible accessibilityLabel={`Ayah ${verse.verseNumber} done`} style={styles.checkHit}>
+              <View accessible accessibilityLabel={readerWords('ayahDone', { n: verse.verseNumber })} style={styles.checkHit}>
                 <Icon name="check" size={20} color={readerColors.accent} />
               </View>
             )}
             {dailyPortion === 'todo' && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Mark ayah ${verse.verseNumber} done`}
+                accessibilityLabel={readerWords('markAyahDone', { n: verse.verseNumber })}
                 onPress={(event) => { event.stopPropagation(); onMarkDone(verse.verseKey); }}
                 style={styles.checkHit}
               >

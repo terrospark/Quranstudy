@@ -1,6 +1,7 @@
 import { useGuestNudges } from '../guest/guestNudges';
 import type { Chapter } from '../../api/types';
 import { usePlayer } from '../../audio/player';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useBookmarks } from '../../state/bookmarks';
 import { useReaderPosition } from '../../state/readerPosition';
@@ -26,5 +27,5 @@ export function useBookmark(chapter: number, visibleVerse: () => number | null, 
  * the audio pill; naming it here made the reader look as if it had opened the wrong surah.
  */
 export function useChipName(chapter: number, meta: Chapter | undefined): string {
-  return meta?.nameSimple ?? `Surah ${chapter}`;
+  return meta?.nameSimple ?? copy.surahNumber(chapter);
 }

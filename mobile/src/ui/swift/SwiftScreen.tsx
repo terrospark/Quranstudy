@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { router } from '../../navigation/router';
@@ -117,7 +118,7 @@ export function ProfileToolbarButton() {
       modifiers={[
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),
-        accessibilityLabel('Profile and settings'),
+        accessibilityLabel(copy.profileAndSettings),
       ]}
     >
       <Text modifiers={[swiftFont('uiSemiBold', 17), foregroundStyle(j.ink)]}>{initial}</Text>

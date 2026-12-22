@@ -11,7 +11,7 @@ import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 
 export const SheetLoading = ({ height = 160 }: { height?: number }) => (
-  <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
+  <View accessible accessibilityLabel={copy.readLoading} accessibilityRole="progressbar">
     <Shimmer width="100%" height={height} radius={14} />
   </View>
 );
@@ -49,7 +49,7 @@ export function ProfileSheet({
   else if (!me.data) body = <SheetLoading />;
   else if (!learner) {
     body = (
-      <Text style={[sheet.rowText, { color: j.soft }]}>This profile is no longer on your account.</Text>
+      <Text style={[sheet.rowText, { color: j.soft }]}>{copy.profileGone}</Text>
     );
   } else body = children(learner);
   return (
