@@ -1,6 +1,6 @@
 import { router } from '../../../navigation/router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { copy } from '../../../copy';
@@ -9,10 +9,10 @@ import { type as font } from '../../../theme/type';
 import { haptics } from '../../../haptics';
 import { ensureNotificationPermission } from '../../../notifications/permission';
 import { useAyahOfDay } from '../ayahOfDay';
-import { dailyText } from '../dailyText';
 import { NotificationPreview } from './NotificationPreview';
 import { AyahTab, ShowTab, SoundTab, TabBar, WhenTab, type DailyTab } from './DailyTabs';
 import { dailySummary } from './summary';
+import { BackButton } from '../../../ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
@@ -37,9 +37,7 @@ export function DailyAyahScreen() {
     <LargeTitle
       title={copy.ayahOfDayTitle}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel={dailyText.back} onPress={leave} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {dailyText.back}</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <View style={styles.stack}>
@@ -65,8 +63,6 @@ export function DailyAyahScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: font.uiMedium, fontSize: 17 },
   stack: { gap: 16, paddingBottom: 32 },
   switchRow: {
     marginHorizontal: 20, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20,

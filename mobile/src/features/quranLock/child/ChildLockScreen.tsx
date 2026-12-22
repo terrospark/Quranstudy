@@ -26,6 +26,7 @@ import { useChildAppearance } from './appearance';
 import { friendlyLockError } from './friendlyError';
 import { adoptChildLock, syncChildLock } from './syncChild';
 import { useChildLockSetup, type SetupError } from './useChildLockSetup';
+import { BackButton } from '../../../ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -328,11 +329,7 @@ export function ChildLockScreen({ firm }: { firm?: boolean } = {}) {
     else refresh();
   };
 
-  const Back = (
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.quranLockParentBack} onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>{`‹ ${copy.quranLockParentBack}`}</Text>
-    </Pressable>
-  );
+  const Back = <BackButton onPress={leave} />;
 
   return (
     <LargeTitle title={copy.quranLockTitle} top={Back}>
@@ -472,5 +469,4 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   quiet: { minHeight: 44 },
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

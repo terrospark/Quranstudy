@@ -23,6 +23,7 @@ import { Glass } from '../../src/ui/Glass';
 import { config } from '../../src/config';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Shimmer } from '../../src/ui/Shimmer';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 
@@ -155,9 +156,7 @@ export default function ChildPage() {
     <LargeTitle
       title={name}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.headerText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
       header={
         <ProfileHeader
@@ -283,6 +282,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   quiet: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   quietText: { fontFamily: 'Inter-Medium', fontSize: 15, textAlign: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  headerText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
 });

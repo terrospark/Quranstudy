@@ -15,6 +15,7 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { Shimmer } from '../../src/ui/Shimmer';
+import { BackButton } from '../../src/ui/BackButton';
 
 const stateLabel = (state: VocabWord['state']) =>
   state === 'new' ? copy.filterNew : state === 'learning' ? copy.filterLearning : 'Known';
@@ -57,14 +58,9 @@ export default function PracticeWordRoute() {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.readerBack}
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-        </Pressable>
+        <View style={styles.back}>
+          <BackButton onPress={() => router.back()} />
+        </View>
         <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
           {copy.wordDetailTitle}
         </Text>
@@ -179,7 +175,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   body: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   loading: { paddingHorizontal: 20, paddingTop: 20, gap: 14 },

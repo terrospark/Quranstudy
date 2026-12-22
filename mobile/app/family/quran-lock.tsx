@@ -21,6 +21,7 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 
@@ -66,15 +67,6 @@ function Button({ title, onPress, disabled, quiet }: { title: string; onPress: (
       style={[styles.button, quiet ? styles.quiet : { backgroundColor: j.buttonFill }, disabled && { opacity: 0.5 }]}
     >
       <Text style={[styles.buttonText, { color: quiet ? j.accent : j.buttonInk }]}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Back() {
-  const j = useJariya();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.quranLockParentBack} onPress={leave} style={styles.back}>
-      <Text style={[styles.buttonText, { color: j.accent }]}>{`‹ ${copy.quranLockParentBack}`}</Text>
     </Pressable>
   );
 }
@@ -140,7 +132,7 @@ export default function ParentQuranLockScreen() {
     run((cbs) => update.mutate(changes, cbs), after);
 
   return (
-    <LargeTitle title={copy.quranLockTitle} top={<Back />}>
+    <LargeTitle title={copy.quranLockTitle} top={<BackButton onPress={leave} />}>
       <View style={styles.stack}>
         <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockIntro}</Text>
 
@@ -388,5 +380,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   choice: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

@@ -2,7 +2,7 @@ import { QuranText } from '../../ui/QuranText';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { router } from '../../navigation/router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isRootsUnavailable, useLemmaOccurrences, type LemmaOccurrence } from '../../api/roots';
@@ -13,6 +13,7 @@ import { ErrorCard } from '../../ui/ErrorCard';
 import { Shimmer } from '../../ui/Shimmer';
 import { WordStudyRow } from './WordStudyRow';
 import { EmptyState } from '../../ui/EmptyState';
+import { BackButton } from '../../ui/BackButton';
 
 type Item =
   | { kind: 'header'; key: string; chapter: number; count: number }
@@ -80,9 +81,9 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 
   return (
     <View style={[styles.root, { backgroundColor: j.bg, paddingTop: insets.top + 8 }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-        <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
-      </Pressable>
+      <View style={styles.back}>
+        <BackButton onPress={leave} />
+      </View>
       {q.data && items.length > 0 ? (
         <FlashList
           testID="word-study-list"
@@ -111,7 +112,6 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   back: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 20, alignSelf: 'flex-start' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   pad: { padding: 20, gap: 12 },
   title: { paddingHorizontal: 20, paddingBottom: 12, gap: 6 },
   lemma: { fontFamily: 'AmiriQuran', fontSize: 52, lineHeight: 96, textAlign: 'center', writingDirection: 'rtl' },

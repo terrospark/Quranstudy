@@ -30,6 +30,7 @@ import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
+import { BackButton } from '../../src/ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/family'));
 const message = (e: unknown) => (e instanceof Error ? e.message : 'That did not work. Try again.');
@@ -306,9 +307,7 @@ export default function ChildDevices() {
     <LargeTitle
       title="Sign-in & devices"
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.buttonText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <View style={styles.stack}>
@@ -342,5 +341,4 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter-SemiBold', fontSize: 16, textAlign: 'center' },
   qr: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

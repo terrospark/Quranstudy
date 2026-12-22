@@ -12,6 +12,7 @@ import { ErrorCard } from '../../src/ui/ErrorCard';
 import { Glass } from '../../src/ui/Glass';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { ShimmerList } from '../../src/ui/Shimmer';
+import { BackButton } from '../../src/ui/BackButton';
 
 // A stack screen above the tabs, opened from Settings.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
@@ -35,9 +36,7 @@ export default function Family() {
     <LargeTitle
       title="Family"
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <View style={styles.stack}>
@@ -87,8 +86,6 @@ export default function Family() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   stack: { gap: 14, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
   add: {

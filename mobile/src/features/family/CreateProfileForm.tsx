@@ -13,6 +13,7 @@ import { useJariya } from '../../theme/theme';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { formatGregorian, formatHijri } from '../progress/hijri';
+import { BackButton } from '../../ui/BackButton';
 
 /** The first-open answer ("how well do you read Arabic?") seeds the reading level. */
 const LEVEL_FROM_WELCOME: Record<ArabicLevel, Level> = {
@@ -106,15 +107,7 @@ export function CreateProfileForm() {
         {/* Top row: back, and one dot per step. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
           {index > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.readerBack}
-              testID="create-profile-back"
-              onPress={() => go(steps[index - 1]!)}
-              hitSlop={12}
-            >
-              <Text style={{ fontFamily: 'Inter-Medium', fontSize: 16, color: j.accent }}>‹ {copy.readerBack}</Text>
-            </Pressable>
+            <BackButton testID="create-profile-back" onPress={() => go(steps[index - 1]!)} />
           ) : null}
           <View
             style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 }}
