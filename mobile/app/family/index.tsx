@@ -1,3 +1,5 @@
+import { copy } from '../../src/copy';
+import { familyText } from '../../src/features/family/familyText';
 import { router } from '../../src/navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
@@ -34,7 +36,7 @@ export default function Family() {
 
   return (
     <LargeTitle
-      title="Family"
+      title={copy.settingsFamily}
       top={
         <BackButton onPress={leave} />
       }
@@ -43,7 +45,7 @@ export default function Family() {
         {!me.data && me.error ? (
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         ) : !me.data ? (
-          <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={styles.pad}>
+          <View accessible accessibilityLabel={copy.readLoading} accessibilityRole="progressbar" style={styles.pad}>
             <ShimmerList rows={2} rowHeight={92} />
           </View>
         ) : (
@@ -61,22 +63,22 @@ export default function Family() {
         {me.data && (inMvp('family') || me.data.learners.length === 0 || me.data.learners.some((l) => l.kind === 'child')) && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add family profile"
+            accessibilityLabel={familyText('addProfile')}
             onPress={() => router.push('/family/add')}
             style={[styles.add, { backgroundColor: j.buttonFill }]}
           >
-            <Text style={[styles.addText, { color: j.buttonInk }]}>Add family profile</Text>
+            <Text style={[styles.addText, { color: j.buttonInk }]}>{familyText('addProfile')}</Text>
           </Pressable>
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Quranic Arabic Lessons"
+          accessibilityLabel={copy.guestPreviewLessons}
           onPress={() => router.push('/learn' as never)}
         >
           <Glass style={[styles.soon, { borderColor: j.goldBadge, borderWidth: 1 }]}>
-            <Text style={[styles.soonTitle, { color: j.ink }]}>Quranic Arabic Lessons</Text>
+            <Text style={[styles.soonTitle, { color: j.ink }]}>{copy.guestPreviewLessons}</Text>
             <Text style={[styles.soonText, { color: j.soft }]}>
-              Learn core roots, particles, and grammar inside real ayahs ›
+              {`${familyText('lessonsBody')} ›`}
             </Text>
           </Glass>
         </Pressable>

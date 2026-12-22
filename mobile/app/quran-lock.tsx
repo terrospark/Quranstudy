@@ -1,3 +1,4 @@
+import { errorText } from '../src/api/errorText';
 import { router } from '../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -28,7 +29,7 @@ function friendly(e: unknown): string {
     if (e.code === 'parent_pin_required') return copy.quranLockPinNeeded;
     if (e.code === 'daily_goal_required') return copy.quranLockGoalNeeded;
     if (e.code === 'consent_required') return copy.quranLockNoConsent;
-    return e.message || copy.quranLockGeneric;
+    return errorText(e, copy.quranLockGeneric);
   }
   return copy.quranLockGeneric;
 }

@@ -13,8 +13,9 @@ export function wordsOn(tree: unknown): string[] {
       node.forEach(visit);
       return;
     }
-    const { accessibilityLabel, accessibilityHint, placeholder, modifiers } = node.props ?? {};
-    for (const v of [accessibilityLabel, accessibilityHint, placeholder]) if (typeof v === 'string') out.push(v);
+    const { accessibilityLabel, accessibilityHint, placeholder, accessibilityValue, modifiers } = node.props ?? {};
+    const spokenValue = (accessibilityValue as { text?: unknown } | undefined)?.text;
+    for (const v of [accessibilityLabel, accessibilityHint, placeholder, spokenValue]) if (typeof v === 'string') out.push(v);
     // SwiftUI views carry their label as a modifier.
     if (Array.isArray(modifiers)) {
       for (const m of modifiers as Record<string, unknown>[]) {

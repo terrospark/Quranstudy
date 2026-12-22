@@ -5494,5 +5494,163 @@
   },
   "searchScreen_loadingTranslation": "Loading translation…",
   "searchScreen_translationFailed": "Translation unavailable.",
-  "searchScreen_translationMissing": "Selected translation unavailable."
+  "searchScreen_translationMissing": "Selected translation unavailable.",
+  "errors_generic": "Something went wrong. Please try again.",
+  "errors_noLearner": "Choose a learner first.",
+  "errors_signInAgain": "Please sign in again.",
+  "family_profileNotFound": "Profile not found",
+  "family_profileUnavailable": "This profile is not available.",
+  "family_saveFailed": "Could not save the change.",
+  "family_moveTitle": "Move {name} to {level}?",
+  "@family_moveTitle": {
+    "placeholders": {
+      "level": {},
+      "name": {}
+    }
+  },
+  "family_move": "Move",
+  "family_readingLevel": "Reading level",
+  "family_mainGoal": "Main goal",
+  "family_last14Days": "Last 14 days",
+  "family_signInOnDevice": "Sign in on {name}'s device",
+  "@family_signInOnDevice": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_signInOnDeviceValue": "QR code, or a name and PIN",
+  "family_removeName": "Remove {name}",
+  "@family_removeName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_removeProfile": "Remove profile",
+  "family_removeOwn": "Your own profile cannot be removed.",
+  "family_removeFailed": "Could not remove the profile.",
+  "family_removeTypeName": "Type the nickname to confirm",
+  "family_addProfile": "Add family profile",
+  "family_lessonsBody": "Learn core roots, particles, and grammar inside real ayahs",
+  "family_openName": "Open {name}",
+  "@family_openName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_editName": "Edit name",
+  "family_name": "Name",
+  "family_nickname": "Nickname",
+  "family_nicknameError": "Enter a nickname, 1 to 30 characters.",
+  "family_nicknameHint": "Use a nickname, not their full name.",
+  "family_opensSheet": "Opens a sheet to change it",
+  "family_addChildTitle": "Add a child",
+  "family_addChild": "Add child",
+  "family_addChildFailed": "Could not add the child.",
+  "family_age": "Age",
+  "family_chooseAge": "Choose their age.",
+  "family_emailFailed": "Could not send the email.",
+  "family_consentCheckFailed": "We could not check consent. Check your internet and try again.",
+  "family_consentPending": "Not confirmed yet. Open the link in the email we sent you.",
+  "family_consentTitle": "Parental consent",
+  "family_consentWhy": "Before adding a child or teen profile, we need your consent as their parent or guardian (Nigeria Data Protection Act 2023).",
+  "family_consentKept": "For each child we keep only a nickname, an age band (under 13 or 13–17) and their learning progress. No real names, photos, location or contacts. No ads, no tracking, no chat, and nothing is ever sold. You can delete a profile or withdraw consent at any time.",
+  "family_consentSent": "We've emailed you a link to confirm. Open it, then come back.",
+  "family_checkAgain": "Check again",
+  "family_sendAgain": "Send the email again",
+  "family_devicesTitle": "Sign-in & devices",
+  "family_parentPinWhy": "Only you should know it. Your child's phone asks for it to sign out or change Quran Lock.",
+  "family_parentPinChange": "Change Parent PIN",
+  "family_parentPinChoose": "Choose a Parent PIN",
+  "family_parentPinUse": "You type it on your child's phone to sign out or change Quran Lock. Keep it to yourself.",
+  "family_parentPinSave": "Save Parent PIN",
+  "family_childSignIn": "{name}'s sign-in",
+  "@family_childSignIn": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_childSignInSetUp": "Set up {name}'s sign-in",
+  "@family_childSignInSetUp": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_childSignInSave": "Save sign-in",
+  "family_codeHow": "On their device choose “{choice}”, then scan this code. It works once, for 10 minutes.",
+  "@family_codeHow": {
+    "placeholders": {
+      "choice": {}
+    }
+  },
+  "family_codeExpires": "Expires in {time}",
+  "@family_codeExpires": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "family_codeShow": "Show code",
+  "family_codeShowNew": "Show a new code",
+  "family_devicesSignedIn": "Signed-in devices",
+  "family_devicesNone": "{name} is not signed in on any device.",
+  "@family_devicesNone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_deviceLastUsed": "Last used {date}",
+  "@family_deviceLastUsed": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "family_deviceNotUsed": "Not used yet",
+  "family_deviceSignOutTitle": "Sign out {device}?",
+  "@family_deviceSignOutTitle": {
+    "placeholders": {
+      "device": {}
+    }
+  },
+  "family_deviceSignOutBody": "{name} will be signed out on that device straight away.",
+  "@family_deviceSignOutBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "family_signOut": "Sign out",
+  "family_stageDone": "done",
+  "family_stageCurrent": "current stage",
+  "family_stageLater": "later",
+  "family_memberActive": "{name}, active",
+  "@family_memberActive": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "childDevice_scanTitle": "Scan your parent’s code",
+  "childDevice_pinTitle": "Sign in with your PIN",
+  "childDevice_scanHow": "Ask your parent to open your profile in Jariya on their phone and tap “{button}”.",
+  "@childDevice_scanHow": {
+    "placeholders": {
+      "button": {}
+    }
+  },
+  "childDevice_notJariyaCode": "That is not a Jariya code. Ask your parent to show the code from their app.",
+  "childDevice_camera": "Camera for scanning the code",
+  "childDevice_cameraOff": "The camera is turned off for Jariya. You can turn it on in Settings, or use your PIN instead.",
+  "childDevice_cameraWhy": "Jariya needs the camera to scan the code. It is not used for anything else.",
+  "childDevice_allowCamera": "Allow camera",
+  "childDevice_pin": "PIN",
+  "childDevice_pinPlaceholder": "6-digit PIN",
+  "childDevice_scanInstead": "Scan a code instead",
+  "childDevice_greeting": "Salam, {name}",
+  "@childDevice_greeting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "childDevice_saved": "Your reading and practice are saved to your profile.",
+  "childDevice_parentNeeded": "A parent needs to type their PIN to sign out.",
+  "childDevice_signOutParent": "Sign out (parent only)",
+  "childDevice_childPin": "Child PIN",
+  "childDevice_qrCode": "QR code"
 }

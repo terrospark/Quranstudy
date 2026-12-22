@@ -1,3 +1,6 @@
+import { errorText } from '../../src/api/errorText';
+import { formatPrayerTime } from '../../src/features/prayer/times';
+import { dayMonth } from '../../src/i18n/calendar';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { useEffect, useState } from 'react';
@@ -32,10 +35,11 @@ const overrides = () => [
 ];
 const TAMPER_SHOWN = 10;
 
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const dayAndClock = (iso: string) =>
-  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const clock = (iso: string) => formatPrayerTime(new Date(iso));
+const dayAndClock = (iso: string) => {
+  const at = new Date(iso);
+  return `${dayMonth(at.getMonth() + 1, at.getDate())} ${formatPrayerTime(at)}`;
+};
 
 const CLOCK_TICK_MS = 30_000;
 
@@ -49,7 +53,7 @@ function friendly(e: unknown): string {
     if (e.code === 'policy_ack_required') return copy.quranLockPolicyAckNeeded;
     if (e.code === 'device_required') return copy.quranLockDeviceNeeded;
     if (e.code === 'allowlist_full') return copy.quranLockAllowlistFull;
-    if (e.code === 'offline') return e.message || copy.quranLockGeneric;
+    if (e.code === 'offline') return errorText(e, copy.quranLockGeneric);
     if (e.status === 400) return copy.quranLockBadChange;
   }
   return copy.quranLockGeneric;

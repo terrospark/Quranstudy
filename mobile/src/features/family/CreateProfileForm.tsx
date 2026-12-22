@@ -1,3 +1,4 @@
+import { errorText } from '../../api/errorText';
 import { router } from '../../navigation/router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -78,7 +79,7 @@ export function CreateProfileForm() {
       // The day chosen in the welcome is saved when Today opens (usePendingPortion).
       if (parentOnly) router.push('/family/add');
     } catch (e) {
-      setError(e instanceof Error ? e.message : copy.createProfileFailed);
+      setError(errorText(e, copy.createProfileFailed));
     } finally {
       inFlight.current = false;
     }

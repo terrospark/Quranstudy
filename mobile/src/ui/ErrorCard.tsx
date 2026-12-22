@@ -1,3 +1,4 @@
+import { errorText } from '../api/errorText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { AccessibleText as Text } from './AccessibleText';
@@ -29,7 +30,7 @@ export function ErrorCard({ error, onRetry, message }: { error: ApiError | Error
       >
         <OfflineMark color={j.ink} />
       </View>
-      <Text style={[styles.message, { color: j.ink }]}>{message ?? error.message}</Text>
+      <Text style={[styles.message, { color: j.ink }]}>{message ?? errorText(error)}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.retry}

@@ -1,3 +1,4 @@
+import { errorText } from '../../api/errorText';
 import { ContentUnavailableView, ProgressView } from '@expo/ui/swift-ui';
 import { accessibilityLabel } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
@@ -14,7 +15,7 @@ export function SwiftError({ error, onRetry, message }: { error: Error; onRetry:
     <ContentUnavailableView
       title={copy.errorTitle}
       systemImage="exclamationmark.triangle"
-      description={message ?? error.message}
+      description={message ?? errorText(error)}
       actions={<SwiftButton label={copy.retry} variant="tinted" onPress={onRetry} />}
     />
   );

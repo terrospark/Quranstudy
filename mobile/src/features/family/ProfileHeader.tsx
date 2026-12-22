@@ -1,3 +1,4 @@
+import { familyText } from './familyText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Path } from 'react-native-svg';
@@ -41,7 +42,7 @@ export function ProfileHeader({ name, ageBand, level, onEdit }: Props) {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Edit name"
+        accessibilityLabel={familyText('editName')}
         onPress={onEdit}
         style={[styles.edit, { borderColor: j.outline, backgroundColor: j.surface }]}
       >

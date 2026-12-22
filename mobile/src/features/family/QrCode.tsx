@@ -1,3 +1,4 @@
+import { childDeviceText } from './familyText';
 import QRCode from 'qrcode';
 import { useMemo } from 'react';
 import Svg, { Rect } from 'react-native-svg';
@@ -14,7 +15,7 @@ export function QrCode({ value, size = 220 }: { value: string; size?: number }) 
   const quiet = 2;
   const total = count + quiet * 2;
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${total} ${total}`} accessibilityLabel="QR code">
+    <Svg width={size} height={size} viewBox={`0 0 ${total} ${total}`} accessibilityLabel={childDeviceText('qrCode')}>
       <Rect x={0} y={0} width={total} height={total} fill="#fff" />
       {dark.map(([x, y]) => (
         <Rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1.02} height={1.02} fill="#000" />

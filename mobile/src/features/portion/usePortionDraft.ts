@@ -1,3 +1,4 @@
+import { errorText } from '../../api/errorText';
 import { useCallback, useMemo, useState } from 'react';
 import type { DailyPortionInput } from '../../api/family';
 import type { DailyPortionSettings, DailyPortionUnit, MemorizeUnit, PortionWays } from '../../api/types';
@@ -50,7 +51,7 @@ export function usePortionDraft(
       onSaved?.();
     } catch (e) {
       void haptics.warn();
-      setError(e instanceof Error && e.message ? e.message : copy.saveGoalFailed);
+      setError(errorText(e, copy.saveGoalFailed));
     } finally {
       setSaving(false);
     }
