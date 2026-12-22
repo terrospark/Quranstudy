@@ -248,7 +248,8 @@ function PathContent({
       ) : null}
       {session.items.map((word, index) => {
         const selected = item?.lemma === word.lemma;
-        const groupStarts = index === 0 || session.items[index - 1]?.groupKey !== word.groupKey;
+        // A word with no root is its own group: its name is not written twice.
+        const groupStarts = word.groupKey !== word.lemma && (index === 0 || session.items[index - 1]?.groupKey !== word.groupKey);
         return (
           <VStack key={word.lemma} alignment="leading" spacing={6}>
             {groupStarts ? (

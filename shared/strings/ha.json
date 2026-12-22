@@ -638,6 +638,7 @@
   "readJuzN": "Juz'i {n}",
   "readJuzStart": "Farkon Juz'i {n}",
   "readJuzStartsAt": "Juz'i {n} ya fara a {surah}, {key}",
+  "readJuzNoStart": "Babu surar da ta fara a Juz'i {n}. Dukansa yana cikin {surah}.",
   "readJuzToggle": "Juz'i {n}, {open, select, true {rufe} other {buɗe}}",
   "readPageN": "sh. {n}",
   "readOpenSurah": "Buɗe {name}",
@@ -1986,6 +1987,7 @@
   },
   "qibla": {
     "needsLocation": "Ba da izinin wuri don amfani da kamfas. Ana nuna Alƙibla daga saman fuskar kamfas.",
+    "allowLocation": "Ba da izinin wuri",
     "findingNorth": "Ana neman arewa… riƙe wayarka a kwance kuma nesa da ƙarfe.",
     "facing": "Kana fuskantar Alƙibla",
     "calibrate": "Kamfas yana buƙatar daidaitawa — kaɗa wayarka kamar siffar takwas.",

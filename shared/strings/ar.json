@@ -622,6 +622,7 @@
   "readJuzN": "الجزء {n}",
   "readJuzStart": "بداية الجزء {n}",
   "readJuzStartsAt": "يبدأ الجزء {n} في {surah}، {key}",
+  "readJuzNoStart": "لا تبدأ أي سورة في الجزء {n}، فهو كله ضمن {surah}.",
   "readJuzToggle": "الجزء {n}، {open, select, true {طي} other {توسيع}}",
   "readPageN": "ص {n}",
   "readOpenSurah": "افتح {name}",
@@ -1964,6 +1965,7 @@
   },
   "qibla": {
     "needsLocation": "اسمح بالموقع لاستخدام البوصلة. ما زالت القبلة معروضة من أعلى القرص.",
+    "allowLocation": "السماح بالموقع",
     "findingNorth": "جارٍ تحديد الشمال… أمسك هاتفك مستويًا وبعيدًا عن المعادن.",
     "facing": "أنت متّجه إلى القبلة",
     "calibrate": "البوصلة تحتاج إلى معايرة — حرّك هاتفك على شكل الرقم ثمانية.",

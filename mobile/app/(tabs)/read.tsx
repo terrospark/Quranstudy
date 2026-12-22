@@ -15,7 +15,7 @@ import { SurahMedallion } from '../../src/features/read/SurahMedallion';
 import { surahSubtitle } from '../../src/features/read/surahSubtitle';
 import { Column } from '../../src/ui/primitives/Column';
 import { relativeDay } from '../../src/features/read/relativeDay';
-import { OFTEN_RECITED, surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
+import { OFTEN_RECITED, juzRows, juzStart, surahDescriptor, surahsByStartingJuz, type JuzRow } from '../../src/features/read/readLayout';
 import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
 import { KhatmahCard } from '../../src/features/read/KhatmahCard';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -32,6 +32,7 @@ import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { readerSwiftUI } from '../../src/ui/swift/readerLook';
 import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
+import { text as textSize } from '../../src/theme/scale';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 import { useStudyPrefs } from '../../src/features/settings/studyPrefs';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
@@ -266,12 +267,19 @@ export function FindSurah({ value, onChange }: { value: string; onChange: (next:
 function SurahGroups({ chapters, juzs, reads, open = false }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead>; open?: boolean }) {
   const j = useJariya();
   const arabicNames = useStudyPrefs((s) => s.arabicNames);
-  const groups = surahsByStartingJuz(chapters, juzs);
+  const groups: JuzRow[] = open ? surahsByStartingJuz(chapters, juzs) : juzRows(chapters, juzs);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   if (groups.length === 0) return <View style={styles.pending} />;
   return (
     <View style={styles.groups}>
       {groups.map((group) => {
+        if (group.within) {
+          return (
+            <Text key={group.juz} testID={`juz-note-${group.juz}`} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.juzNote, { color: j.muted }]}>
+              {copy.readJuzNoStart(group.juz, group.within.nameSimple)}
+            </Text>
+          );
+        }
         const isCollapsed = !open && collapsed.has(group.juz);
         const finished = group.chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
         return (
@@ -412,6 +420,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   groups: { gap: 16 },
+  juzNote: { ...textSize.footnote, fontFamily: 'Inter-Regular' },
   group: { gap: 8 },
   groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

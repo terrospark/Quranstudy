@@ -14,7 +14,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
-import { Icon } from '../../ui/icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { listenText } from './listenText';
 import { glowInkBox, glowInkPad } from './glowText';
 import { withAlpha } from '../../theme/contrast';
@@ -248,7 +248,7 @@ export function ListenScreen() {
     onDone: setNote,
   };
 
-  const small = (label: string, text: string, on: boolean, onPress: () => void, testID: string) => (
+  const small = (label: string, icon: IconName, text: string, on: boolean, onPress: () => void, testID: string) => (
     <Pressable
       testID={testID}
       accessibilityRole="button"
@@ -261,6 +261,7 @@ export function ListenScreen() {
       }}
       style={[styles.small, { borderColor: on ? 'transparent' : j.outline, backgroundColor: on ? j.buttonFill : 'transparent', opacity: off ? 0.35 : 1 }]}
     >
+      <View testID={`${testID}-icon`}><Icon name={icon} color={on ? j.buttonInk : j.ink} size={16} /></View>
       <Text maxFontSizeMultiplier={1.2} style={[styles.smallText, { color: on ? j.buttonInk : j.ink }]}>{text}</Text>
     </Pressable>
   );
@@ -438,7 +439,7 @@ export function ListenScreen() {
       </View>
 
       <View style={styles.transport}>
-        {small(copy.listenRepeatValue(repeat), `×${repeat}`, repeat > 1, () => sheet.choosePrefs({ repeatAyah: next(REPEAT_AYAH.map((r) => r.value), repeat) }), 'listen-repeat')}
+        {small(copy.listenRepeatValue(repeat), 'repeat', String(repeat), repeat > 1, () => sheet.choosePrefs({ repeatAyah: next(REPEAT_AYAH.map((r) => r.value), repeat) }), 'listen-repeat')}
         {step(copy.listenPrevious, true, at - 1, 'listen-previous')}
         <Pressable
           testID="listen-play"
@@ -456,7 +457,7 @@ export function ListenScreen() {
         </Pressable>
         {step(copy.listenNext, false, at + 1, 'listen-next')}
         {sheet.canSetRate
-          ? small(copy.listenSpeedValue(`${rate}×`), `${rate}×`, false, () => sheet.choosePrefs({ rate: next(SPEEDS, rate) }), 'listen-speed')
+          ? small(copy.listenSpeedValue(`${rate}×`), 'speed', `${rate}×`, false, () => sheet.choosePrefs({ rate: next(SPEEDS, rate) }), 'listen-speed')
           : <View style={styles.small} />}
       </View>
 
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12 },
   hintMiddle: { flex: 1, textAlign: 'center' },
   transport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  small: { width: 64, height: 44, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  small: { width: 68, height: 44, flexDirection: 'row', gap: 4, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   smallText: { fontSize: 13, fontWeight: '600' },
   step: { width: 56, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   stepBar: { width: 3, height: 18, borderRadius: 1.5 },

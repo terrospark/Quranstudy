@@ -640,6 +640,7 @@
   "readJuzN": "Juz' {n}",
   "readJuzStart": "Juz' {n} start",
   "readJuzStartsAt": "Juz' {n} starts at {surah}, {key}",
+  "readJuzNoStart": "No surah starts in Juz' {n}. It is all within {surah}.",
   "readJuzToggle": "Juz' {n}, {open, select, true {collapse} other {expand}}",
   "readPageN": "p. {n}",
   "readOpenSurah": "Open {name}",
@@ -2027,6 +2028,7 @@
   },
   "qibla": {
     "needsLocation": "Allow location to use the compass. The Qibla is still shown from the top of the dial.",
+    "allowLocation": "Allow location",
     "findingNorth": "Finding north… hold your phone flat and away from metal.",
     "facing": "You are facing the Qibla",
     "calibrate": "Compass needs calibrating. Wave your phone in a figure of eight.",

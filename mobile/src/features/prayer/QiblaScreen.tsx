@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { router } from '../../navigation/router';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { copy } from '../../copy';
+import { size, space } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { numeric } from '../../theme/type';
 import { haptics } from '../../haptics';
 import { Icon } from '../../ui/icons';
 import { usePrayerLocation } from './location';
+import { usePrayerSettings } from './settings';
 import { distanceToKaabaKm, normalizeHeading, qiblaBearing, signedTurn } from './qibla';
 import { qiblaText, qiblaBearingLine, qiblaDistance, qiblaTurn } from './qiblaText';
 
@@ -86,12 +89,15 @@ function DialFace({ bearing, aligned }: { bearing: number; aligned: boolean }) {
 
 export function QiblaScreen() {
   const j = useJariya();
-  const { location } = usePrayerLocation();
+  const { location, status, request } = usePrayerLocation();
+  const useDeviceLocation = usePrayerSettings((s) => s.useDeviceLocation);
   const bearing = qiblaBearing(location.latitude, location.longitude);
   const km = Math.round(distanceToKaabaKm(location.latitude, location.longitude));
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Why the compass is off: location can still be asked for, only Settings can allow it, or no compass.
+  const [blocked, setBlocked] = useState<'ask' | 'settings' | 'compass' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [spin] = useState(() => new Animated.Value(0));
   const [glow] = useState(() => new Animated.Value(0));
   const unwrapped = useRef<number | null>(null);
@@ -103,7 +109,12 @@ export function QiblaScreen() {
     void (async () => {
       try {
         const permission = await Location.requestForegroundPermissionsAsync();
-        if (!permission.granted) throw new Error('denied');
+        if (!mounted && !permission.granted) return;
+        if (!permission.granted) {
+          setBlocked(permission.canAskAgain ? 'ask' : 'settings');
+          return;
+        }
+        if (mounted) setBlocked(null);
         const watch = await Location.watchHeadingAsync((h) => {
           // trueHeading is tilt-compensated and corrected for magnetic declination; -1 means unknown.
           const raw = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
@@ -136,7 +147,7 @@ export function QiblaScreen() {
         if (!mounted) watch.remove();
         else sub = watch;
       } catch {
-        if (mounted) setFailed(true);
+        if (mounted) setBlocked('compass');
       }
     })();
     return () => {
@@ -144,7 +155,33 @@ export function QiblaScreen() {
       sub?.remove();
       spin.stopAnimation();
     };
-  }, [spin]);
+  }, [spin, attempt]);
+
+  // Back from Settings with location now allowed: start the compass without another tap.
+  const needsPermission = blocked === 'ask' || blocked === 'settings';
+  useEffect(() => {
+    if (!needsPermission) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void Location.getForegroundPermissionsAsync().then(
+        (permission) => {
+          if (permission.granted) setAttempt((n) => n + 1);
+        },
+        () => undefined,
+      );
+    });
+    return () => sub.remove();
+  }, [needsPermission]);
+
+  // The place was refused along with the compass; ask for it again once location is allowed. Only
+  // once: a place that still cannot be had would otherwise be asked for without end.
+  const compassOn = heading !== null;
+  const askedAgain = useRef(false);
+  useEffect(() => {
+    if (!compassOn || !useDeviceLocation || status !== 'denied' || askedAgain.current) return;
+    askedAgain.current = true;
+    void request();
+  }, [compassOn, useDeviceLocation, status, request]);
 
   const turn = heading === null ? null : signedTurn(heading, bearing);
   const aligned = turn !== null && Math.abs(turn) <= ALIGNED_DEG;
@@ -160,7 +197,7 @@ export function QiblaScreen() {
   const pointer = aligned ? j.gold : j.accent;
   const messageColor = aligned ? j.goldText : j.ink;
 
-  const message = failed
+  const message = blocked
     ? qiblaText.qiblaNeedsLocation
     : turn === null
       ? qiblaText.qiblaFindingNorth
@@ -203,6 +240,21 @@ export function QiblaScreen() {
         <Text style={[styles.turn, { color: messageColor }]} accessibilityLiveRegion="polite">
           {message}
         </Text>
+        {needsPermission ? (
+          <Pressable
+            testID="qibla-allow"
+            accessibilityRole="button"
+            onPress={() => {
+              if (blocked === 'settings') void Linking.openSettings();
+              else setAttempt((n) => n + 1);
+            }}
+            style={({ pressed }) => [styles.allow, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+          >
+            <Text style={[styles.allowText, { color: j.buttonInk }]}>
+              {blocked === 'settings' ? copy.reminderOpenSettings : qiblaText.qiblaAllowLocation}
+            </Text>
+          </Pressable>
+        ) : null}
         <Text style={[styles.detail, { color: j.muted }]}>{qiblaBearingLine(Math.round(bearing))}</Text>
         {accuracy !== null && accuracy < 2 ? (
           <Text style={[styles.detail, { color: j.error }]}>{qiblaText.qiblaCalibrate}</Text>
@@ -224,4 +276,6 @@ const styles = StyleSheet.create({
   detail: { maxWidth: 320, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20, textAlign: 'center', ...numeric },
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
+  allow: { minHeight: 48, borderRadius: 24, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
+  allowText: { fontFamily: 'Inter-SemiBold', fontSize: size.body, textAlign: 'center' },
 });

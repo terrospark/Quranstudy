@@ -1,10 +1,9 @@
 import { QuranText } from '../../ui/QuranText';
 import { useSampleAyat } from '../reader/useSampleAyat';
 import { router } from '../../navigation/router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { palette } from '../../theme/palettes';
 import { useThemeSettings, type GlassLevel } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -13,9 +12,10 @@ import { Glass } from '../../ui/Glass';
 import { quranLtr } from '../../ui/quranDirection';
 import { useReaderSettings } from '../reader/readerSettings';
 import { MATCH_APP_PAPER, useMushafStyle, type MushafPaperId, type MushafStyleId } from '../reader/mushafStyles';
-import { APPEARANCES, FAMILIES } from './options';
+import { APPEARANCES } from './options';
 import { PillSegments, SettingsItemRow } from './SettingsParts';
 import { settingsText } from './settingsText';
+import { ThemeSwatches } from './ThemeSwatches';
 
 const glassChoices = (): { value: GlassLevel; label: string }[] => [
   { value: 'minimal', label: settingsText.glassSolid },
@@ -68,49 +68,6 @@ function PagePreview({ paper }: { paper: MushafPaperId }) {
   );
 }
 
-/** Seven theme swatches: each shows its page colour with its accent, in the current light or dark. */
-function ThemeSwatches() {
-  const j = useJariya();
-  const family = useThemeSettings((s) => s.family);
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={copy.settingsTheme} style={styles.swatches}>
-      {FAMILIES.map((f) => {
-        const on = f.value === family;
-        const p = palette(f.value, j.dark);
-        return (
-          <Pressable
-            key={f.value}
-            testID={`settings-theme-${f.value}`}
-            accessibilityRole="radio"
-            accessibilityLabel={f.label}
-            accessibilityState={{ selected: on, checked: on }}
-            onPress={() => {
-              if (on) return;
-              void haptics.select();
-              useThemeSettings.getState().setFamily(f.value);
-            }}
-            style={styles.swatch}
-          >
-            <View style={[styles.swatchDisc, { backgroundColor: p.bg, borderColor: on ? j.accent : j.cardBorder, borderWidth: on ? 2 : 1 }]}>
-              <View style={[styles.swatchDot, { backgroundColor: p.accent }]} />
-            </View>
-            <Text
-              accessible={false}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-              maxFontSizeMultiplier={1.2}
-              style={[styles.swatchName, { color: on ? j.ink : j.muted }]}
-            >
-              {f.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 function Label({ children }: { children: string }) {
   const j = useJariya();
   return (
@@ -126,6 +83,7 @@ function Label({ children }: { children: string }) {
  */
 export function SettingsLookCard() {
   const j = useJariya();
+  const family = useThemeSettings((s) => s.family);
   const appearance = useThemeSettings((s) => s.appearance);
   const glass = useThemeSettings((s) => s.glass);
   // The store types only the four printed papers; "Match" is saved through the same field.
@@ -143,7 +101,13 @@ export function SettingsLookCard() {
         </Text>
         <View style={styles.block}>
           <Label>{copy.settingsTheme}</Label>
-          <ThemeSwatches />
+          <ThemeSwatches
+            value={family}
+            onChange={(next) => {
+              void haptics.select();
+              useThemeSettings.getState().setFamily(next);
+            }}
+          />
         </View>
         <View style={styles.block}>
           <Label>{copy.settingsLookNow}</Label>
@@ -203,9 +167,4 @@ const styles = StyleSheet.create({
   note: { fontFamily: font.ui, fontSize: 12.5, lineHeight: 17 },
   block: { gap: 8 },
   label: { fontFamily: font.uiSemiBold, fontSize: 13 },
-  swatches: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
-  swatch: { flex: 1, minHeight: 44, alignItems: 'center', gap: 4 },
-  swatchDisc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  swatchDot: { width: 14, height: 14, borderRadius: 7 },
-  swatchName: { fontFamily: font.ui, fontSize: 10.5 },
 });

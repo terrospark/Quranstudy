@@ -373,6 +373,7 @@ const shaped = {
   readJuzProgress: (done: number, total: number) =>
     t("readJuzProgress", { done, total }),
   readJuzStart: (n: number) => t("readJuzStart", { n }),
+  readJuzNoStart: (n: number, surah: string) => t("readJuzNoStart", { n, surah }),
   readJuzStartsAt: (n: number, surah: string, key: string) =>
     t("readJuzStartsAt", { n, surah, key }),
   readJuzToggle: (n: number, open: boolean) =>

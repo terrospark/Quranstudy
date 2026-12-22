@@ -128,7 +128,7 @@ it('shows real recent reads and opens the saved reading position', async () => {
   expect(screen.queryByText(/Recent pages/)).toBeNull();
   expect(screen.queryByTestId('recent-page-pill')).toBeNull();
   const card = screen.getByRole('button', { name: `${copy.continueFromVerse(4)}, Al-Baqarah` });
-  expect(StyleSheet.flatten(card.props.style)).toMatchObject({ borderRadius: 22 });
+  expect(StyleSheet.flatten(card.props.style)).toMatchObject({ borderRadius: 24 });
   expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
   await fireEvent.press(card);
   expect(router.push).toHaveBeenCalledWith('/reader/2?verse=4');
@@ -148,7 +148,7 @@ it('shows a compact khatmah card by default: a strand of 30 juz beads, no tiles'
   expect(card.getByTestId('khatmah-beads')).toBeTruthy();
   expect(card.queryByLabelText(`${copy.statAyat}: 748`)).toBeNull();
   expect(card.queryByText(copy.khatmahEstimate)).toBeNull();
-  expect(StyleSheet.flatten(screen.getByTestId('khatmah-card').props.style)).toMatchObject({ borderRadius: 20 });
+  expect(StyleSheet.flatten(screen.getByTestId('khatmah-card').props.style)).toMatchObject({ borderRadius: 24 });
 });
 
 it.each([
@@ -281,4 +281,16 @@ it('narrows the surah list from the inline Find a surah field', async () => {
   expect(screen.getByText('No surah matches.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Clear the search' }));
   expect(screen.getByText('Ali-Imran')).toBeTruthy();
+});
+
+it("says why the list goes from Juz' 1 to Juz' 3, but not while searching", async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <Read />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByText("No surah starts in Juz' 2. It is all within Al-Baqarah.")).toBeTruthy();
+  expect(screen.queryByTestId('juz-note-1')).toBeNull();
+  await fireEvent.changeText(screen.getByTestId('read-find-surah'), 'imran');
+  expect(screen.queryByTestId('juz-note-2')).toBeNull();
 });
