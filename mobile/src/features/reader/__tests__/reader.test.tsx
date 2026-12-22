@@ -30,7 +30,6 @@ import { QUIET_MS, useHints } from '../../hints';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
-import { groupMushafLines, MushafLine, uthmanicHafsText } from '../MushafLines';
 import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
@@ -65,7 +64,14 @@ jest.mock('../../../api/reading', () => ({
   useLogReadingTime: () => ({ mutate: jest.fn() }),
   useReadingStats: () => ({ data: undefined }),
 }));
+// Placeholder words standing for what Quran Foundation returns for 1:1, never typed Quran.
+const mockBasmala = {
+  verseKey: '1:1',
+  textUthmani: 'spoken-1:1',
+  words: [1, 2, 3, 4, 5].map((n) => ({ position: n, charType: n === 5 ? 'end' : 'word', textUthmani: n === 5 ? 'end' : `b${n}`, textIndopak: `p${n}`, textImlaei: `i${n}` })),
+};
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: (_c: number, _from: number, to: number) => ({ data: to ? [mockBasmala] : undefined }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useJuzs: jest.fn(() => ({ data: [] })),
@@ -647,7 +653,7 @@ describe('reader screen', () => {
 });
 
 describe('leaving the reader', () => {
-  const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+  const BISMILLAH = 'b1 b2 b3 b4';
 
   it('renders the Mushaf as a paged book, not the word-by-word list', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
@@ -737,7 +743,7 @@ describe('leaving the reader', () => {
     expect(within(screen.getByTestId('mushaf-chapter-header')).getByTestId('surah-banner-glyph', { includeHiddenElements: true }).props.children).toBe(surahNameGlyph(2));
     expect(screen.getAllByTestId('mushaf-page-surah').length).toBeGreaterThan(0);
     // The page sets the basmala in the Madinah face, so it carries the font's own marks.
-    expect(screen.getByText(uthmanicHafsText(BISMILLAH))).toBeTruthy();
+    expect(screen.getByText(BISMILLAH)).toBeTruthy();
   });
 
   it('gives each printed page its own footer with the page number', async () => {

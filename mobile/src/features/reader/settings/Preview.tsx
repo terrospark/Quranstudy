@@ -13,6 +13,7 @@ import { parseTajweed, tajweedColour } from '../tajweed';
 import { arabicFace, mushafFace, wordText } from '../script';
 import { formatScriptText } from '../MushafLines';
 import { useReaderSettings } from '../readerSettings';
+import { translationForDisplay } from '../VerseTile';
 import { settingsText } from '../text/settings';
 
 /** Where "light upon light" stands in the ayah the preview names. */
@@ -22,7 +23,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 /**
  * A few words of an ayah drawn with the current settings, so each change shows before the sheet
- * closes. The words are the ayah as fetched; until it arrives their line stays empty.
+ * closes. The words, their meanings and the translation (its first lines) are the ayah as fetched;
+ * until it arrives their lines stay empty.
  */
 export function SettingsPreview() {
   const j = useJariya();
@@ -39,8 +41,9 @@ export function SettingsPreview() {
     glowColour,
     mushafStyle,
     mushafGlyphs,
+    translationId,
   } = useReaderSettings();
-  const verse = useVerseByKey(settingsText.previewRef);
+  const verse = useVerseByKey(settingsText.previewRef, translationId);
   const words = verse.data?.words.filter((w) => PREVIEW_POSITIONS.includes(w.position)) ?? [];
 
   const paper = useMushafStyle(mushafStyle);
@@ -105,7 +108,7 @@ export function SettingsPreview() {
               )}
               {!isMushaf && showWordMeanings && (
                 <Text style={[styles.gloss, { color: quiet, fontSize: Math.round(11.5 * Math.min(1.35, meaningScale)) }]}>
-                  {settingsText.previewGlosses[idx]}
+                  {w.translation?.text}
                 </Text>
               )}
             </View>
@@ -126,12 +129,19 @@ export function SettingsPreview() {
 
       {showTranslation && (
         <Text
+          testID="reader-settings-preview-translation"
+          numberOfLines={2}
           style={[
             styles.translation,
-            { color: quiet, fontSize: Math.round(13 * meaningScale), lineHeight: Math.round(17 * meaningScale) },
+            {
+              color: quiet,
+              fontSize: Math.round(13 * meaningScale),
+              lineHeight: Math.round(17 * meaningScale),
+              minHeight: 2 * Math.round(17 * meaningScale),
+            },
           ]}
         >
-          {settingsText.previewTranslation}
+          {translationForDisplay(verse.data?.translations?.[0]?.text ?? '')}
         </Text>
       )}
     </View>

@@ -18,6 +18,7 @@ import { useReaderSettings } from '../readerSettings';
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: () => ({ data: undefined }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useRecitation: jest.fn(),

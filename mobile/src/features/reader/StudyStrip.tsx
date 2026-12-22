@@ -12,12 +12,13 @@ import { useContentDimensions } from '../../ui/primitives/contentWidth';
 import { wordGeometry } from './geometry';
 import { getMushafStyle } from './mushafStyles';
 import { useReaderSettings, type Script } from './readerSettings';
-import { arabicFace } from './script';
+import { mushafFace } from './script';
 import { bannerPlace, PlaceMark } from './SurahBanner';
 import { surahChooserText } from './surahChooserText';
-import { BISMILLAH, CornerBracket, Seal } from './SurahHeader';
+import { CornerBracket, Seal } from './SurahHeader';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 import { useStudyShow, useTajweedKey } from './studyShow';
+import { useMushafBasmala } from './useMushafBasmala';
 
 /** Below this width the name gives up its exact centre, so the pill's word is never squeezed. */
 const CENTRED_FROM = 360;
@@ -74,6 +75,7 @@ export function StudyStrip({ chapter, chapterId, showBismillah, fontScale, scrip
   const gold = j.goldBadge;
   const accent = getMushafStyle(mushafStyle).bannerGold ?? j.accent;
   const g = wordGeometry(fontScale, systemScale, script, false);
+  const basmala = useMushafBasmala(script, mushafFace(script).family, showBismillah);
   const pillRow = systemScale > PILL_ROW_FROM;
   const side = width >= CENTRED_FROM || pillRow ? styles.sideEqual : styles.sideOwn;
   // On the gold panel the text takes the theme's ink; on the page (the basmala) the page style's.
@@ -161,14 +163,17 @@ export function StudyStrip({ chapter, chapterId, showBismillah, fontScale, scrip
       )}
       {showBismillah && (
         <Text
+          testID="study-strip-basmala"
           accessibilityLanguage="ar"
+          accessible={basmala.label !== ''}
+          accessibilityLabel={basmala.label}
           allowFontScaling={false}
           style={[
             styles.bismillah,
-            { color: textColor ?? j.ink, fontFamily: arabicFace(script).family, fontSize: g.arabicFont, lineHeight: g.arabicLine },
+            { color: textColor ?? j.ink, fontFamily: basmala.fontFamily, fontSize: g.arabicFont, lineHeight: g.arabicLine },
           ]}
         >
-          {BISMILLAH}
+          {basmala.text}
         </Text>
       )}
     </View>

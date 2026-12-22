@@ -1,26 +1,21 @@
 /**
  * The basmala as the reader draws it above a surah, kept in one place so every screen that shows
- * it (the reader's surah panel, a dhikr that recites a surah) draws the same Mushaf basmala and
- * no second copy of its Arabic is ever typed. Pure: the build scripts import it too.
+ * it (the surah panel, the Study headings, a dhikr that recites a surah) draws the same one. Its
+ * Arabic is never typed here: the words are 1:1 as Quran Foundation sends them.
  */
+import type { Verse } from '../../api/types';
+import { formatScriptText } from './MushafLines';
 import type { Script } from './readerSettings';
-import { uthmanicHafsText } from './uthmanicHafsText';
+import { wordText } from './script';
 
-export const MUSHAF_BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
-const MUSHAF_BISMILLAH_IMLAEI = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-const MUSHAF_BISMILLAH_INDOPAK = 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ';
-
-/**
- * The basmala as the Madinah Mushaf writes it: the four word glyphs of 1:1 in the page 1 font.
- * Used once that font is on the phone; until then the typed text stands in.
- */
+/** The basmala as the Madinah Mushaf writes it: the four word glyphs of 1:1 in the page 1 font. */
 export const BASMALA_QCF_PAGE = 1;
 export const BASMALA_QCF_GLYPHS = '\uFC41\uFC42\uFC43\uFC44';
 
-/** The stand-in text while the page 1 font is not on the phone, in the script and face shown. */
-export function bismillahForScript(script: Script, family: string): string {
-  if (script === 'indopak') return MUSHAF_BISMILLAH_INDOPAK;
-  if (script === 'imlaei') return MUSHAF_BISMILLAH_IMLAEI;
-  if (family === 'UthmanicHafs') return uthmanicHafsText(MUSHAF_BISMILLAH);
-  return MUSHAF_BISMILLAH;
+/** The fetched words of 1:1 in the script and face shown, without the ayah's end marker; '' until they arrive. */
+export function basmalaText(verse: Verse | undefined, script: Script, family: string): string {
+  return (verse?.words ?? [])
+    .filter((w) => w.charType !== 'end')
+    .map((w) => formatScriptText(wordText(w, script), family))
+    .join(' ');
 }

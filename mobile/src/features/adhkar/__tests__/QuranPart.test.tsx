@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { StyleSheet } from 'react-native';
 import type { Verse, Word } from '../../../api/types';
 import { copy } from '../../../copy';
-import { BASMALA_QCF_GLYPHS, MUSHAF_BISMILLAH, bismillahForScript } from '../../reader/basmala';
+import { BASMALA_QCF_GLYPHS } from '../../reader/basmala';
 import { QuranPart } from '../QuranPart';
 
 // The Quran is never typed into a test: words are placeholders standing for what QF returns.
@@ -30,6 +30,7 @@ const mockCalls: unknown[][] = [];
 jest.mock('../../../api/queries', () => ({
   useVerseRange: (...args: [number, number, number]) => {
     mockCalls.push(args);
+    if (args[0] === 1 && args[1] === 1) return { data: args[2] ? [{ ...verse(1, 1, 4), textUthmani: 'spoken-1:1' }] : undefined };
     return mockRange(...args);
   },
 }));
@@ -239,15 +240,15 @@ describe('with the basmala before a surah', () => {
     expect(mockFontAsked).toContainEqual([1, true]);
     expect(StyleSheet.flatten(basmala().props.style).fontFamily).toBe('QCF2P001');
     expect(basmala().props.children).toBe(BASMALA_QCF_GLYPHS);
-    expect(basmala().props.accessibilityLabel).toBe(MUSHAF_BISMILLAH);
+    expect(basmala().props.accessibilityLabel).toBe('spoken-1:1');
     expect(basmala().props.accessibilityLanguage).toBe('ar');
     expect(screen.getByTestId('mushaf-ayah-112:1')).toBeTruthy();
   });
 
-  it('falls back as the reader does: its stand-in text in the bundled Hafs face until the font is on the phone', async () => {
+  it('falls back as the reader does: the fetched words of 1:1 in the bundled Hafs face until the font is on the phone', async () => {
     await render(<QuranPart part={ikhlas} basmala />);
     expect(StyleSheet.flatten(basmala().props.style).fontFamily).toBe('UthmanicHafs');
-    expect(basmala().props.children).toBe(bismillahForScript('uthmani', 'UthmanicHafs'));
+    expect(basmala().props.children).toBe('w1-1:1 w2-1:1 w3-1:1 w4-1:1');
   });
 
   it('is not drawn while the surah loads or when it fails, so the frame never shows half a passage', async () => {

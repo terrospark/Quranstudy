@@ -13,6 +13,7 @@ import { settingsText } from '../text/settings';
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: () => ({ data: undefined }),
   useActiveLearnerId: jest.fn(),
   useReciters: jest.fn(),
   useVerses: jest.fn(() => ({ data: undefined })),
@@ -225,6 +226,7 @@ describe('the Quran words in the samples', () => {
     textImlaei: `i${position}`,
     textIndopak: `p${position}`,
     textTajweed: `<rule class=ghunnah>t${position}</rule>`,
+    translation: { text: `gloss-${position}` },
   });
   const hidden = { includeHiddenElements: true };
 
@@ -236,7 +238,7 @@ describe('the Quran words in the samples', () => {
   it('draws the fetched words of the ayah the preview names, in the chosen script', async () => {
     (useVerseByKey as jest.Mock).mockReturnValue({ data: { words: [32, 33, 34, 35, 36].map(word) } });
     await render(<ReaderSettingsSheet />);
-    expect(useVerseByKey).toHaveBeenCalledWith('24:35');
+    expect(useVerseByKey).toHaveBeenCalledWith('24:35', 20);
     for (const text of ['u33', 'u34', 'u35']) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText('u32')).toBeNull();
     expect(screen.queryByText('u36')).toBeNull();
@@ -248,6 +250,20 @@ describe('the Quran words in the samples', () => {
     // Tajweed colours come from Quran Foundation's own markup for these words.
     await act(async () => useReaderSettings.setState({ script: 'uthmani', tajweed: true }));
     expect(screen.getByText('t34')).toBeTruthy();
+  });
+
+  it('shows the meanings and the chosen translation as fetched, without footnote marks', async () => {
+    (useVerseByKey as jest.Mock).mockReturnValue({
+      data: { words: [33, 34, 35].map(word), translations: [{ resourceId: 85, text: 'Fetched meaning<sup foot_note=1>1</sup>.' }] },
+    });
+    useReaderSettings.setState({ translationId: 85, layout: 'wordByWord', showWordMeanings: true, showTranslation: true });
+    await render(<ReaderSettingsSheet />);
+    expect(useVerseByKey).toHaveBeenCalledWith('24:35', 85);
+    expect(screen.getByText('gloss-34')).toBeTruthy();
+    const translation = screen.getByTestId('reader-settings-preview-translation');
+    expect(translation.props.children).toBe('Fetched meaning.');
+    expect(translation.props.numberOfLines).toBe(2);
+    await act(async () => useReaderSettings.setState({ translationId: 20 }));
   });
 
   it('spells each script choice as fetched', async () => {

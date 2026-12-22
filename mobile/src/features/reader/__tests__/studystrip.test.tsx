@@ -16,7 +16,16 @@ import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
-jest.mock('../../../api/queries', () => ({ useChapters: jest.fn(() => ({ data: undefined })) }));
+// Placeholder words standing for what Quran Foundation returns for 1:1, never typed Quran.
+const mockBasmala = {
+  verseKey: '1:1',
+  textUthmani: 'spoken-1:1',
+  words: [1, 2, 3, 4, 5].map((n) => ({ position: n, charType: n === 5 ? 'end' : 'word', textUthmani: n === 5 ? 'end' : `b${n}`, textIndopak: `p${n}`, textImlaei: `i${n}` })),
+};
+jest.mock('../../../api/queries', () => ({
+  useChapters: jest.fn(() => ({ data: undefined })),
+  useVerseRange: (_c: number, _from: number, to: number) => ({ data: to ? [mockBasmala] : undefined }),
+}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -68,6 +77,15 @@ describe('the surah strip in Study', () => {
     expect(screen.getByText('Surah 36 of 114 · 83 ayat · Makkah')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: surahChooserText.about }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=36');
+  });
+
+  it('draws the basmala from the fetched ayah, in the bundled Mushaf face until the page font is here', async () => {
+    window(393, 852);
+    await strip();
+    const basmala = screen.getByTestId('study-strip-basmala');
+    expect(basmala.props.children).toBe('b1 b2 b3 b4');
+    expect(basmala.props.accessibilityLabel).toBe('spoken-1:1');
+    expect(StyleSheet.flatten(basmala.props.style).fontFamily).toBe('UthmanicHafs');
   });
 
   it('gives every button 44 pt and no text under 12 pt', async () => {

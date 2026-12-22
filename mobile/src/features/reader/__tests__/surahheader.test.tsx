@@ -12,7 +12,16 @@ import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
-jest.mock('../../../api/queries', () => ({ useChapters: jest.fn() }));
+// Placeholder words standing for what Quran Foundation returns for 1:1, never typed Quran.
+const mockBasmala = {
+  verseKey: '1:1',
+  textUthmani: 'spoken-1:1',
+  words: [1, 2, 3, 4, 5].map((n) => ({ position: n, charType: n === 5 ? 'end' : 'word', textUthmani: n === 5 ? 'end' : `b${n}`, textIndopak: `p${n}`, textImlaei: `i${n}` })),
+};
+jest.mock('../../../api/queries', () => ({
+  useChapters: jest.fn(),
+  useVerseRange: (_c: number, _from: number, to: number) => ({ data: to ? [mockBasmala] : undefined }),
+}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -40,7 +49,7 @@ describe('SurahHeader', () => {
     expect(StyleSheet.flatten(glyph.props.style).fontFamily).toBe(SURAH_NAME_FONT);
     const heading = screen.getByRole('header', { name: 'الأعراف' });
     expect(heading.props.accessibilityLanguage).toBe('ar');
-    expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
+    expect(screen.getByText('b1 b2 b3 b4')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: surahChooserText.about }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');
     await fireEvent.press(screen.getByRole('button', { name: copy.chipLabel("Al-A'raf") }));
@@ -60,7 +69,7 @@ describe('SurahHeader', () => {
 
   it('leaves the basmala out when the surah has none above it', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah={false} fontScale={1} />);
-    expect(screen.queryByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeNull();
+    expect(screen.queryByText('b1 b2 b3 b4')).toBeNull();
   });
 
   it('without chapter data it says "Surah 7" and the info button is disabled', async () => {
@@ -73,7 +82,7 @@ describe('SurahHeader', () => {
 
   it('the basmala line height follows the word geometry', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1.4} />);
-    const style = StyleSheet.flatten(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ').props.style);
+    const style = StyleSheet.flatten(screen.getByText('b1 b2 b3 b4').props.style);
     expect(style.lineHeight).toBeCloseTo(wordGeometry(1.4, PixelRatio.getFontScale()).arabicLine);
   });
 });

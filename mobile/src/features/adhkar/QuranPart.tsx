@@ -69,7 +69,7 @@ export function drawnAyat(part: QuranRef, verses: Verse[]): DrawnAyah[] | null {
 
 /**
  * The basmala before a surah, drawn exactly as the reader draws it over a surah: the four 1:1
- * glyphs in the page 1 QCF font once it is on the phone, until then the reader's stand-in in the
+ * glyphs in the page 1 QCF font once it is on the phone, until then the fetched words of 1:1 in the
  * bundled Hafs face. Never the du'a face: it is Quran wording, so it sits in a Quran frame.
  */
 function MushafBasmalaLine({ scale = 1 }: { scale?: number }) {
@@ -79,6 +79,7 @@ function MushafBasmalaLine({ scale = 1 }: { scale?: number }) {
     <Text
       testID="quran-basmala"
       accessibilityLanguage="ar"
+      accessible={basmala.label !== ''}
       accessibilityLabel={basmala.label}
       maxFontSizeMultiplier={MAX_FONT_SCALE}
       style={[styles.basmala, { fontFamily: basmala.fontFamily, color: j.ink, fontSize: MUSHAF_SIZE * scale, lineHeight: MUSHAF_SIZE * scale * 1.9 }]}

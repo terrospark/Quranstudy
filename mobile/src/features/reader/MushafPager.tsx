@@ -1009,6 +1009,7 @@ export const MushafSurahPanel = memo(function MushafSurahPanel({
         <Text
           testID="mushaf-basmala"
           accessibilityLanguage="ar"
+          accessible={basmala.label !== ''}
           accessibilityLabel={basmala.label}
           allowFontScaling={false}
           numberOfLines={1}

@@ -29,6 +29,7 @@ jest.mock('../../../ui/a11y', () => ({
   useIsActive: () => true,
 }));
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: () => ({ data: undefined }),
   useChapters: jest.fn(),
   useVersesByPage: jest.fn(),
   prefetchAdjacentPages: jest.fn(),

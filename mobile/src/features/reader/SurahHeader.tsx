@@ -16,8 +16,8 @@ import { useReaderSettings, type Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { surahChooserText } from './surahChooserText';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
+import { useMushafBasmala } from './useMushafBasmala';
 
-export const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const SEAL = 18;
 
 /** An illuminated eight-point Rub el Hizb khatam seal with inner diamond & center jewel. */
@@ -86,6 +86,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
   const accentColor = mStyle.bannerGold ?? j.accent;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const face = mushaf ? mushafFace(script) : arabicFace(script);
+  const basmala = useMushafBasmala(script, mushafFace(script).family, showBismillah);
   const place = bannerPlace(chapter?.revelationPlace);
 
   return (
@@ -200,20 +201,23 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
       {showBismillah && (
         <View style={[styles.bismillahWrap, compact && styles.compactBismillahWrap]}>
           <Text
+            testID="surah-header-basmala"
             accessibilityLanguage="ar"
+            accessible={basmala.label !== ''}
+            accessibilityLabel={basmala.label}
             allowFontScaling={false}
             style={[
               styles.bismillah,
               compact && styles.compactBismillah,
               {
                 color: ink,
-                fontFamily: face.family,
+                fontFamily: basmala.fontFamily,
                 fontSize: g.arabicFont,
                 lineHeight: compact ? Math.round(g.arabicFont * face.lineRatio) : g.arabicLine,
               },
             ]}
           >
-            {BISMILLAH}
+            {basmala.text}
           </Text>
         </View>
       )}
