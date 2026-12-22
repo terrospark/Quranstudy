@@ -41,7 +41,8 @@ export function NoticePage({ notice, onNext }: { notice: Notice; onNext: () => v
   const [picked, setPicked] = useState<NoticePlace | null>(null);
   const open = picked !== null;
   const row = sideBySide(notice.words.map((w) => w.ar), width, fontScale);
-  const reply = picked === null ? null : picked === notice.place ? copy.noticeSeen : (notice.also?.[picked] ?? copy.noticeLook(NAME[notice.place]()));
+  const alsoTrue = picked === null || picked === notice.place ? undefined : notice.also?.[picked];
+  const reply = picked === null ? null : picked === notice.place ? copy.noticeSeen : (alsoTrue ?? copy.noticeLook(NAME[notice.place]()));
   useWarm(...notice.words.map((w) => w.ar));
   useAnnounce(reply === null ? null : `${reply} ${plain(notice.shares)}`);
   return (
@@ -96,8 +97,14 @@ export function NoticePage({ notice, onNext }: { notice: Notice; onNext: () => v
       {open ? (
         <>
           <View style={[styles.reply, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
-            {/* The other place's true answer may hold Arabic, so it is laid out as lesson text too. */}
-            <TeachText text={reply ?? ''} testID="notice-reply" />
+            {/* The other place's true answer is lesson text and may hold taught Arabic. The rest is interface text, which keeps the interface's own direction. */}
+            {alsoTrue !== undefined ? (
+              <TeachText text={alsoTrue} testID="notice-reply" />
+            ) : (
+              <Text testID="notice-reply" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
+                {reply}
+              </Text>
+            )}
             <TeachText text={notice.shares} testID="notice-shares" />
           </View>
           <Pressable

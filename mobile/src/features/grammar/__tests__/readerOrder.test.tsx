@@ -250,7 +250,7 @@ describe('the notice page', () => {
     expect(screen.queryByTestId('notice-next')).toBeNull();
     await fireEvent.press(screen.getByTestId('notice-start'));
     for (const i of [0, 1, 2]) expect(screen.getByTestId(`notice-lit-${i}`)).toBeTruthy();
-    expect(screen.getByTestId('notice-reply').props.accessibilityLabel).toBe(copy.noticeLook(copy.noticeEnd));
+    expect(screen.getByTestId('notice-reply')).toHaveTextContent(copy.noticeLook(copy.noticeEnd));
     expect(screen.getByTestId('notice-shares').props.accessibilityLabel).toBe(plain(NOTICE['b1-06'].shares));
     expect(useRoute.getState().places.L1['b1-06'].picks).toEqual({});
     await fireEvent.press(screen.getByTestId('notice-next'));
