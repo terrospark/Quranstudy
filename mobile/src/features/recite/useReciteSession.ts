@@ -32,6 +32,9 @@ export type ReciteWordState = 'hidden' | 'current' | 'retry' | 'correcting' | 's
 export interface ReciteWord {
   key: string;
   text: string;
+  /** The word's glyph and its printed page, for drawing only: matching uses `text`. */
+  codeV2?: string;
+  page?: number;
   ayah: number;
   state: ReciteWordState;
   slipped: boolean;
@@ -436,7 +439,7 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
   }, [letGo, renew]);
 
   const flat = useMemo(
-    () => (passage?.ayat ?? []).flatMap((a) => a.words.map((w) => ({ key: w.key, text: w.text, ayah: a.number }))),
+    () => (passage?.ayat ?? []).flatMap((a) => a.words.map((w) => ({ key: w.key, text: w.text, codeV2: w.codeV2, page: w.page, ayah: a.number }))),
     [passage],
   );
   const words = useMemo(

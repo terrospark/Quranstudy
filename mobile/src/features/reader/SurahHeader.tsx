@@ -3,6 +3,7 @@ import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 import type { Chapter } from '../../api/types';
+import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -13,13 +14,14 @@ import { getMushafStyle } from './mushafStyles';
 import { bannerPlace, PlaceMark } from './SurahBanner';
 import { useReaderSettings, type Script } from './readerSettings';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { surahChooserText } from './surahChooserText';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
+import { useMushafBasmala } from './useMushafBasmala';
 
-const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const SEAL = 18;
 
 /** An illuminated eight-point Rub el Hizb khatam seal with inner diamond & center jewel. */
-function Seal({ color, accent }: { color: string; accent: string }) {
+export function Seal({ color, accent }: { color: string; accent: string }) {
   const c = SEAL / 2;
   const r = c - 1;
   const d = r * Math.SQRT1_2;
@@ -45,7 +47,7 @@ function Rule({ color, accent, ornament = true, compact = false }: { color: stri
   );
 }
 
-function CornerBracket({ pos, color }: { pos: 'tl' | 'tr' | 'bl' | 'br'; color: string }) {
+export function CornerBracket({ pos, color }: { pos: 'tl' | 'tr' | 'bl' | 'br'; color: string }) {
   const posStyle = pos === 'tl' ? styles.cornerTL : pos === 'tr' ? styles.cornerTR : pos === 'bl' ? styles.cornerBL : styles.cornerBR;
   const rot = pos === 'tl' ? '0deg' : pos === 'tr' ? '90deg' : pos === 'br' ? '180deg' : '270deg';
   return (
@@ -84,7 +86,8 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
   const accentColor = mStyle.bannerGold ?? j.accent;
   const g = wordGeometry(fontScale, PixelRatio.getFontScale(), script, false);
   const face = mushaf ? mushafFace(script) : arabicFace(script);
-  const placeLabel = chapter?.revelationPlace === 'madinah' ? 'Madinah' : chapter?.revelationPlace === 'makkah' ? 'Makkah' : null;
+  const basmala = useMushafBasmala(script, mushafFace(script).family, showBismillah);
+  const place = bannerPlace(chapter?.revelationPlace);
 
   return (
     <View testID={readingMode ? 'mushaf-chapter-header' : undefined} style={[styles.root, readingMode && styles.readingModeRoot, compact && styles.compactRoot]}>
@@ -101,7 +104,7 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
             <View style={styles.titleStack}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={chapter ? `${chapter.nameSimple}, switch surah` : `Surah ${chapterId}, switch surah`}
+                accessibilityLabel={copy.chipLabel(chapter?.nameSimple ?? copy.surahNumber(chapterId))}
                 onPress={(event) => {
                   event.stopPropagation();
                   void haptics.select();
@@ -146,12 +149,12 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                       maxFontSizeMultiplier={MAX_FONT_SCALE}
                       style={[styles.nameLatin, { color: ink }]}
                     >
-                      {`Surah ${chapterId}`}
+                      {copy.surahNumber(chapterId)}
                     </Text>
                   )}
-                  <Text accessibilityElementsHidden style={[styles.cartoucheChevron, { color: accentColor }]}>
-                    ▾
-                  </Text>
+                  <View style={styles.chevronDown}>
+                    <Icon name="chevron" color={accentColor} size={12} mirror={false} />
+                  </View>
                 </View>
               </Pressable>
               {chapter && !compact && (
@@ -164,51 +167,21 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
                     {chapter.nameSimple}
                   </Text>
                   <View style={styles.metaRow}>
-                    <PlaceMark place={bannerPlace(chapter.revelationPlace)} color={accentColor} band={frameColor} />
+                    <PlaceMark place={place} color={accentColor} band={frameColor} />
                     <Text
                       accessibilityElementsHidden
                       numberOfLines={1}
                       style={[styles.metaSubtitle, { color: j.muted }]}
                     >
-                      {`${chapter.translatedName}${placeLabel ? ` · ${placeLabel}` : ''} · ${chapter.versesCount} Ayahs`}
+                      {place ? `${chapter.translatedName} · ${copy.versesPlace(chapter.versesCount, place)}` : chapter.translatedName}
                     </Text>
                   </View>
                 </>
               )}
-              {!readingMode && !compact && (
-                <View style={styles.quickPillRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Switch to Mushaf view"
-                    onPress={(event) => {
-                      event.stopPropagation();
-                      void haptics.select();
-                      useReaderSettings.getState().setLayout('mushaf');
-                    }}
-                    hitSlop={6}
-                    style={[styles.modeChip, { borderColor: `${frameColor}77`, backgroundColor: j.card }]}
-                  >
-                    <Text style={[styles.modeChipText, { color: j.accent }]}>Mushaf view ›</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Browse all surahs"
-                    onPress={(event) => {
-                      event.stopPropagation();
-                      void haptics.select();
-                      router.push('/reader/map');
-                    }}
-                    hitSlop={6}
-                    style={[styles.modeChip, { borderColor: `${frameColor}77`, backgroundColor: j.card }]}
-                  >
-                    <Text style={[styles.modeChipText, { color: j.soft }]}>Surah {chapterId} of 114 ▾</Text>
-                  </Pressable>
-                </View>
-              )}
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Surah information"
+              accessibilityLabel={surahChooserText.about}
               accessibilityState={{ disabled: !chapter }}
               disabled={!chapter}
               onPress={(event) => {
@@ -228,20 +201,23 @@ export function SurahHeader({ chapter, chapterId, showBismillah, fontScale, scri
       {showBismillah && (
         <View style={[styles.bismillahWrap, compact && styles.compactBismillahWrap]}>
           <Text
+            testID="surah-header-basmala"
             accessibilityLanguage="ar"
+            accessible={basmala.label !== ''}
+            accessibilityLabel={basmala.label}
             allowFontScaling={false}
             style={[
               styles.bismillah,
               compact && styles.compactBismillah,
               {
                 color: ink,
-                fontFamily: face.family,
+                fontFamily: basmala.fontFamily,
                 fontSize: g.arabicFont,
                 lineHeight: compact ? Math.round(g.arabicFont * face.lineRatio) : g.arabicLine,
               },
             ]}
           >
-            {BISMILLAH}
+            {basmala.text}
           </Text>
         </View>
       )}
@@ -305,10 +281,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  cartoucheChevron: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 12,
-  },
+  chevronDown: { transform: [{ rotate: '90deg' }] },
   // The SurahNames glyphs sit centred in a line box just over 1em tall (ascent 0.951, descent 0.072).
   name: {
     fontFamily: SURAH_NAME_FONT,
@@ -321,21 +294,6 @@ const styles = StyleSheet.create({
   englishTitle: { fontFamily: 'Fraunces-SemiBold', fontSize: 16, lineHeight: 20, textAlign: 'center', marginTop: 1 },
   metaSubtitle: { fontFamily: 'Inter-Medium', fontSize: 12, letterSpacing: 0.2, textAlign: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  quickPillRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 3,
-  },
-  modeChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  modeChipText: { fontFamily: 'Inter-SemiBold', fontSize: 11.5 },
   nameLatin: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 28, textAlign: 'center' },
   info: { position: 'absolute', right: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bismillahWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 6 },

@@ -14,8 +14,9 @@ import { inMvp } from '../../src/features/mvp';
 import { SurahMedallion } from '../../src/features/read/SurahMedallion';
 import { surahSubtitle } from '../../src/features/read/surahSubtitle';
 import { Column } from '../../src/ui/primitives/Column';
+import { MushafAyah } from '../../src/features/teacher/MushafAyah';
 import { relativeDay } from '../../src/features/read/relativeDay';
-import { OFTEN_RECITED, surahDescriptor, surahsByStartingJuz, juzStart } from '../../src/features/read/readLayout';
+import { OFTEN_RECITED, juzRows, juzStart, surahDescriptor, surahsByStartingJuz, type JuzRow } from '../../src/features/read/readLayout';
 import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
 import { KhatmahCard } from '../../src/features/read/KhatmahCard';
 import { useThemeSettings } from '../../src/theme/settings';
@@ -32,6 +33,7 @@ import { ReadSwift } from '../../src/screens/read/ReadSwift';
 import { readerSwiftUI } from '../../src/ui/swift/readerLook';
 import { haptics } from '../../src/haptics';
 import { useReaderPosition } from '../../src/state/readerPosition';
+import { text as textSize } from '../../src/theme/scale';
 import { MAX_FONT_SCALE } from '../../src/theme/type';
 import { useStudyPrefs } from '../../src/features/settings/studyPrefs';
 import { fetchedThisRun, useStartupMark } from '../../src/ui/startupTiming';
@@ -266,12 +268,19 @@ export function FindSurah({ value, onChange }: { value: string; onChange: (next:
 function SurahGroups({ chapters, juzs, reads, open = false }: { chapters: Chapter[]; juzs: Juz[]; reads: Map<number, ChapterRead>; open?: boolean }) {
   const j = useJariya();
   const arabicNames = useStudyPrefs((s) => s.arabicNames);
-  const groups = surahsByStartingJuz(chapters, juzs);
+  const groups: JuzRow[] = open ? surahsByStartingJuz(chapters, juzs) : juzRows(chapters, juzs);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   if (groups.length === 0) return <View style={styles.pending} />;
   return (
     <View style={styles.groups}>
       {groups.map((group) => {
+        if (group.within) {
+          return (
+            <Text key={group.juz} testID={`juz-note-${group.juz}`} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.juzNote, { color: j.muted }]}>
+              {copy.readJuzNoStart(group.juz, group.within.nameSimple)}
+            </Text>
+          );
+        }
         const isCollapsed = !open && collapsed.has(group.juz);
         const finished = group.chapters.filter((c) => (reads.get(c.id)?.read ?? 0) >= c.versesCount).length;
         return (
@@ -389,11 +398,7 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
-            {preview.data?.textUthmani ? (
-              <Text accessibilityLanguage="ar" numberOfLines={1} style={[styles.ayahPreview, { color: j.ink }]}>
-                {preview.data.textUthmani}
-              </Text>
-            ) : null}
+            {preview.data?.textUthmani ? <MushafAyah verse={preview.data} size={18} align="start" oneLine /> : null}
           </View>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>
             {preview.data?.pageNumber || chapter.firstPage}
@@ -412,8 +417,9 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   groups: { gap: 16 },
+  juzNote: { ...textSize.footnote, fontFamily: 'Inter-Regular' },
   group: { gap: 8 },
-  groupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groupHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   groupDiamond: { fontSize: 10 },
   groupProgress: { fontFamily: 'Inter-Medium', fontSize: 12.5 },
@@ -434,11 +440,10 @@ const styles = StyleSheet.create({
   quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
   juzRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
   juzNames: { flex: 1, gap: 3 },
-  ayahPreview: { fontFamily: 'AmiriQuran', fontSize: 17, writingDirection: 'rtl' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },
-  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase' },
+  belovedLabel: { fontFamily: 'Inter-SemiBold', fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
   // One row of equal tiles: Arabic name over its English name. Wraps to two rows only at very large text sizes.
   belovedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   belovedPill: {

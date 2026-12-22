@@ -7,11 +7,14 @@ import { useActiveLearnerId } from '../../api/queries';
 import { ApiError } from '../../api/errors';
 import { useStartWord, useVocabWord } from '../../api/vocab';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { useIsGuest } from '../../state/auth';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
 import { RootAyahRow } from './RootAyahRow';
+import { grammarTerm } from './grammarTerms';
+import { wordPageText } from './wordPageText';
 
 const INITIAL_ROWS = 3;
 const ROWS_PER_PAGE = 20;
@@ -45,7 +48,7 @@ export function RootFormCard({ form, onLayout }: Props) {
   }, [form.occurrences]);
 
   const state = start.isSuccess ? (start.data?.state ?? 'learning') : saved.data?.state ?? 'new';
-  const label = state === 'mastered' ? 'Known' : state === 'learning' ? 'Learning' : 'Add';
+  const label = state === 'mastered' ? copy.lessonKnown : state === 'learning' ? copy.filterLearning : wordPageText('add');
   const example = form.occurrences[0]?.location ?? '';
   const capReached = start.error instanceof ApiError && start.error.code === 'new_word_daily_cap_reached';
   const shown = ayahs.slice(0, visibleCount);
@@ -67,14 +70,14 @@ export function RootFormCard({ form, onLayout }: Props) {
           </View>
         </View>
         <Text style={[styles.formLabel, { color: j.soft }]}>
-          {form.gloss ? `${form.formLabel} · ${form.gloss}` : form.formLabel}
+          {form.gloss ? `${grammarTerm(form.formLabel)} · ${form.gloss}` : grammarTerm(form.formLabel)}
         </Text>
         {form.lemma ? (
           <View style={styles.learnRow}>
-            <Text style={[styles.learnLabel, { color: j.muted }]}>Learn this word</Text>
+            <Text style={[styles.learnLabel, { color: j.muted }]}>{wordPageText('learn')}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Learn this word: ${label}`}
+              accessibilityLabel={wordPageText('learnState', { state: label })}
               accessibilityState={{ disabled: learnDisabled }}
               disabled={learnDisabled}
               onPress={() => (guest ? router.push('/sign-in') : start.mutate({ lemma: form.lemma!, example }))}
@@ -87,7 +90,7 @@ export function RootFormCard({ form, onLayout }: Props) {
               ]}
             >
               <Text style={[styles.learnButtonText, { color: state === 'new' ? j.buttonInk : j.muted }]}>
-                {guest ? label : saved.isPending ? 'Loading' : start.isPending ? 'Adding…' : label}
+                {guest ? label : saved.isPending ? copy.readLoading : start.isPending ? wordPageText('adding') : label}
               </Text>
             </Pressable>
           </View>
@@ -95,7 +98,7 @@ export function RootFormCard({ form, onLayout }: Props) {
         {start.error ? (
           <Text accessibilityRole="alert" style={[styles.error, { color: j.error }]}>
             {capReached
-              ? 'Daily limit reached. Try again tomorrow or change the limit above.'
+              ? copy.wordPathLimitTryLater
               : copy.errorPractice}
           </Text>
         ) : null}
@@ -115,8 +118,8 @@ export function RootFormCard({ form, onLayout }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={
                   visibleCount === INITIAL_ROWS && fitsSinglePage
-                    ? `Show all ${ayahs.length} ayahs`
-                    : `Show ${Math.min(ROWS_PER_PAGE, remaining)} more ayahs`
+                    ? wordPageText('showAllAyahs', { n: ayahs.length })
+                    : wordPageText('showMoreAyahs', { n: Math.min(ROWS_PER_PAGE, remaining) })
                 }
                 onPress={() =>
                   setVisibleCount((count) =>
@@ -129,19 +132,19 @@ export function RootFormCard({ form, onLayout }: Props) {
               >
                 <Text style={[styles.pageText, { color: j.accent }]}>
                   {visibleCount === INITIAL_ROWS && fitsSinglePage
-                    ? `Show all ${ayahs.length}`
-                    : `Show ${Math.min(ROWS_PER_PAGE, remaining)} more (${remaining} remaining)`}
+                    ? copy.profileShowAll(ayahs.length)
+                    : wordPageText('showMoreLeft', { n: Math.min(ROWS_PER_PAGE, remaining), left: remaining })}
                 </Text>
               </Pressable>
             ) : null}
             {visibleCount > INITIAL_ROWS ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Show less"
+                accessibilityLabel={t('adhkar.sourceLess')}
                 onPress={() => setVisibleCount(INITIAL_ROWS)}
                 style={styles.pageButton}
               >
-                <Text style={[styles.pageText, { color: j.accent }]}>Show less</Text>
+                <Text style={[styles.pageText, { color: j.accent }]}>{t('adhkar.sourceLess')}</Text>
               </Pressable>
             ) : null}
           </View>

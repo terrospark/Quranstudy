@@ -14,13 +14,15 @@ import { Column } from '../../ui/primitives/Column';
 import { SectionLabel } from '../../ui/primitives/EditorialText';
 import { Row } from '../../ui/primitives/Row';
 import { LookPreviewCard } from './LookPreviewCard';
-import { APPEARANCES, FAMILIES, glassOptions } from './options';
+import { ThemeSwatches } from './ThemeSwatches';
+import { APPEARANCES, glassOptions } from './options';
 import { AccentSwatches } from './AccentSwatches';
 import { PRESET_IDS, presetLabel } from './presets';
 import { KhatmahStylePreview } from './KhatmahStylePreview';
 import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from './studyPrefs';
 import { useLookDraft } from './useLookDraft';
 import { usePaperSubtitle } from './paperSubtitle';
+import { BackButton } from '../../ui/BackButton';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
@@ -43,9 +45,7 @@ export function CustomizeNative() {
     <LargeTitle
       title={copy.customizeTitle}
       top={
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={leave} />
       }
     >
       <Column wide style={styles.stack}>
@@ -96,7 +96,7 @@ export function CustomizeNative() {
         <Section title={copy.settingsAppearance}>
           <Row icon="palette" label={copy.settingsTheme} last />
           <View style={styles.control}>
-            <SegmentedControl label={copy.settingsTheme} hideLabel options={FAMILIES} value={draft.family} onChange={(v) => set('family', v)} />
+            <ThemeSwatches value={draft.family} onChange={(v) => set('family', v)} />
           </View>
           <Row icon="mode" label={copy.settingsMode} last />
           <View style={styles.control}>
@@ -213,8 +213,6 @@ function StudySections() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontFamily: font.uiSemiBold, fontSize: 16 },
   stack: { gap: 16, paddingTop: 4 },
   section: { gap: 8 },
   sectionTitle: { marginHorizontal: 8 },

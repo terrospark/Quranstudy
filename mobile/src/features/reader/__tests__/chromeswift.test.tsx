@@ -125,7 +125,7 @@ describe('ReaderHeaderSwift', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    expect(sheet.mock.calls[0][0].options).toEqual(['Listen', 'Reader settings', 'Hide translation', 'Cancel']);
+    expect(sheet.mock.calls[0][0].options).toEqual(['Listen', 'Reader settings', 'About this surah', 'Hide translation', 'Cancel']);
     sheet.mockRestore();
   });
 

@@ -1,5 +1,4 @@
 import { normaliseForCompare } from '../../src/features/adhkar/arabicFold';
-import { MUSHAF_BISMILLAH } from '../../src/features/reader/basmala';
 
 // Pure text functions for scripts/build-hisn.ts (tested in src/features/adhkar/__tests__/transform.test.ts).
 
@@ -77,7 +76,11 @@ export function dropUnmatchedBrackets(s: string): string {
     .trim();
 }
 
-const BASMALA = normaliseForCompare(MUSHAF_BISMILLAH);
+/**
+ * The basmala's letters as `normaliseForCompare` folds them. Only for comparing at build time, to
+ * keep Quran wording out of the du'a text: never drawn, never spoken, never shipped to a screen.
+ */
+export const BASMALA_FOLDED = 'بسماللهالرحمنالرحيم';
 
 /**
  * True when `ar` holds the basmala, however it is spelled (harakat, alif forms and spaces are
@@ -85,7 +88,7 @@ const BASMALA = normaliseForCompare(MUSHAF_BISMILLAH);
  * writes it as a `basmala` part, drawn from the Mushaf like the reader's (ADR 0023).
  */
 export function holdsBasmala(ar: string): boolean {
-  return normaliseForCompare(ar).includes(BASMALA);
+  return normaliseForCompare(ar).includes(BASMALA_FOLDED);
 }
 
 /** Removes `((`…`))` only when they wrap the whole string (a trailing full stop may follow). */

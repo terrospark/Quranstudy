@@ -22,6 +22,13 @@ import {
 } from './AyahShareTemplates';
 import { SurahBanner } from './SurahBanner';
 import { onlyOne } from '../../ui/tapGuard';
+import { currentLanguage, t } from '../../i18n/store';
+import { pageText } from './text/page';
+import { shareCardText, surahFacts } from './text/readerWords';
+
+/** The paper's name for a small chip: "Green", not "Madinah Green". */
+const shortPaperName = (paper: MushafStyle) =>
+  paper.id === 'green' ? t('markerNames.emerald') : paper.id === 'night' ? copy.tafsirNightStyle : paper.name;
 
 export interface AyahShareCardProps {
   verseKey: string;
@@ -102,9 +109,9 @@ export function buildAyahShareSvg({
   const arStartY = 470 - Math.max(0, (arLines.length - 2) * 34);
   const enStartY = arStartY + arLines.length * 86 + 110;
   const metaBadge = [
-    `Surah ${surahNameSimple} (${verseKey})`,
-    juzNumber ? `Juz' ${juzNumber}` : '',
-    pageNumber ? `Page ${pageNumber}` : '',
+    shareCardText('surahRef', { name: surahNameSimple, key: verseKey }),
+    juzNumber ? copy.readJuzN(juzNumber) : '',
+    pageNumber ? pageText.pageLabel(pageNumber) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -129,7 +136,7 @@ export function buildAyahShareSvg({
         `<text x="540" y="${enStartY + idx * 54}" text-anchor="middle" fill="${style.ink}" fill-opacity="0.88" font-size="34">${escapeXml(line)}</text>`,
     ),
     `<text x="540" y="${totalHeight - 150}" text-anchor="middle" fill="${style.bannerFrame}" font-size="28" font-weight="600">${escapeXml(metaBadge)}</text>`,
-    `<text x="540" y="${totalHeight - 104}" text-anchor="middle" fill="${style.muted}" font-size="22" letter-spacing="4">JARIYA · QUR&apos;AN STUDY</text>`,
+    `<text x="540" y="${totalHeight - 104}" text-anchor="middle" fill="${style.muted}" font-size="22" letter-spacing="4">JARIYA · ${escapeXml(shareCardText('tagline'))}</text>`,
     `</svg>`,
   ].join('\n');
 }
@@ -151,13 +158,15 @@ export async function shareAyahCard(props: {
 }): Promise<void> {
   void haptics.tick();
   const style = getMushafStyle(props.styleId);
+  // An Arabic reader has just read the surah's name in Arabic: do not say it again in Latin letters.
+  const arabicReader = currentLanguage() === 'ar';
   const titleHeader = props.surahNameArabic
-    ? `سُورَةُ ${props.surahNameArabic} · Surah ${props.surahNameSimple} (${props.verseKey})`
+    ? `سُورَةُ ${props.surahNameArabic} ${arabicReader ? '' : `· ${copy.targetSurah(props.surahNameSimple)} `}(${props.verseKey})`
     : `${props.surahNameSimple} (${props.verseKey})`;
   const footerMeta = [
-    props.juzNumber ? `Juz' ${props.juzNumber}` : '',
-    props.pageNumber ? `Page ${props.pageNumber}` : '',
-    'Jariya Qur’an',
+    props.juzNumber ? copy.readJuzN(props.juzNumber) : '',
+    props.pageNumber ? pageText.pageLabel(props.pageNumber) : '',
+    shareCardText('brand'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -259,7 +268,7 @@ export const AyahShareCard = memo(function AyahShareCard({
   const gold = s.bannerGold ?? (s.id === 'green' ? '#C59B27' : s.id === 'warm' ? '#B58932' : s.bannerAccent);
   const hafsArabic = uthmanicHafsText(arabicText, false);
   const hafsMarker = uthmanicHafsText(`۝${arabicIndic(verseNumber)}`, true);
-  const bannerTitle = surahNameArabic ? `سُورَةُ ${surahNameArabic}` : `Surah ${surahNameSimple}`;
+  const bannerTitle = surahNameArabic ? `سُورَةُ ${surahNameArabic}` : copy.targetSurah(surahNameSimple);
 
   const arabicFontSize = arabicText.length > 220
     ? 20
@@ -270,9 +279,9 @@ export const AyahShareCard = memo(function AyahShareCard({
 
   const metaPills = [
     `${surahNameSimple} ${verseKey}`,
-    juzNumber && juzNumber > 0 ? `Juz' ${juzNumber}` : null,
-    pageNumber && pageNumber > 0 ? `Page ${pageNumber}` : null,
-    revelationPlace ? (revelationPlace === 'madinah' ? 'Madani' : 'Makki') : null,
+    juzNumber && juzNumber > 0 ? copy.readJuzN(juzNumber) : null,
+    pageNumber && pageNumber > 0 ? pageText.pageLabel(pageNumber) : null,
+    revelationPlace ? surahFacts(revelationPlace === 'madinah' ? 'madani' : 'makki') : null,
   ].filter(Boolean) as string[];
 
   return (
@@ -514,7 +523,7 @@ export const AyahShareCard = memo(function AyahShareCard({
       {onChangeStyleId && shareTemplateUsesTheme(template) && (
         <View
           accessibilityRole="radiogroup"
-          accessibilityLabel="Share card theme"
+          accessibilityLabel={shareCardText('theme')}
           style={styles.themeBar}
         >
           {MUSHAF_STYLE_IDS.map((id) => {
@@ -525,7 +534,7 @@ export const AyahShareCard = memo(function AyahShareCard({
                 key={id}
                 testID={`share-card-theme-${id}`}
                 accessibilityRole="radio"
-                accessibilityLabel={`${theme.name} share card`}
+                accessibilityLabel={shareCardText('themeNamed', { name: theme.name })}
                 accessibilityState={{ selected: active }}
                 onPress={() => {
                   void haptics.select();
@@ -552,7 +561,7 @@ export const AyahShareCard = memo(function AyahShareCard({
                     },
                   ]}
                 >
-                  {theme.name.replace('Madinah ', '')}
+                  {shortPaperName(theme)}
                 </Text>
               </Pressable>
             );

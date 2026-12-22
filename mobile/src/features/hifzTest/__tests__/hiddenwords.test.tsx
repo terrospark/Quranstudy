@@ -4,6 +4,7 @@ import { copy } from '../../../copy';
 import { HiddenWords } from '../HiddenWords';
 import { initialTestState, testReducer, untested, type TestState } from '../hifzTest';
 import type { RecitePassage } from '../../recite/useRecitePassage';
+import { uthmanicHafsText as drawn } from '../../reader/uthmanicHafsText';
 
 const texts = ['بِسْمِ', 'ٱللَّهِ', 'ٱلرَّحْمَـٰنِ', 'ٱلرَّحِيمِ'];
 const passage: RecitePassage = {
@@ -22,7 +23,7 @@ const show = async (state: TestState, onPressWord = jest.fn(), pressHiddenToStar
 describe('HiddenWords', () => {
   it('hidden words render no Arabic', async () => {
     await show(fresh());
-    texts.forEach((t) => expect(screen.queryByText(t)).toBeNull());
+    texts.forEach((t) => expect(screen.queryByText(drawn(t))).toBeNull());
     expect(screen.getByLabelText(copy.hifzTestHiddenWord(1))).toBeTruthy();
     expect(screen.getByLabelText(copy.hifzTestHiddenWord(4))).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/[؀-ۿ]/);
@@ -30,16 +31,16 @@ describe('HiddenWords', () => {
 
   it('a faint word renders the exact API text', async () => {
     await show(testReducer(fresh(), { type: 'hint' }));
-    const word = screen.getByText(texts[0]);
-    expect(word.props.children).toBe(texts[0]);
+    const word = screen.getByText(drawn(texts[0]));
+    expect(word.props.children).toBe(drawn(texts[0]));
     expect(JSON.stringify(word.props.style)).toContain('0.3');
-    expect(screen.queryByText(texts[1])).toBeNull();
+    expect(screen.queryByText(drawn(texts[1]))).toBeNull();
   });
 
   it('pressing a revealed word calls onPressWord with its index', async () => {
     const s = testReducer(testReducer(fresh(), { type: 'reveal' }), { type: 'reveal' });
     const onPress = await show(s);
-    await fireEvent.press(screen.getByText(texts[1]));
+    await fireEvent.press(screen.getByText(drawn(texts[1])));
     expect(onPress).toHaveBeenCalledWith(1);
   });
 
@@ -58,9 +59,9 @@ describe('HiddenWords', () => {
   it('words before the start point are plain text and cannot be pressed', async () => {
     const s = testReducer(fresh(), { type: 'startFrom', index: 2 });
     const onPress = await show(s);
-    await fireEvent.press(screen.getByText(texts[0]));
+    await fireEvent.press(screen.getByText(drawn(texts[0])));
     expect(onPress).not.toHaveBeenCalled();
-    expect(screen.getByText(texts[1])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[1]))).toBeTruthy();
   });
 
   it('missed words announce "missed"', async () => {

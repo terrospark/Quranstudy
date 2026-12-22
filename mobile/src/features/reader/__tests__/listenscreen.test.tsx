@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { FlatList, I18nManager, StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useActiveLearnerId, useChapters, useRecitation, useReciters, useVerses } from '../../../api/queries';
@@ -218,6 +218,17 @@ describe('Listen screen', () => {
       fireEvent.press(screen.getByTestId('listen-speed'));
     });
     expect(usePlayback.getState().prefsFor('L1').rate).toBe(1.25);
+  });
+
+  it('repeat and speed cannot be read as each other: only speed has the times sign, each has its icon', async () => {
+    await render(wrap(<ListenScreen />));
+    const repeat = within(screen.getByTestId('listen-repeat'));
+    const speed = within(screen.getByTestId('listen-speed'));
+    expect(repeat.getByText('1')).toBeTruthy();
+    expect(repeat.queryByText(/×/)).toBeNull();
+    expect(speed.getByText('1×')).toBeTruthy();
+    expect(screen.getByTestId('listen-repeat-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('listen-speed-icon', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('hides speed when the reciter cannot change it', async () => {

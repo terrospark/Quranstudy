@@ -1,4 +1,3 @@
-import { QuranText } from '../../ui/QuranText';
 import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
@@ -10,12 +9,12 @@ import {
 import { usePlayer } from "../../audio/player";
 import { copy } from "../../copy";
 import { usePlayback } from "../../state/playback";
-import { arabicLineHeight } from "../../theme/arabicLine";
 import { useJariya } from "../../theme/theme";
 import { Icon } from "../../ui/icons";
 import { useReaderSettings } from "../reader/readerSettings";
 import { MemorizeReciterChip } from "../memorize/MemorizeReciterChip";
 import { useMemorizeReciter } from "../memorize/memorizeReciter";
+import { MushafAyah } from "../teacher/MushafAyah";
 import { listenBounds, listenPrefs } from "./listenPrefs";
 import type { MethodStep } from "./methods";
 
@@ -73,20 +72,7 @@ export function ListenStep({ step, chapter, onNext }: ListenStepProps) {
       <Text style={[styles.title, { color: j.soft }]}>{copy.methodListen}</Text>
       <ScrollView contentContainerStyle={styles.verses}>
         {shown.map((v) => (
-          <QuranText
-            key={v.verseKey}
-            accessibilityLanguage="ar"
-            style={[
-              styles.arabic,
-              {
-                color: j.ink,
-                fontSize: 30 * fontScale,
-                lineHeight: arabicLineHeight(30 * fontScale),
-              },
-            ]}
-          >
-            {v.textUthmani}
-          </QuranText>
+          <MushafAyah key={v.verseKey} verse={v} size={30 * fontScale} align="start" asOne />
         ))}
       </ScrollView>
       <View style={styles.controls}>
@@ -125,11 +111,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     flexWrap: "wrap",
-  },
-  arabic: {
-    fontFamily: "AmiriQuran",
-    writingDirection: "rtl",
-    textAlign: "right",
   },
   play: {
     minHeight: 48,

@@ -214,6 +214,7 @@ export function MushafPageLayoutProvider({
   face: faceProp,
   qcfFamily: qcfFamilyProp = null,
   containerWidth = 0,
+  maxFontSize,
 }: PropsWithChildren<{
   fontScale: number;
   script: Script;
@@ -229,6 +230,8 @@ export function MushafPageLayoutProvider({
   qcfFamily?: string | null;
   /** Width of the lines box, passed down deterministically (no per-line onLayout). */
   containerWidth?: number;
+  /** The page font's ceiling, when the screen sets its own (a phone held sideways). */
+  maxFontSize?: number;
 }>) {
   const face = faceProp ?? arabicFace(script);
   const edition = mushafEdition(script);
@@ -280,7 +283,7 @@ export function MushafPageLayoutProvider({
           availableWidth: containerWidth,
           availableHeight: blockHeight,
           // QCF V2 glyphs are slightly more compact per em than UthmanicHafs; allow larger tablets to scale cleanly.
-          maxFontSize: Math.max(baseFont * 1.15, containerWidth > 440 ? Math.min(MUSHAF_MAX_FONT, containerWidth / 15) : 0),
+          maxFontSize: maxFontSize ?? Math.max(baseFont * 1.15, containerWidth > 440 ? Math.min(MUSHAF_MAX_FONT, containerWidth / 15) : 0),
         });
         result[pageNumber] = rawFit;
         return;
@@ -299,7 +302,7 @@ export function MushafPageLayoutProvider({
         });
       }
       if (inputs.length === 0) return;
-      const maxFallbackFont = mushafFallbackMaxFont(containerWidth, baseFont);
+      const maxFallbackFont = maxFontSize ?? mushafFallbackMaxFont(containerWidth, baseFont);
       const rawFit = fitMushafPageBox({
         lines: inputs,
         headers,
@@ -314,7 +317,7 @@ export function MushafPageLayoutProvider({
       result[pageNumber] = rawFit;
     });
     return result;
-  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, edition, face.family, headers, lineRatio, linesByPage, tajweed]);
+  }, [activeQcfFamily, baseFont, blockHeight, calibrationVersion, containerWidth, edition, face.family, headers, lineRatio, linesByPage, maxFontSize, tajweed]);
 
   const pageFit = useCallback((pageNumber: number) => fits[pageNumber] ?? null, [fits]);
 

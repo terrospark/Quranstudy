@@ -1,3 +1,4 @@
+import { copy } from '../copy';
 import { router } from '../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
@@ -30,7 +31,7 @@ export function ProfileButton({ look = 'initial' }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={child ? 'My profile' : 'Profile and settings'}
+      accessibilityLabel={child ? copy.profileMine : copy.profileAndSettings}
       onPress={() => router.navigate(settingsHref(child))}
       hitSlop={4}
     >

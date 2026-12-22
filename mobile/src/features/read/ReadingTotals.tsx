@@ -41,8 +41,8 @@ export function ReadingTotals({ learnerId }: { learnerId: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  row: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flex: 1, flexBasis: 110, padding: 14 },
+  row: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flex: 1, flexBasis: 110, padding: 12 },
   value: { fontFamily: font.uiSemiBold, fontSize: 17 },
   caption: { fontFamily: font.ui, fontSize: 12, marginTop: 2 },
 });

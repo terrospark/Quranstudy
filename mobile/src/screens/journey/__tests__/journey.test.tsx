@@ -1,9 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React from 'react';
 import { JourneyNative } from '../JourneyNative';
 import { JourneySwift } from '../JourneySwift';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import { useBookmarks } from '../../../state/bookmarks';
+import { useWelcome } from '../../../state/welcome';
+import { latinWordsOn, wordsOn } from '../../../test-utils/spokenText';
 
 const mockProfile = {
   identity: { id: 'l1', kind: 'self', displayName: 'Aminu', avatarKey: null, level: 'reads_fluently', goal: 'daily_reading' },
@@ -37,6 +41,14 @@ jest.mock('../../../api/profile', () => ({
   useLearnerProfile: (learnerId: string | null) => mockUseLearnerProfile(learnerId),
 }));
 
+const mockDue = jest.fn(() => ({ data: [{ verseKey: '112:1' }, { verseKey: '112:2' }] as { verseKey: string }[] | undefined }));
+jest.mock('../../../api/hifz', () => ({ useHifzDue: () => mockDue() }));
+
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 const insets = { top: 47, right: 0, bottom: 34, left: 0 };
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 const wrap = (el: React.ReactElement) => <SafeAreaProvider initialMetrics={{ frame, insets }}>{el}</SafeAreaProvider>;
@@ -84,6 +96,14 @@ describe('Journey screens (QHVLE Phase 5)', () => {
     badges: [{ badgeKey: 'first_khatmah', awardedAt: '2026-11-02T08:00:00.000Z' }],
   });
 
+  it('lets VoiceOver into the SwiftUI Khatmah and habit cards', async () => {
+    await render(wrap(<JourneySwift />));
+    for (const id of ['journey-khatm-depth', 'journey-rings']) {
+      const mods = (screen.getByTestId(id).props.modifiers ?? []) as { $type: string }[];
+      expect(mods.map((m) => m.$type)).not.toContain('accessibilityElement');
+    }
+  });
+
   describe.each([
     ['native', JourneyNative],
     ['SwiftUI', JourneySwift],
@@ -93,6 +113,24 @@ describe('Journey screens (QHVLE Phase 5)', () => {
       expect(screen.getByTestId('journey-bar-consistency')).toBeTruthy();
       expect(screen.getByTestId('journey-bar-completion')).toBeTruthy();
       expect(screen.getAllByText('75%').length).toBeGreaterThan(0);
+    });
+
+    it('counts the ayat due on Start revision, not the words', async () => {
+      const view = await render(wrap(<Screen />));
+      expect(screen.getByLabelText('Start revision: 2')).toBeTruthy();
+      expect(screen.queryByLabelText('Start revision: 4')).toBeNull();
+      await view.unmount();
+      mockDue.mockReturnValueOnce({ data: undefined });
+      await render(wrap(<Screen />));
+      expect(screen.getByLabelText('Start revision')).toBeTruthy();
+      expect(screen.queryByText(/\(0\)/)).toBeNull();
+    });
+
+    it('gives both habit bars the same 28 days', async () => {
+      await render(wrap(<Screen />));
+      expect(screen.getByText('21 of the last 28 days')).toBeTruthy();
+      expect(screen.getByText('17 of the last 28 days')).toBeTruthy(); // 60% of 28
+      expect(screen.queryByText(/of the last 7 days/)).toBeNull();
     });
 
     it('never shows a streak of zero', async () => {
@@ -109,5 +147,83 @@ describe('Journey screens (QHVLE Phase 5)', () => {
       expect(screen.queryByText('2026-11-18')).toBeNull();
       expect(screen.getAllByText('Nov 18, 2026').length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe.each([
+  ['native', JourneyNative],
+  ['SwiftUI', JourneySwift],
+])('Progress for someone who reads only Arabic (%s)', (_name, Screen) => {
+  const full = {
+    ...mockProfile,
+    identity: { ...mockProfile.identity, createdAt: '2026-03-04T08:00:00.000Z' },
+    streak: { current: 4, longest: 9, graceAvailable: true, lastCompleted: '2026-11-18' },
+    activity: [
+      { date: '2026-11-17', ayahsRead: 3, seconds: 600, dailyPortionCompleted: true, targetMet: true, restDay: false },
+      { date: '2026-11-18', ayahsRead: 1, seconds: 60, dailyPortionCompleted: false, targetMet: false, restDay: false },
+    ],
+    vocabulary: { ...mockProfile.vocabulary, stageCounts: { unseen: 1, introduced: 2, learning: 3, developing: 4, established: 5, mastered: 6 }, establishedMastered: 11 },
+    hifzDetail: { target: { scope: 'juz', memorizedInScope: 2, paceStatus: 'on_pace' } },
+    badges: ['first_lesson', 'first_khatmah', 'unit_letters', 'unit_sounds', 'unit_joining', 'streak_7'].map((badgeKey) => ({ badgeKey, awardedAt: '2026-11-02T08:00:00.000Z' })),
+    lessons: [{ id: 'x' }],
+    planHistory: [{ id: 'p1', date: '2026-11-17', activitiesCompleted: 2, activitiesTotal: 3 }],
+    todayPlan: { estimatedDurationMinutes: 12, vocabulary: { dueReviews: 3, newWords: 2, contextExercises: 1 } },
+    reflection: { from: '2:255', to: '2:255' },
+  };
+
+  beforeEach(() => {
+    useWelcome.setState({ done: true });
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    useBookmarks.setState({ memoDetails: { '1:1': { repsCompleted: 3, reviewsCount: 2 } } } as never);
+    mockUseLearnerProfile.mockReturnValue({ data: full, isLoading: false, error: null, refetch: jest.fn() } as never);
+  });
+  afterEach(() => {
+    useInterfaceLanguage.setState({ account: null, byLearner: {} });
+    useBookmarks.setState({ memoDetails: {} } as never);
+  });
+
+  it('shows and says no Latin letters but the Learner’s name', async () => {
+    await render(wrap(<Screen />));
+    for (const id of ['hifz', 'vocabulary', 'history']) {
+      const toggle = screen.queryByTestId(`journey-group-${id}-toggle`);
+      if (toggle) await fireEvent.press(toggle);
+    }
+    for (const closed of screen.queryAllByLabelText(/، توسيع$/)) await fireEvent.press(closed);
+    const words = wordsOn(screen.toJSON());
+    expect(words).toContain('21 من آخر 28 يومًا');
+    expect(words).toContain('وحدة الحروف');
+    // The Learner's initial stands on the profile button.
+    expect(latinWordsOn(screen.toJSON(), ['Aminu']).filter((s) => s !== 'A')).toEqual([]);
+  });
+});
+
+describe('Progress on iPad', () => {
+  beforeEach(() => {
+    mockWidth = 834;
+    mockUseLearnerProfile.mockReturnValue({ data: mockProfile, isLoading: false, error: null, refetch: jest.fn() });
+  });
+  afterEach(() => {
+    mockWidth = 390;
+  });
+
+  it.each([
+    ['native', JourneyNative, 'journey-stacks', ['journey-khatm-depth', 'journey-rings', 'journey-start-revision'], ['journey-telemetry']],
+    ['SwiftUI', JourneySwift, 'swift-two-stacks', ['journey-khatm-depth'], ['journey-rings', 'journey-group-hifz', 'journey-group-history']],
+  ] as const)('cuts the same list once into two columns (%s)', async (_name, Screen, id, left, right) => {
+    await render(wrap(<Screen />));
+    const [first, second] = screen.getByTestId(id).children as unknown as Parameters<typeof within>[0][];
+    for (const card of left) expect(within(first!).getByTestId(card)).toBeTruthy();
+    for (const card of right) expect(within(second!).getByTestId(card)).toBeTruthy();
+  });
+
+  it('keeps an opened group open when the iPad goes to one column (SwiftUI)', async () => {
+    await render(wrap(<JourneySwift />));
+    expect(screen.queryByTestId('journey-hifz')).toBeNull();
+    await fireEvent.press(screen.getByTestId('journey-group-hifz-toggle'));
+    expect(screen.getByTestId('journey-hifz')).toBeTruthy();
+    mockWidth = 390;
+    await screen.rerender(wrap(<JourneySwift />));
+    expect(screen.queryByTestId('swift-two-stacks')).toBeNull();
+    expect(screen.getByTestId('journey-hifz')).toBeTruthy();
   });
 });

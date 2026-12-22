@@ -11,6 +11,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { NumberMark } from '../../ui/primitives/NumberMark';
 import { useWordsBySurah } from './useWordsBySurah';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { BackButton } from '../../ui/BackButton';
 
 function Stepper({
   label,
@@ -97,9 +98,7 @@ export function WordsBySurah() {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-        </Pressable>
+        <BackButton onPress={w.back} />
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <Column wide style={styles.stack}>
@@ -141,8 +140,6 @@ export function WordsBySurah() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 12 },
-  back: { minHeight: 44, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   body: { paddingBottom: 24 },
   stack: { gap: 14, paddingTop: 4 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 24 },

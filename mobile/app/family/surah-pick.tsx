@@ -1,3 +1,4 @@
+import { copy } from '../../src/copy';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
@@ -20,7 +21,7 @@ export default function SurahPickSheet() {
   const field: SurahField = raw === 'to' ? 'to' : 'from';
   const chosen = useTargetDraft((s) => s[field]);
   const chapters = useChapters();
-  const title = field === 'from' ? 'From surah' : 'To surah';
+  const title = field === 'from' ? copy.targetFromSurah : copy.targetToSurah;
 
   const choose = (c: Chapter) => {
     void haptics.select();
@@ -37,7 +38,7 @@ export default function SurahPickSheet() {
     );
   } else if (!chapters.data) {
     body = (
-      <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={sheet.body}>
+      <View accessible accessibilityLabel={copy.readLoading} accessibilityRole="progressbar" style={sheet.body}>
         <Shimmer width="100%" height={240} radius={14} />
       </View>
     );

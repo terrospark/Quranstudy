@@ -3,7 +3,9 @@ import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
+import { readerWords } from './text/readerWords';
 import { haptics } from '../../haptics';
+import { quranLtr } from '../../ui/quranDirection';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import {
@@ -28,6 +30,8 @@ import {
 } from './mushafStyles';
 import { useOfflineMushaf } from './qcfFont';
 import { arabicFace, SCRIPTS } from './script';
+import type { Script } from './readerSettings';
+import { useSampleAyat } from './useSampleAyat';
 import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
@@ -44,9 +48,14 @@ import { READER_TRANSLATIONS } from './translations';
 import { sheet } from './sheetStyles';
 import { Divider, Group, NavRow, parts, RowLabel, ScaleStepper, SettingsTabs, ToggleRow } from './settings/parts';
 import { SettingsPreview } from './settings/Preview';
+import { SampleWord } from './settings/SampleWord';
 import { settingsText, type SettingsTab } from './text/settings';
 import { columnWidth, Tile, TileGroup } from './settings/tiles';
 import { glowInkBox, glowInkPad } from './glowText';
+
+/** Heights kept for the sample words in the tiles, so nothing moves when the ayah arrives. */
+const TILE_LINE = 32;
+const HIGHLIGHT_LINE = 40;
 
 const HIGHLIGHTS = [
   { value: 'box', get label() { return copy.readerHighlightBox; } },
@@ -73,6 +82,23 @@ const MOTIONS = [
   },
 ] as const;
 
+/** The first two words of Al-Fatihah in one script, as Quran Foundation spells them; empty until they arrive. */
+function ScriptSample({ script }: { script: Script }) {
+  const j = useJariya();
+  const { verse } = useSampleAyat();
+  const face = arabicFace(script);
+  const size = 22 * face.sizeFactor;
+  const line = Math.max(1.6, face.lineRatio);
+  const words = verse(1)?.words.slice(0, 2) ?? [];
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.scriptSample, { minHeight: size * line }]}>
+      {words.map((w) => (
+        <SampleWord key={w.position} word={w} script={script} size={size} line={line} color={j.ink} />
+      ))}
+    </View>
+  );
+}
+
 /**
  * Reader settings: a live preview, then four groups (Page, Meaning, Sound, Reading aids). The preview and the
  * tabs stay put while the chosen group scrolls under them.
@@ -80,6 +106,7 @@ const MOTIONS = [
 export function ReaderSettingsSheet() {
   const j = useJariya();
   const [tab, setTab] = useState<SettingsTab>('page');
+  const [bismi, second] = useSampleAyat().verse(1)?.words ?? [];
   const settings = useReaderSettings();
   const {
     fontScale,
@@ -194,19 +221,14 @@ export function ReaderSettingsSheet() {
                   key={style}
                   testID={`page-style-${style}`}
                   selected={readerStyle === style}
-                  label={style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
+                  label={style === 'highContrast' ? readerWords('contrast') : READING_STYLE_COPY[style]}
                   accessibilityLabel={READING_STYLE_COPY[style]}
                   face={readingStyleSwatchBackground(style)}
                   onPress={() => setReaderStyle(style)}
                 >
-                  <Text
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                    maxFontSizeMultiplier={1.2}
-                    style={[styles.tileArabic, { color: readingStyleSwatchText(style), fontFamily: arabicFace(script).family }]}
-                  >
-                    {'بِسْمِ'}
-                  </Text>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.tileArabic}>
+                    {bismi ? <SampleWord word={bismi} script={script} size={18} line={TILE_LINE / 18} color={readingStyleSwatchText(style)} /> : null}
+                  </View>
                 </Tile>
               ))}
             </TileGroup>
@@ -259,7 +281,6 @@ export function ReaderSettingsSheet() {
           />
           <TileGroup label={settingsText.wordScript} columns={2}>
             {SCRIPTS.map((choice) => {
-              const face = arabicFace(choice.value);
               return (
                 <Tile
                   key={choice.value}
@@ -269,22 +290,9 @@ export function ReaderSettingsSheet() {
                   accessibilityLabel={`${choice.label}. ${choice.description}`}
                   face={j.bg}
                   onPress={() => setScript(choice.value)}
-                  style={[columnWidth(2), styles.scriptTile]}
+                  style={columnWidth(2)}
                 >
-                  <Text
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                    maxFontSizeMultiplier={1.2}
-                    style={{
-                      color: j.ink,
-                      fontFamily: face.family,
-                      fontSize: 22 * face.sizeFactor,
-                      lineHeight: 22 * face.sizeFactor * Math.max(1.6, face.lineRatio),
-                      textAlign: 'center',
-                    }}
-                  >
-                    {choice.preview}
-                  </Text>
+                  <ScriptSample script={choice.value} />
                 </Tile>
               );
             })}
@@ -384,29 +392,22 @@ export function ReaderSettingsSheet() {
                   onPress={() => setHighlightStyle(choice.value)}
                   style={styles.highlightTile}
                 >
-                  <View style={styles.highlightSample}>
-                    <Text
-                      accessibilityElementsHidden
-                      importantForAccessibility="no"
-                      maxFontSizeMultiplier={1.2}
-                      style={[styles.highlightWord, { color: ink, fontFamily: arabicFace(script).family }]}
-                    >
-                      {'عَلَىٰ'}
-                    </Text>
-                    <View style={[styles.highlightLit, { backgroundColor: choice.value === 'box' ? lit.word : 'transparent' }]}>
-                      <Text
-                        accessibilityElementsHidden
-                        importantForAccessibility="no"
-                        maxFontSizeMultiplier={1.2}
-                        style={[
-                          styles.highlightWord,
-                          { color: ink, fontFamily: arabicFace(script).family },
-                          choice.value === 'glow' ? [glowInkBox(glowInkPad(lit.glow)), lit.glow] : null,
-                        ]}
-                      >
-                        {'نُورٌ'}
-                      </Text>
-                    </View>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.highlightSample}>
+                    {bismi && second ? (
+                      <>
+                        <SampleWord word={bismi} script={script} size={22} line={HIGHLIGHT_LINE / 22} color={ink} />
+                        <View style={[styles.highlightLit, { backgroundColor: choice.value === 'box' ? lit.word : 'transparent' }]}>
+                          <SampleWord
+                            word={second}
+                            script={script}
+                            size={22}
+                            line={HIGHLIGHT_LINE / 22}
+                            color={ink}
+                            style={choice.value === 'glow' ? [glowInkBox(glowInkPad(lit.glow)), lit.glow] : null}
+                          />
+                        </View>
+                      </>
+                    ) : null}
                   </View>
                 </Tile>
               );
@@ -661,16 +662,15 @@ function TranslationRow({
 }
 
 const styles = StyleSheet.create({
+  scriptSample: { ...quranLtr, flexDirection: 'row-reverse', justifyContent: 'center', columnGap: 6 },
   fill: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
   pinned: { gap: 10, paddingTop: 12, paddingBottom: 12, marginHorizontal: -20, paddingHorizontal: 20 },
   panel: { gap: 12 },
-  tileArabic: { fontSize: 18, lineHeight: 32 },
-  scriptTile: { flex: 0 },
+  tileArabic: { minHeight: TILE_LINE },
   highlightTile: { flex: 1 },
-  highlightSample: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  highlightSample: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingVertical: 8, minHeight: HIGHLIGHT_LINE + 16 },
   highlightLit: { borderRadius: 8, paddingHorizontal: 4 },
-  highlightWord: { fontSize: 22, lineHeight: 40 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { fontFamily: font.display, fontSize: 22, flex: 1 },
   resetPill: {

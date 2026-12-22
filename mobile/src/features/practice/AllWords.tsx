@@ -18,6 +18,7 @@ import { Tip } from '../../ui/Tip';
 import { usePlayer } from '../../audio/player';
 import { hintDid } from '../hints';
 import { withSessionLength } from '../settings/studyPrefs';
+import { BackButton } from '../../ui/BackButton';
 
 
 const FILTERS: readonly { value: WordsFilter['state']; label: string }[] = [
@@ -86,9 +87,9 @@ export function AllWords() {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.readerBack} onPress={w.back} style={styles.back}>
-          <Text style={[styles.backText, { color: j.accent }]}>‹ {copy.readerBack}</Text>
-        </Pressable>
+        <View style={styles.back}>
+          <BackButton onPress={w.back} />
+        </View>
         <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
           {copy.allWordsTitle}
         </Text>
@@ -161,7 +162,6 @@ const styles = StyleSheet.create({
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   tip: { paddingHorizontal: 20, paddingTop: 4 },
   back: { minHeight: 44, minWidth: 64, justifyContent: 'center' },
-  backText: { fontFamily: 'Inter-SemiBold', fontSize: 16 },
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
   toolbar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4 },
   buttonSlot: { flex: 1 },

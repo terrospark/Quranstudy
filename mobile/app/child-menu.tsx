@@ -1,3 +1,4 @@
+import { childDeviceText, familyText } from '../src/features/family/familyText';
 import { router } from '../src/navigation/router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -45,13 +46,13 @@ export default function ChildMenu() {
   return (
     <View style={[styles.root, { backgroundColor: j.card }]}>
       <Text accessibilityRole="header" style={[styles.title, { color: j.ink }]}>
-        {name ? `Salam, ${name}` : 'My profile'}
+        {name ? childDeviceText('greeting', { name }) : copy.profileMine}
       </Text>
-      <Text style={[styles.note, { color: j.soft }]}>Your reading and practice are saved to your profile.</Text>
+      <Text style={[styles.note, { color: j.soft }]}>{childDeviceText('saved')}</Text>
       {isChildDevice && (config.quranLockEnabled || config.quranLockChildEnabled) && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Quran Lock"
+          accessibilityLabel={copy.quranLockTitle}
           onPress={() => {
             // This menu is a sheet and Quran Lock is a full screen. Pushed while the sheet is up,
             // it opens underneath and the sheet stays on top of it, so the sheet closes first.
@@ -60,15 +61,15 @@ export default function ChildMenu() {
           }}
           style={styles.link}
         >
-          <Text style={[styles.linkText, { color: j.accent }]}>Quran Lock</Text>
+          <Text style={[styles.linkText, { color: j.accent }]}>{copy.quranLockTitle}</Text>
         </Pressable>
       )}
       {asking ? (
         <View style={{ gap: 12 }}>
-          <Text style={[styles.note, { color: j.ink }]}>A parent needs to type their PIN to sign out.</Text>
+          <Text style={[styles.note, { color: j.ink }]}>{childDeviceText('parentNeeded')}</Text>
           <TextInput
-            accessibilityLabel="Parent PIN"
-            placeholder="Parent PIN"
+            accessibilityLabel={copy.quranChildPinLabel}
+            placeholder={copy.quranChildPinLabel}
             placeholderTextColor={j.muted}
             keyboardType="number-pad"
             secureTextEntry
@@ -85,17 +86,17 @@ export default function ChildMenu() {
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Sign out"
+            accessibilityLabel={familyText('signOut')}
             disabled={busy || !PIN_RE.test(pin)}
             onPress={() => void submit()}
             style={[styles.button, { backgroundColor: j.buttonFill, opacity: busy || !PIN_RE.test(pin) ? 0.5 : 1 }]}
           >
-            <Text style={[styles.buttonText, { color: j.buttonInk }]}>Sign out</Text>
+            <Text style={[styles.buttonText, { color: j.buttonInk }]}>{familyText('signOut')}</Text>
           </Pressable>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Sign out (parent only)" onPress={() => setAsking(true)} style={styles.link}>
-          <Text style={[styles.linkText, { color: j.accent }]}>Sign out (parent only)</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={childDeviceText('signOutParent')} onPress={() => setAsking(true)} style={styles.link}>
+          <Text style={[styles.linkText, { color: j.accent }]}>{childDeviceText('signOutParent')}</Text>
         </Pressable>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel={copy.done} onPress={close} style={styles.link}>

@@ -1,5 +1,5 @@
 import { hintDid, resetAllHints, useHints, type HintId } from '../../hints';
-import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst } from '../readerHints';
+import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst, tipsMayStart } from '../readerHints';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -51,13 +51,14 @@ describe('readerQuiet', () => {
     loading: false,
     playing: false,
     focused: true,
+    ayatShown: true,
   };
 
   it('is true only when nothing holds it back', () => {
     expect(readerQuiet(calm)).toBe(true);
   });
 
-  it.each(Object.keys(calm).filter((k) => k !== 'revealed' && k !== 'focused'))('is false when %s', (key) => {
+  it.each(Object.keys(calm).filter((k) => k !== 'revealed' && k !== 'focused' && k !== 'ayatShown'))('is false when %s', (key) => {
     expect(readerQuiet({ ...calm, [key]: true })).toBe(false);
   });
 
@@ -65,8 +66,27 @@ describe('readerQuiet', () => {
     expect(readerQuiet({ ...calm, focused: false })).toBe(false);
   });
 
+  it('is false until the ayat are on the screen', () => {
+    expect(readerQuiet({ ...calm, ayatShown: false })).toBe(false);
+  });
+
   it('is false while the controls are hidden', () => {
     expect(readerQuiet({ ...calm, revealed: false })).toBe(false);
+  });
+});
+
+describe('tipsMayStart', () => {
+  const small = { height: 568, study: true, started: false, screenReader: false };
+
+  it('waits on a short screen until the Learner has scrolled or paused', () => {
+    expect(tipsMayStart(small)).toBe(false);
+    expect(tipsMayStart({ ...small, started: true })).toBe(true);
+  });
+
+  it('never waits on a tall screen, outside Study, or with a screen reader', () => {
+    expect(tipsMayStart({ ...small, height: 600 })).toBe(true);
+    expect(tipsMayStart({ ...small, study: false })).toBe(true);
+    expect(tipsMayStart({ ...small, screenReader: true })).toBe(true);
   });
 });
 

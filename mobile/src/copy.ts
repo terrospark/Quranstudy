@@ -261,7 +261,7 @@ const shaped = {
   createProfileStep: (n: number, total: number) =>
     t("createProfileStep", { n, total }),
   createProfilePreview: (level: string, goal: string) =>
-    t("createProfilePreview", { level, goal }),
+    `${t(`level.${level}` as MessageKey)} · ${t(`goal.${goal}` as MessageKey)}`,
   profileHafizOf: (juz: string) => t("profileHafizOf", { juz }),
   profileJuzHeld: (n: number) => t("profileJuzHeld", { n }),
   profileSince: (date: string) => t("profileSince", { date }),
@@ -373,6 +373,7 @@ const shaped = {
   readJuzProgress: (done: number, total: number) =>
     t("readJuzProgress", { done, total }),
   readJuzStart: (n: number) => t("readJuzStart", { n }),
+  readJuzNoStart: (n: number, surah: string) => t("readJuzNoStart", { n, surah }),
   readJuzStartsAt: (n: number, surah: string, key: string) =>
     t("readJuzStartsAt", { n, surah, key }),
   readJuzToggle: (n: number, open: boolean) =>
@@ -384,6 +385,12 @@ const shaped = {
   verseAt: (n: number) => t("verseAt", { n }),
   continueFromVerse: (n: number) => t("continueFromVerse", { n }),
   versesPlace: (n: number, place: string) => t("versesPlace", { n, place }),
+  studyStripFacts: (n: number, ayat: number, place: string) =>
+    t("studyStripFacts", { n, total: 114, ayat, place }),
+  surahEndOf: (surah: string) => t("surahEndOf", { surah }),
+  surahPreviousNamed: (surah: string) => t("surahPreviousNamed", { surah }),
+  surahNextNamed: (surah: string) => t("surahNextNamed", { surah }),
+  surahNextShort: (surah: string) => t("surahNextShort", { surah }),
   completedVerses: (n: number) => t("completedVerses", { n }),
   ofAyat: (read: number, total: number) => t("ofAyat", { read, total }),
   settingsAppVersionValue: (version: string) =>

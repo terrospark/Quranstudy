@@ -1,4 +1,4 @@
-import { QuranText } from '../../ui/QuranText';
+import { MushafAyah } from '../teacher/MushafAyah';
 import { useSampleAyat } from '../reader/useSampleAyat';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
@@ -17,7 +17,8 @@ import { heroColours } from '../today/heroColours';
 export function LookPreviewCard() {
   const j = useJariya();
   const c = heroColours(j);
-  const { ayah } = useSampleAyat();
+  const { verse } = useSampleAyat();
+  const basmala = verse(1);
   return (
     <View
       testID="look-preview"
@@ -29,9 +30,7 @@ export function LookPreviewCard() {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: c.ink }]}>
           {copy.todayPortion}
         </Text>
-        <QuranText accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
-          {ayah(1)}
-        </QuranText>
+        <View style={styles.arabic}>{basmala ? <MushafAyah verse={basmala} size={18} ink={c.ink} asOne /> : null}</View>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: c.ink }]}>
           {copy.previewSampleTitle}
         </Text>
@@ -61,7 +60,8 @@ const styles = StyleSheet.create({
   page: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, padding: 12, gap: 10, overflow: 'hidden' },
   hero: { borderRadius: 18, padding: 12, gap: 4, overflow: 'hidden' },
   eyebrow: { fontFamily: font.uiSemiBold, fontSize: 12 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 18, lineHeight: 42, textAlign: 'center', writingDirection: 'rtl' },
+  // Holds the line's room until the ayah arrives.
+  arabic: { minHeight: 42, justifyContent: 'center' },
   title: { fontFamily: font.display, fontSize: 16, lineHeight: 21 },
   button: { alignSelf: 'flex-start', marginTop: 4, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
   buttonLabel: { fontFamily: font.uiSemiBold, fontSize: 13 },

@@ -24,7 +24,7 @@ import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 import { PrayerBackdrop } from './PrayerBackdrop';
-import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } from '../today/todayText';
+import { todayText, nextPrayerTileLabel, prayerLabel, prayerNextLine, prayerSettingsLabel, prayerTileLabel } from '../today/todayText';
 
 /**
  * Prayer times on Today in SwiftUI, as the board draws them: the title and where the times are
@@ -64,7 +64,7 @@ export function PrayerCardSwift() {
           modifiers={[
             frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }),
             // A child's phone has no prayer settings to open, so the city line is just text.
-            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings'))),
+            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/prayer-settings'))),
           ]}
         >
           <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{todayText.prayerTimesTitle}</Text>
@@ -77,7 +77,7 @@ export function PrayerCardSwift() {
           modifiers={[
             padding({ horizontal: 16 }),
             frame({ minWidth: 44, minHeight: 44 }),
-            // No fill, so the sun or moon behind the card shows through the Qibla button.
+            // No fill, so the sun behind the card shows through the Qibla button late in the day.
             clipShape('capsule'),
             ...tappable(copy.qiblaLink, () => {
               void haptics.select();
@@ -105,10 +105,10 @@ export function PrayerCardSwift() {
                 // Only the next prayer is filled; the rest sit straight on the card.
                 ...(next ? [background(colours.activeTile), cornerRadius(14)] : []),
                 accessibilityElement('ignore'),
-                accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`),
+                accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : prayerTileLabel(prayerLabel(name), time)),
               ]}
             >
-              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.5)]}>{name}</Text>
+              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.5)]}>{prayerLabel(name)}</Text>
               <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.5), monospacedDigit()]}>
                 {time}
               </Text>

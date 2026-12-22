@@ -31,6 +31,7 @@ jest.mock('../../../api/reading', () => ({
   useReadingStats: () => ({ data: undefined }),
 }));
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: () => ({ data: undefined }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useJuzs: jest.fn(() => ({ data: [] })),

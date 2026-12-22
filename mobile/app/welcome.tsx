@@ -1,11 +1,14 @@
 import { useSampleAyat } from '../src/features/reader/useSampleAyat';
 import { router } from '../src/navigation/router';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
+import { AR, arLine } from '../src/features/grammar/arabicFace';
 import { EightPointStar } from '../src/features/grammar/EightPointStar';
+import { MushafAyah } from '../src/features/teacher/MushafAyah';
+import type { Verse } from '../src/api/types';
 import { copy } from '../src/copy';
 import { haptics } from '../src/haptics';
 import { inMvp } from '../src/features/mvp';
@@ -28,12 +31,26 @@ const audiences = (): { id: Audience; label: string; hint: string }[] => [
   { id: 'both', label: copy.welcomeAudienceBoth, hint: copy.welcomeAudienceBothHint },
 ];
 
-/** Three samples, from letters on their own to a whole ayah, so people choose by what they can read. The ayah words come from the reader's verses. */
-const levels = (some: string, fluent: string): { id: ArabicLevel; sample: string; label: string; hint: string }[] => [
-  { id: 'beginner', sample: 'ب  س  م', label: copy.welcomeLevelBeginner, hint: copy.welcomeLevelBeginnerHint },
-  { id: 'some', sample: some, label: copy.welcomeLevelSome, hint: copy.welcomeLevelSomeHint },
-  { id: 'fluent', sample: fluent, label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
+/** Three samples, from letters on their own to a whole ayah, so people choose by what they can read. The ayah words come from the reader's verses; the loose letters are not Quran, so they wear the lesson face. */
+const levels = (some?: Verse, fluent?: Verse): { id: ArabicLevel; sample: ReactNode; label: string; hint: string }[] => [
+  { id: 'beginner', sample: <Letters />, label: copy.welcomeLevelBeginner, hint: copy.welcomeLevelBeginnerHint },
+  { id: 'some', sample: <AyahSample verse={some && { ...some, words: some.words.slice(0, 2) }} />, label: copy.welcomeLevelSome, hint: copy.welcomeLevelSomeHint },
+  { id: 'fluent', sample: <AyahSample verse={fluent} />, label: copy.welcomeLevelFluent, hint: copy.welcomeLevelFluentHint },
 ];
+
+function Letters() {
+  const j = useJariya();
+  return (
+    <Text allowFontScaling={false} style={[styles.letters, { color: j.ink }]}>
+      {'ب  س  م'}
+    </Text>
+  );
+}
+
+/** Quran Foundation's words, or an empty line of the same height until they arrive. */
+function AyahSample({ verse }: { verse?: Verse }) {
+  return <View style={styles.sample}>{verse?.words.length ? <MushafAyah verse={verse} size={28} maxScale={1} /> : null}</View>;
+}
 
 type Step = 'who' | 'level' | 'day' | 'start';
 
@@ -159,7 +176,7 @@ export default function Welcome() {
             <Text style={[styles.subtitle, { color: j.soft }]}>
               {audience === 'both' ? copy.welcomeLevelBodyBoth : copy.welcomeLevelBody}
             </Text>
-            {levels(sample.words(1, 2), sample.ayah(2)).map((l) => (
+            {levels(sample.verse(1), sample.verse(2)).map((l) => (
               <Choice key={l.id} label={l.label} hint={l.hint} sample={l.sample} onPress={() => pickLevel(l.id)} />
             ))}
             {askWho && (
@@ -239,7 +256,7 @@ export default function Welcome() {
   );
 }
 
-function Choice({ label, hint, sample, onPress }: { label: string; hint: string; sample?: string; onPress: () => void }) {
+function Choice({ label, hint, sample, onPress }: { label: string; hint: string; sample?: ReactNode; onPress: () => void }) {
   const j = useJariya();
   return (
     <Pressable
@@ -249,11 +266,7 @@ function Choice({ label, hint, sample, onPress }: { label: string; hint: string;
       onPress={onPress}
       style={({ pressed }) => [styles.choice, { backgroundColor: j.card, borderColor: j.outline, opacity: pressed ? 0.7 : 1 }]}
     >
-      {sample ? (
-        <Text allowFontScaling={false} style={[styles.sample, { color: j.ink }]}>
-          {sample}
-        </Text>
-      ) : null}
+      {sample}
       <Text style={[styles.choiceLabel, { color: j.ink }]}>{label}</Text>
       <Text style={[styles.choiceHint, { color: j.soft }]}>{hint}</Text>
     </Pressable>
@@ -267,7 +280,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Fraunces-SemiBold', fontSize: 32, lineHeight: 38 },
   subtitle: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 25, marginBottom: 6 },
   choice: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16, gap: 4, minHeight: 64 },
-  sample: { fontFamily: 'UthmanicHafs', fontSize: 28, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl' },
+  sample: { minHeight: 57 },
+  letters: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), textAlign: 'center', writingDirection: 'rtl' },
   choiceLabel: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
   choiceHint: { fontFamily: 'Inter-Regular', fontSize: 14 },
   primary: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 8 },

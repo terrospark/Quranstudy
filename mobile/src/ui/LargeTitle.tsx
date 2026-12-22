@@ -76,6 +76,8 @@ interface Props {
    * header; `scrollProps` go on the list. `children` are not drawn then.
    */
   renderList?: (parts: { head: ReactNode; scrollProps: LargeTitleScrollProps }) => ReactNode;
+  /** Centres the title and the children in a column no wider than this (the page's own margins included). */
+  maxWidth?: number;
   children?: ReactNode;
 }
 
@@ -93,6 +95,7 @@ export function LargeTitle({
   scrollRef,
   keyboardShouldPersistTaps,
   renderList,
+  maxWidth,
   children,
 }: Props) {
   const j = useJariya();
@@ -190,8 +193,17 @@ export function LargeTitle({
         renderList({ head, scrollProps })
       ) : (
         <Animated.ScrollView ref={ref} {...scrollProps}>
-          {head}
-          {children}
+          {maxWidth === undefined ? (
+            <>
+              {head}
+              {children}
+            </>
+          ) : (
+            <View style={[styles.page, { maxWidth }]}>
+              {head}
+              {children}
+            </View>
+          )}
         </Animated.ScrollView>
       )}
       {/* After the scroll view, so that stays the first child the system tab bar tracks; zIndex keeps it behind. */}
@@ -239,6 +251,7 @@ export function LargeTitle({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  page: { width: '100%', alignSelf: 'center' },
   background: { zIndex: -1 },
   titleRow: {
     flexDirection: 'row',

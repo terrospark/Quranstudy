@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, StyleSheet, type AlertButton } from 'react-native';
+import { Alert, StyleSheet, type AlertButton, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api } from '../../../api/client';
 import { copy } from '../../../copy';
@@ -318,6 +318,23 @@ it('draws one pip per ayah: remembered, struggled, current and still to come', a
   expect(screen.getByTestId('review-pip-hard')).toBeTruthy();
   expect(screen.getByTestId('review-pip-current')).toBeTruthy();
   await settle();
+});
+
+it('Reveal is as high as a button, not as the space beside two answers', async () => {
+  await show();
+  const reveal = StyleSheet.flatten(screen.getByRole('button', { name: copy.reveal }).props.style) as { flexBasis?: unknown; flexGrow?: number };
+  expect(reveal).toMatchObject({ flexBasis: 'auto', flexGrow: 0 });
+});
+
+it('tells this ayah from the ones to come by shape, not by colour alone', async () => {
+  await show();
+  const pip = (id: string) => StyleSheet.flatten(screen.getAllByTestId(id)[0]!.props.style) as ViewStyle;
+  const current = pip('review-pip-current');
+  const todo = pip('review-pip-todo');
+  expect(current.backgroundColor).toBeTruthy();
+  expect(Number(current.height)).toBeGreaterThan(Number(todo.height));
+  expect(todo.backgroundColor).toBeUndefined();
+  expect(todo.borderWidth).toBeGreaterThan(0);
 });
 
 it('Reveal is its own button under the card and goes once the ayah shows', async () => {

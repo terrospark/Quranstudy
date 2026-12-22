@@ -204,4 +204,11 @@ describe.each([
     await press(copy.readerBack);
     expect(router.replace).toHaveBeenCalledWith('/learn');
   });
+
+  it('a word that is its own group is shown once; a root still heads its words', async () => {
+    given(session({ items: [allah, item('no-root', 'he', 'new', { groupKey: 'no-root' })] }));
+    await show(<Screen />);
+    expect(screen.getAllByText('no-root')).toHaveLength(1);
+    expect(screen.getByText('ا ل ه')).toBeTruthy();
+  });
 });

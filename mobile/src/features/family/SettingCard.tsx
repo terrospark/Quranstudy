@@ -1,3 +1,4 @@
+import { familyText } from './familyText';
 import { type Href } from 'expo-router';
 import { router } from '../../navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -14,7 +15,7 @@ interface Props {
 }
 
 /** A tap-to-change setting: a small label over its current value, styled as a card. */
-export function SettingCard({ label, value, href, hint = 'Opens a sheet to change it' }: Props) {
+export function SettingCard({ label, value, href, hint = familyText('opensSheet') }: Props) {
   const j = useJariya();
   const frame = [styles.card, { backgroundColor: j.surface, borderColor: j.glassEdge }];
   const body = (

@@ -1,6 +1,7 @@
 import { ActionSheetIOS, Platform } from 'react-native';
 import { copy } from '../../copy';
 import { openActionMenu } from '../../ui/ActionMenu';
+import { surahChooserText } from './surahChooserText';
 
 export interface MenuItem {
   title: string;
@@ -13,6 +14,10 @@ export function readerMenuItems(opts: {
   translation?: { shown: boolean; set: (show: boolean) => void };
   push: (path: string) => void;
   onVoice?: () => void;
+  /** Opens what is known about the surah: its names, place and ayat. */
+  about?: () => void;
+  /** Study's strip in a window too short for it: the show steps not on screen, and the tajweed key. */
+  study?: MenuItem[];
   /** Word meanings, offered here when the header has no room for its own toggle. */
   meanings?: { shown: boolean; set: (v: boolean) => void };
   /** From useStartPortionHere: starts the Daily Portion at the open surah. */
@@ -22,6 +27,8 @@ export function readerMenuItems(opts: {
     ...(opts.onVoice ? [{ title: copy.voiceTitle, run: opts.onVoice }] : []),
     { title: copy.readerPlayback, run: () => opts.push('/reader/playback') },
     { title: copy.readerSettings, run: () => opts.push('/reader/settings') },
+    ...(opts.about ? [{ title: surahChooserText.about, run: opts.about }] : []),
+    ...(opts.study ?? []),
     ...(opts.translation
       ? [{ title: opts.translation.shown ? copy.hideTranslation : copy.showTranslation, run: () => opts.translation!.set(!opts.translation!.shown) }]
       : []),

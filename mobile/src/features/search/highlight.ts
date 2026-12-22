@@ -34,7 +34,8 @@ export function queryWords(query: string): string[] {
   return [...new Set(query.split(WORD).filter((w) => WORD.test(w)).map(foldWord).filter(Boolean))];
 }
 
-function matches(word: string, terms: string[]): boolean {
+/** Whether a whole word answers one of the folded terms. */
+export function matches(word: string, terms: string[]): boolean {
   const folded = foldWord(word);
   if (!folded) return false;
   if (ARABIC.test(word)) return terms.some((t) => ARABIC.test(t) && t.length >= 2 && folded.includes(t));

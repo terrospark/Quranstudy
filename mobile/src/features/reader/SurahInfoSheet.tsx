@@ -5,6 +5,8 @@ import { useJariya } from '../../theme/theme';
 import { sheet } from './sheetStyles';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
+import { surahFacts } from './text/readerWords';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { useStartPortionHere } from '../river/useStartPortionHere';
 
@@ -21,8 +23,8 @@ export function SurahInfoSheet({ chapterId }: { chapterId: number }) {
       <Text style={[sheet.rowText, { color: j.soft, flex: 0 }]}>{chapter.translatedName}</Text>
       <Text accessibilityLanguage="ar" style={{ fontFamily: 'NotoKufiArabic-SemiBold', fontSize: 28, color: j.ink, textAlign: 'center', writingDirection: 'rtl' }}>{chapter.nameArabic}</Text>
       <View style={{ gap: 4 }}>
-        <Text style={[sheet.rowText, { color: j.ink, flex: 0 }]}>{`${chapter.versesCount} ayat`}</Text>
-        <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
+        <Text style={[sheet.rowText, { color: j.ink, flex: 0 }]}>{t('memPlan.ayatCount', { n: chapter.versesCount })}</Text>
+        <Text style={[sheet.rowText, { color: j.muted, flex: 0 }]}>{surahFacts(chapter.revelationPlace === 'madinah' ? 'madinah' : 'makkah')}</Text>
       </View>
       {portion ? (
         <ActionButton variant={portion.done ? 'plain' : 'tinted'} label={portion.label} disabled={portion.done} onPress={portion.start} />

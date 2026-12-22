@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { t } from '../i18n/store';
 import { ApiError, api } from './client';
 import { parseMe } from './parse';
 import { LIVE_STALE_MS, localDate, useDailyPortion } from './queries';
@@ -16,20 +17,19 @@ import type {
 export type Level = ReadingLevel;
 export type Goal = LearningGoal;
 
-export const LEVEL_LABELS: Record<Level, string> = {
-  cannot_read: 'Starting out',
-  learning_letters: 'Learning letters',
-  reads_slowly: 'Reading slowly',
-  reads_fluently: 'Reading fluently',
-  memorizing: 'Memorizing',
-};
+const LEVELS = ['cannot_read', 'learning_letters', 'reads_slowly', 'reads_fluently', 'memorizing'] as const satisfies readonly Level[];
+const GOALS = ['learn_to_read', 'understand', 'memorize', 'daily_reading'] as const satisfies readonly Goal[];
 
-export const GOAL_LABELS: Record<Goal, string> = {
-  learn_to_read: 'Learn to read',
-  understand: 'Understand',
-  memorize: 'Memorize',
-  daily_reading: 'Daily reading',
-};
+/** Labels by code, each read when it is shown, so a change of interface language reaches them. */
+function labels<K extends string>(codes: readonly K[], text: (code: K) => string): Record<K, string> {
+  const out = {} as Record<K, string>;
+  for (const code of codes) Object.defineProperty(out, code, { enumerable: true, get: () => text(code) });
+  return out;
+}
+
+/** The only source of level and goal names. */
+export const LEVEL_LABELS: Record<Level, string> = labels(LEVELS, (code) => t(`level.${code}`));
+export const GOAL_LABELS: Record<Goal, string> = labels(GOALS, (code) => t(`goal.${code}`));
 
 export interface NewChild {
   nickname: string;

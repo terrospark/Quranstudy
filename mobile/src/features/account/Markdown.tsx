@@ -41,7 +41,7 @@ export function Markdown({ source }: { source: string }) {
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   h1: { fontFamily: 'Fraunces-SemiBold', fontSize: 22, lineHeight: 30 },
-  h2: { fontFamily: 'Fraunces-SemiBold', fontSize: 18, lineHeight: 25, marginTop: 12 },
+  h2: { fontFamily: 'Fraunces-SemiBold', fontSize: 20, lineHeight: 25, marginTop: 12 },
   body: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   li: { flexDirection: 'row', gap: 8, paddingLeft: 8 },
   liText: { flex: 1 },

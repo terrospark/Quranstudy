@@ -1,4 +1,3 @@
-import type { MessageKey } from '../../../i18n/generated/catalog';
 import { t } from '../../../i18n/store';
 
 /** Strings for the reader settings sheet (four tabs, live preview, reset). Read at render time. */
@@ -18,12 +17,6 @@ export const settingsText = {
   },
   /** An ayah reference: the same in every interface language. */
   previewRef: '24:35',
-  get previewTranslation() {
-    return t('readerSettingsSheet.previewTranslation');
-  },
-  get previewGlosses(): readonly string[] {
-    return [0, 1, 2].map((i) => t(`readerSettingsSheet.previewGlosses.${i}` as MessageKey));
-  },
   get tabsLabel() {
     return t('readerSettingsSheet.tabsLabel');
   },

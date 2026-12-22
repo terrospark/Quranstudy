@@ -30,6 +30,11 @@ import { useDailySession } from '../../src/state/dailySession';
 import { useReaderPosition } from '../../src/state/readerPosition';
 
 jest.mock('../../src/ui/swift/available', () => ({ swiftUIScreens: () => false }));
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,
@@ -555,5 +560,33 @@ describe('Today: next up', () => {
   it('is absent while the portion is still open', async () => {
     await render(ui);
     expect(screen.queryByTestId('next-up-card')).toBeNull();
+  });
+});
+
+it('draws the river no wider than a phone', async () => {
+  await render(ui);
+  expect(screen.getByTestId('river-svg', { includeHiddenElements: true }).props.width).toBe(390);
+});
+
+describe('Today on a tablet', () => {
+  afterEach(() => {
+    mockWidth = 390;
+  });
+
+  it('cuts the same list once into two columns, with a river as wide as its column', async () => {
+    mockWidth = 1194;
+    (useRootOfTheDay as jest.Mock).mockReturnValue({ data: { letters: 'حمد', meaning: ['praise', 'praised'], words: [{ location: '1:2:1', gloss: 'All praises' }] }, error: null, isPending: false, refetch: jest.fn() });
+    await render(ui);
+    const stacks = screen.getByTestId('today-stacks');
+    expect(StyleSheet.flatten(stacks.props.style).flexDirection).toBe('row');
+    const [first, second] = stacks.children as unknown as Parameters<typeof within>[0][];
+    expect(within(first!).getByTestId('prayer-card')).toBeTruthy();
+    expect(within(first!).getByTestId('your-stream')).toBeTruthy();
+    const ids = within(second!)
+      .getAllByTestId(/^(stat-tiles|lesson-card|review-card|root-of-the-day|reflection-card)$/)
+      .map((node) => node.props.testID as string);
+    expect(ids).toEqual(['stat-tiles', 'lesson-card', 'review-card', 'root-of-the-day', 'reflection-card']);
+    // The column of 532 and the 20 pt margins every card here carries itself.
+    expect(screen.getByTestId('river-svg', { includeHiddenElements: true }).props.width).toBe(572);
   });
 });

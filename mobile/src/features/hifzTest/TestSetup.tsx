@@ -20,6 +20,7 @@ import {
 import type { SkyPalette } from '../orbits/skyPalette';
 import { MAX_PASSAGE_AYAT, type PassageRange } from '../recite/recitePassage';
 import { quranLtr } from '../../ui/quranDirection';
+import { MushafWordText } from '../teacher/MushafAyah';
 import type { HideUnit } from './hifzTest';
 import type { RevealMode } from './HifzTestSession';
 import { TIMER_STEPS_MS } from './useRevealTimer';
@@ -157,7 +158,11 @@ export function TestSetup({
       const n = Number(v.verseKey.split(':')[1]);
       return n >= from && n <= to;
     })
-    .map((v) => ({ key: v.verseKey, words: v.textUthmani.split(/\s+/).filter(Boolean) }));
+    .map((v) => ({
+      key: v.verseKey,
+      words: (v.words ?? []).filter((w) => w.charType === 'word'),
+      end: v.words?.find((w) => w.charType === 'end'),
+    }));
 
   const pickSurah = (id: number, versesCount: number) => {
     void haptics.select();
@@ -265,18 +270,14 @@ export function TestSetup({
                       key={k}
                       style={[
                         styles.veil,
-                        { backgroundColor: sky.chip, borderColor: sky.chipEdge, width: 14 + w.length * 6 },
+                        { backgroundColor: sky.chip, borderColor: sky.chipEdge, width: 14 + w.textUthmani.length * 6 },
                       ]}
                     />
                   ) : (
-                    <Text key={k} style={styles.word} maxFontSizeMultiplier={1.2}>
-                      {w}
-                    </Text>
+                    <MushafWordText key={k} word={w} size={21} color={sky.ink} maxScale={1.2} />
                   ),
                 )}
-                <Text style={styles.ayahNo} maxFontSizeMultiplier={1.2}>
-                  {`﴿${a.key.split(':')[1]}﴾`}
-                </Text>
+                {a.end ? <MushafWordText word={a.end} size={21} color={sky.gold} maxScale={1.2} /> : null}
               </View>
             ))}
           </View>
@@ -432,9 +433,7 @@ const makeStyles = (sky: SkyPalette) =>
     page: { gap: 6, paddingVertical: 4 },
     pageEmpty: { height: 96 },
     ayah: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 7, rowGap: 2 },
-    word: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: 40, color: sky.ink, writingDirection: 'rtl' },
     veil: { height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth },
-    ayahNo: { fontFamily: 'AmiriQuran', fontSize: 16, lineHeight: 40, color: sky.gold },
     hairline: { height: StyleSheet.hairlineWidth, marginVertical: 8 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
     mode: { borderRadius: 22, borderWidth: 2, padding: 12, gap: 10 },

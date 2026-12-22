@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useLanguageCode } from '../../i18n/store';
 import { calculatePrayerTimes, calculateSunnahTimes, METHOD_SPECS } from './times';
 import { cityById } from './cities';
 import { currentPrayerName, formatCountdown, nextPrayer } from './nextPrayer';
@@ -19,6 +20,7 @@ function dayParts(key: string): { year: number; month: number; day: number } {
 /** Today's and tomorrow's times for a place: worked out once a day, not on every clock tick. */
 function useDayTimes() {
   const settings = usePrayerSettings();
+  const language = useLanguageCode();
   const { location } = usePrayerLocation();
   const today = usePrayerDay(location.timeZone);
   // The location comes back as a new object on each render, so key the work on its fields.
@@ -38,10 +40,11 @@ function useDayTimes() {
       times: calculatePrayerTimes(place, calendarDate, settings.method, settings.asrSchool, calcOpts),
       tomorrow: calculatePrayerTimes(place, tomorrowDate, settings.method, settings.asrSchool, calcOpts),
       sunnah: calculateSunnahTimes(place, calendarDate, settings.method, settings.asrSchool, calcOpts),
-      hijri: hijriDate(new Date(Date.UTC(year, month, date, 12)), settings.hijriAdjustment),
+      hijri: hijriDate(new Date(Date.UTC(year, month, date, 12)), settings.hijriAdjustment, language),
     };
   }, [
     today,
+    language,
     latitude,
     longitude,
     elevation,

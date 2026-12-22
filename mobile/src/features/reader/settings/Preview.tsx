@@ -1,47 +1,31 @@
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
+import { useVerseByKey } from '../../../api/queries';
 import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
 import { readingStyleColors } from '../../../theme/readingStyles';
 import { quranLtr } from '../../../ui/quranDirection';
+import { MushafWordText } from '../../teacher/MushafAyah';
 import { verseHighlight } from '../highlight';
 import { glowInkBox, glowInkPad } from '../glowText';
 import { useMushafStyle } from '../mushafStyles';
-import { tajweedColour, type TajweedRule } from '../tajweed';
-import { arabicFace, mushafFace } from '../script';
-import { uthmanicHafsText } from '../MushafLines';
+import { parseTajweed, tajweedColour } from '../tajweed';
+import { arabicFace, mushafFace, wordText } from '../script';
+import { formatScriptText } from '../MushafLines';
 import { useReaderSettings } from '../readerSettings';
+import { translationForDisplay } from '../VerseTile';
 import { settingsText } from '../text/settings';
 
-const PREVIEW_WORDS: readonly {
-  arabic: string;
-  imlaei: string;
-  indopak: string;
-  tajweedSegments: readonly { text: string; rule?: TajweedRule }[];
-}[] = [
-  {
-    arabic: 'نُورٌ',
-    imlaei: 'نُورٌ',
-    indopak: 'نُوۡرٌ',
-    tajweedSegments: [{ text: 'نُو' }, { text: 'رٌ', rule: 'ghunnah' }],
-  },
-  {
-    arabic: 'عَلَىٰ',
-    imlaei: 'عَلَى',
-    indopak: 'عَلٰى',
-    tajweedSegments: [{ text: 'عَلَ' }, { text: 'ىٰ', rule: 'madda_normal' }],
-  },
-  {
-    arabic: 'نُورٍ',
-    imlaei: 'نُورٍ',
-    indopak: 'نُوۡرٍ',
-    tajweedSegments: [{ text: 'نُ' }, { text: 'و', rule: 'madda_permissible' }, { text: 'رٍ' }],
-  },
-];
+/** Where "light upon light" stands in the ayah the preview names. */
+const PREVIEW_POSITIONS: readonly number[] = [33, 34, 35];
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-/** A sample ayah drawn with the current settings, so each change shows before the sheet closes. */
+/**
+ * A few words of an ayah drawn with the current settings, so each change shows before the sheet
+ * closes. The words, their meanings and the translation (its first lines) are the ayah as fetched;
+ * until it arrives their lines stay empty.
+ */
 export function SettingsPreview() {
   const j = useJariya();
   const {
@@ -56,7 +40,11 @@ export function SettingsPreview() {
     highlightStyle,
     glowColour,
     mushafStyle,
+    mushafGlyphs,
+    translationId,
   } = useReaderSettings();
+  const verse = useVerseByKey(settingsText.previewRef, translationId);
+  const words = verse.data?.words.filter((w) => PREVIEW_POSITIONS.includes(w.position)) ?? [];
 
   const paper = useMushafStyle(mushafStyle);
   const pageColors = readingStyleColors(readerStyle, j);
@@ -68,6 +56,9 @@ export function SettingsPreview() {
   const quiet = isMushaf ? paper.muted : readerStyle === 'classic' ? j.soft : pageColors.text;
   const showTajweed = tajweed && (script === 'uthmani' || script === 'naskh');
   const fontSize = Math.round(21 * face.sizeFactor * clamp(fontScale, 0.75, 1.45));
+  const line = clamp(face.lineRatio, 1.55, 2.2);
+  // The printed glyph has one colour, so Tajweed colours keep the text face, as in the reader.
+  const printed = script === 'uthmani' && !showTajweed && (isMushaf || mushafGlyphs);
   const meaningScale = clamp(translationScale, 0.85, 1.45);
 
   return (
@@ -79,58 +70,45 @@ export function SettingsPreview() {
         {`${settingsText.preview} · ${settingsText.previewRef}`}
       </Text>
 
-      <View style={styles.words}>
-        {PREVIEW_WORDS.map((w, idx) => {
+      <View style={[styles.words, { minHeight: Math.round(fontSize * line) }]}>
+        {words.map((w, idx) => {
           const lit = idx === 0;
-          const word =
-            script === 'indopak'
-              ? w.indopak
-              : script === 'imlaei'
-                ? w.imlaei
-                : face.family === 'UthmanicHafs'
-                  ? uthmanicHafsText(w.arabic)
-                  : w.arabic;
+          const color = lit && highlightStyle === 'glow' ? hl.glow.color : ink;
+          const halo = [
+            // Room for the halo on every glow word, so the lit one shows a soft edge, not a cut.
+            highlightStyle === 'glow' ? glowInkBox(glowInkPad(hl.glow)) : undefined,
+            lit && highlightStyle === 'glow' ? hl.glow : undefined,
+          ];
+          const segments = showTajweed && w.textTajweed ? parseTajweed(w.textTajweed) : null;
           return (
             <View
-              key={idx}
+              key={w.position}
               style={[styles.wordCell, { backgroundColor: lit && highlightStyle === 'box' ? hl.word : 'transparent' }]}
             >
-              <Text
-                style={[
-                  styles.arabic,
-                  {
-                    fontFamily: face.family,
-                    fontSize,
-                    lineHeight: Math.round(fontSize * clamp(face.lineRatio, 1.55, 2.2)),
-                    color: lit && highlightStyle === 'glow' ? hl.glow.color : ink,
-                  },
-                  // Room for the halo on every glow word, so the lit one shows a soft edge, not a cut.
-                  highlightStyle === 'glow' ? glowInkBox(glowInkPad(hl.glow)) : undefined,
-                  lit && highlightStyle === 'glow' ? hl.glow : undefined,
-                ]}
-              >
-                {showTajweed
-                  ? w.tajweedSegments.map((seg, segIdx) => {
-                      const colour = seg.rule
-                        ? tajweedColour(
-                            seg.rule,
-                            isMushaf ? 'classic' : readerStyle,
-                            background,
-                            hl.glow.color,
-                            lit ? 0.36 : 0.22,
-                          )
-                        : undefined;
-                      return (
-                        <Text key={segIdx} style={colour ? { color: colour } : undefined}>
-                          {face.family === 'UthmanicHafs' ? uthmanicHafsText(seg.text) : seg.text}
-                        </Text>
-                      );
-                    })
-                  : word}
-              </Text>
+              {printed ? (
+                <MushafWordText word={w} size={fontSize} line={line} color={color} style={halo} />
+              ) : (
+                <Text
+                  accessibilityLanguage="ar"
+                  style={[styles.arabic, { fontFamily: face.family, fontSize, lineHeight: Math.round(fontSize * line), color }, halo]}
+                >
+                  {segments
+                    ? segments.map((seg, segIdx) => {
+                        const colour = seg.rule
+                          ? tajweedColour(seg.rule, isMushaf ? 'classic' : readerStyle, background, hl.glow.color, lit ? 0.36 : 0.22)
+                          : undefined;
+                        return (
+                          <Text key={segIdx} style={colour ? { color: colour } : undefined}>
+                            {formatScriptText(seg.text, face.family)}
+                          </Text>
+                        );
+                      })
+                    : formatScriptText(wordText(w, script), face.family)}
+                </Text>
+              )}
               {!isMushaf && showWordMeanings && (
                 <Text style={[styles.gloss, { color: quiet, fontSize: Math.round(11.5 * Math.min(1.35, meaningScale)) }]}>
-                  {settingsText.previewGlosses[idx]}
+                  {w.translation?.text}
                 </Text>
               )}
             </View>
@@ -151,12 +129,19 @@ export function SettingsPreview() {
 
       {showTranslation && (
         <Text
+          testID="reader-settings-preview-translation"
+          numberOfLines={2}
           style={[
             styles.translation,
-            { color: quiet, fontSize: Math.round(13 * meaningScale), lineHeight: Math.round(17 * meaningScale) },
+            {
+              color: quiet,
+              fontSize: Math.round(13 * meaningScale),
+              lineHeight: Math.round(17 * meaningScale),
+              minHeight: 2 * Math.round(17 * meaningScale),
+            },
           ]}
         >
-          {settingsText.previewTranslation}
+          {translationForDisplay(verse.data?.translations?.[0]?.text ?? '')}
         </Text>
       )}
     </View>

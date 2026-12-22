@@ -1,10 +1,12 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
+import { copy } from '../../copy';
 import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { getMushafStyle, type MushafStyle } from './mushafStyles';
 import { quranLtr } from '../../ui/quranDirection';
+import { Icon } from '../../ui/icons';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
 const CARTOUCHE_MAX_WIDTH = 224;
@@ -94,7 +96,7 @@ export const SurahBanner = memo(function SurahBanner({
 
   const content = (
     <View
-      accessibilityLabel={onPress ? undefined : `Surah ${cleanName}`}
+      accessibilityLabel={onPress ? undefined : cleanName}
       style={[
         styles.outer,
         {
@@ -154,13 +156,9 @@ export const SurahBanner = memo(function SurahBanner({
             />
             <View style={styles.cartoucheContent}>
               {onPress && (
-                <Text
-                  accessibilityElementsHidden
-                  allowFontScaling={false}
-                  style={[styles.chevronHint, { color: gold }]}
-                >
-                  ▾
-                </Text>
+                <View style={styles.chevronHint}>
+                  <Icon name="chevron" color={gold} size={10} mirror={false} />
+                </View>
               )}
               {glyph ? (
                 <Text
@@ -235,7 +233,7 @@ export const SurahBanner = memo(function SurahBanner({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Surah ${cleanName}, switch surah`}
+      accessibilityLabel={copy.chipLabel(cleanName)}
       onPress={(event) => {
         event.stopPropagation();
         onPress();
@@ -426,8 +424,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   chevronHint: {
-    fontWeight: '600',
-    fontSize: 10,
+    transform: [{ rotate: '90deg' }],
     opacity: 0.9,
   },
   pressed: {

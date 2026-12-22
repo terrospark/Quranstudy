@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
+import { isRtl } from '../../i18n/language';
+import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -10,6 +12,10 @@ import { doneText } from './doneText';
 
 /** A root to follow: its letters, and how often it appears once that is known. */
 export type FurtherRoot = { letters: string; count: number | null };
+
+/** Isolates the letters, so Android and iOS also take the line's direction from its own words. */
+const FSI = '\u2068';
+const PDI = '\u2069';
 
 type Props = {
   lesson: TodayLesson | null;
@@ -22,7 +28,9 @@ type Props = {
 /** What else is on offer after the portion: the next lesson, reciting from memory, and a root to follow. */
 export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Props) {
   const j = useJariya();
-  const row = (key: string, title: string, line: string | null, onPress: () => void, arabicLine = false) => (
+  // The root line opens with Arabic letters, which would turn an English sentence right to left.
+  const sentence = { writingDirection: isRtl(useLanguageCode()) ? ('rtl' as const) : ('ltr' as const) };
+  const row = (key: string, title: string, line: string | null, onPress: () => void, arabicLine = false, shown?: string) => (
     <Pressable
       key={key}
       testID={`go-further-${key}`}
@@ -34,8 +42,8 @@ export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Prop
       <View style={styles.words}>
         <Text style={[styles.title, { color: j.ink }]}>{title}</Text>
         {line ? (
-          <Text {...(arabicLine ? arabicA11y : null)} style={[styles.line, { color: j.soft }]}>
-            {line}
+          <Text {...(arabicLine ? arabicA11y : null)} style={[styles.line, arabicLine ? null : sentence, { color: j.soft }]}>
+            {shown ?? line}
           </Text>
         ) : null}
       </View>
@@ -56,7 +64,7 @@ export function GoFurtherList({ lesson, root, onLesson, onRecite, onRoot }: Prop
       {row('recite', doneText.recite, doneText.reciteLine, onRecite)}
       {root
         ? root.count
-          ? row('root', doneText.root, doneText.rootLine(letters, root.count), onRoot)
+          ? row('root', doneText.root, doneText.rootLine(letters, root.count), onRoot, false, doneText.rootLine(`${FSI}${letters}${PDI}`, root.count))
           : row('root', doneText.root, letters, onRoot, true)
         : null}
     </View>

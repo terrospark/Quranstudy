@@ -1,12 +1,12 @@
 import { Capsule, HStack, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { accessibilityHidden, foregroundStyle, frame, padding, rotationEffect } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityAddTraits, accessibilityHidden, foregroundStyle, frame, padding, rotationEffect } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { useHijri } from '../../features/prayer/usePrayerData';
 import { dateLine } from '../../features/today/dateLine';
 import { RULE } from '../../features/today/StarRule';
 import { useLanguageCode } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
-import { scale } from '../../theme/type';
+import { size } from '../../theme/scale';
 import { swiftFont } from '../../ui/swift';
 
 type Props = {
@@ -22,10 +22,10 @@ export function TodayBarSwift({ date, name }: Props) {
   const hijri = useHijri();
   return (
     <VStack alignment="leading" spacing={4} testID="today-bar">
-      <Text modifiers={[swiftFont('uiMedium', scale.small), foregroundStyle(j.muted)]}>
+      <Text modifiers={[swiftFont('uiMedium', size.subhead), foregroundStyle(j.muted)]}>
         {dateLine(date, hijri?.formatted ?? null, locale)}
       </Text>
-      <Text modifiers={[swiftFont('display', scale.title), foregroundStyle(j.ink)]}>{copy.greeting(name)}</Text>
+      <Text modifiers={[swiftFont('display', size.title), foregroundStyle(j.ink), accessibilityAddTraits(['isHeader'])]}>{copy.greeting(name)}</Text>
       <StarRuleSwift />
     </VStack>
   );

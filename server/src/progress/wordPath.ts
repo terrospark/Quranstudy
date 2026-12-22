@@ -44,6 +44,7 @@ export const PATH_PARTICLE_POS = [
   'IMPN',
   'INC',
   'PREV',
+  'PRO',
   'RES',
   'RET',
   'SUP',
@@ -51,7 +52,7 @@ export const PATH_PARTICLE_POS = [
 ] as const;
 
 /** Pronouns are intentionally in the first path class alongside particles. */
-export const PATH_PRONOUN_POS = ['PRON', 'PRO', 'REL', 'DEM'] as const;
+export const PATH_PRONOUN_POS = ['PRON', 'REL', 'DEM'] as const;
 export const PATH_FIRST_POS = [...PATH_PARTICLE_POS, ...PATH_PRONOUN_POS] as const;
 
 const STAGES = [50, 150, 300, 500] as const;

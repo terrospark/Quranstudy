@@ -1,17 +1,15 @@
-import { QuranText } from '../../ui/QuranText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import type { Verse } from '../../api/types';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { Glass } from '../../ui/Glass';
 import { Loading } from '../hifzTest/HifzTestSession';
 import { useReaderSettings } from '../reader/readerSettings';
 import type { MethodStep } from './methods';
-import { quranLtr } from '../../ui/quranDirection';
+import { MushafAyah } from '../teacher/MushafAyah';
 
 interface RepeatCounterProps {
   step: MethodStep;
@@ -75,16 +73,7 @@ export function RepeatCounter({ step, count, onCount, onNext, verses, failed }: 
         ) : visible ? (
           <View style={styles.verses}>
             {stepVerses.map((v) => (
-              <QuranText
-                key={v.verseKey}
-                accessibilityLanguage="ar"
-                style={[
-                  styles.arabic,
-                  { color: j.ink, fontSize: 30 * fontScale, lineHeight: arabicLineHeight(30 * fontScale) },
-                ]}
-              >
-                {v.textUthmani}
-              </QuranText>
+              <MushafAyah key={v.verseKey} verse={v} size={30 * fontScale} align="start" asOne />
             ))}
           </View>
         ) : (
@@ -166,7 +155,6 @@ const styles = StyleSheet.create({
   wrap: { gap: 16, alignItems: 'center' },
   card: { padding: 20, gap: 16, alignSelf: 'stretch' },
   verses: { gap: 14 },
-  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
   cover: {
     borderRadius: 14,
     borderWidth: 1,

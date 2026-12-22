@@ -1,4 +1,5 @@
 import { readerMenuItems } from '../readerMenu';
+import { surahChooserText } from '../surahChooserText';
 
 const base = { translation: { shown: true, set: jest.fn() }, push: jest.fn() };
 
@@ -23,5 +24,20 @@ describe('the reader menu and the Daily Portion', () => {
     const items = readerMenuItems(base);
     expect(items.some((i) => i.title === 'Listen')).toBe(true);
     expect(items.some((i) => i.title === 'Playback')).toBe(false);
+  });
+});
+
+describe('the reader menu and the surah strip', () => {
+  it('always offers what is known about the surah, once the surah is known', () => {
+    const about = jest.fn();
+    readerMenuItems({ ...base, about }).find((i) => i.title === surahChooserText.about)!.run();
+    expect(about).toHaveBeenCalledTimes(1);
+    expect(readerMenuItems(base).some((i) => i.title === surahChooserText.about)).toBe(false);
+  });
+
+  it("holds the strip's actions when the window has no room for the strip", () => {
+    const run = jest.fn();
+    readerMenuItems({ ...base, study: [{ title: 'Arabic only', run }] }).find((i) => i.title === 'Arabic only')!.run();
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });

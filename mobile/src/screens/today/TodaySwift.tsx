@@ -2,6 +2,7 @@ import { statTiles } from '../../features/today/statTiles';
 import { router } from '../../navigation/router';
 import { Button, RNHostView } from '@expo/ui/swift-ui';
 import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { copy } from '../../copy';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
 import { streamFill } from '../../features/river/fill';
@@ -14,8 +15,8 @@ import { useNextUp } from '../../features/today/useNextUp';
 import { useTodayCards } from '../../features/today/useTodayCards';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
-import { useLayout } from '../../ui/primitives/useLayout';
-import { SwiftError, SwiftScreen } from '../../ui/swift';
+import { useColumns } from '../../ui/primitives/columns';
+import { SwiftError, SwiftScreen, SwiftTwoStacks } from '../../ui/swift';
 import { TodayBarSwift } from './TodayBarSwift';
 import { AdhkarStepSwift, AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
@@ -40,7 +41,7 @@ function SettingsToolbarButton() {
         buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
         buttonBorderShape('circle'),
         tint(j.ink),
-        accessibilityLabel('Profile and settings'),
+        accessibilityLabel(copy.profileAndSettings),
       ]}
     />
   );
@@ -48,7 +49,7 @@ function SettingsToolbarButton() {
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {
-  const { width, margin } = useLayout();
+  const { column } = useColumns();
   const now = new Date();
   const guest = useIsGuest();
   const me = useMe();
@@ -89,61 +90,67 @@ export function TodaySwift() {
   };
 
   return (
-    <SwiftScreen title="Today" trailing={<SettingsToolbarButton />} onRefresh={refresh} testID="today-swift">
+    <SwiftScreen title={copy.tabToday} trailing={<SettingsToolbarButton />} onRefresh={refresh} column="columns" titleSize="inline" testID="today-swift">
       <TodayBarSwift date={now} name={learners.find((l) => l.id === activeId)?.displayName ?? ''} />
-      <PrayerCardSwift />
-      {guest ? <GuestPortionHeroSwift /> : null}
-      {activeId && activeDailyPortion ? (
-        <PortionHeroSwift
-          learnerId={activeId}
-          state={activeDailyPortion.data}
-          error={activeDailyPortion.data ? null : activeDailyPortion.error}
-          onRetry={() => void activeDailyPortion.refetch()}
-        />
-      ) : null}
-      <AdhkarStepSwift state={activeDailyPortion?.data} />
-      {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted, hasLearner: !guest }) ? (
-        <RNHostView matchContents={{ vertical: true }}>
-          <MakeItYoursCard dayCompleted={dayCompleted} hasLearner={!guest} />
-        </RNHostView>
-      ) : null}
-      <AdhkarSwift />
-      {guest ? (
-        <RNHostView matchContents={{ vertical: true }}>
-          <GuestNudgeCard />
-        </RNHostView>
-      ) : null}
-      {cards.stats && statTiles(cards.stats).length > 0 ? <StatTilesSwift stats={cards.stats} /> : null}
-      {nextUp ? <NextUpSwift next={nextUp} /> : null}
-      {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
-      <ReviewSwift due={cards.reviewDue} />
-      {guest ? null : meFailed && me.error ? (
-        <SwiftError error={me.error} onRetry={() => void me.refetch()} />
-      ) : me.data && learners.length > 1 ? (
-        // The river is the family's picture and its learner switcher; one learner has no use for it.
-        <>
-          <RNHostView matchContents={{ vertical: true }}>
-            <RiverView
-              learners={learners.map((l, i) => ({
-                id: l.id,
-                name: l.displayName,
-                fill: streamFill(dailyPortions[i]?.data),
-                unknown: !dailyPortions[i]?.data,
-              }))}
-              activeId={activeId}
-              onPick={choose}
-              width={width - 2 * margin}
+      <SwiftTwoStacks
+        first={<>
+          <PrayerCardSwift />
+          {guest ? <GuestPortionHeroSwift /> : null}
+          {activeId && activeDailyPortion ? (
+            <PortionHeroSwift
+              learnerId={activeId}
+              state={activeDailyPortion.data}
+              error={activeDailyPortion.data ? null : activeDailyPortion.error}
+              onRetry={() => void activeDailyPortion.refetch()}
             />
-          </RNHostView>
-        </>
-      ) : null}
-      <RootOfTheDaySwift />
-      {guest ? (
-        <RNHostView matchContents={{ vertical: true }}>
-          <GuestAccountCard />
-        </RNHostView>
-      ) : null}
-      <ReflectionSwift />
+          ) : null}
+          <AdhkarStepSwift state={activeDailyPortion?.data} />
+          {showMakeItYours({ fresh, lookDismissed, isChild, dayCompleted, hasLearner: !guest }) ? (
+            <RNHostView matchContents={{ vertical: true }}>
+              <MakeItYoursCard dayCompleted={dayCompleted} hasLearner={!guest} />
+            </RNHostView>
+          ) : null}
+          <AdhkarSwift />
+          {guest ? (
+            <RNHostView matchContents={{ vertical: true }}>
+              <GuestNudgeCard />
+            </RNHostView>
+          ) : null}
+        </>}
+        second={<>
+          {cards.stats && statTiles(cards.stats).length > 0 ? <StatTilesSwift stats={cards.stats} /> : null}
+          {nextUp ? <NextUpSwift next={nextUp} /> : null}
+          {cards.lesson ? <NextLessonSwift lesson={cards.lesson} /> : null}
+          <ReviewSwift due={cards.reviewDue} />
+          {guest ? null : meFailed && me.error ? (
+            <SwiftError error={me.error} onRetry={() => void me.refetch()} />
+          ) : me.data && learners.length > 1 ? (
+            // The river is the family's picture and its learner switcher; one learner has no use for it.
+            <>
+              <RNHostView matchContents={{ vertical: true }}>
+                <RiverView
+                  learners={learners.map((l, i) => ({
+                    id: l.id,
+                    name: l.displayName,
+                    fill: streamFill(dailyPortions[i]?.data),
+                    unknown: !dailyPortions[i]?.data,
+                  }))}
+                  activeId={activeId}
+                  onPick={choose}
+                  width={column}
+                />
+              </RNHostView>
+            </>
+          ) : null}
+          <RootOfTheDaySwift />
+          {guest ? (
+            <RNHostView matchContents={{ vertical: true }}>
+              <GuestAccountCard />
+            </RNHostView>
+          ) : null}
+          <ReflectionSwift />
+        </>}
+      />
     </SwiftScreen>
   );
 }

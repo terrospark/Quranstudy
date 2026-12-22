@@ -8,6 +8,7 @@ import {
   SunnahTimes,
 } from 'adhan';
 import type { PrayerCity } from './cities';
+import { dayPeriod } from '../../i18n/calendar';
 import { hijriDate } from './hijri';
 
 export type CalculationMethodId =
@@ -352,17 +353,26 @@ export function instantToWallTime(instant: Date, timeZone: string): Date {
   return new Date(Date.UTC(zoned.year, zoned.month, zoned.day, part('hour'), part('minute'), part('second')));
 }
 
-/** Format the civil clock returned by adhan without applying the device timezone. */
-export function formatPrayerTime(time: Date, locale = 'en'): string {
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(time);
+const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' };
+
+/**
+ * A prayer time split into its clock and its AM/PM mark, so a narrow tile can stack them and never
+ * cut the time short. The civil clock adhan returned is read as it is, without the device timezone.
+ * Without a locale the clock keeps the shape the phone gives English (12 or 24 hours, Western
+ * digits) and the mark is said in the interface language.
+ */
+export function prayerTimeParts(time: Date, locale?: string): { clock: string; period: string } {
+  const parts = new Intl.DateTimeFormat(locale ?? 'en', CLOCK).formatToParts(time);
+  const mark = parts.find((part) => part.type === 'dayPeriod')?.value ?? '';
+  const clock = parts.filter((part) => part.type !== 'dayPeriod').map((part) => part.value).join('').trim();
+  return { clock, period: mark && !locale ? dayPeriod(time.getUTCHours() >= 12) : mark };
 }
 
-/** A prayer time split into its clock and its AM/PM mark, so a narrow tile can stack them and never cut the time short. */
-export function prayerTimeParts(time: Date, locale = 'en'): { clock: string; period: string } {
-  const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).formatToParts(time);
-  const period = parts.find((part) => part.type === 'dayPeriod')?.value ?? '';
-  const clock = parts.filter((part) => part.type !== 'dayPeriod').map((part) => part.value).join('').trim();
-  return { clock, period };
+/** "5:12 AM" in the interface language, or as an explicit locale writes it. */
+export function formatPrayerTime(time: Date, locale?: string): string {
+  if (locale) return new Intl.DateTimeFormat(locale, CLOCK).format(time);
+  const { clock, period } = prayerTimeParts(time);
+  return period ? `${clock} ${period}` : clock;
 }
 
 export function getZonedDateParts(date: Date, timeZone: string): { year: number; month: number; day: number } {

@@ -489,11 +489,14 @@ function emitBatchProgress() {
   batchListeners.forEach((fn) => fn());
 }
 
+/** What a download run fetches: the whole Mushaf, one juz (its number), or some pages. */
+export type BatchTask = 'all' | number | null;
+
 export interface BatchDownloadState {
   isDownloading: boolean;
   total: number;
   completed: number;
-  currentTaskName: string | null;
+  task: BatchTask;
   error: string | null;
 }
 
@@ -501,7 +504,7 @@ let batchState: BatchDownloadState = {
   isDownloading: false,
   total: 0,
   completed: 0,
-  currentTaskName: null,
+  task: null,
   error: null,
 };
 
@@ -512,13 +515,13 @@ export function getBatchDownloadState(): BatchDownloadState {
 export function cancelBatchDownload(): void {
   activeBatchAbort?.();
   activeBatchAbort = null;
-  batchState = { ...batchState, isDownloading: false, currentTaskName: null };
+  batchState = { ...batchState, isDownloading: false, task: null };
   emitBatchProgress();
 }
 
 export async function downloadQcfPages(
   pages: number[],
-  taskName = 'Downloading pages',
+  task: BatchTask = null,
 ): Promise<boolean> {
   if (batchState.isDownloading) return false;
   let aborted = false;
@@ -534,7 +537,7 @@ export async function downloadQcfPages(
     isDownloading: true,
     total: missing.length,
     completed: 0,
-    currentTaskName: taskName,
+    task,
     error: null,
   };
   emitBatchProgress();
@@ -569,7 +572,7 @@ export async function downloadQcfPages(
     isDownloading: false,
     total: missing.length,
     completed: successCount,
-    currentTaskName: null,
+    task: null,
     error: aborted ? 'Cancelled' : null,
   };
   activeBatchAbort = null;
@@ -579,12 +582,12 @@ export async function downloadQcfPages(
 
 export async function downloadAllMushafFonts(): Promise<boolean> {
   const allPages = Array.from({ length: QCF_PAGE_MAX }, (_, i) => i + 1);
-  return downloadQcfPages(allPages, 'Full Mushaf (604 Pages)');
+  return downloadQcfPages(allPages, 'all');
 }
 
 export async function downloadJuzFonts(juzNumber: number): Promise<boolean> {
   const pages = pagesForJuz(juzNumber);
-  return downloadQcfPages(pages, `Juz ${juzNumber} (${pages.length} Pages)`);
+  return downloadQcfPages(pages, juzNumber);
 }
 
 export async function clearQcfFontCache(): Promise<void> {

@@ -1,4 +1,4 @@
-import { QuranText } from '../../ui/QuranText';
+import { MushafAyah } from '../teacher/MushafAyah';
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
@@ -6,6 +6,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
+import { reflectionText } from './todayText';
 import { useReflectionText } from './useReflectionText';
 
 /** The day's few ayahs (one surah) with their translation and reference. */
@@ -18,16 +19,16 @@ export function ReflectionCard() {
   }
   // Today never shows a loading state: the card is left out until its ayahs are here.
   if (reflection.status === 'hidden' || reflection.status === 'empty') return null;
-  const { arabic, translation, credit } = reflection;
+  const { passage, translation, credit } = reflection;
 
   return (
     <Card testID="reflection-card" style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={[styles.label, { color: j.ink }]}>Reflection of the day</Text>
+        <Text style={[styles.label, { color: j.ink }]}>{reflectionText.title}</Text>
         <View style={[styles.dot, { backgroundColor: j.accent }]} />
       </View>
       <View style={[styles.arabicBox, { backgroundColor: withAlpha(j.accent, 0.05), borderColor: withAlpha(j.accent, 0.14) }]}>
-        <QuranText accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{arabic}</QuranText>
+        <MushafAyah verse={passage} size={26} asOne />
       </View>
       {translation.length > 0 && (
         <View style={[styles.quoteBlock, { borderLeftColor: withAlpha(j.accent, 0.5) }]}>
@@ -50,7 +51,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, textAlign: 'center', writingDirection: 'rtl' },
   quoteBlock: { borderLeftWidth: 2.5, paddingLeft: 12 },
   translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 25 },
   credit: { fontFamily: 'Inter-Medium', fontSize: 12.5, lineHeight: 18 },

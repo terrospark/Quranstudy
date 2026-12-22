@@ -4,7 +4,16 @@ const expoConfig = require('eslint-config-expo/flat');
 const designScale = require('./eslint-rules/design-scale');
 
 // Folders already moved onto the scale in src/theme/scale.ts. Add a folder here once its literals are gone.
-const ON_SCALE = ['src/ui/**/*.{ts,tsx}'];
+const ON_SCALE = [
+  'src/ui',
+  'src/dev',
+  'src/sync',
+  'src/features/account',
+  'src/features/hints',
+  'src/features/read',
+  'src/features/review',
+  'src/features/river',
+].map((folder) => `${folder}/**/*.{ts,tsx}`);
 
 module.exports = defineConfig([
   expoConfig,

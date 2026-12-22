@@ -10,6 +10,7 @@ import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { quranLtr } from '../../ui/quranDirection';
 import { useReaderSettings } from '../reader/readerSettings';
 import { arabicFace, wordText } from '../reader/script';
+import { MushafAyah, wordsOnly } from '../teacher/MushafAyah';
 import { ActionButton, GLYPHS, Glyph, IconButton, Segmented, Surface, type TafsirColours } from './TafsirChrome';
 import { TAFSIR_BASE_SIZE, TAFSIR_SIZES, sizeStep, useTafsirPrefs } from './tafsirPrefs';
 import { tafsirText } from './tafsirText';
@@ -183,9 +184,13 @@ export function PinnedAyah({ verse, c, large = false }: { verse: Verse | undefin
   const size = (large ? 30 : 24) * face.sizeFactor;
   return (
     <View testID="tafsir-pinned-ayah" style={large ? styles.pinnedLarge : styles.pinned}>
-      <Text {...arabicA11y} style={[styles.arabic, { color: c.ink, fontFamily: face.family, fontSize: size, lineHeight: Math.round(size * Math.max(1.85, face.lineRatio)) }]}>
-        {arabic}
-      </Text>
+      {script === 'uthmani' ? (
+        <MushafAyah verse={wordsOnly(verse)} size={large ? 30 : 24} ink={c.ink} asOne />
+      ) : (
+        <Text {...arabicA11y} style={[styles.arabic, { color: c.ink, fontFamily: face.family, fontSize: size, lineHeight: Math.round(size * Math.max(1.85, face.lineRatio)) }]}>
+          {arabic}
+        </Text>
+      )}
       {meaning ? <Text style={[large ? styles.meaningLarge : styles.meaning, { color: c.muted }]}>{meaning}</Text> : null}
     </View>
   );

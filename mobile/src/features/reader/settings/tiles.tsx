@@ -93,7 +93,8 @@ export function TileGroup({ label, columns, children }: { label: string; columns
 
 /** The width of a tile in a grid of `columns`, as a percentage that leaves room for the gaps. */
 export function columnWidth(columns: number): object {
-  return { width: `${(100 - (columns - 1) * 3) / columns}%` };
+  // A basis, not a width: the tile's own `flex: 1` sets a basis of 0, which beats a width on the web.
+  return { flexGrow: 0, flexShrink: 0, flexBasis: `${(100 - (columns - 1) * 3) / columns}%` };
 }
 
 export const tiles = StyleSheet.create({

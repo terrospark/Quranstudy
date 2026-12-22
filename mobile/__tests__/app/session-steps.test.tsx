@@ -94,8 +94,10 @@ describe('root step', () => {
   it('shows the ayah with the word tinted, its root, meaning and form; See all opens the root page', async () => {
     start(['root', 'reflect']);
     await render(wrap(<RootStep />));
-    expect(StyleSheet.flatten(screen.getByText(quranText('ٱلْحَمْدُ')).props.style).backgroundColor).toBe(hl.word);
-    expect(StyleSheet.flatten(screen.getByText(quranText('تَبَـٰرَكَ')).props.style)?.backgroundColor).toBeUndefined();
+    // The tint is on the box that holds the word.
+    const ground = (text: string) => StyleSheet.flatten(screen.getByText(quranText(text)).parent!.props.style)?.backgroundColor;
+    expect(ground('ٱلْحَمْدُ')).toBe(hl.word);
+    expect(ground('تَبَـٰرَكَ')).toBeUndefined();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText(copy.rootMeaning(['praiseworthy', 'praise']))).toBeTruthy();
     expect(screen.getByText(copy.thisWord('noun'))).toBeTruthy();

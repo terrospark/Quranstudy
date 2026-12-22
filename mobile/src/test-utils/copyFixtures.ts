@@ -486,6 +486,7 @@ export const args: Args = {
   verseAt: [[0], [1], [2], [12], [1234]],
   continueFromVerse: [[0], [1], [2], [12], [1234]],
   readJuzN: [[1], [30]],
+  readJuzNoStart: [[2, "Al-Baqarah"]],
   reciterNoMatch: [["Sudais"]],
   wordsHeroDue: [[1], [14]],
   wordsHeroRoot: [["ك ت ب"]],
@@ -507,6 +508,15 @@ export const args: Args = {
   readPageN: [[1], [604]],
   readOpenSurah: [["Al-Kahf"]],
   readSurahRow: [[18, "Al-Kahf", "The Cave · 110 ayat · Makkah", 293]],
+  studyStripFacts: [
+    [36, 83, "makkah"],
+    [2, 286, "madinah"],
+    [2, 286, ""],
+  ],
+  surahEndOf: [["Al-Kahf"]],
+  surahPreviousNamed: [["Al-Kahf"]],
+  surahNextNamed: [["Al-Kahf"]],
+  surahNextShort: [["Al-Kahf"]],
   versesPlace: [
     [0, "madinah"],
     [0, "makkah"],
@@ -1102,6 +1112,6 @@ export const args: Args = {
   signInCodeResentUnverified: [["a@example.com"]],
   signInCodeResent: [["a@example.com"]],
   createProfileStep: [[1, 3]],
-  createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "other"]],
+  createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "daily_reading"]],
   prayerLocationFallback: [["Kano"]],
 };

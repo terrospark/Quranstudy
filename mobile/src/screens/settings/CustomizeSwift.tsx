@@ -4,10 +4,11 @@ import { accessibilityLabel, foregroundStyle, frame, pickerStyle, tag, tint } fr
 import { copy } from '../../copy';
 import { AccentSwatches } from '../../features/settings/AccentSwatches';
 import { LookPreviewCard } from '../../features/settings/LookPreviewCard';
-import { APPEARANCES, FAMILIES, glassOptions } from '../../features/settings/options';
+import { APPEARANCES, glassOptions } from '../../features/settings/options';
 import { PRESET_IDS, presetLabel } from '../../features/settings/presets';
 import { KhatmahStylePreview } from '../../features/settings/KhatmahStylePreview';
 import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from '../../features/settings/studyPrefs';
+import { ThemeSwatches } from '../../features/settings/ThemeSwatches';
 import { useLookDraft } from '../../features/settings/useLookDraft';
 import { LookPreview } from '../../theme/look';
 import { useJariya } from '../../theme/theme';
@@ -97,7 +98,10 @@ export function CustomizeSwift() {
 
       <Group title={copy.settingsAppearance}>
         <Choice label={copy.settingsTheme}>
-          <Segmented label={copy.settingsTheme} options={FAMILIES} value={draft.family} onChange={(v) => set('family', v)} />
+          {/* Seven names never fit one segmented control: the colour circles from Settings, on the draft. */}
+          <SwiftRNHostView>
+            <ThemeSwatches value={draft.family} onChange={(v) => set('family', v)} />
+          </SwiftRNHostView>
         </Choice>
         <Choice label={copy.settingsMode}>
           <Segmented label={copy.settingsMode} options={APPEARANCES} value={draft.appearance} onChange={(v) => set('appearance', v)} />

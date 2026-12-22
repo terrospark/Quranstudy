@@ -278,7 +278,7 @@ describe('Mushaf themes', () => {
     expect(textStyle.color).toBe(style.bannerNameInk);
     expect(screen.queryByText('سُورَةُ يس')).toBeNull();
     // Still read out as the surah's name.
-    expect(screen.getByLabelText('Surah سُورَةُ يس')).toBeTruthy();
+    expect(screen.getByLabelText('سُورَةُ يس')).toBeTruthy();
   });
 
   it.each([
@@ -380,7 +380,7 @@ describe('Offline Mushaf Pack Downloader', () => {
     const onPress = jest.fn();
     const style = getMushafStyle('green');
     await render(React.createElement(SurahBanner, { name: 'سُورَةُ الفاتحة', height: 38, style, onPress }));
-    const chip = screen.getByRole('button', { name: 'Surah سُورَةُ الفاتحة, switch surah' });
+    const chip = screen.getByRole('button', { name: /الفاتحة, surah and juz map$/ });
     expect(chip).toBeTruthy();
     await fireEvent.press(chip);
     expect(onPress).toHaveBeenCalledTimes(1);

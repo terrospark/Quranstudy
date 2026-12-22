@@ -1,6 +1,7 @@
 import { router } from '../../src/navigation/router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
+import { copy } from '../../src/copy';
 import { CREDITS_MD } from '../../src/features/account/content';
 import { Markdown } from '../../src/features/account/Markdown';
 import { useJariya } from '../../src/theme/theme';
@@ -12,8 +13,8 @@ export default function About() {
     <LargeTitle
       title="About & credits"
       right={
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.done}>
-          <Text style={[styles.doneText, { color: j.accent }]}>Done</Text>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))} style={styles.done}>
+          <Text style={[styles.doneText, { color: j.accent }]}>{copy.done}</Text>
         </Pressable>
       }
     >

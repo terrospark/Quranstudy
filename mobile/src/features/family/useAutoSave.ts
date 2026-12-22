@@ -1,3 +1,4 @@
+import { errorText } from '../../api/errorText';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptics } from '../../haptics';
 
@@ -69,7 +70,7 @@ export function useAutoSave<T>(
         edited = null;
         if (mounted) {
           setValue(saved);
-          setError(e instanceof Error ? e.message : latest.current.fallback);
+          setError(errorText(e, latest.current.fallback));
         }
         void haptics.warn();
       } finally {

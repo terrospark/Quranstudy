@@ -156,9 +156,10 @@ describe('RootScreen', () => {
     show(single);
     await render(<RootScreen letters="كتب" />);
     expect(screen.getByText('Meaning of 2:2')).toBeTruthy();
-    const marked = StyleSheet.flatten(screen.getByText('ذَٰلِكَ').props.style);
+    // The ground is on the word's box, around the printed letters.
+    const marked = StyleSheet.flatten(screen.getByText('ذَٰلِكَ').parent!.props.style);
     expect(marked.backgroundColor).toBe(lapis.goldFaint);
-    expect(StyleSheet.flatten(screen.getByText(quranText('ٱلْكِتَٰبُ')).props.style).backgroundColor).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByText(quranText('ٱلْكِتَٰبُ')).parent!.props.style).backgroundColor).toBeUndefined();
     expect(screen.queryByText('٢')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Al-Baqarah 2:2, Meaning of 2:2' }));
     expect(router.push).toHaveBeenCalledWith('/reader/2?verse=2');

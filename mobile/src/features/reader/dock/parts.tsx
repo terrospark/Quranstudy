@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   item: { height: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18 },
   railItem: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 18 },
   caption: { fontFamily: font.uiSemiBold, fontSize: 12 },
-  railCaption: { fontSize: 11 },
+  railCaption: { fontSize: 12 },
   glyph: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 24, fontWeight: '700' },
   play: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },

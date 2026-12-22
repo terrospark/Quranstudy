@@ -87,11 +87,11 @@ export function KhatmahCard({ stats }: { stats: ReadingStats }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  card: { borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   ringRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  title: { fontFamily: typeTokens.display, fontSize: 16, lineHeight: 21 },
+  title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },
   percent: { fontFamily: typeTokens.uiSemiBold, fontSize: 13, lineHeight: 18 },
   line: { fontFamily: typeTokens.ui, fontSize: 12, lineHeight: 16 },
   tiles: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

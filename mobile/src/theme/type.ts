@@ -64,10 +64,11 @@ export function serifCanDraw(text: string): boolean {
 }
 
 // The prototype's faces: Instrument Sans for interface text, Bricolage Grotesque Bold for headings.
-// Characters every bundled weight of both has (read with `fc-query --format='%{charset}'`): Latin,
-// Latin Extended-A, common punctuation and four arrows. No Hausa hooked letters and no Arabic.
+// Characters every bundled weight of both has: Latin, Latin Extended-A, common punctuation, four arrows, a tick, and
+// the letters Arabic names are written with (ḥ ṣ ṭ ḍ ẓ ʿ ʾ), which tools/fonts/add_letters.py adds to the files.
+// No Hausa hooked letters and no Arabic. fontLetters.test.ts reads the files and fails if this promises too much.
 const BRAND_GAP =
-  /[^\s\u0020-\u007e\u00a0-\u00a3\u00a5\u00a7-\u00ab\u00ae-\u00b0\u00b4\u00b6-\u00b8\u00ba-\u00bb\u00bf-\u0107\u010a-\u0113\u0116-\u011b\u011e-\u0123\u0126-\u0127\u012a-\u012b\u012e-\u0133\u0136-\u0137\u0139-\u013e\u0141-\u0148\u014a-\u014d\u0150-\u015b\u015e-\u0161\u0164-\u0165\u016a-\u017e\u2013-\u2014\u2018-\u201a\u201c-\u201e\u2022\u2026\u2030\u2039-\u203a\u20ac\u2122\u2190-\u2193\u2212]/u;
+  /[^\s\u0020-\u007e\u00a0-\u00a3\u00a5\u00a7-\u00ab\u00ae-\u00b0\u00b4\u00b6-\u00b8\u00ba-\u00bb\u00bf-\u0107\u010a-\u0113\u0116-\u011b\u011e-\u0123\u0126-\u0127\u012a-\u012b\u012e-\u0133\u0136-\u0137\u0139-\u013e\u0141-\u0148\u014a-\u014d\u0150-\u015b\u015e-\u0161\u0164-\u0165\u016a-\u017e\u02bb-\u02bc\u02be-\u02bf\u1e0c-\u1e0d\u1e24-\u1e25\u1e62-\u1e63\u1e6c-\u1e6d\u1e92-\u1e93\u2010-\u2011\u2013-\u2014\u2018-\u201a\u201c-\u201e\u2022\u2026\u2030\u2039-\u203a\u20ac\u2122\u2190-\u2193\u2212\u2713]/u;
 
 /** True when Instrument Sans and Bricolage Grotesque have every character of `text`. */
 export function brandCanDraw(text: string): boolean {
@@ -114,9 +115,6 @@ export function resolveFont(family: string | undefined, boldText: boolean, text?
   if (weight) return { fontWeight: boldText ? bolder[weight] : weight };
   return { fontFamily: fontFamilyForAccessibility(family, boldText) };
 }
-
-// Point sizes.
-export const scale = Object.freeze({ title: 28, heading: 20, subheading: 17, body: 17, small: 14, caption: 12 });
 
 /**
  * Figures that change or line up (times, counts, ayah keys, degrees, page/juz numbers): every digit

@@ -48,7 +48,7 @@ export const AudioPillSwift = memo(function AudioPillSwift({ chapter, visibleVer
   const j = useJariya();
   const { play, playing, loading, mine, index, total, disabled } = usePlayAction(chapter, visibleVerse);
   const { width } = useContentDimensions();
-  const label = loading ? 'Loading' : playing ? copy.pause : copy.play;
+  const label = loading ? copy.readLoading : playing ? copy.pause : copy.play;
   const fraction = mine && index >= 0 && total > 0 ? (index + 1) / total : 0;
 
   if (collapsed) {

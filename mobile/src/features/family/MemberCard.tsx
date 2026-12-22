@@ -1,3 +1,4 @@
+import { familyText } from './familyText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { targetLabel, useTarget } from '../../api/hifz';
@@ -27,7 +28,7 @@ export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
   const t = target.data?.target;
   const p = target.data?.progress;
   const targetLine =
-    t && p ? `${targetLabel(t, chapters.data ?? [])} · ${p.memorized} / ${p.total} ayat` : null;
+    t && p ? `${targetLabel(t, chapters.data ?? [])} · ${copy.ofAyat(p.memorized, p.total)}` : null;
   const initial = learner.displayName.trim().charAt(0).toUpperCase() || '?';
 
   return (
@@ -35,7 +36,7 @@ export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
       <Glass style={styles.card}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${learner.displayName}${active ? ', active' : ''}`}
+          accessibilityLabel={active ? familyText('memberActive', { name: learner.displayName }) : learner.displayName}
           accessibilityState={{ selected: active }}
           onPress={onChoose}
           style={styles.main}
@@ -63,7 +64,7 @@ export function MemberCard({ learner, active, onChoose, onOpen }: Props) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open ${learner.displayName}`}
+          accessibilityLabel={familyText('openName', { name: learner.displayName })}
           onPress={onOpen}
           hitSlop={8}
           style={styles.chevronHit}

@@ -7,7 +7,7 @@ import { usePlayer } from '../../../audio/player';
 import { markReaderMounted, useReaderPosition } from '../../../state/readerPosition';
 import { startingPlace } from '../ReadingModeSwitch';
 import type { ComponentProps } from 'react';
-import { AppState, FlatList } from 'react-native';
+import { AppState, FlatList, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useChapters, useVersesByPage } from '../../../api/queries';
@@ -29,6 +29,7 @@ jest.mock('../../../ui/a11y', () => ({
   useIsActive: () => true,
 }));
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: () => ({ data: undefined }),
   useChapters: jest.fn(),
   useVersesByPage: jest.fn(),
   prefetchAdjacentPages: jest.fn(),
@@ -147,6 +148,66 @@ describe('Mushaf edge cases', () => {
     await act(async () => usePlayer.setState({ chapter: 19, verseKey: '19:2', playing: true }));
     expect(listIndexNow()).toBe(303);
     usePlayer.setState({ chapter: null, verseKey: null, playing: false });
+  });
+
+  it.each([
+    ['phone', { width: 390, height: 844 }, { width: 844, height: 390 }, 304],
+    ['small phone', { width: 320, height: 568 }, { width: 568, height: 320 }, 304],
+    ['tablet, to two pages', { width: 820, height: 1180 }, { width: 1180, height: 820 }, 152],
+  ])('%s: rotating after the recitation turned the page keeps the new page', async (_name, upright, sideways, item) => {
+    const { useReaderSettings: rs } = jest.requireActual('../readerSettings');
+    rs.setState({ followRecitation: true, reciterSource: 'mp3quran' });
+    mockWindow = { ...mockWindow, ...upright };
+    width = upright.width;
+    const onPageChange = jest.fn();
+    const view = await render(wrap(<MushafPager {...props} onPageChange={onPageChange} />));
+    await settleAt(303); // page 304
+    queryClient.setQueryData(['page', 305], [{ verseKey: '18:200', verseNumber: 200, pageNumber: 305 }]);
+    // The recitation turns the page. A scroll made by the app need not report a momentum end.
+    await act(async () => usePlayer.setState({ chapter: 18, verseKey: '18:200', playing: true }));
+    expect(listIndexNow()).toBe(304);
+    await act(async () => usePlayer.setState({ playing: false }));
+    mounts = [];
+    mockWindow = { ...mockWindow, ...sideways };
+    width = sideways.width;
+    await view.rerender(wrap(<MushafPager {...props} onPageChange={onPageChange} />));
+    // Never by way of the old page.
+    expect([...new Set(mounts.map((m) => m.index))]).toEqual([item]);
+    expect(onPageChange).toHaveBeenLastCalledWith(305);
+    usePlayer.setState({ chapter: null, verseKey: null, playing: false });
+  });
+
+  describe('in a browser, which snaps to the first page after a turn', () => {
+    const os = Platform.OS;
+    beforeEach(() => {
+      Platform.OS = 'web' as typeof Platform.OS;
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      Platform.OS = os;
+    });
+    const turn = async () => {
+      const view = await render(wrap(<MushafPager {...props} />));
+      await settleAt(303);
+      mockWindow = { ...mockWindow, width: 844, height: 390 };
+      width = 844;
+      await view.rerender(wrap(<MushafPager {...props} />));
+      mounts.push({ instance: {}, index: 0 }); // the browser's snap
+    };
+
+    it('puts the page back', async () => {
+      await turn();
+      await act(async () => jest.advanceTimersByTime(600));
+      expect(listIndexNow()).toBe(303);
+    });
+
+    it('leaves a page the learner has since swiped to', async () => {
+      await turn();
+      await settleAt(305);
+      await act(async () => jest.advanceTimersByTime(600));
+      expect(listIndexNow()).toBe(305);
+    });
   });
 
   it('phone locked while reading Al-Kahf and listening to Al-Baqarah: Continue stays on Al-Kahf', async () => {

@@ -11,7 +11,7 @@ import { ProfileToolbarButton, SwiftScreen } from '../SwiftScreen';
 import { SwiftEditorialHeading, SwiftSectionLabel } from '../SwiftText';
 import { ringModifiers } from '../ring';
 import { swiftFont } from '../type';
-import { scale } from '../../../theme/type';
+import { size } from '../../../theme/scale';
 import { tappable } from '../tappable';
 
 // Things the real @expo/ui does that a plain-view mock would hide (found in the final review).
@@ -166,7 +166,7 @@ describe('what the native views need', () => {
         <SwiftSectionLabel>Lessons</SwiftSectionLabel>
       </>,
     );
-    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('display', scale.heading));
+    expect(mods(screen.getByText('Mixed practice'))).toContainEqual(swiftFont('display', size.heading));
     expect(mods(screen.getByText('Lessons'))).toContainEqual(swiftFont('uiMedium', 13));
   });
 

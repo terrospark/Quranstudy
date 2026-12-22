@@ -46,3 +46,11 @@ it('rows are at least 44 pt tall', async () => {
     expect(StyleSheet.flatten(row.props.style as ViewStyle)?.minHeight).toBeGreaterThanOrEqual(44);
   }
 });
+
+it('lays the root line out in the direction of the interface, not of its Arabic letters', async () => {
+  await render(<GoFurtherList lesson={null} root={{ letters: 'عون', count: 11 }} onLesson={jest.fn()} onRecite={jest.fn()} onRoot={jest.fn()} />);
+  const line = screen.getByText(/appears 11 times in the Quran/);
+  expect(StyleSheet.flatten(line.props.style).writingDirection).toBe('ltr');
+  // The letters keep their own right-to-left run inside the English sentence.
+  expect(line.props.children).toContain('\u2068ع و ن\u2069');
+});

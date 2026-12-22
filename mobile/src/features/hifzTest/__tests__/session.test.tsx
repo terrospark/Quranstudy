@@ -7,6 +7,7 @@ import { reciteSupport } from '../../recite/reciteSupport';
 import type { RecitePassage } from '../../recite/useRecitePassage';
 import { useReciteSession, type ReciteView, type ReciteWordState } from '../../recite/useReciteSession';
 import { HifzTestSession, type HifzTestSessionProps } from '../HifzTestSession';
+import { uthmanicHafsText as drawn } from '../../reader/uthmanicHafsText';
 
 jest.mock('expo-router', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('../../../audio/player', () => ({ usePlayer: { getState: jest.fn() } }));
@@ -67,10 +68,10 @@ beforeEach(() => {
 describe('HifzTestSession tap mode', () => {
   it('tap mode reveals word by word and Done reports tallies', async () => {
     const onDone = await open();
-    texts.forEach((t) => expect(screen.queryByText(t)).toBeNull());
+    texts.forEach((t) => expect(screen.queryByText(drawn(t))).toBeNull());
     await reveal();
-    expect(screen.getByText(texts[0])).toBeTruthy();
-    expect(screen.queryByText(texts[1])).toBeNull();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
+    expect(screen.queryByText(drawn(texts[1]))).toBeNull();
     expect(haptics.tick).toHaveBeenCalledTimes(1);
     await press(copy.hifzTestDontKnow);
     await reveal();
@@ -82,7 +83,7 @@ describe('HifzTestSession tap mode', () => {
     expect(screen.queryByText(copy.hifzTestShowNext)).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
     // The learner marks one more word missed, then finishes.
-    await fireEvent.press(screen.getByText(texts[3]));
+    await fireEvent.press(screen.getByText(drawn(texts[3])));
     await press(copy.done);
     await press(copy.done);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -95,18 +96,18 @@ describe('HifzTestSession tap mode', () => {
   it('ayah unit reveals whole ayat', async () => {
     await open({ unit: 'ayah' });
     await reveal();
-    expect(screen.getByText(texts[0])).toBeTruthy();
-    expect(screen.getByText(texts[1])).toBeTruthy();
-    expect(screen.queryByText(texts[2])).toBeNull();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
+    expect(screen.getByText(drawn(texts[1]))).toBeTruthy();
+    expect(screen.queryByText(drawn(texts[2]))).toBeNull();
     await reveal();
-    expect(screen.getByText(texts[3])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[3]))).toBeTruthy();
     expect(screen.getByText(copy.done)).toBeTruthy();
   });
 
   it('first Help me shows the word faintly and the second plays its audio, counted as one hint', async () => {
     const onDone = await open();
     await press(copy.hifzTestHint);
-    expect(screen.getByText(texts[0])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
     expect(playWord).not.toHaveBeenCalled();
     await press(copy.hifzTestHint);
     expect(playWord).toHaveBeenCalledTimes(1);
@@ -147,21 +148,21 @@ describe('HifzTestSession timer mode', () => {
     await open({ reveal: 'timer', timerMs: 1000 });
     expect(screen.queryByText(copy.hifzTestShowNext)).toBeNull();
     await wait(1000);
-    expect(screen.getByText(texts[0])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
     await press(copy.hifzTestPause);
     await wait(5000);
-    expect(screen.queryByText(texts[1])).toBeNull();
+    expect(screen.queryByText(drawn(texts[1]))).toBeNull();
     await press(copy.hifzTestResume);
     await wait(1000);
-    expect(screen.getByText(texts[1])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[1]))).toBeTruthy();
   });
 
   it('uses the middle step for the unit when no speed is given', async () => {
     await open({ reveal: 'timer' });
     await wait(2999);
-    expect(screen.queryByText(texts[0])).toBeNull();
+    expect(screen.queryByText(drawn(texts[0]))).toBeNull();
     await wait(1);
-    expect(screen.getByText(texts[0])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
   });
 
   it('stops while the screen is not in front', async () => {
@@ -169,13 +170,13 @@ describe('HifzTestSession timer mode', () => {
     focused.mockReturnValue(false);
     await act(async () => screen.rerender(<HifzTestSession passage={passage} unit="word" reveal="timer" timerMs={1000} onDone={onDone} />));
     await wait(5000);
-    expect(screen.queryByText(texts[0])).toBeNull();
+    expect(screen.queryByText(drawn(texts[0]))).toBeNull();
   });
 
   it('stops revealing at the end and reports once on Done', async () => {
     const onDone = await open({ reveal: 'timer', timerMs: 1000 });
     await wait(10000);
-    texts.forEach((t) => expect(screen.getByText(t)).toBeTruthy());
+    texts.forEach((t) => expect(screen.getByText(drawn(t))).toBeTruthy());
     expect(haptics.complete).toHaveBeenCalledTimes(1);
     expect(screen.getByText(copy.hifzTestMissedHint)).toBeTruthy();
     expect(screen.queryByText(copy.hifzTestPause)).toBeNull();
@@ -192,13 +193,13 @@ describe('HifzTestSession timer mode', () => {
     const onDone = await open({ reveal: 'timer', timerMs: 1000 });
     await wait(900);
     await fireEvent.press(screen.getByLabelText(copy.hifzTestHiddenWord(3)));
-    expect(screen.getByText(texts[0])).toBeTruthy();
-    expect(screen.getByText(texts[1])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
+    expect(screen.getByText(drawn(texts[1]))).toBeTruthy();
     // The pending tick must not reveal the next word straight after a manual start.
     await wait(900);
-    expect(screen.queryByText(texts[2])).toBeNull();
+    expect(screen.queryByText(drawn(texts[2]))).toBeNull();
     await wait(100);
-    expect(screen.getByText(texts[2])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[2]))).toBeTruthy();
     await wait(1000);
     await press(copy.done);
     expect(onDone).toHaveBeenCalledWith([{ verseKey: '1:2', words: 2, missed: 0, hinted: 0 }]);
@@ -216,7 +217,7 @@ describe('HifzTestSession recite mode', () => {
     const view = reciteView(['said', 'said', 'helped', 'said'], { complete: true });
     sessionMock.mockReturnValue(view);
     const onDone = await open({ reveal: 'recite' });
-    await screen.findByText(texts[0]);
+    await screen.findByText(drawn(texts[0]));
     expect(sessionMock).toHaveBeenCalledWith(passage, true);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledWith([
@@ -230,7 +231,7 @@ describe('HifzTestSession recite mode', () => {
     const view = reciteView(['said', 'current']);
     sessionMock.mockReturnValue(view);
     const onDone = await open({ reveal: 'recite' });
-    await screen.findByText(texts[0]);
+    await screen.findByText(drawn(texts[0]));
     await press(copy.hifzTestHint);
     expect(view.peek).toHaveBeenCalledTimes(1);
     await press(copy.reciteStart);
@@ -270,7 +271,7 @@ describe('HifzTestSession recite mode', () => {
     await act(async () => settle('unavailable'));
     expect(screen.queryByLabelText(copy.reciteGettingReady)).toBeNull();
     await reveal();
-    expect(screen.getByText(texts[0])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
     expect(sessionMock).not.toHaveBeenCalled();
     for (let i = 0; i < 3; i++) await reveal();
     await press(copy.done);
@@ -302,8 +303,8 @@ describe('HifzTestSession recite mode', () => {
       await tapInstead();
       // The tap run shows the second ayah's words only.
       await reveal();
-      expect(screen.getByText(texts[2])).toBeTruthy();
-      expect(screen.queryByText(texts[0])).toBeNull();
+      expect(screen.getByText(drawn(texts[2]))).toBeTruthy();
+      expect(screen.queryByText(drawn(texts[0]))).toBeNull();
       await reveal();
       await press(copy.done);
       expect(onDone).toHaveBeenCalledTimes(1);
@@ -343,7 +344,7 @@ describe('HifzTestSession recite mode', () => {
     it('does not offer it while recitation works', async () => {
       sessionMock.mockReturnValue(reciteView(['said', 'current']));
       await open({ reveal: 'recite' });
-      await screen.findByText(texts[0]);
+      await screen.findByText(drawn(texts[0]));
       expect(screen.queryByRole('button', { name: copy.hifzTestTapInstead })).toBeNull();
     });
   });
@@ -355,7 +356,7 @@ describe('HifzTestSession recite mode', () => {
     await reveal();
     supportMock.mockResolvedValue('ready');
     await act(async () => undefined);
-    expect(screen.getByText(texts[0])).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]))).toBeTruthy();
     expect(sessionMock).not.toHaveBeenCalled();
   });
 });

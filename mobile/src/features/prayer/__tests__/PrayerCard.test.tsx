@@ -6,6 +6,10 @@ import { usePrayerSettings } from '../settings';
 import { contrastRatio } from '../colours';
 import { blend, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
+import { useInterfaceLanguage } from '../../../i18n/store';
+import { useWelcome } from '../../../state/welcome';
+import { latinWordsOn } from '../../../test-utils/spokenText';
+import { PrayerCardSwift } from '../PrayerCardSwift';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -59,7 +63,7 @@ it('is titled Prayer times, says the city and the next prayer, and keeps the fiv
 it('the title opens the prayer settings', async () => {
   await render(<PrayerCard />);
   await fireEvent.press(screen.getByRole('button', { name: 'Prayer times for London, change prayer settings' }));
-  expect(router.navigate).toHaveBeenCalledWith('/settings');
+  expect(router.navigate).toHaveBeenCalledWith('/prayer-settings');
 });
 
 it('fills only the next prayer; the others sit straight on the card', async () => {
@@ -79,4 +83,22 @@ it('Qibla link opens the Qibla screen', async () => {
   expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(44);
   await fireEvent.press(link);
   expect(router.navigate).toHaveBeenCalledWith('/prayer/qibla');
+});
+
+describe.each([
+  ['native', PrayerCard],
+  ['SwiftUI', PrayerCardSwift],
+])('for someone who reads only Arabic (%s)', (_name, Card) => {
+  beforeEach(() => {
+    useWelcome.setState({ done: true });
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+  });
+  afterEach(() => useInterfaceLanguage.setState({ account: null, byLearner: {} }));
+
+  it('names the prayers and the times in Arabic, and leaves only the city as it is', async () => {
+    await render(<Card />);
+    for (const name of ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(screen.getByText(name)).toBeTruthy();
+    // The countdown in this test's data is written by hand.
+    expect(latinWordsOn(screen.toJSON(), ['London', '1h'])).toEqual([]);
+  });
 });

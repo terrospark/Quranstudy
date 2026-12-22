@@ -7,7 +7,7 @@ import {
   strokeBorder,
 } from '@expo/ui/swift-ui/modifiers';
 import { useJariya } from '../../theme/theme';
-import { scale } from '../../theme/type';
+import { size } from '../../theme/scale';
 import { swiftFont } from './type';
 
 export function SwiftSectionLabel({ children }: { children: string }) {
@@ -17,7 +17,7 @@ export function SwiftSectionLabel({ children }: { children: string }) {
 
 export function SwiftEditorialHeading({ children }: { children: string }) {
   const j = useJariya();
-  return <Text modifiers={[swiftFont('display', scale.heading), foregroundStyle(j.ink)]}>{children}</Text>;
+  return <Text modifiers={[swiftFont('display', size.heading), foregroundStyle(j.ink)]}>{children}</Text>;
 }
 
 export function SwiftNumberMark({ n, size = 28 }: { n: number; size?: number }) {

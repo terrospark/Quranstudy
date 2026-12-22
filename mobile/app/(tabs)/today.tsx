@@ -22,6 +22,9 @@ import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
+import { TwoStacks } from '../../src/ui/primitives/TwoStacks';
+import { useColumns } from '../../src/ui/primitives/columns';
+import { useContentDimensions } from '../../src/ui/primitives/contentWidth';
 import { ProfileButton } from '../../src/ui/ProfileButton';
 import { rippleRefreshControl } from '../../src/ui/ripple/RippleRefresh';
 import { TodaySwift } from '../../src/screens/today/TodaySwift';
@@ -47,9 +50,14 @@ export default function Today() {
   );
 }
 
+/** The side margin every card on Today carries itself. */
+const CARD_MARGIN = 20;
+
 export function TodayNative() {
   const j = useJariya();
   const contentInset = useTabContentInset();
+  const { column, total } = useColumns();
+  const { width } = useContentDimensions();
   const now = new Date();
   const guest = useIsGuest();
   const me = useMe();
@@ -104,52 +112,62 @@ export function TodayNative() {
       header={<TodayHeader date={now} name={activeName} />}
       right={<ProfileButton look="settings" />}
       bottomInset={contentInset}
+      maxWidth={total + 2 * CARD_MARGIN}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}
     >
       <View style={styles.stack}>
-        {/* Prayer first, then the portion: both sit above the fold so Start reading needs no scroll. */}
-        <PrayerCard />
-        {guest ? <GuestPortionHero /> : null}
-        {activeId && activeDailyPortion && (
-          <PortionHero
-            learnerId={activeId}
-            state={activeDailyPortion.data}
-            error={activeDailyPortion.data ? null : activeDailyPortion.error}
-            onRetry={() => void activeDailyPortion.refetch()}
-          />
-        )}
-        <AdhkarStep state={activeDailyPortion?.data} />
-        <MakeItYoursCard dayCompleted={!!activeDailyPortion?.data?.today.completed} hasLearner={!guest} />
-        <AdhkarCard />
-        {guest ? <GuestNudgeCard /> : null}
-        {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}
-        {nextUp ? <NextUpCard next={nextUp} /> : null}
-        {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
-        <ReviewCard due={cards.reviewDue} />
-        {guest ? null : meFailed && me.error ? (
-          <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
-        ) : me.data && learners.length > 1 ? (
-          // The river is the family's picture and its learner switcher; one learner has no use for it.
-          <RiverView
-            learners={learners.map((l, i) => ({
-              id: l.id,
-              name: l.displayName,
-              fill: streamFill(dailyPortions[i]?.data),
-              unknown: !dailyPortions[i]?.data,
-            }))}
-            activeId={activeId}
-            onPick={choose}
-          />
-        ) : null}
-        <RootOfTheDayCard />
-        {guest ? <GuestAccountCard /> : null}
-        <ReflectionCard />
+        <TwoStacks
+          testID="today-stacks"
+          cardMargin={CARD_MARGIN}
+          first={<>
+            {/* Prayer first, then the portion: both sit above the fold so Start reading needs no scroll. */}
+            <PrayerCard />
+            {guest ? <GuestPortionHero /> : null}
+            {activeId && activeDailyPortion && (
+              <PortionHero
+                learnerId={activeId}
+                state={activeDailyPortion.data}
+                error={activeDailyPortion.data ? null : activeDailyPortion.error}
+                onRetry={() => void activeDailyPortion.refetch()}
+              />
+            )}
+            <AdhkarStep state={activeDailyPortion?.data} />
+            <MakeItYoursCard dayCompleted={!!activeDailyPortion?.data?.today.completed} hasLearner={!guest} />
+            <AdhkarCard />
+            {guest ? <GuestNudgeCard /> : null}
+          </>}
+          second={<>
+            {cards.stats && statTiles(cards.stats).length > 0 ? <StatTiles stats={cards.stats} /> : null}
+            {nextUp ? <NextUpCard next={nextUp} /> : null}
+            {cards.lesson ? <NextLessonCard lesson={cards.lesson} /> : null}
+            <ReviewCard due={cards.reviewDue} />
+            {guest ? null : meFailed && me.error ? (
+              <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
+            ) : me.data && learners.length > 1 ? (
+              // The river is the family's picture and its learner switcher; one learner has no use for it.
+              <RiverView
+                learners={learners.map((l, i) => ({
+                  id: l.id,
+                  name: l.displayName,
+                  fill: streamFill(dailyPortions[i]?.data),
+                  unknown: !dailyPortions[i]?.data,
+                }))}
+                activeId={activeId}
+                onPick={choose}
+                width={Math.min(width, column + 2 * CARD_MARGIN)}
+              />
+            ) : null}
+            <RootOfTheDayCard />
+            {guest ? <GuestAccountCard /> : null}
+            <ReflectionCard />
+          </>}
+        />
       </View>
     </LargeTitle>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16, paddingTop: 4 },
+  stack: { paddingTop: 4 },
 });

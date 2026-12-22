@@ -6,6 +6,7 @@ import { ApiError } from '../../../api/errors';
 import { useAyahRoots } from '../../../api/roots';
 import { AyahWordsSheet } from '../AyahWordsSheet';
 import { useVerse } from '../useVerse';
+import { uthmanicHafsText as drawn } from '../uthmanicHafsText';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../useVerse', () => ({ useVerse: jest.fn() }));
@@ -61,7 +62,7 @@ beforeEach(() => {
 describe('ayah words sheet', () => {
   it('lists each word with its gloss and root letters, and skips the ayah-number marker', async () => {
     await render(wrap(<AyahWordsSheet verseKey="1:2" />));
-    expect(screen.getByText('ٱلْحَمْدُ')).toBeTruthy();
+    expect(screen.getByText(drawn('ٱلْحَمْدُ'))).toBeTruthy();
     expect(screen.getByText('All praises')).toBeTruthy();
     expect(screen.getByText('ح م د')).toBeTruthy();
     expect(screen.getByText('(be) to Allah')).toBeTruthy();

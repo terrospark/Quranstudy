@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { formatGregorian, tabularHijri, toHijri } from '../hijri';
+import { formatGregorian, formatHijri, hijriMonthLabel, tabularHijri, toHijri } from '../hijri';
 import { JUZ_SIZES, VERSE_COUNTS, juzProgress, khatmahSummary } from '../quranIndex';
 
 const read = (chapter: number, n: number) => ({ chapter, read: n, lastVerse: n, lastDate: '2026-11-20' });
@@ -47,6 +47,19 @@ describe('hijri', () => {
   });
 
   it('formats the Gregorian date in words', () => {
-    expect(formatGregorian(new Date(Date.UTC(2025, 2, 4)))).toBe('4 March 2025');
+    expect(formatGregorian(new Date(2025, 2, 4, 12))).toBe('4 March 2025');
+  });
+
+  it("uses the phone's own day just after midnight and late in the evening", () => {
+    const early = new Date(2026, 1, 18, 0, 5);
+    const late = new Date(2026, 1, 18, 23, 55);
+    expect(formatGregorian(early)).toBe('18 February 2026');
+    expect(formatGregorian(late)).toBe('18 February 2026');
+    const noon = new Date(2026, 1, 18, 12);
+    for (const label of [formatHijri, hijriMonthLabel]) {
+      expect(label(early)).toBe(label(noon));
+      expect(label(late)).toBe(label(noon));
+    }
+    expect(formatHijri(new Date(2026, 1, 19, 0, 5))).not.toBe(formatHijri(noon));
   });
 });

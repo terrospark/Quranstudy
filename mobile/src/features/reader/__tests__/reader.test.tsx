@@ -26,11 +26,11 @@ import { FlashList } from '@shopify/flash-list';
 import { localDate } from '../../../api/dates';
 import { useDailySession } from '../../../state/dailySession';
 import { useTips } from '../../../state/tips';
-import { useHints } from '../../hints';
+import { QUIET_MS, useHints } from '../../hints';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
-import { groupMushafLines, MushafLine, uthmanicHafsText } from '../MushafLines';
+import { groupMushafLines, MushafLine } from '../MushafLines';
 import { OfflineMushafSheet } from '../OfflineMushafSheet';
 import { ReaderSettingsSheet } from '../ReaderSettingsSheet';
 import { ReciterSheet } from '../ReciterSheet';
@@ -65,7 +65,14 @@ jest.mock('../../../api/reading', () => ({
   useLogReadingTime: () => ({ mutate: jest.fn() }),
   useReadingStats: () => ({ data: undefined }),
 }));
+// Placeholder words standing for what Quran Foundation returns for 1:1, never typed Quran.
+const mockBasmala = {
+  verseKey: '1:1',
+  textUthmani: 'spoken-1:1',
+  words: [1, 2, 3, 4, 5].map((n) => ({ position: n, charType: n === 5 ? 'end' : 'word', textUthmani: n === 5 ? 'end' : `b${n}`, textIndopak: `p${n}`, textImlaei: `i${n}` })),
+};
 jest.mock('../../../api/queries', () => ({
+  useVerseRange: (_c: number, _from: number, to: number) => ({ data: to ? [mockBasmala] : undefined }),
   useActiveLearnerId: jest.fn(),
   useChapters: jest.fn(),
   useJuzs: jest.fn(() => ({ data: [] })),
@@ -74,6 +81,7 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useChapterStart: jest.fn(),
   useVerses: jest.fn(),
+  useVerseByKey: jest.fn(() => ({ data: undefined })),
   useVersesByPage: jest.fn(),
   useDailyPortion: jest.fn(),
 }));
@@ -598,6 +606,46 @@ describe('reader screen', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it('shows one card when the verses and the recitation both fail, and its Retry asks for everything that failed', async () => {
+    const verses = jest.fn();
+    const audio = jest.fn();
+    const chapterList = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: verses });
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline'), refetch: audio });
+    (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], error: new Error('Offline'), refetch: chapterList });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getAllByText('Try again')).toHaveLength(1);
+    expect(screen.queryByText(copy.errorAudio)).toBeNull();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(verses).toHaveBeenCalledTimes(1);
+    expect(audio).toHaveBeenCalledTimes(1);
+    expect(chapterList).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves what did not fail alone when the verses are retried', async () => {
+    const audio = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: audio });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(audio).not.toHaveBeenCalled();
+  });
+
+  it('reads the failure out, and shows no tip while there are no ayat', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(say).toHaveBeenCalledWith(copy.errorVerses);
+    say.mockRestore();
+    // Real time: fake timers here would stop the animation clock for every test after this one.
+    await act(async () => void (await new Promise((done) => setTimeout(done, QUIET_MS + 300))));
+    expect(screen.queryByTestId('reader-hints')).toBeNull();
+    // The ayat arrive: now the first tip may point at one.
+    (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+    await screen.rerender(wrap(<ReaderScreen chapter={1} />));
+    expect(await screen.findByTestId('reader-hints', {}, { timeout: QUIET_MS + 1500 })).toBeTruthy();
+  }, 15000);
+
   it('reads the verses with the chosen translation', async () => {
     useReaderSettings.setState({ translationId: 85 });
     await render(wrap(<ReaderScreen chapter={1} />));
@@ -606,7 +654,7 @@ describe('reader screen', () => {
 });
 
 describe('leaving the reader', () => {
-  const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+  const BISMILLAH = 'b1 b2 b3 b4';
 
   it('renders the Mushaf as a paged book, not the word-by-word list', async () => {
     useReaderSettings.setState({ layout: 'mushaf' });
@@ -696,7 +744,7 @@ describe('leaving the reader', () => {
     expect(within(screen.getByTestId('mushaf-chapter-header')).getByTestId('surah-banner-glyph', { includeHiddenElements: true }).props.children).toBe(surahNameGlyph(2));
     expect(screen.getAllByTestId('mushaf-page-surah').length).toBeGreaterThan(0);
     // The page sets the basmala in the Madinah face, so it carries the font's own marks.
-    expect(screen.getByText(uthmanicHafsText(BISMILLAH))).toBeTruthy();
+    expect(screen.getByText(BISMILLAH)).toBeTruthy();
   });
 
   it('gives each printed page its own footer with the page number', async () => {
@@ -987,6 +1035,37 @@ describe('reader dock', () => {
     expect(useReaderSettings.getState().mushafMotion).toBe('scroll');
     expect(screen.queryByTestId('motion-chooser')).toBeNull();
     expect(screen.getByTestId('reader-dock')).toBeTruthy();
+  });
+});
+
+describe('turning the phone in Study', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('brings the ayah that was at the top back under the header', async () => {
+    const turnTo = (width: number, height: number) =>
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+    useReaderSettings.setState({ layout: 'wordByWord' });
+    (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
+    turnTo(393, 852);
+    await render(wrap(<ReaderScreen chapter={2} />));
+    const list = (FlashList as unknown as jest.Mock).mock.lastCall[0].ref.current;
+    const ayah = list.getLayout(4);
+    const top = -(FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    const scrollToIndex = jest.spyOn(list, 'scrollToIndex').mockResolvedValue(undefined);
+    await fireEvent.scroll(screen.getByTestId('reader-list'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: list.getFirstItemOffset() + ayah.y - top + 10 },
+        contentSize: { width: 393, height: 5000 },
+        layoutMeasurement: { width: 393, height: 852 },
+      },
+    });
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    turnTo(852, 393);
+    await screen.rerender(wrap(<ReaderScreen chapter={2} />));
+    const sideways = (FlashList as unknown as jest.Mock).mock.lastCall[0].initialScrollIndexParams.viewOffset;
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 4, viewPosition: 0, viewOffset: sideways, animated: false });
   });
 });
 
@@ -1369,11 +1448,13 @@ describe('user-friendly reader controls', () => {
     expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
   });
 
-  it('switches to Mushaf view in one tap from the Surah header and offers Next surah at the end', async () => {
+  it('switches to the Mushaf in one tap from the header, which the strip does not repeat, and offers Next surah at the end', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [fatihah, baqarah], isLoading: false, error: null, refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: 'Next surah: Al-Baqarah' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Mushaf view' }));
+    expect(screen.getByTestId('study-strip')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to Mushaf view' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
     expect(useReaderSettings.getState().layout).toBe('mushaf');
   });
 
@@ -1394,10 +1475,9 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
   });
 
-  it('the show line tells the truth when transliteration is on and the translation is off', async () => {
+  it('the show pill tells the truth when transliteration is on and the translation is off', async () => {
     useReaderSettings.setState({ showTranslation: false, showTransliteration: true, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.studyShowHintTranslitOnly)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelTranslitOnly })).toBeTruthy();
   });
 
@@ -1405,17 +1485,15 @@ describe('user-friendly reader controls', () => {
     useReaderSettings.setState({ showTranslation: true, showTransliteration: false, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: copy.studyShowLabelMeaning })).toBeTruthy();
-    expect(screen.getByText(copy.studyShowHintMeaning)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: true, showWordMeanings: true });
-    expect(screen.getByText(copy.studyShowHintTranslit)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.studyShowLabelTranslit })).toBeTruthy();
     expect(screen.getByText('tr-In (the) name')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: false, showTransliteration: false, showWordMeanings: false });
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabic })).toBeTruthy();
-    // Arabic means nothing underneath; Words can bring the gloss back, and the line then says so.
+    // Arabic means nothing underneath; Words can bring the gloss back, and the pill then says so.
     await fireEvent.press(screen.getByTestId('dock-words'));
-    expect(screen.getByText(copy.studyShowHintArabicGloss)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabicGloss })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: false });
@@ -1536,7 +1614,7 @@ describe('user-friendly reader controls', () => {
     (useVerses as jest.Mock).mockReturnValue({ data: baqarahVerses, isLoading: false, error: null, refetch: jest.fn() });
     (useVersesByPage as jest.Mock).mockImplementation(pagesFrom(baqarahVerses));
     await render(wrap(<ReaderScreen chapter={2} />));
-    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-3').props.style).paddingTop).toBeGreaterThanOrEqual(112);
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-page-scroll-3').props.contentContainerStyle).paddingTop).toBeGreaterThanOrEqual(112);
     await screen.unmount();
 
     useReaderSettings.setState({ layout: 'mushaf', mushafMotion: 'scroll' });
@@ -1556,11 +1634,8 @@ describe('user-friendly reader controls', () => {
     expect(pager.props.scrollEnabled).not.toBe(false);
     expect(screen.queryByLabelText('Reset page zoom')).toBeNull();
 
-    const page = screen.getByTestId('mushaf-page-3');
-    const flattenedStyle = Array.isArray(page.props.style)
-      ? Object.assign({}, ...page.props.style.filter(Boolean))
-      : page.props.style;
-    expect(flattenedStyle.paddingTop).toBeGreaterThanOrEqual(60);
+    const page = StyleSheet.flatten(screen.getByTestId('mushaf-page-scroll-3').props.contentContainerStyle);
+    expect(page.paddingTop).toBeGreaterThanOrEqual(60);
   });
 
   describe('Study while the rest of a long surah loads', () => {
@@ -1594,6 +1669,21 @@ describe('user-friendly reader controls', () => {
       expect(screen.queryByTestId('band-2:6')).toBeNull();
       expect(screen.getByTestId('study-more-failed')).toBeTruthy();
       expect(screen.queryByTestId('study-more-loading')).toBeNull();
+    });
+
+    it('shows one card, whose Retry asks for both, when the rest and the recitation fail', async () => {
+      const ayat = jest.fn();
+      const audio = jest.fn();
+      (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch: ayat });
+      (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('offline'), refetch: audio });
+      await render(wrap(<ReaderScreen chapter={2} />));
+      expect(screen.getByTestId('band-2:1')).toBeTruthy();
+      expect(screen.getByText(copy.errorVerses)).toBeTruthy();
+      expect(screen.queryByText(copy.errorAudio)).toBeNull();
+      expect(screen.queryByTestId('study-more-failed')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: copy.retry }));
+      expect(ayat).toHaveBeenCalledTimes(1);
+      expect(audio).toHaveBeenCalledTimes(1);
     });
   });
 

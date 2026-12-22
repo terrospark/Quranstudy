@@ -58,12 +58,17 @@ export default function Done() {
   const portion = state?.portion ?? null;
   const readToday = unit === 'ayahs' && portion ? portion.done.length : (state?.today.amountDone ?? 0);
 
-  const pending = learners.filter((_, i) => dailyPortions[i]?.data?.today.completed !== true);
+  // The Learner reading this screen is never one of those waited for, even while their day still syncs.
+  const isPending = (i: number) => dailyPortions[i]?.data?.today.completed !== true;
+  const pending = learners.filter((l, i) => l.id !== activeId && isPending(i));
+  const activePending = learners.some((l, i) => l.id === activeId && isPending(i));
   const family =
     learners.length < 2 || !dailyPortions.every((w) => w.data)
       ? null
       : pending.length === 0
-        ? copy.allStreamsFlowed(learners.length)
+        ? activePending
+          ? null
+          : copy.allStreamsFlowed(learners.length)
         : copy.waitingFor(pending.map((l) => l.displayName));
 
   // "Al-Mulk, ayat 1 to 10" when the portion sits inside one surah; one numbered mark per ayah read.
@@ -108,7 +113,7 @@ export default function Done() {
           failure ? (
             <ErrorCard error={failure} onRetry={retry} />
           ) : (
-            <View accessible accessibilityLabel="Loading" style={styles.loading}>
+            <View accessible accessibilityLabel={copy.readLoading} style={styles.loading}>
               <Shimmer width="100%" height={250} radius={20} />
             </View>
           )

@@ -1,3 +1,4 @@
+import { copy } from '../copy';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -78,7 +79,7 @@ interface ShimmerListProps {
 /** One "Loading" announcement for the whole list; rows are hidden from assistive tech. */
 export function ShimmerList({ rows, rowHeight = 56, gap = 12 }: ShimmerListProps) {
   return (
-    <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={{ gap }}>
+    <View accessible accessibilityLabel={copy.readLoading} accessibilityRole="progressbar" style={{ gap }}>
       {Array.from({ length: rows }, (_, i) => (
         <Shimmer key={i} width="100%" height={rowHeight} radius={12} />
       ))}

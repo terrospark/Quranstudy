@@ -6,6 +6,8 @@ import { AccessibleText } from '../../../ui/AccessibleText';
 import { SwiftButton, SwiftError, SwiftSheet, swiftFont } from '../../../ui/swift';
 import { useStartPortionHere } from '../../river/useStartPortionHere';
 import { copy } from '../../../copy';
+import { t } from '../../../i18n/store';
+import { surahFacts } from '../text/readerWords';
 
 /** The surah's names, how many verses it has and where it was revealed, in SwiftUI. */
 export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
@@ -26,8 +28,8 @@ export function SurahInfoSheetSwift({ chapterId }: { chapterId: number }) {
             </AccessibleText>
           </RNHostView>
           <VStack alignment="leading" spacing={4}>
-            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{`${chapter.versesCount} ayat`}</Text>
-            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.muted)]}>{chapter.revelationPlace === 'madinah' ? 'Madinah' : 'Makkah'}</Text>
+            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.ink)]}>{t('memPlan.ayatCount', { n: chapter.versesCount })}</Text>
+            <Text modifiers={[swiftFont('ui', 16), foregroundStyle(j.muted)]}>{surahFacts(chapter.revelationPlace === 'madinah' ? 'madinah' : 'makkah')}</Text>
           </VStack>
           {portion ? (
             <SwiftButton variant={portion.done ? 'plain' : 'tinted'} label={portion.label} disabled={portion.done} onPress={portion.start} />

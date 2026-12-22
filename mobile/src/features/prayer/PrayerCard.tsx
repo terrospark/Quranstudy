@@ -13,7 +13,7 @@ import { formatPrayerTime, prayerTimeParts, PRAYER_NAMES, type PrayerName } from
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 import { PrayerBackdrop } from './PrayerBackdrop';
-import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } from '../today/todayText';
+import { todayText, nextPrayerTileLabel, prayerLabel, prayerNextLine, prayerSettingsLabel, prayerTileLabel } from '../today/todayText';
 
 /**
  * Prayer times on Today, as the board draws them: the title and where the times are for, the Qibla
@@ -57,7 +57,7 @@ export function PrayerCard() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={prayerSettingsLabel(prayer.city)}
-            onPress={() => router.navigate('/settings')}
+            onPress={() => router.navigate('/prayer-settings')}
             style={({ pressed }) => [styles.headingText, pressed && styles.pressed]}
           >
             {headingText}
@@ -86,11 +86,11 @@ export function PrayerCard() {
             <View
               key={name}
               accessible
-              accessibilityLabel={next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`}
+              accessibilityLabel={next ? nextPrayerTileLabel(name, time, prayer.countdown) : prayerTileLabel(prayerLabel(name), time)}
               // Only the next prayer is filled; the rest sit straight on the card.
               style={[styles.prayer, next && { backgroundColor: colours.activeTile }]}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText, narrow && styles.prayerNameNarrow]}>{name}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.prayerName, { color: next ? colours.activeName : colours.name }, next && styles.activeText, narrow && styles.prayerNameNarrow]}>{prayerLabel(name)}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, { color: next ? colours.activeTime : colours.time }]}>
                 {clock}
               </Text>
@@ -106,7 +106,7 @@ export function PrayerCard() {
         <View testID="prayer-sunnah-strip" style={styles.night}>
           {night.map(([label, time], i) => (
             // Label over time, so neither is cut short on a narrow phone.
-            <View key={label} accessible accessibilityLabel={`${label}, ${formatPrayerTime(time)}`} style={[styles.nightItem, NIGHT_ALIGN[i]]}>
+            <View key={label} accessible accessibilityLabel={prayerTileLabel(label, formatPrayerTime(time))} style={[styles.nightItem, NIGHT_ALIGN[i]]}>
               <Text style={[styles.nightText, { color: j.muted }]}>{label}</Text>
               <Text style={[styles.nightText, styles.nightTime, { color: j.ink }]}>{formatPrayerTime(time)}</Text>
             </View>
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headingText: { flex: 1, minHeight: 44, justifyContent: 'center', gap: 2 },
   pressed: { opacity: 0.7 },
-  // No fill, so the sun or moon behind the card shows through; a thin ring keeps it a button.
+  // No fill, so the sun behind the card shows through late in the day; a thin ring keeps it a button.
   qibla: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   qiblaText: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
   title: { fontFamily: typeTokens.display, fontSize: 17, lineHeight: 22 },

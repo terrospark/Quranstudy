@@ -12,7 +12,7 @@ import { settingsText } from '../../src/features/settings/settingsText';
 import Constants from 'expo-constants';
 
 // Previews read Al-Fatihah from the reader's verses; these tests have no server, so the lines are empty.
-jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '', words: () => '' }) }));
+jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ verse: () => undefined }) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../src/api/queries', () => ({
@@ -137,6 +137,18 @@ describe('Settings in SwiftUI', () => {
       copy.settingsTerms,
     ]) {
       expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
+  it('no row hides its switch from VoiceOver', async () => {
+    await render(ui);
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThan(1);
+    for (const one of switches) {
+      for (let up = one.parent; up; up = up.parent) {
+        const mods = Array.isArray(up.props.modifiers) ? (up.props.modifiers as Mod[]) : [];
+        expect(mods.map((m) => m.$type)).not.toContain('accessibilityElement');
+      }
     }
   });
 

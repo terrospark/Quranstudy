@@ -1,5 +1,5 @@
 import { VERSE_COUNTS } from '../../progress/quranIndex';
-import { MUSHAF_BISMILLAH } from '../../reader/basmala';
+import { BASMALA_FOLDED } from '../../../../scripts/hisn/transform';
 import { normaliseForCompare } from '../arabicFold';
 import { HISN, HISN_SOURCE } from '../hisn.generated';
 import type { AdhkarSlot, HisnCount, HisnItem } from '../types';
@@ -63,7 +63,7 @@ describe('bundled Hisn al-Muslim', () => {
   });
 
   it('never types the basmala as a du\u2019a: no text part folds to it or holds it (ADR 0023, R17)', () => {
-    const basmala = normaliseForCompare(MUSHAF_BISMILLAH);
+    const basmala = BASMALA_FOLDED;
     expect(basmala.length).toBeGreaterThan(10);
     for (const p of textParts) {
       expect([p.ar, normaliseForCompare(p.ar)]).not.toEqual([p.ar, basmala]);

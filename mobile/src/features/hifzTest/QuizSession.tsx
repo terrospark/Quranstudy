@@ -1,21 +1,22 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
-import { arabicA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { QuranText } from '../../ui/QuranText';
 import { Icon } from '../../ui/icons';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { quranLtr } from '../../ui/quranDirection';
 import { initialQuizState, isAnswered, isLast, quizReducer } from '../practice/quiz';
 import type { RecitePassage } from '../recite/useRecitePassage';
+import { MushafAyah, MushafWordText, wordsOnly } from '../teacher/MushafAyah';
 import { mergeTallies, type AyahTally } from './grade';
-import { HiddenWords } from './HiddenWords';
+import { HiddenWords, printed } from './HiddenWords';
 import { ReciteRun } from './HifzTestSession';
-import { buildQuiz, seededRandom, type FillBlankQuestion, type HifzQuestion, type NextAyahQuestion, type Rand } from './hifzQuiz';
+import { buildQuiz, seededRandom, type FillBlankQuestion, type HifzQuestion, type NextAyahQuestion, type QuizAyah, type Rand } from './hifzQuiz';
 import type { TestState } from './hifzTest';
 
 const MAX_QUESTIONS = 5;
@@ -24,7 +25,7 @@ export interface QuizSessionProps {
   passage: RecitePassage;
   kind: 'nextAyah' | 'fillBlank';
   /** Every ayah of the passage's surah, as the API sent it (`textUthmani`). */
-  surahAyat: { verseKey: string; text: string }[];
+  surahAyat: QuizAyah[];
   /** For a repeatable quiz; by default each run is drawn fresh. */
   rand?: Rand;
   reciteReady: boolean;
@@ -53,11 +54,24 @@ function blankState(q: FillBlankQuestion, answered: boolean): TestState {
 const plainWords = (q: FillBlankQuestion, answered: boolean): ReadonlySet<number> =>
   new Set(q.words.map((_, i) => i).filter((i) => answered || i !== q.blank));
 
-function Option({ text, state, onPress }: { text: string; state: 'open' | 'right' | 'picked' | 'other'; onPress: () => void }) {
+/** An ayah of the quiz in its printed words. Its number is left out: it would give the answer away. */
+function AyahText({ ayah, size, color }: { ayah: QuizAyah; size: number; color: string }) {
+  if (ayah.verse) return <MushafAyah verse={wordsOnly(ayah.verse)} size={size} ink={color} align="start" asOne />;
+  return (
+    <QuranText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.ayahText, { fontSize: size, color }]}>
+      {ayah.text}
+    </QuranText>
+  );
+}
+
+/** `text` is what a screen reader says; `children` draws it in the given ink. */
+function Option({ text, state, onPress, children }: { text: string; state: 'open' | 'right' | 'picked' | 'other'; onPress: () => void; children: (ink: string) => ReactNode }) {
   const j = useJariya();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={text}
+      accessibilityLanguage="ar"
       accessibilityState={{ selected: state === 'picked' || state === 'right', disabled: state !== 'open' }}
       accessibilityHint={state === 'right' ? copy.quizCorrect : undefined}
       onPress={onPress}
@@ -67,13 +81,7 @@ function Option({ text, state, onPress }: { text: string; state: 'open' | 'right
         state === 'picked' && { backgroundColor: j.tintFill },
       ]}
     >
-      <Text
-        {...arabicA11y}
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[styles.optionText, { color: state === 'other' ? j.muted : j.ink }]}
-      >
-        {text}
-      </Text>
+      <View style={styles.optionText}>{children(state === 'other' ? j.muted : j.ink)}</View>
       {state === 'right' ? <Icon name="check" color={j.goldText} size={20} /> : null}
     </Pressable>
   );
@@ -141,7 +149,6 @@ export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDon
     if (i === q.answer) return 'right';
     return i === picked ? 'picked' : 'other';
   };
-  const options = q.kind === 'nextAyah' ? q.options.map((o) => o.text) : q.options;
 
   return (
     <View style={styles.stack}>
@@ -153,9 +160,7 @@ export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDon
       </Text>
       {q.kind === 'nextAyah' ? (
         <Card style={styles.prompt}>
-          <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.promptText, { color: j.ink }]}>
-            {q.prompt.text}
-          </Text>
+          <AyahText ayah={q.prompt} size={26} color={j.ink} />
         </Card>
       ) : (
         <HiddenWords state={blankState(q, answered)} untested={plainWords(q, answered)} onPressWord={() => {}} pressHiddenToStart={false} />
@@ -174,9 +179,17 @@ export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDon
         </View>
       ) : (
         <View key={state.index} style={styles.stack}>
-          {options.map((text, i) => (
-            <Option key={`${i}:${text}`} text={text} state={optionState(i)} onPress={() => pick(i)} />
-          ))}
+          {q.kind === 'nextAyah'
+            ? q.options.map((o, i) => (
+                <Option key={`${i}:${o.text}`} text={o.text} state={optionState(i)} onPress={() => pick(i)}>
+                  {(ink) => <AyahText ayah={o} size={24} color={ink} />}
+                </Option>
+              ))
+            : q.options.map((o, i) => (
+                <Option key={`${i}:${o.text}`} text={o.text} state={optionState(i)} onPress={() => pick(i)}>
+                  {(ink) => <MushafWordText word={printed(o)} size={24} color={ink} accessibilityLabel={null} />}
+                </Option>
+              ))}
           {one && !answered ? <ActionButton label={copy.hifzTestRevealRecite} variant="tinted" icon="mic" onPress={() => setReciting(true)} /> : null}
         </View>
       )}
@@ -208,7 +221,7 @@ const styles = StyleSheet.create({
   heading: { fontFamily: 'Inter-SemiBold', fontSize: 17, lineHeight: 24 },
   note: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   prompt: { padding: 16 },
-  promptText: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 52, writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
+  ayahText: { ...quranLtr, writingDirection: 'rtl', textAlign: 'right' },
   option: { ...quranLtr, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  optionText: { flexShrink: 1, fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 44, writingDirection: 'rtl', textAlign: 'right' },
+  optionText: { flexShrink: 1 },
 });

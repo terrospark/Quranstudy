@@ -1,3 +1,4 @@
+import { hoursAndMinutes } from '../../i18n/calendar';
 import type { PrayerCity } from './cities';
 import { getZonedDateParts, wallTimeToInstant } from './times';
 import type { PrayerName, PrayerTimesByName } from './times';
@@ -40,5 +41,5 @@ export function formatCountdown(milliseconds: number): string {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  return hoursAndMinutes(hours, minutes);
 }

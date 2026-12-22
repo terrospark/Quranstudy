@@ -1,4 +1,3 @@
-import { QuranText } from '../../ui/QuranText';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -9,7 +8,6 @@ import { useChapters, useRecitation } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
 import { FADE_MS } from '../../theme/motion';
-import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { Icon } from '../../ui/icons';
 import { ErrorCard } from '../../ui/ErrorCard';
@@ -18,7 +16,7 @@ import { Shimmer } from '../../ui/Shimmer';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useMemorizeReciter } from '../memorize/memorizeReciter';
 import { translationForDisplay } from '../reader/VerseTile';
-import { quranLtr } from '../../ui/quranDirection';
+import { MushafAyah } from '../teacher/MushafAyah';
 
 export const chapterOf = (key: string): number => Number(key.split(':')[0]) || 0;
 const verseOf = (key: string): number => Number(key.split(':')[1]) || 0;
@@ -82,15 +80,7 @@ function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: st
   const translation = verse.data.translations[0]?.text;
   return (
     <View style={styles.revealed}>
-      <QuranText
-        accessibilityLanguage="ar"
-        style={[
-          styles.arabic,
-          { color: j.ink, fontSize: 30 * fontScale, lineHeight: arabicLineHeight(30 * fontScale) },
-        ]}
-      >
-        {verse.data.textUthmani}
-      </QuranText>
+      <MushafAyah verse={verse.data} size={30 * fontScale} align="start" asOne />
       {translation ? (
         <Text style={[styles.translation, { color: j.soft }]}>{translationForDisplay(translation)}</Text>
       ) : null}
@@ -112,13 +102,12 @@ const styles = StyleSheet.create({
   card: { padding: 20, gap: 16 },
   title: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20, textAlign: 'center' },
   cover: { paddingVertical: 32, paddingHorizontal: 20, alignItems: 'center', gap: 12 },
-  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 26, lineHeight: 32, textAlign: 'center' },
+  prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 28, lineHeight: 34, textAlign: 'center' },
   hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   loading: { gap: 12 },
   shortLine: { width: '70%' },
-  revealed: { gap: 14 },
-  arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'right', ...quranLtr },
-  translation: { fontFamily: 'Inter-Regular', fontSize: 16, lineHeight: 24 },
+  revealed: { gap: 16 },
+  translation: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 24 },
   play: {
     minHeight: 48,
     minWidth: 48,
