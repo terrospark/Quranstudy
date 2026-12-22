@@ -58,7 +58,7 @@ function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; acro
         pressed && { backgroundColor: withAlpha(j.gold, 0.12) },
       ]}
     >
-      {picture ? <PictureSpot use={picture} size={92} hidden /> : null}
+      {picture ? <PictureSpot use={picture} size={110} hidden /> : null}
       <TaughtWord text={word.ar} size={38} signs={tapped ? signs.tapped : signs.now} testID={`look-word-${i}`} />
       <Text
         testID={open ? `look-en-${i}` : undefined}

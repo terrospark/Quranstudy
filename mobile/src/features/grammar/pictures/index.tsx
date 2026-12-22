@@ -1,18 +1,74 @@
-import { View } from 'react-native';
-import Svg from 'react-native-svg';
+import { Image, type ImageSourcePropType, View } from 'react-native';
 import { copy } from '../../../copy';
-import { useJariya } from '../../../theme/theme';
-import { inksOf } from './ink';
-import { PEOPLE } from './people';
-import { PLACES } from './places';
-import { THINGS } from './things';
 
 /**
- * The lesson pictures (ADR 0030), drawn for Jariya on a 100 by 100 square. A name exists only when
- * its drawing does, so a card can never ask for a picture that is not there. People have no faces.
- * To add one: draw it in things, people or places, then say what it shows in `SHOWS` and shared/strings.
+ * The lesson pictures (ADR 0030): one small toy village of wood, clay and cloth, made for Jariya.
+ * Every scene is described in tools/pictures/village.py and drawn from there, so none is edited by
+ * hand. A name exists only when its picture does, so a card can never ask for one that is not there.
+ * People are wooden dolls without faces, and no picture has writing in it.
+ * To add one: describe it in village.py, draw and export it (tools/pictures/README.md), then add it
+ * here and say what it shows in `SHOWS` and shared/strings.
  */
-const DRAWN = { ...THINGS, ...PEOPLE, ...PLACES };
+const DRAWN = {
+  house: require('../../../../assets/pictures/house.webp'),
+  door: require('../../../../assets/pictures/door.webp'),
+  book: require('../../../../assets/pictures/book.webp'),
+  pen: require('../../../../assets/pictures/pen.webp'),
+  mountain: require('../../../../assets/pictures/mountain.webp'),
+  star: require('../../../../assets/pictures/star.webp'),
+  moon: require('../../../../assets/pictures/moon.webp'),
+  sun: require('../../../../assets/pictures/sun.webp'),
+  sea: require('../../../../assets/pictures/sea.webp'),
+  water: require('../../../../assets/pictures/water.webp'),
+  cold: require('../../../../assets/pictures/cold.webp'),
+  mosque: require('../../../../assets/pictures/mosque.webp'),
+  desk: require('../../../../assets/pictures/desk.webp'),
+  bookOnDesk: require('../../../../assets/pictures/bookOnDesk.webp'),
+  city: require('../../../../assets/pictures/city.webp'),
+  key: require('../../../../assets/pictures/key.webp'),
+  car: require('../../../../assets/pictures/car.webp'),
+  tree: require('../../../../assets/pictures/tree.webp'),
+  school: require('../../../../assets/pictures/school.webp'),
+  bed: require('../../../../assets/pictures/bed.webp'),
+  room: require('../../../../assets/pictures/room.webp'),
+  big: require('../../../../assets/pictures/big.webp'),
+  small: require('../../../../assets/pictures/small.webp'),
+  newJar: require('../../../../assets/pictures/newJar.webp'),
+  oldJar: require('../../../../assets/pictures/oldJar.webp'),
+  dawn: require('../../../../assets/pictures/dawn.webp'),
+  makkah: require('../../../../assets/pictures/makkah.webp'),
+  man: require('../../../../assets/pictures/man.webp'),
+  woman: require('../../../../assets/pictures/woman.webp'),
+  boy: require('../../../../assets/pictures/boy.webp'),
+  girl: require('../../../../assets/pictures/girl.webp'),
+  girlAndBoy: require('../../../../assets/pictures/girlAndBoy.webp'),
+  student: require('../../../../assets/pictures/student.webp'),
+  studentGirl: require('../../../../assets/pictures/studentGirl.webp'),
+  teacher: require('../../../../assets/pictures/teacher.webp'),
+  teacherWoman: require('../../../../assets/pictures/teacherWoman.webp'),
+  father: require('../../../../assets/pictures/father.webp'),
+  mother: require('../../../../assets/pictures/mother.webp'),
+  he: require('../../../../assets/pictures/he.webp'),
+  she: require('../../../../assets/pictures/she.webp'),
+  they: require('../../../../assets/pictures/they.webp'),
+  theyWomen: require('../../../../assets/pictures/theyWomen.webp'),
+  calling: require('../../../../assets/pictures/calling.webp'),
+  sitting: require('../../../../assets/pictures/sitting.webp'),
+  praying: require('../../../../assets/pictures/praying.webp'),
+  walking: require('../../../../assets/pictures/walking.webp'),
+  tall: require('../../../../assets/pictures/tall.webp'),
+  short: require('../../../../assets/pictures/short.webp'),
+  on: require('../../../../assets/pictures/on.webp'),
+  under: require('../../../../assets/pictures/under.webp'),
+  behind: require('../../../../assets/pictures/behind.webp'),
+  inFront: require('../../../../assets/pictures/inFront.webp'),
+  inside: require('../../../../assets/pictures/inside.webp'),
+  near: require('../../../../assets/pictures/near.webp'),
+  far: require('../../../../assets/pictures/far.webp'),
+  goingTo: require('../../../../assets/pictures/goingTo.webp'),
+  comingFrom: require('../../../../assets/pictures/comingFrom.webp'),
+  goingOut: require('../../../../assets/pictures/goingOut.webp'),
+} satisfies Record<string, ImageSourcePropType>;
 
 export type PictureName = keyof typeof DRAWN;
 export const PICTURE_NAMES = Object.keys(DRAWN) as PictureName[];
@@ -81,9 +137,8 @@ const SHOWS: Record<PictureName, () => string> = {
 
 export const pictureLabel = (name: PictureName) => SHOWS[name]();
 
-/** One drawing. `hidden` leaves it out for a screen reader when the card around it already says what it shows. */
+/** One picture. `hidden` leaves it out for a screen reader when the card around it already says what it shows. */
 export function Picture({ name, size, hidden = false }: { name: PictureName; size: number; hidden?: boolean }) {
-  const j = useJariya();
   return (
     <View
       testID={`picture-${name}`}
@@ -92,9 +147,7 @@ export function Picture({ name, size, hidden = false }: { name: PictureName; siz
       accessibilityLabel={hidden ? undefined : pictureLabel(name)}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
     >
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        {DRAWN[name](inksOf(j))}
-      </Svg>
+      <Image source={DRAWN[name]} style={{ width: size, height: size }} resizeMode="contain" fadeDuration={0} accessible={false} />
     </View>
   );
 }
