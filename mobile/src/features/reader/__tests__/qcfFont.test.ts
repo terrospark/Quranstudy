@@ -380,7 +380,7 @@ describe('Offline Mushaf Pack Downloader', () => {
     const onPress = jest.fn();
     const style = getMushafStyle('green');
     await render(React.createElement(SurahBanner, { name: 'سُورَةُ الفاتحة', height: 38, style, onPress }));
-    const chip = screen.getByRole('button', { name: 'Surah سُورَةُ الفاتحة, switch surah' });
+    const chip = screen.getByRole('button', { name: /الفاتحة, surah and juz map$/ });
     expect(chip).toBeTruthy();
     await fireEvent.press(chip);
     expect(onPress).toHaveBeenCalledTimes(1);

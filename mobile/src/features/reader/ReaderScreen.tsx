@@ -28,6 +28,7 @@ import { readingStyleColors, readingStyleIsDark, type TafsirReadingStyle } from 
 import { useKeepAwake } from 'expo-keep-awake';
 import { useA11y } from '../../ui/a11y';
 import { ErrorCard } from '../../ui/ErrorCard';
+import { Icon } from '../../ui/icons';
 import { ShimmerList } from '../../ui/Shimmer';
 import { SESSION_BAR_HEIGHT, SessionBar, useSessionBarVisible } from '../session/SessionBar';
 import { HEADER_HEIGHT, ReaderHeader } from './ReaderHeader';
@@ -41,10 +42,12 @@ import {
   startingPlace,
   useModeSwitchHeight,
   useReadingMode,
+  LOW_WINDOW,
 } from './ReadingModeSwitch';
 import { readerSurface, useReaderSettings } from './readerSettings';
 import { useRootThread } from './rootThread';
-import { StudyShowBar, ThreadHint } from './StudyNotes';
+import { ThreadHint } from './StudyNotes';
+import { StudyStrip } from './StudyStrip';
 import { useNowPlayingMeta } from './useNowPlayingMeta';
 import { useStartingVerseHighlight } from './startingVerseHighlight';
 import { ReaderHeaderSwift } from './swift/ReaderHeaderSwift';
@@ -667,6 +670,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
               learnerId={learnerId}
               knownLemmas={knownLemmas}
             />
+            {item.verseNumber === 1 && <ThreadHint color={readerStyle === 'classic' ? undefined : withAlpha(readerColors.text, 0.72)} />}
             {pageEnds.has(item.verseKey) && (
               <PageReadButton inline pageKeys={pageEnds.get(item.verseKey)!} learnerId={learnerId} />
             )}
@@ -678,13 +682,17 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
 
   const surahHeader = useMemo(
     () => (
-      <>
-        <SurahHeader chapter={meta} chapterId={chapter} showBismillah={!!showBismillah} fontScale={fontScale} script={script} textColor={readerStyle === 'classic' ? undefined : readerColors.text} />
-        <StudyShowBar chapter={chapter} />
-        <ThreadHint color={readerStyle === 'classic' ? undefined : withAlpha(readerColors.text, 0.72)} />
-      </>
+      <StudyStrip
+        chapter={meta}
+        chapterId={chapter}
+        showBismillah={!!showBismillah}
+        fontScale={fontScale}
+        script={script}
+        textColor={readerStyle === 'classic' ? undefined : readerColors.text}
+        stowed={windowHeight < LOW_WINDOW}
+      />
     ),
-    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text],
+    [meta, chapter, showBismillah, fontScale, script, readerStyle, readerColors.text, windowHeight],
   );
   const prevChapterMeta = chapter > 1 ? chapters?.find((c) => c.id === chapter - 1) : undefined;
   const nextChapterMeta = chapter < 114 ? chapters?.find((c) => c.id === chapter + 1) : undefined;
@@ -695,28 +703,29 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     return (
       <View style={styles.surahFooter}>
         <Text style={[styles.surahFooterCaption, { color: subColor }]}>
-          {meta ? `End of ${meta.nameSimple}` : `End of Surah ${chapter}`}
+          {copy.surahEndOf(meta?.nameSimple ?? copy.surahNumber(chapter))}
         </Text>
         <View style={styles.surahFooterButtons}>
           {chapter > 1 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Previous surah${prevChapterMeta ? `: ${prevChapterMeta.nameSimple}` : ''}`}
+              accessibilityLabel={copy.surahPreviousNamed(prevChapterMeta?.nameSimple ?? copy.surahNumber(chapter - 1))}
               onPress={() => {
                 void haptics.select();
                 router.replace(`/reader/${chapter - 1}` as never);
               }}
               style={[styles.surahNavBtn, { borderColor: border }]}
             >
+              <Icon name="back" color={labelColor} size={14} />
               <Text numberOfLines={1} style={[styles.surahNavBtnText, { color: labelColor }]}>
-                {`‹ ${prevChapterMeta ? prevChapterMeta.nameSimple : `Surah ${chapter - 1}`}`}
+                {prevChapterMeta?.nameSimple ?? copy.surahNumber(chapter - 1)}
               </Text>
             </Pressable>
           )}
           {chapter < 114 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Next surah${nextChapterMeta ? `: ${nextChapterMeta.nameSimple}` : ''}`}
+              accessibilityLabel={copy.surahNextNamed(nextChapterMeta?.nameSimple ?? copy.surahNumber(chapter + 1))}
               onPress={() => {
                 void haptics.select();
                 router.replace(`/reader/${chapter + 1}` as never);
@@ -724,8 +733,9 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
               style={[styles.surahNavBtn, styles.surahNavBtnPrimary, { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
             >
               <Text numberOfLines={1} style={[styles.surahNavBtnText, { color: j.buttonInk }]}>
-                {`Next: ${nextChapterMeta ? nextChapterMeta.nameSimple : `Surah ${chapter + 1}`} ›`}
+                {copy.surahNextShort(nextChapterMeta?.nameSimple ?? copy.surahNumber(chapter + 1))}
               </Text>
+              <Icon name="chevron" color={j.buttonInk} size={14} />
             </Pressable>
           )}
         </View>
@@ -1110,13 +1120,16 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     borderWidth: 1,
     paddingHorizontal: 16,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
   },
   surahNavBtnPrimary: {
     borderWidth: 0,
   },
   surahNavBtnText: {
+    flexShrink: 1,
     fontFamily: 'Inter-SemiBold',
     fontSize: 14,
   },

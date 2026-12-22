@@ -1409,11 +1409,13 @@ describe('user-friendly reader controls', () => {
     expect(actions.playChapter).toHaveBeenCalledWith(1, recitation, '1:2', { meta: { surahName: 'Al-Fatihah', reciterName: 'Mishari Rashid al-`Afasy' } });
   });
 
-  it('switches to Mushaf view in one tap from the Surah header and offers Next surah at the end', async () => {
+  it('switches to the Mushaf in one tap from the header, which the strip does not repeat, and offers Next surah at the end', async () => {
     (useChapters as jest.Mock).mockReturnValue({ data: [fatihah, baqarah], isLoading: false, error: null, refetch: jest.fn() });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: 'Next surah: Al-Baqarah' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to Mushaf view' }));
+    expect(screen.getByTestId('study-strip')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to Mushaf view' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: copy.readerLayoutMushaf }));
     expect(useReaderSettings.getState().layout).toBe('mushaf');
   });
 
@@ -1434,10 +1436,9 @@ describe('user-friendly reader controls', () => {
     expect(screen.getByRole('button', { name: 'Return to playing ayah 1:3' })).toBeTruthy();
   });
 
-  it('the show line tells the truth when transliteration is on and the translation is off', async () => {
+  it('the show pill tells the truth when transliteration is on and the translation is off', async () => {
     useReaderSettings.setState({ showTranslation: false, showTransliteration: true, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.studyShowHintTranslitOnly)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelTranslitOnly })).toBeTruthy();
   });
 
@@ -1445,17 +1446,15 @@ describe('user-friendly reader controls', () => {
     useReaderSettings.setState({ showTranslation: true, showTransliteration: false, showWordMeanings: true });
     await render(wrap(<ReaderScreen chapter={1} />));
     expect(screen.getByRole('button', { name: copy.studyShowLabelMeaning })).toBeTruthy();
-    expect(screen.getByText(copy.studyShowHintMeaning)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: true, showWordMeanings: true });
-    expect(screen.getByText(copy.studyShowHintTranslit)).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.studyShowLabelTranslit })).toBeTruthy();
     expect(screen.getByText('tr-In (the) name')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: false, showTransliteration: false, showWordMeanings: false });
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabic })).toBeTruthy();
-    // Arabic means nothing underneath; Words can bring the gloss back, and the line then says so.
+    // Arabic means nothing underneath; Words can bring the gloss back, and the pill then says so.
     await fireEvent.press(screen.getByTestId('dock-words'));
-    expect(screen.getByText(copy.studyShowHintArabicGloss)).toBeTruthy();
     expect(screen.getByRole('button', { name: copy.studyShowLabelArabicGloss })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('study-show'));
     expect(useReaderSettings.getState()).toMatchObject({ showTranslation: true, showTransliteration: false });

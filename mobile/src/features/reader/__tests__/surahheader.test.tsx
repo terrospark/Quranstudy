@@ -3,7 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useChapters } from '../../../api/queries';
 import type { Chapter } from '../../../api/types';
+import { copy } from '../../../copy';
 import { wordGeometry } from '../geometry';
+import { surahChooserText } from '../surahChooserText';
 import { SurahHeader } from '../SurahHeader';
 import { SurahInfoSheet } from '../SurahInfoSheet';
 import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
@@ -39,9 +41,9 @@ describe('SurahHeader', () => {
     const heading = screen.getByRole('header', { name: 'الأعراف' });
     expect(heading.props.accessibilityLanguage).toBe('ar');
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Surah information' }));
+    await fireEvent.press(screen.getByRole('button', { name: surahChooserText.about }));
     expect(router.push).toHaveBeenCalledWith('/reader/info?chapter=7');
-    await fireEvent.press(screen.getByRole('button', { name: "Al-A'raf, switch surah" }));
+    await fireEvent.press(screen.getByRole('button', { name: copy.chipLabel("Al-A'raf") }));
     expect(router.push).toHaveBeenCalledWith('/reader/map');
   });
 
@@ -64,7 +66,7 @@ describe('SurahHeader', () => {
   it('without chapter data it says "Surah 7" and the info button is disabled', async () => {
     await render(<SurahHeader chapter={undefined} chapterId={7} showBismillah={false} fontScale={1} />);
     expect(screen.getByText('Surah 7')).toBeTruthy();
-    const info = screen.getByRole('button', { name: 'Surah information' });
+    const info = screen.getByRole('button', { name: surahChooserText.about });
     expect(info.props.accessibilityState).toMatchObject({ disabled: true });
     expect(StyleSheet.flatten(info.props.style).minHeight).toBeGreaterThanOrEqual(44);
   });

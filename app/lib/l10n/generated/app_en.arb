@@ -1576,6 +1576,39 @@
       "place": {}
     }
   },
+  "studyStripFacts": "Surah {n} of {total} · {ayat} ayat{place, select, madinah { · Madinah} makkah { · Makkah} other {}}",
+  "@studyStripFacts": {
+    "placeholders": {
+      "ayat": {},
+      "n": {},
+      "place": {},
+      "total": {}
+    }
+  },
+  "surahEndOf": "End of {surah}",
+  "@surahEndOf": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "surahPreviousNamed": "Previous surah: {surah}",
+  "@surahPreviousNamed": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "surahNextNamed": "Next surah: {surah}",
+  "@surahNextNamed": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
+  "surahNextShort": "Next: {surah}",
+  "@surahNextShort": {
+    "placeholders": {
+      "surah": {}
+    }
+  },
   "completedVerses": "Completed · {n} ayat",
   "@completedVerses": {
     "placeholders": {

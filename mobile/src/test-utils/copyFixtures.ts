@@ -507,6 +507,15 @@ export const args: Args = {
   readPageN: [[1], [604]],
   readOpenSurah: [["Al-Kahf"]],
   readSurahRow: [[18, "Al-Kahf", "The Cave · 110 ayat · Makkah", 293]],
+  studyStripFacts: [
+    [36, 83, "makkah"],
+    [2, 286, "madinah"],
+    [2, 286, ""],
+  ],
+  surahEndOf: [["Al-Kahf"]],
+  surahPreviousNamed: [["Al-Kahf"]],
+  surahNextNamed: [["Al-Kahf"]],
+  surahNextShort: [["Al-Kahf"]],
   versesPlace: [
     [0, "madinah"],
     [0, "makkah"],

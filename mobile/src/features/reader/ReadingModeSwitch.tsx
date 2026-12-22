@@ -8,6 +8,8 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
+import { useContentDimensions } from '../../ui/primitives/contentWidth';
+import { readerSwiftUI } from '../../ui/swift/readerLook';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { hintDid } from '../hints/store';
 import { useHintOn } from '../hints/useHint';
@@ -35,8 +37,23 @@ interface ReadingModeState {
 /** Not saved: it lives for one visit to the reader. */
 export const useReadingMode = create<ReadingModeState>(() => ({ height: MODE_SWITCH_HEIGHT, carried: null }));
 
-/** The room to leave under the header for the switch. */
-export const useModeSwitchHeight = () => useReadingMode((s) => s.height);
+/** A window lower than this is a phone on its side: Study's strip is put away and the reader's bar is one row. */
+export const LOW_WINDOW = 500;
+/** The narrowest window whose one row still holds the switch beside the surah name. */
+const ONE_ROW_MIN_WIDTH = 640;
+
+/** Whether the switch sits in the header's own row. The scrolling Mushaf has a header of its own. */
+export function useCompactHeader(): boolean {
+  const { width, height } = useContentDimensions();
+  const surface = useReaderSettings(readerSurface);
+  return !readerSwiftUI() && surface !== 'scroll' && height < LOW_WINDOW && width >= ONE_ROW_MIN_WIDTH;
+}
+
+/** The room to leave under the header for the switch: none when it sits in the header's row. */
+export function useModeSwitchHeight(): number {
+  const height = useReadingMode((s) => s.height);
+  return useCompactHeader() ? 0 : height;
+}
 
 let placeSource: (() => ReadingPlace | null) | null = null;
 
@@ -119,6 +136,10 @@ export function useModeSwitchTone(): ModeSwitchTone {
 }
 
 const PAD = 3;
+/** The switch's width in the header's row, before large text. */
+const IN_ROW_WIDTH = 200;
+/** In the row the segments keep 44 pt to touch, and the track drawn behind them is this much smaller at the top and bottom. */
+const IN_ROW_INSET = 4;
 const GAP = 3;
 
 const measured = (event: LayoutChangeEvent) => {
@@ -129,10 +150,13 @@ const measured = (event: LayoutChangeEvent) => {
 interface Props {
   /** The scrolling Mushaf floats the switch in its own row of the header, with no outer padding of its own. */
   bare?: boolean;
+  /** In the header's own row: one 44 pt line, a fixed width, and no room of its own to report. */
+  inRow?: boolean;
 }
 
 /** Mushaf or Study: one touch changes how the same place in the Quran is read. */
-export function ReadingModeSwitch({ bare }: Props = {}) {
+export function ReadingModeSwitch({ bare, inRow }: Props = {}) {
+  const { width, fontScale } = useContentDimensions();
   const layout = useReaderSettings((s) => s.layout);
   const tone = useModeSwitchTone();
   const hinted = useHintOn('reader.mode');
@@ -151,19 +175,24 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
   const thumbMotion = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * step }] }), [step]);
 
   return (
-    <View testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
+    <View
+      testID="reading-mode-switch"
+      onLayout={inRow ? undefined : measured}
+      style={inRow ? [styles.bare, { width: Math.min(IN_ROW_WIDTH * Math.max(1, fontScale), width * 0.36) }] : bare ? styles.bare : styles.wrap}
+    >
       <HintPulse on={hinted} radius={22} inside color={tone.seed}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={copy.readingMode}
         onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-        style={[styles.track, { backgroundColor: tone.track, borderColor: tone.border }]}
+        style={[styles.track, inRow ? styles.trackInRow : { backgroundColor: tone.track, borderColor: tone.border }]}
       >
+        {inRow && <View pointerEvents="none" style={[styles.trackDrawn, { backgroundColor: tone.track, borderColor: tone.border }]} />}
         {cell > 0 && (
           <Animated.View
             pointerEvents="none"
             testID="reading-mode-thumb"
-            style={[styles.thumb, { width: cell, backgroundColor: tone.thumb }, thumbMotion]}
+            style={[styles.thumb, inRow && styles.thumbInRow, { width: cell, backgroundColor: tone.thumb }, thumbMotion]}
           />
         )}
         {modes.map((m) => {
@@ -182,6 +211,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
             >
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
+                {...(inRow ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : null)}
                 style={[styles.text, selected && styles.textSelected, { color: selected ? tone.inkSelected : tone.ink }]}
               >
                 {m.label}
@@ -199,6 +229,8 @@ const styles = StyleSheet.create({
   wrap: { minHeight: MODE_SWITCH_HEIGHT, paddingHorizontal: 12, paddingBottom: 4, justifyContent: 'center' },
   bare: { justifyContent: 'center' },
   track: { flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, padding: PAD, gap: GAP },
+  trackInRow: { borderWidth: 0, paddingVertical: 0 },
+  trackDrawn: { position: 'absolute', top: IN_ROW_INSET, bottom: IN_ROW_INSET, left: 0, right: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999 },
   thumb: {
     position: 'absolute',
     top: PAD,
@@ -211,6 +243,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
+  thumbInRow: { top: IN_ROW_INSET + PAD, bottom: IN_ROW_INSET + PAD },
   segment: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   text: { fontFamily: 'Inter-Medium', fontSize: 14, textAlign: 'center' },
   textSelected: { fontFamily: 'Inter-SemiBold' },
