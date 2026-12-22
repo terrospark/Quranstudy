@@ -210,10 +210,67 @@ const SUBJECT_NAMES: Record<string, string> = {
   '3FP': 'they, feminine',
 };
 
+/*
+ * MAQAM (roots/maqam.ts) names attached parts with its own codes. Rows already imported hold the
+ * codes it had no name for as they are ('3mp_pron', '>a_ques'), so they are read here.
+ */
+const MAQAM_QUESTION = '>a_ques+';
+/** MAQAM's named endings are stored with a leading tatweel; older corpus forms are Buckwalter. */
+const TATWEEL = '\u0640';
+const LETTER_MARKS = /[\u064b-\u065f\u0670\u06d6-\u06ed]/g;
+/** A word opening with hamza and fatha, then a vowelled letter or a long alif. */
+const OPENS_WITH_QUESTION = /^\u0623\u064e(?:\u0622|[\u0621-\u064a][\u064e-\u0650])/;
+const ENDS_IN_HI = /\u0647\u0650[\u06d6-\u06ed\s]*$/;
+
+const stemOf = (segments: CorpusSegment[]) =>
+  segments.find((s) => s.features.includes('STEM')) ?? segments[0];
+
+/** The dataset also puts its question code on words that ask nothing (2:26:13, 105:3:4). */
+function asksQuestion(stem: CorpusSegment | undefined): boolean {
+  const word = (stem?.form ?? '').replace(/^[\u06d6-\u06ed\s]+/, '');
+  if (!OPENS_WITH_QUESTION.test(word)) return false;
+  // The hamza belongs to the word itself when its dictionary form opens the same way.
+  const lemma = (featureValue(stem?.features ?? [], 'LEM') ?? '').replace(LETTER_MARKS, '');
+  return !/^\u0623../.test(lemma) || !word.replace(LETTER_MARKS, '').startsWith(lemma);
+}
+
+/** The name of an attached part stored under a MAQAM code, or null when it is not one. */
+function maqamName(segment: CorpusSegment, stem: CorpusSegment | undefined): string | null {
+  const pos = featureValue(stem?.features ?? [], 'POS');
+  for (const feature of segment.features) {
+    const pronoun = /^PRON:([123][MFSDP]{1,2})_(?:PRON|POSS|DOBJ)$/.exec(feature);
+    if (pronoun) return PRONOUN_SUFFIX_NAMES[`PRON:${pronoun[1]}`] ?? null;
+    switch (feature) {
+      case MAQAM_QUESTION:
+        return 'a- (question)';
+      case 'la_rc+':
+        return 'la- (result)';
+      case 'li_sub+':
+        return 'li- (so that)';
+      case 'wa_prep+': {
+        const lemma = (featureValue(stem?.features ?? [], 'LEM') ?? '').replace(LETTER_MARKS, '');
+        // An oath by the Lord; elsewhere (5:36:11) it only joins.
+        return lemma === '\u0631\u0628' ? 'wa- (oath)' : 'wa- (and)';
+      }
+      case 'PRON:MA_REL':
+        // After a preposition it means "what"; on particles such as innamā it does not.
+        return pos === 'PREP' || pos === 'P' ? '-mā (what)' : '-mā (attached)';
+      case 'PRON:MA_INTERROG':
+        return '-ma (what?)';
+      case 'PRON:MAN_REL':
+        return '-man (whom)';
+      case 'PRON:LA_NEG':
+        return '-lā (not)';
+    }
+  }
+  return null;
+}
+
 /**
  * On a verb the corpus tags the subject ending with the same PRON code as an object pronoun
  * (yu'min-una "they believe" is STEM 3MP + SUFFIX PRON:3MP). The first pronoun suffix whose
- * code matches the verb's own person code is the subject marker, not an object.
+ * code matches the verb's own person code is the subject marker, not an object. MAQAM lists
+ * attached objects only, so its endings are never the subject (2:97:7).
  */
 function listedSegments(
   segments: CorpusSegment[],
@@ -221,10 +278,20 @@ function listedSegments(
   verbPersonCode: string | null = null,
 ): string[] {
   let subjectSeen = false;
+  const stem = stemOf(segments);
+  // The disconnected letters (2:1:1) have no attached parts, whatever the dataset says.
+  if (stem?.features.includes('POS:INL')) return [];
+  // Where the question code is wrong, the prefixes beside it are wrong too (2:186:9, 63:8:9).
+  if (
+    kind === 'PREFIX' &&
+    segments.some((s) => s.features.includes(MAQAM_QUESTION)) &&
+    !asksQuestion(stem)
+  )
+    return [];
   return segments
     .filter((s) => s.features.includes(kind))
     .map((s) => {
-      if (kind === 'SUFFIX' && verbPersonCode && !subjectSeen) {
+      if (kind === 'SUFFIX' && verbPersonCode && !subjectSeen && !s.form.startsWith(TATWEEL)) {
         const pronoun = s.features.find((f) => f.startsWith('PRON:'));
         if (pronoun && pronoun.slice(5) === verbPersonCode) {
           subjectSeen = true;
@@ -232,6 +299,10 @@ function listedSegments(
           return who ? `subject ending (${who})` : 'subject ending';
         }
       }
+      const named = maqamName(s, stem);
+      if (named === PRONOUN_SUFFIX_NAMES['PRON:3MS'] && ENDS_IN_HI.test(stem?.form ?? ''))
+        return '-hi (him)';
+      if (named) return named;
       const names = kind === 'PREFIX' ? PREFIX_NAMES : SUFFIX_NAMES;
       const taggedForm = s.features.find((feature) => names[feature] !== undefined);
       if (kind === 'SUFFIX') {
@@ -254,7 +325,7 @@ function listedSegments(
  * grammar; non-stem segments are retained as short attached-prefix/suffix notes.
  */
 export function parseWordGrammar(segments: CorpusSegment[]): WordGrammar {
-  const stem = segments.find((s) => s.features.includes('STEM')) ?? segments[0];
+  const stem = stemOf(segments);
   const features = stem?.features ?? [];
   const rawPos = featureValue(features, 'POS') ?? stem?.tag ?? '';
   const pos = POS_NAMES[rawPos] ?? (rawPos ? rawPos.toLowerCase() : 'word');
