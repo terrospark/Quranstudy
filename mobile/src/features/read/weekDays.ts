@@ -1,5 +1,6 @@
 import { localDate } from '../../api/dates';
 import type { DailyPortionDay } from '../../api/family';
+import { weekdayLetter, weekdayName } from '../../i18n/calendar';
 
 export type WeekDay = { date: string; status: 'done' | 'today' | 'rest' | 'missed'; letter: string; name: string };
 
@@ -19,8 +20,8 @@ export function weekDays(history: DailyPortionDay[] | undefined, today = localDa
     return {
       date,
       status,
-      letter: d.toLocaleDateString('en', { weekday: 'narrow' }),
-      name: d.toLocaleDateString('en', { weekday: 'long' }),
+      letter: weekdayLetter(d.getDay()),
+      name: weekdayName(d.getDay()),
     };
   });
 }

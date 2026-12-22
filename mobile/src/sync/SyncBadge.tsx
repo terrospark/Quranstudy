@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../ui/AccessibleText';
+import { t } from '../i18n/store';
 import { useJariya } from '../theme/theme';
 import { usePendingSyncCount } from './usePendingSyncCount';
 
@@ -14,7 +15,7 @@ export function SyncBadge() {
   return (
     <View
       testID="sync-pending-badge"
-      accessibilityLabel={`${count} changes waiting to sync`}
+      accessibilityLabel={t('progress.waitingToSync', { n: count })}
       style={[styles.badge, { backgroundColor: j.goldBadge }]}
     >
       <Text style={[styles.text, { color: j.ink }]}>{count}</Text>

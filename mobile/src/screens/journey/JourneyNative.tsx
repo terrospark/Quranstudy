@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId } from '../../api/queries';
 import { useHifzDue } from '../../api/hifz';
 import { useLearnerProfile } from '../../api/profile';
-import { TOTAL_AYAT, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
+import { TOTAL_AYAT, type DailyPortionUnit, type LearnerProfile, type ProfileActivityDay } from '../../api/types';
 import { copy } from '../../copy';
 import { KhatmahRing, useKhatmah } from '../../features/progress/KhatmahRing';
+import { badgeLabel, dimensionLabel, levelAndGoal, progressText, scopeLabel, stageLabel, vocabularyDimensions, vocabularyStages, wholeNumber } from '../../features/progress/progressText';
 import { formatGregorian, formatHijri, hijriMonthLabel } from '../../features/progress/hijri';
 import { openReader } from '../../features/reader/SurahList';
 import { haptics } from '../../haptics';
@@ -24,21 +25,19 @@ import { OrnamentDivider } from '../../ui/OrnamentDivider';
 import { ProfileButton } from '../../ui/ProfileButton';
 import { Card } from '../../ui/primitives/Card';
 import { ProgressLine } from '../../ui/ProgressLine';
+import { hoursAndMinutes } from '../../i18n/calendar';
 import { readableDate } from '../../i18n/dates';
 import { inMvp } from '../../features/mvp';
 
 const pct = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100);
 const unknown = (v: number | null, suffix = '%') => (v === null ? copy.journeyNotAssessed : `${pct(v)}${suffix}`);
-const labelOf = (v: string | null) =>
-  v ? v.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '—';
 
 export function formatDuration(seconds: number | null | undefined): string {
   const s = Math.max(0, Math.round(seconds ?? 0));
-  if (s === 0) return '0m';
+  if (s === 0) return hoursAndMinutes(0, 0);
   const hrs = Math.floor(s / 3600);
   const mins = Math.max(1, Math.round((s % 3600) / 60));
-  if (hrs > 0) return `${hrs}h ${mins}m`;
-  return `${mins}m`;
+  return hoursAndMinutes(hrs, mins);
 }
 
 /** One habit measure as a labelled bar: the name, the percentage, and what it counts. */
@@ -139,7 +138,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
           return (
             <View
               key={d.date}
-              accessibilityLabel={`${d.date}: ${d.ayahsRead} ayat`}
+              accessibilityLabel={progressText('daySummary', { date: readableDate(d.date), ayat: d.ayahsRead })}
               style={[styles.dot, { backgroundColor: bg, borderRadius: d.dailyPortionCompleted ? 6 : 3 }]}
             />
           );
@@ -148,19 +147,19 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
       <View style={styles.activityLegendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendSwatch, { backgroundColor: j.accent, borderRadius: 5 }]} />
-          <Text style={[styles.legendText, { color: j.muted }]}>Goal met</Text>
+          <Text style={[styles.legendText, { color: j.muted }]}>{progressText('goalMet')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendSwatch, { backgroundColor: j.teal, borderRadius: 2 }]} />
-          <Text style={[styles.legendText, { color: j.muted }]}>Active</Text>
+          <Text style={[styles.legendText, { color: j.muted }]}>{progressText('active')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendSwatch, { backgroundColor: j.muted, borderRadius: 2 }]} />
-          <Text style={[styles.legendText, { color: j.muted }]}>Rest day</Text>
+          <Text style={[styles.legendText, { color: j.muted }]}>{progressText('restDay')}</Text>
         </View>
       </View>
       <Text style={[styles.activitySummaryText, { color: j.soft }]}>
-        {`${totalAyat28} ayat · ${formatDuration(totalSec28)} read · ${completed28} goals met in 28d`}
+        {progressText('activitySummary', { ayat: totalAyat28, time: formatDuration(totalSec28), goals: completed28 })}
       </Text>
     </View>
   );
@@ -185,7 +184,7 @@ function Section({
       <View style={styles.sectionHeaderRow}>
         <Text
           accessibilityRole="button"
-          accessibilityLabel={`${title}, ${open ? 'collapse' : 'expand'}`}
+          accessibilityLabel={progressText('sectionToggle', { title, open: String(open) })}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((v) => !v)}
           style={[styles.section, { color: j.ink }]}
@@ -282,7 +281,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       <Card style={[styles.card, styles.identityCard, { borderColor: j.goldBadge }]} testID="journey-identity">
         <View style={styles.identity}>
           <View style={[styles.avatarRing, { borderColor: j.accent, backgroundColor: j.goldFaint }]}>
-            <Text accessibilityLabel="avatar" style={[styles.avatar, { color: j.accent }]}>
+            <Text accessibilityLabel={progressText('avatar')} style={[styles.avatar, { color: j.accent }]}>
               {(profile.identity.displayName[0] ?? 'L').toUpperCase()}
             </Text>
           </View>
@@ -291,12 +290,12 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
               <Text style={[styles.name, { color: j.ink }]}>{profile.identity.displayName}</Text>
               {habit?.weekly_consistent ? (
                 <View style={[styles.consistentBadge, { backgroundColor: withAlpha(j.teal, 0.14) }]}>
-                  <Text style={[styles.consistentBadgeText, { color: j.teal }]}>Consistent ✓</Text>
+                  <Text style={[styles.consistentBadgeText, { color: j.teal }]}>{progressText('consistent')}</Text>
                 </View>
               ) : null}
             </View>
             <Text style={[styles.subtleLeft, { color: j.soft }]}>
-              {labelOf(profile.identity.level)} · {labelOf(profile.identity.goal)}
+              {levelAndGoal(profile.identity.level, profile.identity.goal)}
             </Text>
             {since ? <Text style={[styles.subtleLeft, { color: j.muted }]}>{since}</Text> : null}
             <Text style={[styles.subtleLeft, { color: j.goldText }]}>{hijriMonthLabel(today)}</Text>
@@ -306,19 +305,19 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         <View style={[styles.identityFooterStrip, { borderTopColor: j.outline }]}>
           <View style={styles.identityMiniStat}>
             <Text style={[styles.identityMiniValue, { color: j.ink }]}>{formatDuration(reading.seconds)}</Text>
-            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Total time</Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>{progressText('totalTime')}</Text>
           </View>
           <View style={[styles.identityDivider, { backgroundColor: j.outline }]} />
           <View style={styles.identityMiniStat}>
             <Text style={[styles.identityMiniValue, { color: j.ink }]}>
               {reading.last_position ?? '1:1'}
             </Text>
-            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>Last ayah</Text>
+            <Text style={[styles.identityMiniLabel, { color: j.muted }]}>{progressText('lastAyah')}</Text>
           </View>
           <View style={[styles.identityDivider, { backgroundColor: j.outline }]} />
           <View style={styles.identityMiniStat}>
             <Text style={[styles.identityMiniValue, { color: j.ink }]}>
-              {habit?.goal ? `${habit.goal.amount} ${habit.goal.unit}` : 'Flex'}
+              {habit?.goal ? `${habit.goal.amount} ${copy.unitLabel(habit.goal.amount, habit.goal.unit as DailyPortionUnit)}` : progressText('flex')}
             </Text>
             <Text style={[styles.identityMiniLabel, { color: j.muted }]}>{copy.dailyGoal}</Text>
           </View>
@@ -335,25 +334,25 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           value={(habit?.consistency_28d ?? 0) / 100}
           color={j.teal}
           caption={copy.journeyConsistency}
-          subtitle={`${habit?.qualifying_days_28 ?? 0} of the last 28 days`}
+          subtitle={progressText('ofLast28Days', { n: habit?.qualifying_days_28 ?? 0 })}
         />
         <HabitBar
           testID="journey-bar-completion"
           value={(habit?.goal_completion_28d ?? 0) / 100}
           color={j.gold}
           caption={copy.journeyGoalCompletion}
-          subtitle={`${goalDays} of the last 28 days`}
+          subtitle={progressText('ofLast28Days', { n: goalDays })}
         />
         <Text style={[styles.subtle, { color: j.muted }]}>
-          Consistent days & completed goals over the last 28 days
+          {progressText('habitNote')}
         </Text>
       </Card>
 
       {/* Qur'an Khatm & Reading Depth Tracker */}
       <Card style={styles.card} testID="journey-khatm-depth">
         <View style={styles.cardHeaderRow}>
-          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>Qur&apos;an Completion & Depth</Text>
-          <Text style={[styles.khatmBadge, { color: j.accent }]}>{`${khatmPercent}% of Qur'an`}</Text>
+          <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{progressText('depthTitle')}</Text>
+          <Text style={[styles.khatmBadge, { color: j.accent }]}>{progressText('percentOfQuran', { percent: khatmPercent })}</Text>
         </View>
         <View style={styles.khatmRing}>
           <KhatmahRing chapters={reading.chapters} />
@@ -362,23 +361,23 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         <ProgressLine value={khatmFraction} />
         <View style={styles.khatmStatsGrid}>
           <View style={styles.khatmStatCell}>
-            <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`${reading.ayat_read.toLocaleString()} / ${TOTAL_AYAT.toLocaleString()}`}</Text>
-            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Ayat read</Text>
+            <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`${wholeNumber(reading.ayat_read)} / ${wholeNumber(TOTAL_AYAT)}`}</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>{copy.statAyat}</Text>
           </View>
           <View style={styles.khatmStatCell}>
             <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`~${estimatedPagesRead} / 604`}</Text>
-            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Mushaf pages</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>{progressText('mushafPages')}</Text>
           </View>
           <View style={styles.khatmStatCell}>
             <Text style={[styles.khatmStatVal, { color: j.ink }]}>{`~${estimatedJuzRead} / 30`}</Text>
-            <Text style={[styles.khatmStatCap, { color: j.muted }]}>Juz&apos; covered</Text>
+            <Text style={[styles.khatmStatCap, { color: j.muted }]}>{progressText('juzCovered')}</Text>
           </View>
           <View style={styles.khatmStatCell}>
             <Text style={[styles.khatmStatVal, { color: j.ink }]}>
-              {analytics.avgReadingSeconds ? `${formatDuration(analytics.avgReadingSeconds)}/day` : `${surahsTouched} surahs`}
+              {analytics.avgReadingSeconds ? progressText('perDay', { time: formatDuration(analytics.avgReadingSeconds) }) : copy.profileSurahCount(surahsTouched)}
             </Text>
             <Text style={[styles.khatmStatCap, { color: j.muted }]}>
-              {analytics.avgReadingSeconds ? 'Avg session' : 'Surahs explored'}
+              {analytics.avgReadingSeconds ? progressText('avgSession') : progressText('surahsExplored')}
             </Text>
           </View>
         </View>
@@ -391,14 +390,14 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
           <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{copy.journeyReading}</Text>
           {streak?.graceAvailable ? (
             <View style={[styles.graceBadge, { backgroundColor: j.goldFaint }]}>
-              <Text style={[styles.graceBadgeText, { color: j.goldText }]}>Grace shield ready</Text>
+              <Text style={[styles.graceBadgeText, { color: j.goldText }]}>{progressText('graceReady')}</Text>
             </View>
           ) : null}
         </View>
         {(streak?.current ?? 0) > 0 ? <Row label={copy.journeyStreak} value={copy.streakDays(streak?.current ?? 0)} highlight /> : null}
         {(streak?.longest ?? 0) > 0 ? <Row label={copy.journeyLongestStreak} value={`${streak?.longest ?? 0}`} /> : null}
         {streak?.lastCompleted ? <Row label={copy.journeyLastRead} value={readableDate(streak.lastCompleted)} /> : null}
-        {habit?.last_qualifying_date ? <Row label="Last qualifying session" value={readableDate(habit.last_qualifying_date)} /> : null}
+        {habit?.last_qualifying_date ? <Row label={progressText('lastQualifying')} value={readableDate(habit.last_qualifying_date)} /> : null}
       </Card>
       ) : null}
 
@@ -442,42 +441,42 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         <Metric
           value={String(vocabulary.introduced)}
           caption={copy.journeyWordsLearned}
-          sub={`${analytics.wordsRetained ?? 0} retained`}
+          sub={progressText('retained', { n: analytics.wordsRetained ?? 0 })}
           accentColor={j.goldText}
         />
         <Metric
           value={String(vocabulary.due)}
           caption={copy.journeyDue}
-          sub={`${analytics.reviewDays28 ?? 0}d reviewed`}
+          sub={progressText('daysReviewed', { n: analytics.reviewDays28 ?? 0 })}
           accentColor={j.teal}
         />
         <Metric
           value={String(effectiveMemorized)}
           caption={copy.journeyMemorized}
-          sub={`${effectiveLearning} learning`}
+          sub={progressText('learningCount', { n: effectiveLearning })}
           accentColor={j.flame}
         />
       </View>
 
       {/* Reading & Memory Insights Card */}
       <Card style={styles.card} testID="journey-telemetry">
-        <Text style={[styles.planTitle, { color: j.ink }]}>Reading & Memory Insights</Text>
-        <Row label="Reading frequency (28d)" value={`${pct(analytics.readingFrequency)}%`} />
-        <Row label="Daily target completion" value={`${pct(analytics.targetCompletion)}%`} />
-        <Row label="Recall accuracy" value={unknown(analytics.recallAccuracy)} />
-        <Row label="Contextual understanding" value={unknown(analytics.contextualUnderstanding)} />
+        <Text style={[styles.planTitle, { color: j.ink }]}>{progressText('insights')}</Text>
+        <Row label={progressText('readingFrequency')} value={`${pct(analytics.readingFrequency)}%`} />
+        <Row label={progressText('targetCompletion')} value={`${pct(analytics.targetCompletion)}%`} />
+        <Row label={progressText('recallAccuracy')} value={unknown(analytics.recallAccuracy)} />
+        <Row label={progressText('contextual')} value={unknown(analytics.contextualUnderstanding)} />
         <Row
-          label="Vocabulary retention"
+          label={progressText('vocabRetention')}
           value={
             analytics.wordsIntroduced > 0
               ? `${analytics.wordsRetained} / ${analytics.wordsIntroduced} (${Math.round((analytics.wordsRetained / analytics.wordsIntroduced) * 100)}%)`
-              : `${analytics.wordsRetained} words`
+              : progressText('wordCount', { n: analytics.wordsRetained })
           }
         />
         {localHifzStats.totalReps > 0 || savedBookmarksCount > 0 ? (
           <Row
-            label="Reader Hifz reps & bookmarks"
-            value={`${localHifzStats.totalReps} reps · ${savedBookmarksCount} saved`}
+            label={progressText('readerReps')}
+            value={progressText('repsSaved', { reps: localHifzStats.totalReps, saved: savedBookmarksCount })}
           />
         ) : null}
       </Card>
@@ -485,21 +484,21 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       {todayPlan ? (
         <Card style={styles.card} testID="journey-today-plan">
           <View style={styles.cardHeaderRow}>
-            <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>Today&apos;s plan</Text>
+            <Text style={[styles.planTitle, { color: j.ink, marginBottom: 0 }]}>{progressText('todayPlan')}</Text>
             {todayPlan.estimatedDurationMinutes ? (
-              <Text style={[styles.subtleLeft, { color: j.muted, marginTop: 0 }]}>{`~${todayPlan.estimatedDurationMinutes} min`}</Text>
+              <Text style={[styles.subtleLeft, { color: j.muted, marginTop: 0 }]}>{progressText('aboutMinutes', { n: todayPlan.estimatedDurationMinutes })}</Text>
             ) : null}
           </View>
           <ProgressLine value={Math.min(1, analytics.targetCompletion)} />
           <View style={styles.todayPlanPills}>
             <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
-              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.dueReviews} due reviews`}</Text>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{progressText('dueReviews', { n: todayPlan.vocabulary.dueReviews })}</Text>
             </View>
             <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
-              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.newWords} new words`}</Text>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{progressText('newWords', { n: todayPlan.vocabulary.newWords })}</Text>
             </View>
             <View style={[styles.planChip, { backgroundColor: j.goldFaint }]}>
-              <Text style={[styles.planChipText, { color: j.ink }]}>{`${todayPlan.vocabulary.contextExercises} context`}</Text>
+              <Text style={[styles.planChipText, { color: j.ink }]}>{progressText('contextCount', { n: todayPlan.vocabulary.contextExercises })}</Text>
             </View>
           </View>
         </Card>
@@ -507,17 +506,17 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
 
       <Section
         title={copy.journeyHifz}
-        badge={`${effectiveMemorized} by heart`}
+        badge={progressText('byHeart', { n: effectiveMemorized })}
         defaultOpen
       >
         <Row label={copy.journeyMemorized} value={`${effectiveMemorized}`} highlight />
         <Row label={copy.journeyLearning} value={`${effectiveLearning}`} />
         {localHifzStats.totalReps > 0 ? (
-          <Row label="Logged ayah repetitions" value={`${localHifzStats.totalReps}× (${localHifzStats.totalReviews} reviews)`} />
+          <Row label={progressText('loggedReps')} value={progressText('loggedRepsValue', { reps: localHifzStats.totalReps, reviews: localHifzStats.totalReviews })} />
         ) : null}
         {hifzDetail?.target ? (
           <>
-            <Row label={copy.journeyTarget} value={labelOf(hifzDetail.target.scope)} />
+            <Row label={copy.journeyTarget} value={scopeLabel(hifzDetail.target.scope)} />
             <Row label={copy.journeyMemorized} value={`${hifzDetail.target.memorizedInScope}`} />
             {hifzDetail.target.paceStatus ? (
               <Row label={copy.journeyTarget} value={hifzDetail.target.paceStatus === 'on_pace' ? copy.journeyOnPace : copy.journeyBehind} />
@@ -528,37 +527,37 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open Hifz memorization workspace"
+          accessibilityLabel={progressText('openHifzLabel')}
           onPress={() => router.push('/hifz' as never)}
           style={[styles.inlineCta, { borderColor: j.outline }]}
         >
           <Icon name="target" color={j.accent} size={15} />
-          <Text style={[styles.inlineCtaText, { color: j.accent }]}>Open Hifz & Target Workspace ›</Text>
+          <Text style={[styles.inlineCtaText, { color: j.accent }]}>{`${progressText('openHifz')} ›`}</Text>
         </Pressable>
       </Section>
 
       <Section
         title={copy.journeyStages}
-        badge={`${vocabulary.establishedMastered ?? 0} mastered`}
+        badge={progressText('masteredCount', { n: vocabulary.establishedMastered ?? 0 })}
       >
-        {(['unseen', 'introduced', 'learning', 'developing', 'established', 'mastered'] as const).map((stage) => (
-          <Row key={stage} label={labelOf(stage)} value={`${stageCounts[stage] ?? 0}`} />
+        {vocabularyStages.map((stage) => (
+          <Row key={stage} label={stageLabel(stage)} value={`${stageCounts[stage] ?? 0}`} />
         ))}
       </Section>
 
       <Section title={copy.journeyVocabulary} defaultOpen>
-        {(['recognition', 'meaning', 'context', 'retention'] as const).map((dim) => (
-          <DimensionBar key={dim} label={labelOf(dim)} value={vocabulary.dimensions[dim]} />
+        {vocabularyDimensions.map((dim) => (
+          <DimensionBar key={dim} label={dimensionLabel(dim)} value={vocabulary.dimensions[dim]} />
         ))}
       </Section>
 
       <Section
         title={copy.journeyAchievements}
-        badge={badges.length ? `${badges.length} earned` : undefined}
+        badge={badges.length ? progressText('earnedCount', { n: badges.length }) : undefined}
       >
         {badges.length || lessons.length ? (
           <>
-            {badges.map((b) => <Row key={b.badgeKey} label={labelOf(b.badgeKey)} value={readableDate(b.awardedAt)} />)}
+            {badges.map((b) => <Row key={b.badgeKey} label={badgeLabel(b.badgeKey)} value={readableDate(b.awardedAt)} />)}
             {lessons.length ? <Row label={copy.journeyLessons} value={`${lessons.length}`} /> : null}
           </>
         ) : (
@@ -578,7 +577,7 @@ function JourneyContent({ profile }: { profile: LearnerProfile }) {
       ) : null}
 
       {planHistory.length ? (
-        <Section title={copy.journeyPlanHistory} badge={`${planHistory.length}d`}>
+        <Section title={copy.journeyPlanHistory} badge={progressText('historyDays', { n: planHistory.length })}>
           {planHistory.slice(0, 7).map((p) => (
             <Row key={p.id} label={readableDate(p.date)} value={`${p.activitiesCompleted}/${p.activitiesTotal} ${copy.journeyPlanDay}`} />
           ))}
@@ -735,7 +734,7 @@ export function JourneyNative() {
       bottomInset={bottomInset}
     >
       <View testID="journey-native" style={styles.content}>
-        {profile.isLoading ? <Text style={{ color: j.muted }}>Loading…</Text> : null}
+        {profile.isLoading ? <Text style={{ color: j.muted }}>{progressText('loading')}</Text> : null}
         {profile.error ? <ErrorCard error={profile.error} onRetry={() => void profile.refetch()} /> : null}
         {profile.data ? <JourneyContent profile={profile.data} /> : null}
       </View>

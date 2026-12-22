@@ -4,14 +4,14 @@ import { ProfileSheet, SheetError } from '../../src/features/family/ProfileSheet
 import { useAutoSave } from '../../src/features/family/useAutoSave';
 import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 
-const OPTIONS = (Object.keys(GOAL_LABELS) as Goal[]).map((value) => ({ value, label: GOAL_LABELS[value] }));
+const GOALS = Object.keys(GOAL_LABELS) as Goal[];
 
 function GoalForm({ learner }: { learner: Learner }) {
   const update = useUpdateLearner(learner.id);
   const goal = useAutoSave<Goal>(learner.goal, (g) => update.mutateAsync({ goal: g }), 'Could not save the change.');
   return (
     <>
-      <SegmentedControl label="Main goal" options={OPTIONS} value={goal.value} onChange={(g) => goal.commit(g)} />
+      <SegmentedControl label="Main goal" options={GOALS.map((value) => ({ value, label: GOAL_LABELS[value] }))} value={goal.value} onChange={(g) => goal.commit(g)} />
       <SheetError message={goal.error} />
     </>
   );

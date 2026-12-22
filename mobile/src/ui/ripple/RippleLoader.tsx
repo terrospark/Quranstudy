@@ -1,3 +1,4 @@
+import { copy } from '../../copy';
 import { useEffect } from 'react';
 import Animated, {
   Easing,
@@ -44,7 +45,7 @@ export function RippleLoader({ size = 40 }: { size?: number }) {
 
   const c = size / 2;
   return (
-    <Svg width={size} height={size} accessibilityLabel="Loading" accessible>
+    <Svg width={size} height={size} accessibilityLabel={copy.readLoading} accessible>
       {moving ? (
         Array.from({ length: RINGS }, (_, k) => <PhasedRing key={k} t={t} phase={k / RINGS} size={size} color={ink} />)
       ) : (

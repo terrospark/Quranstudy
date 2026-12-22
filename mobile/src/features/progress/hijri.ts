@@ -1,23 +1,10 @@
+import { hijriDateText, hijriMonthYear, longDate } from '../../i18n/calendar';
+
 /**
  * Hijri dates for the Learner card. Uses the device's Umm al-Qura calendar when the JS engine
  * has one, and otherwise the tabular (arithmetical) Islamic calendar, which can differ from the
  * sighted month by a day.
  */
-export const HIJRI_MONTHS = [
-  'Muharram',
-  'Safar',
-  "Rabi' al-Awwal",
-  "Rabi' al-Akhir",
-  'Jumada al-Ula',
-  'Jumada al-Akhirah',
-  'Rajab',
-  "Sha'ban",
-  'Ramadan',
-  'Shawwal',
-  "Dhu al-Qa'dah",
-  'Dhu al-Hijjah',
-] as const;
-
 export interface HijriDate {
   year: number;
   /** 1-12. */
@@ -42,7 +29,8 @@ export function tabularHijri(date: Date): HijriDate {
   return { year, month, day };
 }
 
-function intlHijri(date: Date): HijriDate | null {
+/** The device's own Umm al-Qura date, or null when its JS engine cannot give one. */
+export function intlHijri(date: Date): HijriDate | null {
   try {
     const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
       day: 'numeric',
@@ -64,19 +52,18 @@ export function toHijri(date: Date): HijriDate {
   return intlHijri(date) ?? tabularHijri(date);
 }
 
-/** "14 Jumada al-Ula 1448 AH". */
+/** "14 Jumada al-Ula 1448 AH", in the interface language. */
 export function formatHijri(date: Date): string {
-  const h = toHijri(date);
-  return `${h.day} ${HIJRI_MONTHS[h.month - 1]} ${h.year} AH`;
+  return hijriDateText(toHijri(date));
 }
 
 /** "Jumada al-Ula 1448", the chip for the current month. */
 export function hijriMonthLabel(date: Date): string {
   const h = toHijri(date);
-  return `${HIJRI_MONTHS[h.month - 1]} ${h.year}`;
+  return hijriMonthYear(h.month, h.year);
 }
 
 /** "4 March 2025". */
 export function formatGregorian(date: Date): string {
-  return `${date.getUTCDate()} ${date.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })} ${date.getUTCFullYear()}`;
+  return longDate({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() });
 }

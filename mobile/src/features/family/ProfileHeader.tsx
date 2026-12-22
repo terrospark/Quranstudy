@@ -2,12 +2,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import Svg, { Path } from 'react-native-svg';
 import { LEVEL_LABELS, type Level } from '../../api/family';
+import { t } from '../../i18n/store';
 import type { AgeBand } from '../../api/types';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 
-export const AGE_LABELS: Record<AgeBand, string> = { under_13: 'Under 13', '13_17': '13 to 17', '18_plus': 'Adult' };
+const ageLabel = (band: AgeBand) => t(`ageBand.${band}`);
 
 export const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toUpperCase();
 
@@ -36,7 +37,7 @@ export function ProfileHeader({ name, ageBand, level, onEdit }: Props) {
         <Text accessibilityRole="header" style={[styles.name, { color: j.ink }]}>
           {name}
         </Text>
-        <Text style={[styles.sub, { color: j.soft }]}>{`${AGE_LABELS[ageBand]} · ${LEVEL_LABELS[level]}`}</Text>
+        <Text style={[styles.sub, { color: j.soft }]}>{`${ageLabel(ageBand)} · ${LEVEL_LABELS[level]}`}</Text>
       </View>
       <Pressable
         accessibilityRole="button"

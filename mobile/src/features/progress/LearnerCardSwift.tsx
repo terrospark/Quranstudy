@@ -7,9 +7,7 @@ import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 import { formatGregorian, formatHijri, hijriMonthLabel } from './hijri';
-
-export const labelOf = (v: string | null) =>
-  v ? v.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '—';
+import { levelAndGoal } from './progressText';
 
 const initialOf = (name: string) => (name.trim()[0] ?? 'L').toUpperCase();
 
@@ -54,7 +52,7 @@ export function LearnerCardSwift({ profile, today = new Date() }: { profile: Lea
           <VStack alignment="leading" spacing={3}>
             <Text modifiers={[swiftFont('display', 22), foregroundStyle(j.ink)]}>{identity.displayName}</Text>
             <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
-              {`${labelOf(identity.level)} · ${labelOf(identity.goal)}`}
+              {levelAndGoal(identity.level, identity.goal)}
             </Text>
           </VStack>
           <Spacer />

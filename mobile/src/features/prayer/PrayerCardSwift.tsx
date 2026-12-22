@@ -24,7 +24,7 @@ import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
 import { usePrayerSettings } from './settings';
 import { PrayerBackdrop } from './PrayerBackdrop';
-import { todayText, nextPrayerTileLabel, prayerNextLine, prayerSettingsLabel } from '../today/todayText';
+import { todayText, nextPrayerTileLabel, prayerLabel, prayerNextLine, prayerSettingsLabel, prayerTileLabel } from '../today/todayText';
 
 /**
  * Prayer times on Today in SwiftUI, as the board draws them: the title and where the times are
@@ -105,10 +105,10 @@ export function PrayerCardSwift() {
                 // Only the next prayer is filled; the rest sit straight on the card.
                 ...(next ? [background(colours.activeTile), cornerRadius(14)] : []),
                 accessibilityElement('ignore'),
-                accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`),
+                accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : prayerTileLabel(prayerLabel(name), time)),
               ]}
             >
-              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.5)]}>{name}</Text>
+              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.5)]}>{prayerLabel(name)}</Text>
               <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.5), monospacedDigit()]}>
                 {time}
               </Text>

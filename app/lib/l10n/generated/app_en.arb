@@ -3556,13 +3556,6 @@
   "createProfileTitle": "Your profile",
   "createProfileTitleParent": "Your parent account",
   "createProfileParent": "Parent",
-  "createProfilePreview": "{level, select, cannot_read {Starting out} learning_letters {Learning letters} reads_slowly {Reading slowly} reads_fluently {Reading fluently} memorizing {Memorizing} other {Starting out}} · {goal, select, learn_to_read {Learn to read} understand {Understand} memorize {Memorize} other {Daily reading}}",
-  "@createProfilePreview": {
-    "placeholders": {
-      "goal": {},
-      "level": {}
-    }
-  },
   "createProfileBody": "No points, no leaderboards: your progress is between you and Allah. May He make it easy for you.",
   "createProfileBodyParent": "Next, add your child. Their progress stays private to your family.",
   "createProfileAdult": "I am 18 or older",
@@ -4544,6 +4537,29 @@
   "todayScreen_makeItYoursTitle": "Make it yours",
   "todayScreen_makeItYoursBody": "Choose how the Quran, translation and word help look for you.",
   "todayScreen_makeItYoursMore": "More in Customise",
+  "todayScreen_reflectionTitle": "Reflection of the day",
+  "todayScreen_quranTag": "QUR’AN",
+  "todayScreen_portionReadProgress": "{done} of {total} {unit} read",
+  "@todayScreen_portionReadProgress": {
+    "placeholders": {
+      "done": {},
+      "total": {},
+      "unit": {}
+    }
+  },
+  "todayScreen_surahLead": "Surah {n} · ",
+  "@todayScreen_surahLead": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "todayScreen_prayerTile": "{prayer}, {time}",
+  "@todayScreen_prayerTile": {
+    "placeholders": {
+      "prayer": {},
+      "time": {}
+    }
+  },
   "readerDock_toolbar": "Reader controls",
   "readerDock_scroll": "Scroll",
   "readerDock_pagesHint": "Turning pages. Switch to scroll",
@@ -5098,5 +5114,337 @@
   "adhkarOfDay_rowOn": "Once a day",
   "adhkarOfDay_rowOff": "Off",
   "adhkarOfDay_askDone": "Done",
-  "adhkarOfDay_askOnNote": "It's on. You'll get one reminder a day."
+  "adhkarOfDay_askOnNote": "It's on. You'll get one reminder a day.",
+  "calendar_months_0": "January",
+  "calendar_months_1": "February",
+  "calendar_months_2": "March",
+  "calendar_months_3": "April",
+  "calendar_months_4": "May",
+  "calendar_months_5": "June",
+  "calendar_months_6": "July",
+  "calendar_months_7": "August",
+  "calendar_months_8": "September",
+  "calendar_months_9": "October",
+  "calendar_months_10": "November",
+  "calendar_months_11": "December",
+  "calendar_monthsShort_0": "Jan",
+  "calendar_monthsShort_1": "Feb",
+  "calendar_monthsShort_2": "Mar",
+  "calendar_monthsShort_3": "Apr",
+  "calendar_monthsShort_4": "May",
+  "calendar_monthsShort_5": "Jun",
+  "calendar_monthsShort_6": "Jul",
+  "calendar_monthsShort_7": "Aug",
+  "calendar_monthsShort_8": "Sep",
+  "calendar_monthsShort_9": "Oct",
+  "calendar_monthsShort_10": "Nov",
+  "calendar_monthsShort_11": "Dec",
+  "calendar_weekdaysNarrow_0": "S",
+  "calendar_weekdaysNarrow_1": "M",
+  "calendar_weekdaysNarrow_2": "T",
+  "calendar_weekdaysNarrow_3": "W",
+  "calendar_weekdaysNarrow_4": "T",
+  "calendar_weekdaysNarrow_5": "F",
+  "calendar_weekdaysNarrow_6": "S",
+  "calendar_hijriMonths_0": "Muharram",
+  "calendar_hijriMonths_1": "Safar",
+  "calendar_hijriMonths_2": "Rabi' al-Awwal",
+  "calendar_hijriMonths_3": "Rabi' al-Akhir",
+  "calendar_hijriMonths_4": "Jumada al-Ula",
+  "calendar_hijriMonths_5": "Jumada al-Akhirah",
+  "calendar_hijriMonths_6": "Rajab",
+  "calendar_hijriMonths_7": "Sha'ban",
+  "calendar_hijriMonths_8": "Ramadan",
+  "calendar_hijriMonths_9": "Shawwal",
+  "calendar_hijriMonths_10": "Dhu al-Qa'dah",
+  "calendar_hijriMonths_11": "Dhu al-Hijjah",
+  "calendar_hijriDate": "{day} {month} {year} AH",
+  "@calendar_hijriDate": {
+    "placeholders": {
+      "day": {},
+      "month": {},
+      "year": {}
+    }
+  },
+  "calendar_monthYear": "{month} {year}",
+  "@calendar_monthYear": {
+    "placeholders": {
+      "month": {},
+      "year": {}
+    }
+  },
+  "calendar_dayMonth": "{day} {month}",
+  "@calendar_dayMonth": {
+    "placeholders": {
+      "day": {},
+      "month": {}
+    }
+  },
+  "calendar_dayMonthYear": "{day} {month} {year}",
+  "@calendar_dayMonthYear": {
+    "placeholders": {
+      "day": {},
+      "month": {},
+      "year": {}
+    }
+  },
+  "calendar_shortDate": "{month} {day}, {year}",
+  "@calendar_shortDate": {
+    "placeholders": {
+      "day": {},
+      "month": {},
+      "year": {}
+    }
+  },
+  "calendar_weekdayDate": "{weekday} {day} {month}",
+  "@calendar_weekdayDate": {
+    "placeholders": {
+      "day": {},
+      "month": {},
+      "weekday": {}
+    }
+  },
+  "calendar_withHijri": "{date}, {hijri}",
+  "@calendar_withHijri": {
+    "placeholders": {
+      "date": {},
+      "hijri": {}
+    }
+  },
+  "calendar_am": "AM",
+  "calendar_pm": "PM",
+  "calendar_hoursMinutes": "{h}h {m}m",
+  "@calendar_hoursMinutes": {
+    "placeholders": {
+      "h": {},
+      "m": {}
+    }
+  },
+  "calendar_minutesOnly": "{m}m",
+  "@calendar_minutesOnly": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "calendar_compactThousand": "{n}k",
+  "@calendar_compactThousand": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "calendar_compactMillion": "{n}m",
+  "@calendar_compactMillion": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "level_cannot_read": "Starting out",
+  "level_learning_letters": "Learning letters",
+  "level_reads_slowly": "Reading slowly",
+  "level_reads_fluently": "Reading fluently",
+  "level_memorizing": "Memorizing",
+  "goal_learn_to_read": "Learn to read",
+  "goal_understand": "Understand",
+  "goal_memorize": "Memorize",
+  "goal_daily_reading": "Daily reading",
+  "ageBand_under_13": "Under 13",
+  "ageBand_13_17": "13 to 17",
+  "ageBand_18_plus": "Adult",
+  "progress_waitingToSync": "{n, plural, one {# change waiting to sync} other {# changes waiting to sync}}",
+  "@progress_waitingToSync": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_daySummary": "{date}: {ayat, plural, one {# ayah} other {# ayat}}",
+  "@progress_daySummary": {
+    "placeholders": {
+      "ayat": {},
+      "date": {}
+    }
+  },
+  "progress_goalMet": "Goal met",
+  "progress_active": "Active",
+  "progress_restDay": "Rest day",
+  "progress_activitySummary": "{ayat, plural, one {# ayah} other {# ayat}} · {time} read · {goals, plural, one {# goal} other {# goals}} met in 28d",
+  "@progress_activitySummary": {
+    "placeholders": {
+      "ayat": {},
+      "goals": {},
+      "time": {}
+    }
+  },
+  "progress_sectionToggle": "{title}, {open, select, true {collapse} other {expand}}",
+  "@progress_sectionToggle": {
+    "placeholders": {
+      "open": {},
+      "title": {}
+    }
+  },
+  "progress_avatar": "avatar",
+  "progress_consistent": "Consistent ✓",
+  "progress_totalTime": "Total time",
+  "progress_lastAyah": "Last ayah",
+  "progress_flex": "Flex",
+  "progress_ofLast28Days": "{n} of the last 28 days",
+  "@progress_ofLast28Days": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_habitNote": "Consistent days & completed goals over the last 28 days",
+  "progress_depthTitle": "Qur'an Completion & Depth",
+  "progress_percentOfQuran": "{percent}% of Qur'an",
+  "@progress_percentOfQuran": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "progress_mushafPages": "Mushaf pages",
+  "progress_juzCovered": "Juz' covered",
+  "progress_perDay": "{time}/day",
+  "@progress_perDay": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "progress_avgSession": "Avg session",
+  "progress_surahsExplored": "Surahs explored",
+  "progress_graceReady": "Grace shield ready",
+  "progress_lastQualifying": "Last qualifying session",
+  "progress_retained": "{n} retained",
+  "@progress_retained": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_kept": "{n} kept",
+  "@progress_kept": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_daysReviewed": "{n}d reviewed",
+  "@progress_daysReviewed": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_daysActive": "{n}d active",
+  "@progress_daysActive": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_learningCount": "{n} learning",
+  "@progress_learningCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_insights": "Reading & Memory Insights",
+  "progress_readingFrequency": "Reading frequency (28d)",
+  "progress_targetCompletion": "Daily target completion",
+  "progress_recallAccuracy": "Recall accuracy",
+  "progress_contextual": "Contextual understanding",
+  "progress_vocabRetention": "Vocabulary retention",
+  "progress_wordCount": "{n, plural, one {# word} other {# words}}",
+  "@progress_wordCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_readerReps": "Reader Hifz reps & bookmarks",
+  "progress_repsSaved": "{reps, plural, one {# rep} other {# reps}} · {saved} saved",
+  "@progress_repsSaved": {
+    "placeholders": {
+      "reps": {},
+      "saved": {}
+    }
+  },
+  "progress_todayPlan": "Today's plan",
+  "progress_todayPlanProgress": "Today's plan: {percent}% goal completion",
+  "@progress_todayPlanProgress": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "progress_aboutMinutes": "~{n} min",
+  "@progress_aboutMinutes": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_dueReviews": "{n, plural, one {# due review} other {# due reviews}}",
+  "@progress_dueReviews": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_newWords": "{n, plural, one {# new word} other {# new words}}",
+  "@progress_newWords": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_contextCount": "{n} context",
+  "@progress_contextCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_byHeart": "{n} by heart",
+  "@progress_byHeart": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_loggedReps": "Logged ayah repetitions",
+  "progress_loggedRepsValue": "{reps}× ({reviews, plural, one {# review} other {# reviews}})",
+  "@progress_loggedRepsValue": {
+    "placeholders": {
+      "reps": {},
+      "reviews": {}
+    }
+  },
+  "progress_openHifzLabel": "Open Hifz memorization workspace",
+  "progress_openHifz": "Open Hifz & Target Workspace",
+  "progress_masteredCount": "{n} mastered",
+  "@progress_masteredCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_earnedCount": "{n} earned",
+  "@progress_earnedCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_historyDays": "{n}d",
+  "@progress_historyDays": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "progress_loading": "Loading…",
+  "progress_stage_unseen": "Unseen",
+  "progress_stage_introduced": "Introduced",
+  "progress_stage_learning": "Learning",
+  "progress_stage_developing": "Developing",
+  "progress_stage_established": "Established",
+  "progress_stage_mastered": "Mastered",
+  "progress_dimension_recognition": "Recognition",
+  "progress_dimension_meaning": "Meaning",
+  "progress_dimension_context": "Context",
+  "progress_dimension_retention": "Retention",
+  "progress_scope_juz": "Juz",
+  "progress_scope_surahs": "Surahs",
+  "progress_badge_first_lesson": "First lesson",
+  "progress_badge_first_khatmah": "First Khatmah",
+  "progress_badge_unit_letters": "Letters unit",
+  "progress_badge_unit_sounds": "Sounds unit",
+  "progress_badge_unit_joining": "Joining unit",
+  "profileAndSettings": "Profile and settings",
+  "profileMine": "My profile"
 }

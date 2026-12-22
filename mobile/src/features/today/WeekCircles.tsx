@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { DailyPortionDay } from '../../api/family';
+import { weekdayShortName } from '../../i18n/calendar';
 import { currentLanguage } from '../../i18n/store';
 import { withAlpha } from '../../theme/contrast';
 import { MAX_FONT_SCALE } from '../../theme/type';
@@ -16,11 +17,8 @@ function kindOf(day: DailyPortionDay, last: boolean): Kind {
 
 /** The short weekday of a 'YYYY-MM-DD' date, in the interface language, read in UTC so it never shifts. */
 export function weekdayLabel(date: string, language: string = currentLanguage()): string {
-  try {
-    return new Intl.DateTimeFormat(`${language}-u-nu-latn`, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-  } catch {
-    return '';
-  }
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return Number.isNaN(day) ? '' : weekdayShortName(day, language);
 }
 
 interface Props {

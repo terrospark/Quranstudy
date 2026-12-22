@@ -44,23 +44,23 @@ describe('Slider', () => {
     const onChange = jest.fn();
     const { rerender } = await render(<Slider {...props} value={1} onChange={onChange} />);
     expect(screen.getByRole('adjustable', { name: 'Playback speed' }).props.accessibilityValue).toEqual({ text: '1×' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Faster' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Playback speed' }));
     expect(onChange).toHaveBeenLastCalledWith(1.25);
-    await fireEvent.press(screen.getByRole('button', { name: 'Slower' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Decrease Playback speed' }));
     expect(onChange).toHaveBeenLastCalledWith(0.75);
     onChange.mockClear();
     await rerender(<Slider {...props} value={2} onChange={onChange} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Faster' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Playback speed' }));
     expect(onChange).not.toHaveBeenCalled();
     await rerender(<Slider {...props} value={0.5} onChange={onChange} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Slower' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Decrease Playback speed' }));
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('the fallback keeps 44 pt buttons and a haptic on each step', async () => {
     setOS('android');
     await render(<Slider {...props} value={1} onChange={jest.fn()} />);
-    const faster = screen.getByRole('button', { name: 'Faster' });
+    const faster = screen.getByRole('button', { name: 'Increase Playback speed' });
     expect(faster.props.style).toEqual(expect.objectContaining({ minWidth: 44, minHeight: 44 }));
     await fireEvent.press(faster);
     expect(haptics.select).toHaveBeenCalled();
