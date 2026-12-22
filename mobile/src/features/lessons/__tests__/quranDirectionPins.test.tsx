@@ -22,6 +22,7 @@ const FILES = [
   'features/roots/WordAyahRow.tsx',
   'features/roots/RootAyahRow.tsx',
   'features/tafsir/AyahStudy.tsx',
+  'features/teacher/MushafAyah.tsx',
   'features/grammar/ItemBody.tsx',
   'features/lessons/LessonParts.tsx',
   'features/lessons/QuranLessonScreen.tsx',
@@ -31,7 +32,6 @@ const FILES = [
 /** Styles whose direction is already pinned by the row that holds them (direction is inherited). */
 const INHERITS: Record<string, string[]> = {
   'ItemBody.tsx': ['sentenceWord'], // inside sentenceRow
-  'QuizSession.tsx': ['optionText'], // inside option
 };
 
 /** The `name: { ... }` style object around an index: its name and its text. */

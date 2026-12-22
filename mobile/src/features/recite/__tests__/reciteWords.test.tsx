@@ -6,6 +6,7 @@ import { copy } from '../../../copy';
 import { contrast } from '../../../theme/contrast';
 import { ReciteWords, reciteBlocked, reciteStatus } from '../ReciteWords';
 import type { ReciteView, ReciteWordState } from '../useReciteSession';
+import { uthmanicHafsText as drawn } from '../../reader/uthmanicHafsText';
 
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
@@ -56,7 +57,7 @@ describe('ReciteWords (the hifz test passage)', () => {
 
   it('keeps hidden words out of the tree and names each blank', async () => {
     await open(view(fresh));
-    for (const text of texts) expect(screen.queryByText(text)).toBeNull();
+    for (const text of texts) expect(screen.queryByText(drawn(text))).toBeNull();
     expect(screen.getByLabelText(copy.reciteCurrentWord(1))).toBeTruthy();
     expect(screen.getByLabelText(copy.reciteHiddenWord(2))).toBeTruthy();
     expect(screen.getByLabelText(copy.reciteHiddenWord(4))).toBeTruthy();
@@ -64,25 +65,25 @@ describe('ReciteWords (the hifz test passage)', () => {
 
   it('shows said words exactly as received and marks helped ones in words', async () => {
     await open(view(['said', 'helped', 'current', 'hidden']));
-    expect(screen.getByText(texts[0]!)).toBeTruthy();
+    expect(screen.getByText(drawn(texts[0]!))).toBeTruthy();
     expect(screen.getByLabelText(`${texts[1]}, ${copy.reciteHelpedWord}`)).toBeTruthy();
     expect(screen.getByLabelText(copy.reciteCurrentWord(3))).toBeTruthy();
-    expect(screen.queryByText(texts[3]!)).toBeNull();
+    expect(screen.queryByText(drawn(texts[3]!))).toBeNull();
   });
 
   it('a word being corrected is shown, boxed, and named as said for the learner', async () => {
     await open(view(['said', 'correcting', 'hidden', 'hidden']));
     expect(screen.getByLabelText(`${texts[1]}, ${copy.reciteCorrectWord(2)}`)).toBeTruthy();
-    expect(screen.getByText(texts[1]!)).toBeTruthy();
+    expect(screen.getByText(drawn(texts[1]!))).toBeTruthy();
     expect(StyleSheet.flatten(screen.getByTestId('recite-correcting').props.style).borderWidth).toBe(2);
-    expect(screen.queryByText(texts[2]!)).toBeNull();
+    expect(screen.queryByText(drawn(texts[2]!))).toBeNull();
   });
 
   it('a retry word shows amber with the try-again label', async () => {
     await open(view(['said', 'retry', 'hidden', 'hidden']));
     const word = screen.getByLabelText(copy.reciteRetryWord(2));
     expect(screen.queryByLabelText(copy.reciteCurrentWord(2))).toBeNull();
-    expect(screen.queryByText(texts[1]!)).toBeNull();
+    expect(screen.queryByText(drawn(texts[1]!))).toBeNull();
     const style = StyleSheet.flatten(word.props.style);
     const card = StyleSheet.flatten(screen.getByTestId('recite-ayah-1').props.style).backgroundColor as string;
     // Readable on the card, and dashed (the current word's outline is solid), so it is not colour alone.
@@ -98,7 +99,7 @@ describe('ReciteWords (the hifz test passage)', () => {
 
   it('gives Arabic its line height', async () => {
     await open(view(['said', 'said', 'current', 'hidden']));
-    const arabic = styles().filter((s) => s.fontFamily === 'AmiriQuran');
+    const arabic = styles().filter((s) => s.fontFamily === 'UthmanicHafs');
     expect(arabic.length).toBeGreaterThan(0);
     for (const s of arabic) expect(s.lineHeight as number).toBeGreaterThanOrEqual((s.fontSize as number) * 2.25);
   });

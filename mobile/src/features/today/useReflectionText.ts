@@ -1,3 +1,5 @@
+import type { Verse } from '../../api/types';
+import { joined } from '../teacher/MushafAyah';
 import { localDate } from '../../api/dates';
 import { useChapters, usePrefetchReflections, useReflection, useReflectionVerses } from '../../api/queries';
 import { rangeOf } from '../../api/reflectionOfDay';
@@ -11,7 +13,7 @@ export type ReflectionText =
   /** No reflection today (a malformed range, or no ayahs in it): nothing will come. */
   | { status: 'empty' }
   | { status: 'error'; error: Error; retry: () => void }
-  | { status: 'ready'; arabic: string; translation: string; credit: string };
+  | { status: 'ready'; arabic: string; /** The same ayat with their words, to draw as one passage. */ passage: Verse; translation: string; credit: string };
 
 /**
  * The day's few ayahs (one surah) with their translation and reference. The reference is worked
@@ -44,5 +46,5 @@ export function useReflectionText(): ReflectionText {
     .join(' ');
   const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
   const reference = first === last ? `${name} ${chapter}:${first}` : `${name} ${chapter}:${first}–${last}`;
-  return { status: 'ready', arabic, translation, credit: reference };
+  return { status: 'ready', arabic, passage: joined(picked)!, translation, credit: reference };
 }

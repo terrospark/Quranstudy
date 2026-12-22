@@ -1,3 +1,5 @@
+import type { Verse } from '../../api/types';
+import { MushafWordText } from '../teacher/MushafAyah';
 import { useSampleAyat } from './useSampleAyat';
 import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,10 +13,17 @@ import { useReaderSettings } from './readerSettings';
 import { quranLtr } from '../../ui/quranDirection';
 import { SURAH_NAME_FONT, surahNameGlyph } from './surahNameGlyph';
 
+/** One tiny line of the page: the ayah's words, close together. */
+function ThumbLine({ verse, ink }: { verse: Verse | undefined; ink: string }) {
+  return (verse?.words ?? [])
+    .filter((w) => w.charType === 'word')
+    .map((w) => <MushafWordText key={w.position} word={w} size={9} maxScale={1} line={1.5} color={ink} />);
+}
+
 /** A miniature of the printed page: banner, basmala, three lines and an ayah medallion. */
 function Thumbnail({ s }: { s: MushafStyle }) {
   // The opening of Al-Fatihah, read from the reader's verses; nothing here is typed.
-  const { ayah } = useSampleAyat();
+  const { verse } = useSampleAyat();
   return (
     <View
       style={[
@@ -44,15 +53,15 @@ function Thumbnail({ s }: { s: MushafStyle }) {
           </Text>
         </View>
       </View>
-      <Text accessibilityLanguage="ar" style={[styles.thumbBasmala, { color: s.ink }]}>
-        {ayah(1)}
-      </Text>
-      {[ayah(2), ayah(3), ayah(4)].map((line, i) => (
+      <View style={styles.thumbLine}>
+        <ThumbLine verse={verse(1)} ink={s.ink} />
+      </View>
+      {[2, 3, 4].map((ayah, i) => (
         <View key={i} style={styles.thumbLine}>
-          <Text accessibilityLanguage="ar" style={[styles.thumbText, { color: s.ink }]}>{line}</Text>
+          <ThumbLine verse={verse(ayah)} ink={s.ink} />
           {i === 1 && (
             <View style={[styles.thumbMedallion, { borderColor: s.medallion }]}>
-              <Text style={{ color: s.medallionInk, fontSize: 6.5 }}>٢</Text>
+              <Text style={{ color: s.medallionInk, fontSize: 6.5 }}>٣</Text>
             </View>
           )}
         </View>
@@ -145,8 +154,6 @@ const styles = StyleSheet.create({
   thumbSpine: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 6 },
   thumbBanner: { borderWidth: 1, borderRadius: 2, height: 18, alignItems: 'center', justifyContent: 'center' },
   thumbCartouche: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 5 },
-  thumbBasmala: { fontFamily: 'UthmanicHafs', fontSize: 9, textAlign: 'center', writingDirection: 'rtl' },
-  thumbLine: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  thumbText: { fontFamily: 'UthmanicHafs', fontSize: 9, writingDirection: 'rtl' },
+  thumbLine: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 14 },
   thumbMedallion: { borderWidth: 1, borderRadius: 7, width: 13, height: 13, alignItems: 'center', justifyContent: 'center' },
 });

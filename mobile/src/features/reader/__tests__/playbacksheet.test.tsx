@@ -22,7 +22,8 @@ jest.mock('../../../api/queries', () => ({
   useChapters: jest.fn(),
   useRecitation: jest.fn(),
   useReciters: jest.fn(),
-  useVerses: jest.fn(),
+  useVerses: jest.fn(() => ({ data: undefined })),
+  useVerseByKey: jest.fn(() => ({ data: undefined })),
 }));
 jest.mock('../../../ui/a11y', () => ({
   ...jest.requireActual('../../../ui/a11y'),

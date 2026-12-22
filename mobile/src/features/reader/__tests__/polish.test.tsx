@@ -55,6 +55,7 @@ jest.mock('../../../api/queries', () => ({
   useReciters: jest.fn(),
   useChapterStart: jest.fn(),
   useVerses: jest.fn(),
+  useVerseByKey: jest.fn(() => ({ data: undefined })),
   useVersesByPage: jest.fn(() => ({ data: undefined })),
   useDailyPortion: jest.fn(),
 }));

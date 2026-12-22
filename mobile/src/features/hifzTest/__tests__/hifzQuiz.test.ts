@@ -111,7 +111,7 @@ describe('fillBlankQuestion', () => {
       expect(q.verseKey).toBe('67:1');
       expect(q.words.map((w) => w.text)).toEqual(passage.ayat[0].words.map((w) => w.text));
       expect(q.blank).toBeGreaterThan(0);
-      expect(q.options[q.answer]).toBe(q.words[q.blank].text);
+      expect(q.options[q.answer]).toEqual(q.words[q.blank]);
     }
   });
 
@@ -120,8 +120,8 @@ describe('fillBlankQuestion', () => {
       for (let i = 0; i < passage.ayat.length; i++) {
         const q = fillBlankQuestion(passage, i, seededRandom(seed))!;
         const answer = q.words[q.blank].text;
-        expect(q.options.filter((o) => o === answer)).toHaveLength(1);
-        expect(new Set(q.options).size).toBe(q.options.length);
+        expect(q.options.filter((o) => o.text === answer)).toHaveLength(1);
+        expect(new Set(q.options.map((o) => o.text)).size).toBe(q.options.length);
         expect(q.options.length).toBeLessThanOrEqual(4);
         expect(q.options.length).toBeGreaterThanOrEqual(2);
       }
@@ -135,7 +135,7 @@ describe('fillBlankQuestion', () => {
     ]);
     const q = fillBlankQuestion(p, 0, seededRandom(1))!;
     expect(q.blank).toBe(0);
-    expect(q.options[q.answer]).toBe('alpha');
+    expect(q.options[q.answer].text).toBe('alpha');
   });
 
   it('is null when no distractor differs from the answer, or the ayah is missing', () => {
@@ -151,8 +151,8 @@ describe('fillBlankQuestion', () => {
       { verseKey: '1:2', words: ['بِسْم'] },
     ]);
     const q = fillBlankQuestion(p, 0, seededRandom(1))!;
-    expect(q.options).toContain('بِسْم');
-    expect(q.options).toContain('بِسْمِ');
+    expect(q.options.map((o) => o.text)).toContain('بِسْم');
+    expect(q.options.map((o) => o.text)).toContain('بِسْمِ');
   });
 });
 

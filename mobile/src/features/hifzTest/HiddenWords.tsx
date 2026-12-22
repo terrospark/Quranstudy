@@ -2,13 +2,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { copy } from '../../copy';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
-import { arabicA11y } from '../../ui/a11y';
 import { quranLtr } from '../../ui/quranDirection';
-import type { TestState } from './hifzTest';
+import { useLoadPageFonts } from '../reader/studyGlyph';
+import { MushafWordText } from '../teacher/MushafAyah';
+import type { TestState, TestWord } from './hifzTest';
 
 const WORD_SIZE = 28;
 const FAINT_OPACITY = 0.3;
+
+/** A test's word as the Mushaf component draws it. */
+export const printed = (w: TestWord) => ({ textUthmani: w.text, codeV2: w.codeV2, v2Page: w.page });
 
 export type HiddenWordsProps = {
   state: TestState;
@@ -30,6 +33,7 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
   const j = useJariya();
   const height = arabicLineHeight(WORD_SIZE);
   const { words, marks, help, cursor, unit, complete } = state;
+  useLoadPageFonts(words);
   const nextAyah = !complete && unit === 'ayah' ? words[cursor]?.ayah : undefined;
   const ayat: { ayah: number; words: { i: number }[] }[] = [];
   words.forEach((word, i) => {
@@ -87,18 +91,14 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
                   : undefined;
               const content = (
                 <View style={[styles.word, (missed || helped) && { borderBottomWidth: 2, borderStyle: 'dotted', borderBottomColor: j.goldText }]}>
-                  <Text
-                    {...arabicA11y}
+                  <MushafWordText
+                    word={printed(word)}
+                    size={WORD_SIZE}
+                    line={2.25}
+                    color={missed ? j.goldText : j.ink}
                     accessibilityLabel={accessibilityLabel}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[
-                      styles.arabic,
-                      { color: missed ? j.goldText : j.ink, lineHeight: height },
-                      faint && { opacity: FAINT_OPACITY },
-                    ]}
-                  >
-                    {word.text}
-                  </Text>
+                    style={faint && { opacity: FAINT_OPACITY }}
+                  />
                 </View>
               );
               // Only revealed, tested words can be marked missed (selected = marked); faint and earlier-shown words are not buttons.
@@ -137,7 +137,6 @@ const styles = StyleSheet.create({
   ayahCard: { borderRadius: 24, borderWidth: 1, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 12 },
   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 8 },
   word: { paddingHorizontal: 8 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: WORD_SIZE, writingDirection: 'rtl', textAlign: 'center' },
   blankBox: { width: 64, borderRadius: 14 },
   ayahNumber: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   ayahNumberText: { fontFamily: 'Inter-SemiBold', fontSize: 13, lineHeight: 16 },

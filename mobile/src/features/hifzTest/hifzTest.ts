@@ -11,6 +11,9 @@ export interface TestWord {
   /** The ayah's number within its surah. */
   ayah: number;
   verseKey: string;
+  /** The word's glyph and the printed page whose font draws it. */
+  codeV2?: string;
+  page?: number;
 }
 
 export interface TestState {
@@ -36,7 +39,7 @@ export type TestAction =
 
 export function testWords(passage: RecitePassage): TestWord[] {
   return passage.ayat.flatMap((a) =>
-    a.words.map((w) => ({ key: w.key, text: w.text, audioUrl: w.audioUrl, ayah: a.number, verseKey: a.verseKey })),
+    a.words.map((w) => ({ key: w.key, text: w.text, audioUrl: w.audioUrl, ayah: a.number, verseKey: a.verseKey, codeV2: w.codeV2, page: w.page })),
   );
 }
 

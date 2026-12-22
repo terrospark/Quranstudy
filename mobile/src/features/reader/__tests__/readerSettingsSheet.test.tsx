@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { useActiveLearnerId, useReciters } from '../../../api/queries';
+import { useActiveLearnerId, useReciters, useVerseByKey, useVerses } from '../../../api/queries';
 import { copy } from '../../../copy';
 import { usePlayback } from '../../../state/playback';
 import { MUSHAF_PAPER_IDS, MUSHAF_STYLE_IDS, getMushafStyle } from '../mushafStyles';
@@ -11,7 +11,12 @@ import { settingsText } from '../text/settings';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), warn: jest.fn() } }));
-jest.mock('../../../api/queries', () => ({ useActiveLearnerId: jest.fn(), useReciters: jest.fn() }));
+jest.mock('../../../api/queries', () => ({
+  useActiveLearnerId: jest.fn(),
+  useReciters: jest.fn(),
+  useVerses: jest.fn(() => ({ data: undefined })),
+  useVerseByKey: jest.fn(() => ({ data: undefined })),
+}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -201,5 +206,57 @@ describe('reader settings sheet: Sound and Reading aids', () => {
     expect(router.push).toHaveBeenCalledWith('/offline-mushaf');
     await fireEvent.press(screen.getByRole('radio', { name: copy.recallHideArabic }));
     expect(useReaderSettings.getState().recallHide).toBe('arabic');
+  });
+});
+
+describe('the Quran words in the samples', () => {
+  // Stand-in strings, not Quran: the sheet must draw whatever was fetched.
+  const word = (position: number) => ({
+    position,
+    charType: 'word',
+    textUthmani: `u${position}`,
+    textImlaei: `i${position}`,
+    textIndopak: `p${position}`,
+    textTajweed: `<rule class=ghunnah>t${position}</rule>`,
+  });
+  const hidden = { includeHiddenElements: true };
+
+  afterEach(() => {
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined });
+    (useVerseByKey as jest.Mock).mockReturnValue({ data: undefined });
+  });
+
+  it('draws the fetched words of the ayah the preview names, in the chosen script', async () => {
+    (useVerseByKey as jest.Mock).mockReturnValue({ data: { words: [32, 33, 34, 35, 36].map(word) } });
+    await render(<ReaderSettingsSheet />);
+    expect(useVerseByKey).toHaveBeenCalledWith('24:35');
+    for (const text of ['u33', 'u34', 'u35']) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText('u32')).toBeNull();
+    expect(screen.queryByText('u36')).toBeNull();
+
+    await act(async () => useReaderSettings.setState({ script: 'indopak' }));
+    expect(screen.getByText('p33')).toBeTruthy();
+    expect(screen.queryByText('u33')).toBeNull();
+
+    // Tajweed colours come from Quran Foundation's own markup for these words.
+    await act(async () => useReaderSettings.setState({ script: 'uthmani', tajweed: true }));
+    expect(screen.getByText('t34')).toBeTruthy();
+  });
+
+  it('spells each script choice as fetched', async () => {
+    (useVerses as jest.Mock).mockReturnValue({ data: [{ verseKey: '1:1', words: [word(1), word(2), word(3)] }] });
+    await render(<ReaderSettingsSheet />);
+    expect(screen.getAllByText('i2', hidden)).toHaveLength(1);
+    expect(screen.getAllByText('p2', hidden)).toHaveLength(1);
+    expect(screen.queryByText('i3', hidden)).toBeNull();
+  });
+
+  it('shows no Quran words at all until they arrive', async () => {
+    await render(<ReaderSettingsSheet />);
+    await openTab('sound');
+    expect(screen.getByTestId('highlight-glow')).toBeTruthy();
+    const arabic = screen.queryAllByText(/[\u0621-\u064A]/, hidden).map((n) => String(n.props.children));
+    // Single letters are signs on buttons; anything longer would be a word.
+    expect(arabic.filter((text) => text.replace(/[^\u0621-\u064A]/g, '').length > 1)).toEqual([]);
   });
 });

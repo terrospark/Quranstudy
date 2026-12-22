@@ -39,7 +39,7 @@ const open = async (kind: 'nextAyah' | 'fillBlank', over: Partial<React.Componen
   return onDone;
 };
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
-const optionText = (q: NextAyahQuestion | FillBlankQuestion, i: number) => (q.kind === 'nextAyah' ? q.options[i].text : q.options[i]);
+const optionText = (q: NextAyahQuestion | FillBlankQuestion, i: number) => q.options[i].text;
 const tallyKey = (q: NextAyahQuestion | FillBlankQuestion) => (q.kind === 'nextAyah' ? q.options[q.answer].verseKey : q.verseKey);
 const wrongIndex = (q: NextAyahQuestion | FillBlankQuestion) => (q.answer === 0 ? 1 : 0);
 
@@ -116,8 +116,8 @@ describe('QuizSession', () => {
     q.words.forEach((w, i) => {
       if (i !== q.blank) expect(card.getByText(w.text)).toBeTruthy();
     });
-    for (const option of q.options) expect(screen.getByRole('button', { name: option })).toBeTruthy();
-    await press(q.options[q.answer]);
+    for (const option of q.options) expect(screen.getByRole('button', { name: option.text })).toBeTruthy();
+    await press(q.options[q.answer].text);
     expect(card.getByText(q.words[q.blank].text)).toBeTruthy();
     expect(card.queryByLabelText(copy.hifzTestHiddenWord(q.blank + 1))).toBeNull();
     // The shown word is plain text, not a do-nothing button for screen readers.
@@ -165,7 +165,7 @@ describe('QuizSession', () => {
     const onDone = await open('fillBlank');
     for (let i = 0; i < questions.length; i++) {
       expect(onDone).not.toHaveBeenCalled();
-      await press(questions[i].options[questions[i].answer]);
+      await press(questions[i].options[questions[i].answer].text);
       expect(screen.queryByRole('button', { name: copy.quizNext }) !== null || i === questions.length - 1).toBe(true);
       await press(i === questions.length - 1 ? copy.done : copy.quizNext);
     }
@@ -182,7 +182,7 @@ describe('QuizSession', () => {
     const questions = expected('fillBlank') as FillBlankQuestion[];
     await open('fillBlank');
     expect(screen.getByText(copy.hifzQuizProgress(1, questions.length))).toBeTruthy();
-    await press(questions[0].options[questions[0].answer]);
+    await press(questions[0].options[questions[0].answer].text);
     await press(copy.quizNext);
     expect(screen.getByText(copy.hifzQuizProgress(2, questions.length))).toBeTruthy();
   });

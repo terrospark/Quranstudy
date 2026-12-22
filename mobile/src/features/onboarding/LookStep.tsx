@@ -1,16 +1,15 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Segmented } from '../../ui/Segmented';
-import { quranLtr } from '../../ui/quranDirection';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { palette } from '../../theme/palettes';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from '../reader/readerSettings';
-import { SCRIPTS } from '../reader/script';
 import { useVerse } from '../reader/useVerse';
 import { APPEARANCES, FAMILIES } from '../settings/options';
+import { MushafAyah } from '../teacher/MushafAyah';
 import { CardLabel, StepCard, Stepper } from './controls';
 import { onboardingText as text } from './onboardingText';
 
@@ -34,8 +33,6 @@ export function LookStep() {
   const fontScale = useReaderSettings((s) => s.fontScale);
   const { verse } = useVerse(SAMPLE_VERSE_KEY);
 
-  // The words come from the reader's data; until they arrive (or offline) the script preview the app already ships stands in.
-  const arabic = verse?.textUthmani || SCRIPTS[0].preview;
   const translation = verse?.translations[0];
   const meaning = translation ? plain(translation.text) : '';
   const size = Math.round(SAMPLE_SIZE * fontScale);
@@ -49,13 +46,10 @@ export function LookStep() {
         accessibilityLabel={meaning ? `${text.lookSample}. ${meaning}` : text.lookSample}
         style={[styles.sample, { backgroundColor: j.card, borderColor: j.cardBorder, borderTopColor: j.accent }]}
       >
-        <Text
-          testID="welcome-sample-arabic"
-          allowFontScaling={false}
-          style={[styles.arabic, { color: j.ink, fontSize: size, lineHeight: Math.round(size * 1.9) }]}
-        >
-          {arabic}
-        </Text>
+        {/* The reader's own words; until they arrive (or offline) the line stays empty, never other text. */}
+        <View testID="welcome-sample-arabic" style={{ minHeight: Math.ceil(size * 1.9) + 3 }}>
+          {verse ? <MushafAyah verse={verse} size={size} maxScale={1} align="start" /> : null}
+        </View>
         {meaning ? <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text> : null}
       </View>
 
@@ -117,7 +111,6 @@ export function LookStep() {
 const styles = StyleSheet.create({
   step: { gap: 14 },
   sample: { borderRadius: 24, borderWidth: 1, borderTopWidth: 4, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18, gap: 6 },
-  arabic: { ...quranLtr, fontFamily: 'UthmanicHafs', textAlign: 'right', writingDirection: 'rtl' },
   meaning: { fontFamily: 'CrimsonPro-Regular', fontSize: 17, lineHeight: 25 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexBasis: '30%', flexGrow: 1, minHeight: 88, borderRadius: 18, padding: 12, justifyContent: 'space-between', gap: 10 },

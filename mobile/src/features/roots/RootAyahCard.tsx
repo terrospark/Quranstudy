@@ -1,14 +1,13 @@
-import { QuranText } from '../../ui/QuranText';
 import { router } from '../../navigation/router';
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { copy } from '../../copy';
 import { contrast } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { useVerseAlone } from '../reader/useVerse';
+import { MushafAyah, wordsOnly } from '../teacher/MushafAyah';
 import { rootText } from './rootText';
 
 /** Translation text can carry footnote markup such as `<sup foot_note=1>1</sup>`; hide it (as the reader does). */
@@ -27,11 +26,11 @@ export const RootAyahCard = memo(function RootAyahCard({ verseKey, place, locati
   const j = useJariya();
   const { verse, error, refetch } = useVerseAlone(verseKey);
   const [chapter = '', verseNumber = ''] = verseKey.split(':');
-  const marked = useMemo(() => new Set(locations), [locations]);
   const failed = !verse && !!error;
   const meaning = verse ? plain(verse.translations[0]?.text ?? '').trim() : '';
   // The mark is the accent on the gold tint where that reads; a theme where it does not keeps its ink.
   const markInk = contrast(j.accent, j.goldFaint) >= 4.5 ? j.accent : j.ink;
+  const tinted = useMemo(() => ({ locations, color: j.goldFaint, ink: markInk }), [locations, j.goldFaint, markInk]);
 
   return (
     <Pressable
@@ -46,23 +45,7 @@ export const RootAyahCard = memo(function RootAyahCard({ verseKey, place, locati
         <Text style={[styles.meaning, { color: j.soft }]}>{copy.ayahLoadFailed}</Text>
       ) : verse ? (
         <>
-          <View style={styles.words}>
-            {verse.words
-              .filter((w) => w.charType === 'word')
-              .map((w) => (
-                <QuranText
-                  key={w.location}
-                  accessibilityLanguage="ar"
-                  style={[
-                    styles.word,
-                    { color: j.ink },
-                    marked.has(w.location) && { color: markInk, backgroundColor: j.goldFaint },
-                  ]}
-                >
-                  {w.textUthmani}
-                </QuranText>
-              ))}
-          </View>
+          <MushafAyah verse={wordsOnly(verse)} size={24} align="start" tinted={tinted} />
           {meaning ? <Text style={[styles.meaning, { color: j.ink }]}>{meaning}</Text> : null}
         </>
       ) : (
@@ -83,14 +66,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   place: { fontFamily: 'Inter-Regular', fontSize: 13 },
-  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 6 },
-  word: {
-    fontFamily: 'AmiriQuran',
-    fontSize: 24,
-    lineHeight: 48,
-    borderRadius: 8,
-    paddingHorizontal: 2,
-    writingDirection: 'rtl',
-  },
   meaning: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
 });

@@ -5,9 +5,9 @@ import { arabicLineHeight } from '../../theme/arabicLine';
 import { retryAmber } from '../../theme/accents';
 import { blend, withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
-import { MAX_FONT_SCALE } from '../../theme/type';
-import { arabicA11y } from '../../ui/a11y';
 import { quranLtr } from '../../ui/quranDirection';
+import { useLoadPageFonts } from '../reader/studyGlyph';
+import { MushafWordText } from '../teacher/MushafAyah';
 import type { ReciteView } from './useReciteSession';
 
 /** The colours the recite words and controls are drawn in. */
@@ -167,8 +167,11 @@ const AyahWords = memo(
                   correcting && { borderWidth: 2, borderColor: tones.gold, borderRadius: 8, paddingHorizontal: 4 },
                 ]}
               >
-                <Text
-                  {...arabicA11y}
+                <MushafWordText
+                  word={{ textUthmani: word.text, codeV2: word.codeV2, v2Page: word.page }}
+                  size={WORD_SIZE}
+                  line={2.25}
+                  color={helped ? tones.goldText : tones.ink}
                   accessibilityLabel={
                     correcting
                       ? `${word.text}, ${copy.reciteCorrectWord(i + 1)}`
@@ -176,11 +179,7 @@ const AyahWords = memo(
                         ? `${word.text}, ${copy.reciteHelpedWord}`
                         : undefined
                   }
-                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  style={[styles.arabic, { color: helped ? tones.goldText : tones.ink, lineHeight: height }]}
-                >
-                  {word.text}
-                </Text>
+                />
               </View>
             );
           })}
@@ -213,6 +212,7 @@ const solidCard = (c: string) => (c.length === 9 && c.startsWith('#') ? c.slice(
 export function ReciteWords({ words, tones: over }: { words: ReciteView['words']; tones?: Partial<ReciteTones> }) {
   const tones = useReciteTones(over);
   const ayat = useMemo(() => groupByAyah(words), [words]);
+  useLoadPageFonts(words);
   return (
     <View style={styles.ayat}>
       {ayat.map((group) => (
@@ -227,7 +227,6 @@ const styles = StyleSheet.create({
   ayahCard: { borderRadius: 24, borderWidth: 1, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 12 },
   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 8 },
   word: { paddingHorizontal: 8 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: WORD_SIZE, writingDirection: 'rtl', textAlign: 'center' },
   blankBox: { width: 64, borderRadius: 14 },
   ayahNumber: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   ayahNumberText: { fontFamily: 'Inter-SemiBold', fontSize: 13, lineHeight: 16 },

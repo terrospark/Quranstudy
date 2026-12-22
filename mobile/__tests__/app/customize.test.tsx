@@ -9,7 +9,7 @@ import { DEFAULT_STUDY, useStudyPrefs } from '../../src/features/settings/studyP
 import { useThemeSettings } from '../../src/theme/settings';
 
 // Previews read Al-Fatihah from the reader's verses; these tests have no server, so the lines are empty.
-jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '', words: () => '' }) }));
+jest.mock('../../src/features/reader/useSampleAyat', () => ({ useSampleAyat: () => ({ verse: () => undefined }) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('../../src/haptics', () => ({ haptics: { select: jest.fn() } }));
 jest.mock('@react-native-async-storage/async-storage', () =>

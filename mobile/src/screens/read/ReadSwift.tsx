@@ -1,8 +1,9 @@
 import { router } from '../../navigation/router';
 import { useMemo, useState } from 'react';
-import { Divider, Gauge, HStack, Image, LazyVStack, Picker, Spacer, Text, TextField, VStack, ZStack } from '@expo/ui/swift-ui';
+import { View } from 'react-native';
+import { Divider, Gauge, HStack, Image, LazyVStack, Picker, RNHostView, Spacer, Text, TextField, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityHidden, accessibilityLabel, autocorrectionDisabled, background, clipShape, cornerRadius, font, foregroundStyle, frame, lineLimit,
+  accessibilityHidden, accessibilityLabel, autocorrectionDisabled, background, clipShape, cornerRadius, font, foregroundStyle, frame,
   padding, pickerStyle, strokeBorder, submitLabel, tag, textFieldStyle,
 } from '@expo/ui/swift-ui/modifiers';
 import { useVerseByKey } from '../../api/hifz';
@@ -15,6 +16,7 @@ import { OFTEN_RECITED, juzRows, juzStart, surahDescriptor, surahsByStartingJuz,
 import { surahSubtitle } from '../../features/read/surahSubtitle';
 import { openReader } from '../../features/reader/SurahList';
 import { filterSurahs } from '../../features/reader/surahChooser';
+import { MushafAyah } from '../../features/teacher/MushafAyah';
 import { readText } from './readText';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useThemeSettings } from '../../theme/settings';
@@ -177,16 +179,20 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
           alignment="center"
           modifiers={[...tappable(copy.readJuzStartsAt(juz.number, chapter.nameSimple, `${chapter.id}:${verse}`), () => openReader(`/reader/${chapter.id}?verse=${verse}`))]}
         >
-          <VStack alignment="leading" spacing={3}>
+          <VStack alignment="leading" spacing={3} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
             <Text modifiers={[swiftFont('uiSemiBold', 16), foregroundStyle(j.ink)]}>{copy.readJuzStart(juz.number)}</Text>
             <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.goldText)]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
             {preview.data?.textUthmani ? (
-              <Text modifiers={[foregroundStyle(j.ink), lineLimit(1)]}>{preview.data.textUthmani}</Text>
+              // The host view cuts at its edges, so the padding keeps tall marks whole; the row takes the tap.
+              <RNHostView matchContents={{ vertical: true }}>
+                <View pointerEvents="none" style={{ paddingVertical: 4 }}>
+                  <MushafAyah verse={preview.data} size={18} align="start" oneLine />
+                </View>
+              </RNHostView>
             ) : null}
           </VStack>
-          <Spacer />
           <Text modifiers={[swiftFont('uiMedium', 13), foregroundStyle(j.soft)]}>
             {String(preview.data?.pageNumber || chapter.firstPage)}
           </Text>

@@ -16,6 +16,7 @@ import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
 import { formBadgeText } from '../roots/grammarTerms';
 import { readerWords } from './text/readerWords';
+import { MushafWordText } from '../teacher/MushafAyah';
 
 /** Every word of one ayah with its meaning and root; tap a word to study it. */
 export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
@@ -78,6 +79,10 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
       onPress={() => openWord(word.location)}
       style={[sheet.row, styles.row, { borderColor: j.outline, backgroundColor: j.surface }]}
     >
+      {script === 'uthmani' && !segments ? (
+        // The row speaks the word.
+        <MushafWordText word={word} size={wordFontSize} line={face.lineRatio} color={j.ink} accessibilityLabel={null} style={styles.printed} />
+      ) : (
       <Text accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink, fontFamily: face.family, fontSize: wordFontSize, lineHeight: wordFontSize * face.lineRatio }]}>
         {segments
           ? segments.map((segment, i) => (
@@ -87,6 +92,7 @@ function WordRow({ word, info }: { word: Word; info: WordRoot | null | undefined
             ))
           : text}
       </Text>
+      )}
       <View style={styles.meaning}>
         <Text style={[sheet.rowText, { color: j.ink, fontSize: 16 * translationScale, fontFamily: 'Inter-SemiBold' }]}>
           {word.translation.text}
@@ -133,6 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  printed: { minWidth: 72, writingDirection: 'rtl', textAlign: 'auto' },
   arabic: {
     fontFamily: 'AmiriQuran',
     fontSize: 28,

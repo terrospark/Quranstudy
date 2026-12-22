@@ -1,3 +1,4 @@
+import { quranText } from '../../src/ui/QuranText';
 import { localDate } from '../../src/api/dates';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -150,7 +151,7 @@ describe('Read home in SwiftUI', () => {
     await fireEvent.press(screen.getByRole('radio', { name: "Juz'" }));
     expect(screen.getByText("Juz' 1")).toBeTruthy();
     expect(screen.getByText(/Al-Fatihah عربي · 1:1/)).toBeTruthy();
-    expect(screen.getAllByText('بِسْمِ اللَّهِ')).toHaveLength(1);
+    expect(screen.getAllByText(quranText('بِسْمِ اللَّهِ'), { includeHiddenElements: true })).toHaveLength(1);
     await fireEvent.press(screen.getByRole('button', { name: /^Juz' 1 starts at/ }));
     expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');
   });

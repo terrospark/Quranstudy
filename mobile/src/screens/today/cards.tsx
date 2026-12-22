@@ -1,8 +1,7 @@
 import { View } from 'react-native';
-import { quranStyle, quranText } from '../../ui/QuranText';
+import { MushafAyah } from '../../features/teacher/MushafAyah';
 import { Circle, HStack, Image, RNHostView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { accessibilityHidden, foregroundStyle, frame, strokeBorder } from '@expo/ui/swift-ui/modifiers';
-import { AccessibleText as RNText } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/AdhkarCard';
 import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
@@ -140,7 +139,7 @@ export function ReflectionSwift() {
   if (reflection.status === 'error') return <SwiftError error={reflection.error} onRetry={reflection.retry} />;
   // Today never shows a loading state: the card is left out until its ayahs are here.
   if (reflection.status === 'hidden' || reflection.status === 'empty') return null;
-  const { arabic, translation, credit } = reflection;
+  const { passage, translation, credit } = reflection;
   return (
     <SwiftCard testID="reflection-card">
       <HStack spacing={8} alignment="center">
@@ -150,9 +149,9 @@ export function ReflectionSwift() {
       </HStack>
       {/* The host view clips at its edges; the padding keeps tall marks on the first line and tails on the last inside it. */}
       <RNHostView matchContents={{ vertical: true }}>
-        <RNText accessibilityLanguage="ar" style={{ ...quranStyle(26), textAlign: 'center', writingDirection: 'rtl', color: j.ink }}>
-          {quranText(arabic)}
-        </RNText>
+        <View style={{ paddingVertical: 6 }}>
+          <MushafAyah verse={passage} size={26} asOne />
+        </View>
       </RNHostView>
       {translation.length > 0 ? <Text modifiers={[swiftFont('reading', 18, translation), foregroundStyle(j.ink)]}>{`“${translation}”`}</Text> : null}
       <Text modifiers={[swiftFont('uiMedium', 12.5), foregroundStyle(j.muted)]}>{credit}</Text>

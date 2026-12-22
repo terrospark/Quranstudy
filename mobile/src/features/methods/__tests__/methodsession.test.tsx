@@ -124,7 +124,9 @@ it('walks listen → repeat → test for one ayah of a method with listening', a
   await open();
   stepOf(1, 3);
   expect(screen.getByText(copy.methodListen)).toBeTruthy();
-  expect(screen.getByText('TEXT-1')).toBeTruthy();
+  // Drawn word by word from the Mushaf, spoken as one ayah.
+  expect(screen.getByText('W1-1')).toBeTruthy();
+  expect(screen.getByLabelText('TEXT-1')).toBeTruthy();
   await press(copy.methodNext);
 
   stepOf(2, 3);

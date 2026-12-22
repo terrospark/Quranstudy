@@ -14,6 +14,7 @@ import { inMvp } from '../../src/features/mvp';
 import { SurahMedallion } from '../../src/features/read/SurahMedallion';
 import { surahSubtitle } from '../../src/features/read/surahSubtitle';
 import { Column } from '../../src/ui/primitives/Column';
+import { MushafAyah } from '../../src/features/teacher/MushafAyah';
 import { relativeDay } from '../../src/features/read/relativeDay';
 import { OFTEN_RECITED, juzRows, juzStart, surahDescriptor, surahsByStartingJuz, type JuzRow } from '../../src/features/read/readLayout';
 import { ContinueNative, type RecentNativeItem } from '../../src/features/read/ReadNativeSections';
@@ -397,11 +398,7 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
-            {preview.data?.textUthmani ? (
-              <Text accessibilityLanguage="ar" numberOfLines={1} style={[styles.ayahPreview, { color: j.ink }]}>
-                {preview.data.textUthmani}
-              </Text>
-            ) : null}
+            {preview.data?.textUthmani ? <MushafAyah verse={preview.data} size={18} align="start" oneLine /> : null}
           </View>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>
             {preview.data?.pageNumber || chapter.firstPage}
@@ -443,7 +440,6 @@ const styles = StyleSheet.create({
   quarterNote: { fontFamily: 'Inter-Regular', fontSize: 13, marginBottom: 2 },
   juzRow: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 12 },
   juzNames: { flex: 1, gap: 3 },
-  ayahPreview: { fontFamily: 'AmiriQuran', fontSize: 17, writingDirection: 'rtl' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bookmarkBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   belovedWrap: { gap: 8 },

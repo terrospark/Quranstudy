@@ -71,7 +71,7 @@ export default function HifzTestRoute() {
   const found = useTestPassage(chosen ? chosen.range : null);
   // A quiz draws wrong choices from the whole surah (same query the passage used, so no extra request).
   const surah = useVerses(chosen && chosen.quiz !== 'none' ? chosen.range.chapter : 0);
-  const surahAyat = useMemo(() => (surah.data ?? []).map((v) => ({ verseKey: v.verseKey, text: v.textUthmani })), [surah.data]);
+  const surahAyat = useMemo(() => (surah.data ?? []).map((v) => ({ verseKey: v.verseKey, text: v.textUthmani, verse: v })), [surah.data]);
   // Mounted from the first screen to the last: the saving goes on while the summary is read.
   const submit = useSubmitTest(learnerId, step.name === 'summary' ? step.tallies : null);
 

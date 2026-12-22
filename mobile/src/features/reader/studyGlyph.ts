@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import type { Word } from '../../api/types';
-import { useQcfPageFont } from './qcfFont';
+import { ensureQcfFont, useQcfPageFont } from './qcfFont';
 import type { Script } from './readerSettings';
 
 /** What decides whether Study can draw a word in its printed Mushaf face. */
@@ -25,4 +26,12 @@ export function useStudyGlyph(word: Pick<Word, 'codeV2' | 'v2Page'> | undefined,
   const wanted = studyGlyphWanted(word, s);
   const family = useQcfPageFont(word?.v2Page ?? 0, wanted);
   return wanted && family ? { family, text: word!.codeV2! } : null;
+}
+
+/** Fetches the page fonts of words not yet shown, so a word does not change width as it is revealed. */
+export function useLoadPageFonts(words: readonly { page?: number }[]) {
+  const pages = [...new Set(words.map((w) => w.page))].join();
+  useEffect(() => {
+    for (const page of pages.split(',')) if (page) void ensureQcfFont(Number(page));
+  }, [pages]);
 }

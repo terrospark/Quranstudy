@@ -22,6 +22,7 @@ import { nastaliqText } from '../reader/MushafLines';
 import type { Script } from '../reader/readerSettings';
 import { readerWords } from '../reader/text/readerWords';
 import { formBadgeText } from '../roots/grammarTerms';
+import { MushafWordText } from '../teacher/MushafAyah';
 import { wordPageText } from '../roots/wordPageText';
 import { TafsirText } from './TafsirText';
 import { readingStyleColors, type TafsirReadingStyle } from '../../theme/readingStyles';
@@ -165,7 +166,8 @@ function InlineRoots({
             const rootMeanings = Array.isArray(rootObj.meaning) ? rootObj.meaning : [];
             const occurrences = typeof rootObj.occurrences === 'number' && rootObj.occurrences > 0 ? rootObj.occurrences : null;
             const matchedWord = wordByLocation.get(item.location);
-            const rawArabic = matchedWord ? wordText(matchedWord, script) : (item.lemma ?? '');
+            // The ayah's own word or none: a dictionary form never stands in for it.
+            const rawArabic = matchedWord ? wordText(matchedWord, script) : '';
             const displayArabic = script === 'indopak' ? nastaliqText(rawArabic) : rawArabic;
             const gloss = matchedWord?.translation.text || item.gloss || '';
             const translit = matchedWord?.transliteration.text || '';
@@ -259,6 +261,15 @@ function InlineRoots({
                             <Icon name="sound" size={13} color={accentColor} />
                           </Pressable>
                         )}
+                        {matchedWord && script === 'uthmani' ? (
+                          <MushafWordText
+                            word={matchedWord}
+                            size={22 * translationScale}
+                            color={textColor}
+                            accessibilityLabel={null}
+                            style={styles.wordArabicSample}
+                          />
+                        ) : (
                         <Text
                           accessibilityLanguage="ar"
                           style={[
@@ -273,6 +284,7 @@ function InlineRoots({
                         >
                           {displayArabic}
                         </Text>
+                        )}
                       </View>
                     </View>
                   )}
@@ -333,7 +345,8 @@ function InlineRoots({
           <View style={styles.particlesRow}>
             {particles.map((item) => {
               const matchedWord = wordByLocation.get(item.location);
-              const rawArabic = matchedWord ? wordText(matchedWord, script) : (item.lemma ?? '');
+              // The ayah's own word or none: a dictionary form never stands in for it.
+              const rawArabic = matchedWord ? wordText(matchedWord, script) : '';
               const displayArabic = script === 'indopak' ? nastaliqText(rawArabic) : rawArabic;
               const gloss = matchedWord?.translation.text || item.gloss || '';
               if (!displayArabic && !gloss) return null;
@@ -348,11 +361,13 @@ function InlineRoots({
                   }}
                   style={[styles.particleChip, { backgroundColor: withAlpha(textColor, 0.05), borderColor }]}
                 >
-                  {displayArabic !== '' && (
+                  {matchedWord && script === 'uthmani' ? (
+                    <MushafWordText word={matchedWord} size={17} color={textColor} accessibilityLabel={null} />
+                  ) : displayArabic !== '' ? (
                     <Text accessibilityLanguage="ar" style={[styles.particleArabic, { color: textColor, fontFamily: face.family }]}>
                       {displayArabic}
                     </Text>
-                  )}
+                  ) : null}
                   {gloss !== '' && (
                     <Text style={[styles.particleGloss, { color: mutedColor }]}>{gloss}</Text>
                   )}

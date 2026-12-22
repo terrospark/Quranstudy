@@ -98,7 +98,8 @@ describe('the ayah of a result', () => {
     expect(screen.getByTestId('mushaf-ayah-2:255')).toBeTruthy();
     expect(screen.getByText('printed-one')).toBeTruthy();
     expect(screen.getByLabelText(/^printed-two, /)).toBeTruthy();
-    expect(screen.queryByLabelText(/^printed-one/)).toBeNull();
+    // Spoken as itself, with no frame named after it.
+    expect(screen.queryByLabelText(/^printed-one, /)).toBeNull();
     expect(screen.queryByText('service-text')).toBeNull();
     expect(screen.getByText('A translation')).toBeTruthy();
   });

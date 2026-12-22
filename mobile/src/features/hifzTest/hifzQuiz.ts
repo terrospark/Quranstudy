@@ -1,3 +1,4 @@
+import type { Verse } from '../../api/types';
 import type { RecitePassage } from '../recite/useRecitePassage';
 import { testWords, type TestWord } from './hifzTest';
 
@@ -16,11 +17,18 @@ export function seededRandom(seed: number): Rand {
   };
 }
 
+/** An ayah to choose from; `verse` holds its printed words, for drawing it. */
+export interface QuizAyah {
+  verseKey: string;
+  text: string;
+  verse?: Verse;
+}
+
 /** Texts are the API's own strings, never edited. */
 export interface NextAyahQuestion {
   kind: 'nextAyah';
-  prompt: { verseKey: string; text: string };
-  options: { verseKey: string; text: string }[];
+  prompt: QuizAyah;
+  options: QuizAyah[];
   answer: number;
 }
 
@@ -29,7 +37,7 @@ export interface FillBlankQuestion {
   verseKey: string;
   words: TestWord[];
   blank: number;
-  options: string[];
+  options: TestWord[];
   answer: number;
 }
 
@@ -62,7 +70,7 @@ function pickDistinct<T>(pool: readonly T[], text: (item: T) => string, taken: s
 
 /** Prompt ayah at `index`; options: the next ayah plus up to 3 others from the passage's surah, shuffled. Null for the last ayah of the surah. */
 export function nextAyahQuestion(
-  ayat: readonly { verseKey: string; text: string }[],
+  ayat: readonly QuizAyah[],
   index: number,
   rand: Rand,
 ): NextAyahQuestion | null {
@@ -72,10 +80,10 @@ export function nextAyahQuestion(
   const others = ayat.filter((_, i) => i !== index && i !== index + 1);
   const wrong = pickDistinct(others, (a) => a.text, [next.text], OTHERS, rand);
   if (wrong.length < 1) return null;
-  const options = shuffled([next, ...wrong], rand).map((o) => ({ verseKey: o.verseKey, text: o.text }));
+  const options = shuffled([next, ...wrong], rand);
   return {
     kind: 'nextAyah',
-    prompt: { verseKey: prompt.verseKey, text: prompt.text },
+    prompt,
     options,
     answer: options.findIndex((o) => o.verseKey === next.verseKey),
   };
@@ -88,17 +96,17 @@ export function fillBlankQuestion(passage: RecitePassage, ayahIndex: number, ran
   const words = testWords({ ...passage, ayat: [ayah] });
   if (words.length === 0) return null;
   const blank = words.length > 1 ? 1 + Math.floor(rand() * (words.length - 1)) : 0;
-  const answer = words[blank].text;
-  const wrong = pickDistinct(testWords(passage), (w) => w.text, [answer], OTHERS, rand);
+  const answer = words[blank];
+  const wrong = pickDistinct(testWords(passage), (w) => w.text, [answer.text], OTHERS, rand);
   if (wrong.length < 1) return null;
-  const options = shuffled([answer, ...wrong.map((w) => w.text)], rand);
+  const options = shuffled([answer, ...wrong], rand);
   return { kind: 'fillBlank', verseKey: ayah.verseKey, words, blank, options, answer: options.indexOf(answer) };
 }
 
 /** A next-ayah question for passage ayah `i`, only when the answer (the next ayah) is itself in the passage. */
 function nextAyahInPassage(
   passage: RecitePassage,
-  surahAyat: readonly { verseKey: string; text: string }[],
+  surahAyat: readonly QuizAyah[],
   i: number,
   rand: Rand,
 ): NextAyahQuestion | null {
@@ -112,7 +120,7 @@ function nextAyahInPassage(
 export function buildQuiz(
   kind: 'nextAyah' | 'fillBlank',
   passage: RecitePassage,
-  surahAyat: readonly { verseKey: string; text: string }[],
+  surahAyat: readonly QuizAyah[],
   count: number,
   rand: Rand,
 ): HifzQuestion[] {

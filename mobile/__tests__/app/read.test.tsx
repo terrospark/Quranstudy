@@ -1,3 +1,4 @@
+import { quranText } from '../../src/ui/QuranText';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { copy } from '../../src/copy';
@@ -85,6 +86,8 @@ it('switches between grouped surahs and juz starts', async () => {
   await fireEvent.press(screen.getByRole('tab', { name: "Juz'" }));
   expect(screen.getByText("Juz' 1", { exact: true })).toBeTruthy();
   expect(screen.getByText("Juz' 1 start")).toBeTruthy();
+  // The opening ayah is Quran, so it is never drawn in the font of the surah names.
+  expect(StyleSheet.flatten(screen.getByText(quranText('بِسْمِ اللَّهِ')).props.style).fontFamily).toBe('UthmanicHafs');
   expect(screen.queryByText('Al-Fatihah')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: /^Juz' 1 starts at/ }));
   expect(router.push).toHaveBeenCalledWith('/reader/1?verse=1');

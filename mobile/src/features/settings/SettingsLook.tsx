@@ -1,4 +1,4 @@
-import { QuranText } from '../../ui/QuranText';
+import { MushafAyah, joined } from '../teacher/MushafAyah';
 import { useSampleAyat } from '../reader/useSampleAyat';
 import { router } from '../../navigation/router';
 import { StyleSheet, View } from 'react-native';
@@ -9,7 +9,6 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
-import { quranLtr } from '../../ui/quranDirection';
 import { useReaderSettings } from '../reader/readerSettings';
 import { MATCH_APP_PAPER, useMushafStyle, type MushafPaperId, type MushafStyleId } from '../reader/mushafStyles';
 import { APPEARANCES } from './options';
@@ -35,9 +34,9 @@ const paperChoices = (): { value: MushafPaperId; label: string }[] => [
 function PagePreview({ paper }: { paper: MushafPaperId }) {
   const j = useJariya();
   const s = useMushafStyle(paper);
-  const { ayah } = useSampleAyat();
+  const { verse } = useSampleAyat();
   // Three lines of Al-Fatihah, read from the reader's verses: enough page to judge the paper and ink.
-  const lines = [`${ayah(2)} ${ayah(3)}`, `${ayah(4)} ${ayah(5)}`, ayah(6)];
+  const lines = [[2], [3, 4], [5]].map((ayat) => joined(ayat.map(verse)));
   return (
     <View
       testID="settings-look-preview"
@@ -45,18 +44,9 @@ function PagePreview({ paper }: { paper: MushafPaperId }) {
       accessibilityLabel={settingsText.lookPreview}
       style={[styles.preview, { backgroundColor: s.page, borderColor: j.cardBorder }]}
     >
-      {lines.map((line, i) => (
-        <QuranText
-          key={i}
-          accessible={false}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={1}
-          style={[styles.line, { color: s.ink }]}
-        >
-          {line}
-        </QuranText>
-      ))}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {lines.map((line, i) => (line ? <MushafAyah key={i} verse={line} size={17} maxScale={1} ink={s.ink} oneLine /> : null))}
+      </View>
       <Glass kind="chrome" strength="bar" radius={22} style={styles.dock}>
         {[settingsText.dockPages, settingsText.dockMeaning, settingsText.dockText, settingsText.dockListen].map((label) => (
           <Text key={label} accessible={false} maxFontSizeMultiplier={1} style={[styles.dockLabel, { color: j.ink }]}>
@@ -151,7 +141,6 @@ export function SettingsLookCard() {
 const styles = StyleSheet.create({
   inner: { padding: 12, gap: 14 },
   preview: { height: 142, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', paddingHorizontal: 12, paddingTop: 6 },
-  line: { ...quranLtr, fontFamily: 'AmiriQuran', fontSize: 19.5, lineHeight: 34, textAlign: 'center', writingDirection: 'rtl' },
   dock: {
     position: 'absolute',
     left: 44,

@@ -1,4 +1,4 @@
-import { QuranText } from '../../ui/QuranText';
+import { MushafAyah } from '../teacher/MushafAyah';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -42,7 +42,7 @@ export function ReflectStep() {
   } else if (reflection.status === 'ready') {
     body = (
       <Card testID="session-reflection-card" style={styles.reflectionCard}>
-        <QuranText accessibilityLanguage="ar" style={[styles.arabic, { color: j.ink }]}>{reflection.arabic}</QuranText>
+        <MushafAyah verse={reflection.passage} size={32} asOne />
         {reflection.translation.length > 0 && (
           <Text style={[styles.translation, { color: j.ink }]}>{`“${reflection.translation}”`}</Text>
         )}
@@ -70,7 +70,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { padding: 20, gap: 16 },
   reflectionCard: { padding: 20, gap: 16 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 32, lineHeight: 68, textAlign: 'center', writingDirection: 'rtl' },
   translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 26 },
   credit: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
 });

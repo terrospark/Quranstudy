@@ -9,7 +9,9 @@ import type { Verse } from '../../api/types';
 import { useJariya } from '../../theme/theme';
 import { readingStyleColors } from '../../theme/readingStyles';
 import { withAlpha } from '../../theme/contrast';
+import { AR } from '../grammar/arabicFace';
 import { sheet } from './sheetStyles';
+import { uthmanicHafsText } from './uthmanicHafsText';
 import { useReaderSettings } from './readerSettings';
 import { TAJWEED_RULES, parseTajweed, tajweedColour, type TajweedRule, type TajweedSegment } from './tajweed';
 import { quranLtr } from '../../ui/quranDirection';
@@ -128,7 +130,7 @@ export function TajweedLegend({ chapter }: { chapter?: number }) {
                         <Text accessibilityLanguage="ar" style={[styles.wordText, { color: page.text }]}>
                           {segments.map((segment, at) => (
                             <Text key={at} style={segment.rule === rule ? { color: colour } : undefined}>
-                              {segment.text}
+                              {uthmanicHafsText(segment.text)}
                             </Text>
                           ))}
                         </Text>
@@ -168,7 +170,8 @@ const styles = StyleSheet.create({
   count: { fontFamily: 'Inter-SemiBold', fontSize: 12, marginTop: 2 },
   words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   word: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  wordText: { fontFamily: 'AmiriQuran', fontSize: 22, lineHeight: 38, textAlign: 'center' },
+  // A page glyph has one colour, so a word coloured by rule is the same text in the Hafs face.
+  wordText: { fontFamily: 'UthmanicHafs', fontSize: 22, lineHeight: 38, textAlign: 'center' },
   wordRef: { fontFamily: 'Inter-Regular', fontSize: 11, opacity: 0.75 },
   more: { fontFamily: 'Inter-Regular', fontSize: 12, alignSelf: 'center', opacity: 0.75 },
   specimenBadge: {
@@ -187,10 +190,11 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 3.5,
   },
+  // A letter on its own is not Quran, so it wears the lesson face.
   specimenText: {
-    fontFamily: 'AmiriQuran',
-    fontSize: 26,
-    lineHeight: 42,
+    fontFamily: AR,
+    fontSize: 22,
+    lineHeight: 46,
     textAlign: 'center',
   },
   ruleBody: {

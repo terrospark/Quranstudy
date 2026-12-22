@@ -1,4 +1,3 @@
-import { QURAN_FAMILY, quranText } from '../../ui/QuranText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from '../../navigation/router';
@@ -15,6 +14,7 @@ import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
+import { MushafWordText } from '../teacher/MushafAyah';
 import { listenText } from './listenText';
 import { glowInkBox, glowInkPad } from './glowText';
 import { withAlpha } from '../../theme/contrast';
@@ -81,8 +81,8 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
   // always in Listen's own gold.
   const glowing = useReaderSettings((s) => s.highlightStyle) === 'glow';
   const glow = { color: j.ink, textShadowColor: j.gold, textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } };
-  // Uthmani is drawn in the Mushaf's own face, so Listen looks like the page it is read from.
-  const face = script === 'uthmani' ? { ...arabicFace(script), family: QURAN_FAMILY } : arabicFace(script);
+  const face = arabicFace(script);
+  const line = Math.max(face.lineRatio, 2.1);
   const said = useSaidWord(verse.verseKey, true);
   const size = 30 * face.sizeFactor;
   // Footnote markers such as `<sup foot_note=1>1</sup>` are left out, number and all, as the reader does.
@@ -102,24 +102,29 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
           .map((w) => {
             const on = said === w.position;
             const done = said !== null && w.position < said;
+            const extra = [
+              // iOS cuts a word's ink at its own box; the pad (cancelled by the margin) keeps tall marks whole.
+              { paddingVertical: inkPad, marginVertical: -inkPad },
+              glowing && glowInkBox(glowInkPad(glow)),
+              on && glowing && glow,
+            ];
             return (
               <View
                 key={w.position}
                 testID={on ? 'listen-word-on' : undefined}
                 style={[styles.word, on && !glowing && { backgroundColor: withAlpha(j.gold, 0.3) }, done && styles.wordDone]}
               >
-                <Text
-                  maxFontSizeMultiplier={1.2}
-                  style={[
-                    { fontFamily: face.family, fontSize: size, lineHeight: size * Math.max(face.lineRatio, 2.1), color: j.ink, writingDirection: 'rtl' },
-                    // iOS cuts a word's ink at its own box; the pad (cancelled by the margin) keeps tall marks whole.
-                    { paddingVertical: inkPad, marginVertical: -inkPad },
-                    glowing && glowInkBox(glowInkPad(glow)),
-                    on && glowing && glow,
-                  ]}
-                >
-                  {script === 'uthmani' ? quranText(wordText(w, script)) : wordText(w, script)}
-                </Text>
+                {script === 'uthmani' ? (
+                  // Uthmani is the printed page's own word, so Listen looks like the page it is read from.
+                  <MushafWordText word={w} size={size} line={line} color={j.ink} maxScale={1.2} accessibilityLabel={null} style={extra} />
+                ) : (
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    style={[{ fontFamily: face.family, fontSize: size, lineHeight: size * line, color: j.ink, writingDirection: 'rtl' }, extra]}
+                  >
+                    {wordText(w, script)}
+                  </Text>
+                )}
               </View>
             );
           })}

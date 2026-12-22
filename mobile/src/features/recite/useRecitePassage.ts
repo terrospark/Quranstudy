@@ -11,11 +11,11 @@ export interface RecitePassage {
   from: number;
   to: number;
   /** Each word's text is the API's own, untouched. */
-  /** `page`: the printed (QCF V2) page the word sits on; always set from the API (optional only for fixtures). */
+  /** `codeV2`: the word's glyph in that page's font. `page`: the printed (QCF V2) page the word sits on; always set from the API (optional only for fixtures). */
   ayat: {
     verseKey: string;
     number: number;
-    words: { text: string; key: string; audioUrl: string | null; page?: number }[];
+    words: { text: string; key: string; audioUrl: string | null; page?: number; codeV2?: string }[];
   }[];
 }
 

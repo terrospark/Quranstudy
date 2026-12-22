@@ -72,6 +72,8 @@ export function passageFromVerses(range: PassageRange, verses: readonly Verse[],
           key: `${v.verseKey}:${w.position}`,
           audioUrl: w.audioUrl,
           page: w.v2Page ?? w.pageNumber,
+          // A glyph is only right in its own page's font, so without that page there is no glyph.
+          codeV2: w.v2Page ? w.codeV2 : undefined,
         })),
     }));
   if (ayat.length !== range.to - range.from + 1) return null;

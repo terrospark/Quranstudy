@@ -17,7 +17,7 @@ jest.mock('../../../haptics', () => ({ haptics: { tick: jest.fn(), select: jest.
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('../useSampleAyat', () => ({ useSampleAyat: () => ({ ayah: () => '' }) }));
+jest.mock('../useSampleAyat', () => ({ useSampleAyat: () => ({ verse: () => undefined }) }));
 jest.mock('../../../api/roots', () => ({
   useAyahRoots: () => ({
     data: [
