@@ -57,19 +57,32 @@ font = fn('hb_font_create', P, P)(face)
 UPEM = fn('hb_face_get_upem', U, P)(face)
 fn('hb_font_set_scale', None, P, I, I)(font, UPEM, UPEM)
 
-# The outline of the glyph being drawn, y down as SVG has it.
+# The outline of the glyph being drawn, y down as SVG has it. Each step is written from the point before
+# it: the same whole-number points in fewer characters, which keeps the file small in the app's JavaScript.
 path = []
-n = lambda *a: ' '.join(f'{v:.0f}' for v in a)
+here = [0, 0]
 MOVE = C.CFUNCTYPE(None, P, P, P, F, F, P)
 QUAD = C.CFUNCTYPE(None, P, P, P, F, F, F, F, P)
 CUBE = C.CFUNCTYPE(None, P, P, P, F, F, F, F, F, F, P)
 SHUT = C.CFUNCTYPE(None, P, P, P, P)
+
+
+def step(letter, *font_points):
+    """One SVG command. A move is absolute, so no part of a glyph depends on where the last one closed."""
+    points = [round(v) if i % 2 == 0 else round(-v) for i, v in enumerate(font_points)]
+    from_ = [0, 0] if letter == 'M' else here
+    values = [v - from_[i % 2] for i, v in enumerate(points)]
+    here[:] = points[-2:]
+    # A minus sign parts two numbers by itself.
+    path.append(letter + ' '.join(map(str, values)).replace(' -', '-'))
+
+
 callbacks = {
-    'move_to': (MOVE, MOVE(lambda a, b, c, x, y, z: path.append('M' + n(x, -y)))),
-    'line_to': (MOVE, MOVE(lambda a, b, c, x, y, z: path.append('L' + n(x, -y)))),
-    'quadratic_to': (QUAD, QUAD(lambda a, b, c, p, q, x, y, z: path.append('Q' + n(p, -q, x, -y)))),
-    'cubic_to': (CUBE, CUBE(lambda a, b, c, p, q, r, s, x, y, z: path.append('C' + n(p, -q, r, -s, x, -y)))),
-    'close_path': (SHUT, SHUT(lambda a, b, c, z: path.append('Z'))),
+    'move_to': (MOVE, MOVE(lambda a, b, c, x, y, z: step('M', x, y))),
+    'line_to': (MOVE, MOVE(lambda a, b, c, x, y, z: step('l', x, y))),
+    'quadratic_to': (QUAD, QUAD(lambda a, b, c, p, q, x, y, z: step('q', p, q, x, y))),
+    'cubic_to': (CUBE, CUBE(lambda a, b, c, p, q, r, s, x, y, z: step('c', p, q, r, s, x, y))),
+    'close_path': (SHUT, SHUT(lambda a, b, c, z: path.append('z'))),
 }
 pen = fn('hb_draw_funcs_create', P)()
 for name, (kind, callback) in callbacks.items():
