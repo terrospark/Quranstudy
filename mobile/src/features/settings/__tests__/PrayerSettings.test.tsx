@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Location from 'expo-location';
+import { AppState, Linking } from 'react-native';
 import { PrayerSettingsPanel } from '../PrayerSettings';
 import { copy } from '../../../copy';
 import { resolvePrayerLocation } from '../../prayer/resolveLocation';
@@ -9,9 +11,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+let mockStatus = 'unavailable';
+const mockRequest = jest.fn();
 jest.mock('../../prayer/location', () => ({
-  usePrayerLocation: () => ({ status: 'unavailable', request: jest.fn() }),
+  usePrayerLocation: () => ({ status: mockStatus, request: mockRequest }),
 }));
+jest.mock('expo-location', () => ({ getForegroundPermissionsAsync: jest.fn() }));
 jest.mock('../../prayer/usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
 describe('PrayerSettingsPanel colours', () => {
@@ -84,5 +89,38 @@ describe('PrayerSettingsPanel', () => {
     expect(usePrayerSettings.getState().method).toBe('karachi');
     await fireEvent.press(screen.getByTestId('prayer-hijri-1'));
     expect(usePrayerSettings.getState().hijriAdjustment).toBe(1);
+  });
+});
+
+describe('PrayerSettingsPanel with location refused', () => {
+  afterEach(() => {
+    mockStatus = 'unavailable';
+    usePrayerSettings.setState({ useDeviceLocation: false });
+  });
+
+  it('opens the phone settings, and uses the location once it is allowed there', async () => {
+    mockStatus = 'denied';
+    usePrayerSettings.setState({ useDeviceLocation: true });
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    await render(<PrayerSettingsPanel />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(open).toHaveBeenCalledTimes(1);
+
+    const back = async (granted: boolean) => {
+      jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({ granted } as never);
+      await act(async () => listen.mock.calls.at(-1)?.[1]('active'));
+    };
+    mockRequest.mockClear();
+    await back(false);
+    expect(mockRequest).not.toHaveBeenCalled();
+    await back(true);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no such button when the phone gave no reason to', async () => {
+    usePrayerSettings.setState({ useDeviceLocation: true });
+    await render(<PrayerSettingsPanel />);
+    expect(screen.queryByTestId('prayer-open-settings')).toBeNull();
   });
 });

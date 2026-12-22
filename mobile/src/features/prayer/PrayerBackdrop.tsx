@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { starPath } from '../today/HeroBackdrop';
 import { useJariya } from '../../theme/theme';
@@ -30,6 +30,10 @@ export function arcPoint(t: number, width: number, height: number) {
 
 const TILE = 36;
 const TILE_STAR = starPath(TILE / 2, TILE / 2, 9);
+/** The night moon stands at the top of the arc: clear of the Qibla button, whichever side that is on. */
+export const moonPoint = (width: number) => ({ x: width / 2, y: 22 });
+/** Past this text size the card's title reaches the middle, so the moon is left out. */
+const MOON_MAX_FONT_SCALE = 1.3;
 /** A crescent: a full disc with a smaller disc cut out towards the top-right. */
 const CRESCENT = 'M0,-9A9,9 0 1 0 9,0A7,7 0 1 1 0,-9Z';
 
@@ -46,6 +50,7 @@ interface Props {
 export function PrayerBackdrop({ times, now = new Date() }: Props) {
   const j = useJariya();
   const k = useDecorStrength();
+  const { fontScale } = useWindowDimensions();
   const [size, setSize] = useState({ width: 0, height: 0 });
   if (j.highContrast || k === 0) return null;
   const { width, height } = size;
@@ -60,7 +65,8 @@ export function PrayerBackdrop({ times, now = new Date() }: Props) {
           const at = times[name]?.getTime();
           return at === undefined ? null : Math.min(1, Math.max(0, (at - (fajr as number)) / span));
         }).filter((t): t is number => t !== null);
-  const marker = width > 0 ? (progress === null ? { x: width - 34, y: 30 } : arcPoint(progress, width, height)) : null;
+  const moon = fontScale <= MOON_MAX_FONT_SCALE ? moonPoint(width) : null;
+  const marker = width > 0 ? (progress === null ? moon : arcPoint(progress, width, height)) : null;
   const arc = width > 0 ? arcPoint(0, width, height) : null;
 
   return (
