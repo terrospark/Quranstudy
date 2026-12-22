@@ -312,9 +312,14 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     const target = spreadIndex(page);
     if (target === indexRef.current) {
       followArmed.current = true;
+      // On an open spread the recitation may be on either page: that one is kept when a tablet is turned upright.
+      currentPageRef.current = page;
       return;
     }
     if (!followArmed.current) return;
+    // Remembered here, not when the scroll settles: a scroll made by the app need not report its end,
+    // and a rotation goes back to the page remembered.
+    currentPageRef.current = page;
     indexRef.current = target;
     onPageChange?.(page);
     warmNeighbours(page);

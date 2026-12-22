@@ -149,6 +149,33 @@ describe('Mushaf edge cases', () => {
     usePlayer.setState({ chapter: null, verseKey: null, playing: false });
   });
 
+  it.each([
+    ['phone', { width: 390, height: 844 }, { width: 844, height: 390 }, 304],
+    ['small phone', { width: 320, height: 568 }, { width: 568, height: 320 }, 304],
+    ['tablet, to two pages', { width: 820, height: 1180 }, { width: 1180, height: 820 }, 152],
+  ])('%s: rotating after the recitation turned the page keeps the new page', async (_name, upright, sideways, item) => {
+    const { useReaderSettings: rs } = jest.requireActual('../readerSettings');
+    rs.setState({ followRecitation: true, reciterSource: 'mp3quran' });
+    mockWindow = { ...mockWindow, ...upright };
+    width = upright.width;
+    const onPageChange = jest.fn();
+    const view = await render(wrap(<MushafPager {...props} onPageChange={onPageChange} />));
+    await settleAt(303); // page 304
+    queryClient.setQueryData(['page', 305], [{ verseKey: '18:200', verseNumber: 200, pageNumber: 305 }]);
+    // The recitation turns the page. A scroll made by the app need not report a momentum end.
+    await act(async () => usePlayer.setState({ chapter: 18, verseKey: '18:200', playing: true }));
+    expect(listIndexNow()).toBe(304);
+    await act(async () => usePlayer.setState({ playing: false }));
+    mounts = [];
+    mockWindow = { ...mockWindow, ...sideways };
+    width = sideways.width;
+    await view.rerender(wrap(<MushafPager {...props} onPageChange={onPageChange} />));
+    // Never by way of the old page.
+    expect([...new Set(mounts.map((m) => m.index))]).toEqual([item]);
+    expect(onPageChange).toHaveBeenLastCalledWith(305);
+    usePlayer.setState({ chapter: null, verseKey: null, playing: false });
+  });
+
   it('phone locked while reading Al-Kahf and listening to Al-Baqarah: Continue stays on Al-Kahf', async () => {
     (AppState as unknown as { currentState: string }).currentState = 'background';
     useReaderPosition.setState({ lastReaderPath: '/reader/18?verse=40' });
