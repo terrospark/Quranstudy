@@ -6,13 +6,24 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useJariya } from '../../theme/theme';
 import { haptics } from '../../haptics';
 import { MAX_FONT_SCALE } from '../../theme/type';
+import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { sheet } from './sheetStyles';
+import { offlineText } from './text/readerWords';
 import {
   JUZ_PAGE_RANGES,
   isQcfJuzCached,
   useOfflineMushaf,
+  type BatchTask,
   type JuzPageRange,
 } from './qcfFont';
+
+/** "Juz 3: 4 / 20": what is being downloaded and how far it is. */
+function downloadingLine(task: BatchTask, done: number, total: number): string {
+  if (task === 'all') return offlineText('downloadingAll', { done, total });
+  if (task === null) return offlineText('downloading', { done, total });
+  return offlineText('downloadingJuz', { n: task, done, total });
+}
 
 /**
  * Offline Mushaf Pack manager.
@@ -26,7 +37,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
     isDownloading,
     total,
     completed,
-    currentTaskName,
+    task,
     downloadAll,
     downloadJuz,
     cancel,
@@ -50,10 +61,10 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       return;
     }
     confirmAction({
-      title: 'Clear Offline Fonts',
-      body: 'This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.',
-      cancel: 'Cancel',
-      confirm: 'Clear',
+      title: offlineText('clearTitle'),
+      body: offlineText('clearBody'),
+      cancel: copy.cancel,
+      confirm: offlineText('clear'),
       destructive: true,
       onConfirm: () => void clearCache(),
     });
@@ -73,22 +84,22 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       >
         <View style={styles.juzMeta}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.juzTitle, { color: j.ink }]}>
-            {`Juz ${item.juz}`}
+            {copy.targetJuz(item.juz)}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.juzSubtitle, { color: j.muted }]}>
-            {`Pages ${item.startPage}–${item.endPage} (${item.pageCount} pages)`}
+            {offlineText('pages', { from: item.startPage, to: item.endPage, n: item.pageCount })}
           </Text>
         </View>
         {ready ? (
           <View style={[styles.badgeReady, { backgroundColor: `${j.accent}1A` }]}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.badgeReadyText, { color: j.accent }]}>
-              ✓ Ready
+              {`✓ ${t('listenScreen.ready')}`}
             </Text>
           </View>
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Download Juz ${item.juz}`}
+            accessibilityLabel={offlineText('downloadJuz', { n: item.juz })}
             disabled={isDownloading}
             onPress={() => handleDownloadJuz(item.juz)}
             style={[
@@ -97,7 +108,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
             ]}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.juzDownloadText, { color: j.ink }]}>
-              Download
+              {t('readerDock.download')}
             </Text>
           </Pressable>
         )}
@@ -110,11 +121,11 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       {/* Sheet Header */}
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={[sheet.heading, { color: j.ink }]}>
-          Offline Mushaf
+          {t('settingsScreen.offlineMushaf')}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={copy.readerClose}
           onPress={() => {
             void haptics.select();
             if (router.canGoBack()) router.back();
@@ -123,7 +134,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
           style={[styles.donePill, { borderColor: j.outline, backgroundColor: j.surface }]}
         >
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.doneText, { color: j.ink }]}>
-            Done
+            {copy.done}
           </Text>
         </Pressable>
       </View>
@@ -132,12 +143,12 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
       <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
         <View style={styles.cardHeader}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
-            Madinah Mushaf Fonts
+            {offlineText('fonts')}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardSubtitle, { color: j.muted }]}>
             {stats.isComplete
-              ? `All 604 pages ready for offline reading (~${stats.totalSizeMb} MB)`
-              : `${stats.downloadedCount} of 604 pages cached (~${stats.totalSizeMb} MB)`}
+              ? offlineText('allReady', { mb: stats.totalSizeMb })
+              : offlineText('someReady', { n: stats.downloadedCount, mb: stats.totalSizeMb })}
           </Text>
         </View>
 
@@ -156,36 +167,36 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
           <View style={styles.downloadingRow}>
             <ActivityIndicator size="small" color={j.accent} />
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.downloadingText, { color: j.ink }]}>
-              {`${currentTaskName ?? 'Downloading'}: ${completed} / ${total}`}
+              {downloadingLine(task, completed, total)}
             </Text>
             <Pressable accessibilityRole="button" onPress={cancel} style={styles.cancelBtn}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: 'Inter-SemiBold' }}>
-                Cancel
+                {copy.cancel}
               </Text>
             </Pressable>
           </View>
         ) : stats.isComplete ? (
           <View style={styles.completeRow}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.completeText, { color: j.accent }]}>
-              ✓ Complete Mushaf is stored on your device.
+              {`✓ ${offlineText('complete')}`}
             </Text>
           </View>
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Download full Mushaf"
+            accessibilityLabel={offlineText('downloadFull')}
             onPress={handleDownloadAll}
             style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryBtnText, { color: j.buttonInk }]}>
-              {stats.downloadedCount > 0 ? 'Download Remaining Pages' : 'Download Full Mushaf (604 Pages)'}
+              {stats.downloadedCount > 0 ? offlineText('downloadRest') : offlineText('downloadFullPages')}
             </Text>
           </Pressable>
         )}
       </View>
 
       {/* Per-Juz Breakdown Header */}
-      <Text style={[sheet.label, { color: j.muted }]}>DOWNLOAD BY JUZ (PARAH)</Text>
+      <Text style={[sheet.label, { color: j.muted }]}>{offlineText('byJuz')}</Text>
 
       {/* Juz List inside the single ScrollView so formSheet never overlaps headers */}
       <View style={[styles.juzCard, { backgroundColor: j.surface, borderColor: j.outline }]}>
@@ -196,12 +207,12 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
         <View style={styles.footerWrap}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear Font Cache"
+            accessibilityLabel={offlineText('clearCache')}
             onPress={handleClear}
             style={styles.clearBtn}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.clearBtnText, { color: j.muted }]}>
-              Clear Font Cache
+              {offlineText('clearCache')}
             </Text>
           </Pressable>
         </View>

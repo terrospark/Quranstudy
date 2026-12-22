@@ -306,7 +306,7 @@ export function ReciterSheetSwift() {
       {reciters.error ? (
         <SwiftError error={reciters.error} message={copy.errorReciters} onRetry={() => void reciters.refetch()} />
       ) : reciters.isLoading || !reciters.data ? (
-        <SwiftLoading label="Loading" />
+        <SwiftLoading label={copy.readLoading} />
       ) : (
         <LazyVStack alignment="leading" spacing={16}>
           {people.length === 0 ? (

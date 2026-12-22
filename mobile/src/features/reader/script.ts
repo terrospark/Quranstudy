@@ -1,11 +1,12 @@
+import { t } from '../../i18n/store';
 import type { Script } from './readerSettings';
 
 /** The script choices, as the settings control lists them. */
 export const SCRIPTS: readonly { value: Script; label: string; description: string; preview: string }[] = [
-  { value: 'uthmani', label: 'Uthmani', description: 'Uthmani script in Amiri Quran', preview: 'بِسْمِ ٱللَّهِ' },
-  { value: 'naskh', label: 'Naskh', description: 'Same Uthmani text in Scheherazade New, a clearer book face', preview: 'بِسْمِ ٱللَّهِ' },
-  { value: 'imlaei', label: 'Modern spelling', description: 'Everyday Arabic spelling in Scheherazade New', preview: 'بِسْمِ اللَّهِ' },
-  { value: 'indopak', label: 'IndoPak', description: 'IndoPak Quran spelling in a Nastaliq face', preview: 'بِسۡمِ اللَّهِ' },
+  { value: 'uthmani', get label() { return t('scriptNames.uthmani.label'); }, get description() { return t('scriptNames.uthmani.description'); }, preview: 'بِسْمِ ٱللَّهِ' },
+  { value: 'naskh', get label() { return t('scriptNames.naskh.label'); }, get description() { return t('scriptNames.naskh.description'); }, preview: 'بِسْمِ ٱللَّهِ' },
+  { value: 'imlaei', get label() { return t('scriptNames.modern.label'); }, get description() { return t('scriptNames.modern.description'); }, preview: 'بِسْمِ اللَّهِ' },
+  { value: 'indopak', get label() { return t('scriptNames.indopak.label'); }, get description() { return t('scriptNames.indopak.description'); }, preview: 'بِسۡمِ اللَّهِ' },
 ];
 
 /** How one script is drawn: its font, its size relative to the reader's text size, and its line height. */

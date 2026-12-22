@@ -7,9 +7,9 @@ import {
   useWordGrammar,
   type LemmaParadigmForm,
   type RootOccurrence,
-  type WordGrammar,
 } from '../../api/roots';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { useIsGuest } from '../../state/auth';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -19,6 +19,8 @@ import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
 import { RootAyahRow } from './RootAyahRow';
 import { WordAyahRow } from './WordAyahRow';
+import { grammarChips, grammarIsEnglish, grammarLine, grammarTerm } from './grammarTerms';
+import { wordPageText } from './wordPageText';
 
 /** The parsed grammar fields shown as compact chips below a word's gloss. */
 export function WordGrammarLine({
@@ -39,14 +41,16 @@ export function WordGrammarLine({
 
   if (variant === 'panel') {
     const chips = grammarChips(data);
-    if (!data.line && chips.length === 0) return null;
+    // The server's sentence is English: elsewhere the chips above already say it.
+    const line = grammarIsEnglish() ? data.line : null;
+    if (!line && chips.length === 0) return null;
     return (
       <Glass testID="word-grammar-card" style={styles.panel}>
         <Text accessibilityRole="header" style={[styles.panelTitle, { color: j.ink }]}>
           {copy.wordGrammarTitle}
         </Text>
         {chips.length > 0 ? (
-          <View accessibilityLabel="Word grammar" style={styles.chips}>
+          <View accessibilityLabel={wordPageText('grammarLabel')} style={styles.chips}>
             {chips.map((chip) => (
               <View key={chip} style={[styles.grammarChip, { backgroundColor: j.goldFaint }]}>
                 <Text style={[styles.grammarText, { color: j.ink }]}>{chip}</Text>
@@ -54,19 +58,21 @@ export function WordGrammarLine({
             ))}
           </View>
         ) : null}
-        {data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null}
+        {line ? <Text style={[sheet.rowText, { color: j.soft }]}>{line}</Text> : null}
       </Glass>
     );
   }
 
-  if (variant === 'legacy')
-    return data.line ? <Text style={[sheet.rowText, { color: j.soft }]}>{data.line}</Text> : null;
+  if (variant === 'legacy') {
+    const line = grammarLine(data);
+    return line ? <Text style={[sheet.rowText, { color: j.soft }]}>{line}</Text> : null;
+  }
 
   const chips = grammarChips(data);
   if (chips.length === 0) return null;
 
   return (
-    <View accessibilityLabel="Word grammar" style={styles.chips}>
+    <View accessibilityLabel={wordPageText('grammarLabel')} style={styles.chips}>
       {chips.map((chip) => (
         <View key={chip} style={[styles.grammarChip, { backgroundColor: j.goldFaint }]}>
           <Text style={[styles.grammarText, { color: j.ink }]}>{chip}</Text>
@@ -74,40 +80,6 @@ export function WordGrammarLine({
       ))}
     </View>
   );
-}
-
-const NAHW_CASE: Record<string, string> = {
-  nominative: 'Rafʿ (Nominative)',
-  accusative: 'Naṣb (Accusative)',
-  genitive: 'Jarr (Genitive)',
-};
-
-const NAHW_STATE: Record<string, string> = {
-  definite: 'Maʿrifah (Definite)',
-  indefinite: 'Nakirah (Indefinite)',
-  construct: 'Muḍāf (Construct)',
-};
-
-function grammarChips(grammar: WordGrammar): string[] {
-  const title = (value: string | null) =>
-    value ? value.charAt(0).toLocaleUpperCase() + value.slice(1) : '';
-  const chips = [
-    title(grammar.pos),
-    grammar.verbForm ? `Form ${grammar.verbForm}` : '',
-    title(grammar.aspect),
-    title(grammar.person),
-    title(grammar.gender),
-    title(grammar.number),
-    title(grammar.mood),
-    title(grammar.voice),
-    grammar.case ? (NAHW_CASE[grammar.case] ?? title(grammar.case)) : '',
-    grammar.state ? (NAHW_STATE[grammar.state] ?? title(grammar.state)) : '',
-    title(grammar.participle),
-    grammar.verbalNoun ? copy.grammarVerbalNoun : '',
-    ...(grammar.prefixes ?? []).map((prefix) => `${copy.grammarPrefix} · ${prefix}`),
-    ...(grammar.suffixes ?? []).map((suffix) => `${copy.grammarSuffix} · ${suffix}`),
-  ];
-  return [...new Set(chips.filter(Boolean))];
 }
 
 /** Other uses of the same lemma and, for verbs, the attested Quranic paradigm. */
@@ -184,7 +156,7 @@ export function WordLemmaSection({
                   key={occurrence.location}
                   verseKey={occurrence.verseKey}
                   location={occurrence.location}
-                  accessibilityLabel={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(':')[2]}`}
+                  accessibilityLabel={wordAyahLabel(occurrence.verseKey, [occurrence.location])}
                 />
               ))}
           {variant === 'cards' && groupedOccurrences.length > 5 ? (
@@ -192,25 +164,25 @@ export function WordLemmaSection({
               {visibleCount < groupedOccurrences.length ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={visibleCount === 5 ? `Show all ${data.count}` : `Show more occurrences`}
+                  accessibilityLabel={visibleCount === 5 ? copy.profileShowAll(data.count) : wordPageText('showMoreOccurrences')}
                   onPress={() =>
                     setVisibleCount((count) => Math.min(groupedOccurrences.length, count + 10))
                   }
                   style={styles.pageButton}
                 >
                   <Text style={[styles.seeAllText, { color: j.accent }]}>
-                    {visibleCount === 5 ? `Show all ${data.count}` : 'Show more'}
+                    {visibleCount === 5 ? copy.profileShowAll(data.count) : t('adhkar.sourceMore')}
                   </Text>
                 </Pressable>
               ) : null}
               {visibleCount > 5 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Show less"
+                  accessibilityLabel={t('adhkar.sourceLess')}
                   onPress={() => setVisibleCount(5)}
                   style={styles.pageButton}
                 >
-                  <Text style={[styles.seeAllText, { color: j.accent }]}>Show less</Text>
+                  <Text style={[styles.seeAllText, { color: j.accent }]}>{t('adhkar.sourceLess')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -239,7 +211,7 @@ function groupOccurrences(occurrences: RootOccurrence[]) {
 
 function wordAyahLabel(verseKey: string, locations: string[]) {
   const positions = locations.map((location) => location.split(':')[2]).filter(Boolean);
-  return `Ayah ${verseKey} · word${positions.length === 1 ? '' : 's'} ${positions.join(', ')}`;
+  return wordPageText('ayahAndWords', { key: verseKey, n: positions.length, positions: positions.join(', ') });
 }
 
 function VerbParadigm({
@@ -284,13 +256,13 @@ function VerbParadigm({
             <Text style={[styles.person, styles.columnLabel, { color: j.muted }]}>{copy.grammarPerson}</Text>
             {aspects.map((aspect) => (
               <Text key={aspect} style={[styles.headerCell, { color: j.muted }]}>
-                {aspect}
+                {grammarTerm(aspect)}
               </Text>
             ))}
           </View>
           {rows.map((row) => {
             const rowKey = [row.person, row.gender ?? '', row.number ?? ''].join('|');
-            const rowLabel = [row.person, row.gender, row.number].filter(Boolean).join(' ');
+            const rowLabel = [row.person, row.gender, row.number].flatMap((part) => (part ? [grammarTerm(part)] : [])).join(' ');
             return (
               <View key={rowKey} style={styles.tableRow}>
                 <Text style={[styles.person, { color: j.ink }]}>{rowLabel}</Text>
@@ -305,8 +277,8 @@ function VerbParadigm({
                   const occurrences = matches.flatMap((form) => form.occurrences);
                   const count = matches.reduce((total, form) => total + form.count, 0);
                   if (count === 0) return <View key={aspect} style={styles.cell} />;
-                  const voices = [...new Set(matches.map((form) => form.voice).filter(Boolean))];
-                  const label = `${rowLabel}, ${aspect}${voices.length ? `, ${voices.join(' and ')}` : ''}, ${count} occurrence${count === 1 ? '' : 's'}`;
+                  const voices = [...new Set(matches.flatMap((form) => (form.voice ? [form.voice] : [])))];
+                  const label = [rowLabel, grammarTerm(aspect), ...voices.map(grammarTerm), copy.lemmaOccurrences(count)].join(', ');
                   return (
                     <Pressable
                       key={aspect}
@@ -318,7 +290,7 @@ function VerbParadigm({
                       <Text style={[styles.cellCount, { color: j.buttonInk }]}>{count}</Text>
                       {voices.length > 0 ? (
                         <Text style={[styles.cellVoice, { color: j.buttonInk }]}>
-                          {voices.map((voice) => (voice === 'active' ? 'act' : 'pass')).join('/')}
+                          {voices.map((voice) => wordPageText(voice === 'active' ? 'activeShort' : 'passiveShort')).join('/')}
                         </Text>
                       ) : null}
                     </Pressable>
@@ -346,7 +318,7 @@ function VerbParadigm({
                   key={occurrence.location}
                   verseKey={occurrence.verseKey}
                   location={occurrence.location}
-                  accessibilityLabel={`Ayah ${occurrence.verseKey} · word ${occurrence.location.split(':')[2]}`}
+                  accessibilityLabel={wordAyahLabel(occurrence.verseKey, [occurrence.location])}
                 />
               ))}
         </View>

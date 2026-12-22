@@ -8,6 +8,8 @@ import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { Shimmer } from '../../ui/Shimmer';
 import { sheet } from '../reader/sheetStyles';
+import { grammarTerm } from './grammarTerms';
+import { wordPageText } from './wordPageText';
 
 /**
  * A word's root, what it means, the word's form and meaning, two related words from the same root
@@ -38,7 +40,7 @@ export function WordRootSection({ location }: { location: string }) {
       )}
       <ThreadLine location={location} letters={letters} />
       <Text style={[sheet.rowText, { color: j.ink }]}>
-        {meanings.length > 0 ? copy.thisWordMeans(data.formLabel, meanings) : copy.thisWord(data.formLabel)}
+        {meanings.length > 0 ? copy.thisWordMeans(grammarTerm(data.formLabel), meanings) : copy.thisWord(grammarTerm(data.formLabel))}
       </Text>
       {siblings.length > 0 && (
         <View style={styles.related}>
@@ -47,7 +49,7 @@ export function WordRootSection({ location }: { location: string }) {
               {copy.relatedWords}
             </Text>
             <Text style={[styles.shajarahBadge, { color: j.accent }]}>
-              {`Root Family (Shajarah)`}
+              {wordPageText('rootFamily')}
             </Text>
           </View>
           <View style={styles.siblingGrid}>

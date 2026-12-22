@@ -108,7 +108,7 @@ export default function Done() {
           failure ? (
             <ErrorCard error={failure} onRetry={retry} />
           ) : (
-            <View accessible accessibilityLabel="Loading" style={styles.loading}>
+            <View accessible accessibilityLabel={copy.readLoading} style={styles.loading}>
               <Shimmer width="100%" height={250} radius={20} />
             </View>
           )

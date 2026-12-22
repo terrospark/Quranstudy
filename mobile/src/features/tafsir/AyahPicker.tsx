@@ -8,6 +8,7 @@ import { haptics } from '../../haptics';
 import { type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
+import { t } from '../../i18n/store';
 
 export interface AyahPickerColours {
   background: string;
@@ -92,7 +93,7 @@ export function AyahPicker({ visible, chapters, current, colours, onChoose, onCl
               return (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Ayah ${n}`}
+                  accessibilityLabel={t('ayahLabel', { n })}
                   accessibilityState={{ selected: here }}
                   onPress={() => choose(`${surah.id}:${n}`)}
                   style={({ pressed }) => [
@@ -146,7 +147,7 @@ export function AyahPicker({ visible, chapters, current, colours, onChoose, onCl
                     </View>
                     <View style={styles.surahText}>
                       <Text numberOfLines={1} style={[styles.surahName, { color: c.ink }]}>{ch.nameSimple}</Text>
-                      <Text numberOfLines={1} style={[styles.surahMeta, { color: c.mutedInk }]}>{`${ch.versesCount} ayahs`}</Text>
+                      <Text numberOfLines={1} style={[styles.surahMeta, { color: c.mutedInk }]}>{t('surahFacts.ayahs', { n: ch.versesCount })}</Text>
                     </View>
                     <Text style={[styles.arabicName, { color: c.ink }]}>{ch.nameArabic}</Text>
                   </Pressable>

@@ -3,6 +3,7 @@ import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { haptics } from '../../haptics';
+import { t } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { MUSHAF_PAPER_IDS, useMushafStyle, type MushafPaperId, type MushafStyle, type MushafStyleId } from './mushafStyles';
@@ -89,7 +90,7 @@ function PaperCard({ id }: { id: MushafPaperId }) {
       <View style={styles.cardBody}>
         {selected && (
           <View style={[styles.badgePill, { backgroundColor: `${j.accent}1A` }]}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.badge, { color: j.accent }]}>ACTIVE</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.badge, { color: j.accent }]}>{t('mushafPaper.active')}</Text>
           </View>
         )}
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>{s.name}</Text>
@@ -111,9 +112,9 @@ export function MushafStylePicker() {
   const j = useJariya();
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: j.bg }]}>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>Choose Mushaf</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>{t('mushafPaper.choose')}</Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.hint, { color: j.muted }]}>
-        Pick a paper and ornament style for the printed Mushaf.
+        {t('mushafPaper.chooseBody')}
       </Text>
       {MUSHAF_PAPER_IDS.map((id) => <PaperCard key={id} id={id} />)}
     </ScrollView>

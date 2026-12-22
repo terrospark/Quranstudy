@@ -5652,5 +5652,555 @@
   "childDevice_parentNeeded": "A parent needs to type their PIN to sign out.",
   "childDevice_signOutParent": "Sign out (parent only)",
   "childDevice_childPin": "Child PIN",
-  "childDevice_qrCode": "QR code"
+  "childDevice_qrCode": "QR code",
+  "surahFacts_madinah": "Madinah",
+  "surahFacts_makkah": "Makkah",
+  "surahFacts_madani": "Madani",
+  "surahFacts_makki": "Makki",
+  "surahFacts_ayahs": "{n, plural, one {# ayah} other {# ayahs}}",
+  "@surahFacts_ayahs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "surahFacts_ayahsTitle": "{n, plural, one {# Ayah} other {# Ayahs}}",
+  "@surahFacts_ayahsTitle": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "surahFacts_surahOf": "Surah {n} of 114",
+  "@surahFacts_surahOf": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "surahFacts_switchSurah": "{name}, switch surah",
+  "@surahFacts_switchSurah": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "surahFacts_browseAll": "Browse all surahs",
+  "surahFacts_mushafView": "Mushaf view",
+  "surahFacts_toMushafView": "Switch to Mushaf view",
+  "surahFacts_information": "Surah information",
+  "readerFooter_endOf": "End of {name}",
+  "@readerFooter_endOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readerFooter_previousSurah": "Previous surah",
+  "readerFooter_previousSurahNamed": "Previous surah: {name}",
+  "@readerFooter_previousSurahNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readerFooter_nextSurah": "Next surah",
+  "readerFooter_nextSurahNamed": "Next surah: {name}",
+  "@readerFooter_nextSurahNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readerFooter_next": "Next: {name}",
+  "@readerFooter_next": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readerFooter_returnToPlaying": "Return to playing ayah {key}",
+  "@readerFooter_returnToPlaying": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerFooter_returnTo": "Return to {key}",
+  "@readerFooter_returnTo": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerWords_moreActions": "More actions for ayah {key}",
+  "@readerWords_moreActions": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerWords_playAyah": "Play ayah {key}",
+  "@readerWords_playAyah": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerWords_pauseAyah": "Pause ayah {key}",
+  "@readerWords_pauseAyah": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerWords_ayahActions": "Ayah {n}, actions",
+  "@readerWords_ayahActions": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_ayahDone": "Ayah {n} done",
+  "@readerWords_ayahDone": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_markAyahDone": "Mark ayah {n} done",
+  "@readerWords_markAyahDone": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_savedBookmarks": "Saved Bookmarks",
+  "readerWords_placeInSurah": "{name} · Ayah {n}",
+  "@readerWords_placeInSurah": {
+    "placeholders": {
+      "n": {},
+      "name": {}
+    }
+  },
+  "readerWords_savedBookmark": "Saved bookmark {place}",
+  "@readerWords_savedBookmark": {
+    "placeholders": {
+      "place": {}
+    }
+  },
+  "readerWords_removeBookmark": "Remove bookmark {key}",
+  "@readerWords_removeBookmark": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "readerWords_ayahNotFound": "This ayah couldn’t be found",
+  "readerWords_rootSpoken": "root {letters}",
+  "@readerWords_rootSpoken": {
+    "placeholders": {
+      "letters": {}
+    }
+  },
+  "readerWords_rootMeans": "Root: {meanings}",
+  "@readerWords_rootMeans": {
+    "placeholders": {
+      "meanings": {}
+    }
+  },
+  "readerWords_lemma": "Lemma",
+  "readerWords_lemmaIs": "Lemma: {word}",
+  "@readerWords_lemmaIs": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "readerWords_timesInQuran": "{n}× in Qur’an",
+  "@readerWords_timesInQuran": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_pausingIn": "Pausing recitation in {n} min",
+  "@readerWords_pausingIn": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_contrast": "Contrast",
+  "readerWords_nowPlaying": "Now playing {name}. Open reader",
+  "@readerWords_nowPlaying": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "readerWords_nowPlayingAyah": "Now playing {name}, ayah {n}. Open reader",
+  "@readerWords_nowPlayingAyah": {
+    "placeholders": {
+      "n": {},
+      "name": {}
+    }
+  },
+  "readerWords_stopRecitation": "Stop recitation",
+  "readerWords_percent": "{n} percent",
+  "@readerWords_percent": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "readerWords_percentOf": "{label}, {n} percent",
+  "@readerWords_percentOf": {
+    "placeholders": {
+      "label": {},
+      "n": {}
+    }
+  },
+  "offlineMushaf_clearTitle": "Clear Offline Fonts",
+  "offlineMushaf_clearBody": "This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.",
+  "offlineMushaf_clear": "Clear",
+  "offlineMushaf_pages": "Pages {from}–{to} ({n} pages)",
+  "@offlineMushaf_pages": {
+    "placeholders": {
+      "from": {},
+      "n": {},
+      "to": {}
+    }
+  },
+  "offlineMushaf_downloadJuz": "Download Juz {n}",
+  "@offlineMushaf_downloadJuz": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "offlineMushaf_fonts": "Madinah Mushaf Fonts",
+  "offlineMushaf_allReady": "All 604 pages ready for offline reading (~{mb} MB)",
+  "@offlineMushaf_allReady": {
+    "placeholders": {
+      "mb": {}
+    }
+  },
+  "offlineMushaf_someReady": "{n} of 604 pages cached (~{mb} MB)",
+  "@offlineMushaf_someReady": {
+    "placeholders": {
+      "mb": {},
+      "n": {}
+    }
+  },
+  "offlineMushaf_downloading": "Downloading: {done} / {total}",
+  "@offlineMushaf_downloading": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "offlineMushaf_downloadingAll": "Full Mushaf (604 Pages): {done} / {total}",
+  "@offlineMushaf_downloadingAll": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "offlineMushaf_downloadingJuz": "Juz {n}: {done} / {total}",
+  "@offlineMushaf_downloadingJuz": {
+    "placeholders": {
+      "done": {},
+      "n": {},
+      "total": {}
+    }
+  },
+  "offlineMushaf_complete": "Complete Mushaf is stored on your device.",
+  "offlineMushaf_downloadFull": "Download full Mushaf",
+  "offlineMushaf_downloadFullPages": "Download Full Mushaf (604 Pages)",
+  "offlineMushaf_downloadRest": "Download Remaining Pages",
+  "offlineMushaf_byJuz": "DOWNLOAD BY JUZ (PARAH)",
+  "offlineMushaf_clearCache": "Clear Font Cache",
+  "mushafPaper_choose": "Choose Mushaf",
+  "mushafPaper_chooseBody": "Pick a paper and ornament style for the printed Mushaf.",
+  "mushafPaper_active": "ACTIVE",
+  "mushafPaper_green_name": "Madinah Green",
+  "mushafPaper_green_description": "Ivory paper with classic Madinah green surah banners and medallions.",
+  "mushafPaper_cyan_name": "Cyan & Rose",
+  "mushafPaper_cyan_description": "Madinah floral edition with cyan arabesque banners and rose medallions.",
+  "mushafPaper_warm_name": "Warm Parchment",
+  "mushafPaper_warm_description": "Soft cream parchment with sepia ink and gold-olive ornaments for long sessions.",
+  "mushafPaper_night_name": "Madinah Night",
+  "mushafPaper_night_description": "Charcoal paper with glare-free high-contrast ivory ink (14:1 contrast) and gold medallions.",
+  "scriptNames_uthmani_label": "Uthmani",
+  "scriptNames_uthmani_description": "Uthmani script in Amiri Quran",
+  "scriptNames_naskh_label": "Naskh",
+  "scriptNames_naskh_description": "Same Uthmani text in Scheherazade New, a clearer book face",
+  "scriptNames_modern_label": "Modern spelling",
+  "scriptNames_modern_description": "Everyday Arabic spelling in Scheherazade New",
+  "scriptNames_indopak_label": "IndoPak",
+  "scriptNames_indopak_description": "IndoPak Quran spelling in a Nastaliq face",
+  "shareCard_surahRef": "Surah {name} ({key})",
+  "@shareCard_surahRef": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "shareCard_tagline": "QUR'AN STUDY",
+  "shareCard_brand": "Jariya Qur’an",
+  "shareCard_theme": "Share card theme",
+  "shareCard_themeNamed": "{name} share card",
+  "@shareCard_themeNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "ayahMenu_saved": "Saved",
+  "ayahMenu_note": "Note",
+  "sharePicture_save": "Save to Photos",
+  "sharePicture_saved": "Saved to Photos",
+  "sharePicture_failed": "Could not save the picture. Try again.",
+  "sharePicture_deniedTitle": "Allow Jariya to add photos",
+  "sharePicture_deniedBody": "To save pictures, let Jariya add to your photo library in Settings.",
+  "androidLock_allowed": "{name}: allowed",
+  "@androidLock_allowed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "androidLock_notAllowed": "{name}: not allowed",
+  "@androidLock_notAllowed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "androidLock_permissions": "Permissions",
+  "androidLock_usage": "Usage Access",
+  "androidLock_openUsage": "Open Usage Access settings",
+  "androidLock_overlay": "Display over other apps",
+  "androidLock_openOverlay": "Open Display over other apps settings",
+  "androidLock_pinNeeded": "Parent PIN needed",
+  "androidLock_pinWhy": "Settings are read-only until a parent types their Parent PIN. The PIN is not saved.",
+  "androidLock_toggle": "Quran Lock on or off",
+  "androidLock_listPrivate": "The list of apps on this phone is only shown here. Only the app you add is sent.",
+  "androidLock_addApp": "Add an app",
+  "androidLock_add": "Add {name}",
+  "@androidLock_add": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "androidLock_change": "Change settings",
+  "wordPage_capReached": "You've reached today's new-word limit.",
+  "wordPage_occurrences": "Occurrences",
+  "wordPage_rootLetters": "Root letters",
+  "wordPage_learn": "Learn this word",
+  "wordPage_learnState": "Learn this word: {state}",
+  "@wordPage_learnState": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "wordPage_add": "Add",
+  "wordPage_adding": "Adding…",
+  "wordPage_rootHighlighted": "Ayah {key}, {n, plural, one {root word highlighted} other {# root words highlighted}}",
+  "@wordPage_rootHighlighted": {
+    "placeholders": {
+      "key": {},
+      "n": {}
+    }
+  },
+  "wordPage_wordHighlighted": "Ayah {key}, matching word highlighted",
+  "@wordPage_wordHighlighted": {
+    "placeholders": {
+      "key": {}
+    }
+  },
+  "wordPage_ayahAndWords": "Ayah {key} · {n, plural, one {word} other {words}} {positions}",
+  "@wordPage_ayahAndWords": {
+    "placeholders": {
+      "key": {},
+      "n": {},
+      "positions": {}
+    }
+  },
+  "wordPage_showAllAyahs": "Show all {n} ayahs",
+  "@wordPage_showAllAyahs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPage_showMoreAyahs": "Show {n} more ayahs",
+  "@wordPage_showMoreAyahs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPage_showMoreLeft": "Show {n} more ({left} remaining)",
+  "@wordPage_showMoreLeft": {
+    "placeholders": {
+      "left": {},
+      "n": {}
+    }
+  },
+  "wordPage_showMoreOccurrences": "Show more occurrences",
+  "wordPage_rootSummary": "Root: {letters} · {words}",
+  "@wordPage_rootSummary": {
+    "placeholders": {
+      "letters": {},
+      "words": {}
+    }
+  },
+  "wordPage_openRoot": "{root}. Open root details",
+  "@wordPage_openRoot": {
+    "placeholders": {
+      "root": {}
+    }
+  },
+  "wordPage_rootFamily": "Root Family (Shajarah)",
+  "wordPage_rootAndGloss": "Root {letters}, {gloss}",
+  "@wordPage_rootAndGloss": {
+    "placeholders": {
+      "gloss": {},
+      "letters": {}
+    }
+  },
+  "wordPage_exploreRoot": "Explore root {letters}",
+  "@wordPage_exploreRoot": {
+    "placeholders": {
+      "letters": {}
+    }
+  },
+  "wordPage_rootTag": "ROOT",
+  "wordPage_listenWord": "Listen to word {n}",
+  "@wordPage_listenWord": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPage_rootCount": "{n, plural, one {# Triliteral Root} other {# Triliteral Roots}}",
+  "@wordPage_rootCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPage_wordsTitle": "{n, plural, one {# Word} other {# Words}}",
+  "@wordPage_wordsTitle": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "wordPage_particles": "Particles & Pronouns in this Ayah",
+  "wordPage_grammarLabel": "Word grammar",
+  "wordPage_activeShort": "act",
+  "wordPage_passiveShort": "pass",
+  "grammarTerm_verb_form": "verb (form {n})",
+  "@grammarTerm_verb_form": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "grammarTerm_form": "Form {n}",
+  "@grammarTerm_form": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "grammarTerm_accusative_particle": "accusative particle",
+  "grammarTerm_verb": "verb",
+  "grammarTerm_noun": "noun",
+  "grammarTerm_proper_noun": "proper noun",
+  "grammarTerm_adjective": "adjective",
+  "grammarTerm_particle": "particle",
+  "grammarTerm_conjunction": "conjunction",
+  "grammarTerm_pronoun": "pronoun",
+  "grammarTerm_relative_pronoun": "relative pronoun",
+  "grammarTerm_demonstrative": "demonstrative",
+  "grammarTerm_preposition": "preposition",
+  "grammarTerm_negative_particle": "negative particle",
+  "grammarTerm_interrogative": "interrogative",
+  "grammarTerm_locative": "locative",
+  "grammarTerm_time_adverb": "time adverb",
+  "grammarTerm_admonition_particle": "admonition particle",
+  "grammarTerm_answer_particle": "answer particle",
+  "grammarTerm_aversion_particle": "aversion particle",
+  "grammarTerm_certainty_particle": "certainty particle",
+  "grammarTerm_conditional_particle": "conditional particle",
+  "grammarTerm_exhortation_particle": "exhortation particle",
+  "grammarTerm_exclamation": "exclamation",
+  "grammarTerm_explication_particle": "explication particle",
+  "grammarTerm_future_particle": "future particle",
+  "grammarTerm_imperative_particle": "imperative particle",
+  "grammarTerm_inceptive_particle": "inceptive particle",
+  "grammarTerm_quranic_initials": "Quranic initials",
+  "grammarTerm_interjection": "interjection",
+  "grammarTerm_preventive_particle": "preventive particle",
+  "grammarTerm_restriction_particle": "restriction particle",
+  "grammarTerm_retraction_particle": "retraction particle",
+  "grammarTerm_subordinating_conjunction": "subordinating conjunction",
+  "grammarTerm_supplementary_particle": "supplementary particle",
+  "grammarTerm_surprise_particle": "surprise particle",
+  "grammarTerm_word": "word",
+  "grammarTerm_active_participle": "active participle",
+  "grammarTerm_passive_participle": "passive participle",
+  "grammarTerm_verbal_noun": "verbal noun",
+  "grammarTerm_perfect": "perfect",
+  "grammarTerm_imperfect": "imperfect",
+  "grammarTerm_imperative": "imperative",
+  "grammarTerm_indicative": "indicative",
+  "grammarTerm_subjunctive": "subjunctive",
+  "grammarTerm_jussive": "jussive",
+  "grammarTerm_energetic": "energetic",
+  "grammarTerm_nominative": "nominative",
+  "grammarTerm_accusative": "accusative",
+  "grammarTerm_genitive": "genitive",
+  "grammarTerm_definite": "definite",
+  "grammarTerm_indefinite": "indefinite",
+  "grammarTerm_construct": "construct",
+  "grammarTerm_p_1st_person": "1st person",
+  "grammarTerm_p_2nd_person": "2nd person",
+  "grammarTerm_p_3rd_person": "3rd person",
+  "grammarTerm_masculine": "masculine",
+  "grammarTerm_feminine": "feminine",
+  "grammarTerm_singular": "singular",
+  "grammarTerm_dual": "dual",
+  "grammarTerm_plural": "plural",
+  "grammarTerm_active": "active",
+  "grammarTerm_passive": "passive",
+  "grammarTerm_wa_and": "wa- (and)",
+  "grammarTerm_wa_reminder": "wa- (reminder)",
+  "grammarTerm_wa_circumstantial": "wa- (circumstantial)",
+  "grammarTerm_wa_supplementary": "wa- (supplementary)",
+  "grammarTerm_wa_accompaniment": "wa- (accompaniment)",
+  "grammarTerm_wa_oath": "wa- (oath)",
+  "grammarTerm_fa_so_then": "fa- (so/then)",
+  "grammarTerm_fa_then": "fa- (then)",
+  "grammarTerm_fa_reminder": "fa- (reminder)",
+  "grammarTerm_fa_result": "fa- (result)",
+  "grammarTerm_fa_causative": "fa- (causative)",
+  "grammarTerm_fa_supplementary": "fa- (supplementary)",
+  "grammarTerm_bi_with": "bi- (with)",
+  "grammarTerm_li_for_to": "li- (for/to)",
+  "grammarTerm_li_for": "li- (for)",
+  "grammarTerm_la_emphasis": "la- (emphasis)",
+  "grammarTerm_li_imperative": "li- (imperative)",
+  "grammarTerm_ka_like": "ka- (like)",
+  "grammarTerm_al_the": "al- (the)",
+  "grammarTerm_sa_will": "sa- (will)",
+  "grammarTerm_ya_vocative": "yā- (vocative)",
+  "grammarTerm_ha_vocative": "hā- (vocative)",
+  "grammarTerm_ta_oath": "tā- (oath)",
+  "grammarTerm_a_equative": "a- (equative)",
+  "grammarTerm_a_question": "a- (question)",
+  "grammarTerm_hu_him": "-hu (him)",
+  "grammarTerm_hi_him": "-hi (him)",
+  "grammarTerm_hum_them": "-hum (them)",
+  "grammarTerm_hunna_them_feminine": "-hunna (them, feminine)",
+  "grammarTerm_ka_you": "-ka (you)",
+  "grammarTerm_ki_you_feminine": "-ki (you, feminine)",
+  "grammarTerm_kum_you_plural": "-kum (you, plural)",
+  "grammarTerm_na_us": "-nā (us)",
+  "grammarTerm_i_my": "-ī (my)",
+  "grammarTerm_na_we": "-nā (we)",
+  "grammarTerm_n_emphasis": "-n (emphasis)",
+  "grammarTerm_vocative_particle": "vocative particle",
+  "grammarTerm_i_me": "-ī (me)",
+  "grammarTerm_kuma_you_two": "-kumā (you two)",
+  "grammarTerm_kuma_you_two_feminine": "-kumā (you two, feminine)",
+  "grammarTerm_kunna_you_feminine_plural": "-kunna (you, feminine plural)",
+  "grammarTerm_huma_them_two": "-humā (them two)",
+  "grammarTerm_huma_them_two_feminine": "-humā (them two, feminine)",
+  "grammarTerm_hunna_them_feminine_plural": "-hunna (them, feminine plural)",
+  "grammarTerm_ha_her": "-hā (her)",
+  "grammarTerm_subject_ending": "subject ending",
+  "grammarTerm_subject_ending_i": "subject ending (I)",
+  "grammarTerm_subject_ending_we": "subject ending (we)",
+  "grammarTerm_subject_ending_you": "subject ending (you)",
+  "grammarTerm_subject_ending_you_feminine": "subject ending (you, feminine)",
+  "grammarTerm_subject_ending_you_two": "subject ending (you two)",
+  "grammarTerm_subject_ending_you_plural": "subject ending (you, plural)",
+  "grammarTerm_subject_ending_you_feminine_plural": "subject ending (you, feminine plural)",
+  "grammarTerm_subject_ending_he": "subject ending (he)",
+  "grammarTerm_subject_ending_she": "subject ending (she)",
+  "grammarTerm_subject_ending_they_two": "subject ending (they two)",
+  "grammarTerm_subject_ending_they": "subject ending (they)",
+  "grammarTerm_subject_ending_they_feminine": "subject ending (they, feminine)"
 }

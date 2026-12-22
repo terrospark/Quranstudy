@@ -3,6 +3,7 @@ import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
+import { readerWords } from './text/readerWords';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -194,7 +195,7 @@ export function ReaderSettingsSheet() {
                   key={style}
                   testID={`page-style-${style}`}
                   selected={readerStyle === style}
-                  label={style === 'highContrast' ? 'Contrast' : READING_STYLE_COPY[style]}
+                  label={style === 'highContrast' ? readerWords('contrast') : READING_STYLE_COPY[style]}
                   accessibilityLabel={READING_STYLE_COPY[style]}
                   face={readingStyleSwatchBackground(style)}
                   onPress={() => setReaderStyle(style)}

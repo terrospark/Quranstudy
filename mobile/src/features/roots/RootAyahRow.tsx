@@ -9,6 +9,7 @@ import { quranLtr } from '../../ui/quranDirection';
 import { Shimmer } from '../../ui/Shimmer';
 import { verseHighlight } from '../reader/highlight';
 import { useVerseAlone } from '../reader/useVerse';
+import { wordPageText } from './wordPageText';
 
 interface Props {
   /** All matching words in this ayah, each 'chapter:verse:position'. */
@@ -37,9 +38,7 @@ export const RootAyahRow = memo(function RootAyahRow({
   const hl = verseHighlight(j);
   const locations = useMemo(() => providedLocations ?? (location ? [location] : []), [location, providedLocations]);
   const matches = useMemo(() => new Set(locations), [locations]);
-  const accessibilityLabel = providedAccessibilityLabel ?? `Ayah ${verseKey}${
-    locations.length > 1 ? `, ${locations.length} root words highlighted` : ', root word highlighted'
-  }`;
+  const accessibilityLabel = providedAccessibilityLabel ?? wordPageText('rootHighlighted', { key: verseKey, n: Math.max(1, locations.length) });
   // Shimmer means loading; when the chapter failed, say so and let a tap try again.
   const failed = !verse && !!error;
 

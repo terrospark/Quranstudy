@@ -53,7 +53,7 @@ export function WordStudyScreen({ lemma }: { lemma: string }) {
           accessibilityRole="header"
           style={[styles.surah, { color: j.ink, backgroundColor: j.bg }]}
         >
-          {copy.wordStudySurahHeader(item.chapter, names.get(item.chapter) ?? `Surah ${item.chapter}`, item.count)}
+          {copy.wordStudySurahHeader(item.chapter, names.get(item.chapter) ?? copy.surahNumber(item.chapter), item.count)}
         </Text>
       ) : (
         <WordStudyRow occurrence={item.occurrence} />

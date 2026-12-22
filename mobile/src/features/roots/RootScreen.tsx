@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate, useChapters } from '../../api/queries';
 import { isRootsUnavailable, useRoot, useRootOfTheDay, type RootForm } from '../../api/roots';
 import { ApiError } from '../../api/errors';
+import { errorText } from '../../api/errorText';
 import { copy } from '../../copy';
 import { useReaderPosition } from '../../state/readerPosition';
 import { contrast, withAlpha } from '../../theme/contrast';
@@ -118,7 +119,7 @@ export function RootScreen({ letters }: { letters: string }) {
           ) : error ? (
             <ErrorCard
               error={error}
-              message={error instanceof ApiError && error.status === 404 ? error.message : copy.errorWord}
+              message={error instanceof ApiError && error.status === 404 ? errorText(error, copy.errorWord) : copy.errorWord}
               onRetry={() => void refetch()}
             />
           ) : isPending ? (

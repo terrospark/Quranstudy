@@ -8,6 +8,9 @@ import { router, usePathname } from 'expo-router';
 import { useChapters, useRecitation } from '../../api/queries';
 import type { AudioEngine, EngineStatus } from '../../audio/engine';
 import { setEngine, usePlayer } from '../../audio/player';
+import { useInterfaceLanguage } from '../../i18n/store';
+import { useWelcome } from '../../state/welcome';
+import { latinWordsOn } from '../../test-utils/spokenText';
 import { useA11y } from '../a11y';
 import { NowPlaying, NowPlayingAccessory, nowPlayingVisible, useTabContentInset } from '../NowPlaying';
 import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from '../tabs/tabItems';
@@ -119,6 +122,19 @@ describe('NowPlaying', () => {
   it('renders nothing when nothing is loaded', async () => {
     await render(wrap(<NowPlaying reciterId={7} />));
     expect(screen.queryByTestId('now-playing')).toBeNull();
+  });
+
+  it('speaks Arabic, but for the surah’s name', async () => {
+    useWelcome.setState({ done: true });
+    useInterfaceLanguage.setState({ account: 'ar', byLearner: {} });
+    try {
+      usePlayer.setState({ chapter: 2, verseKey: '2:5', playing: true, ...actions });
+      await render(wrap(<NowPlaying reciterId={7} />));
+      expect(screen.getByTestId('now-playing')).toBeTruthy();
+      expect(latinWordsOn(screen.toJSON(), ['Al-Baqarah'])).toEqual([]);
+    } finally {
+      await act(async () => useInterfaceLanguage.setState({ account: null, byLearner: {} }));
+    }
   });
 
   it('shows the surah and ayah with pause and stop', async () => {

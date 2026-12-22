@@ -3,11 +3,13 @@ import { router } from '../../navigation/router';
 import { Pressable, StyleSheet } from 'react-native';
 import { isRootsUnavailable, useWordRoot } from '../../api/roots';
 import { copy } from '../../copy';
+import { t } from '../../i18n/store';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
 import { Shimmer } from '../../ui/Shimmer';
+import { wordPageText } from './wordPageText';
 
 /** A compact link from this lemma to its shared Quranic root. */
 export function WordRootLink({ location }: { location: string }) {
@@ -20,20 +22,21 @@ export function WordRootLink({ location }: { location: string }) {
   if (!data?.root) return null;
 
   const { letters, forms } = data.root;
-  const label = `Root: ${letters.split('').join(' ')} · ${forms} ${forms === 1 ? 'word' : 'words'}`;
+  const words = t('progress.wordCount', { n: forms });
+  const label = wordPageText('rootSummary', { letters: letters.split('').join(' '), words });
   return (
     <Glass style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}. Open root details`}
+        accessibilityLabel={wordPageText('openRoot', { root: label })}
         onPress={() => router.push(`/root/${encodeURIComponent(letters)}`)}
         style={styles.button}
       >
-        <Text style={[styles.label, { color: j.muted }]}>Root</Text>
+        <Text style={[styles.label, { color: j.muted }]}>{copy.lessonRoot}</Text>
         <QuranText accessibilityLanguage="ar" style={[styles.letters, { color: j.ink }]}>
           {letters.split('').join('  ')}
         </QuranText>
-        <Text style={[styles.count, { color: j.soft }]}>{forms} {forms === 1 ? 'word' : 'words'}</Text>
+        <Text style={[styles.count, { color: j.soft }]}>{words}</Text>
         <Text style={[styles.chevron, { color: j.accent }]}>›</Text>
       </Pressable>
     </Glass>
