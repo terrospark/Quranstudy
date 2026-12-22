@@ -13,7 +13,7 @@ export const LEVEL2C: readonly Chapter[] = [
       'The ن falls away here as well: لَمْ يَذْهَبُوا, “They did not go.”',
       'لَمَّا is “not yet”: لَمَّا يَرْجِعْ, “He has not returned yet.”',
       'Arabic sorts every word into three kinds: اسْمٌ, a name for a thing or a person; فِعْلٌ, an action; حَرْفٌ, a small joining word like فِي.',
-      'وَلَا after “not” is “nor”: مَا عِنْدِي أَخٌ وَلَا أُخْتٌ.',
+      'وَلَا after “not” is “nor”: مَا عِنْدِي كِتَابٌ وَلَا قَلَمٌ.',
     ],
     words: [
       w('لَمْ', 'did not'),
@@ -27,7 +27,7 @@ export const LEVEL2C: readonly Chapter[] = [
       w('لَمْ يَذْهَبِ الْوَلَدُ إِلَى الْمَدْرَسَةِ.', 'The boy did not go to the school.'),
       w('لَمْ أَفْهَمْ هَذَا الدَّرْسَ.', 'I did not understand this lesson.'),
       w('أَرَجَعَ الْمُدِيرُ؟ لَمَّا يَرْجِعْ.', 'Has the headmaster returned? Not yet.'),
-      w('مَا عِنْدِي أَخٌ وَلَا أُخْتٌ.', 'I have neither a brother nor a sister.'),
+      w('مَا عِنْدِي كِتَابٌ وَلَا قَلَمٌ.', 'I have neither a book nor a pen.'),
     ],
   },
   {

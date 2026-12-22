@@ -14,7 +14,7 @@ import type { LearnPathView } from './useLearnPath';
 import { heroColours } from '../today/heroColours';
 import { HeroBackdrop } from '../today/HeroBackdrop';
 import { withSessionLength } from '../settings/studyPrefs';
-import { litText, nextLessonLine, stageLine } from './learnText';
+import { litText, nextLessonLine } from './learnText';
 import { LitMushafPage } from './LitMushafPage';
 
 export const lessonRoute = (id: string) => `/practice/lesson?id=${id}`;
@@ -281,7 +281,7 @@ function Stage({
               {stage.title}
             </Text>
           ) : null}
-          <Text style={[styles.progress, { color: j.soft }]}>{stageLine(stage.stage, stage.coverageLabel)}</Text>
+          <Text style={[styles.progress, { color: j.soft }]}>{copy.stageNumber(stage.stage)}</Text>
         </View>
         {progressKnown && stage.total > 0 ? (
           <Text
@@ -312,15 +312,7 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
     <View testID="next-lesson" style={[styles.next, { backgroundColor: c.fill }]}>
       <HeroBackdrop ink={c.ink} metal={j.gold} />
       <Text style={[styles.nextLine, { color: c.ink }]}>{nextLessonLine(started ? copy.lessonNext : copy.startHere, lesson.minutes)}</Text>
-      {lesson.arabicTitle ? (
-        <Text accessibilityLanguage="ar" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: c.ink }]}>
-          {lesson.arabicTitle}
-        </Text>
-      ) : null}
       <Text style={[styles.nextTitle, { color: c.ink }]}>{lesson.title}</Text>
-      {lesson.coverage !== null ? (
-        <Text style={[styles.nextLine, { color: c.ink }]}>{litText.nextGain(lesson.coverage)}</Text>
-      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.startLesson}
@@ -378,7 +370,6 @@ const styles = StyleSheet.create({
   lessons: { gap: 6 },
   next: { borderRadius: 22, padding: 16, gap: 10, overflow: 'hidden' },
   nextLine: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
-  arabic: { fontFamily: 'AmiriQuran', fontSize: 26, lineHeight: 54, writingDirection: 'rtl', textAlign: 'left' },
   nextTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 24 },
   nextButton: { alignSelf: 'flex-start', marginTop: 4, minHeight: 44, paddingHorizontal: 20, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   nextButtonText: { fontFamily: font.uiSemiBold, fontSize: 15, lineHeight: 20 },

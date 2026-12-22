@@ -1,25 +1,47 @@
 import { CHAPTERS, chapterFor } from '../chapters';
 import { practiceFor } from '../practice';
-import { clampPage, lessonPages, pageId, plain, splitRuns } from '../pages';
+import { clampPage, lessonPages, meetingFor, pageId, plain, splitRuns } from '../pages';
 
 describe('lessonPages', () => {
-  it('turns a chapter into cover, explanation, words, listening, examples, practice, finish', () => {
+  it('asks about each idea straight after it, and has the Learner make something before the end', () => {
     const c = chapterFor('b1-02')!;
     const pages = lessonPages('b1-02');
     const kinds = pages.map((p) => p.kind);
-    expect(kinds[0]).toBe('cover');
-    expect(kinds[kinds.length - 1]).toBe('finish');
+    expect(kinds.join(',')).toMatch(/^cover,words,meet,teach,(drill,)+teach,(drill,)+listen,(example,)+(put,){1,2}(correct,)?(drill,)*story,quranWords,ayah,finish$/);
     expect(kinds.filter((k) => k === 'teach')).toHaveLength(c.teach.length);
-    expect(kinds.filter((k) => k === 'words')).toHaveLength(1);
     expect(kinds.filter((k) => k === 'example')).toHaveLength(c.examples.length);
     expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('b1-02').length);
-    expect(kinds).not.toContain('ending');
-    expect(kinds.join(',')).toMatch(/^cover,(teach,)+words,listen,(example,)+(drill,)+finish$/);
   });
 
-  it('adds the ending page only where the chapter has one, after the explanation', () => {
+  it('asks every question of every rung exactly once, numbered in the order it is met', () => {
+    for (const c of CHAPTERS) {
+      const asked = lessonPages(c.id).flatMap((p) => (p.kind === 'drill' ? [p] : []));
+      expect(asked.map((p) => p.drill.id).sort()).toEqual(practiceFor(c.id).map((d) => d.id).sort());
+      expect(asked.map((p) => p.n)).toEqual(asked.map((_, i) => i));
+    }
+  });
+
+  it('adds the ending page only where the chapter has one, after the last idea', () => {
     const kinds = lessonPages('b1-04a').map((p) => p.kind);
-    expect(kinds.indexOf('ending')).toBe(kinds.lastIndexOf('teach') + 1);
+    expect(kinds.indexOf('ending')).toBeGreaterThan(kinds.lastIndexOf('teach'));
+    expect(kinds.indexOf('ending')).toBeLessThan(kinds.indexOf('example'));
+    expect(lessonPages('b1-02').map((p) => p.kind)).not.toContain('ending');
+  });
+
+  it('shows letters after the first idea in the Ground, and never asks for a guess there', () => {
+    const kinds = lessonPages('g-01').map((p) => p.kind);
+    expect(kinds.slice(0, 3)).toEqual(['cover', 'teach', 'words']);
+    expect(kinds).not.toContain('meet');
+  });
+
+  it('keeps the same questions on another visit, with the right answer still right', () => {
+    for (const c of CHAPTERS) {
+      const first = lessonPages(c.id).flatMap((p) => (p.kind === 'drill' ? [p.drill] : []));
+      const again = lessonPages(c.id, 7).flatMap((p) => (p.kind === 'drill' ? [p.drill] : []));
+      expect(again.map((d) => [d.id, d.options[d.answer]])).toEqual(first.map((d) => [d.id, d.options[d.answer]]));
+    }
+    const m = meetingFor('b1-02', 3)!;
+    expect(m.options[m.answer]).toBe(chapterFor('b1-02')!.examples[0].en);
   });
 
   it('gives every page of every chapter a unique id, and nothing for an unknown chapter', () => {

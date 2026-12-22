@@ -7,6 +7,7 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { AR, arLine } from './arabicFace';
@@ -37,6 +38,8 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
     const clip = clipFor(rounds[r]?.word.ar);
     if (clip !== null) speak(clip);
   }, [r, rounds]);
+  const feedback = right ? copy.listenRight : wrong.length > 0 ? copy.listenTry : ' ';
+  useAnnounce(feedback, `${r}:${wrong.length}`);
   if (!round) return null;
   const last = r === rounds.length - 1;
   const pick = (i: number) => {
@@ -111,7 +114,7 @@ export function ListenPage({ rounds, onNext }: { rounds: readonly ListenRound[];
         })}
       </View>
       <Text testID="listen-feedback" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: right ? j.goldText : j.soft }]}>
-        {right ? copy.listenRight : wrong.length > 0 ? copy.listenTry : ' '}
+        {feedback}
       </Text>
       {right ? (
         <Animated.View entering={reduce ? undefined : ZoomIn.duration(240)}>

@@ -1,6 +1,6 @@
 import { ROUTE } from '../route';
 import { migrateRoute, useRoute } from '../routeStore';
-import { DAY_MS, dueAt, dueRungs, steadyQuestions } from '../steady';
+import { DAY_MS, dueAt, dueRungs, steadyQuestions, steadySet } from '../steady';
 import { STEADY_DAYS } from '../steadyDays';
 
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
@@ -11,10 +11,10 @@ const ids = ROUTE.map((w) => w.id);
 beforeEach(() => useRoute.setState({ done: {}, climbs: {} }));
 
 describe('when a rung comes back', () => {
-  it('waits 1, 3, 7 then 21 days, then rests', () => {
-    expect([...STEADY_DAYS]).toEqual([1, 3, 7, 21]);
-    expect(STEADY_DAYS.map((_, n) => (dueAt({ at: T0, n })! - T0) / DAY_MS)).toEqual([1, 3, 7, 21]);
-    expect(dueAt({ at: T0, n: 4 })).toBeNull();
+  it('waits longer each time, and the longest wait repeats: a rung is never finished with', () => {
+    expect([...STEADY_DAYS]).toEqual([1, 3, 7, 21, 60, 120]);
+    expect(STEADY_DAYS.map((_, n) => (dueAt({ at: T0, n })! - T0) / DAY_MS)).toEqual([1, 3, 7, 21, 60, 120]);
+    expect((dueAt({ at: T0, n: 6 })! - T0) / DAY_MS).toBe(120);
   });
 
   it('is not due before its day and is due on it', () => {
@@ -79,12 +79,17 @@ describe('the store', () => {
     expect(dueRungs(climbs, T0 + 29 * DAY_MS)).toEqual([ids[0]]);
   });
 
-  it('rests a rung after four steadyings', () => {
-    useRoute.setState({ done: { L1: [ids[0]] }, climbs: { L1: { [ids[0]]: { at: T0, n: 3 } } } });
-    useRoute.getState().steadied('L1', ids[0], true, T0 + 21 * DAY_MS);
-    useRoute.getState().steadied('L1', ids[0], true, T0 + 99 * DAY_MS);
-    expect(useRoute.getState().climbs.L1[ids[0]].n).toBe(4);
-    expect(dueRungs(useRoute.getState().climbs.L1, T0 + 999 * DAY_MS)).toEqual([]);
+  it('keeps a rung coming back every 120 days once it has climbed all the waits', () => {
+    useRoute.setState({ done: { L1: [ids[0]] }, climbs: { L1: { [ids[0]]: { at: T0, n: 5 } } } });
+    useRoute.getState().steadied('L1', ids[0], true, T0 + 120 * DAY_MS);
+    useRoute.getState().steadied('L1', ids[0], true, T0 + 240 * DAY_MS);
+    expect(useRoute.getState().climbs.L1[ids[0]].n).toBe(6);
+    expect(dueRungs(useRoute.getState().climbs.L1, T0 + 359 * DAY_MS)).toEqual([]);
+    expect(dueRungs(useRoute.getState().climbs.L1, T0 + 360 * DAY_MS)).toEqual([ids[0]]);
+  });
+
+  it('wakes a rung that had been put to rest by the older rule', () => {
+    expect(dueRungs({ [ids[0]]: { at: T0, n: 4 } }, T0 + 60 * DAY_MS)).toEqual([ids[0]]);
   });
 
   it('does not steady a rung that was never climbed', () => {
@@ -121,22 +126,29 @@ describe('progress saved before steadying existed', () => {
 });
 
 describe('the questions', () => {
-  it('asks five, one from each of five rungs', () => {
+  it('asks ten, two from each of five rungs', () => {
     const qs = steadyQuestions(ids.slice(0, 5), 3);
-    expect(qs).toHaveLength(5);
-    expect(qs.map((q) => q.rungId)).toEqual(ids.slice(0, 5));
+    expect(qs.map((q) => q.rungId)).toEqual([...ids.slice(0, 5), ...ids.slice(0, 5)]);
+    expect(new Set(qs.map((q) => q.drill.id)).size).toBe(10);
   });
 
-  it('asks five different questions of a single rung', () => {
+  it('never asks a single rung the same question twice', () => {
     const qs = steadyQuestions([ids[0]], 11);
-    expect(qs).toHaveLength(5);
-    expect(new Set(qs.map((q) => q.drill.id)).size).toBe(5);
+    expect(qs.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(qs.map((q) => q.drill.id)).size).toBe(qs.length);
+  });
+
+  it('asks every rung at least twice, so one lucky answer never sends it weeks away', () => {
+    for (let i = 0; i + 5 <= ids.length; i++) {
+      const set = steadySet(ids.slice(i, i + 5), 20800 + i, 0);
+      for (const id of ids.slice(i, i + 5)) expect(set.filter((q) => q.rungId === id).length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('asks every rung before any rung twice', () => {
     const qs = steadyQuestions(ids.slice(0, 2), 0);
-    expect(qs.map((q) => q.rungId)).toEqual([ids[0], ids[1], ids[0], ids[1], ids[0]]);
-    expect(new Set(qs.map((q) => q.drill.id)).size).toBe(5);
+    expect(qs.slice(0, 4).map((q) => q.rungId)).toEqual([ids[0], ids[1], ids[0], ids[1]]);
+    expect(new Set(qs.map((q) => q.drill.id)).size).toBe(qs.length);
   });
 
   it('changes with the day, and asks nothing of nothing', () => {
@@ -147,5 +159,35 @@ describe('the questions', () => {
 
   it('has questions for every rung on the ladder', () => {
     for (const id of ids) expect(steadyQuestions([id], 7).length).toBeGreaterThan(0);
+  });
+});
+
+describe('what steadying asks (ADR 0029)', () => {
+  const rungs = ['b1-01', 'b1-02', 'b1-04a'];
+  it('has something to make as well as questions to choose in, whatever the day', () => {
+    for (const day of [0, 1, 2, 20800, 20801, 20802]) {
+      const set = steadySet(rungs, day, 7);
+      expect(set).toHaveLength(10);
+      const made = set.filter((q) => q.task);
+      expect(made.length).toBeGreaterThan(0);
+      expect(made.length).toBeLessThan(5);
+      expect(new Set(set.map((q) => (q.task ?? q.drill).id)).size).toBe(10);
+    }
+  });
+  it('asks about every due rung', () => {
+    expect(new Set(steadySet(rungs, 20800, 7).map((q) => q.rungId))).toEqual(new Set(rungs));
+  });
+  it('moves the options on another visit and keeps the right one right', () => {
+    const plain = steadySet(rungs, 20800, 0);
+    const orders = new Set<string>();
+    for (let visit = 1; visit < 12; visit++) {
+      const set = steadySet(rungs, 20800, visit);
+      orders.add(set.map((q) => q.drill?.options.join('|')).join('#'));
+      set.forEach((q, i) => {
+        const was = plain[i].drill;
+        if (q.drill && was) expect(q.drill.options[q.drill.answer]).toBe(was.options[was.answer]);
+      });
+    }
+    expect(orders.size).toBeGreaterThan(4);
   });
 });

@@ -3,7 +3,9 @@ import { useActiveLearnerId, useMe } from '../../api/queries';
 import { copy } from '../../copy';
 import { useVocabSummary } from '../../api/vocab';
 import { LadderHome } from '../../features/grammar/ladder/LadderHome';
-import { FatihahLearn } from '../../features/fatihah/FatihahLearn';
+import { FatihahGuest, FatihahLearn } from '../../features/fatihah/FatihahLearn';
+import { HeardInSalah } from '../../features/fatihah/HeardInSalah';
+import { PrayerSurahs } from '../../features/fatihah/PrayerSurahs';
 import { LearnDoors } from '../../features/lessons/LearnPathList';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -16,7 +18,8 @@ import { Card } from '../../ui/primitives/Card';
 
 /**
  * The Learn tab, on every platform: the Arabic Ladder first (ADR 0022), then Al-Fātiḥah dyed into
- * its page ayah by ayah with the Malam (ADR 0010), then the doors to Review and word practice.
+ * its page ayah by ayah with the Malam (ADR 0010) and the short surahs of the prayer after it
+ * (ADR 0029), then the doors to Review and word practice.
  * The three sections are parted by a knotted thread rather than stacked as one column of cards.
  */
 export function LearnNative() {
@@ -56,11 +59,34 @@ export function LearnNative() {
           {copy.learnFatihahTitle}
         </Text>
         {learnerId ? <FatihahLearn key={learnerId} learnerId={learnerId} /> : null}
+        {learnerId ? <PrayerSurahs key={`prayer-${learnerId}`} learnerId={learnerId} /> : null}
+        {learnerId ? <HeardInSalah key={`heard-${learnerId}`} learnerId={learnerId} /> : null}
         <Knot />
         <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
           {copy.practiceSectionLabel}
         </Text>
         <LearnDoors dueCount={due} topicCount={null} />
+      </View>
+    </LargeTitle>
+  );
+}
+
+/**
+ * The Learn tab without an account (ADR 0029): the whole ladder, kept on this phone, then the page
+ * of Al-Fātiḥah that the Malam teaches once there is an account to keep it in.
+ */
+export function LearnGuest() {
+  const j = useJariya();
+  const contentInset = useTabContentInset();
+  return (
+    <LargeTitle title={copy.tabLearn} bottomInset={contentInset}>
+      <View style={styles.stack} testID="learn-guest">
+        <LadderHome />
+        <Knot />
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, { color: j.ink }]}>
+          {copy.learnFatihahTitle}
+        </Text>
+        <FatihahGuest />
       </View>
     </LargeTitle>
   );

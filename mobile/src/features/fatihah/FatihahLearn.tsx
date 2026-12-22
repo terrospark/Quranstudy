@@ -1,26 +1,22 @@
 import { useIsFocused } from 'expo-router';
 import { router } from '../../navigation/router';
-import { translationForDisplay } from '../reader/VerseTile';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useVerseByKey } from '../../api/queries';
 import { useFatihahJourney, useTeacherFeed } from '../../api/teacher';
 import { copy } from '../../copy';
-import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { REVIEW_ROUTE } from '../lessons/LearnPathList';
-import { lessonCheckpointKey } from '../teacher/journeyRoute';
-import { useLessonProgress } from '../teacher/lessonProgress';
-import { MushafAyah } from '../teacher/MushafAyah';
 import { SlateCard } from '../teacher/SlateCard';
-import { AyahKnots, stateText } from './AyahKnots';
+import { AyahKnots } from './AyahKnots';
+import { DipCard } from './DipCard';
 import { dyeColors, dyeStates, type DyeState } from './dyedPage';
 import { freshAyahs, useDyeSeen } from './dyeSeen';
 import { FatihahDyedPage } from './FatihahDyedPage';
+import { JOURNEY_VERSE_KEYS } from './journeyKeys';
 import { blend } from '../../theme/contrast';
 
 const EMPTY = new Map<string, DyeState>();
@@ -74,13 +70,14 @@ export function FatihahLearn({ learnerId }: { learnerId: string }) {
         <ActivityIndicator accessibilityLabel={copy.grammarLoading} color={j.accent} />
       )}
 
-      {complete && picked === null ? <DyedCloth /> : null}
+      {complete && picked === null ? <DyedCloth surahsNext={Boolean(journey.data?.surahs?.length)} /> : null}
       {selected && journey.data ? (
         <DipCard
           key={selected}
           learnerId={learnerId}
           verseKey={selected}
           state={states.get(selected) ?? 'later'}
+          total={JOURNEY_VERSE_KEYS.length}
         />
       ) : null}
 
@@ -91,55 +88,16 @@ export function FatihahLearn({ learnerId }: { learnerId: string }) {
   );
 }
 
-function ayahNumber(verseKey: string): number {
-  return Number(verseKey.split(':')[1]);
-}
-
-/** The ayah chosen on the thread: its words from the Mushaf, and the way into its lesson. */
-function DipCard({ learnerId, verseKey, state }: { learnerId: string; verseKey: string; state: DyeState }) {
-  const j = useJariya();
-  const verse = useVerseByKey(verseKey);
-  const started = useLessonProgress((s) => Boolean(s.checkpoints[lessonCheckpointKey(learnerId, verseKey)]));
-  const n = ayahNumber(verseKey);
-  // Footnote markers such as `<sup foot_note=1>1</sup>` are left out, as the reader does.
-  const translation = translationForDisplay(verse.data?.translations?.[0]?.text ?? '').trim() || null;
-  const open = () => {
-    void haptics.select();
-    router.push(`/practice/teacher-session?verseKey=${verseKey}` as never);
-  };
-  return (
-    <Card style={styles.card} testID="dip-card">
-      <View style={styles.head}>
-        <Text style={[styles.title, { color: j.ink }]}>{copy.fatihahAyahOf(n)}</Text>
-        <Text style={[styles.state, { color: state === 'current' ? j.accent : j.soft }]}>{stateText(state)}</Text>
-      </View>
-      {verse.data ? (
-        <MushafAyah verse={verse.data} size={26} />
-      ) : verse.isError ? (
-        <Text style={[styles.body, { color: j.soft }]}>{copy.fatihahPageUnavailable}</Text>
-      ) : (
-        <ActivityIndicator color={j.accent} />
-      )}
-      {/* The meaning of the whole ayah is shown once it is understood, never before the lesson. */}
-      {state === 'done' && translation ? (
-        <Text style={[styles.body, { color: j.soft }]} testID="dip-translation">{translation}</Text>
-      ) : null}
-      {state === 'current' ? (
-        <ActionButton label={started ? copy.fatihahContinue : copy.fatihahSit} variant="filled" onPress={open} />
-      ) : state === 'done' ? (
-        <ActionButton label={copy.fatihahRevisit} variant="tinted" onPress={open} />
-      ) : null}
-    </Card>
-  );
-}
-
-/** After the seventh ayah: nothing new to unlock, only ways to keep the dye fast. */
-function DyedCloth() {
+/** After the seventh ayah: ways to keep the dye fast, and on to the prayer surahs below (ADR 0029). */
+function DyedCloth({ surahsNext }: { surahsNext: boolean }) {
   const j = useJariya();
   return (
     <Card style={styles.card} testID="dyed-cloth">
       <Text style={[styles.title, { color: j.ink }]}>{copy.fatihahDyedTitle}</Text>
       <Text style={[styles.body, { color: j.soft }]}>{copy.fatihahDyedBody}</Text>
+      {surahsNext ? (
+        <Text style={[styles.body, { color: j.ink }]} testID="dyed-cloth-next">{copy.fatihahDyedNext}</Text>
+      ) : null}
       <View style={styles.actions}>
         <ActionButton label={copy.fatihahOpenReview} variant="filled" onPress={() => router.push(REVIEW_ROUTE as never)} />
         <ActionButton label={copy.fatihahReadOn} variant="tinted" onPress={() => router.push('/reader/2' as never)} />
@@ -166,9 +124,7 @@ export function FatihahGuest() {
 const styles = StyleSheet.create({
   stack: { gap: 16, paddingTop: 8, paddingHorizontal: 20 },
   card: { padding: 18, gap: 12 },
-  head: { gap: 2 },
   title: { fontFamily: font.display, fontSize: 21, lineHeight: 27 },
-  state: { fontFamily: font.uiMedium, fontSize: 14, lineHeight: 19 },
   body: { fontFamily: font.ui, fontSize: 15, lineHeight: 22 },
   actions: { gap: 8 },
 });

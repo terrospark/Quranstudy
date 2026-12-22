@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { quranLockNative } from '../../native/quranLock';
 import { resetSignedOutState } from '../reset';
+import { useHeardInSalah } from '../../features/fatihah/heardInSalah';
 import { wipeAll } from '../../sync/outbox';
 import { rescheduleReminders } from '../../features/reminders/notifications';
 import { usePortionChoice } from '../../features/onboarding/portionChoice';
@@ -52,6 +53,17 @@ describe('resetSignedOutState and unsynced writes', () => {
   it('wipes the queue when the account is deleted', () => {
     resetSignedOutState({ accountDeleted: true });
     expect(wipeAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('resetSignedOutState and the answer about salah', () => {
+  it('is kept on sign-out and erased with the account', () => {
+    const last = { L1: { day: '2026-12-21', heard: true } };
+    useHeardInSalah.setState({ last });
+    resetSignedOutState();
+    expect(useHeardInSalah.getState().last).toEqual(last);
+    resetSignedOutState({ accountDeleted: true });
+    expect(useHeardInSalah.getState().last).toEqual({});
   });
 });
 

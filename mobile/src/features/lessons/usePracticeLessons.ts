@@ -23,7 +23,6 @@ export interface PracticeLessonsView {
   rows: LessonRowView[];
   completedCount: number;
   totalCount: number;
-  unlockedCoverage: number;
   nextLesson: QuranLesson | null;
   allComplete: boolean;
   dueCount: number;
@@ -52,10 +51,6 @@ export function usePracticeLessons(selectedStage?: number | null): PracticeLesso
     completed: completed.has(lesson.id),
     isNext: nextLesson?.id === lesson.id && !completed.has(lesson.id),
   }));
-  const completedCoverages = allLessons
-    .filter((l) => completed.has(l.id))
-    .map((l) => l.coveragePercent ?? 0);
-  const unlockedCoverage = completedCoverages.length > 0 ? Math.max(...completedCoverages) : 0;
 
   return {
     loading: !curriculum.data,
@@ -64,7 +59,6 @@ export function usePracticeLessons(selectedStage?: number | null): PracticeLesso
     rows,
     completedCount: completedInStage,
     totalCount: stageLessons.length,
-    unlockedCoverage,
     nextLesson,
     allComplete: allLessons.length > 0 && allLessons.every((l) => completed.has(l.id)),
     dueCount: vocab.data?.due ?? 0,

@@ -88,6 +88,25 @@ it('the lesson is the next ayah of Al-Fātiḥah, and none once all seven are do
   expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
 });
 
+it('after Al-Fātiḥah the lesson goes on through a prayer surah already begun, and never begins one', async () => {
+  const surah = (chapter: number, done: number) => ({
+    chapter,
+    open: true,
+    current: `${chapter}:${done + 1}`,
+    ayahs: [1, 2, 3, 4].map((n) => ({
+      verseKey: `${chapter}:${n}`,
+      state: n <= done ? 'done' : n === done + 1 ? 'current' : 'later',
+      completedAt: n <= done ? '2026-12-01T00:00:00Z' : null,
+    })),
+  });
+  const after = (surahs: unknown[]) =>
+    (useFatihahJourney as jest.Mock).mockReturnValue({ data: { chapter: 1, ayahs: [], current: null, surahs } });
+  after([surah(112, 0), surah(113, 0)]);
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toBeNull();
+  after([surah(112, 0), surah(113, 2)]);
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.lesson).toEqual({ verseKey: '113:3', n: 3 });
+});
+
 it('review due count comes from hifz due', async () => {
   expect((await renderHook(() => useTodayCards('l1', state()))).result.current.reviewDue).toBe(0);
   (useHifzDue as jest.Mock).mockReturnValue({ data: [{}, {}, {}] });

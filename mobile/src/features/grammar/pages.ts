@@ -1,38 +1,138 @@
+import { ayahOf, type AyahOf } from './ayahOf';
 import { chapterFor, type ArEn } from './chapters';
+import { correctionFor, type Correction } from './correct';
 import { endingFallFor } from './ending';
+import { familyOf, type WordFamily } from './family';
+import { buildFrom, spellFrom, type PutBack } from './forms';
 import { practiceFor, type Drill } from './practice';
+import { QUESTION_PLACE } from './questionPlace';
+import { quranWordsOf } from './quranWords';
+import { mixed, seedOf } from './shuffle';
+import { hearRounds, type HearRound } from './soundPairs';
+import { storyOf } from './story';
 import { listenRounds, type ListenRound } from './voice';
 
+/** A sentence met before it is explained: the Learner guesses, and nothing is marked wrong. */
+export interface Meeting {
+  ar: string;
+  options: readonly string[];
+  answer: number;
+}
+
 /**
- * A Route chapter as a book of pages (ADR 0020): one idea per page, turned one at a time.
- * Order: cover, each paragraph of the explanation, the ending card where the chapter has one,
- * the word tiles, a listening game where the words have voice clips, each example, each practice question, and the closing page with the sentence.
+ * A rung as a book of pages (ADR 0020, ADR 0029): one idea per page, turned one at a time, and each
+ * idea followed at once by the questions that test it.
+ * Order: cover, the words, a sentence to guess at, each idea with its questions, the ending card
+ * where the rung has one, a listening game, two close sounds to tell apart in the Ground, the
+ * examples, the words of one root side by side where a family is complete, a sentence to put back
+ * together, a word to spell, a student's line to correct, the questions left over and those from
+ * older rungs, two lines of the family story, a word or two the Quran repeats, a real ayah to find
+ * the idea in, and the closing page.
  */
 export type LessonPage =
   | { kind: 'cover' }
+  | { kind: 'meet'; meeting: Meeting }
   | { kind: 'teach'; text: string; n: number }
   | { kind: 'ending' }
   | { kind: 'words'; words: readonly ArEn[] }
   | { kind: 'listen'; rounds: readonly ListenRound[] }
+  | { kind: 'hear'; rounds: readonly HearRound[] }
   | { kind: 'example'; example: ArEn; n: number }
-  | { kind: 'drill'; drill: Drill; n: number; of: number }
+  | { kind: 'family'; family: WordFamily }
+  | { kind: 'put'; task: PutBack }
+  | { kind: 'correct'; correction: Correction }
+  | { kind: 'drill'; drill: Drill; n: number; of: number; /** Asked once more, because the first pick missed. */ again?: boolean }
+  | { kind: 'story' }
+  | { kind: 'quranWords' }
+  | { kind: 'ayah'; ayah: AyahOf }
   | { kind: 'finish' };
 
-export function lessonPages(waypointId: string): LessonPage[] {
+const isGround = (waypointId: string) => waypointId.startsWith('g-');
+
+/** The first example, with the meanings of two others beside its own. Not in the Ground, where examples are letters. */
+export function meetingFor(waypointId: string, visit = 0): Meeting | null {
+  const examples = chapterFor(waypointId)?.examples ?? [];
+  if (isGround(waypointId) || examples.length === 0) return null;
+  const [first, ...rest] = examples;
+  const others = [...new Set(rest.map((e) => e.en))].filter((en) => en !== first.en).slice(0, 2);
+  if (others.length < 2) return null;
+  return mixed({ ar: first.ar, options: [first.en, ...others], answer: 0 }, seedOf(`${waypointId}.meet`) + visit);
+}
+
+/**
+ * The pages of a rung. `visit` changes on every opening: the options change places, and another
+ * sentence and word are asked for, so an answer can be known but not remembered by where it sat.
+ */
+export function lessonPages(waypointId: string, visit = 0): LessonPage[] {
   const chapter = chapterFor(waypointId);
   if (!chapter) return [];
-  const drills = practiceFor(waypointId);
-  const rounds = listenRounds(chapter.words);
+  const place = QUESTION_PLACE[waypointId] ?? [];
+  const drills = practiceFor(waypointId).map((d) => (visit === 0 ? d : mixed(d, seedOf(d.id) + visit)));
+  const own = drills.filter((d) => d.id.startsWith(`${waypointId}.`));
+  const after = (idea: number) => own.filter((_, k) => place[k] === idea);
+  const placed = new Set(chapter.teach.flatMap((_, idea) => after(idea)));
+
+  let n = 0;
+  const ask = (list: readonly Drill[]) =>
+    list.map((drill): LessonPage => ({ kind: 'drill', drill, n: n++, of: drills.length }));
+  const one = (tasks: readonly PutBack[]): LessonPage[] =>
+    tasks.length > 0 ? [{ kind: 'put', task: tasks[(seedOf(waypointId) + visit) % tasks.length] }] : [];
+
+  const meeting = meetingFor(waypointId, visit);
+  const rounds = listenRounds(chapter.words).map((r, i) => mixed(r, seedOf(`${waypointId}.listen.${i}`) + visit));
+  const hear = hearRounds(waypointId, visit);
+  const family = familyOf(waypointId, visit);
+  const words: LessonPage[] = chapter.words.length > 0 ? [{ kind: 'words', words: chapter.words }] : [];
+  // A letter means nothing before its first explanation, so in the Ground the tiles follow it.
+  const ayah = ayahOf(waypointId);
+  const correction = correctionFor(waypointId, visit);
+  const wordsAfterFirst = isGround(waypointId) && chapter.teach.length > 0;
   return [
     { kind: 'cover' },
-    ...chapter.teach.map((text, n): LessonPage => ({ kind: 'teach', text, n })),
+    ...(wordsAfterFirst ? [] : words),
+    ...(meeting ? [{ kind: 'meet', meeting } as const] : []),
+    ...chapter.teach.flatMap((text, idea): LessonPage[] => [
+      { kind: 'teach', text, n: idea },
+      ...(wordsAfterFirst && idea === 0 ? words : []),
+      ...ask(after(idea)),
+    ]),
     ...(endingFallFor(waypointId) ? [{ kind: 'ending' } as const] : []),
-    ...(chapter.words.length > 0 ? [{ kind: 'words', words: chapter.words } as const] : []),
     ...(rounds.length > 0 ? [{ kind: 'listen', rounds } as const] : []),
-    ...chapter.examples.map((example, n): LessonPage => ({ kind: 'example', example, n })),
-    ...drills.map((drill, n): LessonPage => ({ kind: 'drill', drill, n, of: drills.length })),
+    ...(hear.length > 0 ? [{ kind: 'hear', rounds: hear } as const] : []),
+    ...chapter.examples.map((example, k): LessonPage => ({ kind: 'example', example, n: k })),
+    ...(family ? [{ kind: 'family', family } as const] : []),
+    ...one(buildFrom(waypointId, chapter.examples)),
+    ...one(spellFrom(waypointId, chapter.words)),
+    ...(correction ? [{ kind: 'correct', correction } as const] : []),
+    ...ask(drills.filter((d) => !placed.has(d))),
+    ...(storyOf(waypointId) ? [{ kind: 'story' } as const] : []),
+    ...(quranWordsOf(waypointId).length > 0 ? [{ kind: 'quranWords' } as const] : []),
+    ...(ayah ? [{ kind: 'ayah', ayah } as const] : []),
     { kind: 'finish' },
   ];
+}
+
+/**
+ * The book with its missed questions asked once more, options moved, before the story, the Quran pages and the
+ * closing page. They come after every question, so the page a question is answered on never shifts.
+ */
+export function withAgain(pages: readonly LessonPage[], missed: readonly string[], visit = 0): LessonPage[] {
+  const drills = missed.flatMap((id) => pages.flatMap((p) => (p.kind === 'drill' && !p.again && p.drill.id === id ? [p.drill] : [])));
+  if (drills.length === 0) return [...pages];
+  const again = drills.map(
+    (d, n): LessonPage => ({ kind: 'drill', drill: mixed(d, seedOf(`${d.id}.again`) + visit), n, of: drills.length, again: true }),
+  );
+  const close = pages.findIndex((p) => p.kind === 'story' || p.kind === 'quranWords' || p.kind === 'ayah' || p.kind === 'finish');
+  return [...pages.slice(0, close), ...again, ...pages.slice(close)];
+}
+
+/** The page of the idea a question tests: where "see the idea again" leads. */
+export function ideaPageOf(pages: readonly LessonPage[], waypointId: string, drillId: string): number | null {
+  const [rung, k] = [drillId.slice(0, drillId.lastIndexOf('.')), Number(drillId.slice(drillId.lastIndexOf('.') + 1)) - 1];
+  if (rung !== waypointId) return null;
+  const idea = QUESTION_PLACE[waypointId]?.[k] ?? -1;
+  const at = pages.findIndex((p) => p.kind === 'teach' && p.n === idea);
+  return at < 0 ? null : at;
 }
 
 /** A stable id per page, for keys and test ids. */
@@ -43,7 +143,9 @@ export function pageId(p: LessonPage): string {
     case 'example':
       return `example-${p.n}`;
     case 'drill':
-      return `drill-${p.drill.id}`;
+      return `${p.again ? 'again' : 'drill'}-${p.drill.id}`;
+    case 'put':
+      return `put-${p.task.id}`;
     default:
       return p.kind;
   }

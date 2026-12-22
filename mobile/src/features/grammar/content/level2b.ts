@@ -239,6 +239,7 @@ export const LEVEL2B: readonly Chapter[] = [
       w('إِحْدَاهُمَا', 'one of the two (feminine)'),
       w('الْأُخْرَى', 'the other (feminine)'),
       w('طَبِيبَةٌ', 'a doctor (a woman)'),
+      w('لِي', 'for me, I have'),
     ],
     examples: [
       w('رَأَيْتُ وَلَدَيْنِ فِي الْمَسْجِدِ.', 'I saw two boys in the mosque.'),

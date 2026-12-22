@@ -7,10 +7,13 @@ import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
+import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
+import { difference } from './forms';
 import type { Drill } from './practice';
+import type { Waypoint } from './route';
 import { plain, splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
@@ -395,13 +398,28 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
   );
 }
 
-/** One practice question. Wrong picks fade and stay; the right one rings and says why. */
+/** What to look at after a wrong pick, said only when the forms themselves show it for certain. */
+function missLine(drill: Drill, picked: number): string {
+  const d = drill.optionsAr ? difference(drill.options[drill.answer], drill.options[picked]) : null;
+  const why = {
+    alTanwin: copy.missAlTanwin,
+    ending: copy.missEnding,
+    al: copy.missAl,
+    feminine: copy.missFeminine,
+    vowels: copy.missVowels,
+  };
+  return d ? `${copy.teacherTryAnother} ${why[d]}` : copy.teacherTryAnother;
+}
+
+/** One practice question. Wrong picks fade and stay, and say what to look at; the right one rings and says why. */
 export function DrillPage({
   drill,
   n,
   of,
   onNext,
   onFirst,
+  onIdea,
+  again = false,
   from,
 }: {
   drill: Drill;
@@ -410,12 +428,18 @@ export function DrillPage({
   onNext: () => void;
   /** Told once, at the first pick: whether it was the right one. */
   onFirst?: (right: boolean) => void;
+  /** Goes back to the idea this question tests; offered after a wrong pick. */
+  onIdea?: () => void;
+  /** The question was missed before and is asked once more. */
+  again?: boolean;
   /** Where the question comes from, when it is not the chapter on screen. */
   from?: string;
 }) {
   const j = useJariya();
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
+  const miss = wrong.length > 0 ? missLine(drill, wrong[wrong.length - 1]) : null;
+  useAnnounce(right ? copy.routePracticeRight : miss, wrong.length);
   const pick = (i: number) => {
     if (right) return;
     if (wrong.length === 0) onFirst?.(i === drill.answer);
@@ -431,7 +455,7 @@ export function DrillPage({
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-        {`${copy.routePractice} · ${copy.routePracticeOf(n + 1, of)}${from ? ` · ${from}` : ''}`}
+        {`${again ? copy.routeAgain : copy.routePractice} · ${copy.routePracticeOf(n + 1, of)}${from ? ` · ${from}` : ''}`}
       </Text>
       <Text testID="drill-prompt" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.prompt, hasArabic(drill.prompt) && styles.tallLine, { color: j.ink }]}>
         <Sounded text={drill.prompt} />
@@ -486,10 +510,22 @@ export function DrillPage({
           );
         })}
       </View>
-      {wrong.length > 0 && !right ? (
+      {miss !== null && !right ? (
         <Text testID="drill-try" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
-          {copy.teacherTryAnother}
+          {miss}
         </Text>
+      ) : null}
+      {wrong.length > 0 && !right && onIdea ? (
+        <Pressable
+          testID="drill-idea"
+          accessibilityRole="button"
+          onPress={onIdea}
+          style={({ pressed }) => [styles.outline, { borderColor: j.cardBorder }, pressed && styles.pressed]}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
+            {copy.drillSeeIdea}
+          </Text>
+        </Pressable>
       ) : null}
       {right ? (
         <>
@@ -524,6 +560,11 @@ export function FinishPage({
   canMark = true,
   onDone,
   onBack,
+  untried = 0,
+  missed = [],
+  onQuestion,
+  next,
+  onNext,
 }: {
   waypointId: string;
   done: boolean;
@@ -531,6 +572,16 @@ export function FinishPage({
   canMark?: boolean;
   onDone: () => void;
   onBack: () => void;
+  /** Questions not answered yet on this visit. */
+  untried?: number;
+  /** Questions whose first pick missed, to look at again. */
+  missed?: readonly Drill[];
+  /** Goes to a question: one that was missed, or the first untried one (null). */
+  onQuestion?: (drillId: string | null) => void;
+  /** The step after this one, when there is one. */
+  next?: Waypoint | null;
+  /** Goes on to it, marking this one done first when it can be marked. */
+  onNext?: () => void;
 }) {
   const j = useJariya();
   const s = sentenceAt(waypointId);
@@ -553,6 +604,61 @@ export function FinishPage({
             {copy.chapterFinishBody}
           </Text>
         </>
+      ) : null}
+      {untried > 0 && onQuestion ? (
+        <View style={[styles.slate, { borderColor: j.cardBorder, backgroundColor: j.bg }]}>
+          <Text testID="finish-untried" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
+            {copy.finishUntried(untried)}
+          </Text>
+          <Pressable
+            testID="finish-try"
+            accessibilityRole="button"
+            onPress={() => onQuestion(null)}
+            style={({ pressed }) => [styles.outline, { borderColor: j.gold }, pressed && styles.pressed]}
+          >
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
+              {copy.finishTry}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {missed.length > 0 && onQuestion ? (
+        <View testID="finish-missed" style={styles.options}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
+            {copy.finishMissed}
+          </Text>
+          {missed.map((d) => (
+            <Pressable
+              key={d.id}
+              testID={`finish-missed-${d.id}`}
+              accessibilityRole="button"
+              onPress={() => onQuestion(d.id)}
+              style={({ pressed }) => [styles.option, { borderColor: j.cardBorder, backgroundColor: j.card }, pressed && styles.pressed]}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionEn, hasArabic(d.why) && styles.tallLine, { color: j.ink }]}>
+                {'\u200E'}
+                <Sounded text={d.why} />
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {untried === 0 && missed.length === 0 && onQuestion ? (
+        <Text testID="finish-all-right" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.goldText }]}>
+          {copy.finishAllRight}
+        </Text>
+      ) : null}
+      {next && onNext ? (
+        <Pressable
+          testID="chapter-next-step"
+          accessibilityRole="button"
+          onPress={onNext}
+          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, styles.center, { color: j.buttonInk }]}>
+            {done || !canMark ? copy.finishNext(next.point) : copy.finishDoneNext(next.point)}
+          </Text>
+        </Pressable>
       ) : null}
       {done || !canMark ? (
         <>
@@ -580,9 +686,12 @@ export function FinishPage({
           testID="chapter-mark-done"
           accessibilityRole="button"
           onPress={onDone}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            next ? [styles.outline, { borderColor: j.cardBorder }] : [styles.filled, { backgroundColor: j.buttonFill }],
+            pressed && styles.pressed,
+          ]}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: next ? j.ink : j.buttonInk }]}>
             {copy.chapterMarkDone}
           </Text>
         </Pressable>

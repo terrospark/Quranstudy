@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { create } from 'zustand';
@@ -157,6 +157,23 @@ export function useScreenFocused(): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * Says a line that has just appeared to VoiceOver. `accessibilityLiveRegion` does this on Android
+ * only. What is there on arrival is not said, because the screen reader reads the screen itself.
+ * `turn` makes the same line count as new, such as a second wrong pick with the same answer.
+ */
+export function useAnnounce(text: string | null | undefined, turn: string | number = 0): void {
+  const focused = useScreenFocused();
+  const line = text?.trim() ?? '';
+  const now = `${turn}|${line}`;
+  const last = useRef(now);
+  useEffect(() => {
+    if (last.current === now) return;
+    last.current = now;
+    if (Platform.OS === 'ios' && focused && line) AccessibilityInfo.announceForAccessibility(line);
+  }, [now, line, focused]);
 }
 
 /** True while the app is foregrounded and the enclosing screen is focused. */

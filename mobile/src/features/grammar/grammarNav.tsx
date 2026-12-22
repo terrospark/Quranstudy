@@ -26,6 +26,10 @@ export function leaveGrammar() {
   else router.replace('/learn' as never);
 }
 
+/** Go straight on to another rung. It takes this one's place, so Back still leads to the ladder. */
+export const openStep = (waypointId: string) =>
+  router.replace(`/practice/grammar-chapter?wp=${encodeURIComponent(waypointId)}` as never);
+
 const styles = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },

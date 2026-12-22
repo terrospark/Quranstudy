@@ -18,6 +18,8 @@ export interface RootSiblingItem {
 export interface TeachItem {
   id: string;
   arabic: string;
+  /** Where these words stand in the Mushaf ("surah:ayah:word"); none for a gap or bare root letters. */
+  places?: string[];
   transliteration: string;
   meaning: string;
   root?: string;
@@ -46,6 +48,8 @@ export interface LessonPracticeItem {
   id: string;
   prompt: string;
   arabic: string;
+  /** Where these words stand in the Mushaf ("surah:ayah:word"); none for a gap or bare root letters. */
+  places?: string[];
   options: string[];
   answer: number;
   explanation: string;
@@ -63,7 +67,6 @@ export interface UnlockedAyah {
   verse: number;
   verseKey: string;
   caption: string;
-  knownPercent: number;
 }
 
 export interface ApplyStep {
@@ -80,10 +83,8 @@ export interface QuranLesson {
   stage: number;
   order: number;
   title: string;
-  arabicTitle: string;
   subtitle: string;
   estimatedMinutes: number;
-  coveragePercent?: number;
   teach: TeachItem[];
   practice: LessonPracticeItem[];
   apply: ApplyStep;
@@ -93,7 +94,6 @@ export interface QuranLesson {
 export interface QuranLessonStage {
   stage: number;
   title: string;
-  coverageLabel: string;
   description: string;
 }
 

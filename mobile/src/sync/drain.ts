@@ -3,6 +3,7 @@ import { queryClient } from '../api/queryClient';
 import { api, ApiError } from '../api/client';
 import {
   dueWrites,
+  keepsOrder,
   markDone,
   markFailed,
   markInflight,
@@ -63,7 +64,10 @@ async function drainOnce(userId: string): Promise<DrainResult> {
   const result: DrainResult = { sent: 0, failed: 0, pausedForAuth: false, remaining: 0 };
   await recoverInflight(userId);
   const queue = await dueWrites(userId);
+  /** Learners whose journey write must be tried again first; their later ones wait for it. */
+  const held = new Set<string>();
   for (const write of queue) {
+    if (keepsOrder(write) && held.has(write.learnerId)) continue;
     await markInflight(userId, write.requestId);
     try {
       await send(write);
@@ -78,6 +82,7 @@ async function drainOnce(userId: string): Promise<DrainResult> {
       }
       if (isRetryable(error)) {
         await markRetry(userId, write.requestId, describe(error));
+        if (keepsOrder(write)) held.add(write.learnerId);
       } else {
         await markFailed(userId, write.requestId, describe(error));
         result.failed += 1;

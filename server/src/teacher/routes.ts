@@ -31,8 +31,11 @@ import { withReplay } from '../progress/replay.js';
 import type { MaqamClitic } from '../roots/maqam.js';
 import {
   buildAyahSession,
+  currentBeside,
+  isJourneyAyah,
   JOURNEY_CHAPTER,
   journeyStates,
+  journeySurahs,
   buildInductiveSession,
   JUZ_AMMA_CHAPTERS,
   PRAYER_SURAH_CHAPTERS,
@@ -601,11 +604,8 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       app,
       z.object({
         chapter: z.coerce.number().int().min(1).max(114).optional(),
-        /** An ayah of the Fātiḥah journey (ADR 0010): teach this ayah, in its turn. */
-        verseKey: z
-          .string()
-          .regex(/^1:[1-7]$/)
-          .optional(),
+        /** An ayah of the journey (ADR 0010, 0029): teach this ayah, in its turn. */
+        verseKey: z.string().refine(isJourneyAyah).optional(),
       }),
       req.query,
     );
@@ -621,14 +621,19 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
         ]);
         return { ctx, masteryByNode, done };
       });
-      const { current } = journeyStates(learner.done);
       // An ayah already done may be sat again; a later one waits its turn.
-      if (!learner.done.has(verseKey) && verseKey !== current) {
+      if (!learner.done.has(verseKey) && verseKey !== currentBeside(learner.done, verseKey)) {
         throw app.httpErrors.conflict('journey_out_of_order');
       }
-      const { ayahs, nodeMeta } = await db.asService((q) =>
-        loadFocusTrackAyahs(q, [JOURNEY_CHAPTER]),
+      // A three-ayah surah has too few words for wrong answers of its own, so Al-Fātiḥah lends some.
+      const chapter = Number(verseKey.split(':')[0]);
+      const { ayahs: loaded, nodeMeta } = await db.asService((q) =>
+        loadFocusTrackAyahs(q, [...new Set([chapter, JOURNEY_CHAPTER])]),
       );
+      const ayahs = [
+        ...loaded.filter((a) => a.chapter === chapter),
+        ...loaded.filter((a) => a.chapter !== chapter),
+      ];
       const ayah = ayahs.find((a) => a.verseKey === verseKey);
       if (!ayah) throw app.httpErrors.notFound('Unknown ayah');
       return {
@@ -870,6 +875,8 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
   /**
    * The Fātiḥah journey (ADR 0010): which of Al-Fātiḥah's seven ayat this Learner has sat with
    * the Malam and read back. Only references are sent; the app draws the page from the Mushaf.
+   * `surahs` is where they stand in the prayer surahs that follow (ADR 0029); `ayahs` and
+   * `current` stay Al-Fātiḥah's alone, because app versions already installed read them so.
    */
   app.get('/learners/:id/teacher/journey', async (req) => {
     const user = currentUser(req);
@@ -884,11 +891,15 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       if (own!.rowCount !== 1) throw app.httpErrors.notFound('Profile not found');
       const rows = journey!.rows as { verse_key: string; completed_at: Date }[];
       const doneAt = new Map(rows.map((r) => [r.verse_key, r.completed_at.toISOString()]));
-      const { ayahs, current } = journeyStates(new Set(doneAt.keys()));
+      const done = new Set(doneAt.keys());
+      const { ayahs, current } = journeyStates(done);
+      const dated = (list: typeof ayahs) =>
+        list.map((a) => ({ ...a, completedAt: doneAt.get(a.verseKey) ?? null }));
       return {
         chapter: JOURNEY_CHAPTER,
-        ayahs: ayahs.map((a) => ({ ...a, completedAt: doneAt.get(a.verseKey) ?? null })),
+        ayahs: dated(ayahs),
         current,
+        surahs: journeySurahs(done).map((s) => ({ ...s, ayahs: dated(s.ayahs) })),
       };
     });
   });
@@ -904,7 +915,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
       app,
       z.object({
         request_id: z.uuid(),
-        verseKey: z.string().regex(/^1:[1-7]$/),
+        verseKey: z.string().refine(isJourneyAyah),
       }),
       req.body,
     );
@@ -918,7 +929,7 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
         mutate: async () => {
           const done = await loadJourneyDone(q, id);
           if (!done.has(body.verseKey)) {
-            if (journeyStates(done).current !== body.verseKey) {
+            if (currentBeside(done, body.verseKey) !== body.verseKey) {
               throw app.httpErrors.conflict('journey_out_of_order');
             }
             await q.query(
@@ -928,8 +939,11 @@ export async function teacherLearnerRoutes(app: FastifyInstance, deps: TeacherLe
             );
             done.add(body.verseKey);
           }
-          const { current } = journeyStates(done);
-          return { verseKey: body.verseKey, done: true, current };
+          return {
+            verseKey: body.verseKey,
+            done: true,
+            current: currentBeside(done, body.verseKey),
+          };
         },
       });
     });
