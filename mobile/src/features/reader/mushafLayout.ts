@@ -520,6 +520,16 @@ export const MUSHAF_CHROME = {
   compact: { header: 24, headerGap: 6, footer: 24 },
 } as const;
 
+/**
+ * What the page frame costs. `side` is each side's two lines and the gap between them; `vertical`
+ * is top plus bottom, lines and padding together. The frame is paid for out of the old header
+ * strip's room (`MUSHAF_CHROME` header + headerGap), so the height left for the lines is unchanged.
+ */
+export const MUSHAF_FRAME = {
+  normal: { side: 5, vertical: 16 },
+  compact: { side: 4, vertical: 8 },
+} as const;
+
 /** Largest system text-size multiplier the page strips honour; they must still fit their box. */
 export const MUSHAF_CHROME_MAX_FONT_SCALE = 1.15;
 

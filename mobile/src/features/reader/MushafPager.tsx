@@ -1,5 +1,5 @@
 import { router } from '../../navigation/router';
-import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, PixelRatio, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, I18nManager } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,13 +26,14 @@ import {
   useMushafLayout,
   type MushafMarkStyles,
 } from './MushafLines';
-import { MushafPageScroller, SidewaysAreaProvider, type SidewaysArea } from './MushafPageScroller';
+import { MushafPagePlace, MushafPageScroller, SidewaysAreaProvider, type SidewaysArea } from './MushafPageScroller';
 import { MushafWidthCalibrator } from './MushafWidthCalibrator';
 import { SurahBanner } from './SurahBanner';
 import {
   MUSHAF_CHROME,
   MUSHAF_CHROME_MAX_FONT_SCALE,
   MUSHAF_SIDEWAYS_FONT,
+  MUSHAF_FRAME,
   MUSHAF_SIDEWAYS_INK_ROOM,
   isSidewaysPhone,
   mushafChromeHeight,
@@ -113,15 +114,7 @@ export const PAGE_NUMBERS = PAGES_BY_EDITION.get('madani')!.pages;
 /** A tablet or desktop window shows the book open at two pages; phones in landscape stay single-page. */
 export const TWO_UP_MIN_WIDTH = 700;
 
-/**
- * What the page frame costs. `side` is each side's two lines and the gap between them; `vertical`
- * is top plus bottom, lines and padding together. The frame is paid for out of the old header
- * strip's room (`MUSHAF_CHROME` header + headerGap), so the height left for the lines is unchanged.
- */
-export const MUSHAF_FRAME = {
-  normal: { side: 5, vertical: 16 },
-  compact: { side: 4, vertical: 8 },
-} as const;
+export { MUSHAF_FRAME };
 export const TWO_UP_MIN_HEIGHT = 520;
 /** How long a page that had to wait for its font takes to ink in. */
 const PAGE_INK_IN_MS = 220;
@@ -373,11 +366,15 @@ export const MushafPager = forwardRef<MushafPagerHandle, MushafPagerProps>(funct
     warmNeighbours(Math.min(pageCount, current + 1));
   }, [pageCount, pause, warmNeighbours, onSwipeStart]);
 
+  // The ayah the reader was opened at, kept when the screen drops it later on.
+  const openingKey = initialVerse ? `${chapter}:${initialVerse}` : requestedPage ? null : `${chapter}:1`;
+  const [opening, setOpening] = useState({ chapter, verseKey: openingKey });
+  if (opening.chapter !== chapter || (initialVerse && opening.verseKey !== openingKey)) setOpening({ chapter, verseKey: openingKey });
   const area = useMemo<SidewaysArea | null>(
     () => (isCompactLandscape
-      ? { height, headerRoom: top, dockRoom: bottom, safeTop, safeBottom, chromeHidden, onDrag: pause.note }
+      ? { height, headerRoom: top, dockRoom: bottom, safeTop, safeBottom, chromeHidden, opening: opening.verseKey, pause }
       : null),
-    [bottom, chromeHidden, height, isCompactLandscape, pause, safeBottom, safeTop, top],
+    [bottom, chromeHidden, height, isCompactLandscape, opening.verseKey, pause, safeBottom, safeTop, top],
   );
 
   // A stable renderItem keeps FlatList from remounting every page on each parent render.
@@ -937,6 +934,7 @@ export const MushafPageLines = memo(function MushafPageLines({
           </Fragment>
         );
       })}
+      {scrolls && <MushafPagePlace lines={page.lines} fit={fit} />}
     </View>
   );
 });
