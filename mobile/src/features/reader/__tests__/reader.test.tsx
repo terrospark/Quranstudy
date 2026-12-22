@@ -26,7 +26,7 @@ import { FlashList } from '@shopify/flash-list';
 import { localDate } from '../../../api/dates';
 import { useDailySession } from '../../../state/dailySession';
 import { useTips } from '../../../state/tips';
-import { useHints } from '../../hints';
+import { QUIET_MS, useHints } from '../../hints';
 import { AyahActions } from '../AyahActions';
 import { verseHighlight } from '../highlight';
 import { ReaderScreen } from '../ReaderScreen';
@@ -597,6 +597,46 @@ describe('reader screen', () => {
     await fireEvent.press(screen.getByText('Try again'));
     expect(refetch).toHaveBeenCalled();
   });
+
+  it('shows one card when the verses and the recitation both fail, and its Retry asks for everything that failed', async () => {
+    const verses = jest.fn();
+    const audio = jest.fn();
+    const chapterList = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: verses });
+    (useRecitation as jest.Mock).mockReturnValue({ data: undefined, error: new Error('Offline'), refetch: audio });
+    (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], error: new Error('Offline'), refetch: chapterList });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(screen.getAllByText('Try again')).toHaveLength(1);
+    expect(screen.queryByText(copy.errorAudio)).toBeNull();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(verses).toHaveBeenCalledTimes(1);
+    expect(audio).toHaveBeenCalledTimes(1);
+    expect(chapterList).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves what did not fail alone when the verses are retried', async () => {
+    const audio = jest.fn();
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    (useRecitation as jest.Mock).mockReturnValue({ data: recitation, error: null, refetch: audio });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(audio).not.toHaveBeenCalled();
+  });
+
+  it('reads the failure out, and shows no tip while there are no ayat', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    (useVerses as jest.Mock).mockReturnValue({ data: undefined, isLoading: false, error: new Error('Offline'), refetch: jest.fn() });
+    await render(wrap(<ReaderScreen chapter={1} />));
+    expect(say).toHaveBeenCalledWith(copy.errorVerses);
+    say.mockRestore();
+    // Real time: fake timers here would stop the animation clock for every test after this one.
+    await act(async () => void (await new Promise((done) => setTimeout(done, QUIET_MS + 300))));
+    expect(screen.queryByTestId('reader-hints')).toBeNull();
+    // The ayat arrive: now the first tip may point at one.
+    (useVerses as jest.Mock).mockReturnValue({ data: verses, isLoading: false, error: null, refetch: jest.fn() });
+    await screen.rerender(wrap(<ReaderScreen chapter={1} />));
+    expect(await screen.findByTestId('reader-hints', {}, { timeout: QUIET_MS + 1500 })).toBeTruthy();
+  }, 15000);
 
   it('reads the verses with the chosen translation', async () => {
     useReaderSettings.setState({ translationId: 85 });

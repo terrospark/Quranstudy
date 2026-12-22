@@ -17,7 +17,7 @@ import { MeaningRibbon } from './MeaningRibbon';
 import { MATCH_APP_PAPER, MUSHAF_PAPER_IDS, MUSHAF_STYLES, matchAppStyle } from './mushafStyles';
 import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
-import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst } from './readerHints';
+import { HINT_CONTROL, readerEligibleHints, readerQuiet, recordFirst, tipsMayStart } from './readerHints';
 import { ReaderTips } from './ReaderTips';
 import { useRootThread } from './rootThread';
 import { usePlayAction } from './usePlayAction';
@@ -87,6 +87,11 @@ interface Props {
   headerBottom: number;
   autoScroll: AutoScrollSpeed;
   onAutoScroll: (speed: AutoScrollSpeed) => void;
+  /** The ayat are on the screen. Until they are, tips wait and a failed recitation says nothing: the ayat's own card speaks for both. */
+  ayatShown?: boolean;
+  /** The Learner has scrolled this Reader at least once. */
+  scrolled?: boolean;
+  screenReader?: boolean;
   /** Something else covers the page (a sheet, the size readout): tips wait. */
   busy?: boolean;
   /** The ribbon's "From here": recite from the tapped ayah. */
@@ -100,7 +105,7 @@ interface Props {
  * its "Aa Page" panel, the meaning ribbon for a tapped ayah, the reading options sheet, the
  * first-run Pages-or-Scroll chooser, the voice sheet and the first-use tips.
  */
-export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, onFromHere, onExpand }: Props) {
+export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomInset, focused = true, headerBottom, autoScroll, onAutoScroll, busy = false, ayatShown = true, scrolled = false, screenReader = false, onFromHere, onExpand }: Props) {
   const j = useJariya();
   const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
@@ -242,7 +247,14 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel', 'listen'];
   const barWidth = Math.min(width, 520) - 24;
   const micShown = voiceReady && !panelOpen;
-  const quiet = readerQuiet({
+  // A recitation that was playing and no longer is: the Learner paused to look at the screen.
+  const [wasPlaying, setWasPlaying] = useState(playing);
+  const [paused, setPaused] = useState(false);
+  if (playing !== wasPlaying) {
+    setWasPlaying(playing);
+    if (!playing) setPaused(true);
+  }
+  const quiet = tipsMayStart({ height, study, started: scrolled || paused, screenReader }) && readerQuiet({
     busy,
     chooserVisible,
     optionsOpen,
@@ -254,6 +266,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
     loading,
     playing,
     focused,
+    ayatShown,
   });
   const eligible = readerEligibleHints({ rail, scrollSurface: surface === 'scroll', voiceReady });
   const ribbonBottom = rail ? bottomInset + 12 : bottomInset + dockHeight + 12;
@@ -278,7 +291,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
           }}
           style={[styles.dock, { bottom: bottomInset }]}
         >
-          {error && !panelOpen ? (
+          {error && ayatShown && !panelOpen ? (
             <View style={styles.error}>
               <ErrorCard error={error} message={copy.errorAudio} onRetry={retry} />
             </View>

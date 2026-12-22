@@ -5,7 +5,7 @@ import { router } from '../../navigation/router';
 import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { AccessibilityInfo, Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useChapterStart, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
@@ -198,6 +198,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   // The recitation starting tucks the top bar away by itself, so nothing sits over the text while it
   // plays. It is kept apart from `chromeHidden` because the Mushaf's page controls must stay up.
   const [playTucked, setPlayTucked] = useState(false);
+  // The Learner has moved the Study list by hand: tips on a short screen wait for this.
+  const [scrolled, setScrolled] = useState(false);
   const headerHidden = chromeHidden || playTucked;
   // The scrolling Mushaf tucks its own header (recitation, reading on down); the dock follows it.
   const [scrollTucked, setScrollTucked] = useState(false);
@@ -223,7 +225,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
       ? shellText.pageLine(mushafPage, mushafJuz, pageAyahs?.[0]?.verseNumber, pageAyahs?.[pageAyahs.length - 1]?.verseNumber)
       : undefined;
 
-  const { data: chapters, error: chaptersError } = useChapters();
+  const { data: chapters, error: chaptersError, refetch: refetchChapters } = useChapters();
   const meta = chapters?.find((c) => c.id === chapter);
   // Without the chapter list, fall back to a plain title and the usual basmala rule.
   const noMeta = !meta && !!chaptersError;
@@ -235,7 +237,16 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   const whole = verses.data !== undefined;
   const studyVerses = verses.data ?? (chapterStart && startCovers(chapterStart, start.verse, playingAtOpen) ? chapterStart : undefined);
   // The same list Play uses (usePlayAction): a whole-surah or other-source reciter has its own.
-  const recitation = useRecitation(reciterId, chapter, reciterKind, reciterSource).data;
+  const { data: recitation, error: recitationError, refetch: refetchRecitation } = useRecitation(reciterId, chapter, reciterKind, reciterSource);
+  const { error: versesError, refetch: refetchVerses } = verses;
+  // One card, one Retry: whatever failed on the way in is asked for again together.
+  const retryAll = useCallback(() => {
+    if (versesError) void refetchVerses();
+    if (recitationError) void refetchRecitation();
+    if (chaptersError) void refetchChapters();
+  }, [versesError, refetchVerses, recitationError, refetchRecitation, chaptersError, refetchChapters]);
+  // The scrolling Mushaf looks after its own loading; the other two say when their ayat have come.
+  const ayatShown = surface === 'study' ? studyVerses !== undefined : surface === 'pages' ? pageVerses !== undefined : true;
   const nowPlayingMeta = useNowPlayingMeta(chapter);
   const learnerId = useActiveLearnerId();
   const knownWords = useKnownWords(learnerId, chapter);
@@ -443,6 +454,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
     followPause();
     barBeginDrag();
     autoDrag();
+    setScrolled(true);
     if (!screenReaderEnabled) setChromeOverride(true);
   }, [followPause, barBeginDrag, autoDrag, screenReaderEnabled]);
   // Scrolling back up (or reaching the top) brings the bars back.
@@ -797,7 +809,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   } else if (verses.error && !studyVerses) {
     body = (
       <View style={{ paddingTop: top }}>
-        <ErrorCard error={verses.error} message={copy.errorVerses} onRetry={() => void verses.refetch()} />
+        <AyatFailed error={verses.error} onRetry={retryAll} />
       </View>
     );
   } else if (!studyVerses) {
@@ -991,10 +1003,25 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         autoScroll={autoSpeed}
         onAutoScroll={setAutoSpeed}
         busy={pinch.readout !== null}
+        ayatShown={ayatShown}
+        scrolled={scrolled}
+        screenReader={screenReaderEnabled}
         onFromHere={(key) => {
           if (Number(key.split(':')[0]) === chapter && playOrToggleAyah(chapter, recitation, key, { meta: nowPlayingMeta })) void haptics.tick();
         }}
       />
+    </View>
+  );
+}
+
+/** The one card when the ayat could not be loaded. It replaces what was there, so it is read out. */
+function AyatFailed({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  useEffect(() => {
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(copy.errorVerses);
+  }, []);
+  return (
+    <View testID="study-failed" accessibilityLiveRegion="assertive">
+      <ErrorCard error={error} message={copy.errorVerses} onRetry={onRetry} />
     </View>
   );
 }
