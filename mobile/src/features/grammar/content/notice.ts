@@ -24,8 +24,21 @@ export interface Notice {
 
 /** Only words the same rung, or an earlier one, already teaches. Rungs with no entry have no such page. */
 export const NOTICE: Readonly<Record<string, Notice>> = {
+  'b1-01': {
+    words: [w('بَيْتٌ', 'a house'), w('بَابٌ', 'a door'), w('قَلَمٌ', 'a pen')],
+    place: 'end',
+    sign: 'n',
+    shares: 'Each one ends in ـٌ, the doubled mark, said -un. It does the work of “a”.',
+  },
+  'b1-03': {
+    words: [w('الشَّمْسُ', 'the sun'), w('الْقَمَرُ', 'the moon'), w('الْبَحْرُ', 'the sea')],
+    place: 'start',
+    sign: 'al',
+    shares: 'Each one starts with الْ, “the”.',
+    also: { end: 'All three do end in ـُ: with الْ the doubled mark has gone. Now look at the start as well.' },
+  },
   'b1-04a': {
-    words: [w('فِي الْبَيْتِ', 'in the house'), w('فِي الْمَسْجِدِ', 'in the mosque'), w('فِي الْمَكْتَبِ', 'in the desk')],
+    words: [w('فِي الْبَيْتِ', 'in the house'), w('فِي الْمَسْجِدِ', 'in the mosque'), w('فِي الْمَكْتَبِ', 'in the office')],
     place: 'end',
     sign: 'i',
     shares: 'Each one ends in ـِ (kasra), the short line under the last letter. It is there because of فِي, “in”.',
@@ -36,5 +49,31 @@ export const NOTICE: Readonly<Record<string, Notice>> = {
     place: 'end',
     sign: 'taa',
     shares: 'Each one ends in ة. Most feminine words end this way.',
+  },
+  'b1-08': {
+    words: [w('عَلَى الْمَكْتَبِ', 'on the desk'), w('تَحْتَ السَّرِيرِ', 'under the bed'), w('خَلْفَ الْبَابِ', 'behind the door')],
+    place: 'end',
+    sign: 'i',
+    shares: 'Each one ends in ـِ (kasra). The words that say where do this to the word after them, just as فِي does.',
+    also: { middle: 'All three do have الْ in the middle. Now look at the end as well.' },
+  },
+  'b1-16': {
+    words: [w('مُسْلِمَاتٌ', 'Muslim women'), w('مُدَرِّسَاتٌ', 'women teachers'), w('طَالِبَاتٌ', 'women students')],
+    place: 'end',
+    sign: 'n',
+    shares: 'Each one ends in ـَاتٌ. This ending makes many out of a word with ة.',
+  },
+  'b1-22': {
+    words: [w('أَحْمَدُ', 'Ahmad'), w('أَحْمَرُ', 'red'), w('أَبْيَضُ', 'white')],
+    place: 'end',
+    sign: 'u',
+    shares: 'Each one ends in a single ـُ although it has no الْ. These words never take the doubled mark.',
+    also: { start: 'All three do start with أَ. Now look at the end as well.' },
+  },
+  'b1-23': {
+    words: [w('مِنْ مَكَّةَ', 'from Makkah'), w('لِأَحْمَدَ', 'Ahmad’s'), w('مَعَ فَاطِمَةَ', 'with Fatimah')],
+    place: 'end',
+    sign: 'a',
+    shares: 'Each one ends in ـَ (fatha), where another word would end in ـِ (kasra).',
   },
 };

@@ -34,6 +34,7 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'مَنْ هَذَا؟ هَذَا طَالِبٌ.': { name: 'student' },
   'أَهَذَا رَجُلٌ؟ لَا، هَذَا وَلَدٌ.': { name: 'boy' },
   // b1-02
+  'مَنْ ذَلِكَ؟ ذَلِكَ طَالِبٌ.': { name: 'student', place: 'far' },
   'ذَلِكَ': { name: 'far' },
   'نَجْمٌ': { name: 'star' },
   'قَمَرٌ': { name: 'moon' },
@@ -53,13 +54,20 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'الْبَحْرُ كَبِيرٌ.': { name: 'sea' },
   'الْمَاءُ بَارِدٌ.': { name: 'cold' },
   // b1-04a
+  'هِيَ': { name: 'she' },
+  'طَالِبَةٌ': { name: 'studentGirl' },
+  'ذَهَبَ': { name: 'walking' },
+  'مَنْ هِيَ؟ هِيَ طَالِبَةٌ.': { name: 'studentGirl' },
   'هُوَ': { name: 'he' },
   'فِي': { name: 'inside' },
   'الْمُدَرِّسُ': { name: 'teacher' },
   'الْمَسْجِدُ': { name: 'mosque' },
-  'الْمَكْتَبُ': { name: 'desk' },
   'أَيْنَ الْمُدَرِّسُ؟ هُوَ فِي الْمَسْجِدِ.': { name: 'mosque' },
   // b1-04b
+  'إِلَى': { name: 'goingTo' },
+  'خَرَجَ': { name: 'goingOut' },
+  'ذَهَبَ الْمُدَرِّسُ إِلَى الْمَدِينَةِ.': { name: 'city' },
+  'خَرَجَ الْوَلَدُ مِنَ الْبَيْتِ.': { name: 'goingOut' },
   'مِنْ': { name: 'comingFrom' },
   'الْمَدِينَةُ': { name: 'city' },
   'أَنَا مِنَ الْمَدِينَةِ.': { name: 'city' },
@@ -69,6 +77,7 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'هَذَا بَيْتُ الْمُدَرِّسِ.': { name: 'house' },
   'مِفْتَاحُ الْبَابِ فِي الْبَيْتِ.': { name: 'key' },
   // b1-06
+  'أَيْنَ السَّيَّارَةُ؟ هِيَ فِي الْمَدِينَةِ.': { name: 'car' },
   'سَيَّارَةٌ': { name: 'car' },
   'شَجَرَةٌ': { name: 'tree' },
   'مَدْرَسَةٌ': { name: 'school' },
@@ -77,11 +86,14 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'هَذِهِ سَيَّارَةٌ.': { name: 'car' },
   'هَذِهِ بِنْتٌ، وَهَذَا وَلَدٌ.': { name: 'girlAndBoy' },
   // b1-07
+  'تِلْكَ مَدْرَسَةٌ. هِيَ كَبِيرَةٌ.': { name: 'school', place: 'far' },
+  'هَذِهِ غُرْفَةٌ. هِيَ جَمِيلَةٌ.': { name: 'room' },
   'غُرْفَةٌ': { name: 'room' },
   'تِلْكَ شَجَرَةٌ.': { name: 'tree', place: 'far' },
-  'تِلْكَ الْمَدِينَةُ كَبِيرَةٌ.': { name: 'city', place: 'far' },
-  'هَذِهِ الْغُرْفَةُ جَمِيلَةٌ.': { name: 'room' },
   // b1-08
+  'مَكْتَبٌ': { name: 'desk' },
+  'هَذِهِ الْغُرْفَةُ جَمِيلَةٌ.': { name: 'room' },
+  'تِلْكَ الْمَدِينَةُ كَبِيرَةٌ.': { name: 'city', place: 'far' },
   'عَلَى': { name: 'on' },
   'تَحْتَ': { name: 'under' },
   'خَلْفَ': { name: 'behind' },
@@ -90,38 +102,40 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'السَّرِيرُ': { name: 'bed' },
   'الْكِتَابُ عَلَى الْمَكْتَبِ.': { name: 'bookOnDesk' },
   // b1-09
+  'عِنْدَ الْمُدَرِّسِ سَيَّارَةٌ جَدِيدَةٌ.': { name: 'car' },
+  'عِنْدِي كِتَابٌ جَدِيدٌ.': { name: 'book' },
   'طَوِيلٌ': { name: 'tall' },
   'قَصِيرٌ': { name: 'short' },
   'هَذَا بَيْتٌ جَمِيلٌ.': { name: 'house' },
   // b1-10
   'أَبٌ': { name: 'father' },
-  'عِنْدَ الْمُدَرِّسِ سَيَّارَةٌ جَدِيدَةٌ.': { name: 'car' },
   // b1-12
-  'أَيُّ قَلَمٍ هَذَا؟': { name: 'pen', count: 3 },
+  'السَّيَّارَةُ الَّتِي أَمَامَ الْبَابِ جَدِيدَةٌ.': { name: 'car' },
   // b1-13
-  'مُدَرِّسُونَ': { name: 'teacher', count: 3 },
+  'طُلَّابٌ': { name: 'student', count: 3 },
+  'أَوْلَادٌ': { name: 'boy', count: 3 },
+  'هُنَّ': { name: 'theyWomen' },
+  'هَؤُلَاءِ طُلَّابٌ.': { name: 'student', count: 3 },
   'هُمْ': { name: 'they' },
   'هَؤُلَاءِ مُدَرِّسُونَ.': { name: 'teacher', count: 3 },
   'هُمْ فِي الْمَسْجِدِ.': { name: 'mosque' },
   // b1-14
+  'أَيُّ قَلَمٍ هَذَا؟': { name: 'pen', count: 3 },
   'هَذَا بَيْتُنَا.': { name: 'house' },
   // b1-15
   'الصَّلَاةُ': { name: 'praying' },
   'الْفَجْرُ': { name: 'dawn' },
-  'هُنَّ': { name: 'theyWomen' },
-  'هُنَّ فِي الْمَسْجِدِ.': { name: 'mosque' },
   // b1-16
   'مُدَرِّسَاتٌ': { name: 'teacherWoman', count: 3 },
   'طَالِبَاتٌ': { name: 'studentGirl', count: 3 },
   'سَيَّارَاتٌ': { name: 'car', count: 3 },
   'هَؤُلَاءِ طَالِبَاتٌ.': { name: 'studentGirl', count: 3 },
   // b1-17
+  'تِلْكَ مَسَاجِدُ كَبِيرَةٌ.': { name: 'mosque', count: 3, place: 'far' },
   'كُتُبٌ': { name: 'book', count: 3 },
   'بُيُوتٌ': { name: 'house', count: 3 },
   'أَقْلَامٌ': { name: 'pen', count: 3 },
   'رِجَالٌ': { name: 'man', count: 3 },
-  'أَوْلَادٌ': { name: 'boy', count: 3 },
-  'طُلَّابٌ': { name: 'student', count: 3 },
   'مَسَاجِدُ': { name: 'mosque', count: 3 },
   'هَذِهِ بُيُوتٌ جَدِيدَةٌ.': { name: 'house', count: 3 },
   // b1-18
@@ -155,6 +169,9 @@ const PICTURES: Readonly<Record<string, PictureUse>> = {
   'فِي الْمَدْرَسَةِ خَمْسُ مُدَرِّسَاتٍ.': { name: 'teacherWoman', count: 5 },
   'فِي الْبَيْتِ ثَلَاثُ أَخَوَاتٍ.': { name: 'girl', count: 3 },
   'أَمَامَ الْبَيْتِ أَرْبَعُ سَيَّارَاتٍ.': { name: 'car', count: 4 },
+  // b1-21, the passage
+  'هَذَا بَيْتُنَا، وَهَذِهِ غُرْفَةُ أَبِي.': { name: 'house' },
+  'ذَهَبَ أَبِي إِلَى الْمَسْجِدِ قَبْلَ الْفَجْرِ.': { name: 'dawn' },
   // b1-22
   'مَكَّةُ': { name: 'makkah' },
 };
