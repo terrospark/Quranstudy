@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.system.Os
 import android.util.Log
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
@@ -99,6 +100,8 @@ class ReciteListener(private val context: Context, private val resources: Resour
   private fun loadModel(): Boolean {
     if (model != null) return true
     return try {
+      // Before the engine is first touched, or it reports its use to Microsoft (onnxruntime docs/Privacy.md).
+      Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
       model = ReciteModel(resources)
       true
     } catch (e: Throwable) {
