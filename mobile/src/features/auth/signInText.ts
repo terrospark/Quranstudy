@@ -8,6 +8,8 @@ export const signInText = {
   get otherWays() { return t('signInScreen.otherWays'); },
   get emailPlaceholder() { return t('signInScreen.emailPlaceholder'); },
   get passwordPlaceholder() { return t('signInScreen.passwordPlaceholder'); },
+  passwordShow: (field: string) => t('signInScreen.passwordShow', { field }),
+  passwordHide: (field: string) => t('signInScreen.passwordHide', { field }),
   get termsLead() { return t('signInScreen.termsLead'); },
   get termsPrivacy() { return t('signInScreen.termsPrivacy'); },
   get termsEnd() { return t('signInScreen.termsEnd'); },

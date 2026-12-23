@@ -2074,6 +2074,8 @@
     "otherWays": "طرق أخرى",
     "emailPlaceholder": "you@example.com",
     "passwordPlaceholder": "كلمة المرور",
+    "passwordShow": "{field}، إظهار",
+    "passwordHide": "{field}، إخفاء",
     "termsLead": "بالمتابعة فإنك توافق على الشروط و",
     "termsPrivacy": "سياسة الخصوصية",
     "termsEnd": ".",

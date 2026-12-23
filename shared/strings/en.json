@@ -2103,6 +2103,8 @@
     "otherWays": "Other ways",
     "emailPlaceholder": "you@example.com",
     "passwordPlaceholder": "Your password",
+    "passwordShow": "{field}, show",
+    "passwordHide": "{field}, hide",
     "termsLead": "By continuing you agree to the Terms and ",
     "termsPrivacy": "Privacy Policy",
     "termsEnd": ".",

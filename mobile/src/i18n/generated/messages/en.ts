@@ -2073,6 +2073,8 @@ const messages: Record<string, string> = {
   "signInScreen.otherWays": "Other ways",
   "signInScreen.emailPlaceholder": "you@example.com",
   "signInScreen.passwordPlaceholder": "Your password",
+  "signInScreen.passwordShow": "{field}, show",
+  "signInScreen.passwordHide": "{field}, hide",
   "signInScreen.termsLead": "By continuing you agree to the Terms and ",
   "signInScreen.termsPrivacy": "Privacy Policy",
   "signInScreen.termsEnd": ".",
