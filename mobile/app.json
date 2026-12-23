@@ -98,6 +98,7 @@
       "expo-background-task",
       "./plugins/withQuranLock.js",
       "./plugins/withRecitePodOptimised.js",
+      "./plugins/withAndroidTextWidth.js",
       "expo-localization",
       [
         "expo-media-library",
