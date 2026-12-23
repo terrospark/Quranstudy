@@ -173,7 +173,7 @@ async function isWholeFontFile(file: { bytes?: () => Promise<Uint8Array> }): Pro
   }
 }
 
-/** The longest other pages wait for the open page's font, so one stalled download cannot hold them all. */
+/** The longest a page waits with no download finishing, so one that stalls cannot hold them all. */
 const OPEN_PAGE_FIRST_MS = 8000;
 /** Browser only: the page being read. Its font has the connection to itself until it is in. */
 let openPage: number | null = null;
@@ -183,11 +183,18 @@ function wakeWaitingPages() {
   for (const check of [...behindOpenPage]) check();
 }
 
-/** Resolves when `pageNumber` may download: it is the open page, or the open page's font is no longer loading. */
+/** Resolves when `pageNumber` may download: the open page goes first, then the next two in turn, then the rest. */
 async function waitForOpenPage(pageNumber: number): Promise<void> {
   // The pages of the list ask before the pager has said which one is open; let it speak first.
   await Promise.resolve();
-  const blocked = () => openPage !== null && openPage !== pageNumber && inFlight.has(openPage);
+  const blocked = () => {
+    if (openPage === null) return false;
+    for (const ahead of [openPage, openPage + 1, openPage + 2]) {
+      if (ahead === pageNumber) return false;
+      if (inFlight.has(ahead)) return true;
+    }
+    return false;
+  };
   if (!blocked()) return;
   await new Promise<void>((resolve) => {
     const done = () => {
@@ -196,9 +203,11 @@ async function waitForOpenPage(pageNumber: number): Promise<void> {
       resolve();
     };
     const check = () => {
-      if (!blocked()) done();
+      if (!blocked()) return done();
+      clearTimeout(timer);
+      timer = setTimeout(done, OPEN_PAGE_FIRST_MS);
     };
-    const timer = setTimeout(done, OPEN_PAGE_FIRST_MS);
+    let timer = setTimeout(done, OPEN_PAGE_FIRST_MS);
     behindOpenPage.add(check);
   });
 }
