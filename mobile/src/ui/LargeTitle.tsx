@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
-  Platform, Pressable, type ScrollViewInstance, StyleSheet, View, type RefreshControlProps } from 'react-native';
+  KeyboardAvoidingView, Platform, Pressable, type ScrollViewInstance, StyleSheet, View, type RefreshControlProps, type ViewProps } from 'react-native';
 import { AccessibleText as Text } from './AccessibleText';
 import Animated, {
   useAnimatedScrollHandler,
@@ -82,6 +82,14 @@ interface Props {
   /** Centres the title and the children in a column no wider than this (the page's own margins included). */
   maxWidth?: number;
   children?: ReactNode;
+}
+
+/**
+ * The page's own box. Android 16 draws the app behind the keyboard, so there the page shrinks above
+ * it and a text box low on the page can still be scrolled to. iPhone and web keep the plain view.
+ */
+function Root(props: ViewProps) {
+  return Platform.OS === 'android' ? <KeyboardAvoidingView {...props} behavior="padding" /> : <View {...props} />;
 }
 
 export function LargeTitle({
@@ -210,7 +218,7 @@ export function LargeTitle({
   };
 
   return (
-    <View collapsable={false} style={[styles.root, { backgroundColor: j.bg }]}>
+    <Root collapsable={false} testID="large-title" style={[styles.root, { backgroundColor: j.bg }]}>
       {renderList ? (
         renderList({ head, scrollProps })
       ) : (
@@ -267,7 +275,7 @@ export function LargeTitle({
           {pinned}
         </View>
       )}
-    </View>
+    </Root>
   );
 }
 
