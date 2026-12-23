@@ -174,8 +174,8 @@ describe('QCF V2 page font loader', () => {
 
   it('prefetches current page and immediate neighbours within 1..604 bounds', async () => {
     prefetchQcfFonts(1);
-    // Each font is checked on disk before it registers, which takes a few more turns of the queue.
-    for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+    // The pages download one after another, and each is checked on disk before it registers.
+    for (let turn = 0; turn < 60; turn += 1) await Promise.resolve();
     const loadedFamilies = (Font.loadAsync as jest.Mock).mock.calls.map(([map]) => Object.keys(map)[0]);
     expect(loadedFamilies.sort()).toEqual(['QCF2P001', 'QCF2P002', 'QCF2P003']);
   });
