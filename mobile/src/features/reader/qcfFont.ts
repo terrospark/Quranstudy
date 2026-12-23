@@ -173,6 +173,36 @@ async function isWholeFontFile(file: { bytes?: () => Promise<Uint8Array> }): Pro
   }
 }
 
+/** The longest other pages wait for the open page's font, so one stalled download cannot hold them all. */
+const OPEN_PAGE_FIRST_MS = 8000;
+/** Browser only: the page being read. Its font has the connection to itself until it is in. */
+let openPage: number | null = null;
+const behindOpenPage = new Set<() => void>();
+
+function wakeWaitingPages() {
+  for (const check of [...behindOpenPage]) check();
+}
+
+/** Resolves when `pageNumber` may download: it is the open page, or the open page's font is no longer loading. */
+async function waitForOpenPage(pageNumber: number): Promise<void> {
+  // The pages of the list ask before the pager has said which one is open; let it speak first.
+  await Promise.resolve();
+  const blocked = () => openPage !== null && openPage !== pageNumber && inFlight.has(openPage);
+  if (!blocked()) return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      behindOpenPage.delete(check);
+      resolve();
+    };
+    const check = () => {
+      if (!blocked()) done();
+    };
+    const timer = setTimeout(done, OPEN_PAGE_FIRST_MS);
+    behindOpenPage.add(check);
+  });
+}
+
 /**
  * Ensures the QCF V2 font for `pageNumber` is downloaded (if needed) and registered with
  * `expo-font`. Concurrent calls for the same page share one in-flight promise.
@@ -191,6 +221,7 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
     try {
       if (Platform.OS === 'web') {
         // Browser: QF bytes kept at most 7 days in our own Cache Storage (qcfWebCache.ts).
+        await waitForOpenPage(pageNumber);
         await loadQcfFontOnWeb(family, qcfFontUrl(pageNumber));
       } else {
         const uri = await resolveNativeFontUri(pageNumber);
@@ -205,6 +236,7 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
       return false;
     } finally {
       inFlight.delete(pageNumber);
+      wakeWaitingPages();
     }
   })();
 
@@ -217,6 +249,10 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
  * the next page renders in QCF V2 on the very first frame with zero flash.
  */
 export function prefetchQcfFonts(centerPage: number): void {
+  if (Platform.OS === 'web' && isValidPage(centerPage)) {
+    openPage = centerPage;
+    wakeWaitingPages();
+  }
   // A browser on Save-Data or a 3G-or-slower connection fetches only the page on screen.
   const candidates =
     Platform.OS === 'web' && saveDataOrSlow()
@@ -290,6 +326,8 @@ export function __resetQcfFontsForTests(): void {
   statuses.clear();
   failures.clear();
   inFlight.clear();
+  openPage = null;
+  wakeWaitingPages();
   listeners.clear();
   cachedStats = null;
   statsDirty = true;
