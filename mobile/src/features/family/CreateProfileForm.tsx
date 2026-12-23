@@ -1,7 +1,7 @@
 import { errorText } from '../../api/errorText';
 import { router } from '../../navigation/router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,8 +91,9 @@ export function CreateProfileForm() {
 
   return (
     <KeyboardAvoidingView
+      testID="create-profile-root"
       style={{ flex: 1, backgroundColor: j.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <ScrollView
         testID="create-profile"
