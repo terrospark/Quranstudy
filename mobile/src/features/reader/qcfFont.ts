@@ -154,6 +154,8 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
   // A saved copy is used only if it is still a whole font; a damaged one is thrown away and fetched again.
   if (fresh && await isWholeFontFile(target)) return target.uri;
 
+  // Only a download waits its turn; a page already saved has opened by now.
+  await waitForOpenPage(pageNumber);
   const downloaded = await fs.File.downloadFileAsync(url, target, { idempotent: true });
   if (!(await isWholeFontFile(new fs.File(dir, `p${pageNumber}.ttf`)))) {
     try { target.delete?.(); } catch { /* nothing to remove */ }
@@ -175,7 +177,7 @@ async function isWholeFontFile(file: { bytes?: () => Promise<Uint8Array> }): Pro
 
 /** The longest a page waits with no download finishing, so one that stalls cannot hold them all. */
 const OPEN_PAGE_FIRST_MS = 8000;
-/** Browser only: the page being read. Its font has the connection to itself until it is in. */
+/** The page being read. Its font has the connection to itself until it is in. */
 let openPage: number | null = null;
 const behindOpenPage = new Set<() => void>();
 
@@ -258,7 +260,7 @@ export function ensureQcfFont(pageNumber: number): Promise<boolean> {
  * the next page renders in QCF V2 on the very first frame with zero flash.
  */
 export function prefetchQcfFonts(centerPage: number): void {
-  if (Platform.OS === 'web' && isValidPage(centerPage)) {
+  if (isValidPage(centerPage)) {
     openPage = centerPage;
     wakeWaitingPages();
   }
