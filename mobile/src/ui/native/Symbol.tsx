@@ -17,6 +17,8 @@ export const SF: Partial<Record<IconName, SFSymbol>> = {
   sliders: 'slider.horizontal.3',
   repeat: 'repeat',
   speed: 'speedometer',
+  eye: 'eye',
+  eyeOff: 'eye.slash',
   close: 'xmark',
   check: 'checkmark',
   bookmark: 'bookmark',

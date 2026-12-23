@@ -2078,6 +2078,8 @@ const messages: Record<string, string> = {
   "signInScreen.otherWays": "Wasu hanyoyi",
   "signInScreen.emailPlaceholder": "kai@misali.com",
   "signInScreen.passwordPlaceholder": "Kalmar sirrinka",
+  "signInScreen.passwordShow": "{field}, Nuna",
+  "signInScreen.passwordHide": "{field}, Ɓoye",
   "signInScreen.termsLead": "Ta ci gaba, ka yarda da Sharuɗɗa da ",
   "signInScreen.termsPrivacy": "Manufar Sirri",
   "signInScreen.termsEnd": ".",

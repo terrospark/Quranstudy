@@ -2078,6 +2078,8 @@
   "signInScreen_otherWays": "Wasu hanyoyi",
   "signInScreen_emailPlaceholder": "kai@misali.com",
   "signInScreen_passwordPlaceholder": "Kalmar sirrinka",
+  "signInScreen_passwordShow": "{field}, Nuna",
+  "signInScreen_passwordHide": "{field}, Ɓoye",
   "signInScreen_termsLead": "Ta ci gaba, ka yarda da Sharuɗɗa da ",
   "signInScreen_termsPrivacy": "Manufar Sirri",
   "signInScreen_termsEnd": ".",

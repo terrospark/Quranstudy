@@ -2056,6 +2056,8 @@ const messages: Record<string, string> = {
   "signInScreen.otherWays": "طرق أخرى",
   "signInScreen.emailPlaceholder": "you@example.com",
   "signInScreen.passwordPlaceholder": "كلمة المرور",
+  "signInScreen.passwordShow": "{field}، إظهار",
+  "signInScreen.passwordHide": "{field}، إخفاء",
   "signInScreen.termsLead": "بالمتابعة فإنك توافق على الشروط و",
   "signInScreen.termsPrivacy": "سياسة الخصوصية",
   "signInScreen.termsEnd": ".",

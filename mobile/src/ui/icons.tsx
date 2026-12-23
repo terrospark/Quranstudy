@@ -6,7 +6,7 @@ export const ICON_NAMES = [
   'palette', 'mode', 'glass', 'profiles', 'download', 'shield', 'lock', 'info', 'trash', 'chevron', 'list',
   'target', 'sparkle', 'book', 'bell', 'language', 'sun', 'people', 'mail', 'star', 'share', 'file',
   'heart', 'person', 'search', 'mic', 'dumbbell', 'gear',
-  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed',
+  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed', 'eye', 'eyeOff',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -22,6 +22,19 @@ export function Icon({ name: asked, color, size = 22, mirror = true }: { name: I
   const p = { stroke: color, strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {name === 'eye' && (
+        <>
+          <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" {...p} />
+          <Circle cx="12" cy="12" r="3" {...p} />
+        </>
+      )}
+      {name === 'eyeOff' && (
+        <>
+          <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" {...p} />
+          <Circle cx="12" cy="12" r="3" {...p} />
+          <Path d="M4.5 4.5l15 15" {...p} />
+        </>
+      )}
       {name === 'play' && <Path d="M8 5.5v13l10.5-6.5L8 5.5z" fill={color} stroke={color} strokeWidth={1.4} strokeLinejoin="round" />}
       {name === 'pause' && <Path d="M8 5v14M16 5v14" {...p} strokeWidth={3} />}
       {name === 'bookmark' && <Path d="M6.5 4h11v16l-5.5-4-5.5 4V4z" {...p} />}

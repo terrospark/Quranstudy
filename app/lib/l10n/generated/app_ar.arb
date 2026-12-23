@@ -2056,6 +2056,8 @@
   "signInScreen_otherWays": "طرق أخرى",
   "signInScreen_emailPlaceholder": "you@example.com",
   "signInScreen_passwordPlaceholder": "كلمة المرور",
+  "signInScreen_passwordShow": "{field}، إظهار",
+  "signInScreen_passwordHide": "{field}، إخفاء",
   "signInScreen_termsLead": "بالمتابعة فإنك توافق على الشروط و",
   "signInScreen_termsPrivacy": "سياسة الخصوصية",
   "signInScreen_termsEnd": ".",
