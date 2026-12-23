@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { router } from '../../../src/navigation/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SearchBarCommands } from 'react-native-screens';
 import { useChapters, useQuranSearch, useVerseByKey } from '../../../src/api/queries';
 import type { QuranSearchHit } from '../../../src/api/types';
@@ -23,6 +23,9 @@ import { Icon } from '../../../src/ui/icons';
 import { useTabContentInset } from '../../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../../src/ui/OrnamentDivider';
 import { Card } from '../../../src/ui/primitives/Card';
+import { SearchField } from '../../../src/ui/SearchField';
+import { useTabBarScroll } from '../../../src/ui/tabs/tabBarCollapse';
+import { readText } from '../../../src/screens/read/readText';
 
 function verseLocation(key: string): { chapter: number; verse: number } | null {
   const match = /^(\d{1,3}):(\d{1,3})$/.exec(key.trim());
@@ -163,6 +166,7 @@ export default function Search() {
   useLanguageCode(); // the words below follow the interface language
   const j = useJariya();
   const tabInset = useTabContentInset();
+  const barScroll = useTabBarScroll();
   const chapterQuery = useChapters();
   const chapters = useMemo(() => chapterQuery.data ?? [], [chapterQuery.data]);
   const directJump = useMemo(() => verseLocation(query), [query]);
@@ -188,21 +192,38 @@ export default function Search() {
     settled.settle(term);
   };
 
+  const submit = (text: string) => {
+    if (text !== query) changeQuery(text);
+    settled.settle(text);
+  };
+
   return (
     <>
       <Stack.Title large>{searchText('title')}</Stack.Title>
-      <Stack.SearchBar
-        ref={searchBar}
-        placeholder={searchText('placeholder')}
-        placement="automatic"
-        onChangeText={(event) => changeQuery(event.nativeEvent.text ?? '')}
-        onSearchButtonPress={(event) => {
-          const text = event.nativeEvent.text ?? query;
-          if (text !== query) changeQuery(text);
-          settled.settle(text);
-        }}
-      />
+      {Platform.OS === 'android' ? (
+        // Android's own search bar hides behind an icon in the header, so the box is on the page.
+        <View style={styles.field}>
+          <SearchField
+            testID="search-field"
+            value={query}
+            onChange={changeQuery}
+            onSubmit={submit}
+            label={searchText('placeholder')}
+            clearLabel={readText.readClearFind}
+          />
+        </View>
+      ) : (
+        <Stack.SearchBar
+          ref={searchBar}
+          placeholder={searchText('placeholder')}
+          placement="automatic"
+          onChangeText={(event) => changeQuery(event.nativeEvent.text ?? '')}
+          onSearchButtonPress={(event) => submit(event.nativeEvent.text ?? query)}
+        />
+      )}
       <ScrollView
+        {...barScroll}
+        keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: j.bg }}
         testID="search-scroll"
         contentInsetAdjustmentBehavior="automatic"
@@ -303,6 +324,7 @@ export default function Search() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 36, gap: 14 },
+  field: { paddingHorizontal: 20, paddingTop: 8 },
   spinner: { marginTop: 28 },
   emptyCard: { padding: 20, gap: 12, alignItems: 'center' },
   emptyHeading: { fontFamily: font.display, fontSize: 22, textAlign: 'center' },

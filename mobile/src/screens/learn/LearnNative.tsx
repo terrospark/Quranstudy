@@ -32,7 +32,7 @@ export function LearnNative() {
   // Without /v1/me there is no learner, so every learner query stays idle: show the failure here.
   if (!me.data && me.error) {
     return (
-      <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset} foldsTabBar>
         <View style={styles.stack}>
           <ErrorCard error={me.error} onRetry={() => void me.refetch()} />
         </View>
@@ -42,7 +42,7 @@ export function LearnNative() {
 
   if (me.data && !learnerId) {
     return (
-      <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
+      <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset} foldsTabBar>
         <Card style={styles.empty}>
           <Text style={[styles.caption, { color: j.soft }]}>{copy.learnAddProfile}</Text>
         </Card>
@@ -51,7 +51,7 @@ export function LearnNative() {
   }
 
   return (
-    <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
+    <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset} foldsTabBar>
       <View style={styles.stack}>
         <LadderHome />
         <Knot />
@@ -79,7 +79,7 @@ export function LearnGuest() {
   const j = useJariya();
   const contentInset = useTabContentInset();
   return (
-    <LargeTitle title={copy.tabLearn} bottomInset={contentInset}>
+    <LargeTitle title={copy.tabLearn} bottomInset={contentInset} foldsTabBar>
       <View style={styles.stack} testID="learn-guest">
         <LadderHome />
         <Knot />

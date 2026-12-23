@@ -11,7 +11,7 @@ function Row({ step }: { step: AdhkarStepModel | null }) {
   return (
     <TodayRow
       testID="adhkar-step"
-      icon={step.done ? 'check' : step.slot === 'morning' ? 'sun' : 'star'}
+      icon={step.done ? 'check' : step.slot === 'morning' ? 'sun' : 'moon'}
       tone="gold"
       subtitle={step.subtitle}
       title={step.title}

@@ -1,4 +1,4 @@
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, I18nManager, Platform } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { haptics } from '../../../haptics';
 import { Slider } from '../Slider';
@@ -64,5 +64,64 @@ describe('Slider', () => {
     expect(faster.props.style).toEqual(expect.objectContaining({ minWidth: 44, minHeight: 44 }));
     await fireEvent.press(faster);
     expect(haptics.select).toHaveBeenCalled();
+  });
+
+  describe('the bar on Android', () => {
+    const at = (pageX: number, pageY = 0) => ({ nativeEvent: { pageX, pageY } });
+    // 324 wide less a 24 knob leaves 300 for the 1.5 between 0.5 and 2: 50 a step.
+    const draw = async (onChange: jest.Mock) => {
+      setOS('android');
+      await render(<Slider {...props} value={1} onChange={onChange} />);
+      await fireEvent(screen.getByTestId('slider-track'), 'layout', { nativeEvent: { layout: { width: 324 } } });
+      return screen.getByTestId('slider-track');
+    };
+
+    it('a drag moves the value from where it is, once for each step', async () => {
+      const onChange = jest.fn();
+      const track = await draw(onChange);
+      await fireEvent(track, 'touchStart', at(100));
+      await fireEvent(track, 'responderMove', at(110));
+      expect(onChange).not.toHaveBeenCalled();
+      await fireEvent(track, 'responderMove', at(150));
+      await fireEvent(track, 'responderMove', at(155));
+      expect(onChange.mock.calls).toEqual([[1.25]]);
+      await fireEvent(track, 'responderMove', at(900));
+      expect(onChange).toHaveBeenLastCalledWith(2);
+      await fireEvent(track, 'responderMove', at(-900));
+      expect(onChange).toHaveBeenLastCalledWith(0.5);
+    });
+
+    it('takes the finger only once it goes sideways, so the page still scrolls', async () => {
+      const track = await draw(jest.fn());
+      await fireEvent(track, 'touchStart', at(100, 100));
+      expect(track.props.onMoveShouldSetResponder(at(103, 100))).toBe(false);
+      expect(track.props.onMoveShouldSetResponder(at(110, 140))).toBe(false);
+      expect(track.props.onMoveShouldSetResponder(at(110, 102))).toBe(true);
+    });
+
+    it('drags the other way when the app reads right to left', async () => {
+      const was = I18nManager.isRTL;
+      I18nManager.isRTL = true;
+      try {
+        const onChange = jest.fn();
+        const track = await draw(onChange);
+        await fireEvent(track, 'touchStart', at(100));
+        await fireEvent(track, 'responderMove', at(50));
+        expect(onChange).toHaveBeenLastCalledWith(1.25);
+      } finally {
+        I18nManager.isRTL = was;
+      }
+    });
+  });
+
+  it('a screen reader can turn the fallback up and down', async () => {
+    setOS('android');
+    const onChange = jest.fn();
+    await render(<Slider {...props} value={1} onChange={onChange} />);
+    const slider = screen.getByRole('adjustable', { name: 'Playback speed' });
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onChange).toHaveBeenLastCalledWith(1.25);
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(onChange).toHaveBeenLastCalledWith(0.75);
   });
 });

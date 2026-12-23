@@ -25,7 +25,7 @@ export function GuestPractice({ title }: { title: string }) {
   const course = useQuranLessons().data;
   const first = course ? (learnPath(course, new Set()).stages[0]?.lessons[0] ?? null) : null;
   return (
-    <LargeTitle title={title} right={<ProfileButton />} bottomInset={inset}>
+    <LargeTitle title={title} right={<ProfileButton />} bottomInset={inset} foldsTabBar>
       <View style={styles.stack}>
         <Card style={[styles.tryCard, { borderColor: j.goldBadge, borderWidth: 1 }]}>
           <Text style={[styles.eyebrow, { color: j.goldText }]}>{copy.guestTryEyebrow}</Text>

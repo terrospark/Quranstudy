@@ -6,7 +6,6 @@ import { chapterReads, recentReads, useReadingStats } from '../../src/api/readin
 import { useVerseByKey } from '../../src/api/hifz';
 import type { Chapter, ChapterRead, Juz } from '../../src/api/types';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
-import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { filterSurahs } from '../../src/features/reader/surahChooser';
 import { readText } from '../../src/screens/read/readText';
 import { copy } from '../../src/copy';
@@ -27,6 +26,7 @@ import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
 import { OrnamentDivider } from '../../src/ui/OrnamentDivider';
 import { ProfileButton } from '../../src/ui/ProfileButton';
+import { SearchField } from '../../src/ui/SearchField';
 import { useFirstFocus } from '../../src/ui/useFirstFocus';
 import { useWhenSeenOrIdle } from '../../src/ui/useGrowingCount';
 import { ReadSwift } from '../../src/screens/read/ReadSwift';
@@ -171,6 +171,7 @@ export function ReadNative() {
         </View>
       }
       bottomInset={contentInset}
+      foldsTabBar
       pinned={<Switcher value={tab} onChange={show} />}
     >
       <Column wide>
@@ -237,31 +238,7 @@ export function ReadNative() {
 
 /** The inline "Find a surah" field from the Surahs board: it narrows the surah list below as you type. */
 export function FindSurah({ value, onChange }: { value: string; onChange: (next: string) => void }) {
-  const j = useJariya();
-  return (
-    <View style={[styles.find, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-      <Icon name="search" color={j.soft} size={20} />
-      <TextInput
-        testID="read-find-surah"
-        accessibilityLabel={readText.readFindSurah}
-        placeholder={readText.readFindSurah}
-        placeholderTextColor={j.soft}
-        value={value}
-        onChangeText={onChange}
-        autoCorrect={false}
-        autoCapitalize="none"
-        returnKeyType="search"
-        clearButtonMode="never"
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[styles.findInput, { color: j.ink }]}
-      />
-      {value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={readText.readClearFind} hitSlop={8} onPress={() => onChange('')} style={styles.findClear}>
-          <Icon name="close" color={j.soft} size={18} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  return <SearchField testID="read-find-surah" value={value} onChange={onChange} label={readText.readFindSurah} clearLabel={readText.readClearFind} />;
 }
 
 /** `open` shows every group while a search narrows the list, so a match is never hidden in a closed juz. */
@@ -462,8 +439,5 @@ const styles = StyleSheet.create({
   belovedPressed: { opacity: 0.6, transform: [{ scale: 0.97 }] },
   belovedName: { fontFamily: 'Inter-SemiBold', fontSize: 12.5, lineHeight: 16 },
   belovedArabic: { fontFamily: 'NotoKufiArabic-Regular', fontSize: 15, lineHeight: 24, writingDirection: 'rtl' },
-  find: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
-  findInput: { flex: 1, minWidth: 0, minHeight: 44, fontFamily: 'Inter-Regular', fontSize: 15 },
-  findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -12 },
   noMatch: { fontFamily: 'Inter-Regular', fontSize: 15, textAlign: 'center', paddingVertical: 24 },
 });

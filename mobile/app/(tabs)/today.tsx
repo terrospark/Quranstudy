@@ -112,6 +112,7 @@ export function TodayNative() {
       header={<TodayHeader date={now} name={activeName} />}
       right={<ProfileButton look="settings" />}
       bottomInset={contentInset}
+      foldsTabBar
       maxWidth={total + 2 * CARD_MARGIN}
       refreshing={refreshing}
       refreshControl={rippleRefreshControl(j, refresh, refreshing)}

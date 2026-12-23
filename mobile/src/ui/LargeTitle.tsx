@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FADE_MS } from '../theme/motion';
 import { useJariya } from '../theme/theme';
 import { Glass } from './Glass';
+import { IDLE_TRACK, setTabBarCollapsed, trackDrag, trackEnd, trackScroll } from './tabs/tabBarCollapse';
 import { RippleLoader } from './ripple/RippleLoader';
 import { MAX_FONT_SCALE } from '../theme/type';
 import { size } from '../theme/scale';
@@ -64,6 +65,8 @@ interface Props {
   refreshing?: boolean;
   /** Extra space under the content, e.g. to clear the tab bar. */
   bottomInset?: number;
+  /** On a tab's own page: scrolling it folds Android's floating tab bar and brings it back. */
+  foldsTabBar?: boolean;
   /** Shown under the title; stays pinned under the collapsed bar once the title scrolls away. */
   pinned?: ReactNode;
   /** Gives the caller the scroll view, e.g. to restore an offset. */
@@ -91,6 +94,7 @@ export function LargeTitle({
   refreshControl,
   refreshing = false,
   bottomInset = 0,
+  foldsTabBar = false,
   pinned,
   scrollRef,
   keyboardShouldPersistTaps,
@@ -113,7 +117,19 @@ export function LargeTitle({
 
   // iOS adds the safe-area top inset itself (automatic content insets), so offsets start at -inset.
   const systemTop = Platform.OS === 'ios' ? insets.top : 0;
+  const folds = foldsTabBar && Platform.OS === 'android';
+  const track = useSharedValue(IDLE_TRACK);
   const handleScroll = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      if (folds) track.value = trackDrag();
+    },
+    onEndDrag: (e) => {
+      // With a fling, momentum carries on until it stops.
+      if (folds && !e.velocity?.y) track.value = trackEnd(track.value);
+    },
+    onMomentumEnd: () => {
+      if (folds) track.value = trackEnd(track.value);
+    },
     onScroll: (e) => {
       const y = e.contentOffset.y + systemTop;
       if (scrollY) scrollY.set(y);
@@ -121,6 +137,12 @@ export function LargeTitle({
       if (next !== collapsedUI.value) {
         collapsedUI.value = next;
         scheduleOnRN(setCollapsed, next === 1);
+      }
+      if (folds) {
+        const before = track.value.collapsed;
+        const after = trackScroll(track.value, y);
+        track.value = after;
+        if (after.collapsed !== null && after.collapsed !== before) scheduleOnRN(setTabBarCollapsed, after.collapsed);
       }
     },
   });

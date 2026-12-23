@@ -28,6 +28,9 @@ export const TAB_ITEMS: readonly TabItem[] = [
 /** Search, the last tab. On the system bar it takes the search role, which iOS draws as its own round button. */
 export const SEARCH_TAB = { name: 'search', get label() { return copy.search; }, sf: 'magnifyingglass', sfSelected: 'magnifyingglass', md: 'search', icon: 'search' } as const;
 
+/** Every tab the bar draws, Search included. */
+export const TAB_COUNT = TAB_ITEMS.length + 1;
+
 /** Routes that stay in the tab navigator, so links to them still open, but have no tab. */
 export const HIDDEN_TABS: readonly 'journey'[] = ['journey'];
 

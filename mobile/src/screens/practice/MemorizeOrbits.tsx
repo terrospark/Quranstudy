@@ -52,6 +52,7 @@ import { useRecitePassage } from "../../features/recite/useRecitePassage";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
 import { useTabContentInset } from "../../ui/NowPlaying";
+import { useTabBarScroll } from '../../ui/tabs/tabBarCollapse';
 import { useStartupMark } from "../../ui/startupTiming";
 import { ProfileButton } from "../../ui/ProfileButton";
 import { Card } from "../../ui/primitives/Card";
@@ -190,6 +191,7 @@ function DailyPortionRow({ learnerId, styles }: { learnerId: string | null; styl
 export function MemorizeOrbits() {
   const insets = useSafeAreaInsets();
   const bottom = useTabContentInset();
+  const tabBarScroll = useTabBarScroll();
   const { width, height } = useContentDimensions();
   const me = useMe();
   const learnerId = useActiveLearnerId();
@@ -274,6 +276,7 @@ export function MemorizeOrbits() {
       {/* "automatic" lets iOS add the system tab bar's height at the bottom (useTabContentInset is 0 then) and
           the status bar's at the top, which is why the top padding leaves it out on iOS. */}
       <ScrollView
+        {...tabBarScroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           paddingTop: (Platform.OS === "ios" ? 0 : insets.top) + 12,

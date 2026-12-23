@@ -6,7 +6,7 @@ export const ICON_NAMES = [
   'palette', 'mode', 'glass', 'profiles', 'download', 'shield', 'lock', 'info', 'trash', 'chevron', 'list',
   'target', 'sparkle', 'book', 'bell', 'language', 'sun', 'people', 'mail', 'star', 'share', 'file',
   'heart', 'person', 'search', 'mic', 'dumbbell', 'gear',
-  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed', 'eye', 'eyeOff',
+  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed', 'eye', 'eyeOff', 'moon',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -118,6 +118,7 @@ export function Icon({ name: asked, color, size = 22, mirror = true }: { name: I
           <Path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" {...p} />
         </>
       )}
+      {name === 'moon' && <Path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" {...p} />}
       {name === 'people' && (
         <>
           <Circle cx="9" cy="8.5" r="3.2" {...p} />
