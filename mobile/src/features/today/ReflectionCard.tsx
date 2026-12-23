@@ -2,7 +2,6 @@ import { MushafAyah } from '../teacher/MushafAyah';
 import { StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
-import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Card } from '../../ui/primitives/Card';
@@ -25,15 +24,11 @@ export function ReflectionCard() {
     <Card testID="reflection-card" style={styles.card}>
       <View style={styles.headerRow}>
         <Text style={[styles.label, { color: j.ink }]}>{reflectionText.title}</Text>
-        <View style={[styles.dot, { backgroundColor: j.accent }]} />
+        <Text style={[styles.tag, { color: j.accent }]}>{reflectionText.tag}</Text>
       </View>
-      <View style={[styles.arabicBox, { backgroundColor: withAlpha(j.accent, 0.05), borderColor: withAlpha(j.accent, 0.14) }]}>
-        <MushafAyah verse={passage} size={26} asOne />
-      </View>
+      <MushafAyah verse={passage} size={26} asOne />
       {translation.length > 0 && (
-        <View style={[styles.quoteBlock, { borderLeftColor: withAlpha(j.accent, 0.5) }]}>
-          <Text style={[styles.translation, { color: j.ink }]}>{`“${translation}”`}</Text>
-        </View>
+        <Text style={[styles.translation, { color: j.ink }]}>{`“${translation}”`}</Text>
       )}
       <Text style={[styles.credit, { color: j.muted }]}>{credit}</Text>
     </Card>
@@ -44,14 +39,7 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 18, gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontFamily: 'Fraunces-SemiBold', fontSize: 18 },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  arabicBox: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  quoteBlock: { borderLeftWidth: 2.5, paddingLeft: 12 },
+  tag: { fontFamily: 'Inter-SemiBold', fontSize: 11 },
   translation: { fontFamily: 'CrimsonPro-Regular', fontSize: 18, lineHeight: 25 },
   credit: { fontFamily: 'Inter-Medium', fontSize: 12.5, lineHeight: 18 },
 });

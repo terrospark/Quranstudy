@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../icons';
 /** The SF Symbol drawn for each app icon on iOS. */
 export const SF: Partial<Record<IconName, SFSymbol>> = {
   sun: 'sun.max',
+  moon: 'moon.stars',
   book: 'book',
   journey: 'chart.line.uptrend.xyaxis',
   dumbbell: 'dumbbell',
