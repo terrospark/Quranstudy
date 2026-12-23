@@ -55,6 +55,17 @@ export async function sweepExpiredQcfFonts(now = Date.now()): Promise<void> {
   }
 }
 
+type EarlyFont = { url: string; bytes: Promise<ArrayBuffer | null> };
+
+/** The open page's font when public/boot.js already started it: its bytes once, or null to fetch as usual. */
+async function takeEarlyFont(url: string): Promise<ArrayBuffer | null> {
+  const holder = globalThis as { jariyaPageFont?: EarlyFont };
+  const early = holder.jariyaPageFont;
+  if (early?.url !== url) return null;
+  delete holder.jariyaPageFont;
+  return early.bytes;
+}
+
 /** The font's bytes: from our 7-day cache when fresh, else from QF without touching the HTTP cache. */
 export async function qcfFontBytes(url: string, now = Date.now()): Promise<ArrayBuffer> {
   void sweepExpiredQcfFonts(now);
@@ -68,9 +79,12 @@ export async function qcfFontBytes(url: string, now = Date.now()): Promise<Array
   } catch {
     cache = null;
   }
-  const res = await fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' });
-  if (!res.ok) throw new Error(`QCF font HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  let bytes = await takeEarlyFont(url);
+  if (!bytes) {
+    const res = await fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error(`QCF font HTTP ${res.status}`);
+    bytes = await res.arrayBuffer();
+  }
   if (cache) {
     try {
       await cache.put(
