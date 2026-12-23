@@ -1,6 +1,5 @@
 {
-  "platforms": ["apple"],
-  "apple": {
-    "modules": ["JariyaReciteModule"]
-  }
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["JariyaReciteModule"] },
+  "android": { "modules": ["com.jariya.recite.JariyaReciteModule"] }
 }

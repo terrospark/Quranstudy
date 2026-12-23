@@ -56,6 +56,11 @@ describe.each([false, true])('ReciteControls (liquid glass: %s)', (glass) => {
     expect(screen.getByText('Listening, ayah 9')).toBeTruthy();
   });
 
+  it('is not read out by a screen reader while hushed', async () => {
+    await show(props({ hushed: true }));
+    expect(screen.getByTestId('recite-status').props.accessibilityLiveRegion).toBe('none');
+  });
+
   it('the star starts reciting when not listening', async () => {
     await show(props({ listening: false }));
     expect(screen.getByRole('button', { name: 'Start reciting' })).toBeTruthy();

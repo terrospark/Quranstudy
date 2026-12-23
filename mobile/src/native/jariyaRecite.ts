@@ -1,9 +1,9 @@
-// Safe access to the local "JariyaRecite" module (modules/jariya-recite, iOS only): the on-device
+// Safe access to the local "JariyaRecite" module (modules/jariya-recite, iOS and Android): the on-device
 // recitation listener. The microphone feeds a bundled phoneme model natively; JS only ever receives
 // the decoded symbols (SymbolEvent), never audio.
 //
 // The module exists only in a dev or store build made after it was added. Everywhere else (Expo Go,
-// older builds, Android, jest) hasReciteEngine() is false and every call below degrades safely:
+// older builds, the web, jest) hasReciteEngine() is false and every call below degrades safely:
 // prepareRecite() resolves false, startListening() and loadReference() reject, the rest do nothing.
 //
 // Caller contract:
@@ -54,7 +54,7 @@ function unavailable(): Error {
   return new Error('The recitation listener is not in this build');
 }
 
-/** Whether this build has the native listener (an iOS build made after it was added). */
+/** Whether this build has the native listener (a build made after it was added). */
 export function hasReciteEngine(): boolean {
   return native() != null;
 }

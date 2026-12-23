@@ -1,0 +1,30 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.jariya'
+version = '1.0.0'
+
+android {
+  namespace "com.jariya.recite"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    // One copy of the model, the mel filters, the symbols, the references and their licences for both phones.
+    main.assets.srcDirs += '../ios/Resources'
+    test.java.srcDirs += 'src/test/kotlin'
+  }
+}
+
+dependencies {
+  // The same version as iPhone's (ios/fetch-onnxruntime.sh), so both phones decode alike.
+  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.30.0'
+
+  // Everything but the listener and the module is plain Kotlin, so its tests are JVM JUnit 4.
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+  testImplementation 'com.microsoft.onnxruntime:onnxruntime:1.30.0'
+}

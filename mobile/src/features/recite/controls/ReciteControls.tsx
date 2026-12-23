@@ -28,6 +28,8 @@ export interface DockAyah {
 
 export interface ReciteControlsProps {
   status: string;
+  /** Keeps a screen reader from speaking status changes, which an open microphone would hear. */
+  hushed?: boolean;
   listening: boolean;
   finished: boolean;
   /** Paused or stuck: peeking is allowed. */
@@ -87,7 +89,7 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
           <Icon name="close" color={p.ink} size={18} />
         </Round>
         <Surface liquid={liquid} scheme={scheme} height={STATUS_H} radius={STATUS_H / 2} style={styles.status}>
-          <StatusText text={p.status} ink={p.ink} reduced={p.reduced} />
+          <StatusText text={p.status} hushed={p.hushed} ink={p.ink} reduced={p.reduced} />
         </Surface>
         <Round liquid={liquid} scheme={scheme} label={copy.reciteStyle} onPress={p.onStyle} testID="recite-style">
           <Text style={[styles.aa, { color: p.ink }]}>Aa</Text>
@@ -221,7 +223,7 @@ function Round({
  * The status line. Two lines at most, shrinking a little before it is cut. A new line fades in over the old
  * (SwiftUI's content transition), unless motion is reduced.
  */
-function StatusText({ text, ink, reduced }: { text: string; ink: string; reduced: boolean }) {
+function StatusText({ text, hushed, ink, reduced }: { text: string; hushed?: boolean; ink: string; reduced: boolean }) {
   const o = useSharedValue(1);
   useEffect(() => {
     if (reduced) return;
@@ -232,7 +234,7 @@ function StatusText({ text, ink, reduced }: { text: string; ink: string; reduced
   return (
     <Animated.View style={[styles.statusBox, fade]}>
       <Text
-        accessibilityLiveRegion="polite"
+        accessibilityLiveRegion={hushed ? 'none' : 'polite'}
         numberOfLines={2}
         adjustsFontSizeToFit
         minimumFontScale={0.8}

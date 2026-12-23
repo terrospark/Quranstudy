@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Listening happens only while the app is in front, so no foreground service is declared. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+</manifest>

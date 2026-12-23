@@ -284,6 +284,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
       )}
       <ReciteControls
         status={blocked ? '' : status}
+        hushed={view.listening && !stuck}
         listening={view.listening}
         finished={view.complete && replayAt === null}
         canPeek={canPeek && !blocked}
