@@ -34,7 +34,7 @@ export type ReciteSupportState = 'checking' | 'ready' | 'unavailable';
 
 /**
  * Whether reciting can be offered: the app includes it and this build's own listener loads its
- * model (iOS only for now). Asked once and only when `enabled`. Answering loads the model, so it
+ * model. Asked once and only when `enabled`. Answering loads the model, so it
  * loads as soon as a screen that offers reciting opens (the hifz test and method setup screens,
  * through useReciteReady), even if the learner then taps or times instead, and it stays loaded
  * for the rest of the app run. It moves from 'checking' to its answer a single time and then
