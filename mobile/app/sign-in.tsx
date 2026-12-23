@@ -1,6 +1,6 @@
 import { router } from '../src/navigation/router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -247,8 +247,9 @@ export default function SignIn() {
   };
   return (
     <KeyboardAvoidingView
+      testID="sign-in"
       style={[styles.root, { backgroundColor: j.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
