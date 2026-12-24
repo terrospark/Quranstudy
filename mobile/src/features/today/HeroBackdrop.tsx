@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useJariya } from '../../theme/theme';
-import { useDecorStrength } from '../../ui/a11y';
+import { useDecorStrength, useGlassOn } from '../../ui/a11y';
 
 /** The eight-point star (two squares turned 45° apart) as one outline, centred on (cx, cy). */
 export function starPath(cx: number, cy: number, r: number): string {
@@ -16,6 +16,8 @@ export function starPath(cx: number, cy: number, r: number): string {
   return `M${points.join('L')}Z`;
 }
 
+/** The corner radius of the portion hero, in both its versions. */
+export const HERO_RADIUS = 28;
 const TILE = 40;
 const TILE_STAR = starPath(TILE / 2, TILE / 2, 11);
 const MEDALLION = [starPath(0, 0, 92), starPath(0, 0, 66), starPath(0, 0, 40)];
@@ -25,6 +27,8 @@ interface Props {
   ink: string;
   /** The theme's metal (gold, champagne, copper): the glow in the corner. */
   metal: string;
+  /** The hero's own corner radius, to give it the polished rim of Today's cards; none elsewhere. */
+  rim?: number;
 }
 
 /**
@@ -32,9 +36,10 @@ interface Props {
  * cut off at the trailing corner, a warm glow of the theme's metal and a sheen along the top edge.
  * Decoration only: hidden from VoiceOver and TalkBack, and dropped under Increase Contrast.
  */
-export function HeroBackdrop({ ink, metal }: Props) {
+export function HeroBackdrop({ ink, metal, rim }: Props) {
   const { highContrast } = useJariya();
   const k = useDecorStrength();
+  const glass = useGlassOn();
   const [width, setWidth] = useState(0);
   if (highContrast || k === 0) return null;
   return (
@@ -59,6 +64,12 @@ export function HeroBackdrop({ ink, metal }: Props) {
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.14} />
             <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0} />
           </LinearGradient>
+          <LinearGradient id="hero-rim" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+            <Stop offset="0.4" stopColor={metal} stopOpacity={0.5} />
+            <Stop offset="0.7" stopColor={metal} stopOpacity={0.12} />
+            <Stop offset="1" stopColor={metal} stopOpacity={0.6} />
+          </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#lattice)" />
         <Rect width="100%" height="100%" fill="url(#glow)" />
@@ -70,6 +81,10 @@ export function HeroBackdrop({ ink, metal }: Props) {
           </G>
         ) : null}
         <Rect width="100%" height="100%" fill="url(#sheen)" />
+        {/* The same polished rim as the cards below it: half the stroke falls outside and is cut off. */}
+        {rim !== undefined && glass ? (
+          <Rect testID="hero-rim" width="100%" height="100%" rx={rim} fill="none" stroke="url(#hero-rim)" strokeWidth={3} />
+        ) : null}
       </Svg>
     </View>
   );

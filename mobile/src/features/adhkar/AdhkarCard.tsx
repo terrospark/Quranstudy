@@ -9,6 +9,7 @@ import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { localDay } from '../../state/adhkar';
 import { RUQAA, RUQAA_SIDE, ruqaaLine } from '../grammar/arabicFace';
+import { HisnDial } from './HisnDial';
 import { BeadString, PortalButton } from './ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from './useAdhkarCard';
 
@@ -111,6 +112,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
   return (
     <View style={styles.pad}>
       <Card testID="adhkar-card-row" style={[styles.card, { direction: card.rtl ? 'rtl' : 'ltr' }]}>
+        <HisnDial rtl={card.rtl} />
         <View style={styles.row}>
           <Pressable
             testID="adhkar-card"

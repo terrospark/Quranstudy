@@ -1,9 +1,10 @@
-import { View } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import { MushafAyah } from '../../features/teacher/MushafAyah';
 import { Circle, HStack, Image, RNHostView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { accessibilityHidden, foregroundStyle, frame, strokeBorder } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityHidden, foregroundStyle, frame, glassEffect, strokeBorder } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
 import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/AdhkarCard';
+import { HisnDial } from '../../features/adhkar/HisnDial';
 import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
 import { localDay } from '../../state/adhkar';
@@ -15,6 +16,9 @@ import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { reflectionText } from '../../features/today/todayText';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
+import { blend, withAlpha } from '../../theme/contrast';
+import { useLiquidGlass } from '../../ui/native/liquidGlass';
+import { useCardFinish } from '../../ui/primitives/finish';
 import { SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
 
 /** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
@@ -69,8 +73,19 @@ function AdhkarBookSwift() {
 
 function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
+  const finish = useCardFinish();
+  const liquid = useLiquidGlass();
   return (
-    <SwiftCard compact>
+    <SwiftCard
+      compact
+      backdrop={
+        finish ? (
+          <RNHostView>
+            <HisnDial rtl={I18nManager.isRTL} />
+          </RNHostView>
+        ) : undefined
+      }
+    >
       <HStack spacing={8} alignment="center">
         <HStack
           testID="adhkar-card"
@@ -96,7 +111,15 @@ function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
         </HStack>
         {/* The portal: its own button beside the row. The glyph is drawn in RN and takes no touches, so the tap is the circle's. */}
         <ZStack testID="adhkar-portal" modifiers={[frame({ width: 44, height: 44 }), ...tappable(copy.adhkar.openChapters, card.openChapters)]}>
-          <Circle modifiers={[frame({ width: 38, height: 38 }), foregroundStyle(j.goldFaint)]} />
+          {/* On iOS 26 the disc is the system's own glass; elsewhere a tint, as before. */}
+          <Circle
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              ...(liquid
+                ? [foregroundStyle('#00000000'), glassEffect({ glass: { variant: 'regular', interactive: true, tint: withAlpha(j.gold, 0.22) }, shape: 'circle' })]
+                : [foregroundStyle(j.goldFaint)]),
+            ]}
+          />
           <RNHostView matchContents>
             <View pointerEvents="none">
               <PortalGlyph color={j.goldText} />
@@ -113,6 +136,11 @@ function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
 function BeadsSwift({ total, done }: { total: number; done: number }) {
   const j = useJariya();
   const { beads, filled } = beadString(total, done);
+  const glossy = useCardFinish() !== null;
+  // A polished bead: light from the top left. The colour is the RN bead's, which reads on every card.
+  const on = glossy
+    ? foregroundStyle({ type: 'radialGradient', colors: [blend(withAlpha('#FFFFFF', 0.6), j.goldText), j.goldText], center: { x: 0.35, y: 0.3 }, startRadius: 0, endRadius: 3.5 })
+    : foregroundStyle(j.goldText);
   if (beads === 0) return null;
   return (
     <HStack testID="adhkar-beads" spacing={0} alignment="center" modifiers={[frame({ maxWidth: Infinity }), frame({ height: 6 }), accessibilityHidden(true)]}>
@@ -124,8 +152,8 @@ function BeadsSwift({ total, done }: { total: number; done: number }) {
           testID={i < filled ? 'adhkar-bead-on' : 'adhkar-bead'}
           modifiers={[
             frame({ width: 6, height: 6 }),
-            foregroundStyle(i < filled ? j.gold : j.card),
-            strokeBorder({ content: i < filled ? j.gold : j.outline, style: { lineWidth: 1 }, shape: 'circle' }),
+            i < filled ? on : foregroundStyle(j.card),
+            strokeBorder({ content: i < filled ? j.goldText : j.outline, style: { lineWidth: 1 }, shape: 'circle' }),
           ]}
         />,
       ])}
