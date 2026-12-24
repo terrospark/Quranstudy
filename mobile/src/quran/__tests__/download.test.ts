@@ -1,4 +1,5 @@
 import * as Network from 'expo-network';
+import { AppState } from 'react-native';
 import { ApiError } from '../../api/client';
 import { fetchPageVerses } from '../../api/pageVerses';
 import { useReaderSettings } from '../../features/reader/readerSettings';
@@ -80,6 +81,29 @@ describe('saving the Quran on the phone', () => {
     put(8, 20, 5);
     await run(saveQuran);
     expect(asked()).toEqual([7]);
+  });
+
+  it('carries on with mobile data after the app was left, once the Learner asked for it', async () => {
+    saveAllBut([7, 8, 9]);
+    net('CELLULAR');
+    const was = AppState.currentState;
+    fetchPage.mockImplementationOnce(async () => {
+      Object.assign(AppState, { currentState: 'background' });
+      return [{ verseKey: '1:1' }] as never;
+    });
+    await run(downloadQuranNow);
+    expect(useQuranDownload.getState().saved).toBeLessThan(604);
+    Object.assign(AppState, { currentState: was });
+    await run(saveQuran);
+    expect(useQuranDownload.getState()).toMatchObject({ saved: 604, status: 'idle' });
+  });
+
+  it('by itself, leaves most of a shared connection to others', async () => {
+    const done = saveQuran();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(asked().length).toBeLessThanOrEqual(62);
+    const stop = stopQuranDownload();
+    await run(() => Promise.all([done, stop]).then(() => undefined));
   });
 
   it('says it is offline and asks for nothing', async () => {

@@ -34,6 +34,7 @@ import { fetchPageVerses } from './pageVerses';
 import { readPage, writePage } from '../quran/pageFiles';
 import { savedChapter } from '../quran/savedChapter';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
+import { useReaderSettings } from '../features/reader/readerSettings';
 import { unlockForToday } from '../features/quranLock/sync';
 import { clearSelfLockDone, markSelfLockDone } from '../features/quranLock/self/bridge';
 import { clearChildLockDone, markChildLockDone } from '../features/quranLock/child/bridge';
@@ -248,8 +249,11 @@ export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
  * Page-local data for the book pager; page responses may cross surah boundaries. `edition` picks the
  * printed Mushaf: the Madani print (the API default) or the 16-line IndoPak print, whose page and
  * line numbers are its own. Its pages are cached under their own key and file.
+ *
+ * Without a translation it takes the Learner's own, the one saved on the phone: any other would
+ * need the network for a page that is already here.
  */
-export const versesByPageQuery = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) => ({
+export const versesByPageQuery = (pageNumber: number, translationId = useReaderSettings.getState().translationId, edition: MushafEdition = MADANI_EDITION) => ({
     queryKey: edition.apiMushaf === null
       ? ['verses-by-page', pageNumber, translationId]
       : ['verses-by-page', pageNumber, translationId, edition.id],
@@ -267,10 +271,12 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20, editio
     },
   });
 
-export const useVersesByPage = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) =>
-  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId, edition));
+export function useVersesByPage(pageNumber: number, translationId?: number, edition: MushafEdition = MADANI_EDITION) {
+  const own = useReaderSettings((s) => s.translationId);
+  return useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId ?? own, edition));
+}
 
-export function prefetchAdjacentPages(centerPage: number, translationId = 20, edition: MushafEdition = MADANI_EDITION): void {
+export function prefetchAdjacentPages(centerPage: number, translationId?: number, edition: MushafEdition = MADANI_EDITION): void {
   const pages = [centerPage + 1, centerPage - 1, centerPage + 2];
   for (const page of pages) {
     if (page >= 1 && page <= edition.pageCount) {

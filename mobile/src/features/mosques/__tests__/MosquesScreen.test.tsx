@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { Linking } from 'react-native';
 import { api, ApiError } from '../../../api/client';
@@ -22,7 +22,9 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(),
 }));
 jest.mock('../../prayer/location', () => ({
-  selectedPrayerLocation: () => ({ latitude: 51.5074, longitude: -0.1278, name: 'London (approx.)' }),
+  // As the real one: the phone's last position unless told to leave it out.
+  selectedPrayerLocation: (current?: null) =>
+    current === null ? { latitude: 51.5074, longitude: -0.1278, name: 'London (approx.)' } : { latitude: 52.2053, longitude: 0.1218, name: 'Cambridge' },
 }));
 jest.mock('../../../api/client', () => ({ ...jest.requireActual('../../../api/client'), api: jest.fn() }));
 
@@ -116,4 +118,28 @@ it.each([
   mockApi.mockResolvedValue({ mosques: [EAST] });
   await fireEvent.press(screen.getByText('Try again'));
   expect(await screen.findByText('East Mosque')).toBeTruthy();
+});
+
+it("never shows one city's mosques as another's while the new list loads", async () => {
+  loc.getForegroundPermissionsAsync.mockResolvedValue(allowed(false));
+  await open();
+  await screen.findByText('East Mosque');
+  phoneAt(9.0765, 7.3986);
+  loc.requestForegroundPermissionsAsync.mockResolvedValue(allowed(true));
+  mockApi.mockReturnValue(new Promise(() => undefined));
+  await fireEvent.press(screen.getByText('Use my location'));
+  await screen.findByText('Distances are from where you are, in a straight line.');
+  expect(screen.queryByText('East Mosque')).toBeNull();
+});
+
+it('stops waiting for a position that never comes', async () => {
+  jest.useFakeTimers();
+  try {
+    loc.getCurrentPositionAsync.mockReturnValue(new Promise(() => undefined));
+    await open();
+    await act(async () => { await jest.advanceTimersByTimeAsync(16_000); });
+    expect(screen.getByText(/middle of London/)).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
 });

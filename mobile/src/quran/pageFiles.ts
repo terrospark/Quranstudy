@@ -66,7 +66,12 @@ function modifiedAt(file: { modificationTime?: number | null }): number {
   return t > 0 && t < 1e12 ? t * 1000 : t;
 }
 
-const isFresh = (savedAt: number, maxAge: number, now: number) => savedAt > 0 && now - savedAt < maxAge;
+/** A clock put right by a little is no reason to fetch everything again. */
+const CLOCK_SLACK_MS = 60 * 60 * 1000;
+
+/** A date in the future says nothing about age: the phone's clock was wrong then, or is now. */
+const isFresh = (savedAt: number, maxAge: number, now: number) =>
+  savedAt > 0 && savedAt <= now + CLOCK_SLACK_MS && now - savedAt < maxAge;
 
 /** When each file was saved, from one listing of the folder and kept up as pages are written. */
 let index: Map<string, number> | null = null;

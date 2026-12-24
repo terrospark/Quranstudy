@@ -50,6 +50,16 @@ describe('the pages saved on the phone', () => {
     expect(await readPage(1, 20)).toBeNull();
   });
 
+  it('does not trust a page dated in the future, but forgives a small clock change', async () => {
+    await writePage(1, 20, ayat);
+    age('p1_t20.json', -1);
+    expect(await readPage(1, 20)).toBeNull();
+    expect(pagesOlderThan(PAGE_MAX_AGE_MS, [1], 20)).toEqual([1]);
+    await writePage(1, 20, ayat);
+    age('p1_t20.json', -0.01);
+    expect(await readPage(1, 20)).toEqual(ayat);
+  });
+
   it('drops a damaged page so it is fetched again', async () => {
     await writePage(1, 20, ayat);
     disk.get(path('p1_t20.json'))!.content = '[{"verseKey":';

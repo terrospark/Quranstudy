@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { api } from '../client';
 import { versesByPageQuery } from '../queries';
 import { readPage, writePage } from '../../quran/pageFiles';
+import { useReaderSettings } from '../../features/reader/readerSettings';
 
 jest.mock('../client', () => ({
   ...jest.requireActual('../client'),
@@ -37,5 +38,19 @@ describe('a printed page', () => {
     await fetchPage(2);
     expect(api).toHaveBeenCalledTimes(1);
     expect(writePage).toHaveBeenCalledWith(2, 20, expect.any(Array), null);
+  });
+
+  // Only the Learner's own translation is saved, so a screen that names none must not ask for another.
+  it("opens the Learner's own translation when the screen names none", async () => {
+    const before = useReaderSettings.getState().translationId;
+    useReaderSettings.setState({ translationId: 32 });
+    try {
+      (readPage as jest.Mock).mockImplementation(async (_page: number, translationId: number) =>
+        translationId === 32 ? [{ verseKey: '1:1' }] : null);
+      await expect(fetchPage(1)).resolves.toEqual([{ verseKey: '1:1' }]);
+      expect(api).not.toHaveBeenCalled();
+    } finally {
+      useReaderSettings.setState({ translationId: before });
+    }
   });
 });
