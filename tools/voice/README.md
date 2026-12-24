@@ -15,6 +15,7 @@ Spoken clips for the Arabic in the Arabic Ladder lessons, in a real teacher's cl
    with the tab kept open. If it stops, run that cell again and it carries on from the last clip made.
    Step 6 downloads `jariya-voice.zip`. It holds `<key>.m4a` clips and `manifest.json`.
 5. `node tools/voice/import-clips.mjs path/to/jariya-voice.zip`, from the repo root, puts the clips in the app.
+6. `node tools/voice/shrink.mjs` makes them small (32 kb/s), because every Learner downloads all of them.
 
 Before shipping: get the teacher's written consent to clone his voice, and label the audio as
 AI-generated in the app. SILMA's terms require both. Never use SILMA's built-in demo voice.
@@ -27,7 +28,8 @@ AI-generated in the app. SILMA's terms require both. Never use SILMA's built-in 
 3. Each reader records, presses "Send my recordings" and sends the zip. Part of the lines is fine.
 4. `node tools/voice/import-readers.mjs ZIP...` cleans the sound, evens out the loudness and puts the
    recordings in the app. It lists lines that must be read again.
-5. `node --test tools/voice/readers.test.mjs`, then the Learn tests in `mobile/`.
+5. `node tools/voice/shrink.mjs`, as for the AI clips.
+6. `node --test tools/voice/readers.test.mjs`, then the Learn tests in `mobile/`.
 
 Never commit a reader's zip: it holds their name and their permission. Keep it with the foundation.
 The AI voice below fills the lines nobody has read yet; it never replaces a person's recording.

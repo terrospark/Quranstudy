@@ -1,6 +1,6 @@
 // node --test tools/voice/readers.test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { shareLines } from './readers.mjs';
 
@@ -20,4 +20,11 @@ test('a line keeps its reader when the lines are shared out again', () => {
   const fewer = lines.filter((_, i) => i % 3);
   const again = shareLines(fewer, kept);
   for (const l of fewer) assert.equal(again.get(l.key), l.reader);
+});
+
+test('the clips stay small: every Learner downloads all of them', () => {
+  const dir = new URL('../../mobile/assets/voice/', import.meta.url);
+  const sizes = readdirSync(dir).map((f) => statSync(new URL(f, dir)).size);
+  const average = sizes.reduce((a, b) => a + b, 0) / sizes.length;
+  assert.ok(average < 7000, `the average clip is ${Math.round(average)} bytes: run node tools/voice/shrink.mjs`);
 });
