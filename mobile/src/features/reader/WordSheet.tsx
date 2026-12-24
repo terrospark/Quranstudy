@@ -173,7 +173,7 @@ export function WordSheet({ loc }: { loc: string }) {
                 sheet.button,
                 styles.compactBtn,
                 { alignSelf: 'flex-start', opacity: pressed ? 0.85 : 1 },
-                knownByHand ? { backgroundColor: j.accent } : { borderWidth: 1.5, borderColor: j.outline },
+                knownByHand ? { backgroundColor: j.buttonFill } : { borderWidth: 1.5, borderColor: j.outline },
               ]}
             >
               <Text style={[sheet.buttonText, styles.compactBtnText, { color: knownByHand ? j.buttonInk : j.ink }]}>

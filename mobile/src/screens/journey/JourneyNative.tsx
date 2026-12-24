@@ -114,7 +114,7 @@ function DimensionBar({ label, value }: { label: string; value: number | null })
             style={[
               styles.dimFill,
               {
-                backgroundColor: ratio >= 0.75 ? j.teal : j.accent,
+                backgroundColor: j.accent,
                 width: `${Math.round(ratio * 100)}%`,
               },
             ]}
@@ -136,7 +136,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
     <View style={styles.activityWrap}>
       <View style={styles.dots}>
         {shown.map((d) => {
-          const bg = d.restDay ? j.muted : d.ayahsRead >= 3 ? j.accent : d.ayahsRead >= 1 ? j.teal : j.track;
+          const bg = d.restDay ? j.muted : d.ayahsRead >= 3 ? j.accent : d.ayahsRead >= 1 ? withAlpha(j.accent, 0.45) : j.track;
           return (
             <View
               key={d.date}
@@ -152,7 +152,7 @@ function ActivityDots({ days }: { days: ProfileActivityDay[] }) {
           <Text style={[styles.legendText, { color: j.muted }]}>{progressText('goalMet')}</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: j.teal, borderRadius: 2 }]} />
+          <View style={[styles.legendSwatch, { backgroundColor: withAlpha(j.accent, 0.45), borderRadius: 2 }]} />
           <Text style={[styles.legendText, { color: j.muted }]}>{progressText('active')}</Text>
         </View>
         <View style={styles.legendItem}>

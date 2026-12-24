@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { copy } from '../../src/copy';
@@ -28,7 +28,8 @@ beforeEach(() => {
     appearance: 'system',
     glass: 'balanced',
     reduceGlass: false,
-    accent: null,
+    colour: null,
+    trim: null,
     haptics: true,
     showStats: true,
   });
@@ -37,7 +38,7 @@ beforeEach(() => {
 describe.each([
   ['React Native', CustomizeNative],
   ['SwiftUI', CustomizeSwift],
-] as const)('Customise (%s)', (name, Screen) => {
+] as const)('Customise (%s)', (_name, Screen) => {
   it('lists Lapis first among the themes', () => {
     expect(FAMILIES[0].label).toBe('Lapis');
   });
@@ -47,7 +48,7 @@ describe.each([
     await fireEvent.press(screen.getByRole('radio', { name: 'Night & Gold' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Minimal' }));
-    await fireEvent.press(screen.getByRole('radio', { name: copy.accentGarnet }));
+    await fireEvent.press(screen.getByRole('radio', { name: copy.ornamentSilver }));
     expect(useThemeSettings.getState().family).toBe('paper');
     expect(screen.getByTestId('look-preview')).toBeTruthy();
 
@@ -57,7 +58,8 @@ describe.each([
     expect(s.appearance).toBe('dark');
     expect(s.glass).toBe('minimal');
     expect(s.reduceGlass).toBe(true);
-    expect(s.accent).toBe('garnet');
+    expect(s.colour).toBeNull();
+    expect(s.trim).toBe('silver');
   });
 
   it('shows every theme as a named colour circle, one of them selected, with its whole name readable', async () => {
@@ -90,13 +92,138 @@ describe.each([
     expect(screen.getByRole('button', { name: copy.customizeApplied })).toBeTruthy();
   });
 
-  it('a preset sets the whole look, and Undo goes back to what is saved', async () => {
+  it('a named colour takes the place of the theme, and Undo goes back to what is saved', async () => {
     await render(wrap(<Screen />));
-    await fireEvent.press(screen.getByRole(name === 'SwiftUI' ? 'button' : 'radio', { name: `${copy.presetMidnight}, ${copy.presetMidnightHint}` }));
-    expect(screen.getByRole('radio', { name: copy.accentChampagne }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    await fireEvent.press(screen.getByTestId('colour-plum'));
+    expect(screen.getByTestId('colour-plum').props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    expect(screen.getByRole('radio', { name: 'Paper' }).props.accessibilityState.selected).toBe(false);
+    expect(useThemeSettings.getState().colour).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: copy.customizeUndo }));
-    expect(screen.getByRole('radio', { name: copy.accentTheme }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    expect(screen.getByRole('radio', { name: 'Paper' }).props.accessibilityState.selected).toBe(true);
     expect(screen.queryByRole('button', { name: copy.customizeUndo })).toBeNull();
-    expect(useThemeSettings.getState().accent).toBeNull();
+  });
+
+  it('goes back to Jariya blue in one press', async () => {
+    useThemeSettings.setState({ family: 'aurora', colour: '#FFFF00', trim: 'silver' });
+    await render(wrap(<Screen />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeReset }));
+    await fireEvent.press(screen.getAllByRole('button', { name: copy.customizeApply })[0]!);
+    expect(useThemeSettings.getState()).toEqual(expect.objectContaining({ family: 'lapis', colour: null, trim: null }));
+  });
+
+  it('says so when a colour had to move to stay readable, and not when it did not', async () => {
+    useThemeSettings.setState({ appearance: 'light', colour: '#FFFF00' });
+    await render(wrap(<Screen />));
+    expect(screen.getByTestId('look-adjusted')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('colour-violet'));
+    expect(screen.queryByTestId('look-adjusted')).toBeNull();
+  });
+});
+
+describe('any colour', () => {
+  it('Android and web: a typed code is taken once it is whole', async () => {
+    await render(wrap(<CustomizeNative />));
+    await fireEvent.changeText(screen.getByTestId('colour-code'), '#c218');
+    expect(screen.getByText(copy.customizeCodeHint)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('colour-code'), '#c2185b');
+    await fireEvent.press(screen.getAllByRole('button', { name: copy.customizeApply })[0]!);
+    expect(useThemeSettings.getState().colour).toBe('#C2185B');
+  });
+
+  it('Android and web: a screen reader moves a strip a step at a time', async () => {
+    await render(wrap(<CustomizeNative />));
+    const before = screen.getByTestId('colour-hue').props.accessibilityValue;
+    await fireEvent(screen.getByTestId('colour-hue'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(screen.getByTestId('colour-hue').props.accessibilityValue).not.toEqual(before);
+    expect(useThemeSettings.getState().colour).toBeNull();
+  });
+
+  it.each([
+    ['Undo', () => screen.getAllByRole('button', { name: copy.customizeUndo })[0]!, null],
+    ['a ready-made theme', () => screen.getByTestId('settings-theme-aurora'), null],
+    ['a named colour', () => screen.getByTestId('colour-violet'), '#6A4BC0'],
+  ] as const)('Android and web: the last of a drag does not undo %s', async (_name, target, colour) => {
+    jest.useFakeTimers();
+    try {
+      await render(wrap(<CustomizeNative />));
+      const step = () => fireEvent(screen.getByTestId('colour-hue'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+      await step();
+      await step();
+      await fireEvent.press(target());
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      const code = screen.getByTestId('colour-code').props.value;
+      if (colour) expect(code).toBe(colour);
+      const apply = screen.queryAllByRole('button', { name: copy.customizeApply })[0];
+      if (apply) await fireEvent.press(apply);
+      expect(useThemeSettings.getState().colour).toBe(colour);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Android and web: Apply saves the last of a drag, and nothing lands after it', async () => {
+    jest.useFakeTimers();
+    try {
+      await render(wrap(<CustomizeNative />));
+      const step = (id: string) => fireEvent(screen.getByTestId(id), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+      await step('colour-hue');
+      const first = screen.getByTestId('colour-code').props.value;
+      await step('colour-brightness');
+      await fireEvent.press(screen.getAllByRole('button', { name: copy.customizeApply })[0]!);
+      const saved = useThemeSettings.getState().colour;
+      expect(saved).not.toBe(first);
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(screen.getByTestId('colour-code').props.value).toBe(saved);
+      expect(screen.queryByRole('button', { name: copy.customizeUndo })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Android and web: Undo drops a drag from a grey, which has no hue to show', async () => {
+    jest.useFakeTimers();
+    try {
+      useThemeSettings.setState({ colour: '#808080', trim: 'silver' });
+      await render(wrap(<CustomizeNative />));
+      const step = (id: string) => fireEvent(screen.getByTestId(id), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+      await fireEvent.press(screen.getByRole('radio', { name: 'Minimal' }));
+      await step('colour-hue');
+      await step('colour-saturation');
+      await fireEvent.press(screen.getByRole('button', { name: copy.customizeUndo }));
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(screen.getByTestId('colour-code').props.value).toBe('#808080');
+      expect(screen.queryByRole('button', { name: copy.customizeUndo })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Android and web: Undo clears a typed code too', async () => {
+    await render(wrap(<CustomizeNative />));
+    const before = screen.getByTestId('colour-code').props.value;
+    await fireEvent.changeText(screen.getByTestId('colour-code'), '#C62828');
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeUndo }));
+    expect(screen.getByTestId('colour-code').props.value).toBe(before);
+  });
+
+  it('iPhone: Apply saves the newest pick, even one still on its way', async () => {
+    await render(wrap(<CustomizeSwift />));
+    await fireEvent(screen.getByTestId('colour-any'), 'selectionChange', '#C2185BFF');
+    await fireEvent(screen.getByTestId('colour-any'), 'selectionChange', '#2E7D4FFF');
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));
+    expect(useThemeSettings.getState().colour).toBe('#2E7D4F');
+  });
+
+  it('iPhone: the system picker sets the draft, opacity left out', async () => {
+    await render(wrap(<CustomizeSwift />));
+    await fireEvent(screen.getByTestId('colour-any'), 'selectionChange', '#C2185BFF');
+    await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));
+    expect(useThemeSettings.getState().colour).toBe('#C2185B');
   });
 });

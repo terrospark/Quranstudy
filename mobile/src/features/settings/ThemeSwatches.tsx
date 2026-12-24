@@ -10,9 +10,9 @@ import { FAMILIES } from './options';
 /**
  * The seven themes as colour circles: each shows its page colour with its accent, in the current
  * light or dark, and its whole name underneath. They wrap onto a second row rather than shrink or
- * cut a name. Settings saves the choice at once; Customise puts it in the draft.
+ * cut a name. None is chosen (null) while the Learner's own colour is on.
  */
-export function ThemeSwatches({ value, onChange }: { value: Family; onChange: (family: Family) => void }) {
+export function ThemeSwatches({ value, onChange }: { value: Family | null; onChange: (family: Family) => void }) {
   const j = useJariya();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={copy.settingsTheme} style={styles.swatches}>

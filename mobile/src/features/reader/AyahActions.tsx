@@ -546,7 +546,7 @@ export function AyahActions({ verseKey }: { verseKey: string }) {
                 accessibilityRole="button"
                 accessibilityLabel={copy.noteSave}
                 onPress={saveNote}
-                style={({ pressed }) => [sheet.button, styles.noteButton, { backgroundColor: j.accent, opacity: pressed ? 0.85 : 1 }]}
+                style={({ pressed }) => [sheet.button, styles.noteButton, { backgroundColor: j.buttonFill, opacity: pressed ? 0.85 : 1 }]}
               >
                 <Text style={[sheet.buttonText, styles.noteButtonText, { color: j.buttonInk }]}>{copy.noteSave}</Text>
               </Pressable>

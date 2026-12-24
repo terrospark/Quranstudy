@@ -1,3 +1,4 @@
+import type { Trim } from '../../theme/dye';
 import { copy } from '../../copy';
 import type { Appearance, Family } from '../../theme/palettes';
 import type { GlassLevel } from '../../theme/settings';
@@ -26,3 +27,10 @@ export function glassOptions(): readonly { value: GlassLevel; label: string }[] 
     { value: 'immersive', label: copy.settingsGlassImmersive },
   ];
 }
+
+/** The ornament laid over the colour: streak, stars and the lettering on the Hisnul Muslim cover. */
+export const trimOptions = (): { value: Trim; label: string }[] => [
+  { value: 'gold', label: copy.ornamentGold },
+  { value: 'silver', label: copy.ornamentSilver },
+  { value: 'same', label: copy.ornamentSame },
+];

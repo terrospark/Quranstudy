@@ -35,7 +35,7 @@ export function Slider(props: Props) {
 
   if (Platform.OS === 'ios') {
     return (
-      <Host matchContents={{ vertical: true }} style={{ width: '100%' }} seedColor={j.goldText} colorScheme={j.dark ? 'dark' : 'light'}>
+      <Host matchContents={{ vertical: true }} style={{ width: '100%' }} seedColor={j.accent} colorScheme={j.dark ? 'dark' : 'light'}>
         <SwiftSlider
           value={value}
           min={min}

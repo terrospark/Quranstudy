@@ -1,7 +1,8 @@
 // Quran Lock on the Learner's own iPhone (Apple Screen Time). Reached from Settings.
 // Android Child Devices keep the parent screen in app/quran-lock.tsx.
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../src/ui/ThemedSwitch';
 import { useActiveLearnerId, useDailyPortion } from '../src/api/queries';
 import { copy } from '../src/copy';
 import {
@@ -160,13 +161,12 @@ export function QuranSelfLockScreen() {
         <Glass style={styles.card}>
           <View style={styles.row}>
             <Text style={[styles.title, { color: j.ink, flex: 1 }]}>{copy.quranSelfLockToggle}</Text>
-            <Switch
+            <ThemedSwitch
               accessibilityLabel={copy.quranSelfLockToggle}
               value={enabled}
               disabled={switchDisabled}
               accessibilityState={{ disabled: switchDisabled, checked: enabled }}
               onValueChange={(on) => (on ? void begin() : confirmOff())}
-              trackColor={{ true: j.accent, false: j.ringTrack }}
             />
           </View>
           {enabled && s && !revoked ? (

@@ -211,9 +211,9 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
           </Card>
           <View style={styles.options}>
             {v.options.map((opt, i) => {
-              const border = opt.mark === 'right' ? j.chipOn : opt.mark === 'wrong' ? j.error : j.outline;
-              const bg = opt.mark === 'right' ? j.chipOn : 'transparent';
-              const ink = opt.mark === 'right' ? j.buttonInk : opt.mark === 'wrong' ? j.error : opt.mark === 'tried' ? j.muted : j.ink;
+              const border = opt.mark === 'right' ? j.right : opt.mark === 'wrong' ? j.error : j.outline;
+              const bg = opt.mark === 'right' ? j.right : 'transparent';
+              const ink = opt.mark === 'right' ? j.rightInk : opt.mark === 'wrong' ? j.error : opt.mark === 'tried' ? j.muted : j.ink;
               return (
                 <Pressable
                   key={i}
@@ -241,7 +241,7 @@ export function QuranLessonScreen({ lessonId, onClose }: { lessonId: string; onC
             <Card style={styles.sectionCard}>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[styles.smallLabel, { color: feedback.tone === 'right' ? j.chipOn : feedback.tone === 'revealed' ? j.accent : j.error }]}
+                style={[styles.smallLabel, { color: feedback.tone === 'right' ? j.right : feedback.tone === 'revealed' ? j.accent : j.error }]}
               >
                 {feedback.status}
               </Text>

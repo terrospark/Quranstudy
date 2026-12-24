@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../../ui/ThemedSwitch';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { haptics } from '../../../haptics';
 import { useJariya } from '../../../theme/theme';
@@ -56,7 +57,7 @@ export function ToggleRow({
   return (
     <View style={parts.row}>
       <RowLabel label={label} note={note} />
-      <Switch
+      <ThemedSwitch
         testID={testID}
         accessibilityRole="switch"
         accessibilityLabel={label}
@@ -68,7 +69,6 @@ export function ToggleRow({
           void haptics.select();
           onChange(next);
         }}
-        trackColor={{ true: j.accent, false: j.ringTrack }}
       />
     </View>
   );
@@ -206,7 +206,7 @@ export function SettingsTabs({ tab, onChange }: { tab: SettingsTab; onChange: (n
             }}
             style={[
               parts.tab,
-              { backgroundColor: selected ? j.accent : 'transparent' },
+              { backgroundColor: selected ? j.buttonFill : 'transparent' },
             ]}
           >
             <Text

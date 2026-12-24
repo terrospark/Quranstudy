@@ -1,10 +1,11 @@
 import { blend, contrast, withAlpha } from './contrast';
+import { colourGap } from './dye';
 import type { Jariya } from './palettes';
 
 /**
- * The lacquered cover of Ḥiṣn al-Muslim, worked out from the theme: a deep ground from the theme's own
- * progress wash (see coverBase), and its gold beaten lighter until it reads on that ground. No colour is typed here, so
- * every family and accent gets its own cover.
+ * The lacquered cover of Ḥiṣn al-Muslim, worked out from the theme: the cover colour the
+ * theme sets aside for it (dye.ts), and its gold beaten lighter until it reads on that ground. No colour is typed here, so
+ * every theme and picked colour gets its own cover.
  */
 export interface Lacquer {
   /** False where decoration is off: one solid ground, no gloss, pattern or shadow. */
@@ -39,25 +40,10 @@ export const mix = (from: string, to: string, t: number): string => blend(withAl
 /** The brightest the ground gets under the gloss: every text colour is measured against this. */
 export const brightest = (ground: string, glossy: boolean): string => (glossy ? mix(mix(ground, WHITE, LIT), WHITE, GLOSS) : ground);
 
-const isWarm = (hex: string): boolean => parseInt(hex.slice(1, 3), 16) > parseInt(hex.slice(5, 7), 16);
-
-/**
- * The colour the cover is dyed from. Usually the theme's progress wash, but where that wash is the theme's own
- * gold (Night & Gold, Paper in the dark) darkening it gives brown: there it is the wash's blue end, or the
- * card. An accent the Learner picked is always deep enough for the cover's text, so it is kept.
- */
-function coverBase(j: Jariya, paper: string): string {
-  const [first, second] = j.washes.progress.map((c) => blend(c, j.bg));
-  const isGold = isWarm(first) && first.toLowerCase() === blend(j.gold, j.bg).toLowerCase();
-  if (!isGold) return first;
-  if (second && !isWarm(second)) return second;
-  return contrast(paper, first) < TEXT_MIN ? blend(j.card, j.bg) : first;
-}
-
 export function lacquer(j: Jariya, glossOn: boolean): Lacquer {
   const glossy = glossOn && !j.highContrast;
   const paper = j.dark ? blend(j.ink, BLACK) : WHITE;
-  const base = coverBase(j, paper);
+  const base = j.washes.progress[0];
   const paperMin = j.highContrast ? 7 : PAPER_MIN;
 
   let ground = base;
@@ -110,10 +96,17 @@ export function streakGround(j: Jariya): [string, string, string] {
   return [readable(stops[0]!), readable(stops[1]!), readable(stops[2]!)];
 }
 
+/** The upper half of a done day's link. */
+export const doneLink = (j: Jariya): string => mix(j.gold, WHITE, j.dark ? 0.66 : 0.12);
+
 /** A grace day's link: its two halves, and the lozenge that tells it apart, at 3 to 1 or more on both. */
 export function graceLink(j: Jariya): { upper: string; lower: string; mark: string } {
-  const mark = j.dark ? j.bg : WHITE;
+  // A matching ornament can make the done links the accent as well, so a grace link moves away from it.
+  const same = colourGap(j.accent, j.dark ? doneLink(j) : j.gold) < 0.06;
+  const deep = mix(j.accent, BLACK, 0.5);
+  const upper = !same ? j.accent : j.dark || contrast(deep, j.gold) >= 1.5 ? deep : mix(j.accent, WHITE, 0.45);
+  const mark = j.dark ? j.bg : contrast(WHITE, upper) >= 3 ? WHITE : BLACK;
   let shade = 0.28;
-  while (shade > 0 && contrast(mark, mix(j.accent, BLACK, shade)) < 3) shade = Math.max(0, shade - 0.02);
-  return { upper: j.accent, lower: mix(j.accent, BLACK, shade), mark };
+  while (shade > 0 && contrast(mark, mix(upper, BLACK, shade)) < 3) shade = Math.max(0, shade - 0.02);
+  return { upper, lower: mix(upper, BLACK, shade), mark };
 }

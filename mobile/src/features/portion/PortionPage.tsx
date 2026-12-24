@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSetDailyPortion } from '../../api/family';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
@@ -126,7 +127,7 @@ function PortionForm({
           <Text style={[styles.switchLabel, { color: j.ink }]}>{copy.portionAdhkarSwitch}</Text>
           <Text style={[styles.note, { color: j.soft }]}>{copy.portionAdhkarHint}</Text>
         </View>
-        <Switch
+        <ThemedSwitch
           testID="portion-adhkar-switch"
           accessibilityLabel={copy.portionAdhkarSwitch}
           value={d.includeAdhkar}

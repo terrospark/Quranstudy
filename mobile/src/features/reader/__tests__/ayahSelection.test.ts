@@ -44,7 +44,7 @@ describe('ayah selection', () => {
 });
 
 describe('Match app paper', () => {
-  const theme = { dark: false, bg: '#F6F2EA', ink: '#1F1D1A', muted: '#5F5950', accent: '#765722', gold: '#B58932', buttonFill: '#765722', buttonInk: '#FFFFFF' };
+  const theme = { dark: false, bg: '#F6F2EA', ink: '#1F1D1A', muted: '#5F5950', accent: '#765722', gold: '#B58932', buttonFill: '#765722', buttonInk: '#FFFFFF', card: '#FFFDF9', cardBorder: '#D9CFBE', tintFill: '#EFE3CC' };
 
   it('is offered first, ahead of the four printed papers', () => {
     expect(MUSHAF_PAPER_IDS).toEqual([MATCH_APP_PAPER, 'green', 'cyan', 'warm', 'night']);
@@ -57,6 +57,7 @@ describe('Match app paper', () => {
   it('takes the page, ink and lines from the app theme', () => {
     const style = matchAppStyle(theme);
     expect(style).toMatchObject({ page: '#F6F2EA', ink: '#1F1D1A', muted: '#5F5950', rule: '#765722', bannerGold: '#B58932', isDark: false, id: 'green' });
+    expect(style).toMatchObject({ bannerBand: '#EFE3CC', bannerAccent: '#765722', bannerCartouche: '#FFFDF9', bannerNameInk: '#1F1D1A', highlight: '#EFE3CC', pill: '#FFFDF9', pillBorder: '#D9CFBE' });
     expect(matchAppStyle({ ...theme, dark: true })).toMatchObject({ isDark: true, id: 'night' });
   });
 

@@ -23,7 +23,7 @@ export function TodayCard({ plan }: { plan: TodayPlan }) {
   const step = next ? copy.grammarRouteLesson(waypointLabel(next)) : null;
   return (
     <View testID="ladder-today" style={[styles.card, { backgroundColor: c.fill }]}>
-      <HeroBackdrop ink={c.ink} metal={j.gold} />
+      <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} />
       {next ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: c.ink }]}>
           {`${first ? copy.ladderFirst : copy.ladderToday} · ${copy.ladderLevel(next.level)}`}

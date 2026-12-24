@@ -17,6 +17,7 @@ import { Icon } from '../../../ui/icons';
 import { quranLtr } from '../../../ui/quranDirection';
 import { useLiquidGlass } from '../../../ui/native/liquidGlass';
 import { withAlpha } from '../../reader/freeroam/GlassHost';
+import { inkOn } from '../../../theme/contrast';
 import { RubStar } from './RubStar';
 
 export interface DockAyah {
@@ -306,7 +307,7 @@ const AyahMark = memo(function AyahMark({ label, state, ink, accent }: { label: 
     >
       <Text
         allowFontScaling={false}
-        style={[styles.markText, { color: done ? '#fff' : state === 'current' ? accent : withAlpha(ink, 0.55) }]}
+        style={[styles.markText, { color: done ? inkOn(accent) : state === 'current' ? accent : withAlpha(ink, 0.55) }]}
       >
         {label}
       </Text>
@@ -351,7 +352,7 @@ function Star({
       {/* A solid disc, not a second glass shape: glass laid over the dock's glass draws badly. */}
       <View style={[styles.star, { backgroundColor: accent }]}>
         <Animated.View style={spin}>
-          <RubStar size={30} color="#fff" />
+          <RubStar size={30} color={inkOn(accent)} />
         </Animated.View>
       </View>
     </Pressable>

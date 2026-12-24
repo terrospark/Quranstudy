@@ -439,7 +439,9 @@ describe('Today: one clear next step', () => {
     await render(ui);
     const tiles = screen.getAllByTestId('stat-tile');
     expect(tiles).toHaveLength(1);
-    for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
+    // The card grows with its words, and the words' column may shrink beside the number.
+    for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style).height).toBeUndefined();
+    for (const label of screen.getAllByTestId('stat-tile-label')) expect(StyleSheet.flatten(label.parent!.parent!.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
     for (const value of screen.getAllByTestId('stat-tile-value')) {
       expect(value.props.numberOfLines).toBe(1);
       expect(value.props.adjustsFontSizeToFit).toBe(true);
@@ -495,7 +497,7 @@ describe('Today: one clear next step', () => {
   it('shows only the streak: no Ayat read or This week tiles, and no tile at all without a streak', async () => {
     await render(ui);
     const tiles = within(screen.getByTestId('stat-tiles'));
-    expect(tiles.getByLabelText('Streak, 5 days')).toBeTruthy();
+    expect(tiles.getByLabelText(/^Streak, 5 days\. /)).toBeTruthy();
     expect(screen.getAllByTestId('stat-tile')).toHaveLength(1);
     expect(screen.queryByLabelText(/^Ayat read/)).toBeNull();
     expect(screen.queryByLabelText(/^This week/)).toBeNull();

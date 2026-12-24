@@ -56,7 +56,7 @@ export function PageJump({ onGo, edition = MADANI_EDITION }: { onGo: (page: numb
         accessibilityState={{ disabled: !valid }}
         disabled={!valid}
         onPress={submit}
-        style={[styles.go, { backgroundColor: valid ? j.accent : j.outline }]}
+        style={[styles.go, { backgroundColor: valid ? j.buttonFill : j.outline }]}
       >
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.goText, { color: j.buttonInk }]}>Go</Text>
       </Pressable>

@@ -6,7 +6,6 @@ import { hasWidgets, publishWidgets } from '../../native/jariyaWidgets';
 import { useAdhkar } from '../../state/adhkar';
 import { useAuth } from '../../state/auth';
 import { useIsChildDevice } from '../../state/childDevice';
-import { accentHex } from '../../theme/accents';
 import { palette } from '../../theme/palettes';
 import { useLook } from '../../theme/look';
 import { useAccessibilityPrefs, useDecorStrength, useGlassOn } from '../../ui/a11y';
@@ -31,7 +30,8 @@ export function useWidgetSync(ready: boolean): void {
   const language = useLanguageCode();
   const family = useLook('family');
   const appearance = useLook('appearance');
-  const accent = accentHex(useLook('accent'));
+  const colour = useLook('colour');
+  const trim = useLook('trim');
   const { increaseContrast } = useAccessibilityPrefs();
   const decor = useDecorStrength();
   const strength = useGlassOn() ? decor : 0;
@@ -62,7 +62,7 @@ export function useWidgetSync(ready: boolean): void {
   const publish = () => {
     if (!ready || !liveTimesRead || !hasWidgets()) return;
     const now = new Date();
-    const colours = (dark: boolean) => widgetColours(palette(family, dark, increaseContrast, accent), strength);
+    const colours = (dark: boolean) => widgetColours(palette(family, dark, increaseContrast, colour, trim), strength);
     const method = JSON.stringify([
       schedule.method, schedule.asrSchool, schedule.highLatitudeRule, schedule.adjustments, schedule.hijriAdjustment,
     ]);
@@ -107,7 +107,7 @@ export function useWidgetSync(ready: boolean): void {
   });
 
   const key = JSON.stringify([
-    ready, language, family, appearance, accent, increaseContrast, strength, schedule, placeKnown, status, liveTimesRead,
+    ready, language, family, appearance, colour, trim, increaseContrast, strength, schedule, placeKnown, status, liveTimesRead,
     learnerId, portion, view,
   ]);
   useEffect(() => {

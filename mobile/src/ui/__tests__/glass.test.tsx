@@ -155,7 +155,7 @@ describe('Glass', () => {
     await render(<Glass testID="g" kind="chrome" />);
     const style = StyleSheet.flatten(screen.getByTestId('g').props.style);
     expect(style.boxShadow).toEqual([
-      { offsetX: 0, offsetY: 8, blurRadius: 26, color: palette('noor', false).glassShadow?.color },
+      { offsetX: 0, offsetY: 8, blurRadius: 24, color: palette('noor', false).glassShadow?.color },
     ]);
     // The legacy shadow props make iOS recompute the shadow from the blurred contents every frame.
     for (const legacy of ['shadowColor', 'shadowRadius', 'shadowOffset', 'shadowOpacity', 'elevation']) {

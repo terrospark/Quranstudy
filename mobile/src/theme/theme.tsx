@@ -2,7 +2,6 @@ import { StatusBar } from 'expo-status-bar';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { palette, type Jariya } from './palettes';
-import { accentHex } from './accents';
 import { useLook } from './look';
 import * as accessibility from '../ui/a11y';
 import { type, typeForAccessibility, type AccessibleTypeTokens } from './type';
@@ -11,7 +10,7 @@ const useAccessibilityPrefs = (accessibility as Partial<typeof accessibility>).u
   ?? (() => ({ boldText: false, increaseContrast: false }));
 
 /**
- * Forces light or dark for one part of the app, keeping the Learner's theme family and accent.
+ * Forces light or dark for one part of the app, keeping the Learner's theme and colour.
  * The Study reader uses it so a light reading page (Paper, High contrast) never sits under
  * controls drawn in the dark theme, or the reverse.
  */
@@ -26,10 +25,11 @@ export function useJariya(): Jariya & { fonts: AccessibleTypeTokens } {
   const system = useColorScheme();
   const family = useLook('family');
   const appearance = useLook('appearance');
-  const accent = accentHex(useLook('accent'));
+  const colour = useLook('colour');
+  const trim = useLook('trim');
   const { boldText, increaseContrast } = useAccessibilityPrefs();
   const dark = forced ?? (appearance === 'system' ? system !== 'light' : appearance === 'dark');
-  const colors = palette(family, dark, increaseContrast, accent);
+  const colors = palette(family, dark, increaseContrast, colour, trim);
   const fonts = typeForAccessibility(boldText);
   return useMemo(() => ({ ...colors, fonts }), [colors, fonts]);
 }

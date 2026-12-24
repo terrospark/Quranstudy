@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../../ui/ThemedSwitch';
 
 import { allowMobileData, cancelDownloads, downloadAll } from '../../../audio/downloads/queue';
 import { useDownloads } from '../../../audio/downloads/store';
@@ -113,7 +114,7 @@ export function ReciterDownloads({ reciter }: { reciter: DownloadRef }) {
             {downloadText.cellularHint}
           </Text>
         </View>
-        <Switch
+        <ThemedSwitch
           testID="downloads-cellular"
           accessibilityRole="switch"
           accessibilityLabel={downloadText.allowCellular}
@@ -124,7 +125,6 @@ export function ReciterDownloads({ reciter }: { reciter: DownloadRef }) {
             void haptics.select();
             allowMobileData(v);
           }}
-          trackColor={{ true: j.accent, false: j.outline }}
         />
       </View>
     </Glass>
@@ -139,7 +139,7 @@ function Chip({ label, onPress, testID, filled }: { label: string; onPress: () =
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[styles.chip, filled ? { backgroundColor: j.accent } : { borderWidth: 1, borderColor: j.outline }]}
+      style={[styles.chip, filled ? { backgroundColor: j.buttonFill } : { borderWidth: 1, borderColor: j.outline }]}
     >
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: filled ? j.buttonInk : j.ink }]}>
         {label}

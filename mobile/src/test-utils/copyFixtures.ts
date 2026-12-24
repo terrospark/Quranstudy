@@ -6,6 +6,7 @@ type Args = Partial<Record<keyof typeof copy, unknown[][]>>;
 
 export const args: Args = {
   daysCount: [[1], [5]],
+  daysUnit: [[1], [5]],
   quranSelfLockAppsCount: [[1], [8]],
   quranSelfLockCategoriesCount: [[1], [2]],
   quranSelfLockWebsitesCount: [[1], [3]],

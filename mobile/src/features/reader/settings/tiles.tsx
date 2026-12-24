@@ -60,7 +60,7 @@ export function Tile({
       >
         {children}
         {selected && (
-          <View style={[tiles.check, { backgroundColor: j.accent }]}>
+          <View style={[tiles.check, { backgroundColor: j.buttonFill }]}>
             <Icon name="check" color={j.buttonInk} size={12} />
           </View>
         )}

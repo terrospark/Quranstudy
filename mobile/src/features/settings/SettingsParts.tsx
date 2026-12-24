@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { haptics } from '../../haptics';
 import { withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
@@ -81,12 +82,11 @@ export function SettingsItemRow({ item, first }: { item: SettingsItem; first?: b
         ) : null}
       </View>
       {toggle ? (
-        <Switch
+        <ThemedSwitch
           testID={`settings-switch-${item.id}`}
           accessibilityLabel={spoken}
           value={toggle.on}
           onValueChange={toggle.set}
-          trackColor={{ true: j.accent }}
         />
       ) : (
         <>

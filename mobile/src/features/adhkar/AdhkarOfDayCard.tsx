@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useLanguageCode } from '../../i18n/store';
@@ -107,14 +108,13 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
           {compact ? null : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.muted }]}>{copy.adhkarOfDay.note}</Text>}
         </View>
         {showSwitch ? (
-          <Switch
+          <ThemedSwitch
             testID="adhkar-of-day-switch"
             accessibilityLabel={copy.adhkarOfDay.name}
             accessibilityHint={copy.adhkarOfDay.note}
             value={on}
             disabled={disabled}
             onValueChange={set}
-            trackColor={{ true: j.gold }}
           />
         ) : null}
       </View>
@@ -128,7 +128,7 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.previewGlow, { borderColor: j.gold, opacity: lit }]} />
         <Animated.View style={{ opacity: fade, gap: 4 }}>
           <View style={styles.previewTop}>
-            <View style={[styles.appIcon, { backgroundColor: j.accent }]}>
+            <View style={[styles.appIcon, { backgroundColor: j.buttonFill }]}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.appIconText, { color: j.buttonInk }]}>J</Text>
             </View>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.appName, { color: j.muted }]}>{copy.adhkarOfDay.appName.toUpperCase()}</Text>
@@ -163,7 +163,7 @@ export function AdhkarOfDayCard({ on, onChange, compact = false, showSwitch = tr
             }}
             style={styles.dotHit}
           >
-            <View style={[styles.dot, { backgroundColor: i === index ? (on ? j.gold : j.accent) : j.cardBorder }, i === index && styles.dotOn]} />
+            <View style={[styles.dot, { backgroundColor: i === index ? j.accent : j.cardBorder }, i === index && styles.dotOn]} />
           </Pressable>
         ))}
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.kind, { color: j.muted }]}>{kindLabel(sample.kind)}</Text>

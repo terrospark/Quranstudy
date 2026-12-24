@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { isRtlLayout } from '../../i18n/layoutDirection';
+import { contrast } from '../../theme/contrast';
+import { mix } from '../../theme/lacquer';
 import { useJariya } from '../../theme/theme';
 import { useDecorStrength, useGlassOn } from '../../ui/a11y';
 
@@ -22,7 +25,28 @@ const TILE = 40;
 const TILE_STAR = starPath(TILE / 2, TILE / 2, 11);
 const MEDALLION = [starPath(0, 0, 92), starPath(0, 0, 66), starPath(0, 0, 40)];
 
+/** How much of the corner glow can lie under words; the brightest part is out at the corner itself. */
+export const GLOW_AT_WORDS = 0.6;
+
+/**
+ * How strong the glow and the sheen may be for the words to keep 4.5 to 1. What the sheen gives up
+ * under light words comes back as shade along the bottom, so the card still looks lit from above.
+ */
+export function heroLight(fill: string, ink: string, metal: string, k: number) {
+  const at = (part: number) => ({ glow: 0.32 * k * part, sheen: 0.14 * part });
+  const reads = ({ glow, sheen }: { glow: number; sheen: number }) => {
+    const glowing = mix(fill, metal, glow * GLOW_AT_WORDS);
+    return [glowing, mix(fill, '#FFFFFF', sheen), mix(glowing, '#FFFFFF', sheen)].every((ground) => contrast(ink, ground) >= 4.5);
+  };
+  let part = 1;
+  while (part > 0 && !reads(at(part))) part = Math.max(0, part - 0.05);
+  const lightInk = contrast(ink, '#000000') > contrast(ink, '#FFFFFF');
+  return { ...at(part), shade: lightInk ? 0.14 * (1 - part) : 0 };
+}
+
 interface Props {
+  /** The card's own colour, behind all of this. */
+  fill: string;
   /** The hero's text colour: the lattice is drawn in it, faintly, so it never fights the words. */
   ink: string;
   /** The theme's metal (gold, champagne, copper): the glow in the corner. */
@@ -36,12 +60,15 @@ interface Props {
  * cut off at the trailing corner, a warm glow of the theme's metal and a sheen along the top edge.
  * Decoration only: hidden from VoiceOver and TalkBack, and dropped under Increase Contrast.
  */
-export function HeroBackdrop({ ink, metal, rim }: Props) {
+export function HeroBackdrop({ fill, ink, metal, rim }: Props) {
   const { highContrast } = useJariya();
   const k = useDecorStrength();
   const glass = useGlassOn();
   const [width, setWidth] = useState(0);
   if (highContrast || k === 0) return null;
+  // The words start at the other side in Arabic, so the glow and the medallion change sides too.
+  const rtl = isRtlLayout();
+  const light = heroLight(fill, ink, metal, k);
   return (
     <View
       testID="hero-backdrop"
@@ -56,13 +83,15 @@ export function HeroBackdrop({ ink, metal, rim }: Props) {
           <Pattern id="lattice" width={TILE} height={TILE} patternUnits="userSpaceOnUse">
             <Path d={TILE_STAR} fill="none" stroke={ink} strokeOpacity={0.07 * k} strokeWidth={1} />
           </Pattern>
-          <RadialGradient id="glow" cx="100%" cy="0%" r="75%">
-            <Stop offset="0" stopColor={metal} stopOpacity={0.32 * k} />
+          <RadialGradient id="glow" cx={rtl ? '0%' : '100%'} cy="0%" r="75%">
+            <Stop offset="0" stopColor={metal} stopOpacity={light.glow} />
             <Stop offset="1" stopColor={metal} stopOpacity={0} />
           </RadialGradient>
           <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.14} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={light.sheen} />
             <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0} />
+            <Stop offset="0.65" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={light.shade} />
           </LinearGradient>
           <LinearGradient id="hero-rim" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
@@ -74,7 +103,7 @@ export function HeroBackdrop({ ink, metal, rim }: Props) {
         <Rect width="100%" height="100%" fill="url(#lattice)" />
         <Rect width="100%" height="100%" fill="url(#glow)" />
         {width > 0 ? (
-          <G transform={`translate(${width - 24} 24)`}>
+          <G transform={`translate(${rtl ? 24 : width - 24} 24)`}>
             {MEDALLION.map((d, i) => (
               <Path key={d} d={d} fill="none" stroke={metal} strokeOpacity={(0.3 - i * 0.07) * k} strokeWidth={1.2} />
             ))}
