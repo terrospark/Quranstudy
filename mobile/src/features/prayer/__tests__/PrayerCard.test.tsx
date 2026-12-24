@@ -102,3 +102,10 @@ describe.each([
     expect(latinWordsOn(screen.toJSON(), ['London', '1h'])).toEqual([]);
   });
 });
+
+it.each([['React Native', PrayerCard], ['SwiftUI', PrayerCardSwift]] as const)('%s card opens the mosque finder', async (_name, Card) => {
+  (router.navigate as jest.Mock).mockClear();
+  await render(<Card />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Mosques nearby' }));
+  expect(router.navigate).toHaveBeenCalledWith('/prayer/mosques');
+});

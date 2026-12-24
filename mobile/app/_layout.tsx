@@ -163,6 +163,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="prayer/qibla" />
+            <Stack.Screen name="prayer/mosques" />
         <Stack.Screen name="root/[letters]" />
         {/* Ḥiṣn al-Muslim's book of chapters; guests can read it too. */}
         <Stack.Screen name="adhkar/index" />

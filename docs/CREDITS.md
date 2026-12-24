@@ -47,6 +47,10 @@ by **Dr. V. Abdur Rahim**. The explanations, words, examples and drills are writ
 Jariya; nothing is copied from the books. Not made or endorsed by Dr. Abdur Rahim or the Islamic
 University of Madinah.
 
+## Mosques nearby
+Mosque names and places are from **OpenStreetMap** (https://www.openstreetmap.org/copyright),
+© OpenStreetMap contributors, available under the **Open Database License (ODbL)**.
+
 ## Adhkar
 The supplications and remembrances are from **Ḥiṣn al-Muslim** (Fortress of the Muslim) by
 **Saʿīd ibn Wahf al-Qaḥṭānī**. The Arabic text, English translation and transliteration come from

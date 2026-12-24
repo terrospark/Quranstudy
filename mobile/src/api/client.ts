@@ -14,6 +14,8 @@ export interface ApiInit {
   signal?: AbortSignal;
   /** How long to wait before treating the request as offline; TIMEOUT_MS when absent. */
   timeoutMs?: number;
+  /** Sent without saying who is asking: no session is read, sent or ended. */
+  anonymous?: boolean;
 }
 
 /** A request with no answer by then is treated as offline. */
@@ -96,6 +98,11 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
     // success is asked again on its own, so errors (and a 401's refresh) behave as they always did.
     const batched = await takeBatched(path);
     if (batched && batched.status >= 200 && batched.status < 300) return batched.body as T;
+  }
+  if (init.anonymous) {
+    const res = await send(path, init, null);
+    if (!res.ok) throw await failure(res);
+    return (await readJson(res)) as T;
   }
   const { data } = await supabase.auth.getSession();
   const sentToken = data.session?.access_token ?? null;

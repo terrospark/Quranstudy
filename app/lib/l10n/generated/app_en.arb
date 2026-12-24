@@ -1663,7 +1663,7 @@
   },
   "prayerCity": "Prayer city",
   "prayerCurrentLocation": "Use current location",
-  "prayerCurrentLocationHint": "Location is used only for prayer calculations",
+  "prayerCurrentLocationHint": "Location is used only for prayer times, the Qibla and mosques nearby",
   "prayerLocationDenied": "Permission declined · using {city}",
   "@prayerLocationDenied": {
     "placeholders": {
@@ -1721,7 +1721,7 @@
   "firstRunWhere": "Where are you?",
   "firstRunUseLocation": "Use my location",
   "firstRunChooseCity": "Choose my city",
-  "firstRunWhereNote": "Prayer times depend on where you are. Jariya uses this only for prayer times and the qibla.",
+  "firstRunWhereNote": "Prayer times depend on where you are. Jariya uses this only for prayer times, the qibla and mosques nearby.",
   "firstRunFooter": "Change any of this in Settings, under Reminders.",
   "firstRunContinue": "Continue",
   "firstRunNotNow": "Not now",
@@ -4154,6 +4154,60 @@
       "degrees": {}
     }
   },
+  "mosques_link": "Mosques nearby",
+  "mosques_title": "Mosques nearby",
+  "mosques_fromYou": "Distances are from where you are, in a straight line.",
+  "mosques_fromCity": "Distances are from the middle of {city}, in a straight line.",
+  "@mosques_fromCity": {
+    "placeholders": {
+      "city": {}
+    }
+  },
+  "mosques_useLocation": "Use my location",
+  "mosques_finding": "Finding where you are…",
+  "mosques_loading": "Looking for mosques…",
+  "mosques_unnamed": "Mosque (name not on the map)",
+  "mosques_metres": "{m} m",
+  "@mosques_metres": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "mosques_kilometres": "{km} km",
+  "@mosques_kilometres": {
+    "placeholders": {
+      "km": {}
+    }
+  },
+  "mosques_where": "{distance} {direction}",
+  "@mosques_where": {
+    "placeholders": {
+      "direction": {},
+      "distance": {}
+    }
+  },
+  "mosques_directions": "Directions",
+  "mosques_directionsTo": "Directions to {name}",
+  "@mosques_directionsTo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "mosques_none": "No mosque is listed on OpenStreetMap near here. There may still be one.",
+  "mosques_unavailable": "Mosques can't be looked up right now.",
+  "mosques_offline": "Connect to the internet to find mosques.",
+  "mosques_searchMaps": "Search in Maps",
+  "mosques_searchTerm": "mosque",
+  "mosques_credit": "Mosques from © OpenStreetMap contributors. Check prayer times and opening hours with the mosque.",
+  "mosques_privacy": "Only your rough area, to about 1 km, is sent to find mosques. It is not saved with your account.",
+  "mosques_n": "north",
+  "mosques_ne": "north-east",
+  "mosques_e": "east",
+  "mosques_se": "south-east",
+  "mosques_s": "south",
+  "mosques_sw": "south-west",
+  "mosques_w": "west",
+  "mosques_nw": "north-west",
   "listenScreen_back": "Back to the page",
   "listenScreen_ready": "Ready",
   "listenScreen_readyAyahByAyah": "Ready. This reciter is followed ayah by ayah",

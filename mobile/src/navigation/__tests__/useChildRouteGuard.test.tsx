@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 it("names the screens a child's phone must not open", () => {
-  for (const p of ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock']) {
+  for (const p of ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock', '/prayer/mosques']) {
     expect({ p, leave: childMustLeave(p) }).toEqual({ p, leave: true });
   }
   for (const p of ['/today', '/quran-lock', '/child-menu', '/reader/2', '/language', '/setup-help']) {
@@ -27,7 +27,7 @@ it("names the screens a child's phone must not open", () => {
 
 it("sends a child's phone back to Today from sign-in, join, welcome, set-up and the self-lock", async () => {
   await setChild('kid');
-  for (const p of ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock']) {
+  for (const p of ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock', '/prayer/mosques']) {
     mockReplace.mockReset();
     mockPath = p;
     await renderHook(() => useChildRouteGuard());

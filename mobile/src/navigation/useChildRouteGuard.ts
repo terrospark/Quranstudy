@@ -7,8 +7,9 @@ import { router } from './router';
  * Screens a child's phone must not open, whatever link or button asks for them. Signing in as
  * someone else, joining again or the Learner's own self-lock would each let go of the Quran Lock
  * the Parent set up, with no Parent PIN. The Parent signs the phone out from the child menu first.
+ * The mosque finder sends an area and opens a maps app, which a child's phone does neither of.
  */
-const NOT_ON_A_CHILD_PHONE = ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock'];
+const NOT_ON_A_CHILD_PHONE = ['/sign-in', '/child-join', '/welcome', '/setup', '/quran-self-lock', '/prayer/mosques'];
 
 export const childMustLeave = (pathname: string): boolean =>
   NOT_ON_A_CHILD_PHONE.some((p) => pathname === p || pathname.startsWith(`${p}/`));
