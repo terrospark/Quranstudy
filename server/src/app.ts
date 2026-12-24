@@ -16,6 +16,8 @@ import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
 import { adhkarAudioBaseUrl, adhkarAudioManifest } from './adhkar/audio.js';
+import { createMosqueFinder, type MosqueFinder } from './mosques/overpass.js';
+import { mosqueRoutes } from './mosques/routes.js';
 import { publicAdhkarRoutes } from './adhkar/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
@@ -59,6 +61,8 @@ export interface AppDeps {
    * only if TEACHER_LABS=1; leave that unset in production until their content is scholar-reviewed.
    */
   teacherLabs?: boolean;
+  /** Mosques nearby; built from the config when absent. */
+  mosques?: MosqueFinder;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -247,6 +251,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (scope) => publicAdhkarRoutes(scope, adhkarAudio), {
     prefix: '/v1',
   });
+
+  const mosques =
+    deps.mosques ??
+    createMosqueFinder({
+      urls: config.OVERPASS_URLS,
+      userAgent: config.OVERPASS_USER_AGENT,
+      onFailure: (reason) => app.log.warn({ reason }, 'mosque map server failed'),
+    });
+  await app.register(async (scope) => mosqueRoutes(scope, mosques), { prefix: '/v1/mosques' });
 
   const userData = deps.userData;
   if (userData) {

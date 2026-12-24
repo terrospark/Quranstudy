@@ -116,6 +116,25 @@ const envSchema = z.object({
       .optional(),
   ),
 
+  /**
+   * Overpass (OpenStreetMap) servers for the mosque finder, comma-separated, asked in order.
+   * The main server, overpass-api.de, asks apps not to rely on it.
+   */
+  OVERPASS_URLS: z
+    .preprocess(
+      emptyToUndefined,
+      z.string().default('https://overpass.private.coffee/api/interpreter'),
+    )
+    .transform((v) =>
+      v
+        .split(',')
+        .map((u) => u.trim())
+        .filter((u) => u !== ''),
+    )
+    .pipe(z.array(z.url({ protocol: /^https$/ }))),
+  /** How the mosque finder names itself to those servers. They ask for a contact in it. */
+  OVERPASS_USER_AGENT: z.preprocess(emptyToUndefined, z.string().default('mosque-finder/1.0')),
+
   /** Browser origins allowed to call the API (comma-separated, exact match). Empty = none. */
   CORS_ORIGINS: corsOrigins,
 });
