@@ -3111,7 +3111,13 @@ const messages: Record<string, string> = {
   "grammarTerm.subject_ending_she": "ضمير الفاعل (هي)",
   "grammarTerm.subject_ending_they_two": "ضمير الفاعل (هما)",
   "grammarTerm.subject_ending_they": "ضمير الفاعل (هم)",
-  "grammarTerm.subject_ending_they_feminine": "ضمير الفاعل (هنّ)"
+  "grammarTerm.subject_ending_they_feminine": "ضمير الفاعل (هنّ)",
+  "widgets.openApp": "افتح جارية",
+  "widgets.openHint": "اضغط للتحديث",
+  "widgets.nearCity": "{city} (تقريبًا)",
+  "widgets.prayerAbout": "مواقيت الصلوات الخمس في مدينتك.",
+  "widgets.adhkarAbout": "أذكار هذا الوقت من اليوم وعدد ما قلته منها.",
+  "widgets.portionAbout": "مقدار ما أنجزته من ورد اليوم."
 };
 
 export default messages;

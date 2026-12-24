@@ -3278,5 +3278,13 @@
     "subject_ending_they_two": "ضمير الفاعل (هما)",
     "subject_ending_they": "ضمير الفاعل (هم)",
     "subject_ending_they_feminine": "ضمير الفاعل (هنّ)"
+  },
+  "widgets": {
+    "openApp": "افتح جارية",
+    "openHint": "اضغط للتحديث",
+    "nearCity": "{city} (تقريبًا)",
+    "prayerAbout": "مواقيت الصلوات الخمس في مدينتك.",
+    "adhkarAbout": "أذكار هذا الوقت من اليوم وعدد ما قلته منها.",
+    "portionAbout": "مقدار ما أنجزته من ورد اليوم."
   }
 }

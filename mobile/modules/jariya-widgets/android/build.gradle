@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.jariya'
+version = '1.0.0'
+
+android {
+  namespace "com.jariya.widgets"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    test.java.srcDirs += 'src/test/kotlin'
+  }
+}
+
+dependencies {
+  // FaceClock is pure Kotlin, so its tests are plain JVM JUnit 4.
+  testImplementation 'junit:junit:4.13.2'
+}

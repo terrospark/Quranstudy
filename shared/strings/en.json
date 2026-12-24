@@ -3368,5 +3368,13 @@
     "subject_ending_they_two": "subject ending (they two)",
     "subject_ending_they": "subject ending (they)",
     "subject_ending_they_feminine": "subject ending (they, feminine)"
+  },
+  "widgets": {
+    "openApp": "Open Jariya",
+    "openHint": "Tap to update",
+    "nearCity": "{city} (approx.)",
+    "prayerAbout": "The five prayer times for your city.",
+    "adhkarAbout": "The adhkar for this part of the day, and how many you have said.",
+    "portionAbout": "How far you are in today’s portion."
   }
 }

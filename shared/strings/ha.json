@@ -3339,5 +3339,13 @@
     "subject_ending_they_two": "ƙarshen mai aiki (su biyu)",
     "subject_ending_they": "ƙarshen mai aiki (su)",
     "subject_ending_they_feminine": "ƙarshen mai aiki (su, mata)"
+  },
+  "widgets": {
+    "openApp": "Buɗe Jariya",
+    "openHint": "Taɓa don sabuntawa",
+    "nearCity": "{city} (kimanin)",
+    "prayerAbout": "Lokutan salloli biyar a garinka.",
+    "adhkarAbout": "Azkar na wannan lokaci, da adadin da ka yi.",
+    "portionAbout": "Inda ka kai a karatun yau."
   }
 }

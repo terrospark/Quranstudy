@@ -3199,7 +3199,13 @@ const messages: Record<string, string> = {
   "grammarTerm.subject_ending_she": "subject ending (she)",
   "grammarTerm.subject_ending_they_two": "subject ending (they two)",
   "grammarTerm.subject_ending_they": "subject ending (they)",
-  "grammarTerm.subject_ending_they_feminine": "subject ending (they, feminine)"
+  "grammarTerm.subject_ending_they_feminine": "subject ending (they, feminine)",
+  "widgets.openApp": "Open Jariya",
+  "widgets.openHint": "Tap to update",
+  "widgets.nearCity": "{city} (approx.)",
+  "widgets.prayerAbout": "The five prayer times for your city.",
+  "widgets.adhkarAbout": "The adhkar for this part of the day, and how many you have said.",
+  "widgets.portionAbout": "How far you are in today’s portion."
 };
 
 export default messages;

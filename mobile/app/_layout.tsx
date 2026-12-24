@@ -36,6 +36,7 @@ import { usePrayerNotificationSync } from '../src/features/prayer/usePrayerNotif
 import { useReminderSync, useReminderTaps } from '../src/features/reminders/useReminderSync';
 import { useAyahOfDaySync } from '../src/features/reminders/useAyahOfDaySync';
 import { useAdhkarOfDaySync } from '../src/features/adhkar/useAdhkarOfDaySync';
+import { useWidgetSync } from '../src/features/widgets/useWidgetSync';
 import { usePrefetchAdhkarQuran } from '../src/features/adhkar/prefetchQuran';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
@@ -101,6 +102,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   const languageReady = useStartupDirection();
   // Held until the saved answers are read back too, so Today first draws complete (see useRestoreSettled).
   const answersRead = useRestoreSettled();
+  // The home-screen widgets, once the saved settings they are drawn from are known.
+  useWidgetSync(languageReady && answersRead);
   // Only once the Stack below is drawn: a tap routed before that is lost.
   useReminderTaps(!loading && languageReady && fontsReady && answersRead);
   // Every screen re-reads `copy` when the Interface Language changes: the Stack remounts.

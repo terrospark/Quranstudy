@@ -16,6 +16,8 @@ import { useMushafHighlights } from '../features/reader/mushafHighlights';
 import { useChildDevice } from './childDevice';
 import { useSleepTimer } from '../audio/sleepTimer';
 import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
+import { publishWidgets } from '../native/jariyaWidgets';
+import { neutralPortion } from '../features/widgets/faces';
 import { rescheduleReminders } from '../features/reminders/notifications';
 import { usePortionChoice } from '../features/onboarding/portionChoice';
 import { useWelcome } from './welcome';
@@ -56,6 +58,8 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
   // Without this the next account made on the phone was given their level, goal and day.
   useWelcome.getState().forget();
   usePortionChoice.getState().setPending(null);
+  // The home screen must not keep showing the last person's portion.
+  publishWidgets({ portion: [neutralPortion()] });
   // The reminders were the signed-out Learner's. Cleared here, on a real sign-out, and not whenever
   // auth reads 'out' (offline with an expired token reads 'out' too).
   try {

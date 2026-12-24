@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name=".PrayerWidget" android:exported="false" android:label="@string/jariya_widget_prayer_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/jariya_widget_prayer" />
+    </receiver>
+    <receiver android:name=".AdhkarWidget" android:exported="false" android:label="@string/jariya_widget_adhkar_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/jariya_widget_adhkar" />
+    </receiver>
+    <receiver android:name=".PortionWidget" android:exported="false" android:label="@string/jariya_widget_portion_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/jariya_widget_portion" />
+    </receiver>
+  </application>
+</manifest>

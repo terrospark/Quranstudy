@@ -3170,5 +3170,11 @@
   "grammarTerm_subject_ending_she": "ƙarshen mai aiki (ita)",
   "grammarTerm_subject_ending_they_two": "ƙarshen mai aiki (su biyu)",
   "grammarTerm_subject_ending_they": "ƙarshen mai aiki (su)",
-  "grammarTerm_subject_ending_they_feminine": "ƙarshen mai aiki (su, mata)"
+  "grammarTerm_subject_ending_they_feminine": "ƙarshen mai aiki (su, mata)",
+  "widgets_openApp": "Buɗe Jariya",
+  "widgets_openHint": "Taɓa don sabuntawa",
+  "widgets_nearCity": "{city} (kimanin)",
+  "widgets_prayerAbout": "Lokutan salloli biyar a garinka.",
+  "widgets_adhkarAbout": "Azkar na wannan lokaci, da adadin da ka yi.",
+  "widgets_portionAbout": "Inda ka kai a karatun yau."
 }

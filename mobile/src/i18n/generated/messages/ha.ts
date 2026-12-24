@@ -3170,7 +3170,13 @@ const messages: Record<string, string> = {
   "grammarTerm.subject_ending_she": "ƙarshen mai aiki (ita)",
   "grammarTerm.subject_ending_they_two": "ƙarshen mai aiki (su biyu)",
   "grammarTerm.subject_ending_they": "ƙarshen mai aiki (su)",
-  "grammarTerm.subject_ending_they_feminine": "ƙarshen mai aiki (su, mata)"
+  "grammarTerm.subject_ending_they_feminine": "ƙarshen mai aiki (su, mata)",
+  "widgets.openApp": "Buɗe Jariya",
+  "widgets.openHint": "Taɓa don sabuntawa",
+  "widgets.nearCity": "{city} (kimanin)",
+  "widgets.prayerAbout": "Lokutan salloli biyar a garinka.",
+  "widgets.adhkarAbout": "Azkar na wannan lokaci, da adadin da ka yi.",
+  "widgets.portionAbout": "Inda ka kai a karatun yau."
 };
 
 export default messages;

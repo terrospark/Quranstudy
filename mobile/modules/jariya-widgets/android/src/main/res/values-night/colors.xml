@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Lapis theme, before the app has written the Learner's own. Checked by nativeFiles.test.ts. -->
+<resources>
+  <color name="jariya_widget_card">#171D45</color>
+  <color name="jariya_widget_label">#B3B8D1</color>
+  <color name="jariya_widget_title">#F1F2F8</color>
+</resources>

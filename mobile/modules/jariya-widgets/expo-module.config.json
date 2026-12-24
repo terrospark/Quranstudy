@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.jariya.widgets.JariyaWidgetsModule"] },
+  "apple": { "modules": ["JariyaWidgetsModule"] }
+}

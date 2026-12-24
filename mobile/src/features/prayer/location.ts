@@ -45,6 +45,11 @@ export function useCurrentPrayerLocation() {
   return useLocationState((state) => state.current);
 }
 
+/** How the location request stands, without making one: for code that runs before the Learner has asked for anything. */
+export function usePrayerLocationStatus() {
+  return useLocationState((state) => state.status);
+}
+
 export function selectedPrayerLocation(current = useLocationState.getState().current): PrayerLocation {
   return resolvePrayerLocation(usePrayerSettings.getState(), current);
 }

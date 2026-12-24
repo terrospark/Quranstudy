@@ -6393,5 +6393,16 @@
   "grammarTerm_subject_ending_she": "subject ending (she)",
   "grammarTerm_subject_ending_they_two": "subject ending (they two)",
   "grammarTerm_subject_ending_they": "subject ending (they)",
-  "grammarTerm_subject_ending_they_feminine": "subject ending (they, feminine)"
+  "grammarTerm_subject_ending_they_feminine": "subject ending (they, feminine)",
+  "widgets_openApp": "Open Jariya",
+  "widgets_openHint": "Tap to update",
+  "widgets_nearCity": "{city} (approx.)",
+  "@widgets_nearCity": {
+    "placeholders": {
+      "city": {}
+    }
+  },
+  "widgets_prayerAbout": "The five prayer times for your city.",
+  "widgets_adhkarAbout": "The adhkar for this part of the day, and how many you have said.",
+  "widgets_portionAbout": "How far you are in today’s portion."
 }

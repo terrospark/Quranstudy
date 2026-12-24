@@ -3111,5 +3111,11 @@
   "grammarTerm_subject_ending_she": "ضمير الفاعل (هي)",
   "grammarTerm_subject_ending_they_two": "ضمير الفاعل (هما)",
   "grammarTerm_subject_ending_they": "ضمير الفاعل (هم)",
-  "grammarTerm_subject_ending_they_feminine": "ضمير الفاعل (هنّ)"
+  "grammarTerm_subject_ending_they_feminine": "ضمير الفاعل (هنّ)",
+  "widgets_openApp": "افتح جارية",
+  "widgets_openHint": "اضغط للتحديث",
+  "widgets_nearCity": "{city} (تقريبًا)",
+  "widgets_prayerAbout": "مواقيت الصلوات الخمس في مدينتك.",
+  "widgets_adhkarAbout": "أذكار هذا الوقت من اليوم وعدد ما قلته منها.",
+  "widgets_portionAbout": "مقدار ما أنجزته من ورد اليوم."
 }
