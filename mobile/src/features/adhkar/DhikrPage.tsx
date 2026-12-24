@@ -12,12 +12,11 @@ import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { OrnamentDivider } from '../../ui/OrnamentDivider';
-import { AR, arLine } from '../grammar/arabicFace';
-import { BeadCounter } from './BeadCounter';
+import { BOOK_TEXT, bookTextLine } from './bookFace';
+import { Headband, LeafFrame } from './Headband';
 import { BasmalaPart, QuranPart } from './QuranPart';
-import { onlySlot, stepsFor } from './logic';
+import { onlySlot } from './logic';
 import { ARABIC_SIZES, DEFAULT_TEXT_SIZE, textScale, type DhikrTextSize } from './textSize';
-import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
 import { alignFor, isShortPart, isShortSource, splitNote } from './readingLayout';
 import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
 
@@ -26,21 +25,14 @@ import type { AdhkarSlot, HisnItem, HisnPart, HisnSourceRef } from './types';
 interface Props {
   item: HisnItem;
   slot: AdhkarSlot | null;
-  taps: number;
-  onTap(): void;
-  /** Takes one count back (the counter's long press); omitted, the counter has no such action. */
-  onUntap?(): void;
   showTranslit: boolean;
   /** The English meaning: hidden in the Arabic interface, which reads the Arabic alone. */
   showMeaning: boolean;
   /** How large the words are (the Learner's choice); the page's usual size when omitted. */
   textSize?: DhikrTextSize;
-  /** Turn to the previous or next dhikr; null at the chapter's ends. */
-  onPrevious?: (() => void) | null;
-  onNext?: (() => void) | null;
   /** Set under the text, at the foot of the page (the page's own settings). */
   footer?: ReactNode;
-  /** Docked above the counter, outside the scroll, so it stays put while the text moves (the audio bar). */
+  /** Docked under the page, outside the scroll, so it stays put while the text moves (the audio bar). */
   dock?: ReactNode;
   /** Set on the leaf itself, so it can be photographed to share. */
   leafRef?: RefObject<ComponentRef<typeof View> | null>;
@@ -50,53 +42,50 @@ interface Props {
 
 /**
  * One dhikr as a page of a printed book: its parts in the book's order on a paper leaf that
- * scrolls when the text is long, and under it, outside the scroll, the bead counter between the
- * page-turn buttons, so counting never fights with reading.
+ * scrolls when the text is long. The counter is not here: it sits in the dock below (CounterDock),
+ * which stays still while the pages turn.
  */
-export function DhikrPage({ item, slot, taps, onTap, onUntap, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, onPrevious, onNext, footer, dock, leafRef, capturing = false }: Props) {
+export function DhikrPage({ item, slot, showTranslit, showMeaning, textSize = DEFAULT_TEXT_SIZE, footer, dock, leafRef, capturing = false }: Props) {
   const j = useJariya();
   const only = onlySlot(item, slot);
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
-        <View ref={leafRef} collapsable={false} style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-          <LeafCrest />
-          <LeafCorners />
-          {only ? (
-            <Text
-              testID="dhikr-only-slot"
-              accessibilityRole="text"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[styles.onlySlot, { color: j.muted }]}
-            >
-              {only === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening}
-            </Text>
-          ) : null}
-          {item.parts.map((part, i) => {
-            const prev = item.parts[i - 1];
-            // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
-            if (part.kind === 'basmala' && item.parts[i + 1]?.kind === 'quran') return null;
-            return (
-              <Fragment key={i}>
-                <Part part={part} basmala={prev?.kind === 'basmala'} showTranslit={showTranslit} showMeaning={showMeaning} size={textSize} />
-              </Fragment>
-            );
-          })}
-          {item.source && <SourceNote key={item.id} source={item.source} />}
-          {capturing ? (
-            <Text testID="dhikr-share-footer" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shareFooter, { color: j.muted }]}>
-              {copy.adhkar.shareFooter}
-            </Text>
-          ) : null}
+        <View ref={leafRef} collapsable={false} style={[styles.leaf, { backgroundColor: j.card }]}>
+          <Headband />
+          <View style={styles.body}>
+            {only ? (
+              <Text
+                testID="dhikr-only-slot"
+                accessibilityRole="text"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.onlySlot, { color: j.muted }]}
+              >
+                {only === 'morning' ? copy.adhkar.onlyMorning : copy.adhkar.onlyEvening}
+              </Text>
+            ) : null}
+            {item.parts.map((part, i) => {
+              const prev = item.parts[i - 1];
+              // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
+              if (part.kind === 'basmala' && item.parts[i + 1]?.kind === 'quran') return null;
+              return (
+                <Fragment key={i}>
+                  <Part part={part} basmala={prev?.kind === 'basmala'} showTranslit={showTranslit} showMeaning={showMeaning} size={textSize} />
+                </Fragment>
+              );
+            })}
+            {item.source && <SourceNote key={item.id} source={item.source} />}
+            {capturing ? (
+              <Text testID="dhikr-share-footer" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shareFooter, { color: j.muted }]}>
+                {copy.adhkar.shareFooter}
+              </Text>
+            ) : null}
+          </View>
+          <LeafFrame />
         </View>
         {footer}
       </ScrollView>
       {dock}
-      <View style={[styles.counterRow, { borderTopColor: j.glassEdge }]}>
-        <TurnButton toward="previous" label={copy.adhkar.previous} onPress={onPrevious ?? null} />
-        <BeadCounter steps={stepsFor(item, slot)} taps={taps} onTap={onTap} onUntap={onUntap} />
-        <TurnButton toward="next" label={copy.adhkar.next} onPress={onNext ?? null} />
-      </View>
     </View>
   );
 }
@@ -138,7 +127,7 @@ function TextPart({ ar, en, translit, showTranslit, showMeaning, size }: { ar: s
           testID="dhikr-arabic"
           accessibilityLanguage="ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.arabic, alignFor('arabic', short, rtl), { color: j.ink, fontSize: arSize, lineHeight: arLine(arSize) }]}
+          style={[styles.arabic, alignFor('arabic', short, rtl), { color: j.ink, fontSize: arSize, lineHeight: bookTextLine(arSize) }]}
         >
           {arabic}
         </Text>
@@ -208,29 +197,6 @@ function ReadPart({ surahs }: { surahs: number[] }) {
  * screen sets from the interface language; the arrows follow the same language (not the native
  * layout direction, which flips only after a restart), as the Today card's chevron does.
  */
-function TurnButton({ toward, label, onPress }: { toward: 'previous' | 'next'; label: string; onPress: (() => void) | null }) {
-  const j = useJariya();
-  const rtl = isRtl(useLanguageCode());
-  const icon = (toward === 'next') === rtl ? 'back' : 'chevron';
-  const disabled = !onPress;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={8}
-      onPress={() => {
-        void haptics.select();
-        onPress?.();
-      }}
-      style={({ pressed }) => [styles.turn, { borderColor: j.cardBorder, opacity: disabled ? 0.3 : 1 }, pressed && styles.pressed]}
-    >
-      <Icon name={icon} mirror={false} color={j.ink} size={22} />
-    </Pressable>
-  );
-}
-
 /** Longer than this, a reference folds to a few lines: some carry the book's whole footnote. */
 const FOLD_AT = 160;
 const FOLDED_LINES = 3;
@@ -287,15 +253,15 @@ export function SourceNote({ source }: { source: HisnSourceRef }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  // The top padding leaves room for the crest that stands above the leaf.
-  scrollContent: { paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.lg },
-  leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
+  scrollContent: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
+  leaf: { borderRadius: radius.card },
+  body: { paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
   // Sits above the first part, in the leaf's flow (its gap spaces it from the text).
   onlySlot: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: -space.md },
   shareFooter: { fontFamily: typeTokens.uiMedium, ...text.caption, textAlign: 'center', letterSpacing: 0.6 },
   part: { gap: space.md },
   // Alignment comes from `alignFor`: centred when short, else by the text's language.
-  arabic: { fontFamily: AR },
+  arabic: { fontFamily: BOOK_TEXT },
   translit: { fontFamily: typeTokens.ui, fontStyle: 'italic', fontSize: fontSize.subhead, lineHeight: 23 },
   meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27 },
   // The bracketed aside under a meaning or transliteration: smaller, and muted.
@@ -304,13 +270,11 @@ const styles = StyleSheet.create({
   read: { gap: space.sm, alignItems: 'center' },
   readButton: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.pill },
   readText: { fontFamily: typeTokens.uiMedium, ...text.body },
-  counterRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderTopWidth: StyleSheet.hairlineWidth },
-  turn: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
   source: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.xs },
   sourceShort: { alignItems: 'center' },
   sourceLabel: { fontFamily: typeTokens.uiMedium, ...text.caption, textTransform: 'uppercase', letterSpacing: 0.6 },
   sourceText: { fontFamily: typeTokens.ui, ...text.footnote },
-  sourceArabic: { fontFamily: AR, fontSize: 15, lineHeight: 26 },
+  sourceArabic: { fontFamily: BOOK_TEXT, fontSize: 14, lineHeight: bookTextLine(14) },
   sourceToggle: { fontFamily: typeTokens.uiMedium, ...text.footnote },
 });

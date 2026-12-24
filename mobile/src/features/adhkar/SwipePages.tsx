@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are written through `.value` by design. */
 import { isValidElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -24,6 +24,8 @@ interface Props {
   canPrevious: boolean;
   onTurn(to: SwipeTurn): void;
   children: ReactNode;
+  /** Set under the page and swiped with it, but never moved: the counter's dock. */
+  foot?: ReactNode;
 }
 
 /**
@@ -40,6 +42,7 @@ export function SwipePages({
   canPrevious,
   onTurn,
   children,
+  foot,
 }: Props) {
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0);
@@ -117,13 +120,16 @@ export function SwipePages({
     transform: [{ translateX: x.value }],
   }));
   const body = (
-    <Animated.View
-      testID="adhkar-swipe"
-      style={[styles.fill, style]}
-      onLayout={onLayout}
-    >
-      {children}
-    </Animated.View>
+    <View collapsable={false} style={styles.fill}>
+      <Animated.View
+        testID="adhkar-swipe"
+        style={[styles.fill, style]}
+        onLayout={onLayout}
+      >
+        {children}
+      </Animated.View>
+      {foot}
+    </View>
   );
   return gesture ? (
     <GestureDetector gesture={gesture}>{body}</GestureDetector>

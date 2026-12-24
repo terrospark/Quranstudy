@@ -8,11 +8,10 @@ import { AdhkarSwift } from '../../../screens/today/cards';
 import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
 import { useLearner } from '../../../state/learner';
 import { usePrayerSettings } from '../../prayer/settings';
-import { AdhkarCard } from '../AdhkarCard';
+import { AdhkarCard, titleFit } from '../AdhkarCard';
 import { chapterById, stepsFor, visibleItems } from '../logic';
-import { beadString } from '../ornament';
+import { BOOK_TITLE } from '../bookFace';
 import { MAX_FONT_SCALE } from '../../../theme/type';
-import { RUQAA, RUQAA_SIDE } from '../../grammar/arabicFace';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -40,6 +39,8 @@ jest.mock('../../prayer/location', () => ({ usePrayerLocation: () => ({ deviceLo
 
 const morning = visibleItems(chapterById(27)!, 'morning');
 const total = (steps: number[]) => steps.reduce((a, b) => a + b, 0);
+/** What the card says after the book's title. Its name and its count are drawn as two texts; the label holds the whole line. */
+const line = () => (screen.getByTestId('adhkar-card').props.accessibilityLabel as string).replace(/^(Fortress of the Muslim, |حصن المسلم، )/, '');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -54,17 +55,21 @@ it('at 08:00 offers the morning adhkar with how many are done', async () => {
   await render(<AdhkarCard />);
   expect(screen.getByText('Fortress of the Muslim')).toBeTruthy();
   expect(screen.getByText('حصن المسلم')).toBeTruthy();
-  expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+  expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   expect(screen.queryByTestId('adhkar-card-done')).toBeNull();
 });
 
-it('writes the Arabic title in Ruqʿah, in gold, tall and wide enough that iOS clips no stroke', async () => {
+it('shows the same name and count that it speaks', async () => {
+  await render(<AdhkarCard />);
+  expect(line()).toBe(`${screen.getByTestId('adhkar-card-name').props.children} · ${screen.getByTestId('adhkar-card-count').props.children}`);
+});
+
+it('writes the Arabic title in the book’s title face, tall enough that iOS clips no stroke', async () => {
   await render(<AdhkarCard />);
   const title = screen.getByText('حصن المسلم');
   const style = StyleSheet.flatten(title.props.style);
-  expect(style.fontFamily).toBe(RUQAA);
-  expect(style.lineHeight).toBeGreaterThanOrEqual(Math.ceil(style.fontSize * 1.8));
-  expect(style.paddingHorizontal).toBeGreaterThanOrEqual(RUQAA_SIDE);
+  expect(style.fontFamily).toBe(BOOK_TITLE);
+  expect(style.lineHeight).toBeGreaterThanOrEqual(Math.ceil(style.fontSize * 1.5));
   expect(title.props.numberOfLines).toBeUndefined();
 });
 
@@ -84,7 +89,7 @@ it('never cuts the card short: no line on it is limited, so a long one wraps', a
 it('the Swift card limits no line either', async () => {
   await render(<AdhkarSwift />);
   const tree = JSON.stringify(screen.toJSON());
-  expect(tree).toContain('"foregroundStyle"'); // modifiers are in the tree, so the check below means something
+  expect(tree).toContain('Morning adhkar'); // the hosted card is in the tree, so the check below means something
   const limited = tree.includes('"lineLimit"');
   expect(limited).toBe(false);
 });
@@ -104,7 +109,7 @@ it('counts a part-done morning from the store', async () => {
   const [first, second] = morning;
   useAdhkar.setState({ progress: { [key]: { [first!.id]: total(stepsFor(first!, 'morning')), [second!.id]: 0 } } });
   await render(<AdhkarCard />);
-  expect(screen.getByText(`Morning adhkar · 1 of ${morning.length}`)).toBeTruthy();
+  expect(line()).toBe(`Morning adhkar · 1 of ${morning.length}`);
 });
 
 it('a tap opens chapter 27 in the morning slot', async () => {
@@ -129,7 +134,7 @@ it('a tap does not buzz', async () => {
 it('before sleep opens chapter 28 without a slot', async () => {
   mockPrayer = () => ({ times: TIMES, location: HERE, now: at(22) });
   await render(<AdhkarCard />);
-  expect(screen.getByText(/^Before sleep · 0 of \d+$/)).toBeTruthy();
+  expect(line()).toMatch(/^Before sleep · 0 of \d+$/);
   await fireEvent.press(screen.getByTestId('adhkar-card'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '28' } });
 });
@@ -143,7 +148,7 @@ describe('prayer times as the prayer feature gives them: the city’s clock, kep
   it('at 09:21 in Dubai it is morning, not before sleep', async () => {
     mockPrayer = () => ({ times: dubai, location, now: new Date('2026-12-16T05:21:00.000Z') });
     await render(<AdhkarCard />);
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   });
 
   it('five minutes after Dhuhr in Dubai it offers the after-salah adhkar for Dhuhr', async () => {
@@ -156,7 +161,7 @@ describe('prayer times as the prayer feature gives them: the city’s clock, kep
   it('at 22:00 in Dubai it is before sleep', async () => {
     mockPrayer = () => ({ times: dubai, location, now: new Date('2026-12-16T18:00:00.000Z') });
     await render(<AdhkarCard />);
-    expect(screen.getByText(/^Before sleep · 0 of \d+$/)).toBeTruthy();
+    expect(line()).toMatch(/^Before sleep · 0 of \d+$/);
   });
 });
 
@@ -172,7 +177,7 @@ it('without prayer times, offers the last chapter opened', async () => {
   mockPrayer = () => ({ times: null, now: at(8) });
   useAdhkar.setState({ lastOpened: 1 });
   await render(<AdhkarCard />);
-  expect(screen.getByText(/^Supplications for when you wake up · 0 of \d+$/)).toBeTruthy();
+  expect(line()).toMatch(/^Supplications for when you wake up · 0 of \d+$/);
   await fireEvent.press(screen.getByTestId('adhkar-card'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '1' } });
 });
@@ -198,7 +203,7 @@ it('still shows when the prayer data throws or comes back empty', async () => {
 it('shows for a guest with no Learner', async () => {
   useLearner.setState({ learnerId: null });
   await render(<AdhkarCard />);
-  expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+  expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
 });
 
 it('ar interface: the Arabic title comes first, once, and the row reads right to left', async () => {
@@ -208,13 +213,13 @@ it('ar interface: the Arabic title comes first, once, and the row reads right to
   expect(button.props.accessibilityLabel).toMatch(/^حصن المسلم، /);
   expect(screen.getAllByText('حصن المسلم')).toHaveLength(1);
   expect(screen.queryByText('Fortress of the Muslim')).toBeNull();
-  expect(screen.getByText(`أذكار الصباح · 0 من ${morning.length}`)).toBeTruthy();
+  expect(line()).toBe(`أذكار الصباح · 0 من ${morning.length}`);
   expect(StyleSheet.flatten(screen.getByTestId('adhkar-card-row').props.style).direction).toBe('rtl');
 });
 
 it('the SwiftUI card says the same and opens the same chapter', async () => {
   await render(<AdhkarSwift />);
-  expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+  expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   const button = screen.getByRole('button', { name: `Fortress of the Muslim, Morning adhkar · 0 of ${morning.length}` });
   await fireEvent.press(button);
   expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '27', slot: 'morning' } });
@@ -244,14 +249,14 @@ describe('whose prayer times', () => {
     mockDeviceLocationActive = false;
     useAdhkar.setState({ lastOpened: 1 });
     await render(<AdhkarCard />);
-    expect(screen.getByText(/^Supplications for when you wake up · 0 of \d+$/)).toBeTruthy();
+    expect(line()).toMatch(/^Supplications for when you wake up · 0 of \d+$/);
   });
 
   it('denied location in a zone with a city offers the morning slot from that city\'s approximate times', async () => {
     inTimeZone('Asia/Dubai');
     mockDeviceLocationActive = false;
     await render(<AdhkarCard />);
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   });
 
   it('approximate times never offer the after-salah window: just after Fajr it is still the morning', async () => {
@@ -260,20 +265,20 @@ describe('whose prayer times', () => {
     mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
     await render(<AdhkarCard />);
     expect(screen.queryByText(/After salah/)).toBeNull();
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   });
 
   it('a chosen city counts: the morning slot is offered', async () => {
     usePrayerSettings.setState({ useDeviceLocation: false });
     mockDeviceLocationActive = false;
     await render(<AdhkarCard />);
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   });
 
   it('a live device location counts: the morning slot is offered', async () => {
     mockDeviceLocationActive = true;
     await render(<AdhkarCard />);
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   });
 });
 
@@ -283,7 +288,7 @@ describe('the other slots', () => {
   it('just after Fajr offers the after-salah adhkar in the fajr slot', async () => {
     mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
     await render(<AdhkarCard />);
-    expect(screen.getByText(`After salah · 0 of ${afterFajr.length}`)).toBeTruthy();
+    expect(line()).toBe(`After salah · 0 of ${afterFajr.length}`);
     await fireEvent.press(screen.getByTestId('adhkar-card'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '25', slot: 'fajr' } });
   });
@@ -294,20 +299,20 @@ describe('the other slots', () => {
     mockPrayer = () => ({ times: TIMES, location: HERE, now: at(5, 35) });
     useAdhkar.setState({ progress: { [key]: { [item.id]: total(stepsFor(item, null)) } } });
     const first = await render(<AdhkarCard />);
-    expect(screen.getByText(`After salah · 0 of ${afterFajr.length}`)).toBeTruthy();
+    expect(line()).toBe(`After salah · 0 of ${afterFajr.length}`);
     await first.unmount();
 
     useAdhkar.setState({ progress: { [key]: { [item.id]: total(stepsFor(item, 'fajr')) } } });
     await render(<AdhkarCard />);
     expect(stepsFor(item, 'fajr')).not.toEqual(stepsFor(item, null));
-    expect(screen.getByText(`After salah · 1 of ${afterFajr.length}`)).toBeTruthy();
+    expect(line()).toBe(`After salah · 1 of ${afterFajr.length}`);
   });
 
   it('in the afternoon offers the evening adhkar', async () => {
     const evening = visibleItems(chapterById(27)!, 'evening');
     mockPrayer = () => ({ times: TIMES, location: HERE, now: at(16) });
     await render(<AdhkarCard />);
-    expect(screen.getByText(`Evening adhkar · 0 of ${evening.length}`)).toBeTruthy();
+    expect(line()).toBe(`Evening adhkar · 0 of ${evening.length}`);
     await fireEvent.press(screen.getByTestId('adhkar-card'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/adhkar/[id]', params: { id: '27', slot: 'evening' } });
   });
@@ -370,7 +375,7 @@ it('after a failure, the card tries the prayer times again on a new day', async 
 
     jest.setSystemTime(new Date(2026, 11, 16, 8));
     await view.rerender(<AdhkarCard />);
-    expect(screen.getByText(`Morning adhkar · 0 of ${morning.length}`)).toBeTruthy();
+    expect(line()).toBe(`Morning adhkar · 0 of ${morning.length}`);
   } finally {
     jest.useRealTimers();
   }
@@ -394,7 +399,7 @@ describe('the portal: the small door to the chapters', () => {
     expect(within(card).queryByTestId('adhkar-portal')).toBeNull();
     const hit = StyleSheet.flatten(portal.props.style);
     expect(hit.width).toBeGreaterThanOrEqual(44);
-    expect(hit.height).toBeGreaterThanOrEqual(44);
+    expect(hit.minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it('is there when the card offers the whole book too', async () => {
@@ -419,56 +424,67 @@ describe('the portal: the small door to the chapters', () => {
   });
 });
 
-describe('the string of beads', () => {
-  // The beads are decoration, hidden from screen readers, so the queries must ask for hidden elements.
+describe('the medallion', () => {
+  // The medallion is decoration, hidden from screen readers, so the queries must ask for hidden elements.
   const hidden = { includeHiddenElements: true };
-  const beadsShown = () => ({
-    on: screen.queryAllByTestId('adhkar-bead-on', hidden).length,
-    off: screen.queryAllByTestId('adhkar-bead', hidden).length,
+  const petalsShown = () => ({
+    gilt: screen.queryAllByTestId('rosette-gilt', hidden).length > 0,
+    plain: screen.queryAllByTestId('rosette-plain', hidden).length > 0,
   });
   const doneFirst = (n: number) => ({
     [progressKey(localDay(at(8)), 27, 'morning')]: Object.fromEntries(morning.slice(0, n).map((i) => [i.id, total(stepsFor(i, 'morning'))])),
   });
 
-  it('starts empty: a bead a dhikr, none filled', async () => {
+  it('starts with no petal gilt', async () => {
     await render(<AdhkarCard />);
-    const want = beadString(morning.length, 0);
-    expect(beadsShown()).toEqual({ on: 0, off: want.beads });
+    expect(petalsShown()).toEqual({ gilt: false, plain: true });
   });
 
-  it('fills as adhkar are finished', async () => {
+  it('gilds petals as adhkar are finished', async () => {
     useAdhkar.setState({ progress: doneFirst(3) });
     await render(<AdhkarCard />);
-    const want = beadString(morning.length, 3);
-    expect(want.filled).toBeGreaterThan(0);
-    expect(beadsShown()).toEqual({ on: want.filled, off: want.beads - want.filled });
+    expect(petalsShown()).toEqual({ gilt: true, plain: true });
   });
 
-  it('is all gold once the part is done', async () => {
+  it('is all gold once the part is done, and not one dhikr sooner', async () => {
+    useAdhkar.setState({ progress: doneFirst(morning.length - 1) });
+    const first = await render(<AdhkarCard />);
+    expect(petalsShown()).toEqual({ gilt: true, plain: true });
+    await first.unmount();
     useAdhkar.setState({ progress: doneFirst(morning.length) });
     await render(<AdhkarCard />);
-    const want = beadString(morning.length, morning.length);
-    expect(beadsShown()).toEqual({ on: want.beads, off: 0 });
+    expect(petalsShown()).toEqual({ gilt: true, plain: false });
   });
 
   it('is hidden from screen readers: the line already says the count', async () => {
     await render(<AdhkarCard />);
-    const beads = screen.getByTestId('adhkar-beads', hidden);
-    expect(beads.props.accessibilityElementsHidden).toBe(true);
-    expect(beads.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(screen.getByTestId('rosette-plain', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('rosette-plain')).toBeNull();
   });
 
-  it('is not drawn when the card offers the whole book', async () => {
+  it('claims no progress when the card offers the whole book', async () => {
     mockPrayer = () => ({ times: null, location: null, now: at(8) });
     await render(<AdhkarCard />);
-    expect(screen.queryByTestId('adhkar-beads', hidden)).toBeNull();
+    expect(petalsShown()).toEqual({ gilt: false, plain: true });
+    expect(screen.queryByTestId('adhkar-card-count')).toBeNull();
   });
 
-  it('the SwiftUI card strings the same beads', async () => {
+  it('the iPhone card draws the same medallion', async () => {
     useAdhkar.setState({ progress: doneFirst(3) });
     await render(<AdhkarSwift />);
-    const want = beadString(morning.length, 3);
-    expect(beadsShown()).toEqual({ on: want.filled, off: want.beads - want.filled });
-    expect(screen.getByTestId('adhkar-beads', hidden).props.accessibilityElementsHidden).toBe(true);
+    expect(petalsShown()).toEqual({ gilt: true, plain: true });
   });
+});
+
+it.each([390, 375, 360, 340, 320])('the Arabic title keeps to one line at every text size on a %s-point screen', (width) => {
+  const small = width < 340;
+  const beside = small ? width - 40 - 70 - 3 - 74 - 20 : width - 40 - 84 - 3 - 86 - 26;
+  const stacked = width - 40 - (small ? 70 : 84) - 32;
+  for (const room of [beside, stacked]) {
+    const { size, maxScale } = titleFit(room, small ? 22 : 25);
+    expect(maxScale).toBeGreaterThanOrEqual(1);
+    expect(size).toBeGreaterThanOrEqual(19);
+    // As wide as it was seen drawn: 5.15 times its size, with letter widths rounded to whole pixels.
+    expect(5.15 * size * maxScale).toBeLessThanOrEqual(room);
+  }
 });

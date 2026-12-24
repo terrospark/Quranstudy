@@ -9,6 +9,7 @@ import { localDay, progressKey, useAdhkar } from '../../../state/adhkar';
 import { useAdhkarBook } from '../../../state/adhkarBook';
 import { useJariya } from '../../../theme/theme';
 import { usePrayerSettings } from '../../prayer/settings';
+import { BOOK_TEXT, bookTextLine } from '../bookFace';
 import { HISN } from '../hisn.generated';
 import { SHELVES } from '../shelves';
 import { chapterById, chapterTitleEn, stepsFor, visibleItems } from '../logic';
@@ -74,14 +75,14 @@ it('shows the book title and every chapter, with no Favourites section when ther
   expect(screen.getByTestId(`adhkar-row-all-${first.id}`)).toBeTruthy();
 });
 
-it('a row shows the book number, English title, Arabic title in the lesson face, and how many adhkar', async () => {
+it('a row shows the book number, English title, Arabic title in the book’s face, and how many adhkar', async () => {
   await render(<Book />);
   const row = within(screen.getByTestId(`adhkar-row-all-${first.id}`));
   expect(row.getByText('1')).toBeTruthy(); // its place in the book, not the hisnmuslim id
   expect(row.getByText(chapterTitleEn(first))).toBeTruthy();
   const ar = StyleSheet.flatten(row.getByText(first.titleAr).props.style);
-  expect(ar.fontFamily).toBe('ScheherazadeNew');
-  expect(ar.lineHeight).toBeGreaterThanOrEqual(Math.ceil(ar.fontSize * 2.04));
+  expect(ar.fontFamily).toBe(BOOK_TEXT);
+  expect(ar.lineHeight).toBeGreaterThanOrEqual(bookTextLine(ar.fontSize));
   const n = first.items.length;
   expect(row.getByText(n === 1 ? '1 dhikr' : `${n} adhkar`)).toBeTruthy();
 });
@@ -203,6 +204,25 @@ describe('the number column at large text sizes', () => {
   });
 });
 
+describe('a chapter row on a narrow phone', () => {
+  const setWindow = (width: number, fontScale: number) => {
+    const m = { width, height: 844, scale: 3, fontScale };
+    Dimensions.set({ window: m, screen: m });
+  };
+  afterEach(() => setWindow(390, 1));
+
+  it.each([
+    [320, 2, 'column'],
+    [320, 1, 'row'],
+    [390, 1.5, 'row'],
+  ])('at %s wide and %sx text lays its number and title out as a %s', async (width, scale, direction) => {
+    setWindow(width, scale);
+    await render(<Book />);
+    const titles = within(screen.getByTestId(`adhkar-row-all-${HISN[1]!.id}`)).getByTestId('adhkar-row-titles');
+    expect(StyleSheet.flatten(titles.parent!.props.style).flexDirection).toBe(direction);
+  });
+});
+
 it('taps on a row land while the search keyboard is up', async () => {
   await render(<Book />);
   expect(screen.getByTestId('large-title-scroll').props.keyboardShouldPersistTaps).toBe('handled');
@@ -229,14 +249,15 @@ describe('the "For now" card', () => {
     expect(haptics.select).toHaveBeenCalledTimes(1);
   });
 
-  it('strings a bead for each dhikr, filled as they are done', async () => {
+  it('gilds the medallion as adhkar are done', async () => {
     useAdhkar.setState({
       progress: { [progressKey(TODAY, 27, 'morning')]: Object.fromEntries(morning.slice(0, 2).map((i) => [i.id, 999])) },
     });
     await render(<Book />);
     const card = screen.getByTestId('adhkar-for-now');
-    expect(within(card).getAllByTestId('adhkar-bead-on', hidden)).toHaveLength(2);
-    expect(within(card).getAllByTestId('adhkar-bead', hidden)).toHaveLength(morning.length - 2);
+    expect(within(card).getByTestId('adhkar-for-now-rosette', hidden)).toBeTruthy();
+    expect(within(card).queryAllByTestId('rosette-gilt', hidden).length).toBeGreaterThan(0);
+    expect(within(card).getByTestId('rosette-plain', hidden)).toBeTruthy();
   });
 
   it('steps aside while searching', async () => {

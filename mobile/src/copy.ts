@@ -15,6 +15,7 @@ const list = (key: string, n: number) =>
 /** The entries that shape their text: counts, names, lists and groups. Plain strings need no entry. */
 const shaped = {
   daysCount: (n: number) => t("daysCount", { n }),
+  daysUnit: (n: number) => t("daysUnit", { n }),
   firstLessonCard: (min: number) => t("firstLessonCard", { min }),
   nextLessonCard: (min: number) => t("nextLessonCard", { min }),
   learnerSince: (gregorian: string, hijri: string) =>
@@ -785,6 +786,8 @@ const shaped = {
       viewInOrder: t("adhkar.viewInOrder"),
       /** A shelf's header read aloud: its name, then how many chapters it holds. */
       shelfLabel: (name: string, chapters: string) => t("adhkar.shelfLabel", { name, chapters }),
+      /** How many of a shelf's chapters have been read right through today. */
+      shelfDone: (n: number) => t("adhkar.shelfDone", { n }),
       /** A row of the book read aloud: its place in the book, its title, how many adhkar. */
       chapterRow: (n: number, title: string, items: string) =>
         t("adhkar.chapterRow", { n, title, items }),

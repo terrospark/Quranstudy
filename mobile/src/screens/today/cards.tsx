@@ -1,12 +1,9 @@
-import { I18nManager, View } from 'react-native';
+import { View } from 'react-native';
 import { MushafAyah } from '../../features/teacher/MushafAyah';
-import { Circle, HStack, Image, RNHostView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { accessibilityHidden, foregroundStyle, frame, glassEffect, strokeBorder } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { foregroundStyle, frame } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
-import { EightPointStar, HisnTitleAr, PrayerGuard } from '../../features/adhkar/AdhkarCard';
-import { HisnDial } from '../../features/adhkar/HisnDial';
-import { PortalGlyph, beadString } from '../../features/adhkar/ornament';
-import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from '../../features/adhkar/useAdhkarCard';
+import { AdhkarCard, PrayerGuard } from '../../features/adhkar/AdhkarCard';
 import { localDay } from '../../state/adhkar';
 import type { DailyPortionState } from '../../api/types';
 import { adhkarStepWanted, useAdhkarStep, useAdhkarStepAt, type AdhkarStepModel } from '../../features/today/useAdhkarStep';
@@ -16,9 +13,6 @@ import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { reflectionText } from '../../features/today/todayText';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
-import { blend, withAlpha } from '../../theme/contrast';
-import { useLiquidGlass } from '../../ui/native/liquidGlass';
-import { useCardFinish } from '../../ui/primitives/finish';
 import { SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
 
 /** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
@@ -50,114 +44,14 @@ export function RootOfTheDaySwift() {
 }
 
 /**
- * Ḥiṣn al-Muslim as the board's compact row, the same words as the RN card: the star and the Arabic
- * name (drawn in RN, in Ruqʿah with room for its tall line and swashes), the English name, the line, the portal, and
- * a string of beads under them. A tap opens the suggested part; the portal (or a long press on the
- * row) opens the whole book.
+ * Ḥiṣn al-Muslim: the RN card itself, hosted, so the cover is drawn once for every phone. It brings
+ * its own side margins and its own two buttons.
  */
 export function AdhkarSwift() {
   return (
-    <PrayerGuard key={localDay(new Date())} fallback={<AdhkarBookSwift />}>
-      <AdhkarLiveSwift />
-    </PrayerGuard>
-  );
-}
-
-function AdhkarLiveSwift() {
-  return <AdhkarRowSwift card={useAdhkarCard()} />;
-}
-
-function AdhkarBookSwift() {
-  return <AdhkarRowSwift card={useAdhkarCardAt(null, new Date())} />;
-}
-
-function AdhkarRowSwift({ card }: { card: AdhkarCardState }) {
-  const j = useJariya();
-  const finish = useCardFinish();
-  const liquid = useLiquidGlass();
-  return (
-    <SwiftCard
-      compact
-      backdrop={
-        finish ? (
-          <RNHostView>
-            <HisnDial rtl={I18nManager.isRTL} />
-          </RNHostView>
-        ) : undefined
-      }
-    >
-      <HStack spacing={8} alignment="center">
-        <HStack
-          testID="adhkar-card"
-          spacing={14}
-          alignment="center"
-          modifiers={[frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }), ...tappable(card.a11yLabel, card.open, card.holdBook)]}
-        >
-          <RNHostView matchContents>
-            <EightPointStar />
-          </RNHostView>
-          <VStack alignment="leading" spacing={0}>
-            <HStack spacing={8} alignment="center">
-              <RNHostView matchContents>
-                <HisnTitleAr text={card.titleAr} />
-              </RNHostView>
-              {card.ar ? null : <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{card.title}</Text>}
-            </HStack>
-            <HStack spacing={6} alignment="center">
-              {card.done ? <Image systemName="checkmark.circle" size={14} color={j.accent} /> : null}
-              <Text modifiers={[swiftFont('display', 16, card.line), foregroundStyle(j.ink)]}>{card.line}</Text>
-            </HStack>
-          </VStack>
-        </HStack>
-        {/* The portal: its own button beside the row. The glyph is drawn in RN and takes no touches, so the tap is the circle's. */}
-        <ZStack testID="adhkar-portal" modifiers={[frame({ width: 44, height: 44 }), ...tappable(copy.adhkar.openChapters, card.openChapters)]}>
-          {/* On iOS 26 the disc is the system's own glass; elsewhere a tint, as before. */}
-          <Circle
-            modifiers={[
-              frame({ width: 38, height: 38 }),
-              ...(liquid
-                ? [foregroundStyle('#00000000'), glassEffect({ glass: { variant: 'regular', interactive: true, tint: withAlpha(j.gold, 0.22) }, shape: 'circle' })]
-                : [foregroundStyle(j.goldFaint)]),
-            ]}
-          />
-          <RNHostView matchContents>
-            <View pointerEvents="none">
-              <PortalGlyph color={j.goldText} />
-            </View>
-          </RNHostView>
-        </ZStack>
-      </HStack>
-      {card.beads ? <BeadsSwift total={card.beads.total} done={card.beads.done} /> : null}
-    </SwiftCard>
-  );
-}
-
-/** The card's string of beads in SwiftUI: the same count and fill as the RN `BeadString`. */
-function BeadsSwift({ total, done }: { total: number; done: number }) {
-  const j = useJariya();
-  const { beads, filled } = beadString(total, done);
-  const glossy = useCardFinish() !== null;
-  // A polished bead: light from the top left. The colour is the RN bead's, which reads on every card.
-  const on = glossy
-    ? foregroundStyle({ type: 'radialGradient', colors: [blend(withAlpha('#FFFFFF', 0.6), j.goldText), j.goldText], center: { x: 0.35, y: 0.3 }, startRadius: 0, endRadius: 3.5 })
-    : foregroundStyle(j.goldText);
-  if (beads === 0) return null;
-  return (
-    <HStack testID="adhkar-beads" spacing={0} alignment="center" modifiers={[frame({ maxWidth: Infinity }), frame({ height: 6 }), accessibilityHidden(true)]}>
-      {Array.from({ length: beads }, (_, i) => [
-        // No least gap: 24 beads must fit the narrowest phone.
-        i > 0 ? <Spacer key={`gap-${i}`} minLength={0} /> : null,
-        <Circle
-          key={i}
-          testID={i < filled ? 'adhkar-bead-on' : 'adhkar-bead'}
-          modifiers={[
-            frame({ width: 6, height: 6 }),
-            i < filled ? on : foregroundStyle(j.card),
-            strokeBorder({ content: i < filled ? j.goldText : j.outline, style: { lineWidth: 1 }, shape: 'circle' }),
-          ]}
-        />,
-      ])}
-    </HStack>
+    <RNHostView matchContents={{ vertical: true }}>
+      <AdhkarCard />
+    </RNHostView>
   );
 }
 

@@ -6,6 +6,7 @@
   "tabMemorize": "Haddace",
   "qiblaLink": "Alƙibla",
   "daysCount": "{n, plural, one {kwana #} other {kwanaki #}}",
+  "daysUnit": "{n, plural, one {kwana} other {kwanaki}}",
   "firstLessonCard": "Darasinka na farko, minti {min}",
   "nextLessonCard": "Darasi na gaba, minti {min}",
   "reviewStrengthen": "Bita da ƙarfafawa",
@@ -2827,7 +2828,8 @@
     "viewByMoment": "Bisa lokaci",
     "viewInOrder": "Bisa jeri",
     "viewLabel": "Tsara babobi",
-    "shelfLabel": "{name}, {chapters}"
+    "shelfLabel": "{name}, {chapters}",
+    "shelfDone": "an gama {n} yau"
   },
   "adhkarOfDay": {
     "name": "Adhkar na yini",

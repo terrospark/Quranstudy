@@ -12,6 +12,12 @@
       "n": {}
     }
   },
+  "daysUnit": "{n, plural, one {day} other {days}}",
+  "@daysUnit": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "firstLessonCard": "Your first lesson, {min} minutes",
   "@firstLessonCard": {
     "placeholders": {
@@ -5388,6 +5394,12 @@
     "placeholders": {
       "chapters": {},
       "name": {}
+    }
+  },
+  "adhkar_shelfDone": "{n} done today",
+  "@adhkar_shelfDone": {
+    "placeholders": {
+      "n": {}
     }
   },
   "adhkarOfDay_name": "Adhkar of the day",
