@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as Font from 'expo-font';
 import { isIntactFont } from './fontIntegrity';
 import { loadQcfFontOnWeb, saveDataOrSlow } from './qcfWebCache';
+import { forgetPageIndex } from '../../quran/pageFiles';
 
 /**
  * On-demand loader & 7-day disk cache for KFGQPC QCF V2 page fonts (`p1.ttf` .. `p604.ttf`).
@@ -104,7 +105,7 @@ interface FsModule {
     exists: boolean;
     create: (opts?: { intermediates?: boolean; idempotent?: boolean }) => void;
     delete?: () => void;
-    list?: () => { name?: string; size?: number | null }[];
+    list?: () => { name?: string; size?: number | null; modificationTime?: number | null }[];
   };
   File: {
     new (...uris: unknown[]): {
@@ -113,8 +114,6 @@ interface FsModule {
       size?: number;
       modificationTime?: number | null;
       delete?: () => void;
-      write?: (content: string) => void;
-      text?: () => Promise<string>;
       bytes?: () => Promise<Uint8Array>;
     };
     downloadFileAsync: (url: string, destination: unknown, options?: { idempotent?: boolean }) => Promise<{ uri: string }>;
@@ -134,7 +133,26 @@ function loadFsModule(): FsModule | null {
   return null;
 }
 
-async function resolveNativeFontUri(pageNumber: number): Promise<string> {
+/** In date; a platform that cannot say when a file was saved is trusted. */
+function isFontFresh(modificationTime: number | null | undefined): boolean {
+  const t = modificationTime ?? 0;
+  // The time may be in seconds or milliseconds depending on the platform.
+  const ms = t > 0 && t < 1e12 ? t * 1000 : t;
+  return ms === 0 || Date.now() - ms < QCF_CACHE_TTL_MS;
+}
+
+/** Fonts being saved now, so opening a page the pack is fetching does not write the same file twice. */
+const saving = new Map<number, Promise<string>>();
+
+function resolveNativeFontUri(pageNumber: number): Promise<string> {
+  const pending = saving.get(pageNumber);
+  if (pending) return pending;
+  const task = saveNativeFont(pageNumber).finally(() => saving.delete(pageNumber));
+  saving.set(pageNumber, task);
+  return task;
+}
+
+async function saveNativeFont(pageNumber: number): Promise<string> {
   const url = qcfFontUrl(pageNumber);
   const fs = loadFsModule();
   if (!fs) return url;
@@ -144,12 +162,7 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
     dir.create({ intermediates: true, idempotent: true });
   }
   const target = new fs.File(dir, `p${pageNumber}.ttf`);
-  const modTime = target.modificationTime ?? 0;
-  // modificationTime may be seconds or ms depending on platform; normalize to ms.
-  const modTimeMs = modTime > 0 && modTime < 1e12 ? modTime * 1000 : modTime;
-  const fresh = target.exists
-    && (target.size ?? 0) > 1024
-    && (modTimeMs === 0 || Date.now() - modTimeMs < QCF_CACHE_TTL_MS);
+  const fresh = target.exists && (target.size ?? 0) > 1024 && isFontFresh(target.modificationTime);
 
   // A saved copy is used only if it is still a whole font; a damaged one is thrown away and fetched again.
   if (fresh && await isWholeFontFile(target)) return target.uri;
@@ -157,11 +170,14 @@ async function resolveNativeFontUri(pageNumber: number): Promise<string> {
   // Only a download waits its turn; a page already saved has opened by now.
   await waitForOpenPage(pageNumber);
   const downloaded = await fs.File.downloadFileAsync(url, target, { idempotent: true });
-  if (!(await isWholeFontFile(new fs.File(dir, `p${pageNumber}.ttf`)))) {
+  const saved = new fs.File(dir, `p${pageNumber}.ttf`);
+  if (!(await isWholeFontFile(saved))) {
     try { target.delete?.(); } catch { /* nothing to remove */ }
     pagesOnDisk = null;
+    savedSince.delete(pageNumber);
     throw new Error(`QCF page font ${pageNumber} failed its integrity check`);
   }
+  savedSince.set(pageNumber, saved.size ?? 0);
   return downloaded.uri;
 }
 
@@ -343,55 +359,9 @@ export function __resetQcfFontsForTests(): void {
   cachedStats = null;
   statsDirty = true;
   pagesOnDisk = null;
+  savedSince.clear();
+  saving.clear();
   cancelBatchDownload();
-}
-
-/** Cache file for a page: Madani pages keep their original name; other prints add `_m{mushaf}`. */
-function cachedPageFileName(pageNumber: number, translationId: number, mushaf: number | null): string {
-  return `p${pageNumber}_t${translationId}${mushaf === null ? '' : `_m${mushaf}`}.json`;
-}
-
-/**
- * Persists a page's parsed Verse[] payload to disk (`Paths.cache/qcf-v2/pages/p{page}_t{translation}.json`,
- * `…_m{mushaf}.json` for a non-Madani print) so downloaded Mushaf pages work offline across restarts.
- */
-export function writeCachedPageVerses(pageNumber: number, translationId: number, verses: unknown, mushaf: number | null = null): void {
-  if (!isValidPage(pageNumber) || Platform.OS === 'web') return;
-  const fs = loadFsModule();
-  if (!fs) return;
-  try {
-    const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
-    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-    const file = new fs.File(dir, cachedPageFileName(pageNumber, translationId, mushaf));
-    if (typeof file.write === 'function') {
-      file.write(JSON.stringify(verses));
-    }
-  } catch {
-    // Non-fatal cache write failure
-  }
-}
-
-/**
- * Reads a previously cached page's Verse[] payload from disk when offline.
- */
-export async function readCachedPageVerses<T>(pageNumber: number, translationId: number, mushaf: number | null = null): Promise<T[] | null> {
-  if (!isValidPage(pageNumber) || Platform.OS === 'web') return null;
-  const fs = loadFsModule();
-  if (!fs) return null;
-  try {
-    const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2', 'pages');
-    if (!dir.exists) return null;
-    const file = new fs.File(dir, cachedPageFileName(pageNumber, translationId, mushaf));
-    if (!file.exists || typeof file.text !== 'function') return null;
-    const modTime = file.modificationTime ?? 0;
-    const modTimeMs = modTime > 0 && modTime < 1e12 ? modTime * 1000 : modTime;
-    if (modTimeMs > 0 && Date.now() - modTimeMs >= QCF_CACHE_TTL_MS) return null;
-    const raw = await file.text();
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as T[]) : null;
-  } catch {
-    return null;
-  }
 }
 
 export interface JuzPageRange {
@@ -451,24 +421,26 @@ export function juzForPage(pageNumber: number): number {
 /**
  * Pages whose font file was on disk when first asked: one directory listing instead of one file
  * check per page, so the Offline Mushaf sheet (604 pages, 30 Juz rows) opens without a stall.
- * Pages fetched since are 'loaded' in `statuses`; clearing the cache or a damaged file resets it.
+ * Pages fetched since are in `savedSince`; clearing the cache or a damaged file resets it. Each page
+ * goes with the size of its file in bytes. A font past its 7 days is not counted: it will not be used.
  */
-let pagesOnDisk: Set<number> | null = null;
+let pagesOnDisk: Map<number, number> | null = null;
+const savedSince = new Map<number, number>();
 
-function readPagesOnDisk(fs: FsModule): Set<number> | null {
+function readPagesOnDisk(fs: FsModule): Map<number, number> | null {
   const dir = new fs.Directory(fs.Paths.cache, 'qcf-v2');
-  if (!dir.exists) return new Set();
+  if (!dir.exists) return new Map();
   if (typeof dir.list !== 'function') return null;
-  const pages = new Set<number>();
+  const pages = new Map<number, number>();
   for (const entry of dir.list()) {
     const match = /^p(\d+)\.ttf$/.exec(entry.name ?? '');
-    if (match && (entry.size ?? 0) > 1024) pages.add(Number(match[1]));
+    if (match && (entry.size ?? 0) > 1024 && isFontFresh(entry.modificationTime)) pages.set(Number(match[1]), entry.size ?? 0);
   }
   return pages;
 }
 
 export function isQcfPageCached(pageNumber: number): boolean {
-  if (getQcfFontStatus(pageNumber) === 'loaded') return true;
+  if (getQcfFontStatus(pageNumber) === 'loaded' || savedSince.has(pageNumber)) return true;
   if (Platform.OS === 'web') return false;
   const fs = loadFsModule();
   if (!fs) return false;
@@ -504,8 +476,11 @@ export function getOfflineMushafStats(): OfflineMushafStats {
     return cachedStats;
   }
   let downloadedCount = 0;
+  let bytes = 0;
   for (let p = QCF_PAGE_MIN; p <= QCF_PAGE_MAX; p++) {
-    if (isQcfPageCached(p)) downloadedCount++;
+    if (!isQcfPageCached(p)) continue;
+    downloadedCount++;
+    bytes += savedSince.get(p) ?? pagesOnDisk?.get(p) ?? 0;
   }
   if (cachedStats !== null && cachedStats.downloadedCount === downloadedCount) {
     statsDirty = false;
@@ -513,7 +488,7 @@ export function getOfflineMushafStats(): OfflineMushafStats {
   }
   const totalPages = QCF_PAGE_MAX;
   const percent = Math.round((downloadedCount / totalPages) * 100);
-  const totalSizeMb = Math.round((downloadedCount * 75) / 1024 * 10) / 10;
+  const totalSizeMb = Math.round(bytes / 1_000_000);
   cachedStats = {
     downloadedCount,
     totalPages,
@@ -600,7 +575,8 @@ export async function downloadQcfPages(
       const idx = cursor++;
       const page = missing[idx]!;
       try {
-        const ok = await ensureQcfFont(page);
+        // Saved, not registered: 604 fonts held in memory at once is what a small phone cannot do.
+        const ok = Platform.OS === 'web' ? await ensureQcfFont(page) : (await resolveNativeFontUri(page), true);
         if (ok) successCount++;
       } catch {
         // Continue next page
@@ -655,6 +631,9 @@ export async function clearQcfFontCache(): Promise<void> {
   statuses.clear();
   inFlight.clear();
   pagesOnDisk = null;
+  savedSince.clear();
+  // The saved text is in the same folder.
+  forgetPageIndex();
   invalidateOfflineStats();
   emitBatchProgress();
 }

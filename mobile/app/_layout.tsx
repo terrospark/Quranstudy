@@ -9,6 +9,7 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { startDownloads } from '../src/audio/downloads/queue';
+import { startQuranDownload } from '../src/quran/download';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
 import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
@@ -255,6 +256,7 @@ export default function RootLayout() {
     markStartup('fonts loaded');
     // After the first screen is drawable: reads what reciters are on the phone and resumes downloads.
     startDownloads();
+    startQuranDownload();
   }, [fontsReady]);
   // Not waiting for the fonts here: the sign-in check, the saved answers and Today's request start at
   // once, alongside them. Gate holds the screens back until the fonts are in; the intro draws no text.

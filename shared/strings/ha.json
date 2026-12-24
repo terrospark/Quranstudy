@@ -3170,8 +3170,8 @@
     "percentOf": "{label}, kashi {n} cikin ɗari"
   },
   "offlineMushaf": {
-    "clearTitle": "Share rubutun Mushaf da aka ajiye",
-    "clearBody": "Wannan zai cire duk rubutun shafukan Mushaf da aka sauke daga na’urarka. Za a yi amfani da rubutun Usmani na cikin manhajar, a sake sauke na shafuka idan an buƙata.",
+    "clearTitle": "Share Alƙur’ani da aka ajiye",
+    "clearBody": "Wannan zai cire rubutun Alƙur’ani, fassara da rubutun shafuka da aka ajiye a wannan waya. Karatu zai sake buƙatar intanet har sai ka sake saukewa.",
     "clear": "Share",
     "pages": "Shafuka {from}–{to} (shafuka {n})",
     "downloadJuz": "Sauke juz’i na {n}",
@@ -3186,7 +3186,16 @@
     "downloadFullPages": "Sauke cikakken Mushaf (shafuka 604)",
     "downloadRest": "Sauke sauran shafuka",
     "byJuz": "SAUKEWA JUZ’I-JUZ’I",
-    "clearCache": "Share rubutun da aka ajiye"
+    "clearCache": "Share Alƙur’ani da aka ajiye",
+    "text": "Alƙur’ani da fassara",
+    "textReady": "Duk shafuka 604 suna wannan waya, don Mushaf da nazari",
+    "textSome": "Shafuka {n} cikin 604 suna wannan waya",
+    "textRunning": "Ana sauke Alƙur’ani",
+    "textWifi": "Ana jiran Wi-Fi",
+    "textOffline": "Zai ci gaba idan intanet ta dawo",
+    "textPaused": "An dakata. Zai sake gwadawa da kansa.",
+    "textNow": "Sauke yanzu (kusan MB 9)",
+    "fontsSize": "Kusan MB 125 ne za a sauke. Idan babu su, ana amfani da rubutun Usmani na cikin manhajar."
   },
   "mushafPaper": {
     "choose": "Zaɓi Mushaf",

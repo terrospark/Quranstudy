@@ -6120,8 +6120,8 @@
       "n": {}
     }
   },
-  "offlineMushaf_clearTitle": "Clear Offline Fonts",
-  "offlineMushaf_clearBody": "This will remove all downloaded Mushaf font files from disk. The reader will fall back to bundled UthmanicHafs and re-download page fonts on demand.",
+  "offlineMushaf_clearTitle": "Clear the saved Quran",
+  "offlineMushaf_clearBody": "This removes the Quran text, the translation and the page fonts saved on this phone. Reading needs the internet again until you download them.",
   "offlineMushaf_clear": "Clear",
   "offlineMushaf_pages": "Pages {from}–{to} ({n} pages)",
   "@offlineMushaf_pages": {
@@ -6178,7 +6178,21 @@
   "offlineMushaf_downloadFullPages": "Download Full Mushaf (604 Pages)",
   "offlineMushaf_downloadRest": "Download Remaining Pages",
   "offlineMushaf_byJuz": "DOWNLOAD BY JUZ (PARAH)",
-  "offlineMushaf_clearCache": "Clear Font Cache",
+  "offlineMushaf_clearCache": "Clear saved Quran",
+  "offlineMushaf_text": "Quran text and translation",
+  "offlineMushaf_textReady": "All 604 pages are on this phone, for the Mushaf and Study",
+  "offlineMushaf_textSome": "{n} of 604 pages are on this phone",
+  "@offlineMushaf_textSome": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "offlineMushaf_textRunning": "Downloading the text",
+  "offlineMushaf_textWifi": "Waiting for Wi-Fi",
+  "offlineMushaf_textOffline": "Carries on when you are online",
+  "offlineMushaf_textPaused": "Paused. It tries again by itself.",
+  "offlineMushaf_textNow": "Download now (about 9 MB)",
+  "offlineMushaf_fontsSize": "About 125 MB to download. Without them, pages use the built-in Uthmani font.",
   "mushafPaper_choose": "Choose Mushaf",
   "mushafPaper_chooseBody": "Pick a paper and ornament style for the printed Mushaf.",
   "mushafPaper_active": "ACTIVE",

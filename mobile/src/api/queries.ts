@@ -30,7 +30,9 @@ import type { PortionWay, AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchR
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import quranMeta from './quranMeta.json';
-import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
+import { fetchPageVerses } from './pageVerses';
+import { readPage, writePage } from '../quran/pageFiles';
+import { savedChapter } from '../quran/savedChapter';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { unlockForToday } from '../features/quranLock/sync';
 import { clearSelfLockDone, markSelfLockDone } from '../features/quranLock/self/bridge';
@@ -110,10 +112,14 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: ({ signal, client }) =>
-      fetchChapterVerses(chapter, translationId, signal, (start) => {
+    queryFn: async ({ signal, client }) => {
+      const onStart = (start: Verse[]) => {
         client.setQueryData(chapterStartKey(chapter, translationId), start);
-      }),
+      };
+      // From the phone when the whole surah is there; only then is the network not needed.
+      return (await savedChapter(chapter, translationId, signal, onStart))
+        ?? fetchChapterVerses(chapter, translationId, signal, onStart);
+    },
   });
 
 const chapterStartKey = (chapter: number, translationId: number) => ['verses-start', chapter, translationId] as const;
@@ -251,27 +257,12 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20, editio
     staleTime: Infinity,
     gcTime: 1000 * 60 * 30,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
-      const madaniLines = edition.apiMushaf === null;
-      // A page saved on the phone in the last week opens straight away: the Quran text does not
-      // change, so there is no reason to wait on the network for it.
-      const saved = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
-      if (saved && saved.length > 0) return saved;
-      const verses: Verse[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const result = parseVersePage(
-          await api(
-            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
-            { signal },
-          ),
-          madaniLines,
-        );
-        verses.push(...result.verses);
-        const next = result.pagination.nextPage;
-        page = next !== null && next > page ? next : null;
-      }
-      writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
+      // A page saved on the phone opens straight away: the Quran text does not change, so there is
+      // no reason to wait on the network for it.
+      const saved = await readPage<Verse>(pageNumber, translationId, edition.apiMushaf);
+      if (saved) return saved;
+      const verses = await fetchPageVerses(pageNumber, translationId, edition, signal);
+      void writePage(pageNumber, translationId, verses, edition.apiMushaf);
       return verses;
     },
   });
