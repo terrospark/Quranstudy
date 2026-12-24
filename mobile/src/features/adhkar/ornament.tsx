@@ -227,11 +227,12 @@ export function beadOf(index: number, total: number): number {
 }
 
 const DOT = 6;
-const DOT_NOW = 10;
+const DOT_NOW = 16;
+const NOW_STAR = starPath(DOT_NOW / 2, DOT_NOW / 2, DOT_NOW / 2 - 1);
 
 /**
  * Where the Learner is in a chapter: a bead a dhikr (or a run of them in a long chapter), gold once
- * done, the one being read ringed. Decoration: the header already reads "3 of 26".
+ * done, the one being read an eight-point star. Decoration: the header already reads "3 of 26".
  */
 export const PageBeads = memo(function PageBeads({ done, index }: { done: readonly boolean[]; index: number }) {
   const j = useJariya();
@@ -245,69 +246,22 @@ export const PageBeads = memo(function PageBeads({ done, index }: { done: readon
     <View testID="adhkar-page-beads" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.pageBeads}>
       <View style={[styles.thread, { backgroundColor: j.ringTrack }]} />
       {full.map((on, i) => (
-        <View key={i} style={styles.dotSlot}>
-          <View
-            testID={i === now ? 'adhkar-page-bead-now' : on ? 'adhkar-page-bead-on' : 'adhkar-page-bead'}
-            style={[
-              i === now ? styles.dotNow : styles.dot,
-              on ? { backgroundColor: j.goldText, borderColor: j.goldText } : { backgroundColor: j.bg, borderColor: i === now ? j.goldText : j.outline },
-            ]}
-          />
+        <View key={i} style={i === now ? styles.nowSlot : styles.dotSlot}>
+          {i === now ? (
+            <Svg width={DOT_NOW} height={DOT_NOW}>
+              <Path testID="adhkar-page-bead-now" d={NOW_STAR} fill={on ? j.goldText : j.bg} stroke={j.goldText} strokeWidth={1.4} strokeLinejoin="round" />
+            </Svg>
+          ) : (
+            <View
+              testID={on ? 'adhkar-page-bead-on' : 'adhkar-page-bead'}
+              style={[styles.dot, on ? { backgroundColor: j.goldText, borderColor: j.goldText } : { backgroundColor: j.bg, borderColor: j.outline }]}
+            />
+          )}
         </View>
       ))}
     </View>
   );
 });
-
-const CREST_W = 84;
-const CREST_H = 22.5;
-const CREST_BUMP = 'M0 27.5 C26 27.5 42 17 56 1 C70 17 86 27.5 112 27.5';
-const CREST_STAR = starPath(56, 20.5, 5.5);
-/** The crest's line as fine as the leaf's own border it joins (in the drawing's units, which are 4/3 of a point). */
-const CREST_LINE = (Math.max(StyleSheet.hairlineWidth, 0.5) * 112) / CREST_W;
-/** How far the crest stands above the page it crowns; the scroll content leaves this much room. */
-export const CREST_RISE = Math.ceil((CREST_H * 27.5) / 30);
-
-/**
- * The page's crest: its top edge rises to a point at the middle, a small star under the peak.
- * Laid over the leaf's own top border, which it hides beneath the rise.
- */
-export const LeafCrest = memo(function LeafCrest() {
-  const j = useJariya();
-  return (
-    <Svg
-      testID="dhikr-crest"
-      width={CREST_W}
-      height={CREST_H}
-      viewBox="0 0 112 30"
-      style={styles.crest}
-      pointerEvents="none"
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Path d={`${CREST_BUMP} V30 H0 Z`} fill={j.card} />
-      <Path d={CREST_BUMP} fill="none" stroke={j.cardBorder} strokeWidth={CREST_LINE} />
-      <Path d={CREST_STAR} fill="none" stroke={j.gold} strokeWidth={1.2} strokeLinejoin="round" />
-    </Svg>
-  );
-});
-
-/** Four fine gold corners, as a bookbinder tools a page; they sit in the page's margin, under nothing. */
-export const LeafCorners = memo(function LeafCorners() {
-  const j = useJariya();
-  const c = { borderColor: j.gold };
-  return (
-    <View testID="dhikr-corners" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-      <View style={[styles.corner, styles.cornerTL, c]} />
-      <View style={[styles.corner, styles.cornerTR, c]} />
-      <View style={[styles.corner, styles.cornerBL, c]} />
-      <View style={[styles.corner, styles.cornerBR, c]} />
-    </View>
-  );
-});
-
-const CORNER = 10;
-const CORNER_INSET = 10;
 
 const styles = StyleSheet.create({
   portalHit: { width: PORTAL, height: PORTAL, alignItems: 'center', justifyContent: 'center' },
@@ -320,13 +274,8 @@ const styles = StyleSheet.create({
   thread: { position: 'absolute', left: 0, right: 0, top: '50%', height: StyleSheet.hairlineWidth },
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, borderWidth: 1 },
   pageBeads: { height: DOT_NOW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dotSlot: { width: DOT_NOW, height: DOT_NOW, alignItems: 'center', justifyContent: 'center' },
+  nowSlot: { width: DOT_NOW, height: DOT_NOW, alignItems: 'center', justifyContent: 'center' },
+  // Gives way when a long chapter's beads would not fit a narrow page.
+  dotSlot: { width: DOT_NOW, flexShrink: 1, minWidth: DOT, height: DOT_NOW, alignItems: 'center', justifyContent: 'center' },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, borderWidth: 1 },
-  dotNow: { width: DOT_NOW, height: DOT_NOW, borderRadius: DOT_NOW / 2, borderWidth: 1.5 },
-  crest: { position: 'absolute', top: -CREST_RISE, left: '50%', marginLeft: -CREST_W / 2 },
-  corner: { position: 'absolute', width: CORNER, height: CORNER, opacity: 0.6 },
-  cornerTL: { top: CORNER_INSET, left: CORNER_INSET, borderTopWidth: 1, borderLeftWidth: 1 },
-  cornerTR: { top: CORNER_INSET, right: CORNER_INSET, borderTopWidth: 1, borderRightWidth: 1 },
-  cornerBL: { bottom: CORNER_INSET, left: CORNER_INSET, borderBottomWidth: 1, borderLeftWidth: 1 },
-  cornerBR: { bottom: CORNER_INSET, right: CORNER_INSET, borderBottomWidth: 1, borderRightWidth: 1 },
 });

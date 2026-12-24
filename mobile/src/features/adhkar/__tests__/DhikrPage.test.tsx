@@ -37,7 +37,7 @@ jest.mock('../../teacher/MushafAyah', () => {
 });
 
 const page = (item: HisnItem) => (
-  <DhikrPage item={item} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning />
+  <DhikrPage item={item} slot={null} showTranslit showMeaning />
 );
 
 describe('a dhikr that recites surahs', () => {
@@ -98,7 +98,7 @@ describe('a part the book gives no Arabic for', () => {
   });
 
   it('draws nothing for it when the meaning is hidden', async () => {
-    await render(<DhikrPage item={item} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning={false} />);
+    await render(<DhikrPage item={item} slot={null} showTranslit showMeaning={false} />);
     expect(screen.getAllByTestId('dhikr-text-part')).toHaveLength(1);
     expect(screen.queryByTestId('dhikr-meaning')).toBeNull();
   });
@@ -119,10 +119,9 @@ describe('the page’s ornament', () => {
     expect(screen.queryByTestId('dhikr-corners')).toBeNull();
   });
 
-  it('leaves the text and the counter as they were', async () => {
+  it('leaves the text as it was', async () => {
     await render(page(item));
     expect(screen.getAllByTestId('dhikr-text-part')).toHaveLength(1);
-    expect(screen.getByTestId('adhkar-counter')).toBeTruthy();
   });
 });
 
@@ -147,7 +146,7 @@ describe('how long text sits on the leaf', () => {
   });
 
   it('keeps the Arabic centred when only the hidden meaning was long', async () => {
-    await render(<DhikrPage item={one('short', long(400))} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning={false} />);
+    await render(<DhikrPage item={one('short', long(400))} slot={null} showTranslit showMeaning={false} />);
     expect(align('dhikr-arabic').textAlign).toBe('center');
   });
 
@@ -203,7 +202,7 @@ describe('the "only" label above the Arabic', () => {
   const one = (slots?: ('morning' | 'evening')[]): HisnItem =>
     ({ id: 11, count: 1, ...(slots ? { slots } : {}), parts: [{ kind: 'text', ar: 'short', en: 'Glory.', translit: null }] }) as unknown as HisnItem;
   const view = (item: HisnItem, slot: 'morning' | 'evening' | null) => (
-    <DhikrPage item={item} slot={slot} taps={0} onTap={() => {}} showTranslit showMeaning />
+    <DhikrPage item={item} slot={slot} showTranslit showMeaning />
   );
 
   it('says "Morning only" or "Evening only" on the whole chapter, in text and before the Arabic', async () => {
@@ -234,7 +233,7 @@ describe('the text size', () => {
   const item = (ar: string): HisnItem =>
     ({ id: 21, count: 1, parts: [{ kind: 'text', ar, en: 'Glory is to Allah.\n(an aside)', translit: 'Subhan Allah' }] }) as unknown as HisnItem;
   const sized = (size: 'small' | 'medium' | 'large', i = item('short')) => (
-    <DhikrPage item={i} slot={null} taps={0} onTap={() => {}} showTranslit showMeaning textSize={size} />
+    <DhikrPage item={i} slot={null} showTranslit showMeaning textSize={size} />
   );
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
@@ -266,10 +265,10 @@ describe('the text size', () => {
 
   it('centres less text as the text grows: the same Arabic is centred small and by its language large', async () => {
     const ar = 'w'.repeat(100); // between 90 / (32/26) and 90 / (22/26)
-    const small = await render(<DhikrPage item={item(ar)} slot={null} taps={0} onTap={() => {}} showTranslit={false} showMeaning={false} textSize="small" />);
+    const small = await render(<DhikrPage item={item(ar)} slot={null} showTranslit={false} showMeaning={false} textSize="small" />);
     expect(flat('dhikr-arabic').textAlign).toBe('center');
     await small.unmount();
-    await render(<DhikrPage item={item(ar)} slot={null} taps={0} onTap={() => {}} showTranslit={false} showMeaning={false} textSize="large" />);
+    await render(<DhikrPage item={item(ar)} slot={null} showTranslit={false} showMeaning={false} textSize="large" />);
     expect(flat('dhikr-arabic').textAlign).toBe('right');
   });
 });

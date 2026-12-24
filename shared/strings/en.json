@@ -6,6 +6,7 @@
   "tabMemorize": "Memorize",
   "qiblaLink": "Qibla",
   "daysCount": "{n, plural, one {# day} other {# days}}",
+  "daysUnit": "{n, plural, one {day} other {days}}",
   "firstLessonCard": "Your first lesson, {min} minutes",
   "nextLessonCard": "Next lesson, {min} minutes",
   "reviewStrengthen": "Review and strengthen",
@@ -2760,7 +2761,8 @@
     "viewByMoment": "By moment",
     "viewInOrder": "In order",
     "viewLabel": "Arrange the chapters",
-    "shelfLabel": "{name}, {chapters}"
+    "shelfLabel": "{name}, {chapters}",
+    "shelfDone": "{n} done today"
   },
   "adhkarOfDay": {
     "name": "Adhkar of the day",

@@ -14,6 +14,7 @@ import { usePrayerSettings } from '../../prayer/settings';
 import { AdhkarCard } from '../AdhkarCard';
 import { refreshAdhkarAudio } from '../audioSource';
 import { setDhikrEngine, useDhikrAudio } from '../dhikrAudio';
+import { BOOK_TEXT, bookTextLine } from '../bookFace';
 import { chapterById, stepsFor, visibleItems } from '../logic';
 import { MAX_STRING } from '../ornament';
 import type { AdhkarSlot, HisnItem } from '../types';
@@ -22,6 +23,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// React Native's StatusBar keeps a setImmediate handle between renders. One made under fake timers and
+// cleared under real ones stalls Node's own queue, and every test after it waits for ever.
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 
 let mockParams: Record<string, unknown> = {};
 jest.mock('expo-router', () => ({
@@ -337,7 +342,8 @@ describe('progress counts for the same day as the Today card', () => {
     expect(useAdhkar.getState().progress[progressKey('2026-12-14', 28, null)]).toEqual({ [chapterById(28)!.items[0]!.id]: 3 });
     await view.unmount();
     await render(<AdhkarCard />);
-    expect(screen.getByText(`${copy.adhkar.sleep} · ${copy.adhkar.progress(1, chapterById(28)!.items.length)}`)).toBeTruthy();
+    expect(screen.getByTestId('adhkar-card').props.accessibilityLabel).toContain(`${copy.adhkar.sleep} · ${copy.adhkar.progress(1, chapterById(28)!.items.length)}`);
+    expect(screen.getByText(copy.adhkar.progress(1, chapterById(28)!.items.length))).toBeTruthy();
   });
 
   it('uses the calendar day when the prayer times are not the Learner\'s own', async () => {
@@ -383,13 +389,13 @@ describe('progress counts for the same day as the Today card', () => {
 });
 
 describe('the page', () => {
-  it('sets the dhikr in the lesson face, tall enough that iOS keeps its tops', async () => {
+  it('sets the dhikr in the book’s face, tall enough that iOS keeps its tops', async () => {
     await open({ id: '37' });
     const ar = chapterById(37)!.items[0]!.parts[0] as { ar: string };
     const style = StyleSheet.flatten(screen.getByText(ar.ar).props.style);
-    expect(style.fontFamily).toBe('ScheherazadeNew');
+    expect(style.fontFamily).toBe(BOOK_TEXT);
     expect(style.fontSize).toBe(26);
-    expect(style.lineHeight).toBeGreaterThanOrEqual(Math.ceil(26 * 2.04));
+    expect(style.lineHeight).toBeGreaterThanOrEqual(bookTextLine(26));
   });
 
   it('the transliteration toggle hides and shows it, and the choice is kept', async () => {
@@ -673,14 +679,14 @@ describe('the beads under the header', () => {
     now: screen.queryAllByTestId('adhkar-page-bead-now', hidden).length,
   });
 
-  it('one bead a dhikr: gold for those done, one ringed for the page being read', async () => {
+  it('one bead a dhikr: gold for those done, a star for the page being read', async () => {
     doneUpTo(27, 'morning', 3);
     await open({ id: '27', slot: 'morning' });
     expect(morning.length).toBeLessThanOrEqual(MAX_STRING);
     expect(beads()).toEqual({ on: 3, off: morning.length - 4, now: 1 });
   });
 
-  it('the ring moves with the page, and a dhikr finished turns its bead gold', async () => {
+  it('the star moves with the page, and a dhikr finished turns its bead gold', async () => {
     jest.useFakeTimers();
     await open({ id: '37' }); // two adhkar, once each
     expect(beads()).toEqual({ on: 0, off: 1, now: 1 });
@@ -1153,32 +1159,36 @@ describe('start again, and its undo', () => {
 
 describe('the compact counter of a dhikr said once', () => {
   const HIDDEN = { includeHiddenElements: true };
+  const petals = () => ({
+    gilt: within(counter()).queryAllByTestId('rosette-gilt', HIDDEN).length > 0,
+    plain: within(counter()).queryAllByTestId('rosette-plain', HIDDEN).length > 0,
+  });
 
   it('is one bar, tall enough to press, that reads "Tap when said" and then "Done"', async () => {
     await open({ id: '37' });
-    expect(StyleSheet.flatten(counter().props.style).minHeight).toBeGreaterThanOrEqual(76);
+    expect(StyleSheet.flatten(counter().props.style).minHeight).toBeGreaterThanOrEqual(66);
     expect(within(counter()).getByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeTruthy();
-    expect(within(counter()).getAllByTestId('bead', HIDDEN)).toHaveLength(1);
+    expect(petals()).toEqual({ gilt: false, plain: true });
     expect(within(counter()).queryByText(copy.adhkar.tally(0, 1), HIDDEN)).toBeNull();
     await tap();
     expect(within(counter()).getByText(copy.adhkar.counterDone, HIDDEN)).toBeTruthy();
-    expect(within(counter()).getAllByTestId('bead-on', HIDDEN)).toHaveLength(1);
+    expect(petals()).toEqual({ gilt: false, plain: false }); // a tick takes the medallion's place
     expect(counter().props.accessibilityLabel).toBe(copy.adhkar.counterDone);
     expect(haptics.success).toHaveBeenCalledTimes(1);
   });
 
-  it('takes the long press like the ring does', async () => {
+  it('takes the long press like the medallion does', async () => {
     await open({ id: '37' });
     await tap();
     await fireEvent(counter(), 'longPress');
     expect(within(counter()).getByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeTruthy();
   });
 
-  it('leaves a count of three on the ring', async () => {
+  it('leaves a count of three on the medallion', async () => {
     doneUpTo(27, 'morning', 1);
     await open({ id: '27', slot: 'morning' });
     expect(within(counter()).queryByText(copy.adhkar.tapWhenSaid, HIDDEN)).toBeNull();
-    expect(within(counter()).getAllByTestId('bead', HIDDEN)).toHaveLength(3);
+    expect(petals()).toEqual({ gilt: false, plain: true });
     expect(within(counter()).getByText(copy.adhkar.tally(0, 3), HIDDEN)).toBeTruthy();
   });
 });
