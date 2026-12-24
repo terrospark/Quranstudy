@@ -2,6 +2,7 @@ import * as Network from 'expo-network';
 import { AppState } from 'react-native';
 
 import { fetchRecitation } from '../../api/recitationQuery';
+import { pruneAhead } from '../aheadFiles';
 import { fileNameForUrl } from '../fileName';
 import { downloadFiles } from './files';
 import { filesOf, needsFatihah, needsRefresh, refKey, sameRef, type DownloadRef } from './manifest';
@@ -273,6 +274,8 @@ export function startDownloads(): void {
   if (started) return;
   started = true;
   const go = () => {
+    // Nothing saved ahead of its turn stays past 7 days either.
+    pruneAhead();
     useDownloads.getState().loadManifests();
     void refreshStale();
   };
