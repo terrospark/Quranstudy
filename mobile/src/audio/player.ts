@@ -9,9 +9,10 @@ import { useLearner } from '../state/learner';
 import { usePlayback, type PlaybackPrefs } from '../state/playback';
 import type { PlayBounds, PlayRange } from '../state/playRange';
 import { isAnyReaderMounted, isReaderMounted, useReaderPosition } from '../state/readerPosition';
+import { saveAhead } from './aheadFiles';
 import { publishClock, resetClock } from './clock';
 import { useDownloads } from './downloads/store';
-import { createExpoEngine, STATUS_INTERVAL_MS, warmAudio, type AudioEngine, type EngineStatus } from './engine';
+import { createReciteEngine, STATUS_INTERVAL_MS, warmAudio, type AudioEngine, type EngineStatus } from './engine';
 import { nextCursor, type Cursor } from './plan';
 import { bismillahCached, bismillahFor } from './bismillah';
 import { translationUrl } from './translation';
@@ -325,14 +326,14 @@ export function chapterAyahs(): AyahAudio[] {
 }
 
 function chapterAudio(): AudioEngine {
-  if (!chapterEngine) setEngine(createExpoEngine(), createExpoEngine());
+  if (!chapterEngine) setEngine(createReciteEngine(), createReciteEngine());
   return chapterEngine as AudioEngine;
 }
 
 function wordAudio(): AudioEngine {
   chapterAudio();
   if (!wordEngine) {
-    wordEngine = createExpoEngine();
+    wordEngine = createReciteEngine();
     unsubscribe.push(wordEngine.onStatus(onWordStatus));
   }
   return wordEngine;
@@ -443,6 +444,7 @@ function fail(): void {
   setResumeAfterWord(false);
   enginePause();
   chapterEngine?.hideFromLockScreen();
+  chapterEngine?.letGo?.();
   usePlayer.setState({ playing: false, loading: false, word: null });
   void haptics.warn();
 }
@@ -546,7 +548,7 @@ function downloadedCopy(url: string): string | null {
   }
 }
 
-/** Starts buffering a remote file ahead of its turn. Engines without the ability (tests) skip it. */
+/** Gets a remote file ready ahead of its turn. Engines without the ability (tests) skip it. */
 function warm(url: string, opts?: { large?: boolean }): void {
   try {
     // A downloaded file loads from the phone at once: there is nothing to buffer.
@@ -559,7 +561,7 @@ function warm(url: string, opts?: { large?: boolean }): void {
   }
 }
 
-/** Gets one ayah's own file ready: saved to the phone for AlQuranCloud, buffered ahead otherwise. */
+/** Gets one ayah's own file ready: in AlQuranCloud's own cache, or through the engine. */
 function warmAyahFile(ayah: AyahAudio | undefined): void {
   if (!ayah || downloadedCopy(ayah.url)) return;
   try {
@@ -592,9 +594,38 @@ function warmWhatFollows(i: number, kind: 'recitation' | 'translation' | 'bismil
     const english = translationUrl(ayah.verseKey);
     if (english) {
       warm(english);
+      saveFurtherAyat(cursor, range, prefs);
       return;
     }
   }
+  warmNextAyah(i, kind, cursor, range, prefs);
+  saveFurtherAyat(cursor, range, prefs);
+}
+
+/**
+ * Saves the next two ayat to the phone while this one plays: a short ayah can end before the one
+ * after it has arrived. AlQuranCloud ayat have their own cache.
+ */
+function saveFurtherAyat(from: Cursor, range: { first: number; last: number }, prefs: PlaybackPrefs): void {
+  if (useReaderSettings.getState().reciterSource === 'alquranCloud') return;
+  let at = from;
+  for (let ahead = 0; ahead < 2; ahead += 1) {
+    // Past any repeats of this ayah, which load nothing.
+    const next = nextCursor({ ...at, ayahRep: prefs.repeatAyah }, range, prefs);
+    if (next === 'end') return;
+    const ayah = ayahs[next.index];
+    if (ayah && ayah.startMs === undefined && !downloadedCopy(ayah.url)) saveAhead(ayah.url);
+    at = next;
+  }
+}
+
+function warmNextAyah(
+  i: number,
+  kind: 'recitation' | 'translation',
+  cursor: Cursor,
+  range: { first: number; last: number },
+  prefs: PlaybackPrefs,
+): void {
   const next = nextCursor(cursor, range, prefs);
   if (next === 'end') return;
   // A repeat of the loaded ayah rewinds it; nothing is loaded.
@@ -804,6 +835,11 @@ function onChapterStatus(s: EngineStatus): void {
         const chapters = queryClient.getQueryData<Chapter[]>(['chapters']);
         const nextSurahName = chapters?.find((c) => c.id === nextChapter)?.nameSimple ?? `Surah ${nextChapter}`;
         const prevReciterName = chosenReciterName() ?? nowPlaying?.reciterName ?? null;
+        // The session is held for the next surah: with the phone locked, it might not be given again.
+        const ended = token;
+        const letGoIfIdle = () => {
+          if (token === ended) chapterEngine?.letGo?.();
+        };
         void queryClient
           .fetchQuery(recitationQuery(reciterId, nextChapter, reciterKind, reciterSource))
           .then((nextAyahs) => {
@@ -812,9 +848,13 @@ function onChapterStatus(s: EngineStatus): void {
                 range: 'surah',
                 meta: { surahName: nextSurahName, reciterName: prevReciterName },
               });
+            } else {
+              letGoIfIdle();
             }
           })
-          .catch(() => undefined);
+          .catch(letGoIfIdle);
+      } else {
+        chapterEngine?.letGo?.();
       }
     }
     return;
@@ -922,10 +962,14 @@ function onWordStatus(s: EngineStatus): void {
     wordFailed = true;
     wordEngine?.pause();
     resumeChapterAfterWord();
+    wordEngine?.letGo?.();
     void haptics.warn();
     return;
   }
-  if (s.didJustFinish) resumeChapterAfterWord();
+  if (s.didJustFinish) {
+    resumeChapterAfterWord();
+    wordEngine?.letGo?.();
+  }
 }
 
 export const usePlayer = create<PlayerState>()((set, get) => ({
@@ -1040,6 +1084,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     enginePause();
     chapterEngine?.hideFromLockScreen();
     wordEngine?.pause();
+    chapterEngine?.letGo?.();
+    wordEngine?.letGo?.();
     set(IDLE);
   },
 

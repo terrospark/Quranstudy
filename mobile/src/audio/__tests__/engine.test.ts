@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import type { EngineStatus } from '../engine';
-import { createExpoEngine, warmAudio } from '../engine';
+import { AHEAD_WAIT_MS, createExpoEngine, createReciteEngine, warmAudio } from '../engine';
 
 const mockPlayer = {
   pause: jest.fn(),
@@ -31,8 +31,28 @@ jest.mock('expo-audio', () => ({
   clearPreloadedSource: (source: { uri: string }) => mockClearPreloaded(source),
 }));
 
+// Off by default: files cannot be kept, so the engine streams and buffers.
+const mockAhead = {
+  saveAhead: jest.fn((_url: string) => false),
+  savedAhead: jest.fn((_url: string): string | null => null),
+  isSavingAhead: jest.fn((_url: string) => false),
+  finishAhead: jest.fn(async (_url: string, _waitMs: number): Promise<string | null> => null),
+  dropAhead: jest.fn((_url: string) => undefined),
+};
+jest.mock('../aheadFiles', () => ({
+  saveAhead: (url: string) => mockAhead.saveAhead(url),
+  savedAhead: (url: string) => mockAhead.savedAhead(url),
+  isSavingAhead: (url: string) => mockAhead.isSavingAhead(url),
+  finishAhead: (url: string, waitMs: number) => mockAhead.finishAhead(url, waitMs),
+  dropAhead: (url: string) => mockAhead.dropAhead(url),
+}));
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAhead.saveAhead.mockReturnValue(false);
+  mockAhead.savedAhead.mockReturnValue(null);
+  mockAhead.isSavingAhead.mockReturnValue(false);
+  mockAhead.finishAhead.mockResolvedValue(null);
 });
 
 describe('createExpoEngine', () => {
@@ -166,5 +186,100 @@ describe('warmAudio', () => {
     Platform.OS = 'ios';
     warmAudio('https://audio.example/surah-a.mp3', { large: true });
     expect(mockPreload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('files saved ahead of their turn', () => {
+  const url = 'https://audio.example/ahead.mp3';
+  const file = 'file:///cache/ahead.mp3';
+
+  it('saves an ayah file instead of buffering it, but never a whole surah', () => {
+    mockAhead.saveAhead.mockReturnValue(true);
+    warmAudio(url);
+    expect(mockAhead.saveAhead).toHaveBeenCalledWith(url);
+    expect(mockPreload).not.toHaveBeenCalled();
+    mockAhead.saveAhead.mockClear();
+    warmAudio('https://audio.example/surah.mp3', { large: true });
+    expect(mockAhead.saveAhead).not.toHaveBeenCalled();
+  });
+
+  it('plays the saved copy, and streams what is not saved', async () => {
+    const engine = createExpoEngine();
+    mockAhead.savedAhead.mockReturnValueOnce(file);
+    await engine.load(url);
+    expect(mockPlayer.replace).toHaveBeenLastCalledWith({ uri: file });
+    await engine.load('https://audio.example/other.mp3');
+    expect(mockPlayer.replace).toHaveBeenLastCalledWith({ uri: 'https://audio.example/other.mp3' });
+  });
+
+  it('waits a moment for a file already on its way, then streams it', async () => {
+    const engine = createExpoEngine();
+    mockAhead.isSavingAhead.mockReturnValue(true);
+    mockAhead.finishAhead.mockResolvedValueOnce(file).mockResolvedValueOnce(null);
+    await engine.load(url);
+    expect(mockAhead.finishAhead).toHaveBeenCalledWith(url, AHEAD_WAIT_MS);
+    expect(mockPlayer.replace).toHaveBeenLastCalledWith({ uri: file });
+    await engine.load(url);
+    expect(mockPlayer.replace).toHaveBeenLastCalledWith({ uri: url });
+  });
+
+  it('gives way to a later load while it waits', async () => {
+    const engine = createExpoEngine();
+    let arrive: (uri: string) => void = () => undefined;
+    mockAhead.isSavingAhead.mockReturnValueOnce(true);
+    mockAhead.finishAhead.mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+    const first = engine.load(url);
+    await engine.load('https://audio.example/later.mp3');
+    arrive(file);
+    await first;
+    expect(mockPlayer.replace.mock.calls).toEqual([[{ uri: 'https://audio.example/later.mp3' }]]);
+  });
+
+  it('forgets a saved copy that would not play, so the next try streams it', async () => {
+    const engine = createExpoEngine();
+    mockAhead.savedAhead.mockReturnValueOnce(file);
+    await engine.load(url);
+    const listener = (mockPlayer.addListener.mock.calls as unknown as [string, (s: object) => void][])[0][1];
+    listener({ currentTime: 0, duration: 0, playing: false, didJustFinish: false, error: 'unreadable', isLoaded: false, isBuffering: false });
+    expect(mockAhead.dropAhead).toHaveBeenCalledWith(url);
+  });
+});
+
+describe('holding the audio session', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createAudioPlayer } = require('expo-audio') as { createAudioPlayer: jest.Mock };
+  const realOS = Platform.OS;
+  const on = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+  afterEach(() => on(realOS));
+
+  it('is kept between ayat on iOS, where giving it up cuts into the next one, and not on Android', () => {
+    on('ios');
+    createReciteEngine();
+    expect(createAudioPlayer).toHaveBeenLastCalledWith(null, expect.objectContaining({ keepAudioSessionActive: true }));
+    on('android');
+    createReciteEngine();
+    expect(createAudioPlayer).toHaveBeenLastCalledWith(null, expect.objectContaining({ keepAudioSessionActive: false }));
+  });
+
+  it('is handed back by letGo, and the next load starts afresh with the same listeners', async () => {
+    const engine = createExpoEngine({ keepSession: true });
+    const heard = jest.fn();
+    engine.onStatus(heard);
+    engine.letGo?.();
+    expect(mockPlayer.pause).toHaveBeenCalled();
+    expect(mockPlayer.remove).toHaveBeenCalledTimes(1);
+    engine.letGo?.();
+    expect(mockPlayer.remove).toHaveBeenCalledTimes(1);
+    createAudioPlayer.mockClear();
+    await engine.load('https://audio.example/again.mp3');
+    expect(createAudioPlayer).toHaveBeenCalledTimes(1);
+    const calls = mockPlayer.addListener.mock.calls as unknown as [string, (s: object) => void][];
+    calls[calls.length - 1][1]({ currentTime: 1, duration: 2, playing: true, didJustFinish: false, isLoaded: true, isBuffering: false });
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ positionMs: 1000, playing: true }));
+  });
+
+  it('leaves an engine that does not hold the session alone', () => {
+    createExpoEngine().letGo?.();
+    expect(mockPlayer.remove).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { queryClient } from '../../api/queryClient';
 import { recitationQuery } from '../../api/recitationQuery';
 import type { AyahAudio, Reciter } from '../../api/types';
-import { createExpoEngine, type AudioEngine, type EngineStatus } from '../../audio/engine';
+import { createReciteEngine, type AudioEngine, type EngineStatus } from '../../audio/engine';
 import { usePlayer } from '../../audio/player';
 import { haptics } from '../../haptics';
 import { reciterText } from './reciterText';
@@ -95,7 +95,7 @@ export const useReciterSample = create<ReciterSample>()((set, get) => ({
       if (mine !== token) return;
       const first = ayahs.find((a) => a.verseKey === '1:1') ?? ayahs[0];
       if (!first?.url) throw new Error('No sample for this reciter');
-      const player = engine ?? adopt(createExpoEngine());
+      const player = engine ?? adopt(createReciteEngine());
       await player.load(first.url);
       if (mine !== token) return;
       if (first.startMs) await player.seekTo(first.startMs);

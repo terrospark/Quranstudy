@@ -18,6 +18,11 @@ jest.mock('../alQuranCloudCache', () => ({
   cachedAlQuranCloudAudio: jest.fn(() => null),
   cacheAlQuranCloudAudio: jest.fn(async (url: string) => `file:///cache/${url.split('/').at(-1)}`),
 }));
+const mockSaveAhead = jest.fn((_url: string) => true);
+jest.mock('../aheadFiles', () => ({
+  ...jest.requireActual('../aheadFiles'),
+  saveAhead: (url: string) => mockSaveAhead(url),
+}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const cloud = require('../alQuranCloudCache') as {
   cachedAlQuranCloudAudio: jest.Mock;
@@ -41,6 +46,8 @@ class Fake implements AudioEngine {
   setRate() {}
   onStatus(cb: (s: EngineStatus) => void) { this.cb = cb; return () => { this.cb = null; }; }
   release() {}
+  letGos = 0;
+  letGo() { this.letGos += 1; }
   showOnLockScreen() {}
   hideFromLockScreen() {}
   emit(s: Partial<EngineStatus>) {
@@ -266,5 +273,92 @@ describe('warmChapterStart', () => {
   it('does nothing for an empty list', () => {
     expect(() => warmChapterStart(2, [])).not.toThrow();
     expect(main.warmed).toEqual([]);
+  });
+});
+
+describe('saving further ahead', () => {
+  const saved = () => mockSaveAhead.mock.calls.map(([url]) => url);
+  beforeEach(() => {
+    queryClient.setQueryData(['recitation', 7, 1], []);
+  });
+
+  it('saves the next two ayat while this one plays, and no further than the range', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2, b3], '2:1', { range: 'surah' });
+    expect(saved()).toEqual([b2.url, b3.url]);
+    mockSaveAhead.mockClear();
+    await finish();
+    expect(saved()).toEqual([b3.url]);
+  });
+
+  it('looks past the repeats of an ayah', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2], undefined, prefs({ repeatAyah: 2 }));
+    expect(saved()).toEqual([b2.url]);
+  });
+
+  it('leaves AlQuranCloud to its own cache', async () => {
+    useReaderSettings.setState({ reciterSource: 'alquranCloud' });
+    await usePlayer.getState().playChapter(2, [b1, b2, b3], '2:1', { range: 'surah' });
+    expect(saved()).toEqual([]);
+  });
+});
+
+describe('letting go of the audio session', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(['recitation', 7, 1], []);
+  });
+
+  it('holds it from one ayah to the next and through a pause, and lets go at the end', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2], '2:1', { range: 'surah' });
+    await finish();
+    usePlayer.getState().pause();
+    usePlayer.getState().toggle();
+    expect(main.letGos).toBe(0);
+    await finish();
+    expect(usePlayer.getState().playing).toBe(false);
+    expect(main.letGos).toBe(1);
+    // Play after the end starts the range again.
+    usePlayer.getState().toggle();
+    await flush();
+    expect(main.loads).toEqual([b1.url, b2.url, b1.url]);
+  });
+
+  it('lets go when stopped, and when an ayah cannot be played', async () => {
+    await usePlayer.getState().playChapter(2, [b1, b2]);
+    usePlayer.getState().stop();
+    expect(main.letGos).toBe(1);
+    await usePlayer.getState().playChapter(2, [b1, b2]);
+    main.emit({ error: 'gone', playing: false });
+    await flush();
+    expect(main.letGos).toBe(2);
+  });
+
+  it('keeps it while the next surah is fetched, and lets go if there is none', async () => {
+    let answer: (list: AyahAudio[]) => void = () => undefined;
+    const fetchQuery = jest.spyOn(queryClient, 'fetchQuery').mockReturnValue(new Promise((resolve) => { answer = resolve as typeof answer; }));
+    try {
+      await usePlayer.getState().playChapter(2, [b1], undefined, {
+        range: 'surah',
+        prefs: { ...prefs().prefs, autoAdvance: true },
+      });
+      await finish();
+      expect(fetchQuery).toHaveBeenCalled();
+      expect(main.letGos).toBe(0);
+      answer([]);
+      await flush();
+      expect(main.letGos).toBe(1);
+    } finally {
+      fetchQuery.mockRestore();
+    }
+  });
+
+  it('lets go of a tapped word when it ends, after the recitation is back', async () => {
+    const word = new Fake();
+    setEngine(main, word);
+    await usePlayer.getState().playChapter(2, [b1, b2]);
+    await usePlayer.getState().playWord('https://a.example/w.mp3');
+    word.emit({ didJustFinish: true, playing: false });
+    expect(word.letGos).toBe(1);
+    expect(usePlayer.getState().playing).toBe(true);
+    expect(main.letGos).toBe(0);
   });
 });
