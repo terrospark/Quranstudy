@@ -40,9 +40,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 // The header names the surah; capture what it is told.
 const mockHeaderNames: string[] = [];
+const mockHeaderProps: Record<string, unknown>[] = [];
 jest.mock('../freeroam/FreeroamHeader', () => ({
   FreeroamHeader: (p: { chapterName: string }) => {
     mockHeaderNames.push(p.chapterName);
+    mockHeaderProps.push(p);
     return null;
   },
 }));
@@ -54,6 +56,8 @@ const MOCK_PAGE = 1000;
 const MOCK_FIRST_ITEM_OFFSET = 163;
 type ListProps = {
   initialScrollIndex?: number;
+  scrollsToTop?: boolean;
+  renderItem: (info: { item: number }) => React.ReactElement<{ onVersePress: unknown }>;
   onScrollBeginDrag: () => void;
   onScroll: (e: unknown) => void;
   onViewableItemsChanged: (info: { viewableItems: { item: number }[] }) => void;
@@ -130,6 +134,26 @@ describe('Mushaf Scroll: where each entry point lands', () => {
   afterEach(() => {
     jest.clearAllTimers();
     jest.useRealTimers();
+  });
+
+  it('a tap on the clock or blank glass at the top never sends the Learner to page 1', async () => {
+    await render(wrap(<FreeroamReader {...base} />));
+    expect(mockListProps!.scrollsToTop).toBe(false);
+  });
+
+  it('reading on to the next page gives the mounted pages and the header the same handlers, so they do not redraw', async () => {
+    await render(wrap(<FreeroamReader {...base} />));
+    await landAtInitialIndex();
+    const press = mockListProps!.renderItem({ item: 293 }).props.onVersePress;
+    const before = mockHeaderProps[mockHeaderProps.length - 1];
+    await act(async () => {
+      mockListProps!.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 293 * MOCK_PAGE }, contentSize: { height: 604 * MOCK_PAGE } } });
+      mockListProps!.onViewableItemsChanged({ viewableItems: [{ item: 294 }] });
+    });
+    const after = mockHeaderProps[mockHeaderProps.length - 1];
+    expect(after.page).not.toBe(before.page);
+    expect(mockListProps!.renderItem({ item: 293 }).props.onVersePress).toBe(press);
+    for (const name of ['onBack', 'onOpenJuz', 'onOpenPage', 'onOpenSurah', 'onReveal']) expect(after[name]).toBe(before[name]);
   });
 
   const lastOffset = () => mockScrollToOffset.mock.calls[mockScrollToOffset.mock.calls.length - 1]?.[0].offset as number;

@@ -189,18 +189,24 @@ export function FreeroamReader({
   const scrollY = useSharedValue(0);
   // Tapping an ayah selects it, lighting the whole ayah; tapping it again, or another, moves on.
   // An open card follows the tap to the new ayah.
+  // The page is read from a ref: were it a dependency, every mounted page would be handed a new
+  // handler, and draw itself again, each time the reading crosses into the next page.
+  const pageRef = useRef(position.page);
+  useEffect(() => {
+    pageRef.current = position.page;
+  }, [position.page]);
   const handleVersePress = useCallback(
     (verseKey: string, pageY?: number, band?: AyahBand) => {
       hintDid('reader.ayah');
       void haptics.select();
       // A tap brings the tucked header and dock back, as well as selecting the ayah.
       reveal();
-      setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: position.page }));
+      setTapped((previous) => (previous?.verseKey === verseKey ? null : { verseKey, page: pageRef.current }));
       // The meaning ribbon reads the same tap from the shared selection.
       if (useAyahSelection.getState().tapSelects) useAyahSelection.getState().toggle(verseKey);
       setCardAnchor(pageY === undefined ? null : { y: pageY, band, scroll: offsetRef.current });
     },
-    [position.page, reveal],
+    [reveal],
   );
   // Tapping the paper outside any ayah puts the card away; it never selects anything.
   // It also brings the tucked header and dock back.
@@ -263,12 +269,18 @@ export function FreeroamReader({
   const closeCardIfGoneRef = useRef<() => void>(() => {});
   // Set once the opened-surah hold exists (below): a scroll that was not a drag can end it too.
   const noteOpenedOffsetRef = useRef<(offset: number) => void>(() => {});
+  const contentSizeRef = useRef(0);
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetRef.current = event.nativeEvent.contentOffset.y;
     noteOpenedOffsetRef.current(offsetRef.current);
     scrollY.set(offsetRef.current);
     closeCardIfGoneRef.current();
-    onOffset(offsetRef.current);
+    // A page measured taller or shorter than guessed moves the list by itself; the bar must not
+    // take that for the Learner scrolling, or it flicks in and out.
+    const size = event.nativeEvent.contentSize?.height ?? 0;
+    const corrected = size > 0 && contentSizeRef.current > 0 && Math.abs(size - contentSizeRef.current) > 1;
+    if (size > 0) contentSizeRef.current = size;
+    onOffset(offsetRef.current, corrected);
     probe();
     checkRecitedRef.current();
     // Some scroll events (a programmatic jump, the web) arrive without sizes.
@@ -421,6 +433,17 @@ export function FreeroamReader({
   const shownChapter = inViewChapter || chapter;
   const chapterName = chapters?.find((entry) => entry.id === shownChapter)?.nameSimple ?? `Surah ${shownChapter}`;
 
+  // The screen hands over new functions whenever it renders; the header gets ones that never change,
+  // so its glass is only drawn again when what it says has changed.
+  const headerActions = useRef({ onClose, onOpenMap, onSearch, onSwitchLayout });
+  useEffect(() => {
+    headerActions.current = { onClose, onOpenMap, onSearch, onSwitchLayout };
+  }, [onClose, onOpenMap, onSearch, onSwitchLayout]);
+  const headerBack = useCallback(() => headerActions.current.onClose(), []);
+  const headerMap = useCallback(() => headerActions.current.onOpenMap(), []);
+  const headerSearch = useCallback(() => headerActions.current.onSearch?.(), []);
+  const headerLayout = useCallback(() => headerActions.current.onSwitchLayout(), []);
+
   const list = (
     <Animated.View style={[styles.fill, previewStyle]} onLayout={onLayout}>
       <FlashList
@@ -429,6 +452,9 @@ export function FreeroamReader({
         testID="freeroam-list"
         onScroll={onScroll}
         scrollEventThrottle={32}
+        // iOS scrolls a list to its start when the top of the screen is tapped: here that is page 1,
+        // hundreds of pages from the Learner's place.
+        scrollsToTop={false}
         onScrollBeginDrag={onScrollBeginDrag}
         data={pages}
         extraData={renderItem}
@@ -454,12 +480,12 @@ export function FreeroamReader({
           page={position.page}
           juz={position.juz}
           chapterName={chapterName}
-          onBack={onClose}
-          onOpenJuz={onOpenMap}
-          onOpenPage={onOpenMap}
-          onOpenSurah={onOpenMap}
-          onSwitchLayout={onSwitchLayout}
-          onSearch={onSearch}
+          onBack={headerBack}
+          onOpenJuz={headerMap}
+          onOpenPage={headerMap}
+          onOpenSurah={headerMap}
+          onSwitchLayout={headerLayout}
+          onSearch={onSearch ? headerSearch : undefined}
           compact={compact}
           onReveal={reveal}
           modeSwitch

@@ -30,11 +30,14 @@ export const initialChrome: ChromeScroll = { ready: false, offset: 0, anchor: 0,
  * Where the chrome stands after the list scrolls to `offset`: tucked by reading down past a
  * threshold, opened by the slightest pull back up, and always open at the very top. Small
  * movements add up (the slow Auto Scroll creeps under a point a tick), and a huge one is a jump
- * that resets the baseline without changing anything.
+ * that resets the baseline without changing anything. `corrected` marks a move the list made by
+ * itself (a page above measured taller than guessed): the baseline shifts with it, and what the
+ * Learner has scrolled so far still counts.
  */
-export function stepChrome(prev: ChromeScroll, offset: number): ChromeScroll {
+export function stepChrome(prev: ChromeScroll, offset: number, corrected = false): ChromeScroll {
   if (!prev.ready) return { ...prev, ready: true, offset, anchor: offset, compact: offset > CHROME.topZone ? false : prev.compact };
   const delta = offset - prev.offset;
+  if (corrected) return { ...prev, offset, anchor: prev.anchor + delta, compact: prev.compact && offset > CHROME.topZone };
   if (Math.abs(delta) < 1) return prev;
   if (Math.abs(delta) > CHROME.jump) return { ...prev, offset, anchor: offset, direction: 0 };
   const direction = delta > 0 ? 1 : -1;
@@ -51,8 +54,8 @@ export function useAdaptiveChrome() {
   const machine = useRef<ChromeScroll>(initialChrome);
   const [compact, setCompact] = useState(false);
 
-  const onOffset = useCallback((offset: number) => {
-    machine.current = stepChrome(machine.current, offset);
+  const onOffset = useCallback((offset: number, corrected = false) => {
+    machine.current = stepChrome(machine.current, offset, corrected);
     setCompact(machine.current.compact);
   }, []);
 
