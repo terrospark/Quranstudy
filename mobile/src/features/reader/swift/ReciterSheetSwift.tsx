@@ -105,7 +105,7 @@ export function ReciterSheetSwift() {
           modifiers={[
             frame({ width: 44, height: 44 }),
             ...(selected
-              ? [background(j.accent), clipShape('circle')]
+              ? [background(j.buttonFill), clipShape('circle')]
               : [strokeBorder({ content: j.outline, style: { lineWidth: 1 }, shape: 'circle' })]),
             ...tappable(playing ? reciterText.stopSampleOf(p.name) : reciterText.hearSample(p.name), () => hear(shown)),
             ...selectedTrait(playing),
@@ -191,7 +191,7 @@ export function ReciterSheetSwift() {
               testID="reciter-hero-sample"
               modifiers={[
                 frame({ width: 60, height: 60 }),
-                background(j.accent),
+                background(j.buttonFill),
                 clipShape('circle'),
                 ...tappable(heroPlaying ? reciterText.stopSample : reciterText.hearSample(current.name), () => hear(current)),
                 ...selectedTrait(heroPlaying),
@@ -235,7 +235,7 @@ export function ReciterSheetSwift() {
                         foregroundStyle(on ? j.buttonInk : j.muted),
                         lineLimit(1),
                         frame({ maxWidth: Infinity, minHeight: 36, maxHeight: 36 }),
-                        ...(on ? [background(j.accent), cornerRadius(18)] : []),
+                        ...(on ? [background(j.buttonFill), cornerRadius(18)] : []),
                       ]}
                     >
                       {label}
@@ -292,7 +292,7 @@ export function ReciterSheetSwift() {
                     padding({ horizontal: 14 }),
                     frame({ height: 36 }),
                     ...(on
-                      ? [background(j.accent), cornerRadius(18)]
+                      ? [background(j.buttonFill), cornerRadius(18)]
                       : [strokeBorder({ content: j.outline, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: 18 })]),
                   ]}
                 >

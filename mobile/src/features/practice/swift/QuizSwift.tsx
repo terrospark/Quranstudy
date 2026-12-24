@@ -122,7 +122,7 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
                       buttonStyle(right ? 'borderedProminent' : 'bordered'),
                       buttonBorderShape('roundedRectangle'),
                       controlSize('large'),
-                      tint(right ? j.chipOn : wrong ? j.error : j.ink),
+                      tint(right ? j.right : wrong ? j.error : j.ink),
                       accessibilityLabel(o),
                       // Not disabled: a disabled button greys out its tint and its mark.
                       // The hook ignores taps once answered.
@@ -132,9 +132,9 @@ export function QuizSwift({ mode, count, chapter, from, to, onClose }: Props) {
                   >
                     <HStack spacing={8}>
                       {right || wrong ? (
-                        <Image systemName={right ? 'checkmark' : 'xmark'} size={15} color={right ? j.buttonInk : j.error} />
+                        <Image systemName={right ? 'checkmark' : 'xmark'} size={15} color={right ? j.rightInk : j.error} />
                       ) : null}
-                      <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.buttonInk : wrong ? j.error : j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>{o}</Text>
+                      <Text modifiers={[swiftFont('uiMedium', 17), foregroundStyle(right ? j.rightInk : wrong ? j.error : j.ink), multilineTextAlignment('center'), frame({ maxWidth: Infinity })]}>{o}</Text>
                     </HStack>
                   </Button>
                 );

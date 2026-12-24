@@ -1,6 +1,7 @@
 import { ACCENTS } from '../accents';
 import { contrast } from '../contrast';
-import { brightest, graceLink, lacquer, mix, streakGround } from '../lacquer';
+import { colourGap } from '../dye';
+import { brightest, doneLink, graceLink, lacquer, mix, streakGround } from '../lacquer';
 import { palette, type Family } from '../palettes';
 
 const families: Family[] = ['lapis', 'pearl', 'aurora', 'solarEclipse', 'noor', 'nightGold', 'paper'];
@@ -37,6 +38,17 @@ describe.each(variants)('lacquer on %s, dark=%s, accent=%s', (family, dark, acce
     expect(contrast(l.paper, l.ground)).toBeGreaterThanOrEqual(7);
     expect(contrast(l.metal, l.ground)).toBeGreaterThanOrEqual(7);
   });
+});
+
+it.each(families)('tells a grace day from the days done when the ornament matches the colour (%s)', (family) => {
+  for (const colour of [null, ...ACCENTS.map((a) => a.hex), '#FFFF00', '#000000', '#FFFFFF', '#808080']) {
+    for (const dark of [false, true]) {
+      const j = palette(family, dark, false, colour, 'same');
+      const { upper, lower, mark } = graceLink(j);
+      for (const half of [upper, lower]) expect({ colour, dark, ok: contrast(mark, half) >= 3 }).toEqual({ colour, dark, ok: true });
+      expect({ colour, dark, gap: colourGap(upper, dark ? doneLink(j) : j.gold) >= 0.06 }).toEqual({ colour, dark, gap: true });
+    }
+  }
 });
 
 it('mixes a translucent colour at its own strength', () => {

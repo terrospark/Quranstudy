@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
-import { graceLink, mix } from '../../theme/lacquer';
+import { doneLink, graceLink, mix } from '../../theme/lacquer';
 import { useJariya } from '../../theme/theme';
 import type { BandLink } from './streakBand';
 
@@ -19,7 +19,7 @@ export const StreakBand = memo(function StreakBand({ links, width, rtl }: { link
   const step = (width - slant) / links.length;
   const m = h / 2;
   const forgiven = graceLink(j);
-  const upper = j.dark ? mix(j.gold, '#FFFFFF', 0.66) : mix(j.gold, '#FFFFFF', 0.12);
+  const upper = doneLink(j);
   const lower = j.dark ? mix(j.gold, '#000000', 0.25) : mix(j.goldText, j.gold, 0.18);
   return (
     <Svg

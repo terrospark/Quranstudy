@@ -9,7 +9,6 @@ export function NextUpCard({ next }: { next: NextUp }) {
     <TodayRow
       testID="next-up-card"
       icon="book"
-      tone="tint"
       subtitle={next.subtitle}
       title={next.title}
       label={`${next.subtitle}, ${next.title}`}

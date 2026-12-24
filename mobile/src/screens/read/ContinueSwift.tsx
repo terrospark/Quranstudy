@@ -24,7 +24,7 @@ export function ContinueSwift({ items, onOpen }: { items: ContinueItem[]; onOpen
       testID="continue-card"
       backdrop={
         <RNHostView>
-          <HeroBackdrop ink={hero.ink} metal={j.gold} />
+          <HeroBackdrop fill={hero.fill} ink={hero.ink} metal={j.gold} />
         </RNHostView>
       }
     >

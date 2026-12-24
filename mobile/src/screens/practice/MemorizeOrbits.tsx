@@ -57,7 +57,6 @@ import { useStartupMark } from "../../ui/startupTiming";
 import { ProfileButton } from "../../ui/ProfileButton";
 import { Card } from "../../ui/primitives/Card";
 import { withAlpha } from "../../theme/contrast";
-import { accentHex } from "../../theme/accents";
 import { useLook } from "../../theme/look";
 import { useJariya } from "../../theme/theme";
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
@@ -207,9 +206,10 @@ export function MemorizeOrbits() {
   const motion = useSkyMotion();
   const theme = useJariya();
   const sky = useMemo(() => skyPalette(theme), [theme]);
-  const accent = accentHex(useLook("accent"));
+  const colour = useLook("colour");
+  const trim = useLook("trim");
   // The orbits are always drawn on a night sky; on a light page that sky is a dusk dome fading into the page.
-  const night = useMemo(() => nightSky(theme, accent), [theme, accent]);
+  const night = useMemo(() => nightSky(theme, colour, trim), [theme, colour, trim]);
   const dome = useMemo(
     () => (sky.dark ? undefined : duskDome(night, prayer.currentPrayer)),
     [sky.dark, night, prayer.currentPrayer],

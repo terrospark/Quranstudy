@@ -11,3 +11,6 @@ export function setLayoutDirection(rtl: boolean): { needsRestart: boolean } {
   I18nManager.forceRTL(rtl);
   return { needsRestart: I18nManager.isRTL !== rtl };
 }
+
+/** Whether the layout on screen now runs right to left. */
+export const isRtlLayout = (): boolean => I18nManager.isRTL;

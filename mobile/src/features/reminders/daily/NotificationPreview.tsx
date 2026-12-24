@@ -78,7 +78,7 @@ export function NotificationPreview() {
       </View>
       <View testID="daily-ayah-preview" style={[styles.card, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
         <View style={styles.cardTop}>
-          <View style={[styles.appIcon, { backgroundColor: j.accent }]}>
+          <View style={[styles.appIcon, { backgroundColor: j.buttonFill }]}>
             <Text style={[styles.appIconText, { color: j.buttonInk }]}>J</Text>
           </View>
           <Text numberOfLines={1} style={[styles.title, { color: j.ink }]}>{notification?.title ?? dailyText.previewApp}</Text>

@@ -1,6 +1,7 @@
 import { router } from '../../../navigation/router';
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../../ui/ThemedSwitch';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { copy } from '../../../copy';
@@ -43,12 +44,11 @@ export function DailyAyahScreen() {
       <View style={styles.stack}>
         <View style={[styles.switchRow, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <Text testID="daily-ayah-summary" style={[styles.summary, { color: j.soft }]}>{summary}</Text>
-          <Switch
+          <ThemedSwitch
             testID="ayah-of-day-switch"
             accessibilityLabel={copy.ayahOfDayTitle}
             value={enabled}
             onValueChange={(next) => void onChange(next)}
-            trackColor={{ true: j.accent, false: j.ringTrack }}
           />
         </View>
         <NotificationPreview />

@@ -34,7 +34,7 @@ export function TodayCard({ plan, started }: { plan: TodayPlan; started: boolean
   return (
     <View testID="ladder-today" style={picture ? styles.popped : undefined}>
       <View style={[styles.card, { backgroundColor: c.fill }]}>
-        {picture ? null : <HeroBackdrop ink={c.ink} metal={j.gold} />}
+        {picture ? null : <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} />}
         <View style={picture ? { paddingEnd: size - 12, minHeight: size - POP } : undefined}>
           {next ? (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: c.ink }]}>

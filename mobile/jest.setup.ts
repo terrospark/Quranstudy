@@ -167,6 +167,14 @@ jest.mock('@expo/ui/swift-ui', () => {
     );
 
   // A slider that keeps its label, spoken value and change callback so tests can drive it.
+  const ColorPicker = (props: Record<string, any>) =>
+    React.createElement(View, {
+      testID: props.testID,
+      accessible: true,
+      accessibilityLabel: props.label,
+      selection: props.selection,
+      onSelectionChange: props.onSelectionChange,
+    });
   const Slider = (props: Record<string, any>) =>
     React.createElement(View, {
       testID: props.testID,
@@ -206,6 +214,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     ProgressView: gauge('ProgressView'),
     LazyVStack,
     LazyHStack,
+    ColorPicker,
     Slider,
     TextField,
     Switch: Toggle,

@@ -208,7 +208,7 @@ export function ReciterPicker({
                 }}
                 style={styles.chipTouch}
               >
-                <View style={[styles.chip, on ? { backgroundColor: j.accent, borderColor: j.accent } : { borderColor: j.outline }]}>
+                <View style={[styles.chip, on ? { backgroundColor: j.buttonFill, borderColor: j.buttonFill } : { borderColor: j.outline }]}>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: on ? j.buttonInk : j.ink }]}>
                     {f.label}
                   </Text>
@@ -297,7 +297,7 @@ function Hero({ reciter, recordings, pick, sample, onHear, onChoose }: HeroProps
           accessibilityLabel={playing ? reciterText.stopSample : reciterText.hearSample(reciter.name)}
           accessibilityState={{ selected: playing }}
           onPress={onHear}
-          style={[styles.heroPlay, { backgroundColor: j.accent }]}
+          style={[styles.heroPlay, { backgroundColor: j.buttonFill }]}
         >
           {sample === 'loading' ? (
             <ActivityIndicator testID="reciter-sample-loading" color={j.buttonInk} />
@@ -339,7 +339,7 @@ function Hero({ reciter, recordings, pick, sample, onHear, onChoose }: HeroProps
                 onPress={() => onChoose(r)}
                 style={styles.segmentTouch}
               >
-                <View style={[styles.segment, on && { backgroundColor: j.accent }]}>
+                <View style={[styles.segment, on && { backgroundColor: j.buttonFill }]}>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.chipText, { color: on ? j.buttonInk : j.muted }]}>
                     {label}
                   </Text>
@@ -422,7 +422,7 @@ function PersonRow({ person, pick, sample, favourite, onChoose, onHear, onFavour
         accessibilityLabel={playing ? reciterText.stopSampleOf(person.name) : reciterText.hearSample(person.name)}
         accessibilityState={{ selected: playing }}
         onPress={() => onHear(shown)}
-        style={[styles.play, selected ? { backgroundColor: j.accent, borderColor: j.accent } : { borderColor: j.outline }]}
+        style={[styles.play, selected ? { backgroundColor: j.buttonFill, borderColor: j.buttonFill } : { borderColor: j.outline }]}
       >
         {sample === 'loading' ? (
           <ActivityIndicator testID="reciter-row-loading" color={selected ? j.buttonInk : j.ink} />

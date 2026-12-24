@@ -94,7 +94,7 @@ export function RootScreen({ letters }: { letters: string }) {
   );
 
   const hero = heroColours(j);
-  const heroFill = hero.stops[0];
+  const heroFill = hero.fill;
   const heroInk = hero.ink;
   const lightBar = contrast('#FFFFFF', heroFill) >= contrast('#000000', heroFill);
 

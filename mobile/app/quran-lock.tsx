@@ -1,7 +1,8 @@
 import { errorText } from '../src/api/errorText';
 import { router } from '../src/navigation/router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../src/ui/ThemedSwitch';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { PIN_RE } from '../src/api/childLink';
 import { ApiError } from '../src/api/client';
@@ -191,7 +192,7 @@ function AndroidQuranLockScreen() {
             <Glass style={styles.card}>
               <View style={styles.permRow}>
                 <Text style={[styles.body, { color: j.ink, flex: 1 }]}>{data.enabled ? copy.quranLockParentOn : copy.quranLockParentOff}</Text>
-                <Switch
+                <ThemedSwitch
                   accessibilityLabel={t('androidLock.toggle')}
                   value={data.enabled}
                   disabled={busy}

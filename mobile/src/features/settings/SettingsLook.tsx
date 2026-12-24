@@ -3,7 +3,6 @@ import { useSampleAyat } from '../reader/useSampleAyat';
 import { router } from '../../navigation/router';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
-import { haptics } from '../../haptics';
 import { useThemeSettings, type GlassLevel } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
@@ -11,10 +10,10 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
 import { useReaderSettings } from '../reader/readerSettings';
 import { MATCH_APP_PAPER, useMushafStyle, type MushafPaperId, type MushafStyleId } from '../reader/mushafStyles';
+import { lookName } from './lookName';
 import { APPEARANCES } from './options';
 import { PillSegments, SettingsItemRow } from './SettingsParts';
 import { settingsText } from './settingsText';
-import { ThemeSwatches } from './ThemeSwatches';
 
 const glassChoices = (): { value: GlassLevel; label: string }[] => [
   { value: 'minimal', label: settingsText.glassSolid },
@@ -68,12 +67,12 @@ function Label({ children }: { children: string }) {
 }
 
 /**
- * The Look card of Settings: a sample Mushaf page, then theme, light or dark, glass and paper, each
- * applied at once, and a row to Customise for accent colour and presets. Sits inside a SettingsCard.
+ * The Look card of Settings: a sample Mushaf page, then light or dark, glass and paper, each applied at
+ * once, and a row naming the theme or colour in use, which leads to Customise. Sits inside a SettingsCard.
  */
 export function SettingsLookCard() {
   const j = useJariya();
-  const family = useThemeSettings((s) => s.family);
+  const name = useThemeSettings(lookName);
   const appearance = useThemeSettings((s) => s.appearance);
   const glass = useThemeSettings((s) => s.glass);
   // The store types only the four printed papers; "Match" is saved through the same field.
@@ -89,16 +88,6 @@ export function SettingsLookCard() {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.note, { color: j.muted }]}>
           {note}
         </Text>
-        <View style={styles.block}>
-          <Label>{copy.settingsTheme}</Label>
-          <ThemeSwatches
-            value={family}
-            onChange={(next) => {
-              void haptics.select();
-              useThemeSettings.getState().setFamily(next);
-            }}
-          />
-        </View>
         <View style={styles.block}>
           <Label>{copy.settingsLookNow}</Label>
           <PillSegments
@@ -132,7 +121,7 @@ export function SettingsLookCard() {
         </View>
       </View>
       <SettingsItemRow
-        item={{ id: 'accent', icon: 'palette', label: settingsText.accentAndPresets, onPress: () => router.push('/customize') }}
+        item={{ id: 'colour', icon: 'palette', label: settingsText.themeAndColour, value: name, onPress: () => router.push('/customize') }}
       />
     </View>
   );

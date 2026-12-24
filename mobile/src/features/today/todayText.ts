@@ -5,7 +5,7 @@ import type { PrayerName } from '../prayer/times';
 export const todayText = {
   get prayerTimesTitle() { return t('settingsPrayerTimes'); },
   get prayerSunrise() { return t('shareTplSunrise'); },
-  get prayerMidnight() { return t('presetMidnight'); },
+  get prayerMidnight() { return t('todayScreen.prayerMidnight'); },
   get prayerLastThird() { return t('todayScreen.prayerLastThird'); },
 };
 

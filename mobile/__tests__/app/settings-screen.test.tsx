@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Appearance, Share, StyleSheet, Text } from 'react-native';
 import { waitFor } from '../../src/test-utils/waitFor';
@@ -109,7 +109,7 @@ describe('Settings tab', () => {
     const headings = screen.getAllByRole('header').map((h) => String(h.props.children)).filter((t) => GROUPS.includes(t));
     expect(headings).toEqual(GROUPS);
     expect(screen.getByTestId('settings-look-preview')).toBeTruthy();
-    expect(screen.getByText(settingsText.accentAndPresets)).toBeTruthy();
+    expect(screen.getByText(settingsText.themeAndColour)).toBeTruthy();
     expect(screen.getByText('English')).toBeTruthy();
     expect(screen.getByText(`${settingsText.footerBy}\n${copy.settingsAppVersionValue(Constants.expoConfig?.version ?? '—')}`)).toBeTruthy();
     // Prayer settings moved to their own screen.
@@ -239,10 +239,13 @@ describe('Settings tab', () => {
     expect(useThemeSettings.getState().appearance).toBe('system');
   });
 
-  it('the Look card switches theme, glass and Mushaf page at once', async () => {
+  it('the Look card names the theme, and switches glass and Mushaf page at once', async () => {
+    useThemeSettings.getState().setFamily('lapis');
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByTestId('settings-theme-lapis')));
-    expect(useThemeSettings.getState().family).toBe('lapis');
+    await until(() => screen.getByText(copy.themeLapis));
+    await act(async () => useThemeSettings.getState().setColour('#C2185B'));
+    expect(screen.getByText('#C2185B')).toBeTruthy();
+    await act(async () => useThemeSettings.getState().setFamily('lapis'));
     await fireEvent.press(screen.getByTestId('settings-glass-minimal'));
     expect(useThemeSettings.getState().glass).toBe('minimal');
     await fireEvent.press(screen.getByTestId('settings-paper-warm'));
@@ -266,7 +269,7 @@ describe('Settings tab', () => {
   it('Customise → Dark → Apply pushes the scheme to UIKit', async () => {
     const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
     await renderRouter(routes, { initialUrl: '/settings' });
-    await fireEvent.press(await until(() => screen.getByTestId('settings-row-accent')));
+    await fireEvent.press(await until(() => screen.getByTestId('settings-row-colour')));
     await fireEvent.press(await until(() => screen.getByText('Dark')));
     expect(useThemeSettings.getState().appearance).not.toBe('dark');
     await fireEvent.press(screen.getByRole('button', { name: copy.customizeApply }));

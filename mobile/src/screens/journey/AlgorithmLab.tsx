@@ -52,7 +52,7 @@ function Action({
     <Text
       accessibilityRole="button"
       onPress={disabled ? undefined : onPress}
-      style={[styles.action, { backgroundColor: j.accent, opacity: disabled ? 0.4 : 1 }]}
+      style={[styles.action, { backgroundColor: j.buttonFill, opacity: disabled ? 0.4 : 1 }]}
     >
       <Text style={[styles.actionText, { color: j.buttonInk }]}>{label}</Text>
     </Text>
