@@ -1,5 +1,6 @@
 import type { Verse } from '../../api/types';
 import { MushafWordText } from '../teacher/MushafAyah';
+import { MushafFaceGroup, ROW_HOLD_MS } from './MushafFace';
 import { useSampleAyat } from './useSampleAyat';
 import { router } from '../../navigation/router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -53,6 +54,7 @@ function Thumbnail({ s }: { s: MushafStyle }) {
           </Text>
         </View>
       </View>
+      <MushafFaceGroup words={[1, 2, 3, 4].flatMap((n) => verse(n)?.words ?? [])} wait={ROW_HOLD_MS}>
       <View style={styles.thumbLine}>
         <ThumbLine verse={verse(1)} ink={s.ink} />
       </View>
@@ -66,6 +68,7 @@ function Thumbnail({ s }: { s: MushafStyle }) {
           )}
         </View>
       ))}
+      </MushafFaceGroup>
     </View>
   );
 }

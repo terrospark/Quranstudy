@@ -4,12 +4,13 @@ import { join } from 'path';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { palette } from '../../../theme/palettes';
-import outlines from '../content/outlines.json';
+import { readOutlinesSync } from '../outlineSource';
 import { signsFor, signsNamed, signsOf, signsTaught } from '../signs';
 import { taughtTexts } from '../taughtTexts';
 import { TaughtWord } from '../TaughtWord';
-import { ABOVE, BELOW, hasShape, wordShape } from '../wordShape';
+import { ABOVE, BELOW, EM, hasShape, wordShape } from '../wordShape';
 
+const outlines = readOutlinesSync()!;
 const ALL = ['u', 'n', 'i', 'a', 'al', 'taa'] as const;
 const RERUN = 'run: python3 tools/words/bake.py';
 
@@ -22,6 +23,7 @@ describe('the baked outlines', () => {
 
   it('were made from the font the lesson uses', () => {
     const font = readFileSync(join(__dirname, '../../../../assets/fonts/ScheherazadeNew-Regular.ttf'));
+    expect(EM).toBe(outlines.em);
     expect([RERUN, outlines.font]).toEqual([RERUN, createHash('sha256').update(font).digest('hex')]);
   });
 });
@@ -62,7 +64,7 @@ describe('the mark on its bead', () => {
   const box = (text: string) => {
     const s = wordShape(text, signsOf(text))!;
     const g = s.glyphs.find((x) => x.mark !== null)!;
-    const [, left, top, right, bottom] = (outlines.glyphs as unknown as [string, number, number, number, number][]).find((o) => o[0] === g.d)!;
+    const [, left, top, right, bottom] = outlines.glyphs.find((o) => o[0] === g.d)!;
     return { s, g, left: g.x + left * g.scale, right: g.x + right * g.scale, top: g.y + top * g.scale, bottom: g.y + bottom * g.scale };
   };
 

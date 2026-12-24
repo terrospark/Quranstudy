@@ -13,6 +13,7 @@ import { quranLtr } from '../../ui/quranDirection';
 import { initialQuizState, isAnswered, isLast, quizReducer } from '../practice/quiz';
 import type { RecitePassage } from '../recite/useRecitePassage';
 import { MushafAyah, MushafWordText, wordsOnly } from '../teacher/MushafAyah';
+import { MushafFaceGroup } from '../reader/MushafFace';
 import { mergeTallies, type AyahTally } from './grade';
 import { HiddenWords, printed } from './HiddenWords';
 import { ReciteRun } from './HifzTestSession';
@@ -185,11 +186,16 @@ export function QuizSession({ passage, kind, surahAyat, rand, reciteReady, onDon
                   {(ink) => <AyahText ayah={o} size={24} color={ink} />}
                 </Option>
               ))
-            : q.options.map((o, i) => (
-                <Option key={`${i}:${o.text}`} text={o.text} state={optionState(i)} onPress={() => pick(i)}>
-                  {(ink) => <MushafWordText word={printed(o)} size={24} color={ink} accessibilityLabel={null} />}
-                </Option>
-              ))}
+            : (
+              // Options in two faces would tell them apart by more than the word.
+              <MushafFaceGroup words={q.options.map(printed)}>
+                {q.options.map((o, i) => (
+                  <Option key={`${i}:${o.text}`} text={o.text} state={optionState(i)} onPress={() => pick(i)}>
+                    {(ink) => <MushafWordText word={printed(o)} size={24} color={ink} accessibilityLabel={null} />}
+                  </Option>
+                ))}
+              </MushafFaceGroup>
+            )}
           {one && !answered ? <ActionButton label={copy.hifzTestRevealRecite} variant="tinted" icon="mic" onPress={() => setReciting(true)} /> : null}
         </View>
       )}

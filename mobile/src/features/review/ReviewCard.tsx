@@ -1,14 +1,13 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import Animated, { FadeOut } from 'react-native-reanimated';
 import { useVerseByKey } from '../../api/hifz';
 import { copy } from '../../copy';
 import { useChapters, useRecitation } from '../../api/queries';
 import type { Verse } from '../../api/types';
 import { usePlayer } from '../../audio/player';
-import { FADE_MS } from '../../theme/motion';
 import { useJariya } from '../../theme/theme';
+import { MAX_FONT_SCALE } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { Glass } from '../../ui/Glass';
@@ -16,22 +15,27 @@ import { Shimmer } from '../../ui/Shimmer';
 import { useReaderSettings } from '../reader/readerSettings';
 import { useMemorizeReciter } from '../memorize/memorizeReciter';
 import { translationForDisplay } from '../reader/VerseTile';
+import { MushafFaceGroup } from '../reader/MushafFace';
 import { MushafAyah } from '../teacher/MushafAyah';
 
 export const chapterOf = (key: string): number => Number(key.split(':')[0]) || 0;
+/** Largest a word is drawn, whatever the two text sizes add up to: a long word still fits a narrow phone. */
+const LARGEST = 56;
 const verseOf = (key: string): number => Number(key.split(':')[1]) || 0;
 
 interface ReviewCardProps {
   verseKey: string;
+  /** Words uncovered so far with "Stuck?". */
+  shown: number;
   revealed: boolean;
 }
 
 /**
- * One ayah to recite from memory. Before Reveal only the cover is drawn; on Reveal the
- * text appears at once and the cover fades out over it. The Quran text never animates.
- * The Reveal button sits under the card, in the session.
+ * One ayah to recite from memory. Before any help only the cover is drawn. "Stuck?" lays out the whole
+ * ayah with its words still covered and uncovers them one by one, so nothing on the page ever moves.
+ * The Quran text never animates. The buttons sit at the foot of the session.
  */
-export function ReviewCard({ verseKey, revealed }: ReviewCardProps) {
+export function ReviewCard({ verseKey, shown, revealed }: ReviewCardProps) {
   const j = useJariya();
   const chapter = chapterOf(verseKey);
   const chapters = useChapters();
@@ -48,19 +52,23 @@ export function ReviewCard({ verseKey, revealed }: ReviewCardProps) {
   return (
     <Glass style={styles.card}>
       <Text style={[styles.title, { color: j.soft }]}>{title}</Text>
-      {revealed ? (
-        <Revealed verse={verse} url={url} title={title} />
-      ) : (
-        <Animated.View exiting={FadeOut.duration(FADE_MS)} style={styles.cover}>
-          <Text style={[styles.prompt, { color: j.ink }]}>{copy.reciteFromMemory}</Text>
-          <Text style={[styles.hint, { color: j.soft }]}>{copy.reviewPrompt}</Text>
-        </Animated.View>
-      )}
+      {/* Here from the start, so the wait for the page font is over by the time a word is asked for. */}
+      <MushafFaceGroup words={verse.data?.words ?? []} showing={verseKey}>
+        {revealed || shown > 0 ? (
+          <Passage verse={verse} url={url} title={title} shown={revealed ? undefined : shown} />
+        ) : (
+          <View style={styles.cover}>
+            <Text style={[styles.prompt, { color: j.ink }]}>{copy.reciteFromMemory}</Text>
+            <Text style={[styles.hint, { color: j.soft }]}>{copy.reviewPrompt}</Text>
+          </View>
+        )}
+      </MushafFaceGroup>
     </Glass>
   );
 }
 
-function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: string | null; title: string }) {
+/** The ayah: `shown` words of it, or all of it with its meaning and its recitation. */
+function Passage({ verse, url, title, shown }: { verse: UseQueryResult<Verse>; url: string | null; title: string; shown?: number }) {
   const j = useJariya();
   const fontScale = useReaderSettings((s) => s.fontScale);
   const playWord = usePlayer((s) => s.playWord);
@@ -77,45 +85,53 @@ function Revealed({ verse, url, title }: { verse: UseQueryResult<Verse>; url: st
     );
   }
 
+  const size = 30 * fontScale;
   const translation = verse.data.translations[0]?.text;
   return (
     <View style={styles.revealed}>
-      <MushafAyah verse={verse.data} size={30 * fontScale} align="start" asOne />
-      {translation ? (
-        <Text style={[styles.translation, { color: j.soft }]}>{translationForDisplay(translation)}</Text>
+      <MushafAyah verse={verse.data} size={size} maxScale={Math.min(MAX_FONT_SCALE, Math.max(1, LARGEST / size))} align="start" asOne shown={shown} />
+      {shown === undefined ? (
+        <>
+          {translation ? (
+            <Text style={[styles.translation, { color: j.soft }]}>{translationForDisplay(translation)}</Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={copy.playAyah(title)}
+            accessibilityState={{ disabled: !url }}
+            disabled={!url}
+            onPress={() => url && void playWord(url)}
+            style={[styles.play, { backgroundColor: j.tintFill }]}
+          >
+            <Icon name="play" color={url ? j.tintInk : j.muted} size={20} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.playText, { color: url ? j.tintInk : j.muted }]}>{copy.listen}</Text>
+          </Pressable>
+        </>
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.playAyah(title)}
-        accessibilityState={{ disabled: !url }}
-        disabled={!url}
-        onPress={() => url && void playWord(url)}
-        style={[styles.play, { borderColor: url ? j.accent : j.outline }]}
-      >
-        <Icon name="play" color={url ? j.accent : j.muted} size={22} />
-      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, gap: 16 },
+  card: { flexGrow: 1, padding: 20, gap: 16 },
   title: { fontFamily: 'Inter-SemiBold', fontSize: 15, lineHeight: 20, textAlign: 'center' },
-  cover: { paddingVertical: 32, paddingHorizontal: 20, alignItems: 'center', gap: 12 },
+  cover: { flexGrow: 1, justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 20, alignItems: 'center', gap: 12 },
   prompt: { fontFamily: 'Fraunces-SemiBold', fontSize: 28, lineHeight: 34, textAlign: 'center' },
   hint: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   loading: { gap: 12 },
   shortLine: { width: '70%' },
-  revealed: { gap: 16 },
+  revealed: { flexGrow: 1, gap: 16 },
   translation: { fontFamily: 'Inter-Regular', fontSize: 17, lineHeight: 24 },
   play: {
-    minHeight: 48,
-    minWidth: 48,
+    // At the foot of the page, so the ayah and its meaning stay together at the top.
+    marginTop: 'auto',
+    minHeight: 52,
     paddingHorizontal: 20,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    alignSelf: 'flex-start',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  playText: { fontFamily: 'Inter-SemiBold', fontSize: 17 },
 });

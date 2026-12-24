@@ -583,6 +583,10 @@ const shaped = {
   grammarMastered: (n: number, total: number) =>
     t("grammarMastered", { n, total }),
   grammarProgress: (i: number, n: number) => t("grammarProgress", { i, n }),
+  todayRight: (meaning: string) => t("todayRight", { meaning }),
+  todayWrong: (picked: string, meaning: string) => t("todayWrong", { picked, meaning }),
+  todayLit: (meaning: string) => t("todayLit", { meaning }),
+  todayPairOther: (meaning: string) => t("todayPairOther", { meaning }),
   teacherScore: (correct: number, total: number) => t("teacherScore", { correct, total }),
   teacherSlips: (count: number) => t("teacherSlips", { count }),
   teacherWordOf: (n: number, total: number, gloss: string) => t("teacherWordOf", { n, total, gloss }),

@@ -83,7 +83,7 @@ function LookCard({ word, i, across, waypointId }: { word: ArEn; i: number; acro
 }
 
 /**
- * The first thing a Level 1 rung shows (ADR 0030): its new words, seen and heard before any rule.
+ * The first thing a rung above the letters shows (ADR 0030): its new words, seen and heard before any rule.
  * The cards run from the right, the way Arabic is read.
  */
 export function LookPage({ words, n, of, waypointId }: { words: readonly ArEn[]; n: number; of: number; waypointId: string }) {

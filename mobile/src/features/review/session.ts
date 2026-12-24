@@ -4,6 +4,8 @@ export interface ReviewState {
   /** Verse keys, fixed when the session starts. */
   queue: string[];
   index: number;
+  /** Words uncovered with "Stuck?"; more than 0 means the Learner took help on this ayah. */
+  shown: number;
   revealed: boolean;
   /**
    * The result chosen for each ayah. The entry for `pending` or `failed` is not
@@ -18,6 +20,8 @@ export interface ReviewState {
 }
 
 export type ReviewAction =
+  /** "Stuck?": one more word. `total` is how many words the ayah has, undefined until it is here. */
+  | { type: 'hint'; total?: number }
   | { type: 'reveal' }
   | { type: 'answer'; key: string; result: ReviewResult }
   | { type: 'answerOk'; key: string }
@@ -32,6 +36,7 @@ export function initialReviewState(keys: readonly string[]): ReviewState {
   return {
     queue,
     index: 0,
+    shown: 0,
     revealed: false,
     answered: {},
     pending: null,
@@ -46,6 +51,14 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
   if (state.done) return state;
   const current = state.queue[state.index];
   switch (action.type) {
+    case 'hint': {
+      if (state.revealed) return state;
+      // Not here yet: the first word is asked for, and shows when the ayah lands.
+      if (action.total === undefined) return state.shown ? state : { ...state, shown: 1 };
+      const shown = Math.min(state.shown + 1, action.total);
+      // The last word uncovers the ayah; one sent without its words can only be shown whole.
+      return { ...state, shown: Math.max(shown, 1), revealed: shown >= action.total };
+    }
     case 'reveal':
       return state.revealed ? state : { ...state, revealed: true };
     case 'answer':
@@ -61,6 +74,7 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       return {
         ...state,
         index,
+        shown: 0,
         revealed: false,
         pending: null,
         failed: null,

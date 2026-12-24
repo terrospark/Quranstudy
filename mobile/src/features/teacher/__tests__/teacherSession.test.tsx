@@ -24,7 +24,10 @@ jest.mock('../../../api/teacher', () => ({
   useSlate: () => ({ mutate: jest.fn() }),
 }));
 const mockReplace = jest.fn();
-jest.mock('../../../navigation/router', () => ({ router: { replace: (to: string) => mockReplace(to) } }));
+const mockDismissTo = jest.fn();
+jest.mock('../../../navigation/router', () => ({
+  router: { replace: (to: string) => mockReplace(to), dismissTo: (to: string) => mockDismissTo(to) },
+}));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), success: jest.fn(), warn: jest.fn() } }));
 jest.mock('../../../audio/player', () => ({ usePlayer: { getState: () => ({ playWord: jest.fn() }) } }));
@@ -170,5 +173,14 @@ describe('a lesson that does not load', () => {
     await fireEvent.press(await screen.findByTestId('retry'));
     expect(refetch).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText(copy.teacherNextSession)).toBeTruthy());
+  });
+});
+
+describe('leaving an ayah lesson', () => {
+  it('goes to the page the ayah lights up, not to the Learn tab', async () => {
+    await open();
+    await fireEvent.press(await screen.findByLabelText(copy.cancel));
+    expect(mockDismissTo).toHaveBeenCalledWith('/practice/fatihah');
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

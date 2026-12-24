@@ -5,7 +5,7 @@ import { layoutOf } from './pages';
 import { noteWords } from './signs';
 
 /**
- * Every Arabic text drawn by `TaughtWord`: the words of Level 1's look pages, its notice pages, the
+ * Every Arabic text drawn by `TaughtWord`: the words of the look pages above the Ground, its notice pages, the
  * words the note shows large, and the ending card. tools/words/bake.py draws exactly these, and a test
  * fails when one has no outline.
  */

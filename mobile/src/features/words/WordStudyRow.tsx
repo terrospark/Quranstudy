@@ -12,6 +12,7 @@ import { useReaderSettings } from '../reader/readerSettings';
 import { useVerseAlone } from '../reader/useVerse';
 import { translationForDisplay } from '../reader/VerseTile';
 import { MushafWordText } from '../teacher/MushafAyah';
+import { ROW_HOLD_MS } from '../reader/MushafFace';
 
 /**
  * One use of the word: the ayah key, the word as the Mushaf prints it (tinted, static), its gloss and the
@@ -42,7 +43,7 @@ export const WordStudyRow = memo(function WordStudyRow({ occurrence }: { occurre
         <Text style={[styles.key, { color: j.muted }]}>{verseKey}</Text>
         {word ? (
           <View style={[styles.wordBox, { backgroundColor: hl.word }]}>
-            <MushafWordText word={word} size={26} color={j.ink} />
+            <MushafWordText word={word} size={26} color={j.ink} wait={ROW_HOLD_MS} />
           </View>
         ) : verse || failed ? null : (
           <Shimmer width={72} height={36} radius={8} />

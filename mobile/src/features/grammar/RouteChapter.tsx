@@ -23,7 +23,6 @@ import { ListenPage } from './Listen';
 import { HearPage } from './HearPage';
 import { RoundBack, leaveGrammar, openStep } from './grammarNav';
 import { LookPage } from './LookPage';
-import { MeetPage } from './MeetPage';
 import { NoteBody, NoteSheet } from './NoteSheet';
 import { NoticePage } from './NoticePage';
 import { NextBar, type NextAction } from './PageNext';
@@ -47,7 +46,6 @@ const KIND: Record<LessonPage['kind'], () => string> = {
   look: () => copy.chapterKindLook,
   notice: () => copy.chapterKindNotice,
   note: () => copy.chapterKindNote,
-  meet: () => copy.chapterKindMeet,
   put: () => copy.chapterKindPut,
   correct: () => copy.chapterKindCorrect,
   teach: () => copy.chapterKindTeach,
@@ -65,7 +63,7 @@ const KIND: Record<LessonPage['kind'], () => string> = {
 };
 
 /** Pages that ask something: they offer the way on once they are answered, and can be skipped before. */
-const OWN_NEXT: ReadonlySet<LessonPage['kind']> = new Set<LessonPage['kind']>(['notice', 'listen', 'hear', 'family', 'meet', 'put', 'correct', 'drill', 'ayah']);
+const OWN_NEXT: ReadonlySet<LessonPage['kind']> = new Set<LessonPage['kind']>(['notice', 'listen', 'hear', 'family', 'put', 'correct', 'drill', 'ayah']);
 
 /**
  * One chapter of the Arabic Ladder as a little book (ADR 0020, after ADR 0015): one idea per page,
@@ -276,7 +274,6 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
                   />
                 ) : null}
                 {page.kind === 'family' ? <FamilyPage family={page.family} onNext={() => go(at + 1)} /> : null}
-                {page.kind === 'meet' ? <MeetPage meeting={page.meeting} onNext={() => go(at + 1)} /> : null}
                 {page.kind === 'put' ? <PutPage task={page.task} seed={visit} onNext={() => go(at + 1)} /> : null}
                 {page.kind === 'correct' ? <CorrectPage correction={page.correction} onNext={() => go(at + 1)} /> : null}
                 {page.kind === 'drill' ? (

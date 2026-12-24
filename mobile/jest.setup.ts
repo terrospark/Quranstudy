@@ -382,3 +382,10 @@ jest.mock('./src/features/reader/widthTableSource', () => {
     readWidthTableSync: read,
   };
 });
+
+/** The outlines of the taught words are an asset too, read by tests at once from the same file. */
+jest.mock('./src/features/grammar/outlineSource', () => {
+  const read = () =>
+    JSON.parse(jest.requireActual('fs').readFileSync(jest.requireActual('path').join(__dirname, 'assets/data/taught-words.outlines'), 'utf8'));
+  return { readOutlines: async () => read(), readOutlinesSync: read };
+});

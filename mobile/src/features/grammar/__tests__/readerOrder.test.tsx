@@ -28,7 +28,8 @@ jest.mock('../shuffle', () => ({ ...jest.requireActual('../shuffle'), newVisit: 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../../api/queries', () => ({ ...jest.requireActual('../../../api/queries'), useActiveLearnerId: () => 'L1', useVerseByKey: () => ({ data: undefined, isError: false, refetch: jest.fn() }) }));
 
-const LEVEL_1 = ROUTE.filter((w) => w.id.startsWith('b1-')).map((w) => w.id);
+/** Every rung after the letters: Levels 1, 2 and 3. */
+const READERS = ROUTE.filter((w) => !w.id.startsWith('g-')).map((w) => w.id);
 const indexOf = (rung: string, id: string) => lessonPages(rung).findIndex((p) => pageId(p) === id);
 const openAt = async (rung: string, id: string) => {
   await render(<RouteChapterScreen waypointId={rung} />);
@@ -42,9 +43,9 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('the page order of Level 1 (ADR 0030)', () => {
+describe('the page order of Levels 1 to 3 (ADR 0030, ADR 0033)', () => {
   it('is look, talk, notice, practise, read, and only then the note and the word list', () => {
-    for (const id of LEVEL_1) {
+    for (const id of READERS) {
       const kinds = lessonPages(id).map((p) => p.kind).join(',');
       expect([id, kinds]).toEqual([
         id,
@@ -55,9 +56,14 @@ describe('the page order of Level 1 (ADR 0030)', () => {
     }
   });
 
-  it('leaves every other level as it was', () => {
-    const others = CHAPTERS.filter((c) => !c.id.startsWith('b1-'));
-    expect(others.length).toBeGreaterThan(40);
+  it('is the order of all 89 rungs after the letters', () => {
+    expect(READERS).toHaveLength(24 + 31 + 34);
+    for (const id of READERS) expect([id, layoutOf(id)]).toEqual([id, 2]);
+  });
+
+  it('leaves the letters as they were', () => {
+    const others = CHAPTERS.filter((c) => c.id.startsWith('g-'));
+    expect(others).toHaveLength(10);
     for (const c of others) {
       const kinds = lessonPages(c.id).map((p) => p.kind);
       expect(layoutOf(c.id)).toBe(1);
@@ -67,7 +73,7 @@ describe('the page order of Level 1 (ADR 0030)', () => {
   });
 
   it('shares the words out over look pages, those with a picture first, at most four a page and none left alone', () => {
-    for (const id of LEVEL_1) {
+    for (const id of READERS) {
       const words = chapterFor(id)!.words;
       const pages = lessonPages(id).flatMap((p) => (p.kind === 'look' ? [p.words] : []));
       const seen = words.filter((w) => pictureFor(w.ar) !== null);
@@ -79,7 +85,7 @@ describe('the page order of Level 1 (ADR 0030)', () => {
   });
 
   it('puts a missed question back among the questions, before the story and the note', () => {
-    for (const id of LEVEL_1) {
+    for (const id of READERS) {
       const missed = practiceFor(id)[0].id;
       const pages = withAgain(lessonPages(id), [missed]);
       const again = pages.findIndex((p) => p.kind === 'drill' && p.again);
@@ -107,14 +113,14 @@ function onPage(p: LessonPage, id: string): { needs: readonly string[]; teaches:
   return { needs: [], teaches: [] };
 }
 
-/** Every word a Level 1 page asks for before any page has shown it, walking the ladder page by page. */
+/** Every word a page after the letters asks for before any page has shown it, walking the ladder page by page. */
 function tooSoon(pagesOf: (id: string) => LessonPage[]): string[] {
   const known = new Set<string>();
   const out: string[] = [];
-  for (const { id } of ROUTE.filter((w) => w.level <= 1)) {
+  for (const { id } of ROUTE) {
     for (const p of pagesOf(id)) {
       const { needs, teaches } = onPage(p, id);
-      if (id.startsWith('b1-'))
+      if (!id.startsWith('g-'))
         for (const w of needs.flatMap(arabicWords)) if (!shapes(w).some((f) => known.has(f))) out.push(`${id} ${pageId(p)} ${w}`);
       for (const w of teaches.flatMap(arabicWords)) shapes(w).forEach((f) => known.add(f));
     }
@@ -123,7 +129,7 @@ function tooSoon(pagesOf: (id: string) => LessonPage[]): string[] {
 }
 
 describe('no word before the page that shows it', () => {
-  it('holds on every page of Level 1, in the order the pages are turned', () => {
+  it('holds on every page of Levels 1 to 3, in the order the pages are turned', () => {
     expect(tooSoon((id) => lessonPages(id))).toEqual([]);
   });
 
@@ -155,11 +161,18 @@ describe('a place kept on the phone', () => {
     expect(screen.getByTestId('beads').props.accessibilityValue).toEqual({ text: copy.chapterPageOf(4, lessonPages('b1-02').length + 1) });
   });
 
-  it('in another level opens where it was left, and is kept as it always was', async () => {
-    keep('b2-01', { visit: 0, at: 3, picks: {} });
+  it('from the old order of Levels 2 and 3 opens at the cover too', async () => {
+    keep('b2-01', { visit: 0, at: 3, picks: { [practiceFor('b2-01')[0].id]: false } });
     await render(<RouteChapterScreen waypointId="b2-01" />);
-    expect(screen.getByTestId(`lesson-page-${pageId(lessonPages('b2-01')[3])}`)).toBeTruthy();
-    expect(useRoute.getState().places.L1['b2-01']).toEqual({ visit: 0, at: 3, picks: {} });
+    expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
+    expect(useRoute.getState().places.L1?.['b2-01']).toBeUndefined();
+  });
+
+  it('in the letters opens where it was left, and is kept as it always was', async () => {
+    keep('g-01', { visit: 0, at: 3, picks: {} });
+    await render(<RouteChapterScreen waypointId="g-01" />);
+    expect(screen.getByTestId(`lesson-page-${pageId(lessonPages('g-01')[3])}`)).toBeTruthy();
+    expect(useRoute.getState().places.L1['g-01']).toEqual({ visit: 0, at: 3, picks: {} });
   });
 
   it('is forgotten at the cover when nothing was answered, and at the end', async () => {
@@ -212,7 +225,7 @@ describe('the look page', () => {
       expect(said.every((s) => s?.length > 5)).toBe(true);
       expect(new Set(said).size).toBe(said.length);
     }
-    for (const id of LEVEL_1) expect([id, coverPicture(id) !== null]).toEqual([id, true]);
+    for (const id of READERS) expect([id, coverPicture(id) !== null]).toEqual([id, true]);
     expect(coverPicture('b1-99')).toBeNull();
   });
 
@@ -236,7 +249,7 @@ describe('the look page', () => {
 });
 
 describe('the notice page', () => {
-  it('has three words and one place that is the answer, in Level 1 only', () => {
+  it('has three words and one place that is the answer, only where the page order has a notice page', () => {
     for (const [id, n] of Object.entries(NOTICE)) {
       expect(layoutOf(id)).toBe(2);
       expect(n.words).toHaveLength(3);

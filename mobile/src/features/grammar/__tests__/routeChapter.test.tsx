@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { copy } from '../../../copy';
 import { CHAPTERS, chapterFor } from '../chapters';
 import { GrammarRouteScreen } from '../GrammarRoute';
-import { lessonPages, pageId, splitRuns } from '../pages';
+import { lessonPages, pageId, plain, splitRuns } from '../pages';
 import { PRACTICE, practiceFor } from '../practice';
 import { LEVELS, ROUTE, chapterTally, levelRungs, nextChapter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
@@ -142,25 +142,26 @@ describe('RouteChapterScreen, a book of pages', () => {
   });
 
   it('turns forward and back with the page buttons, and stops at the ends', async () => {
-    const c = chapterFor('b2-01')!;
-    await render(<RouteChapterScreen waypointId="b2-01" />);
+    const c = chapterFor('g-01')!;
+    await render(<RouteChapterScreen waypointId="g-01" />);
     expect(screen.getByTestId('page-back').props.accessibilityState).toMatchObject({ disabled: true });
-    for (const id of ['words', 'meet', 'teach-0']) {
+    for (const id of ['teach-0', 'words']) {
       await fireEvent.press(screen.getByTestId('page-next'));
       expect(screen.getByTestId(`lesson-page-${id}`)).toBeTruthy();
     }
-    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(c.teach[0]);
-    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('page-back'));
+    await fireEvent.press(screen.getByTestId('page-back'));
+    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(plain(c.teach[0]));
+    await fireEvent.press(screen.getByTestId('page-back'));
     expect(screen.getByTestId('lesson-page-cover')).toBeTruthy();
-    await openPage('b2-01', 'finish');
+    await openPage('g-01', 'finish');
     expect(screen.queryByTestId('page-next')).toBeNull();
   });
 
   it('sets the Arabic inside an explanation apart from the English', async () => {
-    const pages = lessonPages('b2-01');
+    const pages = lessonPages('g-01');
     const n = pages.findIndex((p) => p.kind === 'teach' && ARABIC.test(p.text));
     expect(n).toBeGreaterThan(0);
-    await render(<RouteChapterScreen waypointId="b2-01" />);
+    await render(<RouteChapterScreen waypointId="g-01" />);
     await fireEvent.press(screen.getByTestId(`bead-${n}`));
     expect(screen.getAllByTestId('teach-arabic').length).toBeGreaterThan(0);
   });
@@ -188,11 +189,11 @@ describe('RouteChapterScreen, a book of pages', () => {
   });
 
   it('says try another on a miss, explains on the right pick, then turns to the next page', async () => {
-    const [d1] = practiceFor('b2-01');
-    const ids = lessonPages('b2-01').map(pageId);
+    const [d1] = practiceFor('g-01');
+    const ids = lessonPages('g-01').map(pageId);
     const after = ids[ids.indexOf(`drill-${d1.id}`) + 1];
-    await render(<RouteChapterScreen waypointId="b2-01" />);
-    await openPage('b2-01', `drill-${d1.id}`);
+    await render(<RouteChapterScreen waypointId="g-01" />);
+    await openPage('g-01', `drill-${d1.id}`);
     const wrong = d1.options.findIndex((_, i) => i !== d1.answer);
     await fireEvent.press(screen.getByTestId(`drill-option-${wrong}`));
     expect(screen.getByTestId('drill-try')).toBeTruthy();
@@ -310,14 +311,14 @@ describe('spoken Arabic in a chapter (ADR 0021)', () => {
   });
 
   it('reads a voiced phrase of an explanation aloud when it is tapped, and draws its line under the Arabic only', async () => {
-    const pages = lessonPages('b2-01');
+    const pages = lessonPages('g-07');
     const n = pages.findIndex((p) => p.kind === 'teach' && splitRuns(p.text).some((r) => r.ar && clipFor(r.text) !== null));
     expect(n).toBeGreaterThan(0);
     const page = pages[n];
     if (page.kind !== 'teach') return;
     const arabic = splitRuns(page.text).filter((r) => r.ar);
     const at = arabic.findIndex((r) => clipFor(r.text) !== null);
-    await render(<RouteChapterScreen waypointId="b2-01" />);
+    await render(<RouteChapterScreen waypointId="g-07" />);
     await fireEvent.press(screen.getByTestId(`bead-${n}`));
     const phrases = screen.getAllByTestId('teach-arabic');
     expect(phrases).toHaveLength(arabic.length);
@@ -326,7 +327,7 @@ describe('spoken Arabic in a chapter (ADR 0021)', () => {
     // One line per word of each voiced phrase, inside that word's own box: never under the English.
     const words = arabic.filter((r) => clipFor(r.text) !== null).reduce((sum, r) => sum + r.text.trim().split(/\s+/).length, 0);
     expect(screen.getAllByTestId('teach-line')).toHaveLength(words);
-    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(page.text);
+    expect(screen.getByTestId('teach-text').props.accessibilityLabel).toBe(plain(page.text));
     // No text-engine underline anywhere on the page: the lines are views under the Arabic words.
     expect(JSON.stringify(screen.toJSON())).not.toContain('textDecorationLine');
     // Every character of the explanation is still on the page.
@@ -334,16 +335,16 @@ describe('spoken Arabic in a chapter (ADR 0021)', () => {
   });
 
   it('shows a vowel mark in a chip of its own, with its name inside and not repeated after it', async () => {
-    const pages = lessonPages('b2-05');
-    const n = pages.findIndex((p) => p.kind === 'teach' && p.text.includes('(damma)'));
-    expect(n).toBeGreaterThan(0);
+    const at = chapterFor('b2-05')!.teach.findIndex((t) => t.includes('(damma)'));
+    expect(at).toBeGreaterThanOrEqual(0);
     await render(<RouteChapterScreen waypointId="b2-05" />);
-    await fireEvent.press(screen.getByTestId(`bead-${n}`));
-    const chips = screen.getAllByTestId('teach-mark');
+    await openPage('b2-05', 'note');
+    const idea = within(screen.getAllByTestId('teach-text')[at]);
+    const chips = idea.getAllByTestId('teach-mark');
     expect(chips).toHaveLength(2);
     expect(chips[0]).toHaveTextContent(/damma/);
     expect(chips[1]).toHaveTextContent(/fatha/);
-    expect(screen.getByTestId('teach-text')).not.toHaveTextContent(/\(damma\)|\(fatha\)/);
+    expect(screen.getAllByTestId('teach-text')[at]).not.toHaveTextContent(/\(damma\)|\(fatha\)/);
     // A chip has a fixed height below the line height, so it cannot reach the lines around it.
     expect(chips[0].props.style).toEqual(expect.arrayContaining([expect.objectContaining({ height: 30 })]));
   });

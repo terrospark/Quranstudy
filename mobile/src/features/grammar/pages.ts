@@ -14,27 +14,13 @@ import { hearRounds, type HearRound } from './soundPairs';
 import { storyOf } from './story';
 import { listenRounds, type ListenRound } from './voice';
 
-/** A sentence met before it is explained: the Learner guesses, and nothing is marked wrong. */
-export interface Meeting {
-  ar: string;
-  options: readonly string[];
-  answer: number;
-}
-
 /**
- * A rung as a book of pages (ADR 0020, ADR 0029), turned one at a time. Level 1 has an order of its
- * own (ADR 0030, `readerPages`); everywhere else each idea is followed at once by the questions that
- * test it.
- * Order: cover, the words, a sentence to guess at, each idea with its questions, the ending card
- * where the rung has one, a listening game, two close sounds to tell apart in the Ground, the
- * examples, the words of one root side by side where a family is complete, a sentence to put back
- * together, a word to spell, a student's line to correct, the questions left over and those from
- * older rungs, two lines of the family story, a word or two the Quran repeats, a real ayah to find
- * the idea in, and the closing page.
+ * A rung as a book of pages (ADR 0020, ADR 0029), turned one at a time. Levels 1, 2 and 3 follow the
+ * Madinah readers: see and hear, practise, read, and only then the rule (ADR 0030, ADR 0033). In the
+ * Ground, which teaches the letters, each idea is followed at once by the questions that test it.
  */
 export type LessonPage =
   | { kind: 'cover' }
-  | { kind: 'meet'; meeting: Meeting }
   | { kind: 'look'; words: readonly ArEn[]; n: number; of: number }
   | { kind: 'notice'; notice: Notice }
   | { kind: 'note' }
@@ -54,11 +40,11 @@ export type LessonPage =
   | { kind: 'finish' };
 
 /**
- * Which order a rung's pages are in: 2 for Level 1, which follows the Madinah readers (ADR 0030), 1
- * for every other rung. A place kept under one order means nothing under the other, so it is kept
- * with this number.
+ * Which order a rung's pages are in: 1 for the Ground, 2 for every level above it, which follows the
+ * Madinah readers (ADR 0030, ADR 0033). A place kept under one order means nothing under the other, so
+ * it is kept with this number.
  */
-export const layoutOf = (waypointId: string): 1 | 2 => (waypointId.startsWith('b1-') ? 2 : 1);
+export const layoutOf = (waypointId: string): 1 | 2 => (waypointId.startsWith('g-') ? 1 : 2);
 
 /** The most word cards on one page: what a small phone shows without the pictures shrinking to nothing. */
 export const LOOK_MOST = 4;
@@ -80,18 +66,6 @@ export const picturesFirst = (words: readonly ArEn[]): ArEn[] => {
   return [...words.filter(seen), ...words.filter((w) => !seen(w))];
 };
 
-const isGround = (waypointId: string) => waypointId.startsWith('g-');
-
-/** The first example, with the meanings of two others beside its own. Not in the Ground, where examples are letters. */
-export function meetingFor(waypointId: string, visit = 0): Meeting | null {
-  const examples = chapterFor(waypointId)?.examples ?? [];
-  if (isGround(waypointId) || examples.length === 0) return null;
-  const [first, ...rest] = examples;
-  const others = [...new Set(rest.map((e) => e.en))].filter((en) => en !== first.en).slice(0, 2);
-  if (others.length < 2) return null;
-  return mixed({ ar: first.ar, options: [first.en, ...others], answer: 0 }, seedOf(`${waypointId}.meet`) + visit);
-}
-
 /**
  * The pages of a rung. `visit` changes on every opening: the options change places, and another
  * sentence and word are asked for, so an answer can be known but not remembered by where it sat.
@@ -111,7 +85,6 @@ export function lessonPages(waypointId: string, visit = 0): LessonPage[] {
   const one = (tasks: readonly PutBack[]): LessonPage[] =>
     tasks.length > 0 ? [{ kind: 'put', task: tasks[(seedOf(waypointId) + visit) % tasks.length] }] : [];
 
-  const meeting = meetingFor(waypointId, visit);
   const rounds = listenRounds(chapter.words).map((r, i) => mixed(r, seedOf(`${waypointId}.listen.${i}`) + visit));
   const hear = hearRounds(waypointId, visit);
   const family = familyOf(waypointId, visit);
@@ -119,7 +92,7 @@ export function lessonPages(waypointId: string, visit = 0): LessonPage[] {
   // A letter means nothing before its first explanation, so in the Ground the tiles follow it.
   const ayah = ayahOf(waypointId);
   const correction = correctionFor(waypointId, visit);
-  const wordsAfterFirst = isGround(waypointId) && chapter.teach.length > 0;
+  const wordsAfterFirst = chapter.teach.length > 0;
   const examples = chapter.examples.map((example, k): LessonPage => ({ kind: 'example', example, n: k }));
   const ending: LessonPage[] = endingFallFor(waypointId) ? [{ kind: 'ending' }] : [];
   const games: LessonPage[] = [
@@ -163,7 +136,6 @@ export function lessonPages(waypointId: string, visit = 0): LessonPage[] {
   return [
     { kind: 'cover' },
     ...(wordsAfterFirst ? [] : words),
-    ...(meeting ? [{ kind: 'meet', meeting } as const] : []),
     ...chapter.teach.flatMap((text, idea): LessonPage[] => [
       { kind: 'teach', text, n: idea },
       ...(wordsAfterFirst && idea === 0 ? words : []),

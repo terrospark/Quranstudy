@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useLemma, useRoot, useWordGrammar, useWordRoot } from '../../../api/roots';
@@ -14,7 +14,8 @@ let mockGlyph: { codeV2?: string; v2Page?: number } = {};
 let mockFontLoaded = true;
 jest.mock('../qcfFont', () => ({
   ...jest.requireActual('../qcfFont'),
-  useQcfPageFont: (page: number, enabled: boolean) => (enabled && mockFontLoaded ? `QCF2P${page}` : null),
+  getQcfFontStatus: () => (mockFontLoaded ? 'loaded' : 'loading'),
+  ensureQcfFont: async () => undefined,
 }));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -124,11 +125,13 @@ describe('the word itself', () => {
     expect(hero().props.accessibilityLabel).toBe('ٱلْحَمْدُ');
   });
 
-  it('keeps the text face while the page font is still loading', async () => {
+  it('keeps its place while the page font loads, then stays in the text face', async () => {
     mockGlyph = { codeV2: '\uFC52', v2Page: 562 };
     mockFontLoaded = false;
     ready();
     await render(wrap(<WordSheet loc="1:2:1" />));
+    expect(flatStyle().color).toBe('transparent');
+    await waitFor(() => expect(flatStyle().color).not.toBe('transparent'));
     expect(hero().props.children).toBe('ٱلْحَمْدُ');
     expect(flatStyle().fontFamily).not.toBe('QCF2P562');
   });

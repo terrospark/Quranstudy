@@ -56,6 +56,8 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
   const insets = useSafeAreaInsets();
   const learnerId = useActiveLearnerId();
   const journey = verseKey !== null;
+  // An ayah's lesson ends on the page it lights up, whether that screen is open underneath or not.
+  const leaveLesson = () => (journey ? router.dismissTo('/practice/fatihah' as never) : router.replace('/learn'));
   const auto = useTeacherSession(journey ? null : learnerId);
   const ayahQuery = useAyahSession(journey ? learnerId : null, verseKey);
   const sessionQuery = journey ? ayahQuery : auto;
@@ -175,7 +177,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
             for (const q of verseQueries) if (q.isError) void q.refetch();
           }}
         />
-        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" hitSlop={12} style={styles.leave}>
+        <Pressable onPress={leaveLesson} accessibilityRole="button" hitSlop={12} style={styles.leave}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft }}>
             {copy.cancel}
           </Text>
@@ -190,7 +192,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.soft, textAlign: 'center' }}>
           {copy.stageDone}
         </Text>
-        <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => router.replace('/learn')}>
+        <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={leaveLesson}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
             {copy.done}
           </Text>
@@ -285,7 +287,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
             {copy.teacherStep(step, steps)}
           </Text>
         ) : null}
-        <Pressable onPress={() => router.replace('/learn')} accessibilityRole="button" accessibilityLabel={copy.cancel} hitSlop={12}>
+        <Pressable onPress={leaveLesson} accessibilityRole="button" accessibilityLabel={copy.cancel} hitSlop={12}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted }}>
             {copy.cancel}
           </Text>
@@ -531,7 +533,7 @@ export function TeacherSessionScreen({ verseKey = null }: { verseKey?: string | 
               <ActivityIndicator color={j.accent} />
             )}
           </View>
-          <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={() => router.replace('/learn')}>
+          <Pressable style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]} onPress={leaveLesson}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.btnText, { color: j.buttonInk }]}>
               {copy.done}
             </Text>

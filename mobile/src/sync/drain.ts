@@ -1,6 +1,7 @@
 import { AppState, type AppStateStatus } from 'react-native';
 import { queryClient } from '../api/queryClient';
 import { api, ApiError } from '../api/client';
+import { VOCAB_KEYS } from '../api/vocab';
 import {
   dueWrites,
   keepsOrder,
@@ -121,7 +122,7 @@ function invalidateFor(write: QueuedWrite): void {
   void Promise.all([
     queryClient.invalidateQueries({ queryKey: ['habits-dashboard', write.learnerId] }),
     queryClient.invalidateQueries({ queryKey: ['review-stats', write.learnerId] }),
-    queryClient.invalidateQueries({ queryKey: ['vocab', write.learnerId] }),
+    ...[VOCAB_KEYS.summary, VOCAB_KEYS.words, VOCAB_KEYS.due, VOCAB_KEYS.path].map((key) => queryClient.invalidateQueries({ queryKey: [key, write.learnerId] })),
     queryClient.invalidateQueries({ queryKey: ['daily-plan', write.learnerId] }),
     queryClient.invalidateQueries({ queryKey: ['daily-portion', write.learnerId] }),
     queryClient.invalidateQueries({ queryKey: ['reviews-due', write.learnerId] }),

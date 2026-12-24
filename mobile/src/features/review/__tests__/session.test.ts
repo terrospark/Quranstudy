@@ -9,12 +9,24 @@ describe('reviewReducer', () => {
     expect(start).toEqual({
       queue: ['67:1', '67:2', '67:3'],
       index: 0,
+      shown: 0,
       revealed: false,
       answered: {},
       pending: null,
       failed: null,
       done: false,
     });
+  });
+
+  it('uncovers a word at a time and reveals at the last; the next ayah starts covered', () => {
+    let s = reviewReducer(initialReviewState(['67:1', '67:2']), { type: 'hint' });
+    expect([s.shown, s.revealed]).toEqual([1, false]);
+    // Tapping again while the ayah is still on its way asks for no more.
+    expect(reviewReducer(s, { type: 'hint' })).toBe(s);
+    s = reviewReducer(s, { type: 'hint', total: 2 });
+    expect([s.shown, s.revealed]).toEqual([2, true]);
+    s = reviewReducer(reviewReducer(s, { type: 'answer', key: '67:1', result: 'hard' }), { type: 'answerOk', key: '67:1' });
+    expect([s.index, s.shown, s.revealed]).toEqual([1, 0, false]);
   });
 
   it('drops repeated keys so no ayah can be counted twice', () => {

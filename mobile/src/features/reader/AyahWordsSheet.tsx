@@ -17,6 +17,7 @@ import { useVerse } from './useVerse';
 import { formBadgeText } from '../roots/grammarTerms';
 import { readerWords } from './text/readerWords';
 import { MushafWordText } from '../teacher/MushafAyah';
+import { MushafFaceGroup, ROW_HOLD_MS } from './MushafFace';
 
 /** Every word of one ayah with its meaning and root; tap a word to study it. */
 export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
@@ -29,9 +30,13 @@ export function AyahWordsSheet({ verseKey }: { verseKey: string }) {
 
   let body;
   if (verse) {
-    body = words.map((w) => (
-      <WordRow key={w.location} word={w} info={roots ? (byLocation.get(w.location) ?? null) : undefined} />
-    ));
+    body = (
+      <MushafFaceGroup words={words} showing={verseKey} wait={ROW_HOLD_MS}>
+        {words.map((w) => (
+          <WordRow key={w.location} word={w} info={roots ? (byLocation.get(w.location) ?? null) : undefined} />
+        ))}
+      </MushafFaceGroup>
+    );
   } else if (error) {
     body = <ErrorCard error={error} message={copy.errorAyah} onRetry={refetch} />;
   } else if (settled) {

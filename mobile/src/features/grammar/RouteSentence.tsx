@@ -38,11 +38,11 @@ export const stopLabel = (w: Waypoint) =>
  * The sentence at one stop, drawn by React Native (it also sits in the SwiftUI screen's host).
  * Words that chapter brought sit on gold. Teaching Arabic, not Quran: the Arabic UI font.
  */
-export function SentenceLine({ waypointId }: { waypointId: string }) {
+export function SentenceLine({ waypointId, size: fixed }: { waypointId: string; size?: number }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   const s = sentenceAt(waypointId);
-  const size = s.parts.reduce((n, p) => n + p.ar.length, 0) > 30 ? 32 : 40;
+  const size = fixed ?? (s.parts.reduce((n, p) => n + p.ar.length, 0) > 30 ? 32 : 40);
   return (
     <View testID="route-sentence" style={styles.sentence} accessible accessibilityLabel={s.english}>
       {s.parts.map((p, i) => (

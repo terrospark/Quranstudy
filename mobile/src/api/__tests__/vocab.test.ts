@@ -267,6 +267,16 @@ describe('hooks', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: [VOCAB_KEYS.words, 'L1'] });
   });
 
+  it('useAnswerWord leaves an offline answer to a caller that keeps its own', async () => {
+    const offline = Object.assign(new Error('offline'), { code: 'offline' });
+    apiMock.mockRejectedValueOnce(offline);
+    const h = await renderHook(() => useAnswerWord('L1'), { wrapper });
+    await act(async () => {
+      await expect(h.result.current.mutateAsync({ lemma: 'l', correct: true, requestId: 'r', queue: false })).rejects.toBe(offline);
+    });
+    expect(apiMock.mock.calls[0][1].body).toEqual({ lemma: 'l', correct: true, date: expect.any(String), request_id: 'r' });
+  });
+
   it('reads one word and starts practice with the tapped location', async () => {
     apiMock.mockResolvedValueOnce({ lemma: 'رَحْمَة', state: 'new', streak: 0, due_on: null, example: null });
     const detail = await renderHook(() => useVocabWord('L1', 'رَحْمَة'), { wrapper });

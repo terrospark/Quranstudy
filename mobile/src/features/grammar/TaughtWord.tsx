@@ -5,7 +5,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { AR, arLine } from './arabicFace';
 import type { Sign } from './content/notice';
-import { EM, wordShape, type Vowel } from './wordShape';
+import { ABOVE, BELOW, EM, useOutlines, wordShape, type Vowel } from './wordShape';
 
 export interface TaughtWordProps {
   /** Plain teaching Arabic, exactly as the lesson writes it. Never Quran text. */
@@ -30,11 +30,17 @@ const COLOUR = { u: 'gold', i: 'teal', a: 'rose' } as const satisfies Record<Vow
  * A word shown large, with its signs (ADR 0030): a bead on the ending, a bar under al-, dots under the
  * feminine ending. It is drawn from the lesson font's own outlines (tools/words), so a bead sits on
  * the real mark on every phone. For a screen reader it is one plain word. A word too wide for its place
- * is drawn smaller, never cut. A text with no outline is set as ordinary text, without signs.
+ * is drawn smaller, never cut. A text with no outline is set as ordinary text, without signs. Until
+ * the outlines are read its place is kept at full height, so nothing below it moves.
  */
 export function TaughtWord({ text, size, signs = NONE, color, testID, maxScale = MAX_FONT_SCALE }: TaughtWordProps) {
   const j = useJariya();
   const { fontScale } = useWindowDimensions();
+  const outlines = useOutlines();
+  const px = (size * Math.min(fontScale, maxScale)) / EM;
+  if (outlines === 'wait') {
+    return <View testID={testID} accessible accessibilityRole="text" accessibilityLabel={text} style={{ alignSelf: 'center', height: Math.ceil((ABOVE + BELOW) * px) }} />;
+  }
   const shape = wordShape(text, signs);
   if (shape === null) {
     return (
@@ -50,7 +56,6 @@ export function TaughtWord({ text, size, signs = NONE, color, testID, maxScale =
     );
   }
   const { box, glyphs, seats, bar, dots } = shape;
-  const px = (size * Math.min(fontScale, maxScale)) / EM;
   const [w, h] = [box.right - box.left, box.bottom - box.top];
   return (
     <View

@@ -20,7 +20,8 @@ import { threadTint, useRootThread, useThreadedLocations } from './rootThread';
 import { blend, contrast, withAlpha } from '../../theme/contrast';
 import { statusInk } from '../../theme/status';
 import { arabicFace, wordText } from './script';
-import { useStudyGlyph, type StudyGlyphSettings } from './studyGlyph';
+import { MushafFaceGroup, ROW_HOLD_MS } from './MushafFace';
+import { studyGlyphWanted, useStudyGlyph, type StudyGlyphSettings } from './studyGlyph';
 import { nastaliqText } from './MushafLines';
 import { parseTajweed, tajweedColour } from './tajweed';
 import { useReaderAppearance, useReaderInks } from './appearance';
@@ -218,11 +219,13 @@ const WordCell = memo(function WordCell({ word, verseKey, active, live, g, fadeM
           style={[
             styles.arabic,
             WEB && styles.arabicWeb,
-            { fontFamily: glyph ? glyph.family : face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
+            { fontFamily: glyph?.family ?? face.family, fontSize: g.arabicFont, lineHeight: g.arabicLine, height: g.arabicLine },
             glowing ? [glowInkBox(glowInkPad(hl.glow)), glowTextStyle(hl.glow, { lit: highlighted, live, ink: textColor, fadeMs })] : { color: textColor },
+            // Its place only, until the ayah's one face is known: a word never changes face on screen.
+            glyph?.waiting && styles.arabicWaiting,
           ]}
         >
-          {glyph
+          {glyph?.text
             ? glyph.text
             : segments
             ? segments.map((segment, i) => {
@@ -532,9 +535,11 @@ export const VerseTile = memo(function VerseTile({
           </View>
 
           <View style={styles.wrap}>
+          <MushafFaceGroup words={words} showing={verse.verseKey} wait={ROW_HOLD_MS} enabled={words.some((w) => studyGlyphWanted(w, glyphSettings))}>
           {knownLemmas && knownLemmas.size > 0 ? (
             <KnownWordLocations verseKey={verse.verseKey} totalWords={words.length} knownLemmas={knownLemmas} render={renderWords} />
           ) : renderWords(NO_KNOWN_LOCATIONS)}
+          </MushafFaceGroup>
           <View style={styles.marker}>
             <Pressable
               testID={`ring-${verse.verseKey}`}
@@ -633,11 +638,11 @@ function WordFocus({ verseKey, words, script, glyphSettings, textColor, mutedCol
 }) {
   const loc = useRootThread((s) => (s.loc?.startsWith(`${verseKey}:`) ? s.loc : null));
   const word = loc ? words.find((w) => w.location === loc) : undefined;
-  const glyph = useStudyGlyph(word, glyphSettings);
+  const glyph = useStudyGlyph(word, glyphSettings, ROW_HOLD_MS);
   if (!word) return null;
   const face = arabicFace(script);
   const letters = script === 'indopak' ? nastaliqText(wordText(word, script)) : wordText(word, script);
-  const arabic = glyph ? glyph.text : letters;
+  const arabic = glyph?.text ?? letters;
   const arabicSize = 40 * Math.min(Math.max(fontScale, 0.85), 1.4) * face.sizeFactor;
   const t = Math.min(Math.max(translationScale, 0.75), 1.6);
   const sound = word.transliteration?.text;
@@ -669,7 +674,7 @@ function WordFocus({ verseKey, words, script, glyphSettings, textColor, mutedCol
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={copy.wordMoreLabel(sound || arabic)}
+            accessibilityLabel={copy.wordMoreLabel(sound || letters)}
             onPress={() => openWord(word.location)}
             style={[styles.focusMore, { backgroundColor: accent }]}
           >
@@ -681,7 +686,7 @@ function WordFocus({ verseKey, words, script, glyphSettings, textColor, mutedCol
         allowFontScaling={false}
         accessibilityLanguage="ar"
         accessibilityLabel={glyph ? letters : undefined}
-        style={{ fontFamily: glyph ? glyph.family : face.family, fontSize: arabicSize, lineHeight: arabicSize * face.lineRatio, color: textColor, writingDirection: 'rtl' }}
+        style={{ fontFamily: glyph?.family ?? face.family, fontSize: arabicSize, lineHeight: arabicSize * face.lineRatio, color: glyph?.waiting ? 'transparent' : textColor, writingDirection: 'rtl' }}
       >
         {arabic}
       </Text>
@@ -805,6 +810,7 @@ const styles = StyleSheet.create({
   word: { minWidth: 44, minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 4, alignItems: 'center' },
   knownDot: { position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: 3 },
   arabic: { fontFamily: 'AmiriQuran', writingDirection: 'rtl', textAlign: 'center' },
+  arabicWaiting: { color: 'transparent', textShadowColor: 'transparent' },
   // react-native-web passes whiteSpace through to CSS.
   arabicWeb: { whiteSpace: 'nowrap' } as object,
   translit: { fontFamily: 'Inter-Medium', fontStyle: 'italic', textAlign: 'center', opacity: 0.88 },

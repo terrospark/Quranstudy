@@ -22,6 +22,7 @@ import { nastaliqText } from '../reader/MushafLines';
 import type { Script } from '../reader/readerSettings';
 import { readerWords } from '../reader/text/readerWords';
 import { formBadgeText } from '../roots/grammarTerms';
+import { ROW_HOLD_MS } from '../reader/MushafFace';
 import { MushafWordText } from '../teacher/MushafAyah';
 import { wordPageText } from '../roots/wordPageText';
 import { TafsirText } from './TafsirText';
@@ -265,6 +266,7 @@ function InlineRoots({
                           <MushafWordText
                             word={matchedWord}
                             size={22 * translationScale}
+                            wait={ROW_HOLD_MS}
                             color={textColor}
                             accessibilityLabel={null}
                             style={styles.wordArabicSample}
@@ -362,7 +364,7 @@ function InlineRoots({
                   style={[styles.particleChip, { backgroundColor: withAlpha(textColor, 0.05), borderColor }]}
                 >
                   {matchedWord && script === 'uthmani' ? (
-                    <MushafWordText word={matchedWord} size={17} color={textColor} accessibilityLabel={null} />
+                    <MushafWordText word={matchedWord} size={17} wait={ROW_HOLD_MS} color={textColor} accessibilityLabel={null} />
                   ) : displayArabic !== '' ? (
                     <Text accessibilityLanguage="ar" style={[styles.particleArabic, { color: textColor, fontFamily: face.family }]}>
                       {displayArabic}

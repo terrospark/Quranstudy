@@ -369,17 +369,19 @@ export interface AnswerResult {
 export function useAnswerWord(learnerId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { lemma: string; correct: boolean }): Promise<AnswerResult> => {
+    /**
+     * `requestId`: one made and saved before sending, so sending the same answer again counts once.
+     * `queue: false`: the caller keeps the answer itself, so being offline is an error, not a second saved copy.
+     */
+    mutationFn: async ({ requestId = createReviewRequestId(), queue = true, ...input }: { lemma: string; correct: boolean; requestId?: string; queue?: boolean }): Promise<AnswerResult> => {
       if (!learnerId) throw new ApiError(0, 'no_learner', 'Choose a learner first.');
       const date = localDate();
-      const requestId = createReviewRequestId();
       const path = `/v1/learners/${learnerId}/vocab/answer`;
       const body = { ...input, date, request_id: requestId };
-      const { result: j, queued } = await writeOrQueue<Record<string, unknown>>(
-        { type: 'vocab_answer', path, method: 'POST', body, learnerId, requestId },
-        () => api(path, { method: 'POST', body }),
-        { lemma: input.lemma },
-      );
+      const send = () => api<Record<string, unknown>>(path, { method: 'POST', body });
+      const { result: j, queued } = queue
+        ? await writeOrQueue<Record<string, unknown>>({ type: 'vocab_answer', path, method: 'POST', body, learnerId, requestId }, send, { lemma: input.lemma })
+        : { result: await send(), queued: false };
       // A queued answer is treated as correct-for-now locally; the server corrects
       // the real schedule when it replays with the same request_id.
       if (queued) {

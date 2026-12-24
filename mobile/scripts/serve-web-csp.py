@@ -24,6 +24,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def guess_type(self, path):
-        return 'application/json' if path.endswith('.widths') else super().guess_type(path)
+        return 'application/json' if path.endswith(('.widths', '.outlines')) else super().guess_type(path)
 
 http.server.ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()

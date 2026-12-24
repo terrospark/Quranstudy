@@ -24,7 +24,7 @@ const NONE: string[] = [];
 const NO_FRESH = new Set<string>();
 
 /**
- * The Learn tab: Al-Fātiḥah, the first page of the Mushaf, dyed ayah by ayah as the Learner
+ * Al-Fātiḥah on its own screen: the first page of the Mushaf, dyed ayah by ayah as the Learner
  * understands it, the seven knots of the dyer's thread, and the next dip with the Malam.
  */
 export function FatihahLearn({ learnerId }: { learnerId: string }) {
@@ -41,7 +41,7 @@ export function FatihahLearn({ learnerId }: { learnerId: string }) {
     [journey.data],
   );
   // Seen is read once per journey: the ayat to dye now stay the same while they rise.
-  // Dyed only while the Learn tab is on screen: an ayah finished in a lesson rises when the Learner comes back.
+  // Dyed only while this screen is showing: an ayah finished in a lesson rises when the Learner comes back.
   const focused = useIsFocused();
   const fresh = useMemo(() => (focused ? freshAyahs(done, seen) : NO_FRESH), [done, focused]); // eslint-disable-line react-hooks/exhaustive-deps
   const onDyed = useCallback(() => {

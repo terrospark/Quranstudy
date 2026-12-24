@@ -4,42 +4,70 @@ import { useJariya } from '../../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { Icon } from '../../../ui/icons';
+import { Picture } from '../pictures';
+import { SentenceLine } from '../RouteSentence';
+import { sentenceAt } from '../sentence';
 import { StarStage } from '../StarStage';
 import { levelPicture } from './levelPicture';
 import { LEVELS, levelRungs, type Level, type LevelId } from '../route';
 
-const NODE = 22;
+const NODE = 20;
 
 /**
- * The whole ladder as one drawing on the Learn tab: the four levels stacked so the Learner climbs
- * up from the Ground, joined by one post. Each level lies as a short ladder of its own steps, the
- * climbed ones filled. Only the Learner's own level says what it is about. Any level opens the ladder.
+ * The Arabic Ladder in one short card on the Learn tab (ADR 0032): the four levels side by side on
+ * one rail, the Learner's own marked and described, the sentence they can already say, and the way
+ * to the whole ladder. Any level opens it.
  */
 export function LadderClimb({
   done,
   level,
+  say = null,
   onPress,
 }: {
   done: readonly string[];
   level: LevelId;
+  /** The rung whose sentence the Learner can say now, or null before the first one. */
+  say?: string | null;
   onPress: () => void;
 }) {
   const j = useJariya();
-  // Drawn top-down from Level 3 so the Ground stands at the foot.
-  const upward = [...LEVELS].reverse();
   return (
     <View testID="ladder-climb" style={[styles.panel, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-      {upward.map((l, i) => (
-        <LevelRow
-          key={l.id}
-          level={l}
-          done={done}
-          here={l.id === level}
-          top={i === 0}
-          foot={i === upward.length - 1}
-          onPress={onPress}
-        />
-      ))}
+      <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.heading, { color: j.ink }]}>
+        {copy.grammarRouteTitle}
+      </Text>
+      <View style={styles.levels}>
+        {LEVELS.map((l, i) => (
+          <LevelStop
+            key={l.id}
+            level={l}
+            done={done}
+            here={l.id === level}
+            first={i === 0}
+            last={i === LEVELS.length - 1}
+            onPress={onPress}
+          />
+        ))}
+      </View>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.about, { color: j.soft }]}>
+        {copy.ladderLevelAbout(level)}
+      </Text>
+      {say ? (
+        <View testID="ladder-say" style={[styles.say, { borderTopColor: j.outline }]}>
+          <View style={styles.sayHead}>
+            <Picture name="boy" size={44} hidden />
+            <View style={styles.sayWords}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: j.goldText }]}>
+                {copy.ladderSay}
+              </Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.ink }]}>
+                {sentenceAt(say).english}
+              </Text>
+            </View>
+          </View>
+          <SentenceLine waypointId={say} size={26} />
+        </View>
+      ) : null}
       <Pressable
         testID="ladder-whole"
         accessibilityRole="button"
@@ -56,19 +84,19 @@ export function LadderClimb({
   );
 }
 
-function LevelRow({
+function LevelStop({
   level,
   done,
   here,
-  top,
-  foot,
+  first,
+  last,
   onPress,
 }: {
   level: Level;
   done: readonly string[];
   here: boolean;
-  top: boolean;
-  foot: boolean;
+  first: boolean;
+  last: boolean;
   onPress: () => void;
 }) {
   const j = useJariya();
@@ -77,130 +105,65 @@ function LevelRow({
   const empty = rungs.length === 0;
   const complete = !empty && climbed === rungs.length;
   const name = copy.ladderLevel(level.id);
-  const about = copy.ladderLevelAbout(level.id);
   const tally = empty ? copy.ladderComing : copy.ladderLevelTally(climbed, rungs.length);
   return (
     <Pressable
       testID={`ladder-level-head-${level.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${here ? `${copy.ladderHere}, ` : ''}${about}, ${tally}. ${copy.ladderWhole}`}
+      accessibilityLabel={`${name}, ${here ? `${copy.ladderHere}, ` : ''}${copy.ladderLevelAbout(level.id)}, ${tally}. ${copy.ladderWhole}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
     >
-      <View testID={`ladder-level-${level.id}`} style={styles.post}>
-        <View
-          style={[
-            styles.postLine,
-            { backgroundColor: j.outline },
-            top && styles.postTop,
-            foot && styles.postFoot,
-          ]}
-        />
+      <StarStage use={levelPicture(level.id)} size={60} hue={level.id} hidden />
+      <View testID={`ladder-level-${level.id}`} style={styles.rail}>
+        {/* Two halves in a row, so the line turns round with the page in Arabic on every platform. */}
+        <View style={styles.railLine}>
+          <View style={[styles.railHalf, !first && { backgroundColor: j.outline }]} />
+          <View style={[styles.railHalf, !last && { backgroundColor: j.outline }]} />
+        </View>
         {complete ? (
           <View style={[styles.node, { backgroundColor: j.accent, borderColor: j.accent }]}>
-            <Icon name="check" color={j.bg} size={13} />
+            <Icon name="check" color={j.bg} size={12} />
           </View>
         ) : here ? (
-          <View testID={`ladder-here-${level.id}`} style={[styles.halo, { borderColor: j.goldFaint }]}>
-            <View style={[styles.node, styles.hereNode, { backgroundColor: j.gold, borderColor: j.gold }]} />
-          </View>
+          <View testID={`ladder-here-${level.id}`} style={[styles.node, { backgroundColor: j.gold, borderColor: j.goldFaint }]} />
         ) : (
-          <View style={[styles.node, { backgroundColor: j.card, borderColor: empty ? j.outline : j.soft }]} />
+          <View style={[styles.node, { backgroundColor: j.card, borderColor: j.outline }]} />
         )}
       </View>
-      <View style={[styles.body, here && styles.bodyHere]}>
-        <View style={styles.nameRow}>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.name, { color: empty ? j.soft : j.ink }, here && styles.nameHere]}
-          >
-            {name}
-          </Text>
-          <Text
-            testID={`ladder-tally-${level.id}`}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.tally, { color: here ? j.goldText : j.soft }]}
-          >
-            {tally}
-          </Text>
-        </View>
-        {here ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.about, { color: j.soft }]}>
-            {about}
-          </Text>
-        ) : null}
-        {empty ? null : <Steps total={rungs.length} climbed={rungs.map((w) => done.includes(w.id))} />}
-      </View>
-      <View style={styles.picture}>
-        <StarStage use={levelPicture(level.id)} size={here ? 84 : 62} hue={level.id} hidden />
-      </View>
+      <Text maxFontSizeMultiplier={1.2} style={[styles.name, here && styles.nameHere, { color: here ? j.ink : j.soft }]}>
+        {name}
+      </Text>
+      <Text
+        testID={`ladder-tally-${level.id}`}
+        maxFontSizeMultiplier={1.2}
+        style={[styles.tally, { color: here ? j.goldText : j.soft }]}
+      >
+        {tally}
+      </Text>
     </Pressable>
   );
 }
 
-/** A level's steps as a short ladder lying on its side: two rails, one rung per step. */
-function Steps({ total, climbed }: { total: number; climbed: boolean[] }) {
-  const j = useJariya();
-  return (
-    <View style={styles.steps} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.rail, styles.railTop, { backgroundColor: j.outline }]} />
-      <View style={[styles.rail, styles.railBottom, { backgroundColor: j.outline }]} />
-      {Array.from({ length: total }, (_, i) => (
-        <View
-          key={i}
-          style={[
-            styles.rung,
-            climbed[i] ? { backgroundColor: j.accent, width: 3 } : { backgroundColor: j.outline },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  panel: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 6, paddingHorizontal: 16, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: 14, minHeight: 64 },
-  post: { width: NODE + 8, alignItems: 'center', justifyContent: 'center' },
-  postLine: { position: 'absolute', top: 0, bottom: 0, width: 2, borderRadius: 1 },
-  postTop: { top: '50%' },
-  postFoot: { bottom: '50%' },
-  node: {
-    width: NODE,
-    height: NODE,
-    borderRadius: NODE / 2,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hereNode: { width: 16, height: 16, borderRadius: 8 },
-  halo: {
-    width: NODE + 8,
-    height: NODE + 8,
-    borderRadius: (NODE + 8) / 2,
-    borderWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  picture: { width: 84, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-  body: { flex: 1, minWidth: 0, paddingVertical: 12, gap: 6, justifyContent: 'center' },
-  bodyHere: { paddingVertical: 16 },
-  nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  name: { fontFamily: font.display, fontSize: 17, lineHeight: 23 },
-  nameHere: { fontSize: 20, lineHeight: 26 },
-  tally: { fontFamily: font.uiSemiBold, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  about: { fontFamily: font.ui, fontSize: 13, lineHeight: 18 },
-  steps: {
-    height: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 1,
-  },
-  rail: { position: 'absolute', left: 0, right: 0, height: 1.5, borderRadius: 1 },
-  railTop: { top: 0 },
-  railBottom: { bottom: 0 },
-  rung: { width: 2, height: 12, borderRadius: 1 },
+  panel: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 16, paddingHorizontal: 14, gap: 12 },
+  heading: { fontFamily: font.display, fontSize: 20, lineHeight: 26, paddingHorizontal: 4 },
+  // No gap: the rail runs unbroken from one level to the next.
+  levels: { flexDirection: 'row', alignItems: 'flex-start' },
+  stop: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
+  rail: { alignSelf: 'stretch', height: NODE + 4, alignItems: 'center', justifyContent: 'center' },
+  railLine: { position: 'absolute', left: 0, right: 0, height: 2, flexDirection: 'row' },
+  railHalf: { flex: 1 },
+  node: { width: NODE, height: NODE, borderRadius: NODE / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: font.ui, fontSize: 13, lineHeight: 17, textAlign: 'center', paddingHorizontal: 2 },
+  nameHere: { fontFamily: font.uiSemiBold },
+  tally: { fontFamily: font.ui, fontSize: 12, lineHeight: 16, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  about: { fontFamily: font.ui, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  say: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingHorizontal: 4, gap: 4 },
+  sayHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sayWords: { flex: 1, minWidth: 0 },
+  label: { fontFamily: font.uiSemiBold, fontSize: 13, lineHeight: 18 },
+  english: { fontFamily: font.display, fontSize: 16, lineHeight: 22 },
   whole: {
     minHeight: 48,
     flexDirection: 'row',
@@ -208,7 +171,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 6,
   },
   wholeText: { fontFamily: font.uiSemiBold, fontSize: 15, lineHeight: 20 },
   pressed: { opacity: 0.8 },

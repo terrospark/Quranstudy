@@ -18,6 +18,7 @@ import { useSleepTimer } from '../audio/sleepTimer';
 import { clearQuranLockLocal } from '../features/quranLock/clearLocal';
 import { rescheduleReminders } from '../features/reminders/notifications';
 import { usePortionChoice } from '../features/onboarding/portionChoice';
+import { useTodayStore } from '../features/practice/today/todayStore';
 import { useWelcome } from './welcome';
 
 /**
@@ -48,6 +49,7 @@ export function resetSignedOutState(opts: { accountDeleted?: boolean } = {}): vo
     useUserHighlights.setState(useUserHighlights.getInitialState(), true);
     useMushafHighlights.getState().clear();
     useHeardInSalah.setState({ last: {} });
+    useTodayStore.getState().clear();
   }
   // Bookmarks and highlights stay saved for the person who signed out; the phone shows the guest's.
   void switchPersonalScope(GUEST_OWNER);

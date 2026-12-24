@@ -21,6 +21,7 @@ import type { SkyPalette } from '../orbits/skyPalette';
 import { MAX_PASSAGE_AYAT, type PassageRange } from '../recite/recitePassage';
 import { quranLtr } from '../../ui/quranDirection';
 import { MushafWordText } from '../teacher/MushafAyah';
+import { MushafFaceGroup, ROW_HOLD_MS } from '../reader/MushafFace';
 import type { HideUnit } from './hifzTest';
 import type { RevealMode } from './HifzTestSession';
 import { TIMER_STEPS_MS } from './useRevealTimer';
@@ -262,6 +263,7 @@ export function TestSetup({
       <SkyPanel sky={sky}>
         {ayat.length ? (
           <View style={styles.page} accessible={false} importantForAccessibility="no-hide-descendants">
+            <MushafFaceGroup words={ayat.flatMap((a) => (a.end ? [...a.words, a.end] : a.words))} showing={ayat.map((a) => a.key).join()} wait={ROW_HOLD_MS}>
             {ayat.map((a, i) => (
               <View key={a.key} style={styles.ayah}>
                 {a.words.map((w, k) =>
@@ -280,6 +282,7 @@ export function TestSetup({
                 {a.end ? <MushafWordText word={a.end} size={21} color={sky.gold} maxScale={1.2} /> : null}
               </View>
             ))}
+            </MushafFaceGroup>
           </View>
         ) : (
           <View style={styles.pageEmpty} />

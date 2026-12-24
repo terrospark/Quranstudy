@@ -145,6 +145,7 @@ export const LEVEL3C: readonly Chapter[] = [
       w('خَوْفًا مِنْ', 'for fear of'),
       w('حُبٌّ', 'love'),
       w('حُبًّا لِ', 'out of love for'),
+      w('الْكَلْبُ', 'the dog'),
       w('الْمَطَرُ', 'the rain'),
       w('الْقُرْآنُ', 'the Quran'),
       w('هَلَّا', 'will you not? why did you not?'),

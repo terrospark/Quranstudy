@@ -1,10 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { router } from 'expo-router';
-import { StepShelf } from '../ladder/StepShelf';
 import { copy } from '../../../copy';
 import { lessonPages, pageId, soundOnly, type LessonPage } from '../pages';
-import { levelRungs, stepAfter } from '../route';
+import { stepAfter } from '../route';
 import { partNames, stretches } from '../sections';
 import { RouteChapterScreen } from '../RouteChapter';
 import { useLearner } from '../../../state/learner';
@@ -27,29 +25,6 @@ beforeEach(() => {
   useLearner.setState({ learnerId: null });
   useRoute.setState({ done: {}, places: {} });
   jest.clearAllMocks();
-});
-
-describe('the shelf of steps', () => {
-  it('opens any step, and says which are done without calling any locked', async () => {
-    const rungs = levelRungs(1);
-    await render(<StepShelf level={1} done={[rungs[0].id]} nextId={rungs[1].id} />);
-    const [first, second, third] = rungs.map((w) => (screen.queryByTestId(`shelf-${w.id}`)));
-    expect(first!.props.accessibilityLabel).not.toBe(second!.props.accessibilityLabel);
-    expect(third!.props.accessibilityState?.disabled).toBeFalsy();
-    await fireEvent.press(third!);
-    expect(router.push).toHaveBeenCalledWith(`/practice/grammar-chapter?wp=${rungs[2].id}`);
-  });
-
-  it('starts one step back from the next one, and never runs past the end of the level', async () => {
-    const rungs = levelRungs(1);
-    const view = await render(<StepShelf level={1} done={[]} nextId={rungs[5].id} />);
-    expect(screen.queryByTestId(`shelf-${rungs[3].id}`)).toBeNull();
-    expect(screen.getByTestId(`shelf-${rungs[4].id}`)).toBeTruthy();
-    const last = rungs[rungs.length - 1].id;
-    await view.rerender(<StepShelf level={1} done={[]} nextId={last} />);
-    expect(screen.getByTestId(`shelf-${last}`)).toBeTruthy();
-    expect(screen.getAllByTestId(/^shelf-/)).toHaveLength(12);
-  });
 });
 
 describe('a question with a picture', () => {

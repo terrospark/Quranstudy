@@ -1,17 +1,15 @@
 import { CHAPTERS, chapterFor } from '../chapters';
 import { practiceFor } from '../practice';
-import { clampPage, lessonPages, meetingFor, pageId, plain, splitRuns } from '../pages';
+import { clampPage, lessonPages, pageId, plain, splitRuns } from '../pages';
 
 describe('lessonPages', () => {
-  it('asks about each idea straight after it, and has the Learner make something before the end', () => {
-    const c = chapterFor('b2-01')!;
-    const pages = lessonPages('b2-01');
-    const kinds = pages.map((p) => p.kind);
-    expect(kinds.join(',')).toMatch(/^cover,words,meet,(teach,(drill,)*)+(listen,)?(example,)+(family,)?(put,){0,2}(correct,)?(drill,)*(story,)?(quranWords,)?(ayah,)?finish$/);
-    expect(kinds.join(',')).toMatch(/teach,drill/);
+  it('asks about each idea straight after it in the Ground', () => {
+    const c = chapterFor('g-01')!;
+    const kinds = lessonPages('g-01').map((p) => p.kind);
+    expect(kinds.join(',')).toMatch(/teach,(words,)?drill/);
     expect(kinds.filter((k) => k === 'teach')).toHaveLength(c.teach.length);
     expect(kinds.filter((k) => k === 'example')).toHaveLength(c.examples.length);
-    expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('b2-01').length);
+    expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('g-01').length);
   });
 
   it('asks every question of every rung exactly once, numbered in the order it is met', () => {
@@ -28,10 +26,9 @@ describe('lessonPages', () => {
     expect(lessonPages('b1-02').map((p) => p.kind)).not.toContain('ending');
   });
 
-  it('shows letters after the first idea in the Ground, and never asks for a guess there', () => {
+  it('shows letters after the first idea in the Ground', () => {
     const kinds = lessonPages('g-01').map((p) => p.kind);
     expect(kinds.slice(0, 3)).toEqual(['cover', 'teach', 'words']);
-    expect(kinds).not.toContain('meet');
   });
 
   it('keeps the same questions on another visit, with the right answer still right', () => {
@@ -40,8 +37,6 @@ describe('lessonPages', () => {
       const again = lessonPages(c.id, 7).flatMap((p) => (p.kind === 'drill' ? [p.drill] : []));
       expect(again.map((d) => [d.id, d.options[d.answer]])).toEqual(first.map((d) => [d.id, d.options[d.answer]]));
     }
-    const m = meetingFor('b1-02', 3)!;
-    expect(m.options[m.answer]).toBe(chapterFor('b1-02')!.examples[0].en);
   });
 
   it('gives every page of every chapter a unique id, and nothing for an unknown chapter', () => {

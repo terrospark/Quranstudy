@@ -6,7 +6,7 @@ import { retryAmber } from '../../theme/accents';
 import { blend, withAlpha } from '../../theme/contrast';
 import { useJariya } from '../../theme/theme';
 import { quranLtr } from '../../ui/quranDirection';
-import { useLoadPageFonts } from '../reader/studyGlyph';
+import { MushafFaceGroup } from '../reader/MushafFace';
 import { MushafWordText } from '../teacher/MushafAyah';
 import type { ReciteView } from './useReciteSession';
 
@@ -212,13 +212,14 @@ const solidCard = (c: string) => (c.length === 9 && c.startsWith('#') ? c.slice(
 export function ReciteWords({ words, tones: over }: { words: ReciteView['words']; tones?: Partial<ReciteTones> }) {
   const tones = useReciteTones(over);
   const ayat = useMemo(() => groupByAyah(words), [words]);
-  useLoadPageFonts(words);
   return (
+    <MushafFaceGroup words={words.map((w) => ({ codeV2: w.codeV2, v2Page: w.page }))}>
     <View style={styles.ayat}>
       {ayat.map((group) => (
         <AyahWords key={group.ayah} group={group} tones={tones} />
       ))}
     </View>
+    </MushafFaceGroup>
   );
 }
 

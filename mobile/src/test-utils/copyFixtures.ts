@@ -1117,4 +1117,8 @@ export const args: Args = {
   createProfileStep: [[1, 3]],
   createProfilePreview: [["memorizing", "memorize"], ["cannot_read", "daily_reading"]],
   prayerLocationFallback: [["Kano"]],
+  todayRight: [["path"]],
+  todayWrong: [["path", "mercy"]],
+  todayLit: [["path"]],
+  todayPairOther: [["mercy"]],
 };

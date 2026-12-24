@@ -1,3 +1,4 @@
+import { useTodayStore } from '../features/practice/today/todayStore';
 import { useCallback } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { t } from '../i18n/store';
@@ -222,6 +223,7 @@ export function removeLearnerQueries(qc: QueryClient, learnerId: string) {
   for (const k of [...LEARNER_KEYS, 'child-devices', 'child-login']) qc.removeQueries({ queryKey: [k, learnerId] });
   // Saved on the phone for launch (persistCache), so they must go with the learner too.
   for (const k of ['journey', 'feed']) qc.removeQueries({ queryKey: ['teacher', k, learnerId] });
+  useTodayStore.getState().forget(learnerId);
 }
 
 interface HistoryRow {

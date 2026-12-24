@@ -86,7 +86,8 @@ export function getQcfFontStatus(pageNumber: number): QcfFontStatus {
   return 'idle';
 }
 
-function subscribePage(pageNumber: number, listener: () => void): () => void {
+/** Calls `listener` whenever the page's font status changes. */
+export function subscribeQcfFont(pageNumber: number, listener: () => void): () => void {
   let set = listeners.get(pageNumber);
   if (!set) {
     set = new Set();
@@ -235,7 +236,7 @@ export function prefetchQcfFonts(centerPage: number): void {
  */
 export function useQcfPageFont(pageNumber: number, enabled: boolean): string | null {
   const status = useSyncExternalStore(
-    (listener) => (enabled && isValidPage(pageNumber) ? subscribePage(pageNumber, listener) : () => {}),
+    (listener) => (enabled && isValidPage(pageNumber) ? subscribeQcfFont(pageNumber, listener) : () => {}),
     () => (enabled ? getQcfFontStatus(pageNumber) : 'idle'),
     () => 'idle',
   );
@@ -271,7 +272,7 @@ export const QCF_HOLD_MS = 2500;
  */
 export function useHoldForQcfFont(pageNumber: number, enabled: boolean): boolean {
   const status = useSyncExternalStore(
-    (listener) => (enabled && isValidPage(pageNumber) ? subscribePage(pageNumber, listener) : () => {}),
+    (listener) => (enabled && isValidPage(pageNumber) ? subscribeQcfFont(pageNumber, listener) : () => {}),
     () => (enabled ? getQcfFontStatus(pageNumber) : 'idle'),
     () => 'idle',
   );

@@ -1,6 +1,6 @@
 import { copy } from '../../copy';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
+import { Pressable, type PressableProps, StyleSheet, Text as RNText, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
 import { useVerseByKey } from '../../api/queries';
 import type { Verse, Word } from '../../api/types';
 import { usePlayer } from '../../audio/player';
@@ -9,6 +9,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE } from '../../theme/type';
 import { quranLtr } from '../../ui/quranDirection';
 import { QuranText } from '../../ui/QuranText';
+import { MushafFaceGroup, ROW_HOLD_MS } from '../reader/MushafFace';
 import { useStudyGlyph } from '../reader/studyGlyph';
 import { uthmanicHafsText } from '../reader/uthmanicHafsText';
 
@@ -35,29 +36,45 @@ interface MushafWordTextProps {
   /** Line height as a multiple of the size. */
   line?: number;
   maxScale?: number;
+  /** How long to wait for the page font (ms) when the word stands alone. */
+  wait?: number;
   /** Spoken in place of the word; `null` when what holds the word already speaks it. */
   accessibilityLabel?: string | null;
   style?: StyleProp<TextStyle>;
 }
 
 /**
- * The letters of one Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph once
- * that page's font is on the phone, and until then its Uthmani text in the KFGQPC Hafs face.
+ * The letters of one Mushaf word exactly as Quran Foundation sends it: its QCF V2 page glyph, or its
+ * Uthmani text in the KFGQPC Hafs face when that page's font did not come in time. The choice is
+ * made before the word is drawn and stays (MushafFace), so a word never moves or changes shape.
  */
-export function MushafWordText({ word, size, color, line = LINE, maxScale = MAX_FONT_SCALE, accessibilityLabel, style }: MushafWordTextProps) {
-  const glyph = useStudyGlyph(word, MUSHAF);
+export function MushafWordText({ word, size, color, line = LINE, maxScale = MAX_FONT_SCALE, wait, accessibilityLabel, style }: MushafWordTextProps) {
+  const glyph = useStudyGlyph(word, MUSHAF, wait);
   return (
     <RNText
       accessibilityLanguage="ar"
       // A page glyph is a private code point, so a screen reader is always given the word itself.
       accessibilityLabel={accessibilityLabel === null ? undefined : (accessibilityLabel ?? word.textUthmani)}
       maxFontSizeMultiplier={maxScale}
-      style={[styles.word, { fontFamily: glyph?.family ?? 'UthmanicHafs', fontSize: size, lineHeight: size * line, color }, style]}
+      style={[styles.word, { fontFamily: glyph?.family ?? 'UthmanicHafs', fontSize: size, lineHeight: size * line, color }, style, glyph?.waiting && placeOnly(color, glyph.slow)]}
     >
       {glyph?.text ?? uthmanicHafsText(word.textUthmani ?? '', word.charType === 'end')}
     </RNText>
   );
 }
+
+/** A button holding one Mushaf word. It cannot be tapped before its word is drawn: a tap on nothing is not an answer. */
+export function WordButton({ word, disabled, ...rest }: PressableProps & { word: Word }) {
+  const waiting = useStudyGlyph(word, MUSHAF)?.waiting === true;
+  return <Pressable {...rest} disabled={disabled || waiting} />;
+}
+
+/** A word's empty place: no letters, and a faint ground once the wait is long enough to notice. */
+const placeOnly = (color: string, slow: boolean): TextStyle => ({
+  color: 'transparent',
+  textShadowColor: 'transparent',
+  ...(slow && color.startsWith('#') ? { backgroundColor: withAlpha(color, 0.07) } : null),
+});
 
 /** A coloured ground behind a word, and its ink where the usual ink would not do. */
 interface Tint {
@@ -78,11 +95,12 @@ interface WordProps {
   spokenByParent: boolean;
   speakGloss: boolean;
   note?: string;
+  covered: boolean;
   onPress?: (word: Word) => void;
 }
 
 /** One word of an ayah, with its frame and what a screen reader says for it. */
-const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, maxScale, ink, tint, spokenByParent, speakGloss, note, onPress }: WordProps) {
+const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size, maxScale, ink, tint, spokenByParent, speakGloss, note, covered, onPress }: WordProps) {
   const j = useJariya();
   const marker = word.charType === 'end';
   const kind: WordFrame | undefined = marked ? 'marked' : frame;
@@ -95,6 +113,15 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
       accessibilityLabel={spokenByParent || kind || onPress ? null : undefined}
     />
   );
+  // Its place is kept by the word itself, unseen and unspoken, so uncovering it moves nothing.
+  if (covered) {
+    return (
+      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`covered-${word.location}`}
+        style={[styles.cell, styles.covered, !marker && { borderBottomColor: j.outline }]}>
+        <View style={styles.unseen}>{body}</View>
+      </View>
+    );
+  }
   const framed =
     kind === 'marked'
       ? { backgroundColor: withAlpha(j.accent, 0.16), borderColor: j.accent }
@@ -125,7 +152,8 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
     );
   }
   return (
-    <Pressable
+    <WordButton
+      word={word}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityLanguage={labelLanguage}
@@ -134,7 +162,7 @@ const MushafWord = memo(function MushafWord({ word, marked, frame, dimmed, size,
       style={[styles.cell, framed]}
     >
       {body}
-    </Pressable>
+    </WordButton>
   );
 });
 
@@ -163,6 +191,8 @@ interface Props {
   speakGloss?: boolean;
   /** What a screen reader says after a word, by location, in place of the frame's own words ("" says nothing). */
   notes?: Readonly<Record<string, string>>;
+  /** Only this many words from the start are uncovered; the rest keep their places, unseen. */
+  shown?: number;
   onWordPress?: (word: Word) => void;
 }
 
@@ -181,11 +211,12 @@ export function joined(ayat: readonly (Verse | undefined)[]): Verse | undefined 
 }
 
 /** A whole ayah in the printed Mushaf's words, right to left, with its end-of-ayah marker. */
-export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, maxScale = MAX_FONT_SCALE, ink, tinted, align = 'center', oneLine = false, asOne = false, speakGloss = false, notes, onWordPress }: Props) {
+export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size = 30, maxScale = MAX_FONT_SCALE, ink, tinted, align = 'center', oneLine = false, asOne = false, speakGloss = false, notes, shown, onWordPress }: Props) {
   const j = useJariya();
   const { fontScale } = useWindowDimensions();
   // An answer without its words still carries the ayah: the same Uthmani text, in the bundled face.
   if (!verse.words?.length) {
+    if (shown !== undefined) return null;
     return (
       <QuranText maxFontSizeMultiplier={maxScale} numberOfLines={oneLine ? 1 : undefined} style={[{ fontSize: size, color: ink ?? j.ink }, align === 'start' ? styles.startText : styles.word]}>
         {verse.textUthmani}
@@ -194,10 +225,11 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
   }
   // One line: the words that wrap are cut off, and the gap keeps their tall marks out of sight too.
   return (
+    <MushafFaceGroup words={verse.words} showing={verse.verseKey} wait={oneLine ? ROW_HOLD_MS : undefined}>
     <View style={[styles.row, align === 'start' && styles.start, oneLine && { height: Math.ceil(size * LINE * Math.min(fontScale, maxScale)) + 2 * FRAME, rowGap: size, overflow: 'hidden' }]}
-      {...(asOne ? { accessible: true, accessibilityLanguage: 'ar', accessibilityLabel: verse.textUthmani } : null)}
+      {...(asOne && shown === undefined ? { accessible: true, accessibilityLanguage: 'ar', accessibilityLabel: verse.textUthmani } : null)}
       testID={`mushaf-ayah-${verse.verseKey}`}>
-      {verse.words.map((w) => {
+      {verse.words.map((w, i) => {
         const isMarked = marked.includes(w.location);
         return (
           <MushafWord
@@ -210,7 +242,8 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
             maxScale={maxScale}
             ink={ink}
             tint={tinted?.locations.includes(w.location) ? tinted : undefined}
-            spokenByParent={asOne}
+            spokenByParent={asOne && shown === undefined}
+            covered={shown !== undefined && (w.charType === 'end' || i >= shown)}
             speakGloss={speakGloss}
             note={notes?.[w.location]}
             onPress={onWordPress}
@@ -218,6 +251,7 @@ export function MushafAyah({ verse, marked = [], frames, dimOthers = false, size
         );
       })}
     </View>
+    </MushafFaceGroup>
   );
 }
 
@@ -228,6 +262,8 @@ const styles = StyleSheet.create({
   startText: { ...quranLtr, textAlign: 'right', writingDirection: 'rtl' },
   cell: { borderRadius: 8, borderWidth: FRAME, borderColor: 'transparent', paddingHorizontal: 3 },
   word: { textAlign: 'center' },
+  covered: { borderRadius: 0 },
+  unseen: { opacity: 0 },
   preview: { alignItems: 'center', gap: 4 },
   previewGloss: { fontSize: 15, textAlign: 'center' },
 });

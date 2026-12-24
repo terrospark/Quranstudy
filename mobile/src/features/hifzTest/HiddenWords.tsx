@@ -3,7 +3,7 @@ import { copy } from '../../copy';
 import { arabicLineHeight } from '../../theme/arabicLine';
 import { useJariya } from '../../theme/theme';
 import { quranLtr } from '../../ui/quranDirection';
-import { useLoadPageFonts } from '../reader/studyGlyph';
+import { MushafFaceGroup } from '../reader/MushafFace';
 import { MushafWordText } from '../teacher/MushafAyah';
 import type { TestState, TestWord } from './hifzTest';
 
@@ -33,7 +33,6 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
   const j = useJariya();
   const height = arabicLineHeight(WORD_SIZE);
   const { words, marks, help, cursor, unit, complete } = state;
-  useLoadPageFonts(words);
   const nextAyah = !complete && unit === 'ayah' ? words[cursor]?.ayah : undefined;
   const ayat: { ayah: number; words: { i: number }[] }[] = [];
   words.forEach((word, i) => {
@@ -42,6 +41,7 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
     else ayat.push({ ayah: word.ayah, words: [{ i }] });
   });
   return (
+    <MushafFaceGroup words={words.map(printed)}>
     <View style={styles.ayat}>
       {ayat.map((a) => (
         <View
@@ -129,6 +129,7 @@ export function HiddenWords({ state, untested, onPressWord, pressHiddenToStart }
         </View>
       ))}
     </View>
+    </MushafFaceGroup>
   );
 }
 

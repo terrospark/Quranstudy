@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { lessonPages, meetingFor, pageId, withAgain } from '../pages';
+import { lessonPages, pageId, withAgain } from '../pages';
 import { practiceFor } from '../practice';
 import { ROUTE, stepAfter } from '../route';
 import { RouteChapterScreen } from '../RouteChapter';
@@ -15,28 +15,12 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../../../api/queries', () => ({ ...jest.requireActual('../../../api/queries'), useActiveLearnerId: () => 'L1' }));
 
 const RUNG = 'b1-02';
-/** A rung above Level 1, which still asks for a guess first. */
-const HIGHER = 'b2-01';
 const open = async (id: string) => fireEvent.press(screen.getByTestId(`bead-${lessonPages(RUNG).findIndex((p) => pageId(p) === id)}`));
 
 beforeEach(() => {
   useLearner.setState({ learnerId: null });
   useRoute.setState({ done: {}, places: {} });
   jest.clearAllMocks();
-});
-
-describe('a rung that asks before it explains', () => {
-  it('shows the meaning after one guess, right or wrong, and never says it was wrong', async () => {
-    const meeting = meetingFor(HIGHER)!;
-    await render(<RouteChapterScreen waypointId={HIGHER} />);
-    await fireEvent.press(screen.getByTestId(`bead-${lessonPages(HIGHER).findIndex((p) => p.kind === 'meet')}`));
-    expect(screen.queryByTestId('meet-next')).toBeNull();
-    await fireEvent.press(screen.getByTestId(`meet-option-${(meeting.answer + 1) % meeting.options.length}`));
-    expect(screen.getByTestId(`meet-option-${meeting.answer}`).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.queryByTestId('drill-try')).toBeNull();
-    await fireEvent.press(screen.getByTestId('meet-next'));
-    expect(screen.queryByTestId('chapter-meet')).toBeNull();
-  });
 });
 
 describe('putting a line together', () => {

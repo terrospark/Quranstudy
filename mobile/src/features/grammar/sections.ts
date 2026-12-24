@@ -17,7 +17,6 @@ const PART: Record<LessonPage['kind'], Part | null> = {
   ending: 'rules',
   notice: 'rules',
   note: 'rules',
-  meet: 'practice',
   drill: 'practice',
   put: 'practice',
   correct: 'practice',

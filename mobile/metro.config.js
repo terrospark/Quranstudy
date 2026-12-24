@@ -7,7 +7,9 @@ const config = getDefaultConfig(__dirname);
 // The Mushaf width tables (assets/data/*.widths, JSON inside) ship as assets, not as JavaScript:
 // they stay out of the JS bundle and out of every over-the-air update that doesn't change them,
 // and are read from disk when a face first needs them (src/features/reader/widthTableSource.ts).
-config.resolver.assetExts.push('widths');
+// The outlines of the taught words (assets/data/*.outlines) are kept out for the same reason
+// (src/features/grammar/outlineSource.ts).
+config.resolver.assetExts.push('widths', 'outlines');
 
 // Browser build only: @expo/ui/swift-ui creates native views when it loads, which throws in a
 // browser, so web gets a stub whose components render nothing. iOS and Android resolve as before.

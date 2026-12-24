@@ -493,6 +493,49 @@
   "rootNoFormsBody": "There are no recorded occurrences for this root yet.",
   "wordsHomeTitle": "Words",
   "wordsHomeSub": "The words of the Quran, a few at a time",
+  "todayTitle": "Today's words",
+  "todayPlay": "Play today's words",
+  "todayPlaySub": "A few words in three short games: find it, catch it, match it.",
+  "todayContinue": "Carry on with today's words",
+  "todayMore": "Play more words",
+  "todayFindAsk": "Tap the word that means",
+  "todayAgain": "Once more",
+  "todayRight": "Yes. The lit word means “{meaning}”.",
+  "@todayRight": {
+    "placeholders": {
+      "meaning": {}
+    }
+  },
+  "todayWrong": "You tapped “{picked}”. The lit word means “{meaning}”.",
+  "@todayWrong": {
+    "placeholders": {
+      "meaning": {},
+      "picked": {}
+    }
+  },
+  "todayLit": "The lit word means “{meaning}”.",
+  "@todayLit": {
+    "placeholders": {
+      "meaning": {}
+    }
+  },
+  "todayWhole": "Show the whole ayah",
+  "todayCatchAsk": "Tap the word you hear",
+  "todayCantListen": "Can't listen? Show the meaning",
+  "todayPairsAsk": "Match each word to its meaning",
+  "todayPairOther": "That word means “{meaning}”.",
+  "@todayPairOther": {
+    "placeholders": {
+      "meaning": {}
+    }
+  },
+  "todayPairDone": "matched",
+  "todayEnd": "That's today's words",
+  "todaySoon": "This one comes back soon",
+  "todayWaiting": "Some answers are saved on this phone and will be sent later.",
+  "todayNone": "No words are waiting now. New ones open tomorrow.",
+  "todayNoWord": "This word can't be shown right now.",
+  "wordsMoreWays": "More ways to practise",
   "quickPracticeBody": "See the word, choose its meaning.",
   "learnIntro": "{stages, plural, one {# stage} other {# stages}}, {lessons, plural, one {# short lesson} other {# short lessons}}. Each one opens real ayat you can then understand.",
   "@learnIntro": {
@@ -536,7 +579,6 @@
       "n": {}
     }
   },
-  "wordsMoreWays": "More ways to practise",
   "wordsAllKnown": "Every word here is mastered. Keep them fresh with a quick practice.",
   "lessonTeachStep": "Learn · {n} of {total}",
   "@lessonTeachStep": {
@@ -752,7 +794,10 @@
     }
   },
   "reciteFromMemory": "Recite from memory",
-  "reviewPrompt": "Say the ayah aloud, then reveal it to check yourself.",
+  "reviewPrompt": "Say the ayah aloud, then reveal it to check yourself. If you get stuck, take one word at a time.",
+  "reviewStuck": "Stuck?",
+  "reviewNextWord": "One more word",
+  "reviewHelped": "You took a hint, so “I struggled” stands out. The choice is yours.",
   "reveal": "Reveal",
   "reviewStruggled": "I struggled",
   "reviewRemembered": "I remembered",
@@ -2735,14 +2780,7 @@
       "total": {}
     }
   },
-  "chapterKindMeet": "a first guess",
   "chapterKindPut": "make it",
-  "meetTitle": "What do you think this means?",
-  "meetHint": "Listen, then guess. The rule comes after.",
-  "meetMeans": "this is the meaning",
-  "meetGuessed": "That is the meaning. Now see how it works.",
-  "meetShown": "The marked one is the meaning. Now see how it works.",
-  "meetNext": "Show me how",
   "putBuildTitle": "Put the sentence back together",
   "putBuildHint": "Listen, then tap the words in the order you heard them.",
   "putSpellTitle": "Spell the word",

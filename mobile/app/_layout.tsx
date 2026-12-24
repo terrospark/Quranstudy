@@ -15,6 +15,7 @@ import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
 import { useChildLockSync } from '../src/features/quranLock/child/useChildLockSync';
 import { useSelfLockSync } from '../src/features/quranLock/self/useSelfLockSync';
+import { AnswerSender } from '../src/features/practice/today/AnswerSender';
 import { useOutboxDrain } from '../src/sync/useOutboxDrain';
 import { usePersonalScope } from '../src/state/usePersonalScope';
 import { introShown, markIntroShown } from '../src/state/intro';
@@ -109,6 +110,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   if (loading || !languageReady || !fontsReady || !answersRead) return <View style={{ flex: 1, backgroundColor: j.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: j.bg }}>
+      {session ? <AnswerSender /> : null}
       <WebColumn>
       <Stack
         key={language}
@@ -171,6 +173,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="practice/grammar-chapter" />
         <Stack.Screen name="practice/grammar-steady" />
         <Stack.Screen name="practice/grammar-placement" />
+        {/* Al-Fātiḥah's page and the prayer surahs; a guest sees the page undyed (ADR 0032). */}
+        <Stack.Screen name="practice/fatihah" />
         <Stack.Protected guard={!!session}>
           {/* Dev-only QHVLE algorithm test harness — never reachable in a release build. */}
           {__DEV__ ? <Stack.Screen name="algorithm-lab" /> : null}
@@ -216,6 +220,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="recite-surah" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
           {/* A vocabulary quiz; the in-quiz Close button leaves (spec §6.5). */}
           <Stack.Screen name="practice/quiz" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="practice/today" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="learn-path" />
           <Stack.Screen name="practice/vocabulary" />
           <Stack.Screen name="practice/surah" />

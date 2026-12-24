@@ -11611,7 +11611,7 @@
   "text": "هَلَّا",
   "where": [
    "b3-29.teach1",
-   "b3-29.word6"
+   "b3-29.word7"
   ],
   "reader": "m"
  },
@@ -11673,10 +11673,18 @@
   "reader": "m"
  },
  {
+  "key": "1bec214a5df73b83",
+  "text": "الْكَلْبُ",
+  "where": [
+   "b3-29.word4"
+  ],
+  "reader": "m"
+ },
+ {
   "key": "61816fa86803efb5",
   "text": "الْمَطَرُ",
   "where": [
-   "b3-29.word4"
+   "b3-29.word5"
   ],
   "reader": "w"
  },
@@ -11684,7 +11692,7 @@
   "key": "24df75f9ae8d30c9",
   "text": "الْقُرْآنُ",
   "where": [
-   "b3-29.word5"
+   "b3-29.word6"
   ],
   "reader": "m"
  },

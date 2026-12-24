@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the taught words of Level 1 as outlines (ADR 0030).
+"""Draws the taught words of Levels 1, 2 and 3 as outlines (ADR 0030).
 
-    python3 tools/words/bake.py          from the repo root, after changing a Level 1 word
+    python3 tools/words/bake.py          from the repo root, after changing a taught word
 
-Writes mobile/src/features/grammar/content/outlines.json. A Jest test (taughtWord.test) fails when a
+Writes mobile/assets/data/taught-words.outlines (JSON inside). A Jest test (taughtWord.test) fails when a
 word has no outline or the font has changed, and says to run this again.
 
 HarfBuzz shapes each word in the lesson font, exactly as a phone does, so the letters join as they
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / 'mobile/assets/fonts/ScheherazadeNew-Regular.ttf'
-OUT = ROOT / 'mobile/src/features/grammar/content/outlines.json'
+OUT = ROOT / 'mobile/assets/data/taught-words.outlines'
 
 SHADDA = 'ّ'
 TAA = 'ة'
@@ -58,7 +58,7 @@ UPEM = fn('hb_face_get_upem', U, P)(face)
 fn('hb_font_set_scale', None, P, I, I)(font, UPEM, UPEM)
 
 # The outline of the glyph being drawn, y down as SVG has it. Each step is written from the point before
-# it: the same whole-number points in fewer characters, which keeps the file small in the app's JavaScript.
+# it: the same whole-number points in fewer characters, which keeps the file small.
 path = []
 here = [0, 0]
 MOVE = C.CFUNCTYPE(None, P, P, P, F, F, P)

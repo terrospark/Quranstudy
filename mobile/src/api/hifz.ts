@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { copy } from "../copy";
 import { useReaderSettings } from "../features/reader/readerSettings";
 import { haptics } from "../haptics";
@@ -389,17 +395,22 @@ export function useClearTarget(learnerId: string | null) {
 }
 
 /** One verse by key ("67:1"), seeded from the reader's cached chapter when it is loaded. */
-export function useVerseByKey(key: string | null) {
-  const qc = useQueryClient();
-  const translationId = useReaderSettings((s) => s.translationId);
-  const chapter = Number(key?.split(":")[0]) || 0;
-  return useQuery<Verse>({
+export const verseQuery = (
+  qc: QueryClient,
+  key: string | null,
+  translationId: number,
+) =>
+  queryOptions<Verse>({
     queryKey: ["verse", key, translationId],
     enabled: !!key,
     staleTime: Infinity,
     initialData: () =>
       qc
-        .getQueryData<Verse[]>(["verses", chapter, translationId])
+        .getQueryData<Verse[]>([
+          "verses",
+          Number(key?.split(":")[0]) || 0,
+          translationId,
+        ])
         ?.find((v) => v.verseKey === key),
     queryFn: async ({ signal }) => {
       const body = await api<Json>(
@@ -409,4 +420,9 @@ export function useVerseByKey(key: string | null) {
       return parseVerse(isObj(body?.verse) ? body.verse : body);
     },
   });
+
+export function useVerseByKey(key: string | null) {
+  const qc = useQueryClient();
+  const translationId = useReaderSettings((s) => s.translationId);
+  return useQuery(verseQuery(qc, key, translationId));
 }

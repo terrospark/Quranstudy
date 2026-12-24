@@ -51,6 +51,11 @@ let qc: QueryClient;
 let due: string[];
 let review: jest.Mock;
 let verseFails: boolean;
+/** Words Quran Foundation sends with each ayah; by default none, so only its text is drawn. */
+let wordCount: number;
+/** Moves the clock on, past the guard against double taps. */
+let later = 0;
+const realNow = Date.now.bind(Date);
 
 const dueItem = (k: string) => ({ verse_key: k, chapter: Number(k.split(':')[0]), juz: 29 });
 
@@ -66,6 +71,7 @@ function routes(path: string, opts?: { method?: string; body?: unknown }) {
         verse_key: `${verse[1]}:${n}`,
         verse_number: n,
         text_uthmani: `ARABIC-${n}`,
+        words: Array.from({ length: wordCount }, (_, i) => ({ position: i + 1, location: `${verse[1]}:${n}:${i + 1}`, char_type_name: 'word', text_uthmani: `W${n}-${i + 1}` })),
         translations: [{ resource_id: 20, text: `Meaning ${n}<sup foot_note=1>1</sup>` }],
       },
     });
@@ -96,7 +102,11 @@ async function show(onExit = jest.fn()) {
   return onExit;
 }
 
-const press = (label: string) => fireEvent.press(screen.getByRole('button', { name: label }));
+const tap = (label: string) => fireEvent.press(screen.getByRole('button', { name: label }));
+const press = (label: string) => {
+  later += 1000;
+  return tap(label);
+};
 
 /** Lets refetches started by invalidation finish inside act. */
 const settle = () => waitFor(() => expect(qc.isFetching()).toBe(0));
@@ -112,6 +122,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   due = ['67:1', '67:2', '67:3'];
   verseFails = false;
+  wordCount = 0;
+  jest.spyOn(Date, 'now').mockImplementation(() => realNow() + later);
   review = jest.fn().mockResolvedValue({});
   apiMock.mockReset();
   apiMock.mockImplementation(routes);
@@ -320,10 +332,105 @@ it('draws one pip per ayah: remembered, struggled, current and still to come', a
   await settle();
 });
 
-it('Reveal is as high as a button, not as the space beside two answers', async () => {
+describe('Stuck?', () => {
+  beforeEach(() => {
+    wordCount = 3;
+  });
+  const loaded = () => waitFor(() => expect(qc.getQueryState(['verse', '67:1', 20])?.status).toBe('success'));
+  const fill = (name: string) => (StyleSheet.flatten(screen.getByRole('button', { name }).props.style) as ViewStyle).backgroundColor;
+
+  it('uncovers one word at a time, and the last one uncovers the ayah', async () => {
+    await show();
+    await loaded();
+    await press(copy.reviewStuck);
+    expect(screen.getByText('W1-1')).toBeTruthy();
+    expect(screen.queryByText('W1-2')).toBeNull();
+    // Every word already has its place, so none moves when it is uncovered.
+    expect(screen.getAllByTestId(/^covered-/, { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.queryByLabelText('ARABIC-1')).toBeNull();
+    expect(screen.queryByText('Meaning 1')).toBeNull();
+    await press(copy.reviewNextWord);
+    expect(screen.getByText('W1-2')).toBeTruthy();
+    expect(screen.queryByText('W1-3')).toBeNull();
+    await press(copy.reviewNextWord);
+    expect(screen.getByLabelText('ARABIC-1')).toBeTruthy();
+    expect(screen.getByText('Meaning 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy.reviewRemembered })).toBeTruthy();
+    await settle();
+  });
+
+  it('uncovers one word for a double tap', async () => {
+    wordCount = 4;
+    await show();
+    await waitFor(() => expect(qc.getQueryState(['verse', '67:1', 20])?.status).toBe('success'));
+    await press(copy.reviewStuck);
+    const covered = () => screen.queryAllByTestId(/^covered-/, { includeHiddenElements: true }).length;
+    const one = covered();
+    await tap(copy.reviewNextWord);
+    expect(covered()).toBe(one);
+  });
+
+  it('suggests "I struggled" after a hint and leaves the choice open', async () => {
+    await show();
+    await loaded();
+    await press(copy.reviewStuck);
+    await press(copy.reveal);
+    expect(screen.getByText(copy.reviewHelped)).toBeTruthy();
+    const strong = fill(copy.reviewStruggled);
+    expect(fill(copy.reviewRemembered)).not.toBe(strong);
+    await press(copy.reviewRemembered);
+    await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+    expect(reviewCalls()).toEqual([['/v1/learners/l1/hifz/67:1/review', 'good']]);
+    // The next ayah starts covered, with no help taken.
+    expect(screen.getByRole('button', { name: copy.reviewStuck })).toBeTruthy();
+    await press(copy.reveal);
+    expect(screen.queryByText(copy.reviewHelped)).toBeNull();
+    expect(fill(copy.reviewRemembered)).toBe(strong);
+    await settle();
+  });
+
+  it('shows the whole ayah when it came without its words', async () => {
+    wordCount = 0;
+    await show();
+    await loaded();
+    await press(copy.reviewStuck);
+    expect(screen.getByText('ARABIC-1')).toBeTruthy();
+    await settle();
+  });
+});
+
+it('fetches the next ayat before they are asked for', async () => {
   await show();
-  const reveal = StyleSheet.flatten(screen.getByRole('button', { name: copy.reveal }).props.style) as { flexBasis?: unknown; flexGrow?: number };
-  expect(reveal).toMatchObject({ flexBasis: 'auto', flexGrow: 0 });
+  await waitFor(() => expect(apiMock).toHaveBeenCalledWith(expect.stringContaining('/content/verses/67:3'), expect.anything()));
+  await settle();
+});
+
+it('a double tap on Reveal does not answer, and one on an answer does not reveal the next ayah', async () => {
+  await show();
+  await press(copy.reveal);
+  await tap(copy.reviewRemembered);
+  expect(review).not.toHaveBeenCalled();
+  await press(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await tap(copy.reveal);
+  expect(screen.getByRole('button', { name: copy.reveal })).toBeTruthy();
+  await settle();
+});
+
+it('a retry carries the same request id; the next answer has its own', async () => {
+  review.mockRejectedValueOnce(new Error('offline'));
+  await show();
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByRole('button', { name: copy.reviewSaveError }));
+  await press(copy.reviewSaveError);
+  await waitFor(() => screen.getByText(copy.reviewPosition(2, 3)));
+  await answer(copy.reviewRemembered);
+  await waitFor(() => screen.getByText(copy.reviewPosition(3, 3)));
+  const ids = review.mock.calls.map(([, o]) => (o as { body: { request_id: string } }).body.request_id);
+  expect(ids[0]).toBeTruthy();
+  expect(ids[1]).toBe(ids[0]);
+  expect(ids[2]).not.toBe(ids[0]);
+  await settle();
 });
 
 it('tells this ayah from the ones to come by shape, not by colour alone', async () => {

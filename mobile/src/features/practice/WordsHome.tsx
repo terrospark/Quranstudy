@@ -11,10 +11,13 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { Card } from '../../ui/primitives/Card';
 import { Column } from '../../ui/primitives/Column';
-import { PracticeRows, VocabHeader } from './PracticeSections';
+import { ErrorCard } from '../../ui/ErrorCard';
+import { PracticeRows } from './PracticeSections';
+import { PlayToday } from './today/PlayToday';
+import { useTodayRound } from './today/useTodayRound';
 import { Icon } from '../../ui/icons';
 
-/** Where each Words row leads; the SwiftUI twin pushes the same routes. */
+/** Where each Words row leads. */
 export const WORDS_ROUTES = {
   quick: '/practice/length?mode=meaning',
   words: '/practice/words',
@@ -35,12 +38,14 @@ export function leaveWords() {
   else router.replace('/learn' as never);
 }
 
-/** Words home (Words board): a Quick practice card, then one Practice card with every way to practise. */
+/** Words home: one large button for today's words, then every other way to practise, quieter, below. */
 export function WordsHome() {
   const j = useJariya();
   const learnerId = useActiveLearnerId();
   const vocab = useVocabSummary(learnerId);
+  const today = useTodayRound(learnerId);
   const summary = vocab.data;
+  const error = (summary ? null : vocab.error) ?? (today.phase === 'error' ? today.error : null);
 
   return (
     <View testID="words-home" style={[styles.screen, { backgroundColor: j.bg }]}>
@@ -58,18 +63,24 @@ export function WordsHome() {
         }
       >
         <Column wide style={styles.content}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, { color: j.soft }]}>{copy.wordsHomeSub}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sub, styles.underTitle, { color: j.soft }]}>{copy.wordsHomeSub}</Text>
           {learnerId ? (
             <>
-              <VocabHeader
-                summary={summary}
-                error={vocab.error ?? null}
-                onRetry={() => void vocab.refetch()}
-                onQuick={() => openWords(WORDS_ROUTES.quick)}
-              />
+              <PlayToday today={today} />
+              {error ? (
+                <ErrorCard
+                  error={error}
+                  message={copy.errorPractice}
+                  onRetry={() => {
+                    if (vocab.error) void vocab.refetch();
+                    if (today.phase === 'error') today.retry();
+                  }}
+                />
+              ) : null}
               <PracticeRows
                 summary={summary}
                 dueCount={summary?.due ?? 0}
+                onQuick={() => openWords(WORDS_ROUTES.quick)}
                 onWords={() => openWords(WORDS_ROUTES.words)}
                 onAudio={() => openWords(WORDS_ROUTES.audio)}
                 onReview={() => openWords(WORDS_ROUTES.review)}
@@ -93,5 +104,7 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   content: { gap: 16, paddingTop: 4, paddingBottom: 32 },
   sub: { fontFamily: font.uiMedium, fontSize: 15, lineHeight: 22 },
+  // In line with the title above, which stands a little further in than the cards.
+  underTitle: { paddingHorizontal: 4 },
   note: { padding: 18 },
 });

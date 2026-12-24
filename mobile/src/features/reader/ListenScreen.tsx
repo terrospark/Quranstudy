@@ -15,6 +15,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/icons';
 import { MushafWordText } from '../teacher/MushafAyah';
+import { MushafFaceGroup } from './MushafFace';
 import { listenText } from './listenText';
 import { glowInkBox, glowInkPad } from './glowText';
 import { withAlpha } from '../../theme/contrast';
@@ -97,6 +98,7 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
         accessibilityLabel={verse.textUthmani}
         style={[styles.words, boxed && styles.boxed, boxed && { borderColor: j.accent }]}
       >
+        <MushafFaceGroup words={verse.words} showing={verse.verseKey} enabled={script === 'uthmani'}>
         {verse.words
           .filter((w) => w.charType === 'word')
           .map((w) => {
@@ -128,6 +130,7 @@ function Stage({ verse, boxed }: { verse: Verse; boxed: boolean }) {
               </View>
             );
           })}
+        </MushafFaceGroup>
       </View>
       {meaning ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.meaning, { color: j.muted }]}>

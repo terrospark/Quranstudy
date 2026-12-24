@@ -20,6 +20,7 @@ import { WordRootSection } from '../roots/WordRootSection';
 import { WordGrammarLine, WordLemmaSection } from '../roots/WordGrammarSection';
 import { sheet } from './sheetStyles';
 import { useVerse } from './useVerse';
+import { ROW_HOLD_MS } from './MushafFace';
 import { useStudyGlyph } from './studyGlyph';
 import { useUserHighlights } from './userHighlights';
 import { useMushafHighlights } from './mushafHighlights';
@@ -94,7 +95,7 @@ export function WordSheet({ loc }: { loc: string }) {
   const mushafGlyphs = useReaderSettings((s) => s.mushafGlyphs);
   // The printed Mushaf's own glyph for this word, as Study draws it. The text face set the
   // word's small marks (a stop sign, a small meem) adrift above and below it.
-  const glyph = useStudyGlyph(word, { script, tajweed, mushafGlyphs });
+  const glyph = useStudyGlyph(word, { script, tajweed, mushafGlyphs }, ROW_HOLD_MS);
   const readerStyle = useReaderSettings((s) => s.readerStyle);
   const fontScale = useReaderSettings((s) => s.fontScale) ?? 1;
   const translationScale = useReaderSettings((s) => s.translationScale) ?? 1;
@@ -129,14 +130,14 @@ export function WordSheet({ loc }: { loc: string }) {
             style={[
               styles.word,
               {
-                fontFamily: glyph ? glyph.family : face.family,
+                fontFamily: glyph?.family ?? face.family,
                 fontSize: heroFont,
                 lineHeight: heroFont * Math.max(face.lineRatio, 2.25),
-                color: j.accent,
+                color: glyph?.waiting ? 'transparent' : j.accent,
               },
             ]}
           >
-            {glyph
+            {glyph?.text
               ? glyph.text
               : segments
               ? segments.map((segment, i) => (

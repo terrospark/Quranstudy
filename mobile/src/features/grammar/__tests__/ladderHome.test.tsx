@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useActiveLearnerId } from '../../../api/queries';
 import { copy } from '../../../copy';
@@ -166,19 +166,27 @@ describe('the ladder on the Learn tab', () => {
     expect(screen.getByTestId('ladder-level-head-1').props.accessibilityLabel).not.toContain(copy.ladderHere);
   });
 
-  it('draws the ladder from the Ground up, says only the current level, and opens the whole ladder', async () => {
+  it('draws the four levels in a row from the Ground, says only the current one, and opens the whole ladder', async () => {
     const ground = levelRungs(0).map((w) => w.id);
     useRoute.setState({ done: { L1: ground }, climbs: {} });
     await render(<LadderHome />);
     expect(screen.getByTestId('ladder-climb')).toBeTruthy();
-    // Level 3 first, the Ground last: the Learner climbs up the page.
+    // The Ground first, so a row reads onward the way the page's own language does.
     const order = screen.getAllByTestId(/^ladder-level-head-/).map((n) => n.props.testID);
-    expect(order).toEqual(['ladder-level-head-3', 'ladder-level-head-2', 'ladder-level-head-1', 'ladder-level-head-0']);
+    expect(order).toEqual(['ladder-level-head-0', 'ladder-level-head-1', 'ladder-level-head-2', 'ladder-level-head-3']);
     expect(screen.getByTestId('ladder-here-1')).toBeTruthy();
     expect(screen.getByText(copy.ladderLevelAbout(1))).toBeTruthy();
     expect(screen.queryByText(copy.ladderLevelAbout(2))).toBeNull();
     expect(screen.getByTestId('ladder-tally-0').props.children).toBe(copy.ladderLevelTally(ground.length, ground.length));
     await fireEvent.press(screen.getByTestId('ladder-whole'));
     expect(router.push).toHaveBeenCalledWith('/practice/grammar');
+  });
+
+  it('puts what it is given between the next step and the ladder, and shows no second list of steps', async () => {
+    useRoute.setState({ done: { L1: ['b1-01'] }, climbs: {} });
+    await render(<LadderHome doors={<Text testID="doors">doors</Text>} />);
+    const order = screen.getAllByTestId(/^(ladder-today|doors|ladder-climb|ladder-say|ladder-whole)$/).map((n) => n.props.testID);
+    expect(order).toEqual(['ladder-today', 'doors', 'ladder-climb', 'ladder-say', 'ladder-whole']);
+    expect(screen.queryAllByTestId(/^shelf-/)).toHaveLength(0);
   });
 });

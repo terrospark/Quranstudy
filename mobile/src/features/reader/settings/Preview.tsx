@@ -5,6 +5,7 @@ import { useJariya } from '../../../theme/theme';
 import { type as font } from '../../../theme/type';
 import { readingStyleColors } from '../../../theme/readingStyles';
 import { quranLtr } from '../../../ui/quranDirection';
+import { MushafFaceGroup, ROW_HOLD_MS } from '../MushafFace';
 import { MushafWordText } from '../../teacher/MushafAyah';
 import { verseHighlight } from '../highlight';
 import { glowInkBox, glowInkPad } from '../glowText';
@@ -71,6 +72,7 @@ export function SettingsPreview() {
       </Text>
 
       <View style={[styles.words, { minHeight: Math.round(fontSize * line) }]}>
+        <MushafFaceGroup words={words} enabled={printed} wait={ROW_HOLD_MS}>
         {words.map((w, idx) => {
           const lit = idx === 0;
           const color = lit && highlightStyle === 'glow' ? hl.glow.color : ink;
@@ -114,6 +116,7 @@ export function SettingsPreview() {
             </View>
           );
         })}
+        </MushafFaceGroup>
         <View style={[styles.medallion, { borderColor: isMushaf ? paper.medallion : hl.accent }]}>
           <Text
             style={{
