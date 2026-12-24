@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { Background, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityAddTraits,
@@ -51,7 +52,7 @@ export function SwiftCard({ onPress, onLongPress, label, tint, compact, hug, sel
     cornerRadius(shape.cardRadius),
     strokeBorder({
       content: finish ? { type: 'linearGradient', colors: finish.rim, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } } : j.cardBorder,
-      style: { lineWidth: finish ? finish.rimWidth : 1 },
+      style: { lineWidth: finish ? finish.rimWidth : StyleSheet.hairlineWidth },
       shape: 'roundedRectangle',
       cornerRadius: shape.cardRadius,
     }),

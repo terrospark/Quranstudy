@@ -1,8 +1,11 @@
 import { blend, contrast, withAlpha } from './contrast';
 import type { Jariya } from './palettes';
 
+/** The polished edge of a glossy card: thin and crisp, a little wider in the Immersive look. */
+export const rimWidthFor = (strength: number): number => (strength > 1 ? 1 : 0.75);
+
 /**
- * The gloss of a Today card, worked out from the theme like fired enamel: depth in the fill, light on
+ * The gloss of a card, worked out from the theme like fired enamel: depth in the fill, light on
  * the polished rim, and the words on calm ground. Every fill is opaque and every text colour passes
  * 4.5:1 on all of it, whatever the family or accent; where a theme has no room, the wash gets weaker.
  */
@@ -29,12 +32,16 @@ function strongest(j: Jariya, wash: string, ground: string, max: number): number
   return 0;
 }
 
-/** Null under Increase Contrast and when decoration is off, where a card stays flat. */
-export function enamel(j: Jariya, strength: number): Enamel | null {
+/**
+ * Null under Increase Contrast and when decoration is off, where a card stays flat.
+ * `mild` is the whole app's finish: the same light at about half strength and no shadow. Today keeps the full one.
+ */
+export function enamel(j: Jariya, strength: number, mild = false): Enamel | null {
   if (j.highContrast || strength <= 0) return null;
   const card = blend(j.card, j.bg);
   const edge = blend(j.cardBorder, card);
-  const rimWidth = strength > 1 ? 2 : 1.5;
+  const rimWidth = rimWidthFor(strength);
+  const k = mild ? 0.55 : 1;
   const over = (color: string, alpha: number) => blend(withAlpha(color, alpha), card);
 
   if (j.dark) {
@@ -44,8 +51,8 @@ export function enamel(j: Jariya, strength: number): Enamel | null {
     const face = blend(withAlpha('#FFFFFF', crystal), deep);
     const ray = strongest(j, j.gold, face, 0.08);
     return {
-      fill: [over('#FFFFFF', strongest(j, '#FFFFFF', card, 0.07)), card, over('#000000', 0.22)],
-      rim: [over('#FFFFFF', 0.5), over(j.gold, 0.55), edge, over(j.gold, 0.4)],
+      fill: [over('#FFFFFF', strongest(j, '#FFFFFF', card, 0.07 * k)), card, over('#000000', 0.22 * k)],
+      rim: [over('#FFFFFF', 0.5 * k), over(j.gold, 0.55 * k), edge, over(j.gold, 0.4 * k)],
       rimWidth,
       shadow: null,
       dial: { tint: 'rgba(0,0,0,0.3)', ray: j.gold, rayOpacity: ray, crystal: '#FFFFFF', crystalOpacity: crystal },
@@ -58,10 +65,10 @@ export function enamel(j: Jariya, strength: number): Enamel | null {
   const tint = Math.round(wash * 65) / 100;
   const ray = strongest(j, j.gold, over(j.gold, tint), 0.09);
   return {
-    fill: [card, card, over(j.gold, Math.min(wash, 0.14))],
-    rim: [over(j.gold, 0.7), over(j.gold, 0.18), edge, over(j.gold, 0.5)],
+    fill: [card, card, over(j.gold, Math.min(wash, 0.14 * k))],
+    rim: [over(j.gold, 0.7 * k), over(j.gold, 0.18), edge, over(j.gold, 0.5 * k)],
     rimWidth,
-    shadow: j.glassShadow && { color: j.glassShadow.color, radius: j.glassShadow.blur / 2, y: j.glassShadow.y },
+    shadow: mild ? null : j.glassShadow && { color: j.glassShadow.color, radius: j.glassShadow.blur / 2, y: j.glassShadow.y },
     dial: { tint: withAlpha(j.gold, tint), ray: j.gold, rayOpacity: ray, crystal: '#FFFFFF', crystalOpacity: 0.7 },
   };
 }

@@ -28,6 +28,14 @@ describe.each(variants)('enamel on %s, dark=%s, accent=%s', (family, dark, accen
     }
   });
 
+  it('keeps every text colour readable on the mild finish too, and still shows its rim', () => {
+    const mild = enamel(j, 1.6, true)!;
+    for (const ground of mild.fill) expect(reads(ground).filter((r) => !flat.includes(r))).toEqual([]);
+    expect(mild.rim[0]).not.toBe(blend(j.cardBorder, card));
+    expect(mild.rim[0]).not.toBe(e.rim[0]);
+    expect(mild.shadow).toBeNull();
+  });
+
   it('shows: the foot differs from the card and the rim from the plain border', () => {
     expect(e.fill[2]).not.toBe(card);
     expect(e.rim[0]).not.toBe(blend(j.cardBorder, card));
@@ -37,4 +45,9 @@ describe.each(variants)('enamel on %s, dark=%s, accent=%s', (family, dark, accen
 it('is off under Increase Contrast and when decoration is off', () => {
   expect(enamel(palette('lapis', false, true), 1)).toBeNull();
   expect(enamel(palette('lapis', false), 0)).toBeNull();
+});
+
+it('draws a thin edge: under a point, one point in the Immersive look', () => {
+  expect(enamel(palette('lapis', false), 1)!.rimWidth).toBe(0.75);
+  expect(enamel(palette('lapis', false), 1.6)!.rimWidth).toBe(1);
 });

@@ -39,6 +39,7 @@ import { usePrefetchAdhkarQuran } from '../src/features/adhkar/prefetchQuran';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 import { useContentDimensions } from '../src/ui/primitives/contentWidth';
+import { GlossyCards } from '../src/ui/primitives/finish';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
@@ -264,7 +265,9 @@ export default function RootLayout() {
         {/* Development only: a three-finger tap draws the app in each theme. Does nothing in a release. */}
         <DevLookCycler>
           <ThemeStatusBar />
-          <Gate fontsReady={appFonts.first} />
+          <GlossyCards mild>
+            <Gate fontsReady={appFonts.first} />
+          </GlossyCards>
           {!introDone && <JeemIntro onDone={finishIntro} />}
         </DevLookCycler>
       </PersistQueryClientProvider>

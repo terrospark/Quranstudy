@@ -8,6 +8,7 @@ import { useReaderPosition } from '../../../state/readerPosition';
 import { contrast } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings, VALID_FAMILIES } from '../../../theme/settings';
+import { shape } from '../../../theme/shape';
 import { heroColours } from '../heroColours';
 import { PortionHero } from '../PortionHero';
 
@@ -142,8 +143,8 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
   expect(c.buttonFill).toBe('#FFFFFF');
   expect(c.buttonInk).toBe('#141E5C');
   expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(20);
-  // The board's hero: radius 28, a round button in the day's ring, and its star-lattice backdrop behind the words.
-  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).borderRadius).toBe(28);
+  // The hero: the shared hero radius, a round button in the day's ring, and its star-lattice backdrop behind the words.
+  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).borderRadius).toBe(shape.heroRadius);
   expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
   const button = within(screen.getByRole('button', { name: 'Start reading' })).getByTestId('portion-ring-button');
   expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 48, backgroundColor: '#FFFFFF' });

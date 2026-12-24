@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { HisnDial, sunburst } from '../../../features/adhkar/HisnDial';
 import { useDecorStrength, useGlassOn } from '../../a11y';
 import { SwiftCard } from '../../swift/SwiftCard';
@@ -34,14 +34,14 @@ const cards = (
   </>
 );
 
-test('cards are flat outside Today', async () => {
+test('cards are flat with no finish around them', async () => {
   await render(cards);
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
   expect(screen.queryByTestId('hisn-dial', hidden)).toBeNull();
   expect(typeof fillOf('swift')).toBe('string');
 });
 
-test('cards are glossy inside it, and a tinted card keeps its tint', async () => {
+test('cards are glossy inside a finish, and a tinted card keeps its tint', async () => {
   await render(<GlossyCards>{cards}</GlossyCards>);
   expect(screen.getByTestId('card-finish', hidden).props.pointerEvents).toBe('none');
   expect(screen.getByTestId('hisn-dial', hidden).props.pointerEvents).toBe('none');
@@ -56,6 +56,21 @@ test.each([['glass is reduced', false, 1], ['decoration is off', true, 0]])('car
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
   expect(screen.queryByTestId('hisn-dial', hidden)).toBeNull();
   expect(typeof fillOf('swift')).toBe('string');
+});
+
+test('a glossy card has one edge, not a border and a rim', async () => {
+  await render(<GlossyCards mild><Card testID="rn"><Text>words</Text></Card></GlossyCards>);
+  expect(StyleSheet.flatten(screen.getByTestId('rn').props.style).borderWidth).toBe(0);
+});
+
+test("a card's own colour and border win over the gloss", async () => {
+  await render(
+    <GlossyCards mild>
+      <Card testID="own" style={{ backgroundColor: '#123456', borderColor: '#654321', borderWidth: 1 }}><Text>words</Text></Card>
+    </GlossyCards>,
+  );
+  expect(StyleSheet.flatten(screen.getByTestId('own').props.style)).toMatchObject({ backgroundColor: '#123456', borderColor: '#654321', borderWidth: 1 });
+  expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
 });
 
 test('the rays start at the portal', () => {

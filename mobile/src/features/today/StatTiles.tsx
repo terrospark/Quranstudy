@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { shape } from '../../theme/shape';
 import { type as typeTokens } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -8,7 +9,6 @@ import type { TodayStats } from './useTodayCards';
 
 /** Large text grows the tiles taller; it never widens them past a third of the row. */
 const MAX_SCALE = 1.5;
-const TILE_RADIUS = 20;
 
 /** The streak tile under the portion (see `statTiles`). */
 export function StatTiles({ stats }: { stats: TodayStats }) {
@@ -22,9 +22,9 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
           testID="stat-tile"
           accessible
           accessibilityLabel={`${tile.label}, ${tile.value}`}
-          style={[styles.tile, { backgroundColor: j.card, borderColor: j.cardBorder }]}
+          style={[styles.tile, { backgroundColor: j.card, borderColor: j.cardBorder }, finish ? styles.rimmed : null]}
         >
-          {finish ? <FinishLayer finish={finish} radius={TILE_RADIUS} /> : null}
+          {finish ? <FinishLayer finish={finish} radius={shape.tileRadius} /> : null}
           <Text
             testID="stat-tile-value"
             numberOfLines={1}
@@ -46,7 +46,9 @@ export function StatTiles({ stats }: { stats: TodayStats }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  tile: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: TILE_RADIUS, overflow: 'hidden', paddingVertical: 12, paddingHorizontal: 8, gap: 2, alignItems: 'center' },
+  tile: { flex: 1, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: shape.tileRadius, overflow: 'hidden', paddingVertical: 12, paddingHorizontal: 8, gap: 2, alignItems: 'center' },
+  // The rim is the edge; a second line around it would thicken it.
+  rimmed: { borderWidth: 0 },
   value: { fontFamily: typeTokens.display, fontSize: 20, lineHeight: 24 },
   label: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 15, textAlign: 'center' },
 });

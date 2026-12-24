@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { rimWidthFor } from '../../theme/enamel';
+import { shape } from '../../theme/shape';
 import { useJariya } from '../../theme/theme';
 import { useDecorStrength, useGlassOn } from '../../ui/a11y';
 
@@ -17,7 +19,7 @@ export function starPath(cx: number, cy: number, r: number): string {
 }
 
 /** The corner radius of the portion hero, in both its versions. */
-export const HERO_RADIUS = 28;
+export const HERO_RADIUS = shape.heroRadius;
 const TILE = 40;
 const TILE_STAR = starPath(TILE / 2, TILE / 2, 11);
 const MEDALLION = [starPath(0, 0, 92), starPath(0, 0, 66), starPath(0, 0, 40)];
@@ -83,7 +85,7 @@ export function HeroBackdrop({ ink, metal, rim }: Props) {
         <Rect width="100%" height="100%" fill="url(#sheen)" />
         {/* The same polished rim as the cards below it: half the stroke falls outside and is cut off. */}
         {rim !== undefined && glass ? (
-          <Rect testID="hero-rim" width="100%" height="100%" rx={rim} fill="none" stroke="url(#hero-rim)" strokeWidth={3} />
+          <Rect testID="hero-rim" width="100%" height="100%" rx={rim} fill="none" stroke="url(#hero-rim)" strokeWidth={rimWidthFor(k) * 2} />
         ) : null}
       </Svg>
     </View>
