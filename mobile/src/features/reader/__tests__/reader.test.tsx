@@ -38,6 +38,7 @@ import { VerseTile } from '../VerseTile';
 import { useKeepAwake } from 'expo-keep-awake';
 import { withAlpha } from '../../../theme/contrast';
 import { WordSheet } from '../WordSheet';
+import { surahNameGlyph } from '../surahNameGlyph';
 
 let mockSwift = true;
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
@@ -244,7 +245,9 @@ beforeEach(async () => {
     translationId: 20,
   });
   useReaderPosition.setState({ lastReaderPath: null, lastReaderPaths: {} });
-  useTips.setState({ seen: [] });
+  // The first-use guide is modal (it dims the reader and holds every touch), so it starts seen;
+  // the tests that are about it clear it first.
+  useTips.setState({ seen: ['reader'] });
   usePlayer.setState({ chapter: null, verseKey: null, word: null, playing: false, loading: false, interlude: false, ...actions });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useChapters as jest.Mock).mockReturnValue({ data: [fatihah], isLoading: false, error: null, refetch: jest.fn() });
@@ -398,7 +401,7 @@ describe('Mushaf glow', () => {
 describe('reader screen', () => {
   it('shows the surah name, words, glosses and the translation without footnotes', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText('الفاتحة')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'الفاتحة' })).toBeTruthy();
     expect(screen.getByText('In (the) name')).toBeTruthy();
     expect(screen.getByText('Translation 1')).toBeTruthy();
   });
@@ -617,7 +620,7 @@ describe('leaving the reader', () => {
 
     expect(screen.getAllByTestId('mushaf-chapter-header')).toHaveLength(1);
     // The name is in the page header as well as the panel; the panel is the one under test here.
-    expect(within(screen.getByTestId('mushaf-chapter-header')).getByText('سُورَةُ البقرة')).toBeTruthy();
+    expect(within(screen.getByTestId('mushaf-chapter-header')).getByTestId('surah-banner-glyph', { includeHiddenElements: true }).props.children).toBe(surahNameGlyph(2));
     expect(screen.getAllByTestId('mushaf-page-surah').length).toBeGreaterThan(0);
     // The page sets the basmala in the Madinah face, so it carries the font's own marks.
     expect(screen.getByText(uthmanicHafsText(BISMILLAH))).toBeTruthy();
@@ -1026,27 +1029,10 @@ describe('distraction-free reader chrome', () => {
     expect(screen.queryByText(copy.studyHint)).toBeNull();
   });
 
-  it('the credit names the translation the API returned, with footnote markup stripped', async () => {
-    const marked = verses.map((v) => ({ ...v, translations: [{ ...v.translations![0], resourceName: 'Saheeh <i>International</i><sup foot_note=1>1</sup>' }] }));
-    (useVerses as jest.Mock).mockReturnValue({ data: marked, isLoading: false, error: null, refetch: jest.fn() });
+  it('shows no credit line under the surah: credits live in Settings', async () => {
     await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditTranslation('Saheeh International'), { exact: false })).toBeTruthy();
-    expect(screen.getByText(copy.creditWordsAndRoots, { exact: false })).toBeTruthy();
-  });
-
-  it('with translation hidden the credit names only the Corpus', async () => {
-    useReaderSettings.setState({ showTranslation: false });
-    await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
+    expect(screen.queryByText(copy.creditWordsAndRoots, { exact: false })).toBeNull();
     expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
-  });
-
-  it('the credit drops the translation as soon as translation is turned off', async () => {
-    await render(wrap(<ReaderScreen chapter={1} />));
-    expect(screen.getByText(copy.creditTranslation('Sahih'), { exact: false })).toBeTruthy();
-    await act(async () => useReaderSettings.setState({ showTranslation: false }));
-    expect(screen.queryByText(copy.creditTranslation('Sahih'), { exact: false })).toBeNull();
-    expect(screen.getByText(copy.creditWordsAndRoots)).toBeTruthy();
   });
 
   it('neither the hint nor the credit shows in Mushaf or Free roam', async () => {
@@ -1079,6 +1065,7 @@ describe('distraction-free reader chrome', () => {
   });
 
   it('does not toggle chrome when a tip button is tapped', async () => {
+    useTips.setState({ seen: [] });
     await render(wrap(<ReaderScreen chapter={1} />));
     await act(async () => { await Promise.resolve(); });
     await fireEvent.press(screen.getByRole('button', { name: 'Skip tips' }));

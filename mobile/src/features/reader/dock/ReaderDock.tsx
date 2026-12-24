@@ -5,6 +5,7 @@ import { Icon } from '../../../ui/icons';
 import { dockText } from '../text/dock';
 import { copy } from '../../../copy';
 import { Slide } from '../freeroam/Slide';
+import { useGuideTarget } from '../guide/targets';
 import { DockItem, PlayButton, Reveal } from './parts';
 import type { ReaderDockNativeProps } from './types';
 import { useDockTone } from './tone';
@@ -40,6 +41,9 @@ export function ReaderDock({
 }: ReaderDockNativeProps) {
   const j = useDockTone();
   const pages = motion === 'pages';
+  const playTarget = useGuideTarget('play');
+  const panelTarget = useGuideTarget('panel');
+  const micTarget = useGuideTarget('mic');
   const showMic = micAvailable && !!onMic && !panel;
   // Folded, the dock keeps Play and a way back to everything else; without onExpand it just hides.
   const folded = !revealed && !!onExpand;
@@ -51,6 +55,7 @@ export function ReaderDock({
       {showMic ? (
         <Glass kind="chrome" strength="bar" radius={22} style={styles.mic}>
           <Pressable
+            ref={micTarget}
             testID="dock-mic"
             accessibilityRole="button"
             accessibilityLabel={dockText.mic}
@@ -81,9 +86,10 @@ export function ReaderDock({
           {meaningAvailable ? (
             <DockItem testID="dock-meaning" label={dockText.meaning} icon="language" on={meaningOn} state="selected" onPress={onToggleMeaning} />
           ) : null}
-          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={60} style={styles.play} />
+          <PlayButton targetRef={playTarget} state={playState} onPress={onPlayPause} disabled={playDisabled} size={60} style={styles.play} />
           <DockItem
-            testID="dock-panel"
+            targetRef={panelTarget}
+              testID="dock-panel"
             label={dockText.page}
             a11yLabel={dockText.pagePanel}
             glyph={dockText.aa}

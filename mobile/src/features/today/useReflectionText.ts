@@ -42,8 +42,7 @@ export function useReflectionText(): ReflectionText {
     .map((v) => translationForDisplay(v.translations[0]?.text ?? '').trim())
     .filter((t) => t.length > 0)
     .join(' ');
-  const translator = picked[0].translations[0]?.resourceName ?? '';
   const name = chapters.find((c) => c.id === chapter)?.nameSimple ?? copy.surahNumber(chapter);
   const reference = first === last ? `${name} ${chapter}:${first}` : `${name} ${chapter}:${first}–${last}`;
-  return { status: 'ready', arabic, translation, credit: [reference, translator].filter((s) => s.length > 0).join(' · ') };
+  return { status: 'ready', arabic, translation, credit: reference };
 }

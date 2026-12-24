@@ -2193,10 +2193,16 @@
     "tipStep": "Tip {n} of {total}",
     "skipTips": "Skip tips",
     "gotIt": "Got it",
+    "tipBack": "Back",
+    "holdDone": "That’s it. While reading, this opens save, highlight and share.",
     "tips": [
       {
         "title": "Tap any ayah",
-        "body": "Its meaning opens at the bottom of the page. Press and hold an ayah to save it, highlight it or share it."
+        "body": "Its meaning opens at the bottom of the page."
+      },
+      {
+        "title": "Press and hold an ayah",
+        "body": "That is how you save, highlight or share it. Try it now: press and hold the lit lines."
       },
       {
         "title": "Listen",
@@ -2352,6 +2358,10 @@
     "previous": "Previous",
     "tally": "{n} / {target}",
     "notFound": "This chapter is not in the book.",
-    "toBook": "Open the book"
+    "toBook": "Open the book",
+    "openChapters": "All chapters",
+    "forNow": "For now",
+    "lastOpened": "Where you left off",
+    "rowDone": "{label}, done today"
   }
 }

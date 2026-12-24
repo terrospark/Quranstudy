@@ -1,13 +1,15 @@
 import { Component, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
 import { localDay } from '../../state/adhkar';
-import { AR, arLine } from '../grammar/arabicFace';
+import { RUQAA, RUQAA_SIDE, ruqaaLine } from '../grammar/arabicFace';
+import { BeadString, PortalButton } from './ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from './useAdhkarCard';
 
 const STAR = 30;
@@ -42,14 +44,24 @@ export function FilledStar({ color, size: side }: { color: string; size: number 
   );
 }
 
-/** The book's Arabic name in the lesson face, with a line tall enough that iOS keeps its tops. */
-export function HisnTitleAr({ text, size = 18 }: { text: string; size?: number }) {
+/**
+ * The book's Arabic name as a calligrapher writes a title: Ruqʿah, in gold. Never cut short: the line
+ * is tall enough for every stroke and the sides leave room for the swashes, so iOS clips nothing.
+ */
+export function HisnTitleAr({ text, size = 22 }: { text: string; size?: number }) {
   const j = useJariya();
   return (
     <Text
+      testID="adhkar-title-ar"
       accessibilityLanguage="ar"
-      numberOfLines={1}
-      style={{ fontFamily: AR, fontSize: size, lineHeight: arLine(size), color: j.ink, writingDirection: 'rtl' }}
+      style={{
+        fontFamily: RUQAA,
+        fontSize: size,
+        lineHeight: ruqaaLine(size),
+        paddingHorizontal: RUQAA_SIDE,
+        color: j.goldText,
+        writingDirection: 'rtl',
+      }}
     >
       {text}
     </Text>
@@ -58,8 +70,9 @@ export function HisnTitleAr({ text, size = 18 }: { text: string; size?: number }
 
 /**
  * Ḥiṣn al-Muslim on Today, one quiet row under the portion: the star, the book's name in Arabic and
- * English, the part of the book this moment suggests and how much of it is done, a chevron. A tap
- * opens that part; a long press opens the whole book. A finished part says so, with a check, and no more.
+ * English, the part of the book this moment suggests and how much of it is done, and under them a
+ * string of beads that fills as it is read. A tap opens that part; the portal beside it (or a long
+ * press) opens the whole book. A finished part says so, with a check, and no more.
  */
 export function AdhkarCard() {
   return (
@@ -95,55 +108,63 @@ function BookRow() {
 function AdhkarRow({ card }: { card: AdhkarCardState }) {
   const j = useJariya();
   return (
-    <Pressable
-      testID="adhkar-card"
-      accessibilityRole="button"
-      accessibilityLabel={card.a11yLabel}
-      accessibilityActions={[{ name: 'longpress', label: card.title }]}
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'longpress') card.openBook();
-      }}
-      onPress={card.open}
-      onLongPress={card.openBook}
-      style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
-    >
+    <View style={styles.pad}>
       <Card testID="adhkar-card-row" style={[styles.card, { direction: card.rtl ? 'rtl' : 'ltr' }]}>
-        <EightPointStar />
-        <View style={styles.texts}>
-          <View style={styles.titles}>
-            <HisnTitleAr text={card.titleAr} />
-            {card.ar ? null : (
-              <Text numberOfLines={1} style={[styles.title, { color: j.muted }]}>
-                {card.title}
-              </Text>
-            )}
-          </View>
-          <View style={styles.lineRow}>
-            {card.done ? (
-              <View testID="adhkar-card-done">
-                <Icon name="check" color={j.accent} size={16} />
+        <View style={styles.row}>
+          <Pressable
+            testID="adhkar-card"
+            accessibilityRole="button"
+            accessibilityLabel={card.a11yLabel}
+            accessibilityActions={[{ name: 'longpress', label: card.title }]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'longpress') card.openBook();
+            }}
+            onPress={card.open}
+            onLongPress={card.holdBook}
+            style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+          >
+            <EightPointStar />
+            <View style={styles.texts}>
+              <View style={styles.titles}>
+                <HisnTitleAr text={card.titleAr} />
+                {card.ar ? null : (
+                  <Text style={[styles.title, { color: j.muted }]}>
+                    {card.title}
+                  </Text>
+                )}
               </View>
-            ) : null}
-            <Text numberOfLines={1} style={[styles.line, { color: j.ink }]}>
-              {card.line}
-            </Text>
-          </View>
+              <View style={styles.lineRow}>
+                {card.done ? (
+                  <View testID="adhkar-card-done">
+                    <Icon name="check" color={j.accent} size={16} />
+                  </View>
+                ) : null}
+                <Text style={[styles.line, { color: j.ink }]}>
+                  {card.line}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+          {/* Beside the row, not inside it: two buttons a screen reader can reach one after the other. */}
+          <PortalButton label={copy.adhkar.openChapters} onPress={card.openChapters} />
         </View>
-        <Icon name={card.rtl ? 'back' : 'chevron'} mirror={false} color={j.muted} size={20} />
+        {card.beads ? <BeadString total={card.beads.total} done={card.beads.done} /> : null}
       </Card>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pressed: { opacity: 0.78 },
-  card: { paddingHorizontal: 16, paddingVertical: 10, gap: 14, flexDirection: 'row', alignItems: 'center' },
+  card: { paddingStart: 16, paddingEnd: 10, paddingVertical: 10, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  main: { flex: 1, minHeight: 44, gap: 14, flexDirection: 'row', alignItems: 'center' },
   star: { alignItems: 'center', justifyContent: 'center' },
   square: { position: 'absolute', borderWidth: 1.25 },
   turned: { transform: [{ rotate: '45deg' }] },
   texts: { flex: 1 },
-  titles: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titles: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 2 },
   title: { flexShrink: 1, fontFamily: typeTokens.ui, fontSize: 13, lineHeight: 18 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 },
   line: { flexShrink: 1, fontFamily: typeTokens.display, fontSize: 16, lineHeight: 21 },

@@ -8,6 +8,7 @@ import {
   cornerRadius,
   foregroundStyle,
   frame,
+  fixedSize,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
@@ -62,8 +63,8 @@ export function PrayerCardSwift() {
             ...tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/settings')),
           ]}
         >
-          <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink), lineLimit(1)]}>{todayText.prayerTimesTitle}</Text>
-          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted), lineLimit(2), minimumScaleFactor(0.8)]}>
+          <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{todayText.prayerTimesTitle}</Text>
+          <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>
             {prayerNextLine(prayer.city, prayer.nextPrayer, nextTime)}
           </Text>
         </VStack>
@@ -81,7 +82,7 @@ export function PrayerCardSwift() {
           ]}
         >
           <Image systemName="location.north.circle" size={17} color={colours.accent} />
-          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(colours.accent), lineLimit(1)]}>{copy.qiblaLink}</Text>
+          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(colours.accent), fixedSize({ horizontal: true, vertical: false })]}>{copy.qiblaLink}</Text>
         </HStack>
       </HStack>
       <HStack spacing={6} alignment="center" modifiers={[padding({ top: 4 })]}>
@@ -103,8 +104,8 @@ export function PrayerCardSwift() {
                 accessibilityLabel(next ? nextPrayerTileLabel(name, time, prayer.countdown) : `${name}, ${time}`),
               ]}
             >
-              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.8)]}>{name}</Text>
-              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.75), monospacedDigit()]}>
+              <Text modifiers={[swiftFont(next ? 'uiSemiBold' : 'ui', 12), foregroundStyle(next ? colours.activeName : colours.name), lineLimit(1), minimumScaleFactor(0.5)]}>{name}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 15), foregroundStyle(next ? colours.activeTime : colours.time), lineLimit(1), minimumScaleFactor(0.5), monospacedDigit()]}>
                 {time}
               </Text>
             </VStack>
@@ -117,8 +118,8 @@ export function PrayerCardSwift() {
             ...(i > 0 ? [<Spacer key={`gap-${label}`} />] : []),
             // Label over time, so neither is cut short on a narrow phone.
             <VStack key={label} spacing={0} alignment={(['leading', 'center', 'trailing'] as const)[i]}>
-              <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted), lineLimit(1)]}>{label}</Text>
-              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), lineLimit(1), monospacedDigit()]}>{formatPrayerTime(time)}</Text>
+              <Text modifiers={[swiftFont('ui', 12), foregroundStyle(j.muted)]}>{label}</Text>
+              <Text modifiers={[swiftFont('uiSemiBold', 12), foregroundStyle(j.ink), fixedSize({ horizontal: true, vertical: false }), monospacedDigit()]}>{formatPrayerTime(time)}</Text>
             </VStack>,
           ])}
         </HStack>

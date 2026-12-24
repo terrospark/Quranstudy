@@ -232,6 +232,7 @@ jest.mock('@expo/ui/swift-ui', () => {
     Capsule: view('Capsule'),
     Rectangle: view('Rectangle'),
     RoundedRectangle: view('RoundedRectangle'),
+    UnevenRoundedRectangle: view('UnevenRoundedRectangle'),
   };
 });
 

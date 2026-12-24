@@ -129,7 +129,6 @@ export function QuranPart({
   const range = useVerseRange(part.chapter, part.from, part.to);
   const ayat = range.data ? drawnAyat(part, range.data) : null;
   const failed = range.isError || (range.data !== undefined && ayat === null);
-  const credit = showMeaning ? ayat?.find((a) => a.meaning)?.verse.translations?.[0]?.resourceName : undefined;
 
   return (
     <QuranFrame testID="quran-part">
@@ -183,11 +182,6 @@ export function QuranPart({
           ))}
         </>
       )}
-      {credit ? (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.credit, { color: j.muted }]}>
-          {credit}
-        </Text>
-      ) : null}
     </QuranFrame>
   );
 }
@@ -204,7 +198,6 @@ const styles = StyleSheet.create({
   meaningBlock: { gap: space.xs },
   meaningLabel: { fontFamily: typeTokens.uiMedium, fontSize: fontSize.caption, lineHeight: 16, textAlign: 'center' },
   meaning: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 26, textAlign: 'center' },
-  credit: { fontFamily: typeTokens.ui, ...text.caption, textAlign: 'center' },
   state: { alignItems: 'center', gap: space.md, paddingVertical: space.lg },
   error: { fontFamily: typeTokens.ui, ...text.subhead, textAlign: 'center' },
   retry: { minHeight: 44, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

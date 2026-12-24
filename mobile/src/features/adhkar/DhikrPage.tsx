@@ -16,6 +16,7 @@ import { AR, arLine } from '../grammar/arabicFace';
 import { BeadCounter } from './BeadCounter';
 import { BasmalaPart, QuranPart } from './QuranPart';
 import { stepsFor } from './logic';
+import { CREST_RISE, LeafCorners, LeafCrest } from './ornament';
 import type { AdhkarSlot, HisnItem, HisnPart } from './types';
 
 /** The du'a's Arabic on the page: the book's own text, in the lesson face, never the Mushaf's. */
@@ -47,6 +48,8 @@ export function DhikrPage({ item, slot, taps, onTap, showTranslit, showMeaning, 
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID={`dhikr-page-${item.id}`}>
         <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
+          <LeafCrest />
+          <LeafCorners />
           {item.parts.map((part, i) => {
             const prev = item.parts[i - 1];
             // A basmala heads the surah it opens, inside that surah's frame (drawn there, not here).
@@ -182,7 +185,8 @@ function TurnButton({ toward, label, onPress }: { toward: 'previous' | 'next'; l
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
+  // The top padding leaves room for the crest that stands above the leaf.
+  scrollContent: { paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.lg },
   leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl, gap: space.xxl },
   part: { gap: space.md },
   arabic: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },

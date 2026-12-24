@@ -1,10 +1,11 @@
-import { memo } from 'react';
+import { memo, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { copy } from '../../../copy';
 import { Icon } from '../../../ui/icons';
 import { readerSwiftUI } from '../../../ui/swift/readerLook';
+import { useGuideTarget, type GuideNode } from '../guide/targets';
 import { useMushafStyle } from '../mushafStyles';
 import { useReaderSettings } from '../readerSettings';
 import { useChromePalette, type ChromePalette } from './chromePalette';
@@ -36,9 +37,10 @@ interface Props {
 /** What each header view is given: the props, the Mushaf style's bar colours and a compact flag that is always set. */
 export type FreeroamHeaderViewProps = Omit<Props, 'compact' | 'onReveal'> & { palette: ChromePalette; compact: boolean; onReveal: () => void };
 
-function Pill({ testID, label, onPress, fill, border, ink }: { testID: string; label: string; onPress: () => void; fill: string; border: string; ink: string }) {
+function Pill({ testID, label, onPress, fill, border, ink, targetRef }: { testID: string; label: string; onPress: () => void; fill: string; border: string; ink: string; targetRef?: Ref<GuideNode> }) {
   return (
     <Pressable
+      ref={targetRef}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -56,6 +58,7 @@ function Pill({ testID, label, onPress, fill, border, ink }: { testID: string; l
 function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack, onOpenJuz, onOpenPage, onOpenSurah, onSearch, onReveal, modeSwitch }: FreeroamHeaderViewProps) {
   const insets = useSafeAreaInsets();
   const { strip, ink, active: fill, inkSoft: border } = palette;
+  const surahTarget = useGuideTarget('surah');
   return (
     <View testID="freeroam-header" pointerEvents="box-none">
       <Slide shown={!compact} offset={-(insets.top + 140)}>
@@ -67,7 +70,7 @@ function FreeroamHeaderNative({ page, juz, chapterName, palette, compact, onBack
           <View style={styles.pills}>
             <Pill testID="freeroam-pill-juz" label={juz > 0 ? `Juz ${juz}` : 'Juz'} onPress={onOpenJuz} fill={fill} border={border} ink={ink} />
             <Pill testID="freeroam-pill-page" label={String(page)} onPress={onOpenPage} fill={fill} border={border} ink={ink} />
-            <Pill testID="freeroam-pill-surah" label={chapterName} onPress={onOpenSurah} fill={fill} border={border} ink={ink} />
+            <Pill testID="freeroam-pill-surah" targetRef={surahTarget} label={chapterName} onPress={onOpenSurah} fill={fill} border={border} ink={ink} />
           </View>
           {onSearch && (
             <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onSearch} style={styles.back}>

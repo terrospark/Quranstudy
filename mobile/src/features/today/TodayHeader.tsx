@@ -6,13 +6,14 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, scale } from '../../theme/type';
 import { useHijri } from '../prayer/usePrayerData';
 import { dateLine } from './dateLine';
+import { StarRule } from './StarRule';
 
 interface Props {
   date: Date;
   name?: string;
 }
 
-/** The top of Today: the date, Gregorian and Hijri, then the greeting as the screen's title. */
+/** The top of Today: the date, Gregorian and Hijri, then the greeting as the screen's title, over a small gold star rule. */
 export function TodayHeader({ date, name }: Props) {
   const j = useJariya();
   const locale = useLanguageCode();
@@ -25,6 +26,7 @@ export function TodayHeader({ date, name }: Props) {
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
         {copy.greeting(name ?? '')}
       </Text>
+      <StarRule />
     </View>
   );
 }

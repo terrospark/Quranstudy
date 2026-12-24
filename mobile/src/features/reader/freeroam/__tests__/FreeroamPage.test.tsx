@@ -154,9 +154,13 @@ describe('FreeroamPage', () => {
 
     it('lights the selected ayah on the fixed page too', async () => {
       await render(wrap(<FreeroamPage {...props} selectedVerseKey="2:3" zoom={1} />));
+      // A lit ayah on the printed page glows, letters and all, with no box behind its words.
+      const halo = (id: string) =>
+        StyleSheet.flatten(within(screen.getByTestId(`mushaf-word-surface-${id}`)).getAllByText(/./)[0]!.props.style)?.textShadowRadius;
       const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
-      expect(surface('2:3:1')).not.toBe('transparent');
-      expect(surface('2:4:1')).toBe('transparent');
+      expect(halo('2:3:1')).toBeGreaterThan(0);
+      expect(surface('2:3:1')).toBe('transparent');
+      expect(halo('2:4:1')).toBeFalsy();
     });
   });
 
@@ -198,9 +202,13 @@ describe('FreeroamPage', () => {
 
     it('lights on the fixed page too', async () => {
       await render(wrap(<FreeroamPage {...props} playingVerseKey="2:3" zoom={1} />));
+      // A lit ayah on the printed page glows, letters and all, with no box behind its words.
+      const halo = (id: string) =>
+        StyleSheet.flatten(within(screen.getByTestId(`mushaf-word-surface-${id}`)).getAllByText(/./)[0]!.props.style)?.textShadowRadius;
       const surface = (id: string) => StyleSheet.flatten(screen.getByTestId(`mushaf-word-surface-${id}`).props.style)?.backgroundColor;
-      expect(surface('2:3:1')).not.toBe('transparent');
-      expect(surface('2:4:1')).toBe('transparent');
+      expect(halo('2:3:1')).toBeGreaterThan(0);
+      expect(surface('2:3:1')).toBe('transparent');
+      expect(halo('2:4:1')).toBeFalsy();
     });
   });
 });

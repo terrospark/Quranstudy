@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { haptics } from '../../../haptics';
 import { type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { Icon, type IconName } from '../../../ui/icons';
+import type { GuideNode } from '../guide/targets';
 import { dockText } from '../text/dock';
 import type { DockPlayState } from './types';
 import { useDockTone } from './tone';
@@ -28,14 +29,17 @@ interface DockItemProps {
   /** Rail cells are 56 square with a 10pt caption; dock cells stretch, 60 tall, 11pt. */
   rail?: boolean;
   testID?: string;
+  /** Lets the reader's first-use guide find and light up this control. */
+  targetRef?: Ref<GuideNode>;
 }
 
 /** One captioned control of the dock or the rail. */
-export function DockItem({ label, a11yLabel, icon, glyph, on, state, onPress, rail, testID }: DockItemProps) {
+export function DockItem({ label, a11yLabel, icon, glyph, on, state, onPress, rail, testID, targetRef }: DockItemProps) {
   const t = useDockTone();
   const ink = on ? t.accent : t.muted;
   return (
     <Pressable
+      ref={targetRef}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel ?? label}
@@ -71,14 +75,17 @@ interface PlayButtonProps {
   /** 60 in the dock, 56 on the rail. */
   size: number;
   style?: StyleProp<ViewStyle>;
+  /** Lets the reader's first-use guide find and light up this control. */
+  targetRef?: Ref<GuideNode>;
 }
 
 /** The filled round Play / Pause; a spinner while the recitation loads. */
-export function PlayButton({ state, onPress, disabled, size, style }: PlayButtonProps) {
+export function PlayButton({ state, onPress, disabled, size, style, targetRef }: PlayButtonProps) {
   const j = useDockTone();
   const busy = state === 'loading';
   return (
     <Pressable
+      ref={targetRef}
       testID="dock-play"
       accessibilityRole="button"
       accessibilityLabel={playLabel(state)}

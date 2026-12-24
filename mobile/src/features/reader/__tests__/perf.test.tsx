@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import { useActiveLearnerId, useChapters, useMarkDone, useRecitation, useReciters, useVerses, useDailyPortion } from '../../../api/queries';
 import type { Chapter, Verse, Word } from '../../../api/types';
 import { usePlayer } from '../../../audio/player';
+import { useTips } from '../../../state/tips';
 import { useThemeSettings } from '../../../theme/settings';
 import { useReaderSettings } from '../readerSettings';
 import { ReaderScreen } from '../ReaderScreen';
@@ -117,6 +118,8 @@ const noop = () => undefined;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // The first-use guide is modal; these tests are about the reader under it.
+  useTips.setState({ seen: ['reader'] });
   useThemeSettings.setState({ family: 'noor', appearance: 'light', reduceGlass: false });
   useReaderSettings.setState({ fontScale: 1, showTranslation: true, reciterId: 7, reciterKind: 'ayah', translationId: 20 });
   usePlayer.setState({ chapter: 2, verseKey: '2:1', word: 1, playing: true, loading: false, cursor: null, ...actions });

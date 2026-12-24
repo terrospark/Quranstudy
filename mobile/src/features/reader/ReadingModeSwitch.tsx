@@ -10,6 +10,7 @@ import { MAX_FONT_SCALE } from '../../theme/type';
 import { useA11y } from '../../ui/a11y';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { chromePalette } from './freeroam/chromePalette';
+import { useGuideTarget } from './guide/targets';
 import { useMushafStyle } from './mushafStyles';
 import { readerSurface, useReaderSettings, type MushafMotion, type ReaderLayout } from './readerSettings';
 
@@ -134,6 +135,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
   const modes = readingModes();
   const index = Math.max(0, modes.findIndex((m) => m.value === layout));
   const [trackWidth, setTrackWidth] = useState(0);
+  const modeTarget = useGuideTarget('mode');
   const cell = trackWidth > 0 ? (trackWidth - 2 * PAD - (modes.length - 1) * GAP) / modes.length : 0;
 
   // The thumb slides to the chosen mode, so the change answers the touch that made it.
@@ -145,7 +147,7 @@ export function ReadingModeSwitch({ bare }: Props = {}) {
   const thumbMotion = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * step }] }), [step]);
 
   return (
-    <View testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
+    <View ref={modeTarget} testID="reading-mode-switch" onLayout={measured} style={bare ? styles.bare : styles.wrap}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={copy.readingMode}

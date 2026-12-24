@@ -6,6 +6,7 @@ import type { Chapter } from '../../../api/types';
 import { wordGeometry } from '../geometry';
 import { SurahHeader } from '../SurahHeader';
 import { SurahInfoSheet } from '../SurahInfoSheet';
+import { SURAH_NAME_FONT, surahNameGlyph } from '../surahNameGlyph';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../river/useStartPortionHere', () => ({ useStartPortionHere: () => null }));
@@ -31,7 +32,10 @@ beforeEach(() => (router.push as jest.Mock).mockClear());
 describe('SurahHeader', () => {
   it('shows the Arabic name, the info button and the basmala', async () => {
     await render(<SurahHeader chapter={araf} chapterId={7} showBismillah fontScale={1} />);
-    expect(screen.getByText('الأعراف')).toBeTruthy();
+    // The name is the SurahNames calligraphy, as in the surah map, read out as the Arabic name.
+    const glyph = screen.getByTestId('surah-header-glyph');
+    expect(glyph.props.children).toBe(surahNameGlyph(7));
+    expect(StyleSheet.flatten(glyph.props.style).fontFamily).toBe(SURAH_NAME_FONT);
     const heading = screen.getByRole('header', { name: 'الأعراف' });
     expect(heading.props.accessibilityLanguage).toBe('ar');
     expect(screen.getByText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')).toBeTruthy();

@@ -1,12 +1,13 @@
 import { router } from '../../navigation/router';
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { background, clipShape, foregroundStyle, frame, lineLimit, minimumScaleFactor } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Image, Spacer, Text, UnevenRoundedRectangle, VStack, ZStack } from '@expo/ui/swift-ui';
+import { foregroundStyle, frame, lineLimit, minimumScaleFactor, padding } from '@expo/ui/swift-ui/modifiers';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import { copy } from '../../copy';
 import { lessonLine, lessonRoute } from '../../features/today/NextLessonCard';
 import { statTiles } from '../../features/today/statTiles';
 import type { NextUp } from '../../features/today/useNextUp';
 import type { TodayLesson, TodayStats } from '../../features/today/useTodayCards';
+import { NICHE } from '../../features/today/niche';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont } from '../../ui/swift';
@@ -31,18 +32,26 @@ export function StatTilesSwift({ stats }: { stats: TodayStats }) {
   );
 }
 
-/** A Today row as the prototype draws it: a tinted icon square, a small line above a heading, a chevron. */
+/**
+ * A Today row: the icon stands in an arched niche (round at the top, soft at the foot, like the
+ * miḥrāb on the Ḥiṣn card's portal), a small line above a heading, a chevron. Native shapes only,
+ * so the row costs no extra hosted view.
+ */
 function RowContent({ symbol, tone, subtitle, title }: { symbol: SFSymbol; tone: 'gold' | 'tint'; subtitle: string; title: string }) {
   const j = useJariya();
   const gold = tone === 'gold';
   return (
     <HStack spacing={14} alignment="center">
-      <Image
-        systemName={symbol}
-        size={22}
-        color={gold ? j.tealInk : j.tintInk}
-        modifiers={[frame({ width: 52, height: 52 }), background(gold ? j.goldFaint : j.tintFill), clipShape('roundedRectangle', 18)]}
-      />
+      <ZStack testID="today-row-niche" modifiers={[frame({ width: NICHE.width, height: NICHE.height })]}>
+        <UnevenRoundedRectangle
+          topLeadingRadius={NICHE.top}
+          topTrailingRadius={NICHE.top}
+          bottomLeadingRadius={NICHE.foot}
+          bottomTrailingRadius={NICHE.foot}
+          modifiers={[foregroundStyle(gold ? j.goldFaint : j.tintFill)]}
+        />
+        <Image systemName={symbol} size={22} color={gold ? j.tealInk : j.tintInk} modifiers={[padding({ top: NICHE.drop })]} />
+      </ZStack>
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{subtitle}</Text>
         <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{title}</Text>
