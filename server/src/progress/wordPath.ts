@@ -5,7 +5,7 @@ import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
 import { reviewWord } from './wordReview.js';
 import { previewWordIntervals, type StoredWordCard, type WordRating } from './fsrs.js';
-import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
+import { newWordAllowance } from './newWordAllowance.js';
 import { loadQuranLessons } from '../quranLessons/curriculum.js';
 import { QURAN_LESSON_PREFIX as LESSON_PREFIX } from '../quranLessons/lessonIdPrefix.js';
 
@@ -311,42 +311,7 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
     const today = resolveToday(qs.date, undefined);
     return db.asUser(user.id, async (q) => {
       await ownLearner(q, p.id);
-      const { rows: settingsRows } = await q.query<{
-        new_words_per_day: number;
-        max_vocab_reviews: number;
-        max_new_words: number;
-        min_new_words: number;
-      }>(
-        `select coalesce(new_words_per_day, 10)::int as new_words_per_day,
-                coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
-                coalesce(max_new_words, 10)::int as max_new_words,
-                coalesce(min_new_words, 0)::int as min_new_words
-           from learner_settings where learner_id = $1`,
-        [p.id],
-      );
-      const s0 = settingsRows[0];
-      const config: WorkloadConfig = {
-        newWordsPerDay: s0?.new_words_per_day ?? 10,
-        maxVocabularyReviews: s0?.max_vocab_reviews ?? 30,
-        maxNewWords: s0?.max_new_words ?? 10,
-        minNewWords: s0?.min_new_words ?? 0,
-      };
-      const { rows: dueRows } = await q.query<{ n: number }>(
-        `select count(*)::int as n from word_progress
-          where learner_id = $1 and due_on <= $2::date`,
-        [p.id, today],
-      );
-      const newWordsPerDay = calculateNewWordLimit(
-        dueRows[0]?.n ?? 0,
-        config.newWordsPerDay,
-        config,
-      );
-      const { rows: startedRows } = await q.query<{ started_today: number }>(
-        `select count(*)::int as started_today from word_progress
-          where learner_id = $1 and started_on = $2::date`,
-        [p.id, today],
-      );
-      const startedToday = startedRows[0]?.started_today ?? 0;
+      const allowance = await newWordAllowance(q, p.id, today);
       const { rows: progressRows } = await q.query<PathProgress>(
         `select lemma, state, to_char(due_on, 'YYYY-MM-DD') as due_on,
                 stability, fsrs_state
@@ -372,8 +337,8 @@ export async function wordPathRoutes(app: FastifyInstance, deps: WordPathRouteDe
       const page = selected.unlocked ? rankedStage.slice(offset, offset + qs.limit) : [];
       return {
         stage: qs.stage,
-        new_words_per_day: newWordsPerDay,
-        remaining_today: Math.max(0, newWordsPerDay - startedToday),
+        new_words_per_day: allowance.limit,
+        remaining_today: allowance.remaining,
         stages,
         total: rows.length,
         stage_total: rankedStage.length,

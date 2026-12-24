@@ -300,4 +300,73 @@ describe.skipIf(!TEST_DATABASE_URL)('word path API (Postgres + RLS)', () => {
     expect(known.statusCode).toBe(200);
     expect(known.json()).toEqual({ chapter: 2, lemmas: ['وَ'] });
   });
+
+  describe('the new words offered are the new words accepted', () => {
+    let other = '';
+    const catalogWords = [
+      ['وَ', '2:1:1'],
+      ['هُوَ', '2:1:2'],
+      ['كِتَاب', '2:1:3'],
+      ['كُتُب', '2:2:1'],
+      ['فِي', '2:2:2'],
+    ] as const;
+
+    beforeAll(async () => {
+      const created = await post(
+        '/v1/learners',
+        {
+          kind: 'self',
+          nickname: 'Other',
+          age_band: '18_plus',
+          level: 'reads_fluently',
+          goal: 'understand',
+        },
+        USER_B,
+      );
+      other = created.json().learner.id;
+    });
+
+    /** Words from earlier days, all waiting for review; one has no start date, as old rows do. */
+    const backlog = (count: number) =>
+      t.db.asService(async (q) => {
+        await q.query(`delete from word_progress where learner_id = $1`, [other]);
+        await q.query(
+          `insert into word_progress (learner_id, lemma, state, due_on, started_on)
+           select $1, 'older-' || n, 'learning', '2026-11-16',
+                  case when n = 1 then null else '2026-11-10'::date end
+             from generate_series(1, $2::int) n`,
+          [other, count],
+        );
+      });
+    const remaining = async () =>
+      (await get(`/v1/learners/${other}/word-path?stage=50&date=2026-11-17`, USER_B)).json()
+        .remaining_today;
+    const start = ([lemma, example]: readonly [string, string]) =>
+      post(
+        `/v1/learners/${other}/vocab/words/${encodeURIComponent(lemma)}/start`,
+        { example, date: '2026-11-17' },
+        USER_B,
+      );
+
+    it('does not count words started today as backlog', async () => {
+      await backlog(8);
+      expect(await remaining()).toBe(10);
+      const statuses: number[] = [];
+      for (const word of catalogWords) statuses.push((await start(word)).statusCode);
+      expect(statuses).toEqual([200, 200, 200, 200, 200]);
+      expect(await remaining()).toBe(5);
+    });
+
+    it('still lowers the limit for an older backlog, by the same number in both places', async () => {
+      await backlog(11);
+      expect(await remaining()).toBe(3);
+      for (const word of catalogWords.slice(0, 3)) {
+        expect((await start(word)).statusCode).toBe(200);
+      }
+      expect(await remaining()).toBe(0);
+      const refused = await start(catalogWords[3]!);
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json().error.code).toBe('new_word_daily_cap_reached');
+    });
+  });
 });

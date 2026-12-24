@@ -5,7 +5,7 @@ import { currentUser, parseInput } from '../http.js';
 import { isValidDate } from './dates.js';
 import type { WordState } from './ladder.js';
 import { reviewWord } from './wordReview.js';
-import { calculateNewWordLimit, type WorkloadConfig } from './workload.js';
+import { newWordAllowance } from './newWordAllowance.js';
 
 /** What the vocabulary routes borrow from the daily portion routes. */
 export interface VocabRouteDeps {
@@ -394,42 +394,11 @@ export async function vocabRoutes(
       );
       if (existing[0]) return { lemma: p.lemma, ...existing[0] };
 
-      const { rows: settingsRows } = await q.query<{
-        new_words_per_day: number;
-        max_vocab_reviews: number;
-        max_new_words: number;
-        min_new_words: number;
-      }>(
-        `select coalesce(new_words_per_day, 10)::int as new_words_per_day,
-                coalesce(max_vocab_reviews, 30)::int as max_vocab_reviews,
-                coalesce(max_new_words, 10)::int as max_new_words,
-                coalesce(min_new_words, 0)::int as min_new_words
-           from learner_settings where learner_id = $1`,
-        [p.id],
-      );
-      const s0 = settingsRows[0];
-      const config: WorkloadConfig = {
-        newWordsPerDay: s0?.new_words_per_day ?? 10,
-        maxVocabularyReviews: s0?.max_vocab_reviews ?? 30,
-        maxNewWords: s0?.max_new_words ?? 10,
-        minNewWords: s0?.min_new_words ?? 0,
-      };
-      // The due-review backlog reduces the new-word allowance (spec :329-345).
-      const { rows: dueRows } = await q.query<{ n: number }>(
-        `select count(*)::int as n from word_progress
-          where learner_id = $1 and due_on <= $2::date`,
-        [p.id, today],
-      );
-      const cap = calculateNewWordLimit(dueRows[0]?.n ?? 0, config.newWordsPerDay, config);
-      const { rows: countRows } = await q.query<{ started_today: number }>(
-        `select count(*)::int as started_today from word_progress
-          where learner_id = $1 and started_on = $2::date`,
-        [p.id, today],
-      );
-      if ((countRows[0]?.started_today ?? 0) >= cap) {
+      const { limit, remaining } = await newWordAllowance(q, p.id, today);
+      if (remaining === 0) {
         throw Object.assign(
           app.httpErrors.tooManyRequests(
-            `Daily limit reached (${cap} new words). Try again tomorrow.`,
+            `Daily limit reached (${limit} new words). Try again tomorrow.`,
           ),
           { errorCode: 'new_word_daily_cap_reached' },
         );
