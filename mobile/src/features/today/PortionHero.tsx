@@ -14,7 +14,7 @@ import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
 import { Icon } from '../../ui/icons';
 import { openSignUp } from '../guest/GuestCards';
-import { HeroBackdrop } from './HeroBackdrop';
+import { HERO_RADIUS, HeroBackdrop } from './HeroBackdrop';
 import { runHeroGo, type HeroGo } from './heroGo';
 import { heroColours } from './heroColours';
 import { PortionRing, RING_SIZE } from './PortionRing';
@@ -118,7 +118,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 
   const card = (children: React.ReactNode) => (
     <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
-      <HeroBackdrop ink={c.ink} metal={j.gold} />
+      <HeroBackdrop ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
       {children}
       {actions}
     </View>
@@ -234,7 +234,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 16, gap: 10 },
-  hero: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14, gap: 10, borderRadius: 28, overflow: 'hidden' },
+  hero: { marginHorizontal: 20, paddingHorizontal: 18, paddingVertical: 14, gap: 10, borderRadius: HERO_RADIUS, overflow: 'hidden' },
   lead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   ring: { borderRadius: RING_SIZE / 2 },

@@ -21,7 +21,7 @@ import { useDailyPortionHistory } from '../../api/family';
 import type { DailyPortionState } from '../../api/types';
 import { copy } from '../../copy';
 import { openSignUp } from '../../features/guest/GuestCards';
-import { HeroBackdrop } from '../../features/today/HeroBackdrop';
+import { HERO_RADIUS, HeroBackdrop } from '../../features/today/HeroBackdrop';
 import { runHeroGo, type HeroGo } from '../../features/today/heroGo';
 import { WeekCircles } from '../../features/today/WeekCircles';
 import { heroColours } from '../../features/today/heroColours';
@@ -33,7 +33,6 @@ import { SwiftButton, SwiftCard, SwiftError, swiftFont, tappable } from '../../u
 
 const PASSAGE_ERROR = "Couldn't load today's passage.";
 const WEEK = 7;
-const HERO_RADIUS = 28;
 
 interface Props {
   learnerId: string;
@@ -112,7 +111,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       </VStack>
       <Background.Content>
         <RNHostView>
-          <HeroBackdrop ink={c.ink} metal={j.gold} />
+          <HeroBackdrop ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
         </RNHostView>
       </Background.Content>
     </Background>

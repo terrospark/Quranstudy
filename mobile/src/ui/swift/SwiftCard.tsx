@@ -9,10 +9,12 @@ import {
   fixedSize,
   frame,
   padding,
+  shadow,
   strokeBorder,
 } from '@expo/ui/swift-ui/modifiers';
 import { shape } from '../../theme/shape';
 import { useJariya } from '../../theme/theme';
+import { useCardFinish } from '../primitives/finish';
 import { tappable } from './tappable';
 
 type Props = {
@@ -35,14 +37,25 @@ type Props = {
   children: ReactNode;
 };
 
-/** Flat card in the shared shape: hairline border, no shadow. */
+/** Card in the shared shape: a hairline border, flat; glossy inside `GlossyCards`. */
 export function SwiftCard({ onPress, onLongPress, label, tint, compact, hug, selected, backdrop, testID, children }: Props) {
   const j = useJariya();
+  const finish = useCardFinish();
   const pad = compact ? shape.cardPaddingCompact : shape.cardPadding;
   const surface = [
-    background(tint ?? j.card),
+    background(
+      finish && !tint
+        ? { type: 'linearGradient', colors: finish.fill, startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }
+        : (tint ?? j.card),
+    ),
     cornerRadius(shape.cardRadius),
-    strokeBorder({ content: j.cardBorder, style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
+    strokeBorder({
+      content: finish ? { type: 'linearGradient', colors: finish.rim, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } } : j.cardBorder,
+      style: { lineWidth: finish ? finish.rimWidth : 1 },
+      shape: 'roundedRectangle',
+      cornerRadius: shape.cardRadius,
+    }),
+    ...(finish?.shadow ? [shadow(finish.shadow)] : []),
   ];
   const a11y = onPress ? tappable(label ?? '', onPress, onLongPress) : label ? [accessibilityElement('ignore'), accessibilityLabel(label)] : [];
   const stack = (
