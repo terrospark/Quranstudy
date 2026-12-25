@@ -60,8 +60,8 @@ Tracking: **no**. Advertising or analytics tools: **none**.
 - **Name:** collected, optional (a nickname), for app functionality.
 - **Other user-generated content and app activity (learning progress):** collected, optional, for app functionality.
 - **Religious beliefs:** collected, optional, for app functionality. Using a Quran app can show belief.
-- **Approximate location:** collected, optional, for app functionality (mosques nearby).
-- **Precise location, audio, photos, contacts, device IDs, crash logs, analytics:** not collected.
+- **Precise location:** collected, optional, for app functionality (mosques nearby). The app sends the place rounded to about 1 km, and Google calls anything under 3 square kilometres precise. (Apple's line is different: there it stays coarse.)
+- **Audio, photos, contacts, device IDs, crash logs, analytics:** not collected.
 
 ## 5. Demo account
 
