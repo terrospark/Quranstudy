@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
-import { createMosqueFinder, MosquesUnavailable } from '../../src/mosques/overpass.js';
+import {
+  createMosqueFinder,
+  MosquesUnavailable,
+  type MosqueFinder,
+} from '../../src/mosques/finder.js';
+import { geoapifySource } from '../../src/mosques/geoapify.js';
+import { overpassSource } from '../../src/mosques/overpass.js';
 import { createFakeFetch, json } from '../helpers/fakeFetch.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -19,9 +25,7 @@ function setup(handler: Parameters<typeof createFakeFetch>[0], urls = ['https://
   const clock = { now: 1_000_000 };
   const failures: string[] = [];
   const finder = createMosqueFinder({
-    urls,
-    userAgent: 'test/1.0',
-    fetch: fake.fetch,
+    sources: urls.map((url) => overpassSource({ url, userAgent: 'test/1.0', fetch: fake.fetch })),
     now: () => clock.now,
     onFailure: (reason) => failures.push(reason),
   });
@@ -59,7 +63,7 @@ describe('mosque finder', () => {
         ],
       }),
     );
-    expect(await finder.near(51.5, -0.1)).toEqual([
+    expect((await finder.near(51.5, -0.1)).mosques).toEqual([
       { id: 'way/2', name: 'Near', address: '5 High Road, London', lat: 51.51, lon: -0.1 },
       { id: 'node/3', name: null, address: null, lat: 51.52, lon: -0.1 },
       { id: 'node/1', name: 'Far', address: null, lat: 51.6, lon: -0.1 },
@@ -77,7 +81,7 @@ describe('mosque finder', () => {
         ],
       }),
     );
-    expect((await finder.near(51.5, -0.1)).map((m) => m.id)).toEqual(['node/2', 'node/4']);
+    expect((await finder.near(51.5, -0.1)).mosques.map((m) => m.id)).toEqual(['node/2', 'node/4']);
   });
 
   it('looks further when the nearest could be outside the first search', async () => {
@@ -89,7 +93,7 @@ describe('mosque finder', () => {
       }),
     );
     // 10.03 to 10.15 is 13 km: past what the first search is sure of.
-    expect((await finder.near(10.03, 5)).map((m) => m.id)).toEqual(['node/1', 'node/2']);
+    expect((await finder.near(10.03, 5)).mosques.map((m) => m.id)).toEqual(['node/1', 'node/2']);
     expect(calls).toHaveLength(2);
   });
 
@@ -99,8 +103,8 @@ describe('mosque finder', () => {
         ? new Response('busy', { status: 504 })
         : json({ elements: [node(1, 10.15, 5), node(2, 51.5, -0.1)] }),
     );
-    expect((await finder.near(10.0, 5)).map((m) => m.id)).toEqual(['node/1', 'node/2']);
-    expect(await finder.near(51.5, -0.1)).not.toHaveLength(0);
+    expect((await finder.near(10.0, 5)).mosques.map((m) => m.id)).toEqual(['node/1', 'node/2']);
+    expect((await finder.near(51.5, -0.1)).mosques).not.toHaveLength(0);
     expect(calls).toHaveLength(3);
   });
 
@@ -148,7 +152,7 @@ describe('mosque finder', () => {
     await finder.near(51.5, -0.1);
     down = true;
     clock.now += 29 * DAY;
-    expect(await finder.near(51.5, -0.1)).toHaveLength(1);
+    expect((await finder.near(51.5, -0.1)).mosques).toHaveLength(1);
     clock.now += 2 * DAY;
     await expect(finder.near(51.5, -0.1)).rejects.toBeInstanceOf(MosquesUnavailable);
   });
@@ -193,8 +197,81 @@ describe('mosque finder', () => {
   });
 });
 
+describe('Geoapify', () => {
+  const feature = (id: string, lat: number, lon: number, properties: object = {}) => ({
+    type: 'Feature',
+    properties: { place_id: id, lat, lon, ...properties },
+  });
+  const both = (handler: Parameters<typeof createFakeFetch>[0]) => {
+    const fake = createFakeFetch(handler);
+    const failures: string[] = [];
+    const finder = createMosqueFinder({
+      sources: [
+        geoapifySource({ key: 'secret-key', fetch: fake.fetch }),
+        overpassSource({ url: 'https://one.example/api', userAgent: 't', fetch: fake.fetch }),
+      ],
+      onFailure: (reason) => failures.push(reason),
+    });
+    return { finder, calls: fake.calls, failures };
+  };
+
+  it('is asked first, about the middle of the square, with the key in a header', async () => {
+    const { finder, calls } = both(() =>
+      json({
+        features: [
+          feature('a', 51.51, -0.1, {
+            name: 'Near',
+            housenumber: '5',
+            street: 'High Road',
+            city: 'London',
+          }),
+          feature('b', 51.52, -0.1, { address_line1: 'High Road' }),
+        ],
+      }),
+    );
+    expect(await finder.near(51.53, -0.12)).toEqual({
+      credit: 'geoapify',
+      mosques: [
+        { id: 'b', name: null, address: null, lat: 51.52, lon: -0.1 },
+        { id: 'a', name: 'Near', address: '5 High Road, London', lat: 51.51, lon: -0.1 },
+      ],
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).not.toContain('secret-key');
+    expect(calls[0]!.headers['x-api-key']).toBe('secret-key');
+    expect(JSON.parse(calls[0]!.body!)).toMatchObject({
+      filter: { type: 'circle', lon: -0.1, lat: 51.5, radius: 20000 },
+      bias: { type: 'proximity', lon: -0.1, lat: 51.5 },
+    });
+  });
+
+  it('asks for more where mosques are many, until the whole square is covered', async () => {
+    const { finder, calls } = both((req) => {
+      const { offset } = JSON.parse(req.body!) as { offset: number };
+      const north = offset === 0 ? 0.03 : 0.1; // 3 km, then 11 km
+      return json({
+        features: Array.from({ length: 500 }, (_, i) =>
+          feature(`${offset + i}`, 41 + north, 29 + i / 100_000, { name: `${offset + i}` }),
+        ),
+      });
+    });
+    await finder.near(41, 29);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('gives way to OpenStreetMap when it refuses, and never writes the key or the place', async () => {
+    const { finder, failures } = both((req) =>
+      req.url.includes('geoapify')
+        ? new Response('over the limit', { status: 429 })
+        : json({ elements: [node(1, 51.5, -0.1)] }),
+    );
+    expect((await finder.near(51.5, -0.1)).credit).toBeNull();
+    expect(failures).toEqual(['api.geoapify.com: status 429']);
+  });
+});
+
 describe('POST /v1/mosques/nearby', () => {
-  const app = (near = async () => [] as never[]) =>
+  const app = (near: MosqueFinder['near'] = async () => ({ mosques: [], credit: null })) =>
     buildApp({
       config: loadConfig({ NODE_ENV: 'test' }),
       content: null,
@@ -207,7 +284,7 @@ describe('POST /v1/mosques/nearby', () => {
     const a = await app();
     const r = await post(a, { lat: 51.53, lon: -0.12 });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toEqual({ mosques: [] });
+    expect(r.json()).toEqual({ mosques: [], credit: null });
     expect(r.headers['cache-control']).toBe('no-store');
     await a.close();
   });

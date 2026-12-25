@@ -2142,6 +2142,7 @@
   "mosques_searchMaps": "البحث في الخرائط",
   "mosques_searchTerm": "مسجد",
   "mosques_credit": "بيانات المساجد من © المساهمين في OpenStreetMap. تأكّد من أوقات الصلاة والفتح من المسجد.",
+  "mosques_geoapify": "Powered by Geoapify",
   "mosques_privacy": "لا يُرسَل إلا نطاقك التقريبي، بدقة كيلومتر واحد تقريبًا، للبحث عن المساجد. ولا يُحفظ مع حسابك.",
   "mosques_n": "شمالًا",
   "mosques_ne": "شمال شرق",

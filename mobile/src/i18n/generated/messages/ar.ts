@@ -2142,6 +2142,7 @@ const messages: Record<string, string> = {
   "mosques.searchMaps": "البحث في الخرائط",
   "mosques.searchTerm": "مسجد",
   "mosques.credit": "بيانات المساجد من © المساهمين في OpenStreetMap. تأكّد من أوقات الصلاة والفتح من المسجد.",
+  "mosques.geoapify": "Powered by Geoapify",
   "mosques.privacy": "لا يُرسَل إلا نطاقك التقريبي، بدقة كيلومتر واحد تقريبًا، للبحث عن المساجد. ولا يُحفظ مع حسابك.",
   "mosques.n": "شمالًا",
   "mosques.ne": "شمال شرق",

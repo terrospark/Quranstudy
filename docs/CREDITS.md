@@ -49,7 +49,8 @@ University of Madinah.
 
 ## Mosques nearby
 Mosque names and places are from **OpenStreetMap** (https://www.openstreetmap.org/copyright),
-© OpenStreetMap contributors, available under the **Open Database License (ODbL)**.
+© OpenStreetMap contributors, available under the **Open Database License (ODbL)**. Some searches are
+powered by **Geoapify** (https://www.geoapify.com/).
 
 ## Adhkar
 The supplications and remembrances are from **Ḥiṣn al-Muslim** (Fortress of the Muslim) by

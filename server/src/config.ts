@@ -117,6 +117,12 @@ const envSchema = z.object({
   ),
 
   /**
+   * Geoapify key for the mosque finder: a paid-for service over OpenStreetMap, asked first. Empty =
+   * only the Overpass servers below. The free plan needs its name shown beside the list.
+   */
+  GEOAPIFY_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+
+  /**
    * Overpass (OpenStreetMap) servers for the mosque finder, comma-separated, asked in order.
    * The main server, overpass-api.de, asks apps not to rely on it.
    */

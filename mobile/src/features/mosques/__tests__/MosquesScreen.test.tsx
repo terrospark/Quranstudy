@@ -67,6 +67,18 @@ it('lists the nearest first, measured on the phone, and never invents a name', a
   expect(screen.getByText(/OpenStreetMap contributors/)).toBeTruthy();
 });
 
+it('names Geoapify beside the list only when the list came from it', async () => {
+  await open();
+  await screen.findByText('East Mosque');
+  expect(screen.queryByText('Powered by Geoapify')).toBeNull();
+  await screen.unmount();
+  client.clear();
+  mockApi.mockResolvedValue({ mosques: [EAST], credit: 'geoapify' });
+  await open();
+  await fireEvent.press(await screen.findByText('Powered by Geoapify'));
+  expect(Linking.openURL).toHaveBeenCalledWith('https://www.geoapify.com/');
+});
+
 it('sends only the rough place, and does not say who is asking', async () => {
   await open();
   await screen.findByText('East Mosque');

@@ -2186,6 +2186,7 @@ const messages: Record<string, string> = {
   "mosques.searchMaps": "Search in Maps",
   "mosques.searchTerm": "mosque",
   "mosques.credit": "Mosques from © OpenStreetMap contributors. Check prayer times and opening hours with the mosque.",
+  "mosques.geoapify": "Powered by Geoapify",
   "mosques.privacy": "Only your rough area, to about 1 km, is sent to find mosques. It is not saved with your account.",
   "mosques.n": "north",
   "mosques.ne": "north-east",

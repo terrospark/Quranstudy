@@ -16,6 +16,7 @@ export const mosquesText = {
   get searchMaps() { return t('mosques.searchMaps'); },
   get searchTerm() { return t('mosques.searchTerm'); },
   get credit() { return t('mosques.credit'); },
+  get geoapify() { return t('mosques.geoapify'); },
   get privacy() { return t('mosques.privacy'); },
 };
 

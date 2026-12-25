@@ -2,7 +2,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parseInput } from '../http.js';
-import { MosquesUnavailable, type MosqueFinder } from './overpass.js';
+import { MosquesUnavailable, type MosqueFinder } from './finder.js';
 
 /** Two decimals is about 1 km. The app rounds before sending; anything finer is refused. */
 const rounded = (limit: number) =>
@@ -24,7 +24,7 @@ export async function mosqueRoutes(app: FastifyInstance, finder: MosqueFinder) {
     void reply.header('cache-control', 'no-store');
     const { lat, lon } = parseInput(app, place, req.body);
     try {
-      return { mosques: await finder.near(lat, lon) };
+      return await finder.near(lat, lon);
     } catch (e) {
       if (!(e instanceof MosquesUnavailable)) throw e;
       return reply.status(503).send({

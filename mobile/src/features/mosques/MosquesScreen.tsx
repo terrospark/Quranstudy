@@ -26,7 +26,7 @@ export function MosquesScreen() {
 
   // The server sorted from the rough area; the phone knows the real place, so it sorts again.
   const near = useMemo(
-    () => (place && mosques.data ? mosques.data.map((m) => ({ m, km: distanceKm(place.point, at(m)) })).sort((a, b) => a.km - b.km) : []),
+    () => (place && mosques.data ? mosques.data.mosques.map((m) => ({ m, km: distanceKm(place.point, at(m)) })).sort((a, b) => a.km - b.km) : []),
     [mosques.data, place],
   );
 
@@ -116,6 +116,11 @@ export function MosquesScreen() {
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright')} style={({ pressed }) => [styles.credit, pressed && styles.pressed]}>
           <Text style={[styles.note, { color: j.muted }]}>{mosquesText.credit}</Text>
         </Pressable>
+        {mosques.data?.credit === 'geoapify' ? (
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.geoapify.com/')} style={({ pressed }) => [styles.credit, pressed && styles.pressed]}>
+            <Text style={[styles.note, { color: j.muted }]}>{mosquesText.geoapify}</Text>
+          </Pressable>
+        ) : null}
         <Text style={[styles.note, { color: j.muted }]}>{mosquesText.privacy}</Text>
       </View>
     </LargeTitle>

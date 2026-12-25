@@ -4235,6 +4235,7 @@
   "mosques_searchMaps": "Search in Maps",
   "mosques_searchTerm": "mosque",
   "mosques_credit": "Mosques from © OpenStreetMap contributors. Check prayer times and opening hours with the mosque.",
+  "mosques_geoapify": "Powered by Geoapify",
   "mosques_privacy": "Only your rough area, to about 1 km, is sent to find mosques. It is not saved with your account.",
   "mosques_n": "north",
   "mosques_ne": "north-east",

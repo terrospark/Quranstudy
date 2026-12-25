@@ -16,7 +16,9 @@ import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
 import { adhkarAudioBaseUrl, adhkarAudioManifest } from './adhkar/audio.js';
-import { createMosqueFinder, type MosqueFinder } from './mosques/overpass.js';
+import { createMosqueFinder, type MosqueFinder } from './mosques/finder.js';
+import { geoapifySource } from './mosques/geoapify.js';
+import { overpassSource } from './mosques/overpass.js';
 import { mosqueRoutes } from './mosques/routes.js';
 import { publicAdhkarRoutes } from './adhkar/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
@@ -255,8 +257,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const mosques =
     deps.mosques ??
     createMosqueFinder({
-      urls: config.OVERPASS_URLS,
-      userAgent: config.OVERPASS_USER_AGENT,
+      sources: [
+        ...(config.GEOAPIFY_API_KEY ? [geoapifySource({ key: config.GEOAPIFY_API_KEY })] : []),
+        ...config.OVERPASS_URLS.map((url) =>
+          overpassSource({ url, userAgent: config.OVERPASS_USER_AGENT }),
+        ),
+      ],
       onFailure: (reason) => app.log.warn({ reason }, 'mosque map server failed'),
     });
   await app.register(async (scope) => mosqueRoutes(scope, mosques), { prefix: '/v1/mosques' });

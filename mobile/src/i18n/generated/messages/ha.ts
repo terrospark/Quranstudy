@@ -2164,6 +2164,7 @@ const messages: Record<string, string> = {
   "mosques.searchMaps": "Nema a Taswira",
   "mosques.searchTerm": "masallaci",
   "mosques.credit": "Bayanan masallatai daga © masu ba da gudummawa ga OpenStreetMap. Tabbatar da lokutan salla da buɗewa daga masallacin.",
+  "mosques.geoapify": "Powered by Geoapify",
   "mosques.privacy": "Ana aika yankinka kawai a kimance, kusan kilomita 1, don neman masallatai. Ba a adana shi tare da asusunka.",
   "mosques.n": "arewa",
   "mosques.ne": "arewa maso gabas",

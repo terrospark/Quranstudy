@@ -2226,6 +2226,7 @@
     "searchMaps": "Search in Maps",
     "searchTerm": "mosque",
     "credit": "Mosques from © OpenStreetMap contributors. Check prayer times and opening hours with the mosque.",
+    "geoapify": "Powered by Geoapify",
     "privacy": "Only your rough area, to about 1 km, is sent to find mosques. It is not saved with your account.",
     "n": "north",
     "ne": "north-east",

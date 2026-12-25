@@ -29,7 +29,7 @@ do not keep your location.
 
 If you allow location, your phone uses it for prayer times and the Qibla, which it works out itself.
 When you open Mosques nearby, the app sends our server your rough area only (to about 1 km), without
-saying who is asking. Our server asks an OpenStreetMap search service for mosques around the middle of
+saying who is asking. Our server asks an OpenStreetMap search service (Geoapify or an Overpass server) for mosques around the middle of
 a wider square of about 11 km, so that service never sees your phone or your place. We keep the list
 of mosques for that square for up to 30 days, but not who asked. If you tap Directions, your maps app
 opens and its own privacy policy applies. Mosques nearby is not shown on a child's phone.

@@ -10,6 +10,12 @@ export interface Mosque {
   lon: number;
 }
 
+/** `credit`: the search service that has to be named beside the list, besides OpenStreetMap. */
+export interface MosqueList {
+  mosques: Mosque[];
+  credit?: 'geoapify' | null;
+}
+
 /** A walk or a drive across town; past it the list on screen is another place's. */
 const SAME_AREA_KM = 5;
 
@@ -26,14 +32,14 @@ export function useMosques(point: Point | null) {
     staleTime: 60 * 60 * 1000,
     retry: false,
     // A short walk asks again under a new key: the list stays up meanwhile, measured from the new place.
-    placeholderData: (list: Mosque[] | undefined, query) => {
+    placeholderData: (list: MosqueList | undefined, query) => {
       const [, wasLat, wasLon] = (query?.queryKey ?? []) as [string?, number?, number?];
       if (lat === null || lon === null || typeof wasLat !== 'number' || typeof wasLon !== 'number') return undefined;
       const moved = distanceKm({ latitude: wasLat, longitude: wasLon }, { latitude: lat, longitude: lon });
       return moved <= SAME_AREA_KM ? list : undefined;
     },
     // The server may have to ask the map twice, at up to 12 s each.
-    queryFn: async ({ signal }) =>
-      (await api<{ mosques: Mosque[] }>('/v1/mosques/nearby', { method: 'POST', body: { lat, lon }, signal, anonymous: true, timeoutMs: 30_000 })).mosques,
+    queryFn: ({ signal }) =>
+      api<MosqueList>('/v1/mosques/nearby', { method: 'POST', body: { lat, lon }, signal, anonymous: true, timeoutMs: 30_000 }),
   });
 }
