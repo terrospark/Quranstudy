@@ -18,8 +18,13 @@ import { canSavePages, forgetPageIndex, PAGE_MAX_AGE_MS, PAGE_REFRESH_MS, pagesO
 export const QURAN_PAGES = 604;
 const ALL_PAGES: readonly number[] = Array.from({ length: QURAN_PAGES }, (_, i) => i + 1);
 const LANES = 2;
-/** Between one request and the next, whichever lane sends it: well under the API's 600 a minute. */
-const GAP_MS = 350;
+/**
+ * Between one request and the next, whichever lane sends it. The API allows 600 a minute for all the
+ * phones behind one Wi-Fi: by itself a phone takes a tenth of that, so a family or a class can
+ * download together and still read. When the Learner is waiting for it, it goes faster.
+ */
+const GAP_MS = 1_000;
+const ASKED_GAP_MS = 350;
 const FAILURES_ALLOWED = 3;
 const BACKOFF_MIN_MS = 5 * 60_000;
 const BACKOFF_MAX_MS = 60 * 60_000;
@@ -63,7 +68,7 @@ export function countSavedPages(): void {
 /** The pass under way, and the one place it can be stopped. */
 let pass: { controller: AbortController; done: Promise<void> } | null = null;
 let again = false;
-/** Set by "Download now": this once, mobile data will do. */
+/** Set by "Download now": until this set is complete or stopped, mobile data will do. */
 let anyConnection = false;
 let notBefore = 0;
 let backoff = BACKOFF_MIN_MS;
@@ -97,7 +102,7 @@ async function runPass(signal: AbortSignal): Promise<QuranDownloadStatus> {
       const page = pages[next++];
       const now = Date.now();
       const at = Math.max(now, nextAt);
-      nextAt = at + GAP_MS;
+      nextAt = at + (anyConnection ? ASKED_GAP_MS : GAP_MS);
       if (at > now) await wait(at - now);
       if (over()) return;
       // iOS is about to freeze the app; coming back starts a new pass.
@@ -160,7 +165,8 @@ export async function saveQuran(): Promise<void> {
     } while (again && status !== 'paused' && !controller.signal.aborted);
     if (status === 'paused') pause();
     else if (status === 'idle') backoff = BACKOFF_MIN_MS;
-    anyConnection = false;
+    // Leaving the app ends a pass, not what the Learner asked for: coming back carries on.
+    if (pagesToFetch(translation()).length === 0) anyConnection = false;
     setStatus(status);
   })();
   pass = { controller, done };
@@ -184,6 +190,7 @@ export async function downloadQuranNow(): Promise<void> {
 /** Stops, and stays stopped until the Learner asks for it again. The pages already saved are kept. */
 export async function stopQuranDownload(): Promise<void> {
   useQuranDownload.setState({ wanted: false });
+  anyConnection = false;
   if (retry) clearTimeout(retry);
   retry = null;
   const running = pass;
@@ -214,7 +221,10 @@ export function startQuranDownload(): void {
       if (state === 'active') void saveQuran();
     });
     useReaderSettings.subscribe((now, before) => {
-      if (now.translationId !== before.translationId) void saveQuran();
+      if (now.translationId === before.translationId) return;
+      // Mobile data was agreed to for the other set.
+      anyConnection = false;
+      void saveQuran();
     });
     try {
       Network.addNetworkStateListener((n) => {

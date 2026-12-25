@@ -14,16 +14,33 @@ export interface Place {
 export type LocationAsk = 'none' | 'ask' | 'settings';
 
 const RECENT_MS = 5 * 60 * 1000;
+/** Indoors a fix may never come: then the city answers instead. */
+const FIX_TIMEOUT_MS = 15_000;
 
 function prayerCity(): Place {
-  const { latitude, longitude, name } = selectedPrayerLocation();
+  // Never the position prayer times last had from the phone: the Learner may have withdrawn it since.
+  const { latitude, longitude, name } = selectedPrayerLocation(null);
   return { point: { latitude, longitude }, city: name.replace(/ \(approx\.\)$/, '') };
 }
 
+async function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('no position in time')), FIX_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function phonePlace(): Promise<Place> {
-  const position =
-    (await Location.getLastKnownPositionAsync({ maxAge: RECENT_MS, requiredAccuracy: 1000 })) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+  const position = await inTime(
+    Location.getLastKnownPositionAsync({ maxAge: RECENT_MS, requiredAccuracy: 1000 }).then(
+      (known) => known ?? Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    ),
+  );
   const { latitude, longitude } = position.coords;
   return { point: { latitude, longitude }, city: null };
 }

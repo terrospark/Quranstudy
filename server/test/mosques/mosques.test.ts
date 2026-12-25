@@ -93,6 +93,26 @@ describe('mosque finder', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('shows what it found when only the wider search fails, and other places still work', async () => {
+    const { finder, calls } = setup((req) =>
+      queryOf(req.body).includes('around:60000')
+        ? new Response('busy', { status: 504 })
+        : json({ elements: [node(1, 10.15, 5), node(2, 51.5, -0.1)] }),
+    );
+    expect((await finder.near(10.0, 5)).map((m) => m.id)).toEqual(['node/1', 'node/2']);
+    expect(await finder.near(51.5, -0.1)).not.toHaveLength(0);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('fails, rather than say none, when nothing is near and the wider search fails', async () => {
+    const { finder } = setup((req) =>
+      queryOf(req.body).includes('around:60000')
+        ? new Response('busy', { status: 504 })
+        : json({ elements: [] }),
+    );
+    await expect(finder.near(10.0, 5)).rejects.toBeInstanceOf(MosquesUnavailable);
+  });
+
   it('answers from what it saved, shares one search, and refreshes after a week', async () => {
     const { finder, calls, clock } = setup(() => json({ elements: [node(1, 51.5, -0.1)] }));
     await Promise.all([finder.near(51.5, -0.1), finder.near(51.52, -0.11)]);

@@ -138,7 +138,9 @@ function isFontFresh(modificationTime: number | null | undefined): boolean {
   const t = modificationTime ?? 0;
   // The time may be in seconds or milliseconds depending on the platform.
   const ms = t > 0 && t < 1e12 ? t * 1000 : t;
-  return ms === 0 || Date.now() - ms < QCF_CACHE_TTL_MS;
+  const age = Date.now() - ms;
+  // A date well in the future (the clock was wrong) says nothing about age, so it does not count.
+  return ms === 0 || (age > -60 * 60 * 1000 && age < QCF_CACHE_TTL_MS);
 }
 
 /** Fonts being saved now, so opening a page the pack is fetching does not write the same file twice. */

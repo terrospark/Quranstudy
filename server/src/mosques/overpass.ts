@@ -112,6 +112,11 @@ export function createMosqueFinder(options: Options): MosqueFinder {
     maxSize: 100_000,
     sizeCalculation: (entry) => entry.mosques.length + 1,
   });
+  // Kept by the caller's clock, so a list nobody asks for again also goes after 30 days.
+  setInterval(() => {
+    for (const [key, entry] of [...saved.entries()])
+      if (now() - entry.at >= STALE_MS) saved.delete(key);
+  }, DAY).unref();
   const underWay = new Map<string, Promise<Mosque[]>>();
   const restUntil = new Map<string, number>();
   let running = 0;
@@ -153,13 +158,15 @@ export function createMosqueFinder(options: Options): MosqueFinder {
     return body.elements.map(readElement).filter((m) => m !== null);
   }
 
-  async function ask(query: string): Promise<Mosque[]> {
+  async function ask(query: string, km: number): Promise<Mosque[]> {
     for (const url of options.urls) {
-      if ((restUntil.get(url) ?? 0) > now()) continue;
+      // The wide search is heavy and may fail where the usual one works, so each rests by itself.
+      const rest = `${km} ${url}`;
+      if ((restUntil.get(rest) ?? 0) > now()) continue;
       try {
         return await askServer(url, query);
       } catch (e) {
-        restUntil.set(url, now() + REST_MS);
+        restUntil.set(rest, now() + REST_MS);
         const reason =
           e instanceof Error ? (/^status \d+$/.test(e.message) ? e.message : e.name) : '';
         options.onFailure?.(`${new URL(url).host}: ${reason || 'failed'}`);
@@ -178,7 +185,7 @@ export function createMosqueFinder(options: Options): MosqueFinder {
       const query =
         `[out:json][timeout:10];nwr["amenity"="place_of_worship"]["religion"="muslim"]` +
         `(around:${km * 1000},${lat},${lon});out center;`;
-      search = inTurn(() => ask(query))
+      search = inTurn(() => ask(query, km))
         .then((mosques) => {
           saved.set(key, { at: now(), mosques });
           return mosques;
@@ -201,7 +208,13 @@ export function createMosqueFinder(options: Options): MosqueFinder {
       const close = nearest(await around(cellLat, cellLon, NEAR_KM), lat, lon);
       const first = close[0];
       if (first && distanceKm(lat, lon, first.lat, first.lon) <= COMPLETE_KM) return close;
-      return nearest(await around(cellLat, cellLon, FAR_KM), lat, lon);
+      try {
+        return nearest(await around(cellLat, cellLon, FAR_KM), lat, lon);
+      } catch (e) {
+        // There may be a nearer one just outside, but these are real and within reach.
+        if (first) return close;
+        throw e;
+      }
     },
   };
 }
