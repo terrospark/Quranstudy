@@ -101,7 +101,7 @@ describe('QuizSwift', () => {
     expect(style('book')).toBe('bordered');
     await fireEvent.press(screen.getByRole('button', { name: 'light' }));
     expect(style('book')).toBe('borderedProminent');
-    expect(tint('book')).toBe(j.chipOn);
+    expect(tint('book')).toBe(j.right);
     expect(style('light')).toBe('bordered');
     expect(tint('light')).toBe(j.error);
     expect(style('mercy')).toBe('bordered');
