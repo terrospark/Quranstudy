@@ -10,13 +10,15 @@ import type { TodayLesson, TodayStats } from '../../features/today/useTodayCards
 import { NICHE } from '../../features/today/niche';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
+import { useColumns } from '../../ui/primitives/columns';
 import { SwiftCard, swiftFont } from '../../ui/swift';
 
-/** The streak under the portion: the RN card, hosted, with its own side margins. */
+/** The streak under the portion: the RN card, hosted and told its width; the page has the side margins. */
 export function StatTilesSwift({ stats }: { stats: TodayStats }) {
+  const { column } = useColumns();
   return (
     <RNHostView matchContents={{ vertical: true }}>
-      <StatTiles stats={stats} />
+      <StatTiles stats={stats} width={column} />
     </RNHostView>
   );
 }

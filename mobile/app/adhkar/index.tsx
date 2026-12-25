@@ -1,7 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { router } from '../../src/navigation/router';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import Animated, { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
@@ -35,6 +34,7 @@ import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Column } from '../../src/ui/primitives/Column';
 import { useLayout } from '../../src/ui/primitives/useLayout';
+import { ScreenStatusBar } from '../../src/ui/ScreenStatusBar';
 
 // A stack screen above the tabs, opened from the Today card.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
@@ -402,7 +402,7 @@ function CoverStatusBar({ scrollY }: { scrollY: SharedValue<number> }) {
       if (was !== null && now !== was) scheduleOnRN(setOnCover, now);
     },
   );
-  return <StatusBar style={onCover || j.dark ? 'light' : 'dark'} />;
+  return <ScreenStatusBar style={onCover || j.dark ? 'light' : 'dark'} />;
 }
 
 function BackOnCover({ rtl }: { rtl: boolean }) {

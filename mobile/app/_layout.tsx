@@ -39,6 +39,7 @@ import { usePrefetchAdhkarQuran } from '../src/features/adhkar/prefetchQuran';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 import { useContentDimensions } from '../src/ui/primitives/contentWidth';
+import { StatusBarScreen, stackStatusBar } from '../src/ui/ScreenStatusBar';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
@@ -111,14 +112,17 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
       <WebColumn>
       <Stack
         key={language}
-        screenLayout={({ route, children }) => (
-          <HoldForFonts name={route.name} print={(route.params as { print?: string } | undefined)?.print}>{children}</HoldForFonts>
+        screenLayout={({ route, navigation, children }) => (
+          <StatusBarScreen navigation={navigation}>
+            <HoldForFonts name={route.name} print={(route.params as { print?: string } | undefined)?.print}>{children}</HoldForFonts>
+          </StatusBarScreen>
         )}
         screenOptions={{
           headerShown: false,
           presentation: 'card',
           animation: 'default',
           contentStyle: { backgroundColor: j.bg },
+          ...stackStatusBar(j.dark),
         }}
       >
         {/* Guests read, listen and browse: these screens never need an account. */}

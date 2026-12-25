@@ -68,16 +68,19 @@ export function HisnTitleAr({ text, size = 22, color, maxScale = MAX_FONT_SCALE 
   );
 }
 
+/** The card's whole width where the page has the side margins; without it the card brings its own. */
+type CardWidth = { width?: number };
+
 /**
  * Ḥiṣn al-Muslim on Today, drawn as the small lacquered book it is: a medallion whose petals turn
  * gold as the moment's adhkar are said, the book's name, the part this moment suggests and how much of
  * it is done, and the binding's gold flap. A tap opens that part; the flap (or a long press) opens the
  * whole book. A finished part says so, with a check, and no more.
  */
-export function AdhkarCard() {
+export function AdhkarCard({ width }: CardWidth) {
   return (
-    <PrayerGuard key={localDay(new Date())} fallback={<BookRow />}>
-      <LiveRow />
+    <PrayerGuard key={localDay(new Date())} fallback={<BookRow width={width} />}>
+      <LiveRow width={width} />
     </PrayerGuard>
   );
 }
@@ -97,12 +100,12 @@ export class PrayerGuard extends Component<{ fallback: ReactNode; children: Reac
   }
 }
 
-function LiveRow() {
-  return <AdhkarRow card={useAdhkarCard()} />;
+function LiveRow({ width }: CardWidth) {
+  return <AdhkarRow card={useAdhkarCard()} width={width} />;
 }
 
-function BookRow() {
-  return <AdhkarRow card={useAdhkarCardAt(null, new Date())} />;
+function BookRow({ width }: CardWidth) {
+  return <AdhkarRow card={useAdhkarCardAt(null, new Date())} width={width} />;
 }
 
 const RADIUS = 26;
@@ -127,7 +130,7 @@ export function titleFit(room: number, size: number): { size: number; maxScale: 
   return { size: base, maxScale: Math.min(MAX_FONT_SCALE, Math.max(1, fits / base)) };
 }
 
-function AdhkarRow({ card }: { card: AdhkarCardState }) {
+function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidth) {
   const l = useLacquer();
   const { width, fontScale } = useWindowDimensions();
   const [height, setHeight] = useState(MIN_HEIGHT);
@@ -136,7 +139,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
   const part = card.beads !== null && !card.done;
   const stacked = fontScale > STACK_AT;
   const seal = small ? 74 : 86;
-  const inner = width - 2 * PAD - flap;
+  const inner = (column ?? width - 2 * PAD) - flap;
   const title = titleFit(stacked ? inner - 2 * STACKED_PAD : inner - LEAD - seal - 2 * (small ? GAP_SMALL : GAP), small ? 22 : 25);
   const medallion = (
     <Rosette
@@ -149,7 +152,7 @@ function AdhkarRow({ card }: { card: AdhkarCardState }) {
     />
   );
   return (
-    <View style={styles.pad}>
+    <View style={column === undefined ? styles.pad : { width: column }}>
       <View testID="adhkar-card-row" style={[styles.card, { backgroundColor: l.ground, direction: card.rtl ? 'rtl' : 'ltr' }, lacquerShadow(l)]}>
         <LacquerGround radius={RADIUS} l={l} />
         <Pressable

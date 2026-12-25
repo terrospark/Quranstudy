@@ -13,6 +13,7 @@ import { useRootOfTheDayCard } from '../../features/roots/useRootOfTheDayCard';
 import { reflectionText } from '../../features/today/todayText';
 import { useReflectionText } from '../../features/today/useReflectionText';
 import { useJariya } from '../../theme/theme';
+import { useColumns } from '../../ui/primitives/columns';
 import { SwiftCard, SwiftError, swiftFont, tappable } from '../../ui/swift';
 
 /** Root of the day as the board's compact row: the letters in a tint box, the label, the count, a chevron. */
@@ -44,13 +45,14 @@ export function RootOfTheDaySwift() {
 }
 
 /**
- * Ḥiṣn al-Muslim: the RN card itself, hosted, so the cover is drawn once for every phone. It brings
- * its own side margins and its own two buttons.
+ * Ḥiṣn al-Muslim: the RN card itself, hosted, so the cover is drawn once for every phone. The page
+ * has the side margins, and the card is told its width: a hosted view is first laid out without one.
  */
 export function AdhkarSwift() {
+  const { column } = useColumns();
   return (
     <RNHostView matchContents={{ vertical: true }}>
-      <AdhkarCard />
+      <AdhkarCard width={column} />
     </RNHostView>
   );
 }

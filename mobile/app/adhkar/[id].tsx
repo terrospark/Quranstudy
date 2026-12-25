@@ -1,7 +1,6 @@
 import { memo, useCallback, type ComponentRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { router } from '../../src/navigation/router';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +40,7 @@ import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/typ
 import { useA11y } from '../../src/ui/a11y';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { Icon, type IconName } from '../../src/ui/icons';
+import { ScreenStatusBar } from '../../src/ui/ScreenStatusBar';
 
 /** A finished dhikr stays on screen this long, so the full ring is seen, before the page turns. */
 const ADVANCE_MS = 400;
@@ -430,7 +430,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
   return (
     <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: closing ? insets.bottom : 0, direction: isRtl(code) ? 'rtl' : 'ltr' }]}>
       {/* The book stays mounted under this screen, with light status text for its dark cover. */}
-      <StatusBar style={j.dark ? 'light' : 'dark'} />
+      <ScreenStatusBar style={j.dark ? 'light' : 'dark'} />
       <View style={styles.header}>
         <BackButton />
         <View accessible accessibilityRole="header" style={styles.titles}>

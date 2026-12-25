@@ -21,9 +21,9 @@ const STACK_AT = 1.4;
 const RADIUS = 22;
 
 /** The streak under the portion (see `statTiles`): the number, and its days as a woven gold band. */
-export function StatTiles({ stats }: { stats: TodayStats }) {
+export function StatTiles({ stats, width }: { stats: TodayStats; width?: number }) {
   return (
-    <View testID="stat-tiles" style={styles.pad}>
+    <View testID="stat-tiles" style={width === undefined ? styles.pad : { width }}>
       {statTiles(stats).map((tile) => (
         <StreakCard key={tile.key} stats={stats} label={tile.label} value={tile.value} />
       ))}
