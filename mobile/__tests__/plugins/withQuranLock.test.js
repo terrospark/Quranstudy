@@ -38,7 +38,31 @@ async function runPlugin(manifest) {
 const names = (nodes) => (nodes || []).map((n) => n.$['android:name']);
 
 describe('withQuranLock config plugin', () => {
+  const flag = process.env.EXPO_PUBLIC_QURAN_LOCK;
+  afterEach(() => {
+    if (flag === undefined) delete process.env.EXPO_PUBLIC_QURAN_LOCK;
+    else process.env.EXPO_PUBLIC_QURAN_LOCK = flag;
+  });
+
+  it('asks for nothing the lock needs when the build has no lock', async () => {
+    delete process.env.EXPO_PUBLIC_QURAN_LOCK;
+    const base = baseManifest();
+    base.manifest['uses-permission'].push({ $: { 'android:name': 'android.permission.SYSTEM_ALERT_WINDOW' } });
+    const m = await runPlugin(base);
+    const kept = m['uses-permission'].filter((n) => n.$['tools:node'] !== 'remove');
+    expect(names(kept)).toEqual(['android.permission.INTERNET']);
+    expect(names(m['uses-permission'].filter((n) => n.$['tools:node'] === 'remove'))).toEqual([
+      'android.permission.PACKAGE_USAGE_STATS',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+    ]);
+    expect(m.$['xmlns:tools']).toBe('http://schemas.android.com/tools');
+    expect(m.application[0].service).toBeUndefined();
+    expect(m.application[0].receiver).toBeUndefined();
+  });
+
   it('registers an android manifest mod that applies the transform', async () => {
+    process.env.EXPO_PUBLIC_QURAN_LOCK = '1';
     const m = await runPlugin(baseManifest());
     expect(names(m['uses-permission'])).toContain('android.permission.PACKAGE_USAGE_STATS');
     expect(names(m.application[0].service)).toContain('com.jariya.quranlock.LockService');

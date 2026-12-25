@@ -2,6 +2,7 @@
 // Each OrtStatus* is either NULL (success) or released after its message is copied into an NSError.
 #import "JROrtSession.h"
 #import <onnxruntime/onnxruntime_c_api.h>
+#include <stdlib.h>
 
 static NSString *const JROrtErrorDomain = @"org.alameenfoundation.jariya.onnxruntime";
 
@@ -13,6 +14,8 @@ static const OrtApi *JROrtGetApi(void) {
   static const OrtApi *api = NULL;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
+    // Before the engine is first touched, or it reports its use to Microsoft (onnxruntime docs/Privacy.md).
+    setenv("ORT_DISABLE_TELEMETRY", "1", 1);
     const OrtApiBase *base = OrtGetApiBase();
     if (base != NULL) {
       api = base->GetApi(ORT_API_VERSION);

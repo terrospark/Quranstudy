@@ -9,6 +9,10 @@
 // - the BootReceiver (BOOT_COMPLETED, MY_PACKAGE_REPLACED)
 // - <queries> so launcher apps, the dialer, Settings and the home screen are
 //   visible on Android 11+
+//
+// All of it only when the build switches Quran Lock on (EXPO_PUBLIC_QURAN_LOCK=1). Google reviews these permissions
+// closely, so a build without the lock must not ask for them; LOCK_ONLY_PERMISSIONS are then removed outright,
+// because Expo's own Android template also asks for SYSTEM_ALERT_WINDOW.
 const { withAndroidManifest } = require('expo/config-plugins');
 
 const PERMISSIONS = [
@@ -17,6 +21,13 @@ const PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
   'android.permission.RECEIVE_BOOT_COMPLETED',
+];
+
+// Not the plain foreground-service permission (recitation in the background uses it) nor boot (reminders use it).
+const LOCK_ONLY_PERMISSIONS = [
+  'android.permission.PACKAGE_USAGE_STATS',
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
 ];
 
 const SERVICE_NAME = 'com.jariya.quranlock.LockService';
@@ -94,12 +105,29 @@ function applyQuranLockManifest(androidManifest) {
   return androidManifest;
 }
 
+/** Pure manifest transform for a build without the lock (exported for tests). Idempotent. */
+function removeQuranLockPermissions(androidManifest) {
+  const manifest = androidManifest.manifest;
+  manifest.$ = { ...manifest.$, 'xmlns:tools': 'http://schemas.android.com/tools' };
+  manifest['uses-permission'] = (manifest['uses-permission'] || []).filter(
+    (node) => !LOCK_ONLY_PERMISSIONS.some((name) => byName(name)(node)),
+  );
+  for (const name of LOCK_ONLY_PERMISSIONS) {
+    manifest['uses-permission'].push({ $: { 'android:name': name, 'tools:node': 'remove' } });
+  }
+  return androidManifest;
+}
+
 const withQuranLock = (config) =>
   withAndroidManifest(config, (cfg) => {
-    cfg.modResults = applyQuranLockManifest(cfg.modResults);
+    cfg.modResults =
+      process.env.EXPO_PUBLIC_QURAN_LOCK === '1'
+        ? applyQuranLockManifest(cfg.modResults)
+        : removeQuranLockPermissions(cfg.modResults);
     return cfg;
   });
 
 module.exports = withQuranLock;
 module.exports.applyQuranLockManifest = applyQuranLockManifest;
+module.exports.removeQuranLockPermissions = removeQuranLockPermissions;
 module.exports.PERMISSIONS = PERMISSIONS;

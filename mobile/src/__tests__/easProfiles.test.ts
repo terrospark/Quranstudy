@@ -34,6 +34,21 @@ describe('eas.json build profiles', () => {
     }
   });
 
+  it('store builds drop the developer entries and point to the public web app', () => {
+    expect(profiles.production.env).toMatchObject({
+      JARIYA_STORE_BUILD: '1',
+      EXPO_PUBLIC_WEB_URL: 'https://jariya.alameenfoundation.org',
+    });
+    for (const n of ['testflight-selflock', 'testflight-childlock', 'android-testers']) {
+      expect(profiles[n].extends).toBe('production');
+    }
+  });
+
+  it('no Android profile switches Quran Lock on', () => {
+    expect(profiles.production.env?.EXPO_PUBLIC_QURAN_LOCK).toBeUndefined();
+    expect(profiles['android-testers'].env?.EXPO_PUBLIC_QURAN_LOCK).toBeUndefined();
+  });
+
   it('can submit the TestFlight child-lock build', () => {
     expect((eas.submit as Record<string, unknown>)['testflight-childlock']).toBeDefined();
   });
