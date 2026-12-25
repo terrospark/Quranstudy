@@ -44,7 +44,7 @@ function set({ progress = {}, due = {}, text = {} }: { progress?: object; due?: 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useReciteChoice.setState({ chapter: null });
+  useReciteChoice.setState({ chapter: null, amount: null });
   (useActiveLearnerId as jest.Mock).mockReturnValue('l1');
   (useMe as jest.Mock).mockReturnValue({ isLoading: false });
   (useChapters as jest.Mock).mockReturnValue({ data: [{ id: 1, nameSimple: 'Al-Fatihah' }, { id: 67, nameSimple: 'Al-Mulk' }] });
@@ -147,4 +147,61 @@ it('waits for the surah list before cutting a chosen surah', async () => {
   const { result } = await renderHook(() => useRecitePassage());
   expect(result.current.status).toBe('loading');
   expect(useVerseRange).toHaveBeenLastCalledWith(0, 0, 0);
+});
+
+describe('with an amount of the learner’s own', () => {
+  const BAQARAH = { id: 2, nameSimple: 'Al-Baqarah', versesCount: 286 };
+  const ranged = (chapter: number, from: number, to: number) => ({
+    data: chapter > 0 ? Array.from({ length: to - from + 1 }, (_, i) => verse(chapter, from + i)) : undefined,
+    isError: false,
+    refetch: refetch.verses,
+  });
+  beforeEach(() => {
+    set({ due: { data: [mark('2:5')] } });
+    (useVerseRange as jest.Mock).mockImplementation(ranged);
+    (useChapters as jest.Mock).mockReturnValue({ data: [BAQARAH], isError: false });
+  });
+
+  it('gives that many ayat, asking for the same block of the surah whatever the count', async () => {
+    useReciteChoice.setState({ amount: { unit: 'ayat', count: 12 } });
+    const { result } = await renderHook(() => useRecitePassage());
+    expect(result.current.passage).toMatchObject({ chapter: 2, from: 5, to: 16 });
+    expect(result.current.passage?.ayat).toHaveLength(12);
+    expect(result.current.chosen).toMatchObject({ count: 12, max: 50 });
+    expect(useVerseRange).toHaveBeenLastCalledWith(2, 1, 50);
+  });
+
+  it('asks for the next block too when the passage runs into it', async () => {
+    useReciteChoice.setState({ amount: { unit: 'ayat', count: 50 } });
+    await renderHook(() => useRecitePassage());
+    expect(useVerseRange).toHaveBeenLastCalledWith(2, 1, 100);
+  });
+
+  it('knows the ayat asked for before their words arrive', async () => {
+    (useVerseRange as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+    useReciteChoice.setState({ amount: { unit: 'pages', count: 1 } });
+    const { result } = await renderHook(() => useRecitePassage());
+    expect(result.current).toMatchObject({ status: 'loading', passage: null, range: { chapter: 2, from: 1, to: 5 } });
+  });
+
+  it('waits for the surah list, and reports it when that fails', async () => {
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+    useReciteChoice.setState({ amount: { unit: 'ayat', count: 3 } });
+    const waiting = await renderHook(() => useRecitePassage());
+    expect(waiting.result.current.status).toBe('loading');
+    expect(useVerseRange).toHaveBeenLastCalledWith(0, 0, 0);
+    (useChapters as jest.Mock).mockReturnValue({ data: undefined, isError: true });
+    const failed = await renderHook(() => useRecitePassage());
+    expect(failed.result.current.status).toBe('error');
+  });
+
+  it('another surah keeps the amount but not the start; the suggestion clears both', () => {
+    const { choose, setAmount } = useReciteChoice.getState();
+    setAmount({ unit: 'ayat', count: 4, from: { chapter: 2, verse: 6 } });
+    choose(67);
+    expect(useReciteChoice.getState()).toMatchObject({ chapter: 67, amount: { unit: 'ayat', count: 4 } });
+    expect(useReciteChoice.getState().amount?.from).toBeUndefined();
+    choose(null);
+    expect(useReciteChoice.getState()).toMatchObject({ chapter: null, amount: null });
+  });
 });

@@ -204,6 +204,10 @@ const shaped = {
   reciteSurahKnown: (known: number, total: number) => t("reciteSurahKnown", { known, total }),
   reciteSurahAyat: (n: number) => t("reciteSurahAyat", { n }),
   reciteDockProgress: (done: number, total: number) => t("reciteDockProgress", { done, total }),
+  reciteAmountPages: (n: number) => t("reciteAmountPages", { n }),
+  recitePanelPlacePages: (surah: string, from: number, to: number, first: number, last: number) =>
+    t("recitePanelPlacePages", { surah, from, to, first, last }),
+  reciteEndsAt: (n: number) => t("reciteEndsAt", { n }),
   reciteAllDone: (n: number) => t("reciteAllDone", { n }),
   reciteHiddenWord: (n: number) => t("reciteHiddenWord", { n }),
   reciteCurrentWord: (n: number) => t("reciteCurrentWord", { n }),

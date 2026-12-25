@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { useIsFocused, useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { router } from '../../navigation/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,13 +19,14 @@ import { useA11y } from '../../ui/a11y';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { ReciteControls, type DockAyah } from './controls/ReciteControls';
 import { PageSkeleton } from './page/PageSkeleton';
-import { RecitePage } from './page/RecitePage';
+import { RecitePage, type RecitePick } from './page/RecitePage';
 import { passagePages, recitePageModel, type PageModel } from './page/recitePageModel';
 import { ReciteThread } from './page/ReciteThread';
 import { reciteBlocked, openPhoneSettings } from './ReciteWords';
 import { marksOf, replayDelays } from './reciteMarks';
-import { canPeekAt, reciteStatusLine } from './reciteStatus';
+import { canPeekAt, choosingStatusLine, reciteStatusLine, type ChoosingState } from './reciteStatus';
 import { passageIdOf, useRecitedToday } from './recitedToday';
+import { MAX_CHOSEN_AYAT } from './recitePassage';
 import type { RecitePassage } from './useRecitePassage';
 import { useReciteSession, type ReciteWord } from './useReciteSession';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
@@ -53,15 +55,35 @@ function replayWords(words: readonly ReciteWord[], at: number): ReciteWord[] {
   return words.map((w, i) => (i < at ? w : i === at ? { ...w, state: 'current' } : { ...w, state: 'hidden' }));
 }
 
+/** The phone never locks itself mid-recitation: a long passage can go minutes without a touch. */
+function StayAwake() {
+  useKeepAwake('jariya-recite');
+  return null;
+}
+
+/** Lets the learner end the passage at an ayah they tap, until the first word is said. */
+export interface ReciteEnding {
+  /** The ayah it ends at, shown at once even while its words load. */
+  stop: number;
+  state: ChoosingState;
+  /** The learner has set the amount; false for Jariya's suggestion. */
+  moved: boolean;
+  /** Must keep one identity: it reaches every cell of the page. */
+  onEnd: (verse: number) => void;
+  /** Reciting has begun: the passage must not change from here on. */
+  onBegin: () => void;
+}
+
 /**
  * Reciting on the page: the printed mushaf page, writing itself as the learner recites from memory.
  * The listening session lives only here, so the Memorize tab never prepares the microphone or model.
  */
-export function ReciteScreen({ passage }: { passage: RecitePassage }) {
+export function ReciteScreen({ passage, ending }: { passage: RecitePassage; ending?: ReciteEnding }) {
   const focused = useIsFocused();
   const opened = useOpened();
   const view = useReciteSession(passage, focused);
   const reduced = useA11y().reduceMotion;
+  const screenReader = useScreenReader();
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useContentDimensions();
   const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
@@ -86,24 +108,78 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
   const [turned, setTurned] = useState(false);
   if (!turned && page !== firstPage) setTurned(true);
 
-  // Every page of the passage is fetched (and its font loaded) up front, so turning the page never waits.
+  // The first two pages are fetched (with their fonts) together and the rest one after another, so turning the
+  // page never waits and a ten-page passage doesn't ask for everything at once.
   useEffect(() => {
     if (blocked) return;
-    for (const p of passagePages(passage)) {
-      void queryClient.prefetchQuery(versesByPageQuery(p)).catch(() => undefined);
-      void ensureQcfFont(p);
-    }
+    let on = true;
+    const load = (p: number) =>
+      Promise.all([queryClient.prefetchQuery(versesByPageQuery(p)), ensureQcfFont(p)]).catch(() => undefined);
+    const pages = passagePages(passage);
+    void (async () => {
+      await Promise.all(pages.slice(0, 2).map(load));
+      for (const p of pages.slice(2)) {
+        if (!on) return;
+        await load(p);
+      }
+    })();
+    return () => {
+      on = false;
+    };
   }, [passage, blocked]);
   const verses = useQuery({ ...versesByPageQuery(page), enabled: !blocked });
-  const family = useQcfPageFont(page, !blocked);
   const fresh = useMemo(() => (verses.data ? recitePageModel(verses.data, page, passage) : null), [verses.data, page, passage]);
   // Until the next page is ready, the last one stays (no spinner mid-recitation).
   const [kept, setKept] = useState<PageModel | null>(fresh);
   if (fresh && fresh !== kept) setKept(fresh);
   const model = fresh ?? kept;
+  // The font belongs to the page drawn, not the page wanted: another page's font draws the wrong words.
+  const drawnPage = model?.page ?? page;
+  const family = useQcfPageFont(drawnPage, !blocked);
+  // Moving the end prepares the listener again; the page stays up meanwhile.
+  const [settled, setSettled] = useState(false);
+  if (!settled && view.support !== 'checking') setSettled(true);
 
   const marks = useMemo(() => marksOf(view.words), [view.words]);
-  const status = reciteStatusLine(view, view.words, marks);
+  // Pressing the star settles the passage for good: the microphone takes a moment to open, and an end moved in
+  // that moment would replace a recitation already under way. The ref covers a tap before the next render.
+  const [begun, setBegun] = useState(false);
+  const begunNow = useRef(false);
+  const choosing = !!ending && !begun && !blocked && view.said === 0 && !view.listening && !view.complete;
+  // The star waits for the new ayat, and for the listener to be ready for them.
+  const pending = choosing && (ending.state === 'pending' || view.support === 'checking');
+  const status =
+    choosing && (!view.stopNote || ending.state !== 'ready')
+      ? choosingStatusLine(ending.state, ending.stop, ending.moved, !screenReader)
+      : reciteStatusLine(view, view.words, marks);
+  const stop = ending?.stop ?? passage.to;
+  const pick = useMemo(
+    (): RecitePick | null =>
+      choosing ? { chapter: passage.chapter, from: passage.from, to: passage.from + MAX_CHOSEN_AYAT - 1, stop } : null,
+    [choosing, passage.chapter, passage.from, stop],
+  );
+  const onEnd = ending?.onEnd;
+  const onPick = useCallback(
+    (verse: number) => {
+      // The page is one element to a screen reader, whose double tap lands on whatever word is at its middle.
+      // There the dock moves the end instead.
+      if (begunNow.current || screenReader) return;
+      void haptics.select();
+      onEnd?.(verse);
+    },
+    [onEnd, screenReader],
+  );
+  // Pages can hold more ayat than can be counted one by one; a step there would cut the passage short.
+  const length = stop - passage.from + 1;
+  const canStep = choosing && length <= MAX_CHOSEN_AYAT;
+  const onStep = useCallback(
+    (by: 1 | -1) => {
+      const next = length + by;
+      if (begunNow.current || next < 1 || next > MAX_CHOSEN_AYAT) return;
+      onEnd?.(passage.from + next - 1);
+    },
+    [onEnd, passage.from, length],
+  );
   const canPeek = canPeekAt(view, view.words);
 
   // Peek: hold to see the next word faintly; letting go counts it as help. A peek belongs to the word it
@@ -185,6 +261,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
     if (Platform.OS === 'ios' && focused && spoken) AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken, focused]);
 
+  const onBegin = ending?.onBegin;
   const { toggle, restart, complete } = view;
   const onStar = useCallback(() => {
     stopReplay();
@@ -195,8 +272,13 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
     if (complete) {
       saved.current = false;
       restart();
-    } else toggle();
-  }, [complete, restart, toggle, stopReplay]);
+    } else {
+      begunNow.current = true;
+      setBegun(true);
+      onBegin?.();
+      toggle();
+    }
+  }, [complete, restart, toggle, stopReplay, onBegin]);
   const onClose = useCallback(() => router.back(), []);
   const onReview = useCallback(() => router.replace('/review'), []);
   const onStyle = useCallback(() => router.push('/mushaf-style'), []);
@@ -227,6 +309,7 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
 
   return (
     <View testID="recite-screen" style={[styles.root, { backgroundColor: style.page }]}>
+      {view.listening ? <StayAwake /> : null}
       <View style={{ height: insets.top + TOP_CHROME }} />
       {blocked ? (
         <View style={[styles.center, styles.blocked]}>
@@ -241,13 +324,13 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
         <View style={[styles.center, styles.blocked]}>
           <ErrorCard error={verses.error} onRetry={() => void verses.refetch()} />
         </View>
-      ) : view.support === 'checking' || !model ? (
+      ) : !settled || !model ? (
         <View style={styles.center}>
           <PageSkeleton style={style} width={pageW} height={Math.max(pageH, 240)} reduced={reduced} />
         </View>
       ) : (
         <View style={styles.center}>
-          <Animated.View key={page} entering={reduced || !turned ? undefined : FlipInYLeft.duration(600)}>
+          <Animated.View key={drawnPage} entering={reduced || !turned ? undefined : FlipInYLeft.duration(600)}>
             <RecitePage
               model={model}
               words={shownWords}
@@ -262,7 +345,9 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
               pulse={pulse}
               header={passage.surahName}
               reduced={reduced}
-              accessibilityLabel={copy.recitePageLabel(page, recitedText)}
+              pick={pick}
+              onPick={onPick}
+              accessibilityLabel={copy.recitePageLabel(drawnPage, recitedText)}
             />
           </Animated.View>
           {view.complete ? (
@@ -289,6 +374,8 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
         canPeek={canPeek && !blocked}
         canStart={!blocked && model !== null}
         ayat={dock}
+        busy={pending}
+        onStep={canStep ? onStep : undefined}
         ink={style.ink}
         accent={accent}
         dark={style.isDark}
@@ -303,6 +390,25 @@ export function ReciteScreen({ passage }: { passage: RecitePassage }) {
       />
     </View>
   );
+}
+
+/** Whether VoiceOver or TalkBack is on. */
+function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    void AccessibilityInfo.isScreenReaderEnabled()
+      .then((value) => {
+        if (mounted) setOn(value);
+      })
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
 }
 
 /** Longest the open transition is waited for, should its end never be reported. */

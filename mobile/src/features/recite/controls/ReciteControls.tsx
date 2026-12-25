@@ -35,6 +35,10 @@ export interface ReciteControlsProps {
   /** Reciting is possible here (not blocked): without it the dock and star are not shown. */
   canStart: boolean;
   ayat: DockAyah[];
+  /** The ayat just asked for are still loading: the star waits. */
+  busy?: boolean;
+  /** Before starting: moves where the passage ends by one ayah (screen readers adjust the dock). */
+  onStep?: (by: 1 | -1) => void;
   ink: string;
   accent: string;
   dark: boolean;
@@ -68,6 +72,8 @@ const STATUS_FONT_SCALE = 1.2;
 
 /** True when every numbered mark fits the dock's width; otherwise the dock draws small beads instead. */
 export const marksFit = (count: number, width: number) => count * MARK + Math.max(0, count - 1) * MARK_GAP <= width;
+/** True when the small beads (one of them the larger current one) fit; otherwise the dock draws one bar. */
+export const beadsFit = (count: number, width: number) => count * BEAD + 4 + Math.max(0, count - 1) * BEAD_GAP <= width;
 
 /**
  * The floating controls over the page. One layout in React Native for every platform; on iOS 26 with glass on,
@@ -128,12 +134,13 @@ export const ReciteControls = memo(function ReciteControls(p: ReciteControlsProp
               </Text>
             </Pressable>
           ) : (
-            <AyahTrack ayat={p.ayat} ink={p.ink} accent={p.accent} />
+            <AyahTrack ayat={p.ayat} ink={p.ink} accent={p.accent} onStep={p.onStep} />
           )}
           <Star
             listening={p.listening}
             reduced={p.reduced}
             accent={p.accent}
+            busy={p.busy ?? false}
             label={p.listening ? copy.pause : p.finished ? copy.reciteAgain : copy.reciteStart}
             onPress={p.onStar}
           />
@@ -248,24 +255,34 @@ function StatusText({ text, ink, reduced }: { text: string; ink: string; reduced
 
 /**
  * One mark per ayah, in reading order. Numbered marks when they fit the dock; on a narrow phone with a long
- * passage, small beads. Read out as one progress value rather than ten separate numbers.
+ * passage, small beads; and one bar with the current ayah's mark on it when even those run out of room. Read out as one progress value rather than ten separate numbers.
  */
-function AyahTrack({ ayat, ink, accent }: { ayat: DockAyah[]; ink: string; accent: string }) {
+function AyahTrack({ ayat, ink, accent, onStep }: { ayat: DockAyah[]; ink: string; accent: string; onStep?: (by: 1 | -1) => void }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const compact = width > 0 && !marksFit(ayat.length, width);
+  const bar = compact && !beadsFit(ayat.length, width);
   const done = ayat.filter((a) => a.state === 'done').length;
+  const current = ayat.find((a) => a.state === 'current');
   return (
     <View
       onLayout={onLayout}
-      style={[styles.ayat, { gap: compact ? BEAD_GAP : MARK_GAP }]}
+      style={[styles.ayat, { gap: bar ? 0 : compact ? BEAD_GAP : MARK_GAP }]}
       accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={copy.reciteDockProgress(done, ayat.length)}
-      accessibilityValue={{ min: 0, max: ayat.length, now: done }}
+      accessibilityRole={onStep ? 'adjustable' : 'progressbar'}
+      accessibilityLabel={onStep ? copy.reciteHowMuch : copy.reciteDockProgress(done, ayat.length)}
+      accessibilityValue={onStep ? { text: copy.reciteSurahAyat(ayat.length) } : { min: 0, max: ayat.length, now: done }}
+      accessibilityActions={onStep ? STEP_ACTIONS : undefined}
+      onAccessibilityAction={onStep ? (e) => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1) : undefined}
       testID="recite-dock-ayat"
     >
-      {ayat.map((a) =>
+      {bar ? (
+        <>
+          <View style={[styles.bar, { flex: done, backgroundColor: accent }]} />
+          {current ? <AyahMark label={current.label} state="current" ink={ink} accent={accent} /> : null}
+          <View testID="recite-dock-bar" style={[styles.bar, { flex: ayat.length - done - (current ? 1 : 0), backgroundColor: withAlpha(ink, 0.18) }]} />
+        </>
+      ) : ayat.map((a) =>
         compact ? (
           <AyahBead key={a.key} state={a.state} ink={ink} accent={accent} />
         ) : (
@@ -275,6 +292,8 @@ function AyahTrack({ ayat, ink, accent }: { ayat: DockAyah[]; ink: string; accen
     </View>
   );
 }
+
+const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 
 const AyahBead = memo(function AyahBead({ state, ink, accent }: { state: DockAyah['state']; ink: string; accent: string }) {
   return (
@@ -319,12 +338,14 @@ function Star({
   listening,
   reduced,
   accent,
+  busy,
   label,
   onPress,
 }: {
   listening: boolean;
   reduced: boolean;
   accent: string;
+  busy: boolean;
   label: string;
   onPress(): void;
 }) {
@@ -343,13 +364,14 @@ function Star({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: listening }}
+      accessibilityState={{ selected: listening, disabled: busy }}
+      disabled={busy}
       onPress={onPress}
       hitSlop={6}
       testID="recite-star"
     >
       {/* A solid disc, not a second glass shape: glass laid over the dock's glass draws badly. */}
-      <View style={[styles.star, { backgroundColor: accent }]}>
+      <View style={[styles.star, { backgroundColor: accent, opacity: busy ? 0.45 : 1 }]}>
         <Animated.View style={spin}>
           <RubStar size={30} color="#fff" />
         </Animated.View>
@@ -374,6 +396,7 @@ const styles = StyleSheet.create({
   mark: { width: MARK, height: MARK, borderRadius: MARK / 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, borderWidth: 1.5 },
   beadCurrent: { width: BEAD + 4, height: BEAD + 4, borderRadius: (BEAD + 4) / 2, borderWidth: 2 },
+  bar: { height: 6, borderRadius: 3 },
   markText: { fontSize: 12, fontWeight: '600' },
   watch: { flex: 1, height: DOCK_H, flexDirection: 'row', alignItems: 'center', gap: 8 },
   watchText: { fontSize: 15, fontWeight: '600' },

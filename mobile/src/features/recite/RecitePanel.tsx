@@ -7,12 +7,15 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { ErrorCard } from '../../ui/ErrorCard';
 import { ActionButton } from '../../ui/primitives/ActionButton';
 import { Card } from '../../ui/primitives/Card';
+import { MADANI_EDITION, pageForLocation } from '../reader/mushafEditions';
 import { useMushafStyle } from '../reader/mushafStyles';
 import { useReaderSettings } from '../reader/readerSettings';
 import { RubStar } from './controls/RubStar';
 import { PageThumbnail } from './page/PageThumbnail';
 import { ReciteThread } from './page/ReciteThread';
+import { ReciteAmountPicker } from './ReciteAmountPicker';
 import { useReciteChoice } from './reciteChoice';
+import type { ChosenRange, PassageRange } from './recitePassage';
 import { countMarks } from './reciteMarks';
 import { recitedTodayFor, useRecitedToday } from './recitedToday';
 import { recitedWords } from './recitedWords';
@@ -40,20 +43,31 @@ const STAR_GLYPH = 24;
  * picture of its page, and a starred Recite button that opens the recitation screen. Nothing listens here and nothing moves: the session starts only on that screen.
  * Once recited today, the panel shows today's thread and one line of what happened.
  */
-export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passage: RecitePassage; tones: RecitePanelTones }) {
+export const RecitePanel = memo(function RecitePanel({ passage, tones, asked, cut = null }: {
+  passage: RecitePassage;
+  tones: RecitePanelTones;
+  /** The ayat asked for, when `passage` is still the one before them (its words are loading). */
+  asked?: PassageRange;
+  cut?: ChosenRange | null;
+}) {
   const style = useMushafStyle(useReaderSettings((s) => s.mushafStyle));
   const last = useRecitedToday((s) => s.last);
-  const today = recitedTodayFor(last, passage);
+  const range = asked ?? passage;
+  const pending = range.from !== passage.from || range.to !== passage.to;
+  // A result belongs to its own ayat only, so none is shown while others are on their way.
+  const today = pending ? null : recitedTodayFor(last, passage);
   const words = useMemo(() => recitedWords(passage, today), [passage, today]);
   const { width: winW } = useContentDimensions();
   const threadWidth = Math.max(160, Math.min(winW, 600) - 40 - 32);
-  const page = passage.ayat[0]?.words[0]?.page ?? 1;
+  const page = pageForLocation(MADANI_EDITION, range.chapter, range.from);
+  const lastPage = pageForLocation(MADANI_EDITION, range.chapter, range.to);
+  const count = range.to - range.from + 1;
   const summary = useMemo(() => {
     if (!today) return null;
     const c = countMarks(today.marks);
     return c.pause + c.slip + c.peek + c.saidForYou === 0 ? copy.reciteDoneClean : copy.reciteDoneCounts(c.pause, c.slip, c.peek, c.saidForYou);
   }, [today]);
-  const chosen = useReciteChoice((s) => s.chapter) !== null;
+  const chosen = useReciteChoice((s) => s.chapter !== null || s.amount !== null);
 
   return (
     <Card style={[styles.card, { backgroundColor: tones.card, borderColor: tones.outline }]} testID="recite-panel">
@@ -64,7 +78,9 @@ export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passa
           </Text>
           <View style={styles.placeRow}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.place, { color: tones.gold }]}>
-              {copy.recitePanelPlace(passage.surahName, passage.from, passage.to, page)}
+              {lastPage > page
+                ? copy.recitePanelPlacePages(passage.surahName, range.from, range.to, page, lastPage)
+                : copy.recitePanelPlace(passage.surahName, range.from, range.to, page)}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -83,8 +99,8 @@ export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passa
             {today
               ? copy.reciteRecitedToday
               : chosen
-                ? copy.recitePanelBodyChosen(passage.ayat.length)
-                : copy.recitePanelBody(passage.ayat.length)}
+                ? copy.recitePanelBodyChosen(count)
+                : copy.recitePanelBody(count)}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -102,10 +118,11 @@ export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passa
             </Text>
           </Pressable>
         </View>
-        <Pressable onPress={openRecite} accessible={false} style={styles.thumb}>
+        <Pressable onPress={openRecite} accessible={false} style={[styles.thumb, pending && styles.waiting]}>
           <PageThumbnail passage={passage} words={words} style={style} width={THUMB_WIDTH} />
         </Pressable>
       </View>
+      <ReciteAmountPicker range={range} chosen={cut} tones={tones} />
       {today ? (
         <View style={styles.today}>
           <ReciteThread words={words} marks={today.marks} width={threadWidth} rule={tones.soft} accent={tones.gold} ink={tones.ink} drawIn={false} reduced />
@@ -119,11 +136,11 @@ export const RecitePanel = memo(function RecitePanel({ passage, tones }: { passa
 });
 
 /**
- * The panel when its passage would not load. A surah the learner chose must not trap it there: alongside
+ * The panel when its passage would not load. A surah or amount the learner chose must not trap it there: alongside
  * Retry, they can go back to Jariya's suggestion.
  */
 export function RecitePanelError({ onRetry }: { onRetry: () => void }) {
-  const chosen = useReciteChoice((s) => s.chapter) !== null;
+  const chosen = useReciteChoice((s) => s.chapter !== null || s.amount !== null);
   const choose = useReciteChoice((s) => s.choose);
   return (
     <View>
@@ -168,6 +185,7 @@ const styles = StyleSheet.create({
   },
   beginText: { fontSize: 16, fontWeight: '600' },
   thumb: { alignSelf: 'flex-start' },
+  waiting: { opacity: 0.4 },
   today: { marginTop: 12, gap: 6 },
   summary: { fontSize: 14, lineHeight: 20 },
 });

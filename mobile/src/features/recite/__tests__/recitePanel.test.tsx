@@ -20,7 +20,7 @@ beforeEach(() => {
   (router.push as jest.Mock).mockClear();
   (useVersesByPage as jest.Mock).mockReturnValue({ data: page3Verses });
   useRecitedToday.setState({ last: null });
-  useReciteChoice.setState({ chapter: null });
+  useReciteChoice.setState({ chapter: null, amount: null });
 });
 
 it('Change opens the surah sheet', async () => {
@@ -99,7 +99,24 @@ it('when a chosen surah will not load, the learner can go back to the suggestion
 });
 
 it('with nothing chosen, a load failure offers only Retry', async () => {
-  useReciteChoice.setState({ chapter: null });
+  useReciteChoice.setState({ chapter: null, amount: null });
   await render(<RecitePanelError onRetry={jest.fn()} />);
   expect(screen.queryByRole('button', { name: copy.reciteSuggested })).toBeNull();
+});
+
+it("while other ayat are loading: names them, and shows no result from the ones before", async () => {
+  useRecitedToday.getState().save({ passageId: passageIdOf(passage), marks: [], total: 10, ayahStarts: [0] });
+  useReciteChoice.setState({ amount: { unit: 'ayat', count: 30 } });
+  const cut = { range: { chapter: passage.chapter, from: 8, to: 37 }, count: 30, max: 50 };
+  await render(<RecitePanel passage={passage} asked={cut.range} cut={cut} tones={tones} />);
+  expect(screen.getByText(copy.recitePanelPlacePages(passage.surahName, 8, 37, 3, 6))).toBeTruthy();
+  expect(screen.getByText(copy.recitePanelBodyChosen(30))).toBeTruthy();
+  expect(screen.queryByText(copy.reciteRecitedToday)).toBeNull();
+});
+
+it('an amount that would not load can be let go of', async () => {
+  useReciteChoice.setState({ amount: { unit: 'pages', count: 3 } });
+  await render(<RecitePanelError onRetry={jest.fn()} />);
+  await fireEvent.press(screen.getByText(copy.reciteSuggested));
+  expect(useReciteChoice.getState().amount).toBeNull();
 });
