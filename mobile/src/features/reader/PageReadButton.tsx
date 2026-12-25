@@ -13,6 +13,8 @@ interface Props {
   learnerId: string | null;
   /** In a list the button sits in the flow; over a page it floats (the caller positions it). */
   inline?: boolean;
+  /** Small enough for the printed page's 36pt footer strip; the touch area stays 44pt. */
+  strip?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * so a guest, a Learner without a portion, or a page outside the slice never sees it.
  * It subscribes to the cached daily portion itself, so a tick re-renders only this button.
  */
-export const PageReadButton = memo(function PageReadButton({ pageKeys, learnerId, inline }: Props) {
+export const PageReadButton = memo(function PageReadButton({ pageKeys, learnerId, inline, strip }: Props) {
   const state = useDailyPortion(learnerId).data;
   const { mutate } = useMarkDone(learnerId);
   const j = useJariya();
@@ -36,6 +38,7 @@ export const PageReadButton = memo(function PageReadButton({ pageKeys, learnerId
         accessibilityLabel={done ? copy.pageRead : copy.markPageRead}
         accessibilityState={{ disabled: done }}
         disabled={done}
+        hitSlop={strip ? 6 : undefined}
         onPress={() => {
           if (view.kind !== 'mark') return;
           mutate({ verseKeys: view.keys });
@@ -43,12 +46,13 @@ export const PageReadButton = memo(function PageReadButton({ pageKeys, learnerId
         }}
         style={[
           styles.pill,
+          strip && styles.pillStrip,
           done
             ? { borderColor: j.outline, borderWidth: StyleSheet.hairlineWidth, backgroundColor: 'transparent' }
             : { backgroundColor: j.buttonFill, shadowColor: j.ink },
         ]}
       >
-        <Text style={[styles.text, { color: done ? j.soft : j.buttonInk }]}>
+        <Text maxFontSizeMultiplier={strip ? 1.2 : undefined} style={[styles.text, { color: done ? j.soft : j.buttonInk }]}>
           {done ? `✓ ${copy.pageRead}` : copy.markPageRead}
         </Text>
       </Pressable>
@@ -70,5 +74,6 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  pillStrip: { minHeight: 32, paddingVertical: 3 },
   text: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
 });

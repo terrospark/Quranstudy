@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from '../../navigation/router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -84,17 +84,8 @@ export function AllWords() {
     w.setPos('all');
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <View style={styles.back}>
-          <BackButton onPress={w.back} />
-        </View>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
-          {copy.allWordsTitle}
-        </Text>
-        <View style={styles.back} />
-      </View>
+  const header = (
+    <View>
       <View style={styles.tip}><Tip id="practice.word" hidden={playing} /></View>
       <View style={styles.toolbar}>
         <View style={styles.buttonSlot}>
@@ -129,30 +120,47 @@ export function AllWords() {
           {copy.topWordsInsight(w.topShare)}
         </Text>
       )}
-      {w.error ? (
-        <ErrorCard error={w.error} message={copy.errorPractice} onRetry={w.retry} />
-      ) : !w.isLoading && w.words.length === 0 && w.total === 0 ? (
-        <EmptyState
-          title={copy.emptyWordsTitle}
-          message={copy.emptyWordsMessage}
-          actionLabel={copy.clearFilter}
-          onAction={clearFilter}
-        />
-      ) : (
-        <FlashList
-          testID="all-words-list"
-          data={w.words}
-          keyExtractor={(x) => x.lemma}
-            renderItem={({ item }) => (
-              <WordRow word={item} onPress={() => {
-                hintDid('practice.word');
-                router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
-              }} />
-          )}
-          onEndReached={w.loadMore}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        />
-      )}
+    </View>
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <View style={styles.back}>
+          <BackButton onPress={w.back} />
+        </View>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.ink }]}>
+          {copy.allWordsTitle}
+        </Text>
+        <View style={styles.back} />
+      </View>
+      {/* One page, as on iPhone: everything above the words scrolls away with them. */}
+      <FlashList
+        testID="all-words-list"
+        data={w.error ? [] : w.words}
+        keyExtractor={(x) => x.lemma}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          w.error ? (
+            <ErrorCard error={w.error} message={copy.errorPractice} onRetry={w.retry} />
+          ) : !w.isLoading && w.total === 0 ? (
+            <EmptyState title={copy.emptyWordsTitle} message={copy.emptyWordsMessage} actionLabel={copy.clearFilter} onAction={clearFilter} />
+          ) : null
+        }
+        ListFooterComponent={w.hasMore && !w.error ? <ActivityIndicator testID="all-words-more" color={j.accent} style={styles.more} /> : null}
+        renderItem={({ item }) => (
+          <WordRow
+            word={item}
+            onPress={() => {
+              hintDid('practice.word');
+              router.push(`/practice/word?lemma=${encodeURIComponent(item.lemma)}`);
+            }}
+          />
+        )}
+        onEndReached={w.loadMore}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      />
     </View>
   );
 }
@@ -176,6 +184,7 @@ const styles = StyleSheet.create({
   lemma: { fontFamily: 'AmiriQuran', fontSize: 20, writingDirection: 'rtl' },
   gloss: { fontFamily: 'Inter-Regular', fontSize: 15 },
   occurrences: { fontFamily: 'Inter-Medium', fontSize: 12, marginTop: 2 },
+  more: { paddingVertical: 16 },
   chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   chipText: { fontFamily: 'Inter-Medium', fontSize: 12 },
 });

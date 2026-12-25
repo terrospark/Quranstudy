@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   loadReference,
   micPermission,
@@ -75,6 +75,8 @@ export interface ReciteView {
  * pause it really was, so the word after it may take its start form.
  */
 const RESUME_GAP_MS = 1000;
+/** How long an answered permission waits for the app to be back in front (Android). */
+const RETURN_WAIT_MS = 2000;
 
 /** __DEV__ only: a p90 of the word latency is logged after every this many words. */
 const LATENCY_BATCH = 20;
@@ -168,6 +170,8 @@ interface Live {
   latencies: number[];
   /** The word index whose correction has been played, so each word is recited for the learner once. */
   corrected: number;
+  /** Set while an answered permission waits for the app to be back in front (Android). */
+  onReturn?: () => void;
 }
 
 /**
@@ -341,8 +345,9 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     return () => subs.forEach((sub) => sub.remove());
   }, [letGo, show]);
 
-  // Leaving the app lets go of the microphone. The permission prompt makes the app inactive, so only that is
-  // left alone while asking; going to the background always lets go, which also drops a pending ask.
+  // Leaving the app lets go of the microphone. The permission prompt makes an iPhone app inactive, so only that
+  // is left alone while asking; going to the background lets go, which also drops a pending ask. On Android the
+  // prompt itself reads as the background, so there an ask is left alone and toggle() waits for the app's return.
   // Coming back from Settings after a refusal: ask the phone again.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -351,12 +356,14 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
         // The phone may report its own 'interrupted' stop before this event arrives; leaving is the
         // learner's doing, so no "listening stopped" note should be waiting when they come back.
         setStopNote(null);
-        if (state === 'background' || l.phase === 'starting' || l.phase === 'listening') {
+        const prompting = Platform.OS === 'android' && l.phase === 'asking';
+        if (!prompting && (state === 'background' || l.phase === 'starting' || l.phase === 'listening')) {
           letGo();
           setListening(false);
         }
         return;
       }
+      l.onReturn?.();
       if (denied) {
         micPermission()
           .then((p) => {
@@ -394,6 +401,17 @@ export function useReciteSession(passage: RecitePassage | null, active = true): 
     try {
       const permission = await micPermission();
       const granted = permission === 'granted' || (permission === 'undetermined' && (await requestMic()) === 'granted');
+      // Android answers while the app still counts as in the background, just before it is back in front.
+      if (Platform.OS === 'android' && AppState.currentState === 'background') {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, RETURN_WAIT_MS);
+          l.onReturn = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+        l.onReturn = undefined;
+      }
       // The screen, or the app, may have been left while the phone was asking.
       if (!l.mounted || l.gen !== gen || !l.active || AppState.currentState === 'background') return;
       if (!granted) {

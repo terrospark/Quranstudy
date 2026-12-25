@@ -1,47 +1,43 @@
-# Jariya Terms of Service
+# Jariya terms of service
 
-*DRAFT: placeholder text for Alameen Foundation to finalise with legal advice. Effective date: [Date to be added].*
+Last updated 25 December 2026.
 
-## 1. Who we are
-Jariya is a free Quran-learning application operated as a nonprofit *waqf* by **Alameen Foundation** (Nigeria) ("[Registered address to be added]"). By using Jariya on iOS, Android, or the web, you agree to these Terms of Service and our [Privacy Policy](../PRIVACY.md).
+## Who we are
+Jariya is a free Quran-learning app published by Aminu Mahmud on behalf of Alameen Foundation, a waqf being set up in Abuja, Nigeria, whose registration is in progress. By using Jariya you agree to these terms and to our privacy policy at https://jariya.alameenfoundation.org/privacy/
 
-## 2. Free forever (Waqf)
-Jariya is provided free of charge, with no advertisements, no paywalls, and no paid subscriptions. We do not sell user data.
+## Free forever
+Jariya is free of charge, with no advertisements, no paywalls and no paid subscriptions. We do not sell your data.
 
-## 3. Accounts, Learners, and Children
-- **Adult Accounts:** You must be at least 18 years old to create a Jariya Account. You are responsible for keeping your sign-in credentials and Parent PIN confidential.
-- **Child Learners:** Under the Nigeria Data Protection Act 2023 and applicable child privacy laws, a parent or legal guardian must confirm parental consent by email before creating a child or teen Learner profile. Children do not hold email-based accounts and sign in on a paired Child Device only with a Parent-managed Pairing QR code or Child PIN.
-- **Guest Mode:** You may read and explore Jariya without creating an Account. Progress in Guest Mode is stored locally on your device.
+## Accounts and children
+- You must be at least 18 years old to create an account. Keep your password and Parent PIN to yourself.
+- A parent or legal guardian must confirm consent by email before creating a profile for anyone under 18.
+- You can use Jariya as a guest, without an account. Your progress then stays on your phone.
 
-## 4. Quran Content, Recitations, and Attributions
-Jariya displays Quranic text, translations, word-by-word meanings, and linguistic data faithfully and unmodified from trusted scholarly sources:
-- **Quran text, translations, tafsir, word-by-word data, and Quran Foundation audio** are provided by **Quran Foundation** (https://quran.foundation).
-- **Additional recitations** are streamed for educational use from **AlQuranCloud / Islamic Network** (https://alquran.cloud) and **mp3quran.net** (https://mp3quran.net). Recordings remain copyrighted by their respective reciters and are subject to their providers' terms.
-- **Root and grammatical morphology data** come from the **Quranic Arabic Corpus** (https://corpus.quran.com, GNU GPL, © Kais Dukes) and, where enabled, the **MAQAM Quranic Corpus** (CC BY 4.0).
-- Full licences and attributions are listed in [`docs/CREDITS.md`](../CREDITS.md) and inside the app under **Settings → About & credits**.
+## Quran content and recordings
+- Quran text, translations and word-by-word data come from Quran Foundation (https://quran.foundation) and are shown as provided.
+- Recitations come from Quran Foundation, AlQuranCloud / Islamic Network, mp3quran.net and everyayah.com. They remain copyrighted by their reciters and are subject to those services' terms.
+- Root and grammar data come from the Quranic Arabic Corpus (https://corpus.quran.com).
+- Every source is credited in the app under Settings, Acknowledgements.
 
-You may not use Jariya to scrape, redistribute, or commercially exploit third-party Quranic audio or content in violation of those providers' licences.
+You may not use Jariya to copy in bulk, redistribute or sell this content against its owners' terms.
 
-## 5. Acceptable Use
-You agree not to:
-- Attempt to bypass security controls, rate limits, or parental safeguards (including Parent PINs or Child Device revocation).
-- Misuse the API or interfere with the availability of the service for other Learners.
-- Enter false parental consent attestations.
+## Fair use
+Please do not:
+- try to get around security, usage limits or parental controls
+- interfere with the service for other people
+- give false parental consent
 
-## 6. Optional Quran Lock (Android)
-Quran Lock is an optional, off-by-default feature for Android Child Devices that a Parent may turn on to pause distracting apps until a child Learner finishes their Daily Portion.
-- Essential apps (Jariya, Phone, Emergency Calling, and essential system settings) are always kept in the Allowlist.
-- Parents can grant a time-bounded Parent Override at any time, and devices automatically Fail-open if they have not checked in for 24 hours.
-- Alameen Foundation is not responsible for device-specific operating system restrictions or interruptions to emergency access; Parents are responsible for configuring the Allowlist appropriately for their child's device.
+## Quran Lock (iPhone, optional)
+Quran Lock pauses the apps you choose until the day's reading is done. It is off unless you turn it on, and you can turn it off at any time. It relies on Apple's Screen Time, so it cannot be guaranteed to work in every case. Parents are responsible for choosing which apps a child's phone keeps open.
 
-## 7. Data Export and Account Deletion
-You may export a copy of your data, withdraw parental consent (which deletes all associated child Learners), or permanently delete your Account at any time from **Settings → Account**.
+## Your data
+You can download your data, withdraw parental consent or delete your account at any time in the app under Settings, Your account.
 
-## 8. Disclaimer and Limitation of Liability
-Jariya is provided "as is" for personal, family, and educational Quran study. While we take great care to display verified Quranic text and scholarly resources accurately, please consult qualified scholars for religious rulings (*fatwa*) or formal certification (*ijazah*). To the extent permitted by law, Alameen Foundation is not liable for indirect or consequential damages arising from use of the app.
+## Limits
+Jariya is provided as it is, for personal and family study. We take great care to show the Quran and its sources accurately, but Jariya does not replace a teacher. Please ask a qualified scholar for religious rulings. As far as the law allows, we are not liable for indirect losses from using the app.
 
-## 9. Changes to These Terms
-We may update these Terms from time to time. When we make material changes, we will show the updated version inside the app.
+## Changes
+We may update these terms, and will publish the new version on this page.
 
-## 10. Contact
-Questions or legal notices may be sent to **[support@alameenfoundation.org]**.
+## Contact
+contact@alameenfoundation.org

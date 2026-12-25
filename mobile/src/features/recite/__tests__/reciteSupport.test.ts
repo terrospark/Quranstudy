@@ -23,10 +23,10 @@ it('is ready on an iPhone whose build has the listener and loads the model', asy
   expect(prepare).toHaveBeenCalledTimes(1);
 });
 
-it('is unavailable on Android, without touching the listener', async () => {
+it('is ready on an Android phone whose build has the listener', async () => {
   Platform.OS = 'android';
-  await expect(reciteSupport()).resolves.toBe('unavailable');
-  expect(prepare).not.toHaveBeenCalled();
+  await expect(reciteSupport()).resolves.toBe('ready');
+  expect(prepare).toHaveBeenCalledTimes(1);
 });
 
 it('is unavailable in a build without the listener', async () => {

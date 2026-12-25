@@ -1,6 +1,6 @@
 import { router } from '../src/navigation/router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type TextInputProps } from 'react-native';
 import { AccessibleTextInput as TextInput } from '../src/ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../src/ui/AccessibleText';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -24,6 +24,7 @@ import { useSignedIn } from '../src/state/auth';
 import { useJariya } from '../src/theme/theme';
 import { MAX_FONT_SCALE } from '../src/theme/type';
 import { Glass } from '../src/ui/Glass';
+import { Icon } from '../src/ui/icons';
 
 /** If Supabase has not answered by then, let the user try again. */
 const SIGN_IN_TIMEOUT_MS = 15_000;
@@ -247,8 +248,9 @@ export default function SignIn() {
   };
   return (
     <KeyboardAvoidingView
+      testID="sign-in"
       style={[styles.root, { backgroundColor: j.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -337,11 +339,8 @@ export default function SignIn() {
               </View>
               <View style={styles.labelled}>
                 <Text style={label}>{copy.signInPassword}</Text>
-                <TextInput
-                  accessibilityLabel={copy.signInPassword}
-                  placeholder={signInText.passwordPlaceholder}
-                  placeholderTextColor={j.muted}
-                  secureTextEntry
+                <PasswordInput
+                  label={copy.signInPassword}
                   autoComplete={isSignUp ? 'new-password' : 'password'}
                   value={password}
                   onChangeText={setPassword}
@@ -351,11 +350,8 @@ export default function SignIn() {
               {isSignUp && (
                 <View style={styles.labelled}>
                   <Text style={label}>{copy.signInConfirmPassword}</Text>
-                  <TextInput
-                    accessibilityLabel={copy.signInConfirmPassword}
-                    placeholder={signInText.passwordPlaceholder}
-                    placeholderTextColor={j.muted}
-                    secureTextEntry
+                  <PasswordInput
+                    label={copy.signInConfirmPassword}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
@@ -488,6 +484,36 @@ export default function SignIn() {
   );
 }
 
+/** A password box with an eye button that shows what was typed. It starts hidden. */
+function PasswordInput({ label, style, ...props }: TextInputProps & { label: string }) {
+  const j = useJariya();
+  const [shown, setShown] = useState(false);
+  return (
+    <View>
+      <TextInput
+        {...props}
+        accessibilityLabel={label}
+        placeholder={signInText.passwordPlaceholder}
+        placeholderTextColor={j.muted}
+        secureTextEntry={!shown}
+        // Once shown it is ordinary text to the keyboard, which must not correct or learn it.
+        autoCapitalize="none"
+        autoCorrect={false}
+        spellCheck={false}
+        style={[style, styles.passwordInput]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={shown ? signInText.passwordHide(label) : signInText.passwordShow(label)}
+        onPress={() => setShown(!shown)}
+        style={styles.eye}
+      >
+        <Icon name={shown ? 'eyeOff' : 'eye'} color={j.muted} />
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 20, gap: 10 },
@@ -501,6 +527,8 @@ const styles = StyleSheet.create({
   labelled: { gap: 6 },
   label: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, fontFamily: 'Inter-Regular', fontSize: 16 },
+  passwordInput: { paddingEnd: 52 },
+  eye: { position: 'absolute', end: 0, top: 0, bottom: 0, width: 52, alignItems: 'center', justifyContent: 'center' },
   otpInput: { letterSpacing: 6, fontSize: 22, fontFamily: 'Inter-SemiBold', textAlign: 'center' },
   notice: { fontFamily: 'Inter-Medium', fontSize: 14, lineHeight: 20 },
   error: { fontFamily: 'Inter-Regular', fontSize: 14 },

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { DOCK_BOTTOM_GAP, PAGE_BOTTOM_GAP, isSidewaysPhone } from './mushafLayout';
+import { DOCK_BOTTOM_GAP, isSidewaysPhone, readerHasRail, uprightPageBottom } from './mushafLayout';
 import { pageEndRuns, startCovers } from './studyStart';
 import { router } from '../../navigation/router';
 import { playOrToggleAyah } from './ayahActions';
@@ -347,7 +347,11 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   // at its top and foot, so its first and last lines can always be brought clear.
   const sideways = isSidewaysPhone(windowWidth, windowHeight);
   const mushafTop = headerBottom + (sideways ? 8 : 16);
-  const mushafBottom = stableInsets.bottom + (sideways ? DOCK_BOTTOM_GAP + DOCK_ESTIMATE : PAGE_BOTTOM_GAP);
+  const mushafBottom = stableInsets.bottom + (sideways
+    ? DOCK_BOTTOM_GAP + DOCK_ESTIMATE
+    : uprightPageBottom({ rail: readerHasRail(windowWidth, windowHeight), footerClear: pageTickOn }));
+  // Upright, "Mark this page read" stands in the page's footer strip, never over its lines.
+  const tickInStrip = surface === 'pages' && !sideways;
   const dockBottom = stableInsets.bottom + DOCK_BOTTOM_GAP;
   const keys = useMemo(() => studyVerses?.map((v) => v.verseKey), [studyVerses]);
   // The text is read in the band between the header and the bottom controls; it follows the
@@ -1022,8 +1026,8 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
         </View>
       )}
       {surface !== 'study' && pageTickKeys.length > 0 && (
-        <View style={[styles.returnPillWrap, { bottom: insets.bottom + DOCK_ESTIMATE + 16 }]}>
-          <PageReadButton pageKeys={pageTickKeys} learnerId={learnerId} />
+        <View style={[styles.returnPillWrap, { bottom: tickInStrip ? mushafBottom + 2 : insets.bottom + DOCK_ESTIMATE + 16 }]}>
+          <PageReadButton pageKeys={pageTickKeys} learnerId={learnerId} strip={tickInStrip} />
         </View>
       )}
       <ReaderShell

@@ -149,7 +149,7 @@ export function WordPathScreen() {
                     {copy.wordPathStage(count)}
                   </Text>
                   <Text style={[styles.stageCoverage, { color: selected ? j.buttonInk : j.soft }]}>
-                    {status ? `${Math.round(status.coverage * 100)}%` : '—'}
+                    {`${status ? `${Math.round(status.coverage * 100)}%` : '—'}${status && !status.unlocked ? ` · ${copy.wordPathLocked}` : ''}`}
                   </Text>
                 </Pressable>
               );
@@ -293,13 +293,9 @@ export function WordPathScreen() {
                     {copy.wordOccurrences(item.occurrences)}
                   </Text>
                   {item.state !== 'new' ? (
-                    <View
-                      accessibilityLabel={item.state === 'mastered' ? copy.lessonKnown : copy.filterLearning}
-                      style={[
-                        styles.statusDot,
-                        { backgroundColor: item.state === 'mastered' ? j.accent : j.soft },
-                      ]}
-                    />
+                    <Text style={[styles.status, { color: item.state === 'mastered' ? j.accent : j.soft }]}>
+                      {item.state === 'mastered' ? copy.lessonKnown : copy.filterLearning}
+                    </Text>
                   ) : null}
                 </Pressable>
               </View>
@@ -567,7 +563,7 @@ const styles = StyleSheet.create({
   rowLemma: { fontFamily: 'AmiriQuran', fontSize: 21, lineHeight: arabicLineHeight(21), writingDirection: 'rtl' },
   rowGloss: { fontFamily: 'Inter-Regular', fontSize: 13 },
   rowMeta: { fontFamily: 'Inter-Medium', fontSize: 12 },
-  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  status: { fontFamily: 'Inter-Medium', fontSize: 11 },
   empty: { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
   emptyCard: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 8 },
   reviewProgress: { fontFamily: 'Inter-Medium', fontSize: 13, alignSelf: 'flex-end' },

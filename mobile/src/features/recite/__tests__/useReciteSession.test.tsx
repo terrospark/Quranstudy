@@ -190,8 +190,8 @@ it('is checking until the engine has answered', async () => {
   expect(result.current.support).toBe('checking');
 });
 
-it('unavailable on Android', async () => {
-  Platform.OS = 'android';
+it('unavailable in a build without the listener', async () => {
+  native.hasReciteEngine.mockReturnValue(false);
   const { result } = await open();
   expect(result.current.support).toBe('unavailable');
   expect(native.prepareRecite).not.toHaveBeenCalled();
@@ -446,6 +446,71 @@ it('does not start if the app is no longer in front once the permission is answe
   }
   expect(native.startListening).not.toHaveBeenCalled();
   expect(result.current.listening).toBe(false);
+});
+
+describe('on Android, whose permission prompt reads as the background', () => {
+  const was = Object.getOwnPropertyDescriptor(AppState, 'currentState');
+  const setCurrent = (value: string) =>
+    Object.defineProperty(AppState, 'currentState', { value, configurable: true, writable: true });
+  let answer: (p: string) => void;
+  beforeEach(() => {
+    Platform.OS = 'android';
+    native.micPermission.mockResolvedValue('undetermined');
+    native.requestMic.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    if (was) Object.defineProperty(AppState, 'currentState', was);
+    else delete (AppState as { currentState?: unknown }).currentState;
+  });
+  const go = (state: string) =>
+    act(async () => {
+      setCurrent(state);
+      appStateListener?.(state);
+    });
+
+  it('starts on the first tap, once the app is back in front', async () => {
+    const { result } = await open();
+    await begin(result);
+    await go('background');
+    await act(async () => answer('granted'));
+    expect(native.startListening).not.toHaveBeenCalled();
+    await go('active');
+    expect(native.startListening).toHaveBeenCalledTimes(1);
+    expect(result.current.listening).toBe(true);
+  });
+
+  it('says so when the microphone is refused', async () => {
+    const { result } = await open();
+    await begin(result);
+    await go('background');
+    await act(async () => answer('denied'));
+    await go('active');
+    expect(result.current.support).toBe('denied');
+    expect(native.startListening).not.toHaveBeenCalled();
+  });
+
+  it('does not start if the app stays in the background', async () => {
+    const { result } = await open();
+    await begin(result);
+    await go('background');
+    jest.useFakeTimers();
+    await act(async () => answer('granted'));
+    await act(async () => jest.advanceTimersByTime(2000));
+    await go('active');
+    expect(native.startListening).not.toHaveBeenCalled();
+    expect(result.current.listening).toBe(false);
+  });
+
+  it('still lets go of an open microphone in the background', async () => {
+    native.micPermission.mockResolvedValue('granted');
+    const { result } = await open();
+    await begin(result);
+    expect(result.current.listening).toBe(true);
+    await go('background');
+    expect(native.stopListening).toHaveBeenCalledTimes(1);
+    expect(result.current.listening).toBe(false);
+  });
 });
 
 it('stops a start that a late stop notice overtook', async () => {

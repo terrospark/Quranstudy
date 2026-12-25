@@ -36,7 +36,11 @@
     "production": {
       "autoIncrement": true,
       "channel": "production",
-      "environment": "production"
+      "environment": "production",
+      "env": {
+        "JARIYA_STORE_BUILD": "1",
+        "EXPO_PUBLIC_WEB_URL": "https://jariya.alameenfoundation.org"
+      }
     },
     "testflight-selflock": {
       "extends": "production",
@@ -51,6 +55,14 @@
       "env": {
         "EXPO_PUBLIC_QURAN_LOCK": "1",
         "EXPO_PUBLIC_QURAN_LOCK_CHILD": "1"
+      }
+    },
+    "android-testers": {
+      "extends": "production",
+      "distribution": "internal",
+      "channel": "android-testers",
+      "android": {
+        "buildType": "apk"
       }
     }
   },

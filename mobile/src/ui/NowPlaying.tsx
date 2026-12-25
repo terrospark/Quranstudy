@@ -22,7 +22,8 @@ import { Glass } from './Glass';
 import { ProgressLine } from './ProgressLine';
 import { useLiquidGlass } from './native/liquidGlass';
 import { useLayout } from './primitives/useLayout';
-import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT } from './tabs/tabItems';
+import { FLOATING_BAR_GAP, FLOATING_BAR_HEIGHT, TAB_COUNT } from './tabs/tabItems';
+import { capsuleWidth, useTabBarCollapse } from './tabs/tabBarCollapse';
 import { MAX_FONT_SCALE } from '../theme/type';
 import { space } from '../theme/scale';
 
@@ -82,16 +83,21 @@ function Pill({ chapter, reciterId }: { chapter: number; reciterId: ReciterId })
   useEffect(() => {
     shown.value = reduceMotion ? withTiming(1, { duration: FADE_MS }) : withSpring(1, springs.snappy);
   }, [reduceMotion, shown]);
+  // When the bar folds, the pill comes down beside it.
+  const { margin, width } = useLayout();
+  const { collapsed, progress } = useTabBarCollapse();
+  const beside = margin + capsuleWidth(width - 2 * margin, TAB_COUNT) + GAP - SIDE;
   const enter = useAnimatedStyle(() => ({
     opacity: shown.value,
-    transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * SLIDE }],
+    marginStart: beside * progress.value,
+    transform: [{ translateY: (reduceMotion ? 0 : (1 - shown.value) * SLIDE) + (FLOATING_BAR_HEIGHT + GAP) * progress.value }],
   }));
   const bottom = insets.bottom + GAP + FLOATING_BAR_GAP + FLOATING_BAR_HEIGHT;
 
   return (
     <Animated.View testID="now-playing" pointerEvents="box-none" style={[styles.wrap, { bottom }, enter]}>
       <Glass testID="now-playing-glass" kind="chrome" strength="bar" radius={HEIGHT / 2} style={styles.pill}>
-        <PillContent chapter={chapter} reciterId={reciterId} compact={false} />
+        <PillContent chapter={chapter} reciterId={reciterId} compact={collapsed} />
       </Glass>
     </Animated.View>
   );

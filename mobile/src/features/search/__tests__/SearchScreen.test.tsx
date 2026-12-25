@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import Search from '../../../../app/(tabs)/search/index';
 import { useQuranSearch, useVerseByKey } from '../../../api/queries';
 import { useInterfaceLanguage } from '../../../i18n/store';
@@ -217,5 +218,28 @@ describe('in the interface language', () => {
     await render(<Search />);
     await fireEvent.press(screen.getByText('Rahama'));
     expect(lastSent()).toBe(term);
+  });
+});
+
+describe('the search box on Android', () => {
+  const os = Platform.OS;
+  beforeEach(() => Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' }));
+  afterEach(() => Object.defineProperty(Platform, 'OS', { configurable: true, value: os, writable: true }));
+
+  it('is always on the page, searches what is typed and can be cleared', async () => {
+    await render(<Search />);
+    await fireEvent.changeText(screen.getByTestId('search-field'), 'mercy');
+    await wait(SEARCH_WAIT_MS);
+    expect(lastSent()).toBe('mercy');
+    expect(screen.getByTestId('search-field').props.value).toBe('mercy');
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear the search' }));
+    expect(screen.getByTestId('search-field').props.value).toBe('');
+  });
+
+  it('searches at once from the keyboard', async () => {
+    await render(<Search />);
+    await fireEvent.changeText(screen.getByTestId('search-field'), 'mercy');
+    await fireEvent(screen.getByTestId('search-field'), 'submitEditing', { nativeEvent: { text: 'mercy' } });
+    expect(lastSent()).toBe('mercy');
   });
 });

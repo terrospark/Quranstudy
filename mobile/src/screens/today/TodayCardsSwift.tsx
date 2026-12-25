@@ -5,6 +5,7 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { copy } from '../../copy';
 import { lessonLine, lessonRoute } from '../../features/today/NextLessonCard';
 import { StatTiles } from '../../features/today/StatTiles';
+import { openReadPortion } from '../../features/portion/openReadPortion';
 import type { NextUp } from '../../features/today/useNextUp';
 import type { TodayLesson, TodayStats } from '../../features/today/useTodayCards';
 import { NICHE } from '../../features/today/niche';
@@ -77,7 +78,7 @@ export function NextUpSwift({ next }: { next: NextUp }) {
       label={`${next.subtitle}, ${next.title}`}
       onPress={() => {
         void haptics.select();
-        router.push(next.path as never);
+        openReadPortion(next.path);
       }}
     >
       <RowContent symbol="book" subtitle={next.subtitle} title={next.title} />

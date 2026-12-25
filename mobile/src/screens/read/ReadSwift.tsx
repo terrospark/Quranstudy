@@ -188,7 +188,7 @@ function JuzStartSwift({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; ve
               // The host view cuts at its edges, so the padding keeps tall marks whole; the row takes the tap.
               <RNHostView matchContents={{ vertical: true }}>
                 <View pointerEvents="none" style={{ paddingVertical: 4 }}>
-                  <MushafAyah verse={preview.data} size={18} align="start" oneLine />
+                  <MushafAyah verse={preview.data} size={18} align="start" />
                 </View>
               </RNHostView>
             ) : null}

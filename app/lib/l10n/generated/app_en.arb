@@ -4041,6 +4041,18 @@
   "signInScreen_otherWays": "Other ways",
   "signInScreen_emailPlaceholder": "you@example.com",
   "signInScreen_passwordPlaceholder": "Your password",
+  "signInScreen_passwordShow": "{field}, show",
+  "@signInScreen_passwordShow": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "signInScreen_passwordHide": "{field}, hide",
+  "@signInScreen_passwordHide": {
+    "placeholders": {
+      "field": {}
+    }
+  },
   "signInScreen_termsLead": "By continuing you agree to the Terms and ",
   "signInScreen_termsPrivacy": "Privacy Policy",
   "signInScreen_termsEnd": ".",
@@ -4903,6 +4915,7 @@
   "readerDock_scrollHint": "Scrolling. Switch to pages",
   "readerDock_play": "Play recitation",
   "readerDock_loading": "Loading recitation",
+  "readerDock_speak": "Speak",
   "readerDock_page": "Page",
   "readerDock_pagePanel": "Page and text options",
   "readerDock_autoScroll": "Auto-scroll",

@@ -6,7 +6,7 @@ export const ICON_NAMES = [
   'palette', 'mode', 'glass', 'profiles', 'download', 'shield', 'lock', 'info', 'trash', 'chevron', 'list',
   'target', 'sparkle', 'book', 'bell', 'language', 'sun', 'people', 'mail', 'star', 'share', 'file',
   'heart', 'person', 'search', 'mic', 'dumbbell', 'gear',
-  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed',
+  'back', 'more', 'map', 'tafsir', 'journey', 'stop', 'sliders', 'repeat', 'speed', 'eye', 'eyeOff', 'moon',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -22,6 +22,19 @@ export function Icon({ name: asked, color, size = 22, mirror = true }: { name: I
   const p = { stroke: color, strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {name === 'eye' && (
+        <>
+          <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" {...p} />
+          <Circle cx="12" cy="12" r="3" {...p} />
+        </>
+      )}
+      {name === 'eyeOff' && (
+        <>
+          <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" {...p} />
+          <Circle cx="12" cy="12" r="3" {...p} />
+          <Path d="M4.5 4.5l15 15" {...p} />
+        </>
+      )}
       {name === 'play' && <Path d="M8 5.5v13l10.5-6.5L8 5.5z" fill={color} stroke={color} strokeWidth={1.4} strokeLinejoin="round" />}
       {name === 'pause' && <Path d="M8 5v14M16 5v14" {...p} strokeWidth={3} />}
       {name === 'bookmark' && <Path d="M6.5 4h11v16l-5.5-4-5.5 4V4z" {...p} />}
@@ -105,6 +118,7 @@ export function Icon({ name: asked, color, size = 22, mirror = true }: { name: I
           <Path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" {...p} />
         </>
       )}
+      {name === 'moon' && <Path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" {...p} />}
       {name === 'people' && (
         <>
           <Circle cx="9" cy="8.5" r="3.2" {...p} />

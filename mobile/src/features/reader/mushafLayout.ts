@@ -514,6 +514,27 @@ export function fitQcfPageBox(input: QcfFitInput): MushafPageFit {
 /** How far the printed page's bottom edge, and the dock's, sit above the bottom safe area. */
 export const PAGE_BOTTOM_GAP = 4;
 export const DOCK_BOTTOM_GAP = 8;
+/** How tall the open dock is drawn on a printed page: a 60pt row, 6pt padding and the glass edge. */
+export const DOCK_BAR_HEIGHT = 74;
+/** Clear space between the dock and what must stay readable above it. */
+const DOCK_CLEARANCE = 4;
+
+/** On a wide iPad held sideways the Mushaf's controls stand in a rail at the side, not a dock. */
+export function readerHasRail(width: number, height: number): boolean {
+  return width >= 900 && width > height;
+}
+
+/**
+ * How far an upright printed page's bottom edge sits above the bottom safe area, so the open dock
+ * never covers a line of Quran. The page keeps this size whether the dock is open or folded.
+ * Only the footer strip (page number, juz) goes behind the dock, unless it carries "Mark this page
+ * read" (`footerClear`): then the whole page stands above the dock.
+ */
+export function uprightPageBottom({ rail, footerClear }: { rail: boolean; footerClear: boolean }): number {
+  if (rail) return PAGE_BOTTOM_GAP;
+  const dockTop = DOCK_BOTTOM_GAP + DOCK_BAR_HEIGHT + DOCK_CLEARANCE;
+  return footerClear ? dockTop : dockTop - MUSHAF_CHROME.normal.footer;
+}
 
 export const MUSHAF_CHROME = {
   normal: { header: 36, headerGap: 12, footer: 36 },

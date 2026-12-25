@@ -64,7 +64,7 @@ export function ReaderTips({ quiet, eligible, dock, headerBottom, onHint }: Prop
   } else if (!dock.rail && def.anchor) {
     const rtl = I18nManager.isRTL;
     let at: number | null;
-    if (def.anchor === 'mic') {
+    if (def.anchor === 'mic' && !dock.slots.includes('mic')) {
       at = dock.micShown ? (rtl ? MIC_FROM_END : dock.barWidth - MIC_FROM_END) : null;
     } else {
       const slot = dockSlotCenter(def.anchor, dock.slots, dock.barWidth);
