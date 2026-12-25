@@ -38,6 +38,6 @@ The public pages are part of the web app's folder, so they go live when the web 
 - [ ] Demo account made in production and typed into both consoles
 - [ ] The policy and terms read by someone who knows Nigerian data protection law
 - [ ] The iPhone and Android builds tried on real phones
-- [ ] New screenshots from those builds (the ones here are from 15 December and show the old design)
+- [ ] Screenshots checked against those builds (the ones here are the current design, taken from the web build on 25 December, not from a phone)
 - [ ] Privacy labels and data safety filled in from `app-review-guide.md`
 - [ ] Google Play only: if the developer account is personal and was opened after 13 November 2023, a closed test with 12 testers for 14 days in a row comes first
