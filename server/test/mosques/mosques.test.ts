@@ -247,16 +247,46 @@ describe('Geoapify', () => {
 
   it('asks for more where mosques are many, until the whole square is covered', async () => {
     const { finder, calls } = both((req) => {
-      const { offset } = JSON.parse(req.body!) as { offset: number };
-      const north = offset === 0 ? 0.03 : 0.1; // 3 km, then 11 km
+      const { offset, limit } = JSON.parse(req.body!) as { offset: number; limit: number };
+      expect(limit).toBe(100);
+      const north = offset < 200 ? 0.03 : 0.1; // 3 km, then 11 km
       return json({
-        features: Array.from({ length: 500 }, (_, i) =>
+        features: Array.from({ length: 100 }, (_, i) =>
           feature(`${offset + i}`, 41 + north, 29 + i / 100_000, { name: `${offset + i}` }),
         ),
       });
     });
     await finder.near(41, 29);
-    expect(calls).toHaveLength(2);
+    // The nearest alone, then five side by side, and no third round.
+    expect(calls.map((c) => (JSON.parse(c.body!) as { offset: number }).offset)).toEqual([
+      0, 100, 200, 300, 400, 500,
+    ]);
+  });
+
+  it('asks once where the first answer already covers the square', async () => {
+    const { finder, calls } = both(() =>
+      json({
+        features: Array.from({ length: 100 }, (_, i) => feature(`${i}`, 41 + i / 1000, 29)),
+      }),
+    );
+    await finder.near(41, 29);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('does not wait for pages it no longer needs, even when they fail', async () => {
+    const { finder, failures } = both((req) => {
+      const { offset } = JSON.parse(req.body!) as { offset: number };
+      if (offset > 100) return new Response('too many', { status: 429 });
+      return json({
+        features: Array.from({ length: offset === 0 ? 100 : 3 }, (_, i) =>
+          feature(`${offset + i}`, 41.01, 29 + i / 1000),
+        ),
+      });
+    });
+    const { credit, mosques } = await finder.near(41, 29);
+    expect(credit).toBe('geoapify');
+    expect(mosques).toHaveLength(50);
+    expect(failures).toEqual([]);
   });
 
   it('gives way to OpenStreetMap when it refuses, and never writes the key or the place', async () => {

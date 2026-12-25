@@ -28,6 +28,8 @@ export interface MosqueFinder {
 export interface MosqueSource {
   name: string;
   credit: MosqueCredit;
+  /** How long one search may take; REQUEST_TIMEOUT_MS when absent. */
+  timeoutMs?: number;
   search(lat: number, lon: number, km: number, signal: AbortSignal): Promise<Mosque[]>;
 }
 
@@ -136,7 +138,7 @@ export function createMosqueFinder(options: Options): MosqueFinder {
       const rest = `${km} ${source.name}`;
       if ((restUntil.get(rest) ?? 0) > now()) continue;
       try {
-        const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+        const signal = AbortSignal.timeout(source.timeoutMs ?? REQUEST_TIMEOUT_MS);
         return { mosques: await source.search(lat, lon, km, signal), credit: source.credit };
       } catch (e) {
         restUntil.set(rest, now() + REST_MS);
