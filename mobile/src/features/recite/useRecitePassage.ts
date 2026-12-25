@@ -3,7 +3,7 @@ import { useHifz, useHifzDue } from '../../api/hifz';
 import { useActiveLearnerId, useChapters, useMe, useVerseRange } from '../../api/queries';
 import { copy } from '../../copy';
 import { useReciteChoice } from './reciteChoice';
-import { passageFromVerses, pickPassage } from './recitePassage';
+import { applyAmount, passageFromVerses, pickPassage, type ChosenRange, type PassageRange } from './recitePassage';
 
 export interface RecitePassage {
   chapter: number;
@@ -25,8 +25,18 @@ export interface RecitePassageView {
   retry: () => void;
 }
 
+export interface ReciteChoiceView extends RecitePassageView {
+  /** The ayat asked for, known before their words arrive. */
+  range: PassageRange | null;
+  /** The learner's own amount as it was cut (never more than the surah holds); null for the suggestion. */
+  chosen: ChosenRange | null;
+}
+
+/** The server sends a surah's ayat fifty at a time. */
+const BLOCK = 50;
+
 /** The passage the Memorize tab asks the learner to recite, with its words. */
-export function useRecitePassage(): RecitePassageView {
+export function useRecitePassage(): ReciteChoiceView {
   const learnerId = useActiveLearnerId();
   const me = useMe();
   const progress = useHifz(learnerId);
@@ -42,7 +52,7 @@ export function useRecitePassage(): RecitePassageView {
   const surahKnown = !chosen || !!chosenSurah;
   const surahId = chosenSurah?.id;
   const surahCount = chosenSurah?.versesCount;
-  const range = useMemo(
+  const suggested = useMemo(
     () =>
       whoKnown && marksKnown && surahKnown
         ? pickPassage(
@@ -53,7 +63,22 @@ export function useRecitePassage(): RecitePassageView {
         : null,
     [whoKnown, marksKnown, surahKnown, learnerId, progress.data, due.data, surahId, surahCount],
   );
-  const verses = useVerseRange(range?.chapter ?? 0, range?.from ?? 0, range?.to ?? 0);
+  const amount = useReciteChoice((s) => s.amount);
+  // An ayah the learner pointed at holds its own surah, even if what is due has changed since.
+  const chapter = amount?.from?.chapter ?? suggested?.chapter;
+  // An amount is cut to the surah's length, so it waits for the surah list.
+  const length = amount && chapter ? chapters.data?.find((c) => c.id === chapter)?.versesCount : undefined;
+  const cut = useMemo(
+    () => (amount && suggested && chapter && length ? applyAmount({ ...suggested, chapter }, amount, length) : null),
+    [amount, suggested, chapter, length],
+  );
+  const range = amount ? cut?.range ?? null : suggested;
+  // A chosen amount asks for the whole blocks of ayat it falls in, so one more or one less asks for nothing new.
+  const verses = useVerseRange(
+    range?.chapter ?? 0,
+    cut ? Math.floor((cut.range.from - 1) / BLOCK) * BLOCK + 1 : range?.from ?? 0,
+    cut && length ? Math.min(length, Math.ceil(cut.range.to / BLOCK) * BLOCK) : range?.to ?? 0,
+  );
 
   const passage = useMemo<RecitePassage | null>(() => {
     if (!range || !verses.data) return null;
@@ -63,7 +88,7 @@ export function useRecitePassage(): RecitePassageView {
 
   const progressFailed = !!learnerId && progress.data === undefined && progress.isError;
   const dueFailed = !!learnerId && due.data === undefined && due.isError;
-  const chaptersFailed = !!chosen && !chosenSurah && chapters.isError;
+  const chaptersFailed = ((!!chosen && !chosenSurah) || (!!amount && !!suggested && !length)) && chapters.isError;
   const versesFailed = !!range && (verses.data === undefined ? verses.isError : !passage);
 
   const retry = () => {
@@ -73,7 +98,8 @@ export function useRecitePassage(): RecitePassageView {
     if (chaptersFailed) void chapters.refetch();
   };
 
-  if (passage) return { status: 'ready', passage, retry };
-  if (progressFailed || dueFailed || versesFailed || chaptersFailed) return { status: 'error', passage: null, retry };
-  return { status: 'loading', passage: null, retry };
+  const asked = { range, chosen: cut, retry };
+  if (passage) return { status: 'ready', passage, ...asked };
+  if (progressFailed || dueFailed || versesFailed || chaptersFailed) return { status: 'error', passage: null, ...asked };
+  return { status: 'loading', passage: null, ...asked };
 }

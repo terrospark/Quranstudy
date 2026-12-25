@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { copy } from '../../../copy';
 import { haptics } from '../../../haptics';
 import { page3Passage, page3Verses } from '../../../test-utils/page3';
 import { REPLAY_MS } from '../reciteMarks';
-import { ReciteScreen } from '../ReciteScreen';
+import { useQcfPageFont } from '../../reader/qcfFont';
+import { ReciteScreen, type ReciteEnding } from '../ReciteScreen';
 import { useRecitedToday } from '../recitedToday';
 import { useReciteSession, type ReciteView, type ReciteWordState } from '../useReciteSession';
 
@@ -20,6 +23,7 @@ jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn() }));
 jest.mock('../../../api/queries', () => ({ versesByPageQuery: (page: number) => ({ queryKey: ['verses', page] }) }));
 jest.mock('../../../api/queryClient', () => ({ queryClient: { prefetchQuery: jest.fn(() => Promise.resolve()) } }));
 jest.mock('../../reader/qcfFont', () => ({ useQcfPageFont: jest.fn(() => null), ensureQcfFont: jest.fn(() => Promise.resolve(true)) }));
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('../useReciteSession', () => ({ useReciteSession: jest.fn() }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn(), tick: jest.fn(), success: jest.fn() } }));
 jest.mock('../../../ui/a11y', () => ({
@@ -213,4 +217,146 @@ it('a peek held while the word is said is not counted, and stops showing', async
   );
   await fireEvent(screen.getByRole('button', { name: copy.recitePeek }), 'pressOut');
   expect(v.peek).not.toHaveBeenCalled();
+});
+
+describe('choosing where to end', () => {
+  const ending = (over: Partial<ReciteEnding> = {}): ReciteEnding => ({ stop: 9, state: 'ready', moved: false, onEnd: jest.fn(), onBegin: jest.fn(), ...over });
+  const open = (e: ReciteEnding) =>
+    render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ReciteScreen passage={passage} ending={e} />
+      </SafeAreaProvider>,
+    );
+  const dock = () => screen.getByTestId('recite-dock-ayat');
+
+  it('before the first word: says how, rings the last ayah, and the dock moves the end', async () => {
+    (useReciteSession as jest.Mock).mockReturnValue(view(0));
+    const e = ending();
+    await open(e);
+    expect(screen.getByText(copy.reciteTapToEnd)).toBeTruthy();
+    expect(screen.getByTestId('recite-stop', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent(dock(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(e.onEnd).toHaveBeenLastCalledWith(10);
+    await fireEvent(dock(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(e.onEnd).toHaveBeenLastCalledWith(8);
+  });
+
+  it.each([
+    ['listening', view(0, { listening: true })],
+    ['after the first word', view(2)],
+    ['finished', view(flat.length)],
+  ])('locked while %s', async (_, v) => {
+    (useReciteSession as jest.Mock).mockReturnValue(v);
+    await open(ending());
+    expect(screen.queryByTestId('recite-stop', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(copy.reciteTapToEnd)).toBeNull();
+  });
+
+  it('while the new ayat load the star waits', async () => {
+    const v = view(0);
+    (useReciteSession as jest.Mock).mockReturnValue(v);
+    await open(ending({ state: 'pending', stop: 12 }));
+    await fireEvent.press(screen.getByTestId('recite-star'));
+    expect(v.toggle).not.toHaveBeenCalled();
+    expect(screen.getByText(copy.reciteGettingReady)).toBeTruthy();
+  });
+
+  it('once the star is pressed the end is fixed, even before the microphone is on', async () => {
+    const v = view(0);
+    (useReciteSession as jest.Mock).mockReturnValue(v);
+    const e = ending();
+    await open(e);
+    await fireEvent.press(screen.getByTestId('recite-star'));
+    expect(v.toggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('recite-stop', { includeHiddenElements: true })).toBeNull();
+    expect(dock().props.accessibilityActions).toBeUndefined();
+    expect(e.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('while the listener gets ready for a new end the star waits, and the end can still move', async () => {
+    const v = view(0, { support: 'ready' });
+    (useReciteSession as jest.Mock).mockReturnValue(v);
+    const e = ending();
+    const { rerender } = await open(e);
+    const checking = view(0, { support: 'checking' });
+    (useReciteSession as jest.Mock).mockReturnValue(checking);
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ReciteScreen passage={passage} ending={{ ...e, moved: true }} />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('recite-star'));
+    expect(checking.toggle).not.toHaveBeenCalled();
+    expect(screen.getByTestId('recite-stop', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('one more never shrinks: at fifty ayat it stays, and a longer passage of pages is not stepped here', async () => {
+    (useReciteSession as jest.Mock).mockReturnValue(view(0));
+    const e = ending({ stop: passage.from + 49 });
+    const { unmount } = await open(e);
+    await fireEvent(dock(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(e.onEnd).not.toHaveBeenCalled();
+    await unmount();
+    await open(ending({ stop: passage.from + 50 }));
+    expect(dock().props.accessibilityActions).toBeUndefined();
+  });
+
+  it('a tap on a word ends there, but not with a screen reader on, whose double tap lands mid-page', async () => {
+    (useReciteSession as jest.Mock).mockReturnValue(view(0));
+    const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled');
+    const tap = () => fireEvent(screen.getByTestId('recite-stop', { includeHiddenElements: true }), 'responderRelease');
+    try {
+      reader.mockResolvedValue(false);
+      const e = ending();
+      const { unmount } = await open(e);
+      await tap();
+      expect(e.onEnd).toHaveBeenCalledWith(9);
+      await unmount();
+      reader.mockResolvedValue(true);
+      const spoken = ending();
+      await open(spoken);
+      await tap();
+      expect(spoken.onEnd).not.toHaveBeenCalled();
+      expect(screen.queryByText(copy.reciteTapToEnd)).toBeNull();
+      expect(screen.getByText(copy.reciteReady)).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('recite-star'));
+      expect(spoken.onBegin).toHaveBeenCalledTimes(1);
+    } finally {
+      reader.mockResolvedValue(false); // the mock is shared, and restoring it would leave it returning nothing
+    }
+  });
+
+  it('a failed end is said, and the star still works', async () => {
+    const v = view(0);
+    (useReciteSession as jest.Mock).mockReturnValue(v);
+    await open(ending({ state: 'failed' }));
+    expect(screen.getByText(copy.reciteEndFailed)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('recite-star'));
+    expect(v.toggle).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('keeps the phone awake only while listening', async () => {
+  (useKeepAwake as jest.Mock).mockClear();
+  (useReciteSession as jest.Mock).mockReturnValue(view(2));
+  const { unmount } = await show();
+  expect(useKeepAwake).not.toHaveBeenCalled();
+  await unmount();
+  (useReciteSession as jest.Mock).mockReturnValue(view(2, { listening: true }));
+  await show();
+  expect(useKeepAwake).toHaveBeenCalled();
+});
+
+it("a page that is still loading never lends its font to the page on screen", async () => {
+  (useReciteSession as jest.Mock).mockReturnValue(view(0));
+  const next = { ...passage, ayat: passage.ayat.map((a) => ({ ...a, words: a.words.map((w) => ({ ...w, page: 4 })) })) };
+  const { rerender } = await show();
+  (useQuery as jest.Mock).mockReturnValue({ data: undefined, isError: false });
+  (useQcfPageFont as jest.Mock).mockClear();
+  await rerender(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ReciteScreen passage={next} />
+    </SafeAreaProvider>,
+  );
+  expect((useQcfPageFont as jest.Mock).mock.calls.map((c) => c[0])).not.toContain(4);
 });

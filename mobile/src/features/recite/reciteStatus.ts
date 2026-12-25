@@ -32,6 +32,19 @@ export function reciteStatusLine(view: Pick<ReciteView, 'listening' | 'complete'
   }
 }
 
+export type ChoosingState = 'ready' | 'pending' | 'failed';
+
+/**
+ * Before the first word, while the learner may still move where the passage ends. With a screen reader the page
+ * can't be tapped (the dock moves the end), so the tap is not offered.
+ */
+export function choosingStatusLine(state: ChoosingState, stop: number, moved: boolean, canTap: boolean): string {
+  if (state === 'pending') return copy.reciteGettingReady;
+  if (state === 'failed') return copy.reciteEndFailed;
+  if (moved) return copy.reciteEndsAt(stop);
+  return canTap ? copy.reciteTapToEnd : copy.reciteReady;
+}
+
 /** A peek is offered while the learner is stopped or stuck, never mid-flow. */
 export function canPeekAt(view: Pick<ReciteView, 'listening' | 'complete' | 'said'>, words: readonly ReciteWord[]): boolean {
   if (view.complete) return false;

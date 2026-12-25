@@ -1,5 +1,5 @@
 import { router } from "../../navigation/router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -48,6 +48,7 @@ import {
 import { useSkyMotion } from "../../features/orbits/useSkyMotion";
 import { usePrayerData } from "../../features/prayer/usePrayerData";
 import { RecitePanel, RecitePanelError } from "../../features/recite/RecitePanel";
+import { useReciteChoice } from "../../features/recite/reciteChoice";
 import { useRecitePassage } from "../../features/recite/useRecitePassage";
 import { AccessibleText as Text } from "../../ui/AccessibleText";
 import { ErrorCard } from "../../ui/ErrorCard";
@@ -73,13 +74,18 @@ export const openHifzTest = () => go(HIFZ_TEST_ROUTE);
 /** The recite panel with its passage. Mounted only when reciting is part of the app; the session lives on /recite. */
 function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
   const found = useRecitePassage();
+  const amount = useReciteChoice((s) => s.amount);
+  const [held, setHeld] = useState(found.passage);
+  if (found.passage && found.passage !== held) setHeld(found.passage);
   useStartupMark("Memorize: recite passage ready", !!found.passage);
   const tones = useMemo(
     () => ({ card: sky.panel, outline: sky.panelEdge, ink: sky.ink, soft: sky.soft, gold: sky.gold }),
     [sky.panel, sky.panelEdge, sky.ink, sky.soft, sky.gold],
   );
   if (found.status === "error") return <RecitePanelError onRetry={found.retry} />;
-  if (!found.passage) {
+  // Stepping through amounts keeps the card in place: the last passage stays until the next one's words arrive.
+  const passage = found.passage ?? (held && (found.range ? found.range.chapter === held.chapter : amount) ? held : null);
+  if (!passage) {
     return (
       <Card style={styles.loading}>
         <View
@@ -92,7 +98,7 @@ function ReciteSection({ styles, sky }: { styles: Styles; sky: SkyPalette }) {
       </Card>
     );
   }
-  return <RecitePanel passage={found.passage} tones={tones} />;
+  return <RecitePanel passage={passage} asked={found.range ?? undefined} cut={found.chosen} tones={tones} />;
 }
 
 function greetingText(kind: GreetingKind, next: string): [string, string] {

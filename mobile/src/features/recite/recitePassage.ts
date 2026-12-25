@@ -1,9 +1,15 @@
 import type { AyahProgress } from '../../api/hifz';
 import type { Verse } from '../../api/types';
+import { MADANI_EDITION, pageForLocation } from '../reader/mushafEditions';
+import type { ReciteAmount } from './reciteChoice';
 import type { RecitePassage } from './useRecitePassage';
 
 /** The most ayat one recitation asks for. A design choice, not data. */
 export const MAX_PASSAGE_AYAT = 10;
+
+/** The most a learner can ask for themselves. Design choices, like the one above. */
+export const MAX_CHOSEN_AYAT = 50;
+export const MAX_CHOSEN_PAGES = 10;
 
 export interface PassageRange {
   chapter: number;
@@ -53,6 +59,43 @@ export function pickPassage(
   let to = start.verse;
   while (to - start.verse + 1 < MAX_PASSAGE_AYAT && known.has(`${start.chapter}:${to + 1}`)) to += 1;
   return { chapter: start.chapter, from: start.verse, to };
+}
+
+export interface ChosenRange {
+  range: PassageRange;
+  /** What was really cut, never more than `max`. */
+  count: number;
+  /** The most this start allows, within its surah. */
+  max: number;
+}
+
+/** The first ayah of `chapter` on a printed page that holds some of it. */
+function firstAyahOnPage(chapter: number, page: number): number {
+  const start = MADANI_EDITION.pageStarts[page - 1] ?? 0;
+  return Math.floor(start / 1_000_000) === chapter ? Math.floor(start / 1000) % 1000 : 1;
+}
+
+/**
+ * Cuts the amount the learner asked for, from where the suggestion starts. Ayat are counted from there,
+ * known or not. Pages are whole printed pages: the first ayah of the surah on that page, to the last one
+ * on the final page. Both stay inside the surah, so a surah that ends sooner gives less.
+ */
+export function applyAmount(suggested: PassageRange, amount: ReciteAmount, versesCount: number): ChosenRange {
+  const { chapter } = suggested;
+  const start = amount.from?.chapter === chapter ? amount.from.verse : suggested.from;
+  const from = Math.max(1, Math.min(start, versesCount));
+  const clamp = (max: number) => Math.max(1, Math.min(Math.floor(amount.count) || 1, max));
+  if (amount.unit === 'ayat') {
+    const max = Math.min(MAX_CHOSEN_AYAT, versesCount - from + 1);
+    const count = clamp(max);
+    return { range: { chapter, from, to: from + count - 1 }, count, max };
+  }
+  const page = pageForLocation(MADANI_EDITION, chapter, from);
+  const last = pageForLocation(MADANI_EDITION, chapter, versesCount);
+  const max = Math.min(MAX_CHOSEN_PAGES, last - page + 1);
+  const count = clamp(max);
+  const to = page + count > last ? versesCount : firstAyahOnPage(chapter, page + count) - 1;
+  return { range: { chapter, from: firstAyahOnPage(chapter, page), to }, count, max };
 }
 
 /**
