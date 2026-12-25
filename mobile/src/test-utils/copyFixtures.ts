@@ -980,6 +980,9 @@ export const args: Args = {
   reciteCorrectWord: [[4]],
   recitePanelBody: [[1], [5]],
   recitePanelPlace: [["Al-Baqarah", 8, 12, 3]],
+  recitePanelPlacePages: [["Al-Baqarah", 8, 24, 3, 4]],
+  reciteAmountPages: [[1], [2]],
+  reciteEndsAt: [[9]],
   reciteListeningAyah: [[9]],
   reciteJoining: [[9, 10]],
   reciteDoneCounts: [
