@@ -2,8 +2,7 @@
 /**
  * Jariya Flagship App Store & Google Play Screenshot Pipeline
  *
- * Captures 100% REAL screenshots from the actual Jariya web build (mobile/dist/)
- * running in headless Chromium via Chrome DevTools Protocol (CDP), then frames
+ * Captures the Jariya web build (mobile/dist/), not the phone app, running in headless Chromium via Chrome DevTools Protocol (CDP), then frames
  * them in realistic Titanium iPhone 16 Pro / iPad Pro / Android hardware with
  * matched safe-area status bars, Dynamic Island, and editorial typography.
  *
@@ -272,24 +271,26 @@ async function captureViewport(cdp, outPath, width, height, scale) {
 const SCREENS = [
   {
     id: '01-mushaf-reader',
-    route: '/reader/1',
-    statusBarBg: '#F4F2EC',
+    route: '/reader/67',
+    statusBarBg: '#F6F1E4',
     statusBarDark: false,
     beforeNavigate: async (cdp) => {
+      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'light' });
       await patchReaderStorage(cdp, { mushafStyle: 'green', layout: 'mushaf', motionChosen: true });
     },
     setup: async (cdp) => {
-      await waitForAppSettled(cdp, 3400);
+      await waitForAppSettled(cdp, 4000);
       await clickByText(cdp, '^Skip tips$');
-      await sleep(500);
+      await sleep(700);
       await clickByText(cdp, '^Mushaf$');
-      await sleep(1200);
+      await sleep(1500);
+      await clickByText(cdp, '^Skip tips$');
       await clickByText(cdp, '^Start reading$');
-      await sleep(2400);
+      await sleep(3000);
     },
-    eyebrow: 'Mushaf & Freeroam Reader',
-    headline: 'Read the Mushaf,<br/>your way.',
-    subtitle: 'Authentic 15-line printed pages, pinch-to-zoom Freeroam, and four calm styles.',
+    eyebrow: 'Mushaf reader',
+    headline: 'Read the Mushaf<br/>page by page.',
+    subtitle: 'The printed Madinah page, with recitation that follows along.',
     themeBg: 'radial-gradient(ellipse 90% 55% at 50% 85%, rgba(200,146,42,0.22) 0%, transparent 65%), linear-gradient(160deg, #0B1133 0%, #192B7A 52%, #0F1846 100%)',
     eyebrowBg: 'rgba(200, 146, 42, 0.22)',
     eyebrowBorder: 'rgba(247, 223, 158, 0.28)',
@@ -300,24 +301,21 @@ const SCREENS = [
   },
   {
     id: '02-word-study',
-    route: '/reader/1',
-    statusBarBg: '#F4F2EC',
+    route: '/reader/67',
+    statusBarBg: '#FDFBF6',
     statusBarDark: false,
     beforeNavigate: async (cdp) => {
+      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'light' });
       await patchReaderStorage(cdp, { mushafStyle: 'green', layout: 'verses' });
     },
     setup: async (cdp) => {
-      await waitForAppSettled(cdp, 2800);
+      await waitForAppSettled(cdp, 4000);
       await clickByText(cdp, '^Skip tips$');
-      await sleep(500);
-      await clickByText(cdp, '^Study$');
-      await sleep(2000);
-      await clickByText(cdp, '^Roots$');
-      await sleep(1800);
+      await sleep(700);
     },
-    eyebrow: 'Word-by-Word & Roots',
-    headline: 'Understand every<br/>ayah & word.',
-    subtitle: 'Tap any word for its meaning, Arabic root, pronunciation, and tafsir.',
+    eyebrow: 'Word by word',
+    headline: 'Understand<br/>every word.',
+    subtitle: 'Meaning under each word, with translation, tafsir and Arabic roots.',
     themeBg: 'radial-gradient(ellipse 80% 50% at 50% 90%, rgba(35,56,154,0.14) 0%, transparent 65%), linear-gradient(165deg, #FAF8F3 0%, #ECEEF7 100%)',
     eyebrowBg: 'rgba(35, 56, 154, 0.09)',
     eyebrowBorder: 'rgba(35, 56, 154, 0.18)',
@@ -327,80 +325,65 @@ const SCREENS = [
     glowColor: 'rgba(35, 56, 154, 0.18)',
   },
   {
-    id: '03-interactive-arabic',
+    id: '03-arabic-ladder',
     route: '/learn',
-    statusBarBg: '#F4F2EC',
+    statusBarBg: '#F6F1E4',
     statusBarDark: false,
-    setup: async (cdp) => {
-      await waitForAppSettled(cdp, 2400);
-      const clicked = await clickByText(cdp, 'Try lesson 1');
-      if (clicked) {
-        console.log('Opened lesson:', clicked);
-        await sleep(3000);
-      }
-    },
-    eyebrow: 'Interactive Quranic Arabic',
-    headline: 'Learn Arabic directly<br/>from the Mushaf.',
-    subtitle: 'Break down real Quranic words, roots, and grammar—never invented sentences.',
-    themeBg: 'radial-gradient(ellipse 85% 55% at 50% 85%, rgba(157,174,255,0.22) 0%, transparent 65%), linear-gradient(155deg, #121A48 0%, #23389A 55%, #11183D 100%)',
-    eyebrowBg: 'rgba(247, 233, 196, 0.16)',
-    eyebrowBorder: 'rgba(247, 233, 196, 0.28)',
-    eyebrowFg: '#F7E9C4',
-    headlineFg: '#FFFFFF',
-    subtitleFg: 'rgba(236, 239, 250, 0.85)',
-    glowColor: 'rgba(157, 174, 255, 0.25)',
-  },
-  {
-    id: '04-mushaf-night',
-    route: '/reader/67',
-    statusBarBg: '#0D1230',
-    statusBarDark: true,
     beforeNavigate: async (cdp) => {
-      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'dark' });
-      await patchReaderStorage(cdp, { mushafStyle: 'night', layout: 'mushaf', motionChosen: true });
+      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'light' });
     },
     setup: async (cdp) => {
-      await waitForAppSettled(cdp, 3400);
-      await clickByText(cdp, '^Skip tips$');
-      await sleep(400);
-      await clickByText(cdp, '^Mushaf$');
-      await sleep(1000);
-      await clickByText(cdp, '^Start reading$');
-      await sleep(2600);
+      await waitForAppSettled(cdp, 4000);
     },
-    eyebrow: 'Madinah Night Style',
-    headline: 'Gentle on the eyes,<br/>day or night.',
-    subtitle: 'Anti-halation night paper with warm gold accents for late-night recitation.',
-    themeBg: 'radial-gradient(ellipse 85% 55% at 50% 82%, rgba(224,180,88,0.2) 0%, transparent 65%), linear-gradient(160deg, #060814 0%, #0D122B 55%, #141B3E 100%)',
-    eyebrowBg: 'rgba(224, 180, 88, 0.16)',
-    eyebrowBorder: 'rgba(224, 180, 88, 0.3)',
-    eyebrowFg: '#E8C97F',
-    headlineFg: '#F5F6FA',
-    subtitleFg: '#B3B8D1',
-    glowColor: 'rgba(224, 180, 88, 0.24)',
+    eyebrow: 'Arabic Ladder',
+    headline: 'Learn Arabic<br/>step by step.',
+    subtitle: 'Short lessons, from the first letters upward.',
+    themeBg: 'radial-gradient(ellipse 90% 55% at 50% 85%, rgba(200,146,42,0.22) 0%, transparent 65%), linear-gradient(160deg, #0B1133 0%, #192B7A 52%, #0F1846 100%)',
+    eyebrowBg: 'rgba(200, 146, 42, 0.22)',
+    eyebrowBorder: 'rgba(247, 223, 158, 0.28)',
+    eyebrowFg: '#F7DF9E',
+    headlineFg: '#FFFFFF',
+    subtitleFg: 'rgba(236, 239, 250, 0.84)',
+    glowColor: 'rgba(200, 146, 42, 0.28)',
   },
   {
-    id: '05-root-explorer',
+    id: '04-prayer-times',
     route: '/today',
-    statusBarBg: '#141E5C',
+    statusBarBg: '#F6F1E4',
+    statusBarDark: false,
+    beforeNavigate: async (cdp) => {
+      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'light' });
+    },
+    setup: async (cdp) => {
+      await waitForAppSettled(cdp, 4000);
+    },
+    eyebrow: 'Today',
+    headline: 'Your day,<br/>around the prayer.',
+    subtitle: 'Prayer times, Qibla, mosques nearby and your Daily Portion.',
+    themeBg: 'radial-gradient(ellipse 80% 50% at 50% 90%, rgba(35,56,154,0.14) 0%, transparent 65%), linear-gradient(165deg, #FAF8F3 0%, #ECEEF7 100%)',
+    eyebrowBg: 'rgba(35, 56, 154, 0.09)',
+    eyebrowBorder: 'rgba(35, 56, 154, 0.18)',
+    eyebrowFg: '#23389A',
+    headlineFg: '#141A33',
+    subtitleFg: '#3D4460',
+    glowColor: 'rgba(35, 56, 154, 0.18)',
+  },
+  {
+    id: '05-adhkar',
+    route: '/adhkar',
+    statusBarBg: '#192B7A',
     statusBarDark: true,
-    homeBarBg: '#F4F2EC',
+    homeBarBg: '#F6F1E4',
     homeBarDark: false,
     beforeNavigate: async (cdp) => {
       await patchThemeStorage(cdp, { family: 'lapis', appearance: 'light' });
-      await patchReaderStorage(cdp, { mushafStyle: 'green' });
     },
     setup: async (cdp) => {
-      await waitForAppSettled(cdp, 2600);
-      const clicked = await clickByText(cdp, 'Root of the day');
-      if (clicked) {
-        console.log('Opened Root Explorer:', clicked.replace(/\s+/g, ' '));
-        await sleep(3200);
-      }
+      await waitForAppSettled(cdp, 4000);
     },
-    eyebrow: 'Quranic Arabic Corpus',
-    headline: 'Trace every root<br/>across the Quran.',
-    subtitle: 'See how a single three-letter root connects dozens of words and ayat.',
+    eyebrow: 'Fortress of the Muslim',
+    headline: 'Adhkar for<br/>every moment.',
+    subtitle: 'Arabic, meaning, transliteration and audio.',
     themeBg: 'radial-gradient(ellipse 85% 50% at 50% 88%, rgba(200,146,42,0.16) 0%, transparent 65%), linear-gradient(160deg, #FBF8F1 0%, #EFE4CC 100%)',
     eyebrowBg: 'rgba(122, 86, 16, 0.1)',
     eyebrowBorder: 'rgba(122, 86, 16, 0.22)',
@@ -410,23 +393,34 @@ const SCREENS = [
     glowColor: 'rgba(200, 146, 42, 0.22)',
   },
   {
-    id: '06-surahs-waqf',
-    route: '/read',
-    statusBarBg: '#F4F2EC',
-    statusBarDark: false,
-    setup: async (cdp) => {
-      await waitForAppSettled(cdp, 2200);
+    id: '06-mushaf-night',
+    route: '/reader/36',
+    statusBarBg: '#0D1230',
+    statusBarDark: true,
+    beforeNavigate: async (cdp) => {
+      await patchThemeStorage(cdp, { family: 'lapis', appearance: 'dark' });
+      await patchReaderStorage(cdp, { mushafStyle: 'night', layout: 'mushaf', motionChosen: true });
     },
-    eyebrow: 'Waqf · Free Forever · Zero Ads',
-    headline: 'All 114 surahs.<br/>Free forever.',
-    subtitle: 'No ads, no paywalls, no tracking—in English, العربية, and Hausa.',
-    themeBg: 'radial-gradient(ellipse 85% 55% at 50% 85%, rgba(35,56,154,0.12) 0%, transparent 65%), linear-gradient(155deg, #F4F2EC 0%, #E7EAF7 58%, #F7E9C4 100%)',
-    eyebrowBg: 'rgba(35, 56, 154, 0.1)',
-    eyebrowBorder: 'rgba(35, 56, 154, 0.2)',
-    eyebrowFg: '#23389A',
-    headlineFg: '#141A33',
-    subtitleFg: '#3D4460',
-    glowColor: 'rgba(35, 56, 154, 0.18)',
+    setup: async (cdp) => {
+      await waitForAppSettled(cdp, 4000);
+      await clickByText(cdp, '^Skip tips$');
+      await sleep(700);
+      await clickByText(cdp, '^Mushaf$');
+      await sleep(1500);
+      await clickByText(cdp, '^Skip tips$');
+      await clickByText(cdp, '^Start reading$');
+      await sleep(3000);
+    },
+    eyebrow: 'Free forever',
+    headline: 'Calm reading<br/>at night.',
+    subtitle: 'No ads. No paywalls. No tracking.',
+    themeBg: 'radial-gradient(ellipse 85% 55% at 50% 82%, rgba(224,180,88,0.2) 0%, transparent 65%), linear-gradient(160deg, #060814 0%, #0D122B 55%, #141B3E 100%)',
+    eyebrowBg: 'rgba(224, 180, 88, 0.16)',
+    eyebrowBorder: 'rgba(224, 180, 88, 0.3)',
+    eyebrowFg: '#E8C97F',
+    headlineFg: '#F5F6FA',
+    subtitleFg: '#B3B8D1',
+    glowColor: 'rgba(224, 180, 88, 0.24)',
   },
 ];
 
@@ -437,7 +431,6 @@ const TARGETS = [
     width: 1290,
     height: 2796,
     viewW: 430,
-    viewH: 844,
     scale: 3,
     isTablet: false,
     isAndroid: false,
@@ -459,7 +452,6 @@ const TARGETS = [
     width: 2048,
     height: 2732,
     viewW: 1024,
-    viewH: 1300,
     scale: 2,
     isTablet: true,
     isAndroid: false,
@@ -481,7 +473,6 @@ const TARGETS = [
     width: 1080,
     height: 1920,
     viewW: 360,
-    viewH: 590,
     scale: 3,
     isTablet: false,
     isAndroid: true,
@@ -499,6 +490,13 @@ const TARGETS = [
     homeBarH: 34,
   },
 ];
+
+// The capture has exactly the shape of the frame's opening, so no edge of the screen is trimmed.
+for (const t of TARGETS) {
+  const openW = t.deviceWidth - 2 * t.bezelPad;
+  const openH = t.deviceHeight - 2 * t.bezelPad - t.statusBarH - t.homeBarH;
+  t.viewH = Math.round((t.viewW * openH) / openW);
+}
 
 const fontUrl = (name) => `file://${path.join(FONTS_DIR, name)}`;
 const assetUrl = (name) => `file://${path.join(ASSETS_DIR, name)}`;
@@ -733,7 +731,7 @@ html, body { width: 1024px; height: 500px; overflow: hidden; font-family: 'Instr
         Read, Learn &amp; Memorize<br/>the Quran — Free Forever.
       </div>
       <div style="font-size:18px;color:rgba(241,242,248,0.86);line-height:1.42;">
-        Mushaf &amp; Night styles · Word-by-word roots · Interactive Arabic · No ads, no tracking.
+        Mushaf · Word by word · Arabic lessons · Adhkar · No ads, no tracking.
       </div>
     </div>
 
@@ -762,6 +760,8 @@ async function main() {
   const cdp = new CDP(chrome.wsUrl);
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
+  // Prayer times are guessed from the time zone, so the pictures never show where they were taken.
+  await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Africa/Lagos' });
 
   try {
     for (const target of TARGETS) {
@@ -811,7 +811,7 @@ async function main() {
     }
 
     const mushafRaw = path.join(__dirname, 'raw/iphone-6.7/01-mushaf-reader.png');
-    const nightRaw = path.join(__dirname, 'raw/iphone-6.7/04-mushaf-night.png');
+    const nightRaw = path.join(__dirname, 'raw/iphone-6.7/06-mushaf-night.png');
     const tmpFg = path.join(os.tmpdir(), `jariya-fg-${Date.now()}.html`);
     fs.writeFileSync(tmpFg, buildFeatureGraphicHtml(mushafRaw, nightRaw), 'utf8');
     await cdp.send('Page.navigate', { url: `file://${tmpFg}` });
