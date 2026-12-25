@@ -31,7 +31,7 @@ import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import quranMeta from './quranMeta.json';
 import { fetchPageVerses } from './pageVerses';
-import { readPage, writePage } from '../quran/pageFiles';
+import { readPage, readPageInAnyTranslation, writePage } from '../quran/pageFiles';
 import { savedChapter } from '../quran/savedChapter';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
 import { useReaderSettings } from '../features/reader/readerSettings';
@@ -271,9 +271,31 @@ export const versesByPageQuery = (pageNumber: number, translationId = useReaderS
     },
   });
 
-export function useVersesByPage(pageNumber: number, translationId?: number, edition: MushafEdition = MADANI_EDITION) {
+/**
+ * `arabicOnly` is for a screen that draws the page's Arabic and never its translation: when the page
+ * cannot be fetched (the translation was changed while offline), it opens the copy saved with another
+ * one. That copy has its own key, so no screen can take its translation for the Learner's.
+ */
+export function useVersesByPage(
+  pageNumber: number,
+  translationId?: number,
+  edition: MushafEdition = MADANI_EDITION,
+  { arabicOnly = false }: { arabicOnly?: boolean } = {},
+) {
   const own = useReaderSettings((s) => s.translationId);
-  return useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId ?? own, edition));
+  const page = useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId ?? own, edition));
+  const stuck = arabicOnly && page.data === undefined && (page.failureCount > 0 || page.fetchStatus === 'paused');
+  const other = useQuery<Verse[] | null>({
+    queryKey: ['saved-page-arabic', pageNumber, edition.id],
+    enabled: stuck,
+    gcTime: 0,
+    retry: false,
+    networkMode: 'always',
+    queryFn: () => readPageInAnyTranslation<Verse>(pageNumber, edition.apiMushaf),
+  });
+  return stuck && other.data
+    ? { ...page, data: other.data, isLoading: false, isError: false }
+    : page;
 }
 
 export function prefetchAdjacentPages(centerPage: number, translationId?: number, edition: MushafEdition = MADANI_EDITION): void {

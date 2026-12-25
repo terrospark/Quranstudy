@@ -149,6 +149,23 @@ export async function readPage<T>(page: number, translationId: number, mushaf: n
   }
 }
 
+/** The same page saved with whichever translation is here: for drawing its Arabic when its own copy cannot be fetched. */
+export async function readPageInAnyTranslation<T>(page: number, mushaf: number | null = null): Promise<T[] | null> {
+  const fs = fileSystem();
+  if (!fs) return null;
+  try {
+    for (const name of savedAt(fs).keys()) {
+      const match = /^p(\d+)_t(\d+)(?:_m(\d+))?\.json$/.exec(name);
+      if (!match || Number(match[1]) !== page || (match[3] ? Number(match[3]) : null) !== mushaf) continue;
+      const verses = await readPage<T>(page, Number(match[2]), mushaf);
+      if (verses) return verses;
+    }
+  } catch {
+    // Nothing usable is saved.
+  }
+  return null;
+}
+
 function parsed(text: string): unknown {
   try {
     return JSON.parse(text);

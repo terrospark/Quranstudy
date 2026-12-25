@@ -58,7 +58,7 @@ export function useRecitedAyah({ script, listRef, offsetRef, viewTop, viewBottom
   const edition = mushafEdition(script);
   const [chapter, verse] = recited ? recited.split(':').map(Number) : [0, 0];
   const page = recited ? pageForLocation(edition, chapter, verse) : 0;
-  const { data } = useVersesByPage(page || 1, undefined, edition);
+  const { data } = useVersesByPage(page || 1, undefined, edition, { arabicOnly: true });
   const pause = useFollowPause();
   const noteUserDrag = pause.note;
   /** Which way the Recited ayah lies when it is off screen, for the Return pill. */

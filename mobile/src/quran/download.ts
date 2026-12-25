@@ -20,11 +20,10 @@ const ALL_PAGES: readonly number[] = Array.from({ length: QURAN_PAGES }, (_, i) 
 const LANES = 2;
 /**
  * Between one request and the next, whichever lane sends it. The API allows 600 a minute for all the
- * phones behind one Wi-Fi: by itself a phone takes a tenth of that, so a family or a class can
- * download together and still read. When the Learner is waiting for it, it goes faster.
+ * phones behind one Wi-Fi, and this takes at most 120, so four can download together and still read.
+ * Not slower: a Learner who opens the app for a minute a day must get pages faster than they expire.
  */
-const GAP_MS = 1_000;
-const ASKED_GAP_MS = 350;
+const GAP_MS = 500;
 const FAILURES_ALLOWED = 3;
 const BACKOFF_MIN_MS = 5 * 60_000;
 const BACKOFF_MAX_MS = 60 * 60_000;
@@ -102,7 +101,7 @@ async function runPass(signal: AbortSignal): Promise<QuranDownloadStatus> {
       const page = pages[next++];
       const now = Date.now();
       const at = Math.max(now, nextAt);
-      nextAt = at + (anyConnection ? ASKED_GAP_MS : GAP_MS);
+      nextAt = at + GAP_MS;
       if (at > now) await wait(at - now);
       if (over()) return;
       // iOS is about to freeze the app; coming back starts a new pass.

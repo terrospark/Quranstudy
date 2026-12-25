@@ -85,7 +85,7 @@ export const FreeroamPage = memo(function FreeroamPage(incoming: FreeroamPagePro
   const toggleAyah = useMushafHighlights((state) => state.toggleAyah);
   const markerColour = useMushafHighlights((state) => state.colour);
   const { data: chapters } = useChapters();
-  const query = useVersesByPage(pageNumber, undefined, mushafEdition(script));
+  const query = useVersesByPage(pageNumber, undefined, mushafEdition(script), { arabicOnly: true });
   const fixed = isFixedPage(zoom);
 
   const page = useMemo(() => {

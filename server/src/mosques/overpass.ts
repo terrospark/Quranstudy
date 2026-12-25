@@ -26,7 +26,8 @@ interface Options {
   onFailure?: (reason: string) => void;
 }
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const FRESH_MS = 7 * DAY;
 const STALE_MS = 30 * DAY;
 const NEAR_KM = 20;
@@ -112,11 +113,12 @@ export function createMosqueFinder(options: Options): MosqueFinder {
     maxSize: 100_000,
     sizeCalculation: (entry) => entry.mosques.length + 1,
   });
-  // Kept by the caller's clock, so a list nobody asks for again also goes after 30 days.
+  // Kept by the caller's clock, so a list nobody asks for again also goes. The last hour is given up
+  // so that none is ever held past 30 days between two sweeps.
   setInterval(() => {
     for (const [key, entry] of [...saved.entries()])
-      if (now() - entry.at >= STALE_MS) saved.delete(key);
-  }, DAY).unref();
+      if (now() - entry.at >= STALE_MS - HOUR) saved.delete(key);
+  }, HOUR).unref();
   const underWay = new Map<string, Promise<Mosque[]>>();
   const restUntil = new Map<string, number>();
   let running = 0;

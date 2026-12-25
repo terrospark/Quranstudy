@@ -16,6 +16,8 @@ export type LocationAsk = 'none' | 'ask' | 'settings';
 const RECENT_MS = 5 * 60 * 1000;
 /** Indoors a fix may never come: then the city answers instead. */
 const FIX_TIMEOUT_MS = 15_000;
+/** How long the last position found on this screen stands in for one that does not come. */
+const KEEP_MS = 60 * 60 * 1000;
 
 function prayerCity(): Place {
   // Never the position prayer times last had from the phone: the Learner may have withdrawn it since.
@@ -54,6 +56,7 @@ export function usePlace(): { place: Place | null; ask: LocationAsk; locateMe: (
   const [place, setPlace] = useState<Place | null>(null);
   const [ask, setAsk] = useState<LocationAsk>('none');
   const mounted = useRef(true);
+  const lastFound = useRef<{ place: Place; at: number } | null>(null);
 
   const settle = useCallback(async (permission: Pick<Location.LocationPermissionResponse, 'granted' | 'canAskAgain'>) => {
     let next = prayerCity();
@@ -61,10 +64,20 @@ export function usePlace(): { place: Place | null; ask: LocationAsk; locateMe: (
     if (permission.granted) {
       try {
         next = await phonePlace();
+        lastFound.current = { place: next, at: Date.now() };
       } catch {
-        // Location is switched off, or there is no fix: the city still answers, and it can be tried again.
-        left = 'ask';
+        const last = lastFound.current;
+        // Back indoors: the place found a moment ago is nearer the truth than the city. Not once
+        // location is switched off, which is the Learner taking it back.
+        if (last && Date.now() - last.at < KEEP_MS && (await Location.hasServicesEnabledAsync().catch(() => false))) {
+          next = last.place;
+        } else {
+          // Location is switched off, or there is no fix: the city still answers, and it can be tried again.
+          left = 'ask';
+        }
       }
+    } else {
+      lastFound.current = null;
     }
     if (!mounted.current) return;
     setPlace(next);

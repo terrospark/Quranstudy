@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { createMosqueFinder, MosquesUnavailable } from '../../src/mosques/overpass.js';
@@ -121,6 +121,23 @@ describe('mosque finder', () => {
     clock.now += 7 * DAY;
     await finder.near(51.5, -0.1);
     expect(calls).toHaveLength(2);
+  });
+
+  it('holds no list past 30 days, even one nobody asks for again', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      let down = false;
+      const { finder, clock } = setup(() =>
+        down ? json({}, 504) : json({ elements: [node(1, 51.5, -0.1)] }),
+      );
+      await finder.near(51.5, -0.1);
+      down = true;
+      clock.now += 30 * DAY - 30 * 60 * 1000;
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      await expect(finder.near(51.5, -0.1)).rejects.toThrow(MosquesUnavailable);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('uses an old answer for up to 30 days when the map is down, then says so', async () => {

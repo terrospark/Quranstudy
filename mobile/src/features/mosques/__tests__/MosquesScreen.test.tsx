@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { api, ApiError } from '../../../api/client';
 import { MosquesScreen } from '../MosquesScreen';
 
@@ -20,6 +20,7 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(async () => true),
 }));
 jest.mock('../../prayer/location', () => ({
   // As the real one: the phone's last position unless told to leave it out.
@@ -50,6 +51,7 @@ beforeEach(() => {
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   jest.spyOn(Linking, 'openSettings').mockResolvedValue();
   loc.getForegroundPermissionsAsync.mockResolvedValue(allowed(true));
+  loc.hasServicesEnabledAsync.mockResolvedValue(true);
   phoneAt(51.500123, 0.000456);
   mockApi.mockResolvedValue({ mosques: [EAST, NORTH] });
 });
@@ -142,4 +144,19 @@ it('stops waiting for a position that never comes', async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+it.each([
+  ['keeps the place it found when a new position does not come', true, /from where you are/],
+  ['goes back to the city once location is switched off', false, /middle of London/],
+])('on coming back, %s', async (_name, on, words) => {
+  // Already a stand-in in React Native's own Jest setup.
+  const listen = jest.mocked(AppState.addEventListener);
+  await open();
+  await screen.findByText(/from where you are/);
+  loc.getCurrentPositionAsync.mockRejectedValue(new Error('no position'));
+  loc.hasServicesEnabledAsync.mockResolvedValue(on);
+  const back = listen.mock.calls.filter(([type]) => type === 'change').map(([, heard]) => heard);
+  await act(async () => { back.forEach((heard) => heard('active')); });
+  expect(await screen.findByText(words)).toBeTruthy();
 });

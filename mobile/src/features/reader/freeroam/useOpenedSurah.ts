@@ -60,7 +60,7 @@ export function useOpenedSurah({ chapter, verse = 1, page, enabled, script, list
   // The page moved on: let go for good (set while rendering, so no frame shows the stale surah).
   if (held && currentPage !== page) setHeld(false);
 
-  const { data } = useVersesByPage(page, undefined, mushafEdition(script));
+  const { data } = useVersesByPage(page, undefined, mushafEdition(script), { arabicOnly: true });
   const lines = useMemo(
     () => groupMushafPages(data ?? [], script).find((entry) => entry.pageNumber === page)?.lines ?? [],
     [data, script, page],

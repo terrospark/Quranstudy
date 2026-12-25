@@ -4,7 +4,7 @@ import { ApiError } from '../../api/client';
 import { fetchPageVerses } from '../../api/pageVerses';
 import { useReaderSettings } from '../../features/reader/readerSettings';
 import { disk, phone } from '../../test-utils/memoryFileSystem';
-import { __resetQuranDownloadForTests, downloadQuranNow, QURAN_PAGES, saveQuran, stopQuranDownload, useQuranDownload } from '../download';
+import { __resetQuranDownloadForTests, countSavedPages, downloadQuranNow, QURAN_PAGES, saveQuran, stopQuranDownload, useQuranDownload } from '../download';
 import { forgetPageIndex } from '../pageFiles';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -101,9 +101,28 @@ describe('saving the Quran on the phone', () => {
   it('by itself, leaves most of a shared connection to others', async () => {
     const done = saveQuran();
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(asked().length).toBeLessThanOrEqual(62);
+    expect(asked().length).toBeLessThanOrEqual(122);
     const stop = stopQuranDownload();
     await run(() => Promise.all([done, stop]).then(() => undefined));
+  });
+
+  it('is complete within a week for a Learner who opens the app for a minute a day', async () => {
+    const was = AppState.currentState;
+    try {
+      for (let day = 0; day < 7; day++) {
+        Object.assign(AppState, { currentState: 'active' });
+        const done = saveQuran();
+        await jest.advanceTimersByTimeAsync(60_000);
+        Object.assign(AppState, { currentState: 'background' });
+        await jest.advanceTimersByTimeAsync(DAY - 60_000);
+        await done;
+      }
+      forgetPageIndex();
+      countSavedPages();
+      expect(useQuranDownload.getState().saved).toBe(604);
+    } finally {
+      Object.assign(AppState, { currentState: was });
+    }
   });
 
   it('says it is offline and asks for nothing', async () => {
