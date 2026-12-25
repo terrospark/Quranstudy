@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { ApiError } from '../api/client';
-import { fetchPageVerses } from '../api/pageVerses';
+import { fetchPage } from '../api/pageVerses';
 import { useReaderSettings } from '../features/reader/readerSettings';
 import { connection } from '../platform/connection';
 import { canSavePages, forgetPageIndex, PAGE_MAX_AGE_MS, PAGE_REFRESH_MS, pagesOlderThan, removeOtherTranslations, writePage } from './pageFiles';
@@ -13,6 +13,9 @@ import { canSavePages, forgetPageIndex, PAGE_MAX_AGE_MS, PAGE_REFRESH_MS, pagesO
  * Keeps the whole Quran's text on the phone, so the Mushaf and Study open without the network. It
  * starts by itself on Wi-Fi, carries on from the pages already there, and fetches each page again
  * before it is too old to use. It holds the text and one translation, not the page fonts.
+ *
+ * It is built only from the server's Content Sync copy, as Quran Foundation's terms ask. While the
+ * server has none, pages are still read and kept for the week as they are opened, but not collected.
  */
 
 export const QURAN_PAGES = 604;
@@ -113,7 +116,9 @@ async function runPass(signal: AbortSignal): Promise<QuranDownloadStatus> {
       if (link === 'offline') { stopped ??= 'offline'; return; }
       if (link === 'cellular' && !anyConnection) { stopped ??= 'waitingForWifi'; return; }
       try {
-        const verses = await fetchPageVerses(page, translationId, undefined, signal);
+        const { verses, synced } = await fetchPage(page, translationId, undefined, signal);
+        if (over()) return;
+        if (!synced) { stopped ??= 'paused'; return; }
         await quiet();
         if (signal.aborted) return;
         // A page that cannot be written means a full phone: asking for more would only waste data.

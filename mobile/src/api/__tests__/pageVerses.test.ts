@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { api } from '../client';
+import { fetchPage as fetchPageFromApi } from '../pageVerses';
 import { versesByPageQuery } from '../queries';
 import { readPage, writePage } from '../../quran/pageFiles';
 import { useReaderSettings } from '../../features/reader/readerSettings';
@@ -38,6 +39,16 @@ describe('a printed page', () => {
     await fetchPage(2);
     expect(api).toHaveBeenCalledTimes(1);
     expect(writePage).toHaveBeenCalledWith(2, 20, expect.any(Array), null);
+  });
+
+  it('counts as synced only when every part of the answer says so', async () => {
+    const part = (synced: unknown, next: number | null) => ({ verses: [], pagination: { next_page: next }, ...(synced === undefined ? {} : { synced }) });
+    (api as jest.Mock).mockResolvedValueOnce(part(true, 2)).mockResolvedValueOnce(part(true, null));
+    await expect(fetchPageFromApi(3, 20)).resolves.toMatchObject({ synced: true });
+    (api as jest.Mock).mockResolvedValueOnce(part(true, 2)).mockResolvedValueOnce(part(undefined, null));
+    await expect(fetchPageFromApi(3, 20)).resolves.toMatchObject({ synced: false });
+    (api as jest.Mock).mockResolvedValueOnce(part('true', null));
+    await expect(fetchPageFromApi(3, 20)).resolves.toMatchObject({ synced: false });
   });
 
   // Only the Learner's own translation is saved, so a screen that names none must not ask for another.

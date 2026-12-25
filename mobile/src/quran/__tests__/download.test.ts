@@ -1,7 +1,7 @@
 import * as Network from 'expo-network';
 import { AppState } from 'react-native';
 import { ApiError } from '../../api/client';
-import { fetchPageVerses } from '../../api/pageVerses';
+import { fetchPage as fetchPageFromApi } from '../../api/pageVerses';
 import { useReaderSettings } from '../../features/reader/readerSettings';
 import { disk, phone } from '../../test-utils/memoryFileSystem';
 import { __resetQuranDownloadForTests, countSavedPages, downloadQuranNow, QURAN_PAGES, saveQuran, stopQuranDownload, useQuranDownload } from '../download';
@@ -18,9 +18,9 @@ jest.mock('expo-network', () => ({
   getNetworkStateAsync: jest.fn(),
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
-jest.mock('../../api/pageVerses', () => ({ fetchPageVerses: jest.fn() }));
+jest.mock('../../api/pageVerses', () => ({ fetchPage: jest.fn() }));
 
-const fetchPage = jest.mocked(fetchPageVerses);
+const fetchPage = jest.mocked(fetchPageFromApi);
 const net = (type: 'WIFI' | 'CELLULAR' | null) =>
   jest.mocked(Network.getNetworkStateAsync).mockResolvedValue(
     (type ? { type, isConnected: true, isInternetReachable: true } : { type: 'NONE', isConnected: false }) as Network.NetworkState,
@@ -46,7 +46,7 @@ beforeEach(() => {
   forgetPageIndex();
   __resetQuranDownloadForTests();
   useReaderSettings.setState({ translationId: 20 });
-  fetchPage.mockReset().mockResolvedValue([{ verseKey: '1:1' }] as never);
+  fetchPage.mockReset().mockResolvedValue({ verses: [{ verseKey: '1:1' }], synced: true } as never);
   net('WIFI');
 });
 afterEach(() => {
@@ -89,7 +89,7 @@ describe('saving the Quran on the phone', () => {
     const was = AppState.currentState;
     fetchPage.mockImplementationOnce(async () => {
       Object.assign(AppState, { currentState: 'background' });
-      return [{ verseKey: '1:1' }] as never;
+      return { verses: [{ verseKey: '1:1' }], synced: true } as never;
     });
     await run(downloadQuranNow);
     expect(useQuranDownload.getState().saved).toBeLessThan(604);
@@ -150,6 +150,18 @@ describe('saving the Quran on the phone', () => {
     await run(saveQuran);
     expect(asked().length).toBeLessThanOrEqual(4);
     expect(useQuranDownload.getState().status).toBe('paused');
+  });
+
+  it('collects nothing while the server has no synced copy, and carries on once it has', async () => {
+    fetchPage.mockResolvedValue({ verses: [{ verseKey: '1:1' }], synced: false } as never);
+    await run(saveQuran);
+    expect(asked().length).toBeLessThanOrEqual(2);
+    expect(disk.size).toBe(0);
+    expect(useQuranDownload.getState().status).toBe('paused');
+    saveAllBut([7]);
+    fetchPage.mockResolvedValue({ verses: [{ verseKey: '1:1' }], synced: true } as never);
+    await jest.advanceTimersByTimeAsync(5 * 60_000 + 10_000);
+    expect(useQuranDownload.getState()).toMatchObject({ saved: 604, status: 'idle' });
   });
 
   it('stops when the phone is full', async () => {
