@@ -1,34 +1,43 @@
-# Jariya — App Store & Google Play Release Kit
+# Store kit: Jariya 1.0
 
-This directory contains everything needed to submit **Jariya** (`org.alameenfoundation.jariya`) to the **Apple App Store** (ASC App ID `6843390559`) and **Google Play**.
+Everything needed to submit `org.alameenfoundation.jariya` to the App Store (app ID `6843390559`) and Google Play.
 
-Jariya is a *waqf* by **Alameen Foundation** (Nigeria): free forever, with no ads, no paywalls, no tracking SDKs, and no user data ever sold.
-
-## Documents in this folder
-
-| File | Purpose |
+| File | What it is |
 |---|---|
-| [`app-store-listing.md`](./app-store-listing.md) | Apple App Store Connect metadata (Name, Subtitle, Promotional Text, Description, Keywords, What's New, Categories, Age Rating) |
-| [`google-play-listing.md`](./google-play-listing.md) | Google Play Console store listing (Title, Short & Full Description, Release Notes, Categories, Families Policy) |
-| [`app-review-guide.md`](./app-review-guide.md) | Reviewer instructions, Permission Justification Matrix, Apple Privacy Nutrition Labels, and Google Play Data Safety Form answers |
-| [`terms-of-service.md`](./terms-of-service.md) | Terms of Service draft (aligned with Waqf status, Quran Foundation, AlQuranCloud, and mp3quran.net attribution terms) |
-| [`support.md`](./support.md) | Public Support & FAQ page copy (ready to host at your Support URL) |
-| [`screenshots/`](./screenshots/) | Production App Store & Google Play screenshots (iPhone 6.7", iPad 12.9", Android Phone, Google Play Feature Graphic) |
+| [`app-store-listing.md`](./app-store-listing.md) | App Store text, keywords and links |
+| [`google-play-listing.md`](./google-play-listing.md) | Google Play text, links and audience |
+| [`app-review-guide.md`](./app-review-guide.md) | Reviewer notes, permissions, privacy labels, data safety |
+| [`../PRIVACY.md`](../PRIVACY.md) | Privacy policy, also shown in the app |
+| [`terms-of-service.md`](./terms-of-service.md) | Terms |
+| [`support.md`](./support.md) | Support page |
+| [`delete-account.md`](./delete-account.md) | Account deletion page, which Google requires |
+| [`screenshots/`](./screenshots/) | Store pictures |
 
-## Related repository documentation
+After editing the policy, terms, support or deletion text, run these in `mobile/`:
 
-- [`../USER_GUIDE.md`](../USER_GUIDE.md) — Complete Learner & Parent user guide
-- [`../DISTRIBUTION.md`](../DISTRIBUTION.md) — How each part of Jariya is released (API, database, app builds, over-the-air updates, web), with checks and rollback
-- [`../ARCHITECTURE.md`](../ARCHITECTURE.md) — System architecture, clients, server, Supabase & EAS build pipeline
-- [`../API_REFERENCE.md`](../API_REFERENCE.md) — Jariya Server REST API reference
-- [`../PRIVACY.md`](../PRIVACY.md) — Privacy Policy (kept in sync with the in-app copy)
-- [`../CREDITS.md`](../CREDITS.md) — Quran content, audio, morphology, font, and open-source attributions
+```bash
+node scripts/gen-content.mjs       # the copy inside the app
+node scripts/gen-legal-pages.mjs   # the public web pages
+```
 
-## Pre-submission checklist
+The public pages are part of the web app's folder, so they go live when the web app is uploaded (`docs/DISTRIBUTION.md` §7).
 
-- [ ] Replace `[support@alameenfoundation.org]` and `[https://alameenfoundation.org/...]` placeholders in `PRIVACY.md`, `terms-of-service.md`, `support.md`, and store listings with live URLs.
-- [ ] Have legal counsel review `docs/PRIVACY.md` and `docs/store/terms-of-service.md` (especially Nigeria Data Protection Act 2023 parental consent wording).
-- [ ] Confirm a reviewer demo Account exists in production and paste its credentials into App Store Connect → App Review Information and Google Play → App Access.
-- [ ] Verify EAS production build (`eas build --platform all --profile production`) and submit (`eas submit --platform ios --profile production`).
-- [ ] Upload screenshots from `docs/store/screenshots/` to App Store Connect and Google Play Console.
-- [ ] Complete Apple Privacy Nutrition Labels and Google Play Data Safety Form using `app-review-guide.md`.
+## What differs between the two
+
+| | iPhone | Android |
+|---|---|---|
+| Build profile | `testflight-childlock` (Codemagic: `ios-childlock-testflight`) | `production` |
+| Family area | Yes | No |
+| Quran Lock | Yes | No, and its permissions are left out |
+
+## Before submitting
+
+- [ ] Public pages open and show their text: /privacy/, /terms/, /support/, /delete-account/
+- [ ] contact@alameenfoundation.org is a mailbox someone reads
+- [ ] `PRIVACY_POLICY_VERSION` on the server is `2026-12-release-1`
+- [ ] Demo account made in production and typed into both consoles
+- [ ] The policy and terms read by someone who knows Nigerian data protection law
+- [ ] The iPhone and Android builds tried on real phones
+- [ ] New screenshots from those builds (the ones here are from 15 December and show the old design)
+- [ ] Privacy labels and data safety filled in from `app-review-guide.md`
+- [ ] Google Play only: if the developer account is personal and was opened after 13 November 2023, a closed test with 12 testers for 14 days in a row comes first

@@ -1,73 +1,68 @@
-# App Store & Google Play Review Guide — Jariya
+# Review guide: Jariya 1.0
 
-Use this document when filling out **App Review Information**, **Privacy Nutrition Labels** (Apple), and the **Data Safety Form** (Google Play).
+Answers for App Review Information and privacy labels (Apple), and App access, App content and Data safety (Google).
 
----
+## 1. Notes for the reviewer
 
-## 1. Reviewer Notes (paste into App Store Connect & Google Play)
+Apple version. For Google Play, leave out steps 3 and 4.
 
-> **About Jariya**
-> Jariya is a free, nonprofit Quran-learning app (*waqf*) published by Alameen Foundation. There are no ads, no subscriptions, and no in-app purchases.
->
-> **How to test**
-> 1. **Guest Mode:** Tap "Continue without an account" on the welcome screen to browse the Mushaf reader, switch Reading Layouts (Word-by-Word, Mushaf, Freeroam), listen to recitations, and try the Fātiḥah Journey immediately without signing in.
-> 2. **Signed-in Account:** Sign in with the demo Account credentials provided in the App Review Information fields (`[demo-reviewer@alameenfoundation.org]` / `[password]`) to test synced Daily Portion, Khatmah ring, Hifz memorization, Review queue, Bookmarks, and Family management.
-> 3. **Child Profiles & Parental Consent:** Child Learners cannot sign up on their own. An adult Account holder (18+ attested) must first confirm parental consent by email before adding a child Learner, and pairs a Child Device via a one-time QR code gated by a 6-digit Parent PIN.
-> 4. **On-Device Audio & Speech:** Recitation following and voice commands run strictly on the device. No audio is recorded, stored, or transmitted to any server.
-> 5. **Account Deletion & Data Export:** Available directly inside the app under **Settings → Account** (Download my data, Withdraw parental consent, Delete account).
+```text
+Jariya is a free Quran-learning app, published by Aminu Mahmud on behalf of Alameen Foundation. It has no ads and no purchases.
 
----
+1. Without an account: on the sign-in screen choose "Not now, keep reading as a guest". You can read, listen, and try the first lessons.
+2. With an account: use the demo account in the sign-in fields. It opens Today, Memorize, Review and Settings.
+3. Quran Lock (Screen Time / Family Controls): it is optional and off by default. Open Settings, Quran Lock. Allow Screen Time, choose one or two apps, and set the start time to a time that has already passed today. The chosen apps show our shield until the day's reading is done. Turn it off on the same screen. The apps you choose stay on the phone; we cannot read which they are.
+4. Family: open Settings, Family. A parent confirms consent from an email before adding a child. A child's phone joins with a code from the parent's phone.
+5. Reciting aloud and voice commands are processed on the phone. No audio is recorded or sent.
+6. Delete the account: Settings, Your account, Delete my account.
+```
 
-## 2. Permission Justification Matrix
+## 2. Permissions
 
-| Permission | Platform | Exact Purpose String / Behaviour | Required or Optional? |
+| Permission | Platform | Why | When asked |
 |---|---|---|---|
-| **Location When In Use** (`NSLocationWhenInUseUsageDescription`, `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION`) | iOS & Android | *"Jariya uses your location to calculate local prayer times and the direction of the Qibla."* Coordinates are used locally on-device with the `adhan` library and are never sent to Jariya servers. | Optional (only requested if the Learner enables Prayer Times / Qibla) |
-| **Microphone** (`NSMicrophoneUsageDescription`, `RECORD_AUDIO`) | iOS & Android | *"Jariya uses the microphone only while you speak a voice command or recite aloud. Recitation is followed by a model inside the app. Nothing is recorded or sent."* Uses bundled on-device `tajweed-v2` ONNX model. | Optional (only requested when tapping Recite Aloud or Voice Command) |
-| **Speech Recognition** (`NSSpeechRecognitionUsageDescription`) | iOS | *"Jariya uses your phone's on-device speech recognition for voice commands. Nothing is sent."* Requests on-device recognition only. | Optional |
-| **Camera** (`NSCameraUsageDescription`, `CAMERA`) | iOS & Android | *"Jariya uses the camera only to scan the code on your parent's phone."* Used exclusively during one-time QR Pairing of a Child Device. Audio recording is disabled (`recordAudioAndroid: false`). | Optional (only requested on Child Device pairing screen) |
-| **Photo Library / Add Photos** (`NSPhotoLibraryUsageDescription`, `NSPhotoLibraryAddUsageDescription`, `READ_MEDIA_IMAGES`) | iOS & Android | *"Jariya only saves to your photo library when you choose to save an image from the app."* Used only when the Learner exports an Ayah Share Card image. | Optional |
-| **Notifications** (`POST_NOTIFICATIONS`) | iOS & Android | Schedules local on-device Reminders for Daily Portion or Review (or prayer alerts). No remote push notification service or device push token is used. | Optional |
-| **Background Audio** (`UIBackgroundModes: audio`) | iOS & Android | Continues Quran recitation playback with lock-screen controls when the screen locks or the user switches apps. | Active only while recitation is playing |
-| **Usage Access & System Alert Window (Overlay)** (`PACKAGE_USAGE_STATS`, `SYSTEM_ALERT_WINDOW`) | Android only | Powers the optional, off-by-default **Quran Lock** on a paired Child Device so a Parent can pause distracting apps until the Daily Portion is read. Checks the foreground app locally on-device; app usage history is **never** recorded or sent to any server. | Optional, Android-only, off by default, Parent PIN gated |
+| Location while using the app | Both | Prayer times and the Qibla, worked out on the phone. Mosques nearby sends a rough area (about 1 km) to our server without the account. | When the Learner turns one of these on |
+| Microphone | Both | Reciting aloud and voice commands, on the phone only | When the Learner starts either |
+| Speech recognition | iPhone | Voice commands, on the phone only | First voice command |
+| Camera | Both | Scanning the code that joins a child's phone. No picture is taken. | When scanning |
+| Add to photo library | Both | Saving an ayah as a picture. Jariya never reads photos. | When saving |
+| Notifications | Both | Reminders scheduled on the phone. No push service. | When a reminder is turned on |
+| Screen Time (Family Controls) | iPhone | Quran Lock: pausing the apps a Learner or parent chose until the day's reading is done | When Quran Lock is set up |
+| Background audio (`UIBackgroundModes: audio`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`) | Both | Recitation goes on with the screen locked | Only while playing |
 
-### Export Compliance (iOS)
-- `ITSAppUsesNonExemptEncryption`: **`false`** (set in `mobile/app.json`). Jariya uses only standard HTTPS/TLS provided by the OS.
+Not in Android 1.0: usage access, drawing over other apps, reading photos, activity recognition.
 
----
+iPhone texts for Face ID, motion and "always" location exist because libraries inside the app mention them. Jariya does not ask for any of the three.
 
-## 3. Apple App Store Privacy Nutrition Labels
+**Google foreground service form:** media playback. "Quran recitation keeps playing when the screen is off or the Learner opens another app. The Learner starts it and can stop it from the notification." Google also asks for a short video of this.
 
-**Does your app collect data?** Yes (only when the user creates an Account; Guest mode collects nothing).  
-**Is any data used for tracking?** **No.**  
-**Are there any third-party advertising or analytics SDKs?** **No.**
+**Export compliance:** `ITSAppUsesNonExemptEncryption` is `false`. Only standard HTTPS is used.
 
-| Data Category | Data Type | Collected? | Linked to Identity? | Used for Tracking? | Purpose |
-|---|---|---|---|---|---|
-| **Contact Info** | Email Address | Yes (Adult Account holders only) | Yes | No | App Functionality (Sign-in, Parental Consent email, optional Quran Lock tamper email) |
-| **Identifiers** | User ID | Yes (Supabase Auth UUID & Learner ID) | Yes | No | App Functionality (Sync progress across devices) |
-| **User Content** | Other User Content | Yes (Learner nickname, Bookmarks, Reading Position, Hifz/Practice progress, Daily Portion settings) | Yes | No | App Functionality |
-| **Sensitive Info** | Sensitive Info | Yes *(Quran study activity can imply religious belief; treated as sensitive data per `docs/PRIVACY.md`)* | Yes | No | App Functionality |
-| **Location** | Precise / Coarse Location | **No** *(processed strictly on-device for Prayer Times & Qibla; never leaves device)* | — | — | — |
-| **Audio Data** | Voice / Audio | **No** *(processed strictly on-device in memory; never stored or transmitted)* | — | — | — |
-| **Usage Data / Diagnostics** | Analytics, Crash Data, Advertising | **No** | — | — | — |
+## 3. Apple privacy labels
 
----
+Tracking: **no**. Advertising or analytics tools: **none**.
 
-## 4. Google Play Data Safety Form Answers
+| Data | Collected | Linked to the person | Purpose |
+|---|---|---|---|
+| Email address | Yes, account holders | Yes | App functionality |
+| User ID | Yes, account holders | Yes | App functionality |
+| Other user content (nickname, bookmarks, progress, settings, Quran Lock status) | Yes, account holders | Yes | App functionality |
+| Sensitive info (using a Quran app can show religious belief) | Yes, account holders | Yes | App functionality |
+| Coarse location (mosques nearby only) | Yes, guests too | No | App functionality |
+| Precise location, audio, photos, contacts, usage data, diagnostics | No | | |
 
-1. **Does your app collect or share any of the required user data types?**
-   - **Collects:** Yes (only for signed-in Accounts).
-   - **Shares with third parties:** **No.** *(Quran content requests are proxied by Jariya's server without user identifiers; audio streams from AlQuranCloud / mp3quran.net CDNs receive standard IP/audio HTTP requests directly from the device, with no account or learner data attached.)*
-2. **Is all of the user data collected by your app encrypted in transit?** **Yes** (HTTPS / TLS).
-3. **Do you provide a way for users to request that their data is deleted?** **Yes** — both in-app (**Settings → Account → Delete account**) and via the Support URL / email.
-4. **Data Types Collected:**
-   - **Personal info → Email address:** Optional (required only if creating an Account), App functionality, Account management.
-   - **Personal info → Name / Nickname:** Optional (Learner nickname; parents are asked not to enter a child's full name), App functionality.
-   - **Personal info → User IDs:** Optional, App functionality, Account management.
-   - **App activity / User-generated content:** Learning progress (Daily Portion, Khatmah, Hifz, Practice, Review, Bookmarks) — App functionality.
-   - **Location, Audio, Photos, Contacts, Device IDs, Crash Logs, Analytics:** **Not collected.**
-5. **Independent Security Review / Families Policy:**
-   - Complies with Google Play Families Policy and Nigeria Data Protection Act (NDPA) 2023.
-   - Verifiable parental consent by email before creating any child Learner.
-   - No ads, no social chat, no external links in Child Device mode.
+## 4. Google data safety
+
+- **Collects data:** yes. **Shares data:** no. Our database, hosting and map search providers work for us.
+- **Encrypted in transit:** yes.
+- **Deletion:** in the app, and at https://jariya.alameenfoundation.org/delete-account/
+- **Email address, user IDs:** collected, optional, for app functionality and account management.
+- **Name:** collected, optional (a nickname), for app functionality.
+- **Other user-generated content and app activity (learning progress):** collected, optional, for app functionality.
+- **Religious beliefs:** collected, optional, for app functionality. Using a Quran app can show belief.
+- **Approximate location:** collected, optional, for app functionality (mosques nearby).
+- **Precise location, audio, photos, contacts, device IDs, crash logs, analytics:** not collected.
+
+## 5. Demo account
+
+Make one adult account in production with a few days of reading, bookmarks and one memorized surah. Keep its password in the store consoles only, never in this repository.

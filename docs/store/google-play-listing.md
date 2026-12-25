@@ -1,86 +1,73 @@
-# Google Play Store Listing — Jariya
+# Google Play listing: Jariya 1.0
 
-- **App Name:** `Jariya: Read & Learn Quran` *(26 / 30 chars)*
-- **Package Name:** `org.alameenfoundation.jariya`
+- **App name:** `Jariya: Read & Learn Quran` (26 of 30)
+- **Package:** `org.alameenfoundation.jariya`
 - **Category:** Education
-- **Tags:** Education, Books & Reference, Quran, Language Learning
-- **Content Rating:** Everyone (PEGI 3 / ESRB Everyone)
-- **Pricing:** Free (No Ads, No In-App Purchases)
-- **Contact Email:** `[support@alameenfoundation.org]`
-- **Privacy Policy URL:** `[https://alameenfoundation.org/jariya/privacy]`
-- **Website:** `[https://alameenfoundation.org/jariya]`
+- **Price:** Free, no ads, no in-app purchases
+- **Contact email:** contact@alameenfoundation.org
+- **Website:** https://alameenfoundation.org
+- **Privacy policy:** https://jariya.alameenfoundation.org/privacy/
+- **Account deletion link:** https://jariya.alameenfoundation.org/delete-account/
 
----
+Android 1.0 has no Family area and no Quran Lock, so this listing must not mention them.
 
-## Short Description *(79 / 80 chars)*
-
-```text
-Free Quran Mushaf, word-by-word Arabic learning, Hifz tracking & family mode.
-```
-
----
-
-## Full Description *(~2,850 / 4,000 chars)*
+## Short description (74 of 80)
 
 ```text
-Jariya is a free Quran-learning app by Alameen Foundation. Built as a waqf, Jariya is free forever—with no ads, no paywalls, no subscriptions, and no user data ever sold.
-
-Whether you are reading your Daily Portion, working toward a Khatmah, learning Quranic Arabic word by word, or memorizing ayahs with your family, Jariya offers a calm, focused experience designed for lasting daily habits.
-
-READ THE QURAN YOUR WAY
-• Three Reading Layouts: classic 15-line printed Mushaf layout, continuous pinch-to-zoom Freeroam, and Word-by-Word with translations.
-• Four Mushaf styles: Madinah Green, Cyan & Rose, Warm Parchment, and Madinah Night.
-• Four Arabic scripts: Uthmani, Naskh, Modern spelling, and IndoPak.
-• Tap any word for its meaning, pronunciation, Arabic root, and grammatical form from the Quranic Arabic Corpus.
-• Listen to renowned reciters with ayah repeat, custom range repeat, adjustable speed (0.5× to 2×), and background playback.
-• Sync Bookmarks and Reading Position across devices, and download pages for offline reading.
-
-LEARN QURANIC ARABIC DIRECTLY FROM THE MUSHAF
-• Start the Fātiḥah Journey on a Dyed Page that fills in as you understand each of the seven ayat of Al-Fātiḥah.
-• Ayah Lessons teach from real Quranic text—never invented sentences—and finish with a calm Read-back and a personal Slate.
-• Strengthen vocabulary with 4,700+ Quranic words and practice Grammar Topics with clear Rule Cards and Grammar Drills.
-
-MEMORIZE (HIFZ) & UNIFIED REVIEW
-• Track memorized ayat by surah and juz on your Quran sky.
-• Recite aloud with on-device speech tracking—audio stays in memory on your phone and is never recorded or uploaded.
-• One Review queue combines due Hifz ayahs, vocabulary words, and Grammar Items so you always know what is due today.
-
-DAILY PORTION, KHATMAH & PRAYER TIMES
-• Set a Daily Portion in ayat, pages, or minutes, or choose a Khatmah Target date with a 30-juz Khatmah ring.
-• Gentle on-device Reminders (at a chosen time or after a daily prayer) that never scold you for missed days.
-• Local prayer times and Qibla compass included.
-
-FAMILY MODE & OPTIONAL QURAN LOCK (ANDROID)
-• Parents can add child Learners with emailed parental consent and pair a Child Device via a one-time QR code protected by a Parent PIN.
-• Optional, off-by-default Quran Lock on a Child Device gently pauses distracting apps from a Parent-set Lock Start Time until the day's Daily Portion is read, with an editable Allowlist, Parent Override, and automatic 24-hour Fail-open safeguard.
-
-PRIVACY & ACCESSIBILITY
-• Interface available in English, Arabic (العربية), and Hausa.
-• Zero advertising, analytics, or tracking SDKs.
-• Download or delete your data anytime inside Settings.
-
-May Allah accept your reading and learning.
+Read the Quran, learn its Arabic word by word, and memorize. Free, no ads.
 ```
 
----
-
-## Release Notes (v1.0.0 — 500 char limit)
+## Full description (1,704 of 4,000)
 
 ```text
-Welcome to Jariya 1.0!
-• Read the Quran in 15-line Mushaf, Freeroam, or Word-by-Word layouts with 4 styles and 4 scripts.
-• Tap words for meanings, roots, and grammar; listen with repeat and speed controls.
-• Learn Quranic Arabic via the Fātiḥah Journey, Ayah Lessons, Vocabulary Practice, and Grammar Drills.
-• Track Daily Portion, Khatmah, and Hifz with on-device recitation tracking.
-• Family profiles, QR Child Device pairing, optional Android Quran Lock, and English/Arabic/Hausa UI.
+Jariya helps you read the Quran every day, understand its words, and memorize it. It is a waqf by Alameen Foundation: free forever, with no ads and nothing to buy.
+
+READ THE QURAN
+• Three reading layouts: the printed Mushaf page, Freeroam to zoom and wander, and Word by word with meanings.
+• Tap a word to hear it, see its meaning, and explore its root and grammar.
+• Read a translation in English or Hausa, and tafsir in English or Arabic.
+• Listen to many reciters, with ayah and range repeat and speeds from 0.5× to 2×.
+• Keep Mushaf pages on your phone for reading offline. They refresh when you connect, at least every 7 days.
+
+LEARN ITS ARABIC
+• Study Al-Fātiḥah ayah by ayah.
+• Climb the Arabic lessons from letters and sounds to full sentences, with voices and drawings. Lesson sentences are clearly marked as not from the Quran.
+• Practise the words and grammar you meet as you read.
+
+MEMORIZE AND REVIEW
+• Recite aloud and Jariya follows along. The listening happens on your phone, and your voice is never recorded or sent.
+• Test yourself on what you have memorized.
+• One Review brings back ayat, words and grammar when they are due.
+
+BUILD A DAILY HABIT
+• Choose a Daily Portion in ayat, pages or minutes, or set a date to finish a khatmah.
+• Morning and evening adhkar from Ḥiṣn al-Muslim, with audio.
+• Prayer times, the Qibla and mosques nearby.
+• Gentle reminders, only if you want them.
+
+PRIVATE BY DESIGN
+• No ads, analytics or tracking.
+• Read as a guest, or make a free account to save your progress.
+• Download or delete your data at any time in Settings.
+
+Jariya's interface is available in English, Arabic and Hausa.
+
+Quran text and translations are provided by Quran Foundation.
 ```
 
----
+## Release notes (315 of 500)
 
-## Google Play Families & Target Audience Notes
+```text
+Assalamu alaykum, and welcome to Jariya 1.0.
 
-- **Target age groups:** 18+ (Account holders), with parent-managed child Learners (under 13 and 13–17) created strictly after verifiable emailed parental consent.
-- **Ads:** No ads.
-- **In-App Purchases:** None.
-- **External links for children:** Hidden in Child Device mode; Parent-only settings are gated behind a 6-digit Parent PIN.
-- **Quran Lock permissions:** Optional and off by default; only requested if a Parent explicitly enables Quran Lock on a paired Android Child Device.
+• Read the Mushaf, with word meanings, roots, translations and tafsir.
+• Learn Arabic step by step, from letters to sentences.
+• Memorize and recite aloud, with listening that stays on your phone.
+• Keep a Daily Portion, adhkar, prayer times and the Qibla in one place.
+```
+
+## Target audience
+
+- **Age group:** 18 and over. Accounts are for adults, and the Family area is not in Android 1.0. Choosing a group under 13 brings in Google's Families rules, so do that only when the Family area ships on Android.
+- **Ads:** none.
+- **Content rating:** answer the questionnaire; expected result is Everyone.

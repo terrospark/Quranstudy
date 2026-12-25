@@ -1,112 +1,95 @@
-# Apple App Store Connect Listing — Jariya
+# App Store listing: Jariya 1.0
 
-- **App Name:** `Jariya` *(6 / 30 chars)*
-- **Subtitle:** `Read, Learn & Memorize Quran` *(28 / 30 chars)*
+- **App name:** `Jariya` (30 at most)
+- **Subtitle:** `Read, Learn & Memorize Quran` (28 of 30)
 - **Bundle ID:** `org.alameenfoundation.jariya`
 - **App Store Connect ID:** `6843390559`
 - **SKU:** `jariya-ios-v1`
-- **Primary Language:** English (U.S.) *(App also supports Interface Languages: Arabic and Hausa)*
-- **Primary Category:** Education
-- **Secondary Category:** Reference
-- **Age Rating:** 4+
-- **Price:** Free ($0.00 — Waqf; no In-App Purchases, no Ads)
-- **Copyright:** `© 2026 Alameen Foundation`
+- **Primary language:** English (U.S.)
+- **Category:** Education, then Reference
+- **Age rating:** 4+ expected; answer Apple's questions as they are asked
+- **Price:** Free, no in-app purchases
+- **Copyright:** `2026 Aminu Mahmud`
+- **Seller shown on the App Store:** the name on the Apple developer account
 
----
+The foundation's registration is in progress, so do not call it a nonprofit, a charity or a registered trust.
 
-## Promotional Text *(164 / 170 chars)*
+## Promotional text (146 of 170)
 
-> Read the Mushaf, learn Quranic Arabic word by word, and memorize with on-device recitation tracking. Free forever as a waqf—no ads, no paywalls, and no tracking.
+```text
+Read the Mushaf, learn Quranic Arabic word by word, and memorize with an app that listens as you recite. A free waqf, with no ads and no tracking.
+```
 
----
-
-## Keywords *(99 / 100 chars)*
+## Keywords (99 of 100)
 
 ```text
 quran,mushaf,hifz,memorize,arabic,tajweed,recitation,islamic,prayer times,qibla,khatmah,kids,family
 ```
 
----
-
-## Description *(~2,650 / 4,000 chars)*
+## Description (1,942 of 4,000)
 
 ```text
-Jariya is a free Quran-learning app by Alameen Foundation. Built as a waqf, Jariya is free forever—with no ads, no subscriptions, no paywalls, and no user data ever sold.
+Jariya helps you read the Quran every day, understand its words, and memorize it. It is a waqf by Alameen Foundation: free forever, with no ads and nothing to buy.
 
-Whether you are reading your Daily Portion, working toward a Khatmah, understanding Arabic word by word, or memorizing ayahs with your family, Jariya keeps the Quran clear, calm, and distraction-free.
+READ THE QURAN
+• Three reading layouts: the printed Mushaf page, Freeroam to zoom and wander, and Word by word with meanings.
+• Tap a word to hear it, see its meaning, and explore its root and grammar.
+• Read a translation in English or Hausa, and tafsir in English or Arabic.
+• Listen to many reciters, with ayah and range repeat and speeds from 0.5× to 2×.
+• Keep Mushaf pages on your phone for reading offline. They refresh when you connect, at least every 7 days.
 
-READ THE QURAN YOUR WAY
-• Three Reading Layouts: classic 15-line printed Mushaf layout, continuous pinch-to-zoom Freeroam, and Word-by-Word with translations.
-• Four Mushaf styles designed for day and night: Madinah Green, Cyan & Rose, Warm Parchment, and Madinah Night.
-• Choose your script: Uthmani, Naskh, Modern spelling, or IndoPak.
-• Tap any word to hear its pronunciation, see its meaning, and explore its Arabic root and grammatical form from the Quranic Arabic Corpus.
-• Listen to renowned reciters with ayah repeat, range repeat, speed control (0.5× to 2×), and lock-screen playback.
-• Save Bookmarks across devices and download pages for offline reading.
+LEARN ITS ARABIC
+• Study Al-Fātiḥah ayah by ayah.
+• Climb the Arabic lessons from letters and sounds to full sentences, with voices and drawings. Lesson sentences are clearly marked as not from the Quran.
+• Practise the words and grammar you meet as you read.
 
-LEARN QURANIC ARABIC FROM THE MUSHAF
-• Begin with the Fātiḥah Journey: study the seven ayat of Al-Fātiḥah on a Dyed Page that fills in as you understand each ayah.
-• Ayah Lessons teach directly from real Quranic text—never invented sentences—ending with a calm Read-back and a personal Slate to revisit ayahs from memory.
-• Build lasting understanding with Vocabulary Practice (4,700+ Quranic words) and Grammar Drills with concise Rule Cards.
+MEMORIZE AND REVIEW
+• Recite aloud and Jariya follows along. The listening happens on your phone, and your voice is never recorded or sent.
+• Test yourself on what you have memorized.
+• One Review brings back ayat, words and grammar when they are due.
 
-MEMORIZE (HIFZ) & REVIEW
-• Track memorized ayat by surah and juz on your Quran sky.
-• Recite aloud and let Jariya follow your recitation using a speech model that runs entirely on your device—nothing is recorded or sent anywhere.
-• One unified Review queue schedules due Hifz ayahs, words, and Grammar Items so you always know what to revisit today.
+BUILD A DAILY HABIT
+• Choose a Daily Portion in ayat, pages or minutes, or set a date to finish a khatmah.
+• Morning and evening adhkar from Ḥiṣn al-Muslim, with audio.
+• Prayer times, the Qibla and mosques nearby.
+• Gentle reminders, only if you want them.
 
-DAILY PORTION & KHATMAH
-• Set a Daily Portion in ayat, pages, or minutes—or choose a Khatmah Target date and track all 30 juz on your Khatmah ring.
-• Opt-in on-device Reminders (at a chosen time or after a daily prayer) that never scold you for missed days.
-• Local prayer times and Qibla direction built right in.
+FOR FAMILIES, ON IPHONE
+• Add your children with your emailed consent, and join a child's phone with a code.
+• Quran Lock is optional. Choose apps to pause each day until the day's reading is done, for yourself or on your child's phone.
 
-BUILT FOR FAMILIES
-• Adults create an Account and can add child Learners with emailed parental consent.
-• Pair a Child Device with a one-time QR code, protected by a Parent PIN.
-• Zero social feeds, zero ads, and strict privacy for children.
+PRIVATE BY DESIGN
+• No ads, analytics or tracking.
+• Read as a guest, or make a free account to save your progress.
+• Download or delete your data at any time in Settings.
 
-INTERFACE LANGUAGES
-• Available in English, Arabic (العربية), and Hausa.
+Jariya's interface is available in English, Arabic and Hausa.
 
-PRIVACY BY PRINCIPLE
-• No advertising, analytics, or third-party tracking SDKs.
-• On-device speech recognition for recitation and voice commands—audio never leaves your phone.
-• Export or delete your data at any time from Settings.
-
-May Allah accept your reading and learning.
+Quran text and translations are provided by Quran Foundation.
 ```
 
----
-
-## What's New in Version 1.0.0
+## What's new in 1.0.0
 
 ```text
-Assalamu alaykum, and welcome to Jariya 1.0!
+Assalamu alaykum, and welcome to Jariya 1.0.
 
-• Read the Quran in 15-line Mushaf layout, continuous Freeroam, or Word-by-Word with four Mushaf styles and four Arabic scripts.
-• Study word meanings, Arabic roots, and morphology directly in the reader.
-• Learn Quranic Arabic through the Fātiḥah Journey, Ayah Lessons, Vocabulary Practice, and Grammar Drills.
-• Track your Daily Portion, Khatmah ring, and Hifz memorization with on-device recitation following and one unified Review queue.
-• Manage child Learners with emailed parental consent and QR Child Device pairing.
-• Interface available in English, Arabic, and Hausa.
+• Read the Mushaf, with word meanings, roots, translations and tafsir.
+• Learn Arabic step by step, from letters to sentences.
+• Memorize and recite aloud, with listening that stays on your phone.
+• Keep a Daily Portion, adhkar, prayer times and the Qibla in one place.
 ```
 
----
+## Links
 
-## URLs to configure in App Store Connect
+- **Privacy policy:** https://jariya.alameenfoundation.org/privacy/
+- **Support:** https://jariya.alameenfoundation.org/support/
+- **Marketing (optional):** https://alameenfoundation.org
 
-- **Privacy Policy URL:** `[https://alameenfoundation.org/jariya/privacy]` *(host `docs/PRIVACY.md`)*
-- **Support URL:** `[https://alameenfoundation.org/jariya/support]` *(host `docs/store/support.md`)*
-- **Marketing URL (optional):** `[https://alameenfoundation.org/jariya]`
+## Arabic (`ar`)
 
----
+A native speaker needs to read these before they are used.
 
-## Localized Store Metadata Snippets (Arabic & Hausa)
-
-### Arabic (`ar`)
 - **Name:** `جارية — القرآن والتعلم`
 - **Subtitle:** `اقرأ وتعلّم واحفظ القرآن`
-- **Promotional Text:** `اقرأ المصحف وتعلّم العربية القرآنية كلمة بكلمة واحفظ بتتبع التلاوة على جهازك. وقف مجاني للأبد بلا إعلانات ولا تتبع.`
 
-### Hausa (`ha`)
-- **Name:** `Jariya — Karatun Alƙur'ani`
-- **Subtitle:** `Karanta, Koyi da Haddace Alƙur'ani`
-- **Promotional Text:** `Karanta Mushaf, koyi Larabcin Alƙur'ani kalma-kalma, ka haddace da bin tilawa a wayarka. Waƙafi kyauta har abada—babu talla.`
+The app itself is also in Hausa. Add a Hausa listing only if the store offers Hausa as a listing language.
