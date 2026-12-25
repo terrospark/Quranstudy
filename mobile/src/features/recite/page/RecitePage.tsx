@@ -3,9 +3,18 @@ import { StyleSheet, Text, View } from 'react-native';
 import { quranLtr } from '../../../ui/quranDirection';
 import { fitQcfPageBox } from '../../reader/mushafLayout';
 import type { MushafStyle } from '../../reader/mushafStyles';
+import { QCF_INK_OVERHANG_EM } from '../../reader/qcfInkOverhang';
 import type { ReciteWord } from '../useReciteSession';
 import type { PageModel } from './recitePageModel';
 import { ReciteWordCell } from './ReciteWordCell';
+
+export interface RecitePick {
+  chapter: number;
+  from: number;
+  to: number;
+  /** The ayah the passage ends at now. */
+  stop: number;
+}
 
 export interface RecitePageProps {
   model: PageModel;
@@ -28,6 +37,10 @@ export interface RecitePageProps {
   /** Surah and juz above the lines, the page number below. */
   header: string;
   reduced: boolean;
+  /** Before starting: tapping an ayah of `chapter` from `from` to `to` ends the passage there. Null once locked. */
+  pick?: RecitePick | null;
+  /** Must keep one identity: it reaches every cell. */
+  onPick?: (verse: number) => void;
   /** The page as one element for screen readers: the words recited so far. */
   accessibilityLabel: string;
 }
@@ -111,7 +124,8 @@ function RecitePageImpl(p: RecitePageProps) {
                 const i = c.passageIndex;
                 const w = i === null ? undefined : p.words[i];
                 const state = w?.state ?? null;
-                const ayahNumber = Number(c.verseKey.split(':')[1]);
+                const [chapter, ayahNumber] = c.verseKey.split(':').map(Number) as [number, number];
+                const pick = p.pick && p.pick.chapter === chapter ? p.pick : null;
                 return (
                   <ReciteWordCell
                     key={c.key}
@@ -121,6 +135,7 @@ function RecitePageImpl(p: RecitePageProps) {
                     fallbackFamily={p.fallbackFamily}
                     fontSize={fontSize}
                     lineHeight={lineHeight}
+                    overhang={(p.family && QCF_INK_OVERHANG_EM[`${p.model.page}|${c.glyph}`]) || 0}
                     ink={c.end && c.inPassage ? medallion : ink}
                     accent={accent}
                     rule={rule}
@@ -134,6 +149,9 @@ function RecitePageImpl(p: RecitePageProps) {
                     gildDelay={i === null ? 0 : (ayahPlace[i] ?? 0) * 60}
                     pulse={p.pulse && i !== null && p.pulse.index === i ? p.pulse.n : 0}
                     reduced={p.reduced}
+                    pickVerse={pick && ayahNumber >= pick.from && ayahNumber <= pick.to ? ayahNumber : 0}
+                    onPick={p.onPick}
+                    stop={pick !== null && c.end && ayahNumber === pick.stop}
                   />
                 );
               })}
@@ -150,8 +168,9 @@ function RecitePageImpl(p: RecitePageProps) {
 
 export const RecitePage = memo(RecitePageImpl);
 
+// Not clipped: the widest words reach past the page's side padding, and a clipped page would cut them.
 const styles = StyleSheet.create({
-  page: { borderWidth: 1.5, borderRadius: 6, paddingHorizontal: PAD_X, paddingVertical: PAD_Y, overflow: 'hidden' },
+  page: { borderWidth: 1.5, borderRadius: 6, paddingHorizontal: PAD_X, paddingVertical: PAD_Y },
   innerRule: { position: 'absolute', top: 5, left: 5, right: 5, bottom: 5, borderWidth: StyleSheet.hairlineWidth, borderRadius: 3 },
   header: { textAlign: 'center', fontSize: 12, height: 22, lineHeight: 22 },
   block: { flex: 1, justifyContent: 'center' },

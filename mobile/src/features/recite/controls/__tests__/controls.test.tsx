@@ -87,3 +87,18 @@ describe.each([false, true])('ReciteControls (liquid glass: %s)', (glass) => {
     expect(screen.queryByText('١٠')).toBeNull();
   });
 });
+
+it('fifty ayat become one bar that keeps the current ayah and still reads out progress', async () => {
+  const ayat = Array.from({ length: 50 }, (_, i) => ({
+    key: `2:${i + 1}`,
+    label: `n${i + 1}`,
+    state: i < 10 ? ('done' as const) : i === 10 ? ('current' as const) : ('todo' as const),
+  }));
+  await show(props({ ayat }));
+  const track = screen.getByTestId('recite-dock-ayat');
+  await fireEvent(track, 'layout', { nativeEvent: { layout: { width: 208, height: 64, x: 0, y: 0 } } });
+  expect(screen.getByTestId('recite-dock-bar', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryAllByTestId('recite-dock-bead', { includeHiddenElements: true })).toHaveLength(0);
+  expect(screen.getByText('n11', { includeHiddenElements: true })).toBeTruthy();
+  expect(track.props.accessibilityValue).toEqual({ min: 0, max: 50, now: 10 });
+});

@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { page3Passage, page3Verses } from '../../../../test-utils/page3';
+import { mushafInkPad, mushafInkPadY } from '../../../reader/mushafLayout';
 import { getMushafStyle } from '../../../reader/mushafStyles';
 import type { ReciteWord, ReciteWordState } from '../../useReciteSession';
 import { cellText } from '../cellText';
@@ -78,6 +79,42 @@ it('without the page font, draws the Uthmani text', async () => {
   expect(screen.getByText(passage.ayat[0]!.words[0]!.text)).toBeTruthy();
 });
 
+describe('room for the ink', () => {
+  // Native text views clip whatever falls outside their own frame: tall marks, long tails, medallions.
+  const box = (glyph: string) => {
+    const s = StyleSheet.flatten(screen.getByText(glyph).props.style) as Record<string, number>;
+    return s;
+  };
+  const roomy = (s: Record<string, number>, face: string) => {
+    const y = mushafInkPadY(s.fontSize!, face);
+    expect(s.paddingHorizontal).toBeGreaterThanOrEqual(mushafInkPad(s.fontSize!));
+    expect(s.paddingTop).toBeCloseTo(y.top);
+    expect(s.paddingBottom).toBeCloseTo(y.bottom);
+    // Cancelled exactly, so no word moves on the line.
+    expect(s.marginHorizontal).toBe(-s.paddingHorizontal!);
+    expect(s.marginTop).toBe(-s.paddingTop!);
+    expect(s.marginBottom).toBe(-s.paddingBottom!);
+  };
+  const medallion = model.lines.flatMap((l) => l.cells).find((c) => c.end && c.inPassage)!;
+
+  it.each([true, false])('words and medallions are never clipped (reduced motion: %s)', async (reduced) => {
+    await render(<RecitePage {...props({ words: wordsAt(3), reduced })} />);
+    for (const glyph of [glyphOf(0), glyphOf(2), glyphOf(3), medallion.glyph!, outside.glyph!]) roomy(box(glyph), 'qcf');
+  });
+
+  it('nor in the fallback font', async () => {
+    await render(<RecitePage {...props({ family: null, words: wordsAt(1) })} />);
+    roomy(box(passage.ayat[0]!.words[0]!.text), 'UthmanicHafs');
+  });
+
+  it('a word inking in fades itself, not a tight box around it', async () => {
+    await render(<RecitePage {...props({ words: wordsAt(3), reduced: false })} />);
+    const wrapper = screen.getByText(glyphOf(2)).parent!;
+    expect(StyleSheet.flatten(wrapper.props.style)?.opacity).toBeUndefined();
+    expect(box(glyphOf(2)).opacity).toBeDefined();
+  });
+});
+
 describe('render budget', () => {
   it('saying one word redraws two cells: the word and the next', async () => {
     const { rerender } = await render(<RecitePage {...props({ words: wordsAt(5) })} />);
@@ -108,4 +145,31 @@ describe('render budget', () => {
 it('is one element for screen readers, labelled with what was recited', async () => {
   await render(<RecitePage {...props({ accessibilityLabel: 'Page 3. Recited so far: …' })} />);
   expect(screen.getByLabelText('Page 3. Recited so far: …')).toBeTruthy();
+});
+
+describe('ending at a tapped ayah', () => {
+  const pick = { chapter: 2, from: 8, to: 57, stop: 9 };
+  const cellAt = (verse: number) => {
+    const c = model.lines.flatMap((l) => l.cells).find((x) => x.verseKey === `2:${verse}` && !x.end)!;
+    return screen.getByText(c.glyph!, { includeHiddenElements: true }).parent!;
+  };
+
+  it('a tap on any word of an ayah from the start on names that ayah; one before it does nothing', async () => {
+    const onPick = jest.fn();
+    await render(<RecitePage {...props({ pick, onPick })} />);
+    await fireEvent(cellAt(11), 'responderRelease');
+    expect(onPick).toHaveBeenCalledWith(11);
+    onPick.mockClear();
+    await fireEvent(cellAt(7), 'responderRelease');
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('moving the end redraws only the two medallions', async () => {
+    const onPick = jest.fn();
+    const words = wordsAt(0);
+    const { rerender } = await render(<RecitePage {...props({ words, pick, onPick })} />);
+    const before = renders();
+    await rerender(<RecitePage {...props({ words, pick: { ...pick, stop: 11 }, onPick })} />);
+    expect(renders() - before).toBeLessThanOrEqual(2);
+  });
 });
