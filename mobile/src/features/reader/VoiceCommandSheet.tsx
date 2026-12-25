@@ -17,6 +17,26 @@ const useSpeechRecognitionEvent: NonNullable<ReturnType<typeof loadSpeechRecogni
   speechRecognition?.useSpeechRecognitionEvent ?? (() => undefined);
 const speechRecognitionModule = speechRecognition?.ExpoSpeechRecognitionModule;
 
+let givingBack = false;
+/**
+ * Listening puts the iPhone's audio in recording mode, and the recogniser leaves it there when it
+ * stops: the microphone stays claimed and recitation plays in that mode. This puts it back to the
+ * player's own mode (see createExpoEngine) every time listening ends. It is not tied to the sheet,
+ * which has usually closed by then, and it waits for the end because the recogniser starts the
+ * microphone again when the mode changes under it.
+ */
+function giveMicrophoneBack(): void {
+  if (givingBack || Platform.OS !== 'ios' || !speechRecognitionModule) return;
+  givingBack = true;
+  speechRecognitionModule.addListener('end', () => {
+    try {
+      speechRecognitionModule.setCategoryIOS({ category: 'playback', categoryOptions: [], mode: 'default' });
+    } catch {
+      // The phone refused, as it does during a call; the next listen tries again.
+    }
+  });
+}
+
 /** True when this build has speech recognition and the phone can recognise English itself. */
 export function voiceCommandsReady(): boolean {
   return !!speechRecognitionModule && voiceCommandsOnDevice(speechRecognitionModule, Platform);
@@ -167,6 +187,7 @@ export function VoiceCommandSheet({ onClose, interpret, vocabulary, autoStart = 
       return;
     }
     try {
+      giveMicrophoneBack();
       speechRecognitionModule.start({
         lang: VOICE_COMMAND_LANG,
         interimResults: true,

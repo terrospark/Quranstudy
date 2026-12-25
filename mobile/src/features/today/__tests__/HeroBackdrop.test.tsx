@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { I18nManager } from 'react-native';
 import { useThemeSettings } from '../../../theme/settings';
 import { HeroBackdrop, starPath } from '../HeroBackdrop';
@@ -37,4 +37,19 @@ it('keeps its glow away from the words in Arabic, where they start on the right'
   await view.rerender(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" rim={28} />);
   expect(glow()).toBe('0%');
   rtl.restore();
+});
+
+it('glazes only the portion card, and leaves it plain under Reduce Glass', async () => {
+  const seen = (id: string) => screen.queryByTestId(id, { includeHiddenElements: true });
+  const lay = () => fireEvent(screen.getByTestId('hero-backdrop', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { width: 340, height: 150 } } });
+  const view = await render(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" />);
+  await lay();
+  expect(seen('hero-crescent')).toBeNull();
+  await view.rerender(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" rim={28} lit />);
+  expect(seen('hero-crescent')).toBeTruthy();
+  expect(seen('hero-glint')).toBeTruthy();
+  await act(async () => useThemeSettings.setState({ reduceGlass: true }));
+  expect(seen('hero-crescent')).toBeNull();
+  expect(seen('hero-glint')).toBeNull();
+  await act(async () => useThemeSettings.setState({ reduceGlass: false }));
 });

@@ -1,19 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { I18nManager, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useDailyPortionHistory } from '../../../api/family';
 import { useChapters } from '../../../api/queries';
 import type { Chapter, DailyPortionState } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
 import { blend, contrast, withAlpha } from '../../../theme/contrast';
-import { lacquer } from '../../../theme/lacquer';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings, VALID_FAMILIES } from '../../../theme/settings';
-import { shape } from '../../../theme/shape';
-import { GLOW_AT_WORDS, heroLight } from '../HeroBackdrop';
+import { footGround, GLOW_AT_WORDS, HERO_RADIUS, heroLight } from '../HeroBackdrop';
 import { heroColours } from '../heroColours';
 import { PortionHero } from '../PortionHero';
-import { gilded, leafGold, pageColours, rulePath } from '../PortionLeaf';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../../haptics', () => ({ haptics: { select: jest.fn() } }));
@@ -119,9 +116,12 @@ it('keeps the words clear where the light falls on the card', () => {
         for (const k of [0.5, 1]) {
           const j = palette(family, dark, false, colour);
           const c = heroColours(j);
-          const { glow, sheen } = heroLight(c.fill, c.ink, j.gold, k);
-          const lit = blend(withAlpha('#FFFFFF', sheen), blend(withAlpha(j.gold, glow * GLOW_AT_WORDS), c.fill));
-          expect({ family, colour, dark, ok: contrast(c.ink, lit) >= 4.45 }).toEqual({ family, colour, dark, ok: true });
+          for (const glazed of [false, true]) {
+            const { glow, sheen, shade, through } = heroLight(c.fill, c.ink, j.gold, k, glazed);
+            const lit = blend(withAlpha('#FFFFFF', sheen), blend(withAlpha(j.gold, glow * GLOW_AT_WORDS), c.fill));
+            expect({ family, colour, dark, glazed, ok: contrast(c.ink, lit) >= 4.45 }).toEqual({ family, colour, dark, glazed, ok: true });
+            expect(contrast(c.ink, footGround(c.fill, shade, through))).toBeGreaterThanOrEqual(4.45);
+          }
         }
       }
     }
@@ -151,62 +151,20 @@ it('offers Review when ayat are due', async () => {
   expect(router.push).toHaveBeenCalledWith('/review');
 });
 
-const hidden = { includeHiddenElements: true };
-const laidOut = () => fireEvent(screen.getByTestId('portion-leaf', hidden), 'layout', { nativeEvent: { layout: { width: 350, height: 114, x: 0, y: 0 } } });
-
-it('open: a page in its binding, with one star button that is not yet gold', async () => {
+it('open: one flat card in the theme colour, the amount beside the label, a white button', async () => {
   await render(hero(state()));
-  await laidOut();
-  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style)).toMatchObject({ borderRadius: shape.heroRadius, backgroundColor: lacquer(palette('lapis', false), true).ground });
-  expect(screen.getByTestId('portion-gilding', hidden)).toBeTruthy();
-  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style)).toMatchObject({ fontSize: 20, color: palette('lapis', false).ink });
-  expect(within(screen.getByRole('button', { name: 'Start reading' })).getByTestId('portion-star-open', hidden)).toBeTruthy();
-});
-
-it('keeps the rule when the gloss is off, because it carries the progress', async () => {
-  useThemeSettings.setState({ reduceGlass: true });
-  await render(hero(state()));
-  await laidOut();
-  expect(screen.getByTestId('portion-gilding', hidden)).toBeTruthy();
-  useThemeSettings.setState({ reduceGlass: false });
-});
-
-it('turns the page over in Arabic, where the words start on the right', async () => {
-  const rtl = jest.replaceProperty(I18nManager, 'isRTL', true);
-  await render(hero(state()));
-  await laidOut();
-  expect(screen.getByTestId('portion-leaf-side', hidden).props.matrix).toEqual([-1, 0, 0, 1, 350, 0]);
-  rtl.restore();
-});
-
-it('gilds the rule from the star round to the star', () => {
-  const { length } = rulePath(350, 114, true);
-  expect(gilded(0, length)).toBe(0);
-  // The first ayah already shows past the star, and an unfinished portion never looks closed.
-  expect(gilded(0.01, length)).toBeGreaterThan(33);
-  expect(gilded(0.99, length)).toBeLessThan(length - 33);
-  expect(gilded(1, length)).toBeGreaterThanOrEqual(length);
-});
-
-it('the page, its marks and its gold read in every theme and on hard picks', () => {
-  for (const family of VALID_FAMILIES) {
-    for (const colour of [null, '#FFFF00', '#FFFFFF', '#000000', '#808080', '#FF0000', '#2E7D4F']) {
-      for (const dark of [false, true]) {
-        for (const high of [false, true]) {
-          const j = palette(family, dark, high, colour);
-          const p = pageColours(j);
-          const l = lacquer(j, true);
-          const min = high ? 7 : 4.5;
-          const bad = (['ink', 'soft', 'action', 'mark'] as const).filter((k) => contrast(p[k], p.page) < min);
-          if (contrast(p.mark, p.pill) < 4.5) bad.push('mark');
-          const gold = leafGold(j, l);
-          expect({ family, colour, dark, high, bad, gold: l.fill.every((g) => contrast(gold, g) >= 3), arrow: l.flap.every((g) => contrast(l.onFlap, g) >= 4.45) }).toEqual({
-            family, colour, dark, high, bad: [], gold: true, arrow: true,
-          });
-        }
-      }
-    }
-  }
+  const c = heroColours(palette('lapis', false));
+  const card = StyleSheet.flatten(screen.getByTestId('your-stream').props.style);
+  expect(card.backgroundColor).toBe(c.fill);
+  expect(c.fill).toBe('#23389A');
+  const j = palette('lapis', false);
+  expect([c.buttonFill, c.buttonInk]).toEqual([j.card, j.accent]);
+  expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(20);
+  // The hero: a round button in the day's ring, and its star-lattice backdrop behind the words.
+  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).borderRadius).toBe(HERO_RADIUS);
+  expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
+  const button = within(screen.getByRole('button', { name: 'Start reading' })).getByTestId('portion-ring-button');
+  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 48, backgroundColor: c.buttonFill });
 });
 
 it('open after some reading: the count reads done of goal', async () => {
@@ -218,12 +176,13 @@ it('open after some reading: the count reads done of goal', async () => {
   expect(screen.getByLabelText('2 of 5 ayat read')).toBeTruthy();
 });
 
-it('done: the star turns gold, beside a gold Done today pill', async () => {
+it('done: the same blue card with a gold Done today pill and a white Keep reading', async () => {
   await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } })));
-  const p = pageColours(palette('lapis', false));
-  expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe(p.pill);
+  const c = heroColours(palette('lapis', false));
+  expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
+  expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe(palette('lapis', false).goldFaint);
   expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(20);
-  expect(within(screen.getByRole('button', { name: 'Keep reading' })).getByTestId('portion-star-done', hidden)).toBeTruthy();
+  expect(StyleSheet.flatten(within(screen.getByRole('button', { name: 'Keep reading' })).getByTestId('portion-ring-button').props.style).backgroundColor).toBe(c.buttonFill);
   // One button, as on the board: the portion is changed from Settings.
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
 });
