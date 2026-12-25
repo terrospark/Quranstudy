@@ -109,10 +109,10 @@ function BookRow({ width }: CardWidth) {
 }
 
 const RADIUS = 26;
-const MIN_HEIGHT = 122;
+const MIN_HEIGHT = 84;
 const PAD = 20;
-const GAP = 13;
-const GAP_SMALL = 10;
+const GAP = 11;
+const GAP_SMALL = 9;
 const LEAD = 3;
 const STACKED_PAD = 16;
 /** Larger text than this puts the medallion above the words instead of beside them. */
@@ -135,12 +135,12 @@ function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidt
   const { width, fontScale } = useWindowDimensions();
   const [height, setHeight] = useState(MIN_HEIGHT);
   const small = width < 340;
-  const flap = small ? 70 : 84;
+  const flap = small ? 56 : 64;
   const part = card.beads !== null && !card.done;
   const stacked = fontScale > STACK_AT;
-  const seal = small ? 74 : 86;
+  const seal = small ? 48 : 56;
   const inner = (column ?? width - 2 * PAD) - flap;
-  const title = titleFit(stacked ? inner - 2 * STACKED_PAD : inner - LEAD - seal - 2 * (small ? GAP_SMALL : GAP), small ? 22 : 25);
+  const title = titleFit(stacked ? inner - 2 * STACKED_PAD : inner - LEAD - seal - 2 * (small ? GAP_SMALL : GAP), small ? 19 : 20);
   const medallion = (
     <Rosette
       size={seal}
@@ -170,8 +170,14 @@ function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidt
           {stacked ? null : <View style={styles.lead} />}
           {card.done ? <View testID="adhkar-card-done">{medallion}</View> : medallion}
           <View style={stacked ? styles.textsStacked : styles.texts}>
-            <View style={styles.titleAr}>
+            {/* The count shares the title's line, and drops below it only when large text leaves no room. */}
+            <View style={styles.top}>
               <HisnTitleAr text={card.titleAr} size={title.size} maxScale={title.maxScale} color={l.metal} />
+              {part && card.beads ? (
+                <Text testID="adhkar-card-count" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: l.metal }]}>
+                  {copy.adhkar.progress(card.beads.done, card.beads.total)}
+                </Text>
+              ) : null}
             </View>
             {card.ar ? null : (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: l.soft }]}>
@@ -181,11 +187,6 @@ function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidt
             <Text testID="adhkar-card-name" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, small && styles.nameSmall, { color: l.paper }]}>
               {part ? card.name : card.line}
             </Text>
-            {part && card.beads ? (
-              <Text testID="adhkar-card-count" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: l.metal }]}>
-                {copy.adhkar.progress(card.beads.done, card.beads.total)}
-              </Text>
-            ) : null}
           </View>
         </Pressable>
         {/* Beside the row, not inside it: two buttons a screen reader can reach one after the other. */}
@@ -203,7 +204,7 @@ function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidt
           {/* Past the flap's point, on its broad side. */}
           <View style={{ width: Math.round(flap * 0.34) }} />
           <View style={styles.portalGlyph}>
-            <PortalGlyph color={l.onFlap} size={small ? 25 : 28} />
+            <PortalGlyph color={l.onFlap} size={small ? 21 : 23} />
           </View>
         </Pressable>
       </View>
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: PAD },
   pressed: { opacity: 0.78 },
   card: { minHeight: MIN_HEIGHT, borderRadius: RADIUS, flexDirection: 'row', alignItems: 'stretch' },
-  main: { flex: 1, minWidth: 0, paddingVertical: 13, gap: GAP, flexDirection: 'row', alignItems: 'center' },
+  main: { flex: 1, minWidth: 0, paddingVertical: 9, gap: GAP, flexDirection: 'row', alignItems: 'center' },
   mainSmall: { gap: GAP_SMALL },
   // With the row's gap, the space before the medallion. A box, not a padding, so it is on the right side in Arabic on web too.
   lead: { width: LEAD },
@@ -226,11 +227,11 @@ const styles = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   textsStacked: { alignSelf: 'stretch' },
   // The Kufi's line is tall for its strokes; pull the words back up under it.
-  titleAr: { alignSelf: 'flex-start', marginTop: -6 },
-  title: { fontFamily: typeTokens.ui, fontSize: 12.5, lineHeight: 17, marginTop: -3 },
-  name: { fontFamily: typeTokens.display, fontSize: 18, lineHeight: 23, marginTop: 5 },
-  nameSmall: { fontSize: 16, lineHeight: 21 },
-  count: { fontFamily: typeTokens.uiSemiBold, fontSize: 13, lineHeight: 18, marginTop: 1 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, marginTop: -4 },
+  title: { fontFamily: typeTokens.ui, fontSize: 12, lineHeight: 16, marginTop: -3 },
+  name: { fontFamily: typeTokens.display, fontSize: 15.5, lineHeight: 20, marginTop: 3 },
+  nameSmall: { fontSize: 14.5, lineHeight: 19 },
+  count: { fontFamily: typeTokens.uiSemiBold, fontSize: 12.5, lineHeight: 17 },
   // Rounded all round: nothing is drawn in the inner corners, so this holds whichever side the flap is on.
   portal: { minHeight: MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', borderRadius: RADIUS, overflow: 'hidden' },
   portalGlyph: { flex: 1, alignItems: 'center' },
