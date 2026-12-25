@@ -65,12 +65,13 @@ describe('the copy of the Quran text', () => {
     expect(v.words.map((w) => w.code_v2)).toEqual(['print 1 word 1', 'print 1 word 2']);
   });
 
-  it('asks only for changes after that, once a day', async () => {
+  it('asks only for changes after that, twice a day', async () => {
     const { copy, clock, calls } = setup();
     await copy.refresh();
     const after = calls.length;
+    clock.now += DAY / 2 - 1;
     expect(await copy.refresh()).toBeNull();
-    clock.now += DAY;
+    clock.now += 1;
     expect((await copy.refresh())?.status).toBe('done');
     const asked = calls.slice(after).map((c) => new URL(c.url));
     expect(asked).toHaveLength(1);
@@ -112,6 +113,18 @@ describe('the copy of the Quran text', () => {
 
   it.each([
     ['a change without its row', () => syncAnswer([row({ type: 'ROW_UPDATE' })], 'token-2')],
+    [
+      'a change that leaves out the text',
+      () => syncAnswer([row({ data: { id: 2, verse_id: 2, resource_id: 20 } })], 'token-2'),
+    ],
+    [
+      'a change that leaves out something it holds',
+      () => syncAnswer([row({ data: { id: 2, verse_id: 2, text: 'new' } })], 'token-2'),
+    ],
+    [
+      'a change without its ayah',
+      () => syncAnswer([row({ data: { id: 2, resource_id: 20, text: 'new' } })], 'token-2'),
+    ],
     ['no token at the end', () => syncAnswer([], null)],
     ['a link to somewhere else', () => syncAnswer([], 't', 'https://elsewhere.test/x')],
     ['an answer of another shape', () => json({ mutations: [] })],
@@ -157,10 +170,19 @@ describe('the copy of the Quran text', () => {
   });
 
   it('knows how old it is', () => {
-    const at = (refused: boolean) => ({ token: 't', lastSuccessAt: new Date(START), refused });
-    expect(copyStatus(at(true), START + MOST_AGE_MS - 1)).toBe('fresh');
-    expect(copyStatus(at(false), START + MOST_AGE_MS)).toBe('outage');
-    expect(copyStatus(at(true), START + MOST_AGE_MS)).toBe('expired');
+    const end = START + MOST_AGE_MS;
+    const at = (refused: boolean, unreachable: number | null) => ({
+      token: 't',
+      lastSuccessAt: new Date(START),
+      refused,
+      unreachableAt: unreachable === null ? null : new Date(unreachable),
+    });
+    expect(copyStatus(at(true, null), end - 1)).toBe('fresh');
+    expect(copyStatus(at(false, end - 1), end)).toBe('outage');
+    expect(copyStatus(at(true, end - 1), end)).toBe('expired');
+    // Nothing recorded, or not lately: the fault may be ours, so it is no outage.
+    expect(copyStatus(at(false, null), end)).toBe('expired');
+    expect(copyStatus(at(false, end - DAY), end)).toBe('expired');
   });
 });
 

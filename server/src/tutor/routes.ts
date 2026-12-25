@@ -6,7 +6,7 @@
  * - age_band !== '18_plus' -> 403 child_tutor_forbidden
  * - ai_ustadh_opt_in !== true -> 403 tutor_opt_in_required
  * - Out-of-scope fiqh/tafsir or unverified i'rab -> deterministic refusal (0 LLM calls, 0 quota spent)
- * - Cache hit on (verse_key, word_pos, intent, lang) -> 0 LLM calls
+ * - Cache hit on (verse_key, word_pos, intent, lang, question) -> 0 LLM calls
  * - Daily fair-use quota -> 429 too_many_requests
  * - 1-tap inaccuracy report endpoint per QF AI Derived Material terms
  */
@@ -131,6 +131,7 @@ export async function tutorRoutes(app: FastifyInstance, deps: TutorRouteDeps) {
       wordPos,
       intent,
       lang: body.lang,
+      question: body.question,
     });
 
     const grounded = await db.asService(async (q) => {
@@ -248,31 +249,49 @@ export async function tutorRoutes(app: FastifyInstance, deps: TutorRouteDeps) {
       fragments: grounded.fragFacts,
     });
     const citations = buildCitationsFromFacts(grounded.wordFact, grounded.fragFacts);
-    const { answer } = await deps.adapter.generate(prompt);
 
-    // Cache response & record fair-use count
-    await Promise.all([
-      db.asService((q) =>
-        q.query(
-          `insert into tutor_response_cache
+    // Counted before asking, in one step, so questions sent side by side cannot pass the limit.
+    // The learner was checked above; the count is the server's to keep (no client grant).
+    const { rows: counted } = await db.asService((q) =>
+      q.query(
+        `insert into tutor_daily_usage (learner_id, local_date, count, updated_at)
+         values ($1, $2::date, 1, now())
+         on conflict (learner_id, local_date) do update set
+           count = tutor_daily_usage.count + 1,
+           updated_at = now()
+         where tutor_daily_usage.count < $3
+         returning count`,
+        [id, today, dailyLimit],
+      ),
+    );
+    if (counted.length === 0) {
+      throw app.httpErrors.tooManyRequests(
+        'Daily AI Ustādh question limit reached. Please try again tomorrow.',
+      );
+    }
+    const { answer } = await deps.adapter.generate(prompt).catch(async (err: unknown) => {
+      // No answer, no charge.
+      await db
+        .asService((q) =>
+          q.query(
+            `update tutor_daily_usage set count = greatest(count - 1, 0)
+              where learner_id = $1 and local_date = $2::date`,
+            [id, today],
+          ),
+        )
+        .catch(() => undefined);
+      throw err;
+    });
+
+    await db.asService((q) =>
+      q.query(
+        `insert into tutor_response_cache
              (cache_key, verse_key, word_pos, question_intent, lang, schema_version, answer_text, citations)
            values ($1, $2, $3, $4, $5, 1, $6, $7::jsonb)
            on conflict (cache_key) do nothing`,
-          [cacheKey, body.verseKey, wordPos, intent, body.lang, answer, JSON.stringify(citations)],
-        ),
+        [cacheKey, body.verseKey, wordPos, intent, body.lang, answer, JSON.stringify(citations)],
       ),
-      // The learner was checked above; the count is the server's to keep (no client grant).
-      db.asService((q) =>
-        q.query(
-          `insert into tutor_daily_usage (learner_id, local_date, count, updated_at)
-           values ($1, $2::date, 1, now())
-           on conflict (learner_id, local_date) do update set
-             count = tutor_daily_usage.count + 1,
-             updated_at = now()`,
-          [id, today],
-        ),
-      ),
-    ]);
+    );
 
     return {
       refused: false,

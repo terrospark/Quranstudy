@@ -7,7 +7,7 @@ import type { Db } from '../../src/db/db.js';
 import { SYNCED } from '../../src/qf/sync/resources.js';
 import { QfSyncClient } from '../../src/qf/sync/syncClient.js';
 import { createFakeFetch, json } from '../helpers/fakeFetch.js';
-import { fakeQf, MemorySyncStore } from '../helpers/fakeSync.js';
+import { fakeQf, MemorySyncStore, syncAnswer } from '../helpers/fakeSync.js';
 
 const ENV = {
   NODE_ENV: 'test',
@@ -17,29 +17,35 @@ const ENV = {
   QF_CONTENT_BASE_URL: 'https://api.test/content/api/v4',
 };
 
-async function setup({ synced = true } = {}) {
-  const live = createFakeFetch((req) =>
-    req.url.endsWith('/oauth2/token')
-      ? json({ access_token: 't', expires_in: 3600 })
-      : json({ verses: [], from: 'live' }),
-  );
+const HOUR = 60 * 60_000;
+
+async function setup({
+  synced = true,
+  changes = () => json({}, 403),
+}: { synced?: boolean; changes?: () => Response } = {}) {
+  const upstream = { down: false };
+  const live = createFakeFetch((req) => {
+    if (req.url.endsWith('/oauth2/token')) return json({ access_token: 't', expires_in: 3600 });
+    return upstream.down ? json({}, 503) : json({ verses: [], from: 'live' });
+  });
   const config = loadConfig(ENV);
   const content = createContentDeps(config, live.fetch)!;
   const clock = { now: Date.UTC(2026, 11, 25) };
+  const store = new MemorySyncStore();
   content.copy = new ContentCopy({
     client: new QfSyncClient({
       baseUrl: ENV.QF_CONTENT_BASE_URL,
       tokens: { clientId: 'cid', getToken: async () => 't', invalidate: () => undefined },
-      fetch: fakeQf(() => json({}, 403)).fetch,
+      fetch: fakeQf(changes).fetch,
     }),
-    store: new MemorySyncStore(),
+    store,
     resources: SYNCED,
     now: () => clock.now,
   });
   if (synced) await content.copy.refresh();
   const app = await buildApp({ config, content });
   const liveCalls = () => live.calls.filter((c) => !c.url.endsWith('/oauth2/token')).length;
-  return { app, clock, liveCalls, copy: content.copy };
+  return { app, clock, liveCalls, copy: content.copy, store, upstream };
 }
 
 describe('verses from the server’s own copy', () => {
@@ -102,6 +108,62 @@ describe('verses from the server’s own copy', () => {
     expect(res.json().synced).toBeUndefined();
     expect(liveCalls()).toBe(1);
     expect((await app.inject('/health/content')).json().copy).toBe('expired');
+  });
+
+  it('calls text synced only while the copy is at most a day old', async () => {
+    const { app, clock, liveCalls } = await setup();
+    clock.now += 23 * HOUR;
+    const recent = await app.inject('/v1/content/pages/1/verses');
+    expect(recent.json().synced).toBe(true);
+    // Nothing between here and the phone may keep it past the day either.
+    const maxAge = Number(/max-age=(\d+)/.exec(String(recent.headers['cache-control']))![1]);
+    expect(maxAge).toBeLessThanOrEqual(3600);
+    clock.now += HOUR;
+    const older = (await app.inject('/v1/content/pages/1/verses')).json();
+    expect(older).toMatchObject({ from: 'live' });
+    expect(older).not.toHaveProperty('synced');
+    expect(liveCalls()).toBe(1);
+  });
+
+  it('lets an older copy stand in, unmarked, when the live API fails', async () => {
+    const { app, clock, upstream } = await setup();
+    clock.now += 3 * 24 * HOUR;
+    upstream.down = true;
+    const res = await app.inject('/v1/content/pages/1/verses');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.json().verses[0].verse_key).toBe('1:1');
+    expect(res.json()).not.toHaveProperty('synced');
+  });
+
+  it('never serves an ayah that lacks a word', async () => {
+    const lost = {
+      sequence: 100,
+      type: 'ROW_DELETE',
+      resource_group: 'quran_core',
+      resource_id: 1,
+      record_type: 'word',
+      record_key: '1',
+      snapshot_url: null,
+      data: null,
+    };
+    const { app, clock, copy } = await setup({ changes: () => syncAnswer([lost], 'token-2') });
+    clock.now += 24 * HOUR;
+    expect((await copy.refresh())?.status).toBe('done');
+    expect((await app.inject('/v1/content/verses/1:1')).json()).toMatchObject({ from: 'live' });
+    expect((await app.inject('/v1/content/verses/1:2')).json().synced).toBe(true);
+  });
+
+  it('reads live when a stored block is damaged', async () => {
+    const { app, copy, store } = await setup();
+    for (const [key, b] of store.held) store.held.set(key, { ...b, body: Buffer.from('damaged') });
+    // The server reads the blocks again only after a newer sync.
+    for (const [filter, s] of store.states)
+      store.states.set(filter, { ...s, lastSuccessAt: new Date(s.lastSuccessAt!.getTime() + 1) });
+    await copy.load();
+    const res = await app.inject('/v1/content/pages/1/verses');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ from: 'live' });
   });
 
   it('reports the state of the copy', async () => {

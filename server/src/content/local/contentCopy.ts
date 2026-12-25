@@ -3,15 +3,23 @@ import { resourcesFilter, type Block, type ResourceRef } from '../../qf/sync/res
 import { runSync, unpackBlock, type SyncResult } from '../../qf/sync/runSync.js';
 import type { SyncState, SyncStore } from '../../qf/sync/store.js';
 import { SyncError, type QfSyncClient } from '../../qf/sync/syncClient.js';
-import { LocalContent } from './localContent.js';
+import { IncompleteCopy, LocalContent } from './localContent.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 /** Quran Foundation's terms: sync at least every 7 days whenever they can be reached. */
 export const MOST_AGE_MS = 7 * DAY_MS;
+/**
+ * Past this the copy only stands in when the live API fails. A phone keeps a page 6 days, so what it
+ * is given must be at most a day old for the whole to stay within 7.
+ */
+export const RECENT_MS = DAY_MS;
+/** Twice a day, so one failed run does not make the copy a day old. */
+const EVERY_MS = DAY_MS / 2;
 
 /**
  * - fresh: synced within 7 days.
- * - outage: older, but only because Quran Foundation cannot be reached; the terms let it stay.
+ * - outage: older, and a sync within the last day found Quran Foundation unreachable; the terms let
+ *   it stay. It has to have been recorded: a fault on our side must not pass for an outage.
  * - expired: older for any other reason. Must not be used.
  * - empty: never synced.
  */
@@ -20,7 +28,8 @@ export type CopyStatus = 'fresh' | 'outage' | 'expired' | 'empty';
 export function copyStatus(state: SyncState, now: number): CopyStatus {
   if (!state.lastSuccessAt) return 'empty';
   if (now - state.lastSuccessAt.getTime() < MOST_AGE_MS) return 'fresh';
-  return state.refused ? 'expired' : 'outage';
+  const unreachable = state.unreachableAt && now - state.unreachableAt.getTime() < DAY_MS;
+  return unreachable && !state.refused ? 'outage' : 'expired';
 }
 
 export interface CopyLog {
@@ -37,7 +46,7 @@ export interface ContentCopyOptions {
   log?: CopyLog;
 }
 
-const EMPTY: SyncState = { token: null, lastSuccessAt: null, refused: false };
+const EMPTY: SyncState = { token: null, lastSuccessAt: null, refused: false, unreachableAt: null };
 const quiet: CopyLog = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
 /**
@@ -71,6 +80,12 @@ export class ContentCopy {
     return status === 'fresh' || status === 'outage';
   }
 
+  /** How much longer the copy counts as recent; 0 when it no longer does. */
+  get recentForMs(): number {
+    const last = this.bodies.size === 0 ? undefined : this.state.lastSuccessAt?.getTime();
+    return last === undefined ? 0 : Math.max(0, last + RECENT_MS - this.now());
+  }
+
   get syncedAt(): Date | null {
     return this.state.lastSuccessAt;
   }
@@ -96,8 +111,8 @@ export class ContentCopy {
     this.state = state;
   }
 
-  /** Syncs when the copy is a day old (or missing), then takes up whatever is saved. */
-  async refresh(everyMs = DAY_MS): Promise<SyncResult | null> {
+  /** Syncs when the copy is half a day old (or missing), then takes up whatever is saved. */
+  async refresh(everyMs = EVERY_MS): Promise<SyncResult | null> {
     await this.load();
     const last = this.state.lastSuccessAt?.getTime();
     if (last !== undefined && this.now() - last < everyMs) return null;
@@ -121,7 +136,7 @@ export class ContentCopy {
     return result;
   }
 
-  /** Looks once an hour, so a failed day is tried again within the hour. */
+  /** Looks once an hour, so a failed run is tried again within the hour. */
   start(log: CopyLog, firstMs = 60_000, everyMs = 60 * 60_000): void {
     this.log = log;
     const look = () =>
@@ -148,7 +163,12 @@ export class ContentCopy {
     if (!body) return null;
     let opened = this.open.get(key);
     if (!opened) {
-      opened = unpackBlock(body);
+      // A block that will not open counts as missing, so the request is read live.
+      opened = unpackBlock(body).catch(() => {
+        this.open.delete(key);
+        this.log.error({ block: key }, 'Quran text block is damaged');
+        throw new IncompleteCopy();
+      });
       this.open.set(key, opened);
     }
     return opened;

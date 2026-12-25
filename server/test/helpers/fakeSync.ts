@@ -113,7 +113,14 @@ export class MemorySyncStore implements SyncStore {
   running = false;
 
   async state(filter: string): Promise<SyncState> {
-    return this.states.get(filter) ?? { token: null, lastSuccessAt: null, refused: false };
+    return (
+      this.states.get(filter) ?? {
+        token: null,
+        lastSuccessAt: null,
+        refused: false,
+        unreachableAt: null,
+      }
+    );
   }
   async claim(): Promise<boolean> {
     if (this.running) return false;
@@ -126,12 +133,18 @@ export class MemorySyncStore implements SyncStore {
     for (const [key, b] of this.held)
       if (w.clear.includes(b.resource) || !w.keep.includes(b.resource)) this.held.delete(key);
     for (const b of w.blocks) this.held.set(`${b.resource}/${b.block}`, b);
-    this.states = new Map([[filter, { token: w.token, lastSuccessAt: w.at, refused: false }]]);
+    this.states = new Map([
+      [filter, { token: w.token, lastSuccessAt: w.at, refused: false, unreachableAt: null }],
+    ]);
     this.running = false;
   }
-  async fail(filter: string, refused: boolean): Promise<void> {
+  async fail(filter: string, at: Date | null): Promise<void> {
     const s = await this.state(filter);
-    this.states.set(filter, { ...s, refused: s.refused || refused });
+    this.states.set(filter, {
+      ...s,
+      refused: s.refused || !at,
+      unreachableAt: at ?? s.unreachableAt,
+    });
     this.running = false;
   }
 }

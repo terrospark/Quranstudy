@@ -5,6 +5,8 @@ export interface SyncState {
   lastSuccessAt: Date | null;
   /** A run since the last success was refused, rather than merely finding nobody at home. */
   refused: boolean;
+  /** When a run last found Quran Foundation unreachable; null after a success. */
+  unreachableAt: Date | null;
 }
 
 /** One compressed block; `resource` is `group:id`. */
@@ -31,7 +33,8 @@ export interface SyncStore {
   claim(filter: string, now: Date): Promise<boolean>;
   blocks(resource?: string): Promise<StoredBlock[]>;
   save(filter: string, write: SyncWrite): Promise<void>;
-  fail(filter: string, refused: boolean): Promise<void>;
+  /** Notes why a run failed: they could not be reached at `unreachableAt`, or (null) anything else. */
+  fail(filter: string, unreachableAt: Date | null): Promise<void>;
 }
 
 /** Long enough for a full copy; after a crash the next process waits at most this long. */
@@ -45,11 +48,16 @@ export class PgSyncStore implements SyncStore {
       token: string | null;
       last_success_at: Date | null;
       refused: boolean;
-    }>('select token, last_success_at, refused from qf.sync_state where filter = $1', [filter]);
+      unreachable_at: Date | null;
+    }>(
+      'select token, last_success_at, refused, unreachable_at from qf.sync_state where filter = $1',
+      [filter],
+    );
     return {
       token: row?.token ?? null,
       lastSuccessAt: row?.last_success_at ?? null,
       refused: row?.refused ?? false,
+      unreachableAt: row?.unreachable_at ?? null,
     };
   }
 
@@ -91,16 +99,19 @@ export class PgSyncStore implements SyncStore {
       await q.query(
         `insert into qf.sync_state (filter, token, last_success_at) values ($1, $2, $3)
          on conflict (filter) do update set token = excluded.token,
-           last_success_at = excluded.last_success_at, refused = false, running_until = null`,
+           last_success_at = excluded.last_success_at, refused = false, unreachable_at = null,
+           running_until = null`,
         [filter, write.token, write.at],
       );
     });
   }
 
-  async fail(filter: string, refused: boolean): Promise<void> {
+  async fail(filter: string, unreachableAt: Date | null): Promise<void> {
     await this.db.readAsService(
-      `update qf.sync_state set refused = refused or $2, running_until = null where filter = $1`,
-      [filter, refused],
+      `update qf.sync_state set refused = refused or $2::timestamptz is null,
+         unreachable_at = coalesce($2, unreachable_at), running_until = null
+       where filter = $1`,
+      [filter, unreachableAt],
     );
   }
 }

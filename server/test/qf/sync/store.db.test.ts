@@ -24,7 +24,7 @@ describe.skipIf(!TEST_DATABASE_URL)('PgSyncStore', () => {
     expect(await store.claim('a', at)).toBe(true);
     expect(await store.claim('a', at)).toBe(false);
     expect(await store.claim('a', new Date(at.getTime() + 16 * 60_000))).toBe(true);
-    await store.fail('a', false);
+    await store.fail('a', at);
     expect(await store.claim('a', at)).toBe(true);
   });
 
@@ -47,7 +47,12 @@ describe.skipIf(!TEST_DATABASE_URL)('PgSyncStore', () => {
     const text = async (r?: string) =>
       (await store.blocks(r)).map((b) => `${b.resource}/${b.block} ${b.body.toString()}`).sort();
     expect(await text()).toEqual(['x:1/1 x1', 'x:1/2 x2 new', 'y:1/1 y1']);
-    expect(await store.state('a')).toEqual({ token: 'two', lastSuccessAt: at, refused: false });
+    expect(await store.state('a')).toEqual({
+      token: 'two',
+      lastSuccessAt: at,
+      refused: false,
+      unreachableAt: null,
+    });
 
     await store.save('b', { keep: ['x:1'], clear: [], blocks: [], token: 'three', at });
     expect(await text()).toEqual(['x:1/1 x1', 'x:1/2 x2 new']);
@@ -55,10 +60,10 @@ describe.skipIf(!TEST_DATABASE_URL)('PgSyncStore', () => {
   });
 
   it('remembers a refusal until the next success', async () => {
-    await store.fail('b', true);
-    await store.fail('b', false);
-    expect((await store.state('b')).refused).toBe(true);
+    await store.fail('b', null);
+    await store.fail('b', at);
+    expect(await store.state('b')).toMatchObject({ refused: true, unreachableAt: at });
     await store.save('b', { keep: ['x:1'], clear: [], blocks: [], token: 'four', at });
-    expect((await store.state('b')).refused).toBe(false);
+    expect(await store.state('b')).toMatchObject({ refused: false, unreachableAt: null });
   });
 });

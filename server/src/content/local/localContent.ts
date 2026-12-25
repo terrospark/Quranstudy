@@ -161,6 +161,12 @@ export class LocalContent {
       const sound = byNumber(sounds[PLAIN], 'word_id');
       const translated = translations.map((t) => byNumber(t[PLAIN], 'verse_id'));
       const wordsOf = new Map<number, Row[]>();
+      // Counted from the print, so a word missing from the word list itself is noticed too.
+      const printed = new Map<number, number>();
+      for (const w of glyph.values()) {
+        const id = w.verse_id as number;
+        printed.set(id, (printed.get(id) ?? 0) + 1);
+      }
       for (const word of core.word ?? []) {
         const id = word.verse_id as number;
         if (id < from || id > to) continue;
@@ -202,7 +208,7 @@ export class LocalContent {
         const words = wordsOf
           .get(id)
           ?.sort((a, b) => (a.position as number) - (b.position as number));
-        if (!words) throw new IncompleteCopy();
+        if (!words || words.length !== printed.get(id)) throw new IncompleteCopy();
         // An ayah that runs over two pages counts for the page it ends on, as in the live answers.
         const row: Row = { ...verse, page_number: words.at(-1)!.page_number, words };
         if (q.mushaf === 7) row.juz_number = indopakJuz(id) ?? verse.juz_number;

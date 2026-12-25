@@ -72,9 +72,13 @@ export function buildTutorCacheKey(opts: {
   wordPos: number | null;
   intent: TutorIntent;
   lang: TutorLang;
+  question: string;
   schemaVersion?: number;
 }): string {
-  const raw = `${opts.verseKey}|${opts.wordPos ?? 'ayah'}|${opts.intent}|${opts.lang}|v${opts.schemaVersion ?? 1}`;
+  // The answer is shared, so it may only be given to someone who asked the same thing: otherwise one
+  // person's wording could decide what everybody else is told.
+  const question = opts.question.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const raw = `${opts.verseKey}|${opts.wordPos ?? 'ayah'}|${opts.intent}|${opts.lang}|v${opts.schemaVersion ?? 1}|${question}`;
   return createHash('sha256').update(raw).digest('hex');
 }
 

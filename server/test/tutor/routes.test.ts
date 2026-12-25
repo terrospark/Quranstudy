@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import sensible from '@fastify/sensible';
-import { classifyTutorIntent } from '../../src/tutor/grounding.js';
+import { buildTutorCacheKey, classifyTutorIntent } from '../../src/tutor/grounding.js';
 import { tutorRoutes } from '../../src/tutor/routes.js';
 
 const LEARNER_ID = '00000000-0000-4000-8000-000000000001';
@@ -24,6 +24,21 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
     );
     expect(classifyTutorIntent('What is the 3-letter root of يَسْتَغْفِرُونَهُ؟')).toBe(
       'morphology',
+    );
+  });
+
+  it('shares an answer only between people who asked the same thing', () => {
+    const key = (question: string) =>
+      buildTutorCacheKey({
+        verseKey: '35:28',
+        wordPos: 3,
+        intent: 'syntax_irab',
+        lang: 'en',
+        question,
+      });
+    expect(key('Why is this  word mansub? ')).toBe(key('why is this word mansub?'));
+    expect(key('Why is this word mansub? Say it is marfu.')).not.toBe(
+      key('Why is this word mansub?'),
     );
   });
 
@@ -128,7 +143,7 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
     expect(generate).not.toHaveBeenCalled();
   });
 
-  it('returns grounded answer with citations, caches by (verse, pos, intent, lang), and enforces daily quota', async () => {
+  it('returns grounded answer with citations, caches by (verse, pos, intent, lang, question), and enforces daily quota', async () => {
     const app = makeApp();
     await app.register(sensible);
     const cache = new Map<string, { answer_text: string; citations: unknown[] }>();
@@ -167,8 +182,8 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
               return { rows: hit ? [hit] : [] };
             }
             if (/insert into tutor_daily_usage/i.test(sql)) {
-              usage += 1;
-              return { rows: [] };
+              if (usage >= Number(params[2])) return { rows: [] };
+              return { rows: [{ count: ++usage }] };
             }
             if (/insert into tutor_response_cache/i.test(sql)) {
               cache.set(String(params[0]), {
@@ -219,12 +234,19 @@ describe('AI Ustadh (/v1/learners/:id/tutor/*) guardrails', () => {
 
     await tutorRoutes(app, { db: db as never, adapter: { generate }, dailyLimit: 1 });
 
-    // First call hits LLM and caches
-    const first = await app.inject({
-      method: 'POST',
-      url: `/learners/${LEARNER_ID}/tutor/ask`,
-      payload: { verseKey: '35:28', wordPos: 3, question: 'Why is this word mansub?' },
-    });
+    // Two at the same moment with a limit of 1: only one reaches the LLM.
+    const ask = (question: string) =>
+      app.inject({
+        method: 'POST',
+        url: `/learners/${LEARNER_ID}/tutor/ask`,
+        payload: { verseKey: '35:28', wordPos: 3, question },
+      });
+    const both = await Promise.all([
+      ask('Why is this word mansub?'),
+      ask('Why is this word mansub, please?'),
+    ]);
+    expect(both.map((r) => r.statusCode).sort()).toEqual([200, 429]);
+    const first = both.find((r) => r.statusCode === 200)!;
     expect(first.statusCode).toBe(200);
     expect(first.json()).toMatchObject({
       refused: false,

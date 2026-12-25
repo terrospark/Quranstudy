@@ -12,6 +12,8 @@ create table qf.sync_state (
   last_success_at timestamptz,
   -- A run since the last success was refused, rather than Quran Foundation being unreachable.
   refused boolean not null default false,
+  -- When a run last found them unreachable. Only this lets a copy stay in use past 7 days.
+  unreachable_at timestamptz,
   -- One server process syncs at a time.
   running_until timestamptz
 );

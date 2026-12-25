@@ -78,14 +78,23 @@ export function applyRows(
   const touched = new Set<number>();
   for (const m of rows) {
     const type = rowType(group, m.record_type);
-    const kept = m.type === 'ROW_DELETE' ? null : keptRow(group, type, m.data ?? {});
+    const data = m.data ?? {};
+    const kept = m.type === 'ROW_DELETE' ? null : keptRow(group, type, data);
     const at = kept && blockOfRow(type, kept);
+    if (kept && (at === null || kept.id === null || kept.text === null)) {
+      throw new SyncError('rejected', `a changed ${type} of ${group} is incomplete`);
+    }
     const key = kept ? String(kept.id) : m.record_key;
     let placed = false;
     for (const [n, block] of blocks) {
       const i = block[type]?.findIndex((r) => String(r.id) === key) ?? -1;
       if (i < 0) continue;
       touched.add(n);
+      // A field left out is not a field emptied: storing it would lose what is held.
+      const old = block[type]![i]!;
+      if (kept && Object.keys(kept).some((f) => !(f in data) && old[f] !== null)) {
+        throw new SyncError('rejected', `a changed ${type} of ${group} is incomplete`);
+      }
       if (kept && n === at) {
         block[type]![i] = kept;
         placed = true;
@@ -170,8 +179,8 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncResult> {
   } catch (error) {
     // A fault of our own (the database, a bug) says nothing about Quran Foundation, but the copy
     // must not outlive 7 days on it either: only "unreachable" keeps an old copy in use.
-    const refused = !(error instanceof SyncError && error.kind === 'unreachable');
-    await store.fail(filter, refused).catch(() => undefined);
+    const unreachable = error instanceof SyncError && error.kind === 'unreachable';
+    await store.fail(filter, unreachable ? now() : null).catch(() => undefined);
     return { status: 'failed', error };
   }
 }

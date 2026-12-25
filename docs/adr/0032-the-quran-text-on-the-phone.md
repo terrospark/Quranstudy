@@ -14,16 +14,17 @@ connection and empty without one. The owner asked for both to work from the phon
   as the API sent it. The Mushaf opens a page's file; Study joins the files of a surah, and uses them
   only when every ayah is there. Anything missing comes from the API as before.
 - The server keeps its own copy of the Quran text, word data, three Mushaf layouts and the reader's
-  translations through Quran Foundation's Content Sync, asked for changes once a day. It answers pages,
-  surahs and single ayat from that copy and marks those answers `synced`. When the copy is missing or
-  out of date it reads the live API as before, unmarked.
+  translations through Quran Foundation's Content Sync, asked for changes twice a day. It answers pages,
+  surahs and single ayat from that copy and marks those answers `synced`, but only while the copy is at
+  most a day old. After that it reads the live API as before, unmarked; an older copy stands in only
+  when the live API fails, and past seven days only while Quran Foundation cannot be reached.
 - The download saves only pages marked `synced`. Quran Foundation's terms allow a lasting offline copy
   only through Content Sync, and allow the server to refresh the phones from its own synced copy at
   least every seven days. Pages kept because a Learner opened them stay under the one-week cache rule.
 - It downloads by itself on Wi-Fi, about 9 MB, and carries on after an interruption. The Learner can
   start it on mobile data, stop it or clear it.
-- A page is fetched again from its fourth day and is not used after its sixth, because the server's
-  own copy can already be a day old and seven days is the limit.
+- A page is fetched again from its fourth day and is not used after its sixth, because the text
+  marked `synced` can already be a day old and seven days is the limit.
 - The files live in the cache folder: out of iCloud backups, and the system may clear them.
 - Nothing is bundled in the app. Page fonts (about 124 MB) stay behind their own button.
 

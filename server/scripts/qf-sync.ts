@@ -1,5 +1,5 @@
 /* eslint-disable no-console -- a command-line script reports on the terminal */
-// Syncs the server's copy of the Quran text now. The server does this by itself once a day.
+// Syncs the server's copy of the Quran text now. The server does this by itself twice a day.
 // Usage: QF_SYNC_ENABLED=true npm run qf:sync
 import { loadConfig } from '../src/config.js';
 import { createContentCopy } from '../src/content/index.js';
