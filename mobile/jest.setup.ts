@@ -311,6 +311,8 @@ jest.mock('expo-notifications', () => ({
 jest.mock('expo-speech-recognition', () => ({
   ExpoSpeechRecognitionModule: {
     abort: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+    setCategoryIOS: jest.fn(),
     requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
     start: jest.fn(),
     stop: jest.fn(),
