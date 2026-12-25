@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
+import { createCallerLimit, TooManySearches } from '../../src/mosques/callers.js';
 import {
   createMosqueFinder,
   MosquesUnavailable,
@@ -238,6 +239,7 @@ describe('Geoapify', () => {
     });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).not.toContain('secret-key');
+    expect(calls[0]!.redirect).toBe('error');
     expect(calls[0]!.headers['x-api-key']).toBe('secret-key');
     expect(JSON.parse(calls[0]!.body!)).toMatchObject({
       filter: { type: 'circle', lon: -0.1, lat: 51.5, radius: 20000 },
@@ -289,6 +291,38 @@ describe('Geoapify', () => {
     expect(failures).toEqual([]);
   });
 
+  it('stops at its daily credits, uses OpenStreetMap, and starts again the next day', async () => {
+    let now = 100 * DAY;
+    let asked = 0;
+    const source = geoapifySource({
+      key: 'k',
+      now: () => now,
+      fetch: createFakeFetch(() => {
+        asked += 1;
+        // A full page that covers the square: 5 credits.
+        return json({
+          features: Array.from({ length: 100 }, (_, i) => feature(`${i}`, 41 + i / 500, 29)),
+        });
+      }).fetch,
+    });
+    const search = () => source.search(41, 29, 20, new AbortController().signal);
+    for (let i = 0; i < 500; i++) await search();
+    await expect(search()).rejects.toMatchObject({ name: 'DailyCreditsUsed' });
+    expect(asked).toBe(500);
+    now += DAY;
+    await expect(search()).resolves.toHaveLength(100);
+  });
+
+  it('counts a page by the places in it', async () => {
+    const source = geoapifySource({
+      key: 'k',
+      now: () => 0,
+      fetch: createFakeFetch(() => json({ features: [feature('a', 41, 29)] })).fetch,
+    });
+    // One credit each: far past the 500 full pages a day allows.
+    for (let i = 0; i < 600; i++) await source.search(41, 29, 20, new AbortController().signal);
+  });
+
   it('gives way to OpenStreetMap when it refuses, and never writes the key or the place', async () => {
     const { finder, failures } = both((req) =>
       req.url.includes('geoapify')
@@ -297,6 +331,57 @@ describe('Geoapify', () => {
     );
     expect((await finder.near(51.5, -0.1)).credit).toBeNull();
     expect(failures).toEqual(['api.geoapify.com: status 429']);
+  });
+});
+
+describe('new searches from one address', () => {
+  it('allows ten an hour, and never more than three at once', () => {
+    let now = 0;
+    const callers = createCallerLimit(() => now);
+    const over = [1, 2, 3].map(() => callers.begin('1.2.3.4'));
+    expect(() => callers.begin('1.2.3.4')).toThrow(TooManySearches);
+    expect(() => callers.begin('1.2.3.5')).not.toThrow();
+    over.forEach((end) => end());
+    for (let i = 3; i < 10; i++) callers.begin('1.2.3.4')();
+    expect(() => callers.begin('1.2.3.4')).toThrow(TooManySearches);
+    now += 60 * 60 * 1000;
+    expect(() => callers.begin('1.2.3.4')).not.toThrow();
+  });
+
+  it('frees a search that ends after the hour has turned', () => {
+    let now = 0;
+    const callers = createCallerLimit(() => now);
+    const over = [1, 2, 3].map(() => callers.begin('1.2.3.4'));
+    now += 60 * 60 * 1000;
+    expect(() => callers.begin('1.2.3.4')).toThrow(TooManySearches);
+    over.forEach((end) => end());
+    expect(() => callers.begin('1.2.3.4')).not.toThrow();
+  });
+
+  it('counts one IPv6 network as one address', () => {
+    const callers = createCallerLimit();
+    for (let i = 1; i <= 10; i++) callers.begin(`2001:db8::${i}`)();
+    expect(() => callers.begin('2001:db8:0:0:9::1')).toThrow(TooManySearches);
+    expect(() => callers.begin('2001:db8:0:1::1')).not.toThrow();
+  });
+
+  it('does not count an area already saved, and gives an old list when refused', async () => {
+    const { finder, clock } = setup(() => json({ elements: [node(1, 51.5, -0.1)] }));
+    let begun = 0;
+    let ended = 0;
+    const begin = () => {
+      begun += 1;
+      return () => (ended += 1);
+    };
+    await finder.near(51.5, -0.1, begin);
+    await finder.near(51.52, -0.11, begin);
+    expect([begun, ended]).toEqual([1, 1]);
+    clock.now += 8 * DAY;
+    const refuse = () => {
+      throw new TooManySearches('no');
+    };
+    expect((await finder.near(51.5, -0.1, refuse)).mosques).toHaveLength(1);
+    await expect(finder.near(10, 5, refuse)).rejects.toBeInstanceOf(TooManySearches);
   });
 });
 
@@ -338,6 +423,17 @@ describe('POST /v1/mosques/nearby', () => {
     const r = await post(a, { lat: 1, lon: 1 });
     expect(r.statusCode).toBe(503);
     expect(r.json().error.code).toBe('mosques_unavailable');
+    await a.close();
+  });
+
+  it('refuses an address that keeps asking about new areas', async () => {
+    const a = await app(async (_lat, _lon, begin) => {
+      begin?.()();
+      return { mosques: [], credit: null };
+    });
+    const codes = [];
+    for (let i = 0; i < 11; i++) codes.push((await post(a, { lat: i, lon: 1 })).statusCode);
+    expect(codes).toEqual([...Array<number>(10).fill(200), 429]);
     await a.close();
   });
 

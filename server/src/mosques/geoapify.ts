@@ -6,6 +6,11 @@ const URL_PLACES = 'https://api.geoapify.com/v2/places';
  * city, so places are asked for in small pages. It counts about one credit for every 20 places.
  */
 const PAGE = 100;
+const PLACES_A_CREDIT = 20;
+const PAGE_CREDITS = PAGE / PLACES_A_CREDIT;
+/** The free plan has 3,000 a day. The rest is left for a restart, which begins the count again. */
+const CREDITS_A_DAY = 2_500;
+const DAY = 24 * 60 * 60 * 1000;
 /** The free plan allows five requests a second. */
 const SIDE_BY_SIDE = 5;
 const MOST_PAGES = 1 + 5 * SIDE_BY_SIDE;
@@ -16,6 +21,9 @@ const TIMEOUT_MS = 18_000;
  * they reach this far, everyone in the square has all the mosques close to them.
  */
 const ENOUGH_KM = 10;
+
+const creditsFor = (places: number) =>
+  Math.min(PAGE_CREDITS, Math.max(1, Math.ceil(places / PLACES_A_CREDIT)));
 
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -37,8 +45,32 @@ function readFeature(raw: unknown): Mosque | null {
   };
 }
 
+/** Named, so that the log says why the next map server was asked. */
+class DailyCreditsUsed extends Error {
+  override name = 'DailyCreditsUsed';
+}
+
 /** Geoapify's Places search, which reads OpenStreetMap. The key goes in a header, never in the URL. */
-export function geoapifySource(options: { key: string; fetch?: typeof fetch }): MosqueSource {
+export function geoapifySource(options: {
+  key: string;
+  fetch?: typeof fetch;
+  now?: () => number;
+}): MosqueSource {
+  const now = options.now ?? Date.now;
+  let day = 0;
+  let used = 0;
+
+  /** Counts a full page before it is asked for, so pages side by side cannot pass the limit. */
+  function spend(): void {
+    const today = Math.floor(now() / DAY);
+    if (today !== day) {
+      day = today;
+      used = 0;
+    }
+    if (used + PAGE_CREDITS > CREDITS_A_DAY) throw new DailyCreditsUsed();
+    used += PAGE_CREDITS;
+  }
+
   return {
     name: 'api.geoapify.com',
     credit: 'geoapify',
@@ -48,8 +80,11 @@ export function geoapifySource(options: { key: string; fetch?: typeof fetch }): 
       const either = AbortSignal.any([signal, done.signal]);
 
       async function page(index: number): Promise<{ mosques: Mosque[]; full: boolean }> {
+        spend();
         const response = await (options.fetch ?? fetch)(URL_PLACES, {
           method: 'POST',
+          // The key must never follow a redirect to another address.
+          redirect: 'error',
           headers: {
             'content-type': 'application/json',
             accept: 'application/json',
@@ -67,6 +102,7 @@ export function geoapifySource(options: { key: string; fetch?: typeof fetch }): 
         if (!response.ok) throw new Error(`status ${response.status}`);
         const body = (await response.json()) as { features?: unknown };
         if (!Array.isArray(body.features)) throw new Error('unexpected answer');
+        used -= PAGE_CREDITS - creditsFor(body.features.length);
         return {
           mosques: body.features.map(readFeature).filter((m) => m !== null),
           full: body.features.length >= PAGE,

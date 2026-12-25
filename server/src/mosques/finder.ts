@@ -21,7 +21,11 @@ export interface MosqueList {
 }
 
 export interface MosqueFinder {
-  near(lat: number, lon: number): Promise<MosqueList>;
+  /**
+   * `begin` is called before a map service is asked, not for an area already saved. It may throw to
+   * refuse; what it returns is called when that search is over.
+   */
+  near(lat: number, lon: number, begin?: () => () => void): Promise<MosqueList>;
 }
 
 /** A service that searches the map. It fails with "status 504" or another reason without a place. */
@@ -150,22 +154,31 @@ export function createMosqueFinder(options: Options): MosqueFinder {
     throw new MosquesUnavailable('no map server answered');
   }
 
-  async function around(lat: number, lon: number, km: number): Promise<MosqueList> {
+  async function around(
+    lat: number,
+    lon: number,
+    km: number,
+    begin?: () => () => void,
+  ): Promise<MosqueList> {
     const key = `${lat},${lon},${km}`;
     const entry = saved.get(key);
     const age = entry ? now() - entry.at : Infinity;
     if (entry && age < FRESH_MS) return entry;
-    let search = underWay.get(key);
-    if (!search) {
-      search = inTurn(() => ask(lat, lon, km))
-        .then((list) => {
-          saved.set(key, { at: now(), ...list });
-          return list;
-        })
-        .finally(() => underWay.delete(key));
-      underWay.set(key, search);
-    }
     try {
+      let search = underWay.get(key);
+      if (!search) {
+        const over = begin?.();
+        search = inTurn(() => ask(lat, lon, km))
+          .then((list) => {
+            saved.set(key, { at: now(), ...list });
+            return list;
+          })
+          .finally(() => {
+            underWay.delete(key);
+            over?.();
+          });
+        underWay.set(key, search);
+      }
       return await search;
     } catch (e) {
       if (entry && age < STALE_MS) return entry;
@@ -174,18 +187,18 @@ export function createMosqueFinder(options: Options): MosqueFinder {
   }
 
   return {
-    async near(lat, lon) {
+    async near(lat, lon, begin) {
       const cellLat = Number(lat.toFixed(1));
       const cellLon = Number(lon.toFixed(1));
       const from = ({ mosques, credit }: MosqueList) => ({
         mosques: nearest(mosques, lat, lon),
         credit,
       });
-      const close = from(await around(cellLat, cellLon, NEAR_KM));
+      const close = from(await around(cellLat, cellLon, NEAR_KM, begin));
       const first = close.mosques[0];
       if (first && distanceKm(lat, lon, first.lat, first.lon) <= COMPLETE_KM) return close;
       try {
-        return from(await around(cellLat, cellLon, FAR_KM));
+        return from(await around(cellLat, cellLon, FAR_KM, begin));
       } catch (e) {
         // There may be a nearer one just outside, but these are real and within reach.
         if (first) return close;
