@@ -3,7 +3,6 @@ import '../src/ui/flashListInitialScrollFix';
 import { markStartup } from '../src/ui/startupTiming';
 import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
@@ -26,9 +25,9 @@ import { ThemeStatusBar, useJariya } from '../src/theme/theme';
 import { useAppearanceSync } from '../src/theme/appearanceSync';
 import { useSettleTapsOnNavigation } from '../src/navigation/router';
 import { useChildRouteGuard } from '../src/navigation/useChildRouteGuard';
-import { fonts } from '../src/theme/fonts';
 import { useLanguageCode } from '../src/i18n/store';
 import { useStartupDirection } from '../src/i18n/direction';
+import { HoldForFonts, useAppFonts } from '../src/platform/AppFonts';
 import { WebColumn, useDocumentLanguage } from '../src/platform/WebColumn';
 import { sheetPresentation } from '../src/ui/sheetPresentation';
 import { ActionMenuHost } from '../src/ui/ActionMenu';
@@ -112,6 +111,9 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
       <WebColumn>
       <Stack
         key={language}
+        screenLayout={({ route, children }) => (
+          <HoldForFonts name={route.name} print={(route.params as { print?: string } | undefined)?.print}>{children}</HoldForFonts>
+        )}
         screenOptions={{
           headerShown: false,
           presentation: 'card',
@@ -234,7 +236,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
 }
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts(fonts);
+  const appFonts = useAppFonts();
   // A screen that is slow to draw does not let the taps queued behind it open it again.
   useSettleTapsOnNavigation();
   useAppStateFocus();
@@ -246,7 +248,7 @@ export default function RootLayout() {
     markIntroShown();
     setIntroDone(true);
   }, []);
-  const fontsReady = loaded || !!error;
+  const fontsReady = appFonts.all;
   useEffect(() => {
     if (!fontsReady) return;
     markStartup('fonts loaded');
@@ -262,7 +264,7 @@ export default function RootLayout() {
         {/* Development only: a three-finger tap draws the app in each theme. Does nothing in a release. */}
         <DevLookCycler>
           <ThemeStatusBar />
-          <Gate fontsReady={fontsReady} />
+          <Gate fontsReady={appFonts.first} />
           {!introDone && <JeemIntro onDone={finishIntro} />}
         </DevLookCycler>
       </PersistQueryClientProvider>
