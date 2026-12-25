@@ -67,3 +67,12 @@ test("a card's own colour and border win over the gloss", async () => {
   expect(StyleSheet.flatten(screen.getByTestId('own').props.style)).toMatchObject({ backgroundColor: '#123456', borderColor: '#654321', borderWidth: 1 });
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
 });
+
+test('the gloss covers a padded card to its edges', async () => {
+  await render(<GlossyCards mild><Card style={{ padding: 16 }}><Text>words</Text></Card></GlossyCards>);
+  // A width or height of 100% here would leave the padding out, and the gloss would stop short of the card.
+  const style = StyleSheet.flatten(screen.getByTestId('card-finish', hidden).props.style);
+  expect(style).toMatchObject({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 });
+  expect(style.width).toBeUndefined();
+  expect(style.height).toBeUndefined();
+});

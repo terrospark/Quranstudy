@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { enamel, type Enamel } from '../../theme/enamel';
 import { useJariya } from '../../theme/theme';
@@ -29,29 +29,24 @@ export const useCardFinish = (): Enamel | null => useContext(Finish);
  */
 export function FinishLayer({ finish, radius, fill = true, rim = true }: { finish: Enamel; radius: number; fill?: boolean; rim?: boolean }) {
   return (
-    <Svg
-      testID="card-finish"
-      pointerEvents="none"
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      width="100%"
-      height="100%"
-      style={StyleSheet.absoluteFill}
-    >
-      <Defs>
-        <LinearGradient id="enamel-fill" x1="0" y1="0" x2="0" y2="1">
-          {finish.fill.map((c, i) => (
-            <Stop key={i} offset={i / (finish.fill.length - 1)} stopColor={c} />
-          ))}
-        </LinearGradient>
-        <LinearGradient id="enamel-rim" x1="0" y1="0" x2="1" y2="1">
-          {finish.rim.map((c, i) => (
-            <Stop key={i} offset={i / (finish.rim.length - 1)} stopColor={c} />
-          ))}
-        </LinearGradient>
-      </Defs>
-      {/* The stroke straddles the edge and its outer half is cut off, so it needs no measuring. */}
-      <Rect width="100%" height="100%" rx={radius} fill={fill ? 'url(#enamel-fill)' : 'none'} stroke={rim ? 'url(#enamel-rim)' : 'none'} strokeWidth={finish.rimWidth * 2} />
-    </Svg>
+    // The box does the filling: an Svg sized 100% straight inside a padded card is drawn short by the padding.
+    <View testID="card-finish" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="enamel-fill" x1="0" y1="0" x2="0" y2="1">
+            {finish.fill.map((c, i) => (
+              <Stop key={i} offset={i / (finish.fill.length - 1)} stopColor={c} />
+            ))}
+          </LinearGradient>
+          <LinearGradient id="enamel-rim" x1="0" y1="0" x2="1" y2="1">
+            {finish.rim.map((c, i) => (
+              <Stop key={i} offset={i / (finish.rim.length - 1)} stopColor={c} />
+            ))}
+          </LinearGradient>
+        </Defs>
+        {/* The stroke straddles the edge and its outer half is cut off, so it needs no measuring. */}
+        <Rect width="100%" height="100%" rx={radius} fill={fill ? 'url(#enamel-fill)' : 'none'} stroke={rim ? 'url(#enamel-rim)' : 'none'} strokeWidth={finish.rimWidth * 2} />
+      </Svg>
+    </View>
   );
 }
