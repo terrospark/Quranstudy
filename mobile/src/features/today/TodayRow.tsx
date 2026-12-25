@@ -9,8 +9,6 @@ import { NICHE } from './niche';
 type Props = {
   testID: string;
   icon: IconName;
-  /** Gold for the course and reviews; tint for reading. */
-  tone: 'gold' | 'tint';
   subtitle: string;
   title: string;
   label: string;
@@ -18,9 +16,8 @@ type Props = {
 };
 
 /** A Today row: the icon in an arched niche (see `NICHE`), a small line above a heading, a chevron. */
-export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }: Props) {
+export function TodayRow({ testID, icon, subtitle, title, label, onPress }: Props) {
   const j = useJariya();
-  const gold = tone === 'gold';
   return (
     <Pressable
       testID={testID}
@@ -30,8 +27,8 @@ export function TodayRow({ testID, icon, tone, subtitle, title, label, onPress }
       style={({ pressed }) => [styles.pad, pressed && styles.pressed]}
     >
       <Card style={styles.card}>
-        <View testID="today-row-niche" style={[styles.square, { backgroundColor: gold ? j.goldFaint : j.tintFill }]}>
-          <Icon name={icon} color={gold ? j.tealInk : j.tintInk} size={24} />
+        <View testID="today-row-niche" style={[styles.square, { backgroundColor: j.tintFill }]}>
+          <Icon name={icon} color={j.tintInk} size={24} />
         </View>
         <View style={styles.texts}>
           <Text style={[styles.subtitle, { color: j.muted }]}>{subtitle}</Text>

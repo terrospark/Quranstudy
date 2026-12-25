@@ -50,6 +50,11 @@ const envSchema = z.object({
   QF_SEARCH_BASE_URL: z.url().default('https://apis.quran.foundation/search'),
   /** legacy = request the `content` scope; granular = request content.*.read scopes. */
   QF_SCOPE_MODE: z.enum(['legacy', 'granular']).default('legacy'),
+  /**
+   * Keep the server's own copy of the Quran text through Content Sync, and answer from it. Needs
+   * DATABASE_URL and the `content.sync.read` permission in the Developer Console.
+   */
+  QF_SYNC_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   CONTENT_CACHE_TTL_SECONDS: z.coerce
     .number()
     .int()
@@ -115,6 +120,31 @@ const envSchema = z.object({
       .refine((u) => u.startsWith('https://'), { message: 'must be an https:// URL' })
       .optional(),
   ),
+
+  /**
+   * Geoapify key for the mosque finder: a paid-for service over OpenStreetMap, asked first. Empty =
+   * only the Overpass servers below. The free plan needs its name shown beside the list.
+   */
+  GEOAPIFY_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+
+  /**
+   * Overpass (OpenStreetMap) servers for the mosque finder, comma-separated, asked in order.
+   * The main server, overpass-api.de, asks apps not to rely on it.
+   */
+  OVERPASS_URLS: z
+    .preprocess(
+      emptyToUndefined,
+      z.string().default('https://overpass.private.coffee/api/interpreter'),
+    )
+    .transform((v) =>
+      v
+        .split(',')
+        .map((u) => u.trim())
+        .filter((u) => u !== ''),
+    )
+    .pipe(z.array(z.url({ protocol: /^https$/ }))),
+  /** How the mosque finder names itself to those servers. They ask for a contact in it. */
+  OVERPASS_USER_AGENT: z.preprocess(emptyToUndefined, z.string().default('mosque-finder/1.0')),
 
   /** Browser origins allowed to call the API (comma-separated, exact match). Empty = none. */
   CORS_ORIGINS: corsOrigins,

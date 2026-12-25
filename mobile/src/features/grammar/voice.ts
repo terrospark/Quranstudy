@@ -1,27 +1,31 @@
 import type { ArEn } from './chapters';
 import type { Drill } from './practice';
-import { CLIPS } from './voiceClips';
+import { CLIPS, READ_BY, REAL } from './voiceClips';
 
 /**
- * Spoken teaching Arabic for the Arabic Ladder (ADR 0021). Each clip is keyed by the exact text
+ * Spoken teaching Arabic for the Arabic Ladder (ADR 0021, ADR 0031). Each clip is keyed by the exact text
  * it reads, so a line whose text changes goes quiet until its clip is remade, instead of
  * speaking the old words. Never Quran text: Quran audio comes only from the recitation engine.
  */
 export function clipFor(text: string | null | undefined): number | null {
   if (!text) return null;
   const key = text.normalize('NFC').trim();
-  if (isLoneLetters(key)) return null;
+  if (isLoneLetters(key) && !REAL.has(key)) return null;
   return CLIPS[key] ?? null;
 }
 
 /**
- * True for a letter on its own, or a few letters set apart, with or without their marks. The voice
- * cannot say a single letter truly, so these stay silent until a person records them; their clips
- * are kept, and taking this check away brings them back.
+ * True for a letter on its own, or a few letters set apart, with or without their marks. The AI
+ * voice cannot say a single letter truly, so these stay silent until a person has read them.
  */
 export function isLoneLetters(text: string): boolean {
   const words = text.split(/\s+/).filter(Boolean);
   return words.length > 0 && words.every((w) => w.replace(/[\u0640\u064b-\u0652\u0670]/g, '').length === 1);
+}
+
+/** Who reads a lesson aloud: people, the AI voice, or some lines each while people are still recording. */
+export function readBy(waypointId: string): 'people' | 'mixed' | 'ai' {
+  return READ_BY[waypointId] ?? 'ai';
 }
 
 /** The line a drill speaks: a gap sentence is read whole, with the right answer in the gap. */

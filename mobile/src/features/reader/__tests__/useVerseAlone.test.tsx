@@ -61,4 +61,21 @@ describe('useVerse, for the word sheet and ayah actions', () => {
     expect(result.current.settled).toBe(true);
     expect(api).not.toHaveBeenCalled();
   });
+
+  it('finds the ayah on a Mushaf page already on screen, and asks for nothing', async () => {
+    const { client, wrapper } = setup();
+    client.setQueryData(['verses-by-page', 326, 20], [{ verseKey: '21:44' }]);
+    const { result } = await renderHook(() => useVerse('21:44'), { wrapper });
+    expect(result.current.verse?.verseKey).toBe('21:44');
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it('does not take an ayah from another print, whose pages can start in the middle of one', async () => {
+    (api as jest.Mock).mockResolvedValue({ verse: verse('21:44') });
+    const { client, wrapper } = setup();
+    client.setQueryData(['verses-by-page', 326, 20, 6], [{ verseKey: '21:44' }]);
+    const { result } = await renderHook(() => useVerse('21:44'), { wrapper });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(api).toHaveBeenCalledTimes(1);
+  });
 });

@@ -13,7 +13,15 @@ import { useRoute } from '../routeStore';
  * need the script. The rungs stay open and are not sent for steadying. It can be undone at once,
  * by the Learner who did it: the undo is never shown to another Learner on the same phone.
  */
-export function CanRead({ learnerId, done }: { learnerId: string | null; done: readonly string[] }) {
+export function CanRead({
+  learnerId,
+  done,
+  onSkip,
+}: {
+  learnerId: string | null;
+  done: readonly string[];
+  onSkip?: () => void;
+}) {
   const j = useJariya();
   const skip = useRoute((s) => s.skip);
   const unmark = useRoute((s) => s.unmark);
@@ -53,6 +61,7 @@ export function CanRead({ learnerId, done }: { learnerId: string | null; done: r
         void haptics.select();
         skip(learnerId, left);
         setSkipped({ learnerId, ids: left });
+        onSkip?.();
       }}
       style={({ pressed }) => [styles.press, pressed && styles.pressed]}
     >

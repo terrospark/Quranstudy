@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../AccessibleText';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../haptics';
+import { isRtl } from '../../i18n/language';
+import { useLanguageCode } from '../../i18n/store';
 import { useA11y } from '../a11y';
 import { type as font } from '../../theme/type';
 import { useJariya } from '../../theme/theme';
@@ -41,7 +43,9 @@ export function ChoicePill<T extends string>({ options, value, onChange, label }
     x.value = reduceMotion ? to : withTiming(to, { duration: 200 });
   }, [index, segW, reduceMotion, x]);
 
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  // The first choice sits on the right in Arabic, so the pill starts there and slides left.
+  const towards = isRtl(useLanguageCode()) ? -1 : 1;
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * towards }] }), [towards]);
 
   return (
     <View
@@ -51,11 +55,13 @@ export function ChoicePill<T extends string>({ options, value, onChange, label }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.track, { backgroundColor: j.track }]}
     >
-      <Animated.View
-        testID="segmented-pill-selected"
-        pointerEvents="none"
-        style={[styles.pill, { width: segW, backgroundColor: j.buttonFill, borderColor: j.goldText }, pill]}
-      />
+      {/* A row of its own, so the pill starts on the reading side by layout, on phones and the web alike. */}
+      <View pointerEvents="none" style={styles.rail}>
+        <Animated.View
+          testID="segmented-pill-selected"
+          style={[styles.pill, { width: segW, backgroundColor: j.buttonFill, borderColor: j.goldText }, pill]}
+        />
+      </View>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -88,7 +94,8 @@ export function ChoicePill<T extends string>({ options, value, onChange, label }
 
 const styles = StyleSheet.create({
   track: { minHeight: 52, borderRadius: 999, flexDirection: 'row', padding: PAD },
-  pill: { borderWidth: 1, position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 999 },
+  rail: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, padding: PAD, flexDirection: 'row' },
+  pill: { borderWidth: 1, borderRadius: 999 },
   segment: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   text: { fontSize: 15 },
 });

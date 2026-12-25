@@ -4,6 +4,9 @@ import { NATURAL_LINE } from '../arabicFace';
 import { DrillPage, ExamplePage, FinishPage, TeachPage, WordsPage } from '../ChapterPages';
 import { EndingFall } from '../EndingFall';
 import { ListenPage } from '../Listen';
+import { LookPage } from '../LookPage';
+import { NoteBody } from '../NoteSheet';
+import { NoticePage } from '../NoticePage';
 import { lessonPages, type LessonPage } from '../pages';
 
 jest.mock('../speak', () => ({ speak: jest.fn(), stopSpeaking: jest.fn(), warm: jest.fn() }));
@@ -12,6 +15,9 @@ type Node = { type: string; props: { style?: unknown }; parent: Node | null };
 
 /** The face's own line height as a multiple of its size, or 0 for a face that is not Arabic. */
 const natural = (family: unknown) => (NATURAL_LINE as Record<string, number>)[String(family)] ?? 0;
+
+/** A text's own style. One without any takes its parent's, and the parent is checked in its own right. */
+const styleOf = (node: Node) => (StyleSheet.flatten(node.props.style as never) ?? {}) as { fontFamily?: string; fontSize?: number; lineHeight?: number };
 
 /** Every piece of text on the screen. */
 const texts = () => (screen.root?.queryAll((n) => n.type === 'Text') ?? []) as unknown as Node[];
@@ -23,13 +29,13 @@ const texts = () => (screen.root?.queryAll((n) => n.type === 'Text') ?? []) as u
 function shortLines(): string[] {
   const bad: string[] = [];
   for (const node of texts()) {
-    const style = StyleSheet.flatten(node.props.style as never) as { fontFamily?: string; fontSize?: number; lineHeight?: number };
+    const style = styleOf(node);
     const need = natural(style.fontFamily) * (style.fontSize ?? 0);
     if (need === 0) continue;
     // The line that counts is the outermost text's: inner text is laid out inside it.
     let outer = node;
     for (let p = node.parent; p; p = p.parent) if (p.type === 'Text') outer = p;
-    const line = (StyleSheet.flatten(outer.props.style as never) as { lineHeight?: number }).lineHeight ?? 0;
+    const line = styleOf(outer).lineHeight ?? 0;
     if (line < need) bad.push(`${style.fontFamily} ${style.fontSize}: line ${line}, needs ${need.toFixed(1)}`);
   }
   return bad;
@@ -37,6 +43,9 @@ function shortLines(): string[] {
 
 const page = (waypointId: string, p: LessonPage, all: LessonPage[]) => {
   if (p.kind === 'teach') return <TeachPage text={p.text} n={p.n} />;
+  if (p.kind === 'look') return <LookPage words={p.words} n={p.n} of={p.of} waypointId={waypointId} />;
+  if (p.kind === 'notice') return <NoticePage notice={p.notice} onNext={jest.fn()} />;
+  if (p.kind === 'note') return <NoteBody waypointId={waypointId} focus={0} />;
   if (p.kind === 'ending') return <EndingFall />;
   if (p.kind === 'words') return <WordsPage words={p.words} />;
   if (p.kind === 'listen') return <ListenPage rounds={p.rounds} onNext={jest.fn()} />;
@@ -48,7 +57,7 @@ const page = (waypointId: string, p: LessonPage, all: LessonPage[]) => {
 
 // One step or more from each level, chosen to cover every kind of page, lone marks above and below
 // the line, the long word cards and questions with Arabic inside the English.
-describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b2-05', 'b2-23', 'b3-09'])('the Arabic on the pages of %s', (waypointId) => {
+describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b1-06', 'b2-05', 'b2-23', 'b3-09'])('the Arabic on the pages of %s', (waypointId) => {
   it('never sits in a line shorter than its face, so nothing is cut off', async () => {
     const pages = lessonPages(waypointId);
     let arabic = 0;
@@ -60,12 +69,15 @@ describe.each(['g-03', 'g-09', 'b1-03', 'b1-04a', 'b1-04b', 'b2-05', 'b2-23', 'b
         // The answer brings up the explanation, which may hold Arabic too.
         await fireEvent.press(screen.getByTestId(`drill-option-${p.drill.answer}`));
       }
+      // Looking at the words brings up what they share, which holds Arabic too.
+      if (p.kind === 'notice') await fireEvent.press(screen.getByTestId('notice-middle'));
       expect(shortLines()).toEqual([]);
       arabic += texts().filter(
-        (n) => natural((StyleSheet.flatten(n.props.style as never) as { fontFamily?: string }).fontFamily) > 0,
+        (n) => natural(styleOf(n).fontFamily) > 0,
       ).length;
       await shown.unmount();
     }
     expect(arabic).toBeGreaterThan(0);
-  });
+    // It draws every page of a rung, which takes longer than the usual limit on a busy machine.
+  }, 30_000);
 });

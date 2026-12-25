@@ -41,12 +41,15 @@ const RULE_COLOURS: Record<TajweedRule, string> = {
   ghunnah: '#FF7E1E',
 };
 
+// Each of these builds the whole group of texts when read, so read each group once, not per rule.
+const { tajweedRuleNames: names, tajweedRuleDescriptions: descriptions, tajweedRuleExamples: examples } = copy;
+
 export const TAJWEED_RULES = (Object.keys(RULE_COLOURS) as TajweedRule[]).map((rule) => ({
   rule,
-  name: copy.tajweedRuleNames[rule],
-  description: copy.tajweedRuleDescriptions[rule],
+  name: names[rule],
+  description: descriptions[rule],
   colour: RULE_COLOURS[rule],
-  example: copy.tajweedRuleExamples[rule],
+  example: examples[rule],
 }));
 
 export type TajweedSegment = { text: string; rule?: TajweedRule };

@@ -16,6 +16,10 @@ import { loadCatalog, type LessonCatalog } from './lessons/catalog.js';
 import { loadReflections, type Reflections } from './reflections/reflections.js';
 import { publicReflectionRoutes } from './reflections/routes.js';
 import { adhkarAudioBaseUrl, adhkarAudioManifest } from './adhkar/audio.js';
+import { createMosqueFinder, type MosqueFinder } from './mosques/finder.js';
+import { geoapifySource } from './mosques/geoapify.js';
+import { overpassSource } from './mosques/overpass.js';
+import { mosqueRoutes } from './mosques/routes.js';
 import { publicAdhkarRoutes } from './adhkar/routes.js';
 import { rootsRoutes, rootsUnavailableRoutes } from './roots/routes.js';
 import type { Db } from './db/db.js';
@@ -59,6 +63,8 @@ export interface AppDeps {
    * only if TEACHER_LABS=1; leave that unset in production until their content is scholar-reviewed.
    */
   teacherLabs?: boolean;
+  /** Mosques nearby; built from the config when absent. */
+  mosques?: MosqueFinder;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -180,6 +186,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
 
   const content = deps.content;
+  // For whoever runs the server: is the Quran text copy current?
+  app.get('/health/content', async () => {
+    const copy = content?.copy;
+    return copy
+      ? { copy: copy.status(), synced_at: copy.syncedAt?.toISOString() ?? null }
+      : { copy: 'off', synced_at: null };
+  });
+
   await app.register(
     async (scope) => {
       await scope.register(rateLimit, cachedReadLimit);
@@ -247,6 +261,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (scope) => publicAdhkarRoutes(scope, adhkarAudio), {
     prefix: '/v1',
   });
+
+  const mosques =
+    deps.mosques ??
+    createMosqueFinder({
+      sources: [
+        ...(config.GEOAPIFY_API_KEY ? [geoapifySource({ key: config.GEOAPIFY_API_KEY })] : []),
+        ...config.OVERPASS_URLS.map((url) =>
+          overpassSource({ url, userAgent: config.OVERPASS_USER_AGENT }),
+        ),
+      ],
+      onFailure: (reason) => app.log.warn({ reason }, 'mosque map server failed'),
+    });
+  await app.register(async (scope) => mosqueRoutes(scope, mosques), { prefix: '/v1/mosques' });
 
   const userData = deps.userData;
   if (userData) {

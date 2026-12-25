@@ -6,6 +6,7 @@ type Args = Partial<Record<keyof typeof copy, unknown[][]>>;
 
 export const args: Args = {
   daysCount: [[1], [5]],
+  daysUnit: [[1], [5]],
   quranSelfLockAppsCount: [[1], [8]],
   quranSelfLockCategoriesCount: [[1], [2]],
   quranSelfLockWebsitesCount: [[1], [3]],
@@ -980,6 +981,9 @@ export const args: Args = {
   reciteCorrectWord: [[4]],
   recitePanelBody: [[1], [5]],
   recitePanelPlace: [["Al-Baqarah", 8, 12, 3]],
+  recitePanelPlacePages: [["Al-Baqarah", 8, 24, 3, 4]],
+  reciteAmountPages: [[1], [2]],
+  reciteEndsAt: [[9]],
   reciteListeningAyah: [[9]],
   reciteJoining: [[9, 10]],
   reciteDoneCounts: [
@@ -1064,7 +1068,10 @@ export const args: Args = {
   routePracticeOf: [[1, 3]],
   chapterPageOf: [[2, 12]],
   chapterPageGo: [[3, "the idea"]],
-  chapterCoverPages: [[12]],
+  lookTitleOf: [[1, 3]],
+  pictureCount: [['Pens', 3]],
+  pictureAway: [['A house']],
+  noticeLook: [['End']],
   chapterWordsTurned: [[2, 6]],
   chapterExampleOf: [[1, 3]],
   listenOf: [[1, 3]],

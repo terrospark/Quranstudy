@@ -13,7 +13,7 @@
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Jariya uses your location to calculate local prayer times and the direction of the Qibla.",
+        "NSLocationWhenInUseUsageDescription": "Jariya uses your location to calculate local prayer times and the direction of the Qibla, and to find mosques near you.",
         "UISupportedInterfaceOrientations": [
           "UIInterfaceOrientationPortrait",
           "UIInterfaceOrientationPortraitUpsideDown",

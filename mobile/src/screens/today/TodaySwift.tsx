@@ -1,7 +1,5 @@
 import { statTiles } from '../../features/today/statTiles';
-import { router } from '../../navigation/router';
-import { Button, RNHostView } from '@expo/ui/swift-ui';
-import { accessibilityLabel, buttonBorderShape, buttonStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { RNHostView } from '@expo/ui/swift-ui';
 import { copy } from '../../copy';
 import { useActiveLearnerId, useMe, useReflection, useDailyPortions } from '../../api/queries';
 import { usePlayer } from '../../audio/player';
@@ -10,13 +8,11 @@ import { RiverView } from '../../features/river/RiverView';
 import { haptics } from '../../haptics';
 import { useLearner } from '../../state/learner';
 import { useIsChildDevice } from '../../state/childDevice';
-import { settingsHref } from '../../ui/settingsHref';
 import { useNextUp } from '../../features/today/useNextUp';
 import { useTodayCards } from '../../features/today/useTodayCards';
-import { useJariya } from '../../theme/theme';
-import { liquidGlassAvailable } from '../../ui/native/liquidGlass';
 import { useColumns } from '../../ui/primitives/columns';
 import { SwiftError, SwiftScreen, SwiftTwoStacks } from '../../ui/swift';
+import { SettingsToolbarButton } from './SettingsToolbarButton';
 import { TodayBarSwift } from './TodayBarSwift';
 import { AdhkarStepSwift, AdhkarSwift, ReflectionSwift, RootOfTheDaySwift } from './cards';
 import { NextLessonSwift, NextUpSwift, ReviewSwift, StatTilesSwift } from './TodayCardsSwift';
@@ -28,24 +24,6 @@ import { useWelcome } from '../../state/welcome';
 import { useIsGuest } from '../../state/auth';
 import { PrayerCardSwift } from '../../features/prayer/PrayerCardSwift';
 import { fetchedThisRun, useStartupMark } from '../../ui/startupTiming';
-
-/** Today's header button as the board draws it: a round button with the sliders symbol; opens Settings (a child's own menu on a child's phone). */
-function SettingsToolbarButton() {
-  const j = useJariya();
-  const child = useIsChildDevice();
-  return (
-    <Button
-      systemImage="slider.horizontal.3"
-      onPress={() => router.navigate(settingsHref(child))}
-      modifiers={[
-        buttonStyle(liquidGlassAvailable() ? 'glass' : 'bordered'),
-        buttonBorderShape('circle'),
-        tint(j.ink),
-        accessibilityLabel(copy.profileAndSettings),
-      ]}
-    />
-  );
-}
 
 /** The Today tab as a SwiftUI screen (spec §4.6): the same data and rules as the React Native one. */
 export function TodaySwift() {

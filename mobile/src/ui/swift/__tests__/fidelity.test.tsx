@@ -1,6 +1,6 @@
 import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Text as RNText } from 'react-native';
+import { StyleSheet, Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { palette } from '../../../theme/palettes';
 import { shape } from '../../../theme/shape';
@@ -83,7 +83,7 @@ describe('what the native views need', () => {
     expect(card.find((m) => m.$type === 'cornerRadius')?.params[0]).toBe(shape.cardRadius);
     expect(card.find((m) => m.$type === 'padding')?.params[0]).toEqual({ horizontal: shape.cardPadding, vertical: shape.cardPadding });
     expect(card.find((m) => m.$type === 'strokeBorder')?.params[0]).toEqual(
-      expect.objectContaining({ style: { lineWidth: 1 }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
+      expect.objectContaining({ style: { lineWidth: StyleSheet.hairlineWidth }, shape: 'roundedRectangle', cornerRadius: shape.cardRadius }),
     );
     expect(card.some((m) => m.$type === 'glassEffect')).toBe(false);
   });

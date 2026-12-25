@@ -12,6 +12,7 @@ import { useAnnounce } from '../../ui/a11y';
 import { translationForDisplay } from '../reader/VerseTile';
 import { MushafAyah, type WordFrame } from '../teacher/MushafAyah';
 import type { AyahOf } from './ayahOf';
+import { PageNext } from './PageNext';
 
 /** The words of the ayah that answer it, or null when the ayah that came back does not hold them all. */
 export function wordsToFind(ayah: AyahOf, verse: Verse): Word[] | null {
@@ -115,16 +116,7 @@ export function AyahPage({ ayah, onNext }: { ayah: AyahOf; onNext: () => void })
               </Text>
             </View>
           ) : null}
-          <Pressable
-            testID="ayah-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="ayah-next" onPress={onNext} />
         </>
       ) : null}
     </View>
@@ -140,7 +132,6 @@ const styles = StyleSheet.create({
   slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 14, gap: 8 },
   meaning: { gap: 4 },
   translation: { fontFamily: font.display, fontSize: 18, lineHeight: 26, textAlign: 'center' },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },

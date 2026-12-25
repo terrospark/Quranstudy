@@ -11,7 +11,6 @@ export function ReviewCard({ due }: { due: number }) {
     <TodayRow
       testID="review-card"
       icon="target"
-      tone="gold"
       subtitle={copy.reviewStrengthen}
       title={count}
       label={`${copy.reviewStrengthen}, ${count}`}

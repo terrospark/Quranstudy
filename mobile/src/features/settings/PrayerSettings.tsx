@@ -7,9 +7,9 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Switch,
   View,
 } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { AccessibleTextInput as TextInput } from '../../ui/AccessibleTextInput';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
@@ -333,12 +333,11 @@ export function PrayerSettingsPanel() {
             {PRAYER_NAMES.map((prayer: PrayerName) => (
               <View key={prayer} style={[styles.switchRow, { borderTopColor: j.cardBorder }]}>
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.rowLabel, { color: j.ink }]}>{prayers[prayer]}</Text>
-                <Switch
+                <ThemedSwitch
                   testID={`prayer-enabled-${prayer}`}
                   accessibilityLabel={copy.prayerReminderAccessibilityLabel(prayers[prayer])}
                   value={settings.enabledPrayers[prayer]}
                   onValueChange={(enabled) => settings.setPrayerEnabled(prayer, enabled)}
-                  trackColor={{ true: j.accent, false: j.ringTrack }}
                 />
               </View>
             ))}

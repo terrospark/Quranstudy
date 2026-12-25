@@ -52,7 +52,7 @@ function Cycler({ children }: { children: ReactNode }) {
 
   // Off passes null: to useLook and useInLookPreview that is the same as no preview at all, and
   // the tree keeps its shape, so turning the cycler on does not remount the screens.
-  const look = step ? { ...lookOf(useThemeSettings.getState()), ...step } : null;
+  const look = step ? { ...lookOf(useThemeSettings.getState()), colour: null, trim: null, ...step } : null;
   return (
     <View
       testID="dev-look-root"

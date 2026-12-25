@@ -19,6 +19,7 @@ import { haptics } from '../../haptics';
 import { useIsChildDevice } from '../../state/childDevice';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
+import { mosquesText } from '../mosques/mosquesText';
 import { usePrayerData } from './usePrayerData';
 import { formatPrayerTime, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
@@ -53,7 +54,7 @@ export function PrayerCardSwift() {
       compact
       backdrop={
         <RNHostView>
-          <PrayerBackdrop times={prayer.times} />
+          <PrayerBackdrop times={prayer.times} now={prayer.now} timeZone={prayer.location?.timeZone} accent={colours.accent} />
         </RNHostView>
       }
     >
@@ -128,6 +129,22 @@ export function PrayerCardSwift() {
           ])}
         </HStack>
       ) : null}
+      {child ? null : (
+        <HStack
+          spacing={12}
+          modifiers={[
+            frame({ maxWidth: Infinity, minHeight: 44 }),
+            ...tappable(mosquesText.link, () => {
+              void haptics.select();
+              router.navigate('/prayer/mosques');
+            }),
+          ]}
+        >
+          <Text modifiers={[swiftFont('uiSemiBold', 14), foregroundStyle(j.ink)]}>{mosquesText.link}</Text>
+          <Spacer />
+          <Image systemName="chevron.forward" size={13} color={j.muted} />
+        </HStack>
+      )}
     </SwiftCard>
   );
 }

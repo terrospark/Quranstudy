@@ -278,7 +278,7 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
       </VStack>
       <Background.Content>
         <RNHostView>
-          <HeroBackdrop ink={c.ink} metal={j.gold} />
+          <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} />
         </RNHostView>
       </Background.Content>
     </Background>

@@ -44,3 +44,9 @@ export function withAlpha(color: string, alpha: number): string {
   const { r, g, b } = parse(color);
   return `rgba(${r},${g},${b},${alpha})`;
 }
+
+/** White or black, whichever reads better on `fill`; white wherever it passes. */
+export function inkOn(fill: string): string {
+  const white = contrast('#FFFFFF', fill);
+  return white >= 4.5 || white >= contrast('#000000', fill) ? '#FFFFFF' : '#000000';
+}

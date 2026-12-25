@@ -8,8 +8,9 @@
  */
 import { register } from 'node:module';
 import { createHash } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { shareLines } from './readers.mjs';
 
 process.removeAllListeners('warning'); // quiet Node's 'reparsing as ES module' note
 register('./hooks.mjs', import.meta.url);
@@ -21,10 +22,12 @@ const { CHAPTERS } = await load('chapters.ts');
 const { PRACTICE } = await load('practice.ts');
 const { splitRuns } = await load('pages.ts');
 const { STORY } = await load('story.ts');
+const { NOTICE } = await load('content/notice.ts');
 
 export const keyFor = (text) => createHash('sha1').update(text.normalize('NFC')).digest('hex').slice(0, 16);
 
 const lines = new Map();
+const wrong = new Set(); // places that show a wrong choice
 const add = (text, where) => {
   const t = text.normalize('NFC').trim();
   // Skip non-Arabic text and suffix fragments such as ـكَ, which cannot be spoken alone.
@@ -40,11 +43,22 @@ for (const c of CHAPTERS) {
   c.examples.forEach((x, i) => add(x.ar, `${c.id}.example${i}`));
 }
 for (const [id, story] of Object.entries(STORY)) story.forEach((l, i) => add(l.ar, `${id}.story${i}`));
+for (const [id, notice] of Object.entries(NOTICE)) {
+  notice.words.forEach((w, i) => add(w.ar, `${id}.notice${i}`));
+  for (const said of [notice.shares, ...Object.values(notice.also ?? {})]) {
+    for (const r of splitRuns(said)) if (r.ar) add(r.text, `${id}.notice`);
+  }
+}
 for (const drills of Object.values(PRACTICE)) {
   for (const d of drills) {
     // A gap sentence is spoken whole, with the right answer in the gap.
     if (d.ar) add(d.optionsAr ? d.ar.replace(/ـ{2,}/, d.options[d.answer]) : d.ar, d.id);
-    if (d.optionsAr) d.options.forEach((o, i) => add(o, `${d.id}.option${i}`));
+    if (d.optionsAr) {
+      d.options.forEach((o, i) => {
+        if (i !== d.answer) wrong.add(`${d.id}.option${i}`);
+        add(o, `${d.id}.option${i}`);
+      });
+    }
   }
 }
 
@@ -64,6 +78,14 @@ const out = [...lines.values()].map((l) => {
   if (!LETTER_NAMES[l.text]) throw new Error(`${l.text} (${l.where[0]}) has no vowel mark and no name in LETTER_NAMES`);
   return { ...l, say: LETTER_NAMES[l.text] };
 });
+
+// Who reads it, and whether it is only ever a wrong choice, so that the reader does not "correct" it.
+const before = existsSync(`${here}/lines.json`) ? JSON.parse(readFileSync(`${here}/lines.json`, 'utf8')) : [];
+const reader = shareLines(out, Object.fromEntries(before.filter((l) => l.reader).map((l) => [l.key, l.reader])));
+for (const l of out) {
+  l.reader = reader.get(l.key);
+  if (l.where.every((w) => wrong.has(w))) l.wrong = true;
+}
 writeFileSync(`${here}/lines.json`, JSON.stringify(out, null, 1) + '\n');
 
 // Lines whose clip is not in the app yet. They stay silent there until the notebook is run again

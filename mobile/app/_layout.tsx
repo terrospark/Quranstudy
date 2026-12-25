@@ -9,6 +9,7 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { queryClient } from '../src/api/queryClient';
 import { startDownloads } from '../src/audio/downloads/queue';
+import { startQuranDownload } from '../src/quran/download';
 import { dropPastDays, persistOptions } from '../src/api/persistCache';
 import { batchTodayOnReturn, useWarmToday } from '../src/api/warmToday';
 import { useQuranLockSync } from '../src/features/quranLock/useQuranLockSync';
@@ -39,6 +40,8 @@ import { usePrefetchAdhkarQuran } from '../src/features/adhkar/prefetchQuran';
 import { DevLookCycler } from '../src/dev/LookCycler';
 import { addReciteBenchmarkMenuItem } from '../src/native/jariyaRecite';
 import { useContentDimensions } from '../src/ui/primitives/contentWidth';
+import { GlossyCards } from '../src/ui/primitives/finish';
+import { StatusBarScreen, stackStatusBar } from '../src/ui/ScreenStatusBar';
 
 // Dev builds only: "Recite: time the model" in the dev menu.
 addReciteBenchmarkMenuItem();
@@ -111,14 +114,17 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
       <WebColumn>
       <Stack
         key={language}
-        screenLayout={({ route, children }) => (
-          <HoldForFonts name={route.name} print={(route.params as { print?: string } | undefined)?.print}>{children}</HoldForFonts>
+        screenLayout={({ route, navigation, children }) => (
+          <StatusBarScreen navigation={navigation}>
+            <HoldForFonts name={route.name} print={(route.params as { print?: string } | undefined)?.print}>{children}</HoldForFonts>
+          </StatusBarScreen>
         )}
         screenOptions={{
           headerShown: false,
           presentation: 'card',
           animation: 'default',
           contentStyle: { backgroundColor: j.bg },
+          ...stackStatusBar(j.dark),
         }}
       >
         {/* Guests read, listen and browse: these screens never need an account. */}
@@ -161,6 +167,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="mushaf-style" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="offline-mushaf" options={{ ...sheet, sheetAllowedDetents: [0.75, 1] }} />
         <Stack.Screen name="prayer/qibla" />
+            <Stack.Screen name="prayer/mosques" />
         <Stack.Screen name="root/[letters]" />
         {/* Ḥiṣn al-Muslim's book of chapters; guests can read it too. */}
         <Stack.Screen name="adhkar/index" />
@@ -254,6 +261,7 @@ export default function RootLayout() {
     markStartup('fonts loaded');
     // After the first screen is drawable: reads what reciters are on the phone and resumes downloads.
     startDownloads();
+    startQuranDownload();
   }, [fontsReady]);
   // Not waiting for the fonts here: the sign-in check, the saved answers and Today's request start at
   // once, alongside them. Gate holds the screens back until the fonts are in; the intro draws no text.
@@ -264,7 +272,9 @@ export default function RootLayout() {
         {/* Development only: a three-finger tap draws the app in each theme. Does nothing in a release. */}
         <DevLookCycler>
           <ThemeStatusBar />
-          <Gate fontsReady={appFonts.first} />
+          <GlossyCards mild>
+            <Gate fontsReady={appFonts.first} />
+          </GlossyCards>
           {!introDone && <JeemIntro onDone={finishIntro} />}
         </DevLookCycler>
       </PersistQueryClientProvider>

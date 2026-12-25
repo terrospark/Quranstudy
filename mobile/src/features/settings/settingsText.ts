@@ -50,8 +50,8 @@ export const settingsText = {
   get paperNight() {
     return t('tafsirNightStyle');
   },
-  get accentAndPresets() {
-    return t('settingsScreen.accentAndPresets');
+  get themeAndColour() {
+    return t('settingsScreen.themeAndColour');
   },
   get dockPages() {
     return t('unitPages');

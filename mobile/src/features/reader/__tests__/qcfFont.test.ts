@@ -368,12 +368,23 @@ describe('Offline Mushaf Pack Downloader', () => {
     }
   });
 
-  it('persists and reads back cached page verse JSON for offline Mushaf reading', async () => {
-    const { writeCachedPageVerses, readCachedPageVerses } = require('../qcfFont');
-    const sample = [{ id: 1, verseKey: '1:1', pageNumber: 1 }];
-    writeCachedPageVerses(1, 20, sample);
-    const restored = await readCachedPageVerses(1, 20);
-    expect(restored).toEqual(sample);
+  it('saves a pack without registering its fonts, and does not count a font past its 7 days', async () => {
+    const fsMod = require('expo-file-system');
+    const { downloadJuzFonts, getOfflineMushafStats, clearQcfFontCache } = require('../qcfFont');
+    await downloadJuzFonts(1);
+    expect(Font.loadAsync).not.toHaveBeenCalled();
+    await clearQcfFontCache();
+    new fsMod.Directory(fsMod.Paths.cache, 'qcf-v2').create();
+    const day = 24 * 60 * 60 * 1000;
+    fsMod.Directory.listing = [
+      { name: 'p1.ttf', size: 2_000_000, modificationTime: Date.now() - day },
+      { name: 'p2.ttf', size: 2_000_000, modificationTime: Date.now() - 8 * day },
+    ];
+    try {
+      expect(getOfflineMushafStats()).toMatchObject({ downloadedCount: 1, totalSizeMb: 2 });
+    } finally {
+      fsMod.Directory.listing = null;
+    }
   });
 
   it('turns SurahBanner into a smart surah selection chip when onPress is provided', async () => {

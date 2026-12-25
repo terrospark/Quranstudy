@@ -29,6 +29,13 @@ function chain(code: LanguageCode): LanguageCode[] {
   return out;
 }
 
+/**
+ * The characters that mean something to the message parser: arguments, tags and quoting. Text
+ * with none of them always formats to itself, so it is returned as it is. Most messages are like
+ * that, and parsing each one was a visible part of the app's opening time.
+ */
+const MESSAGE_SYNTAX = /[{}<>']/;
+
 function compile(code: LanguageCode, key: MessageKey): IntlMessageFormat | null | undefined {
   const id = `${code}\u0000${key}`;
   if (compiled.has(id)) return compiled.get(id);
@@ -51,6 +58,8 @@ function compile(code: LanguageCode, key: MessageKey): IntlMessageFormat | null 
  */
 export function formatMessage(code: LanguageCode, key: MessageKey, params?: Params): string {
   for (const c of chain(code)) {
+    const source = messagesFor(c)[key];
+    if (source !== undefined && !MESSAGE_SYNTAX.test(source)) return source;
     const fmt = compile(c, key);
     if (!fmt) continue;
     try {

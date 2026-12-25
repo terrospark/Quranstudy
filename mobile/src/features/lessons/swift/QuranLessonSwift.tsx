@@ -163,7 +163,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
         </SwiftCard>
         <VStack spacing={10} modifiers={[frame({ maxWidth: Infinity })]}>
           {v.options.map((opt, i) => {
-            const ink = opt.mark === 'right' ? j.buttonInk : opt.mark === 'wrong' ? j.error : opt.mark === 'tried' ? j.muted : j.ink;
+            const ink = opt.mark === 'right' ? j.rightInk : opt.mark === 'wrong' ? j.error : opt.mark === 'tried' ? j.muted : j.ink;
             return (
               <Button
                 key={i}
@@ -173,7 +173,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
                 modifiers={[
                   buttonStyle(opt.mark === 'right' ? 'borderedProminent' : 'bordered'),
                   buttonBorderShape('roundedRectangle'),
-                  tint(opt.mark === 'right' ? j.chipOn : opt.mark === 'wrong' ? j.error : j.ink),
+                  tint(opt.mark === 'right' ? j.right : opt.mark === 'wrong' ? j.error : j.ink),
                   accessibilityLabel(opt.label),
                   ...(opt.mark === 'right'
                     ? [accessibilityValue(copy.quizCorrect)]
@@ -199,7 +199,7 @@ export function QuranLessonSwift({ lessonId, onClose }: { lessonId: string; onCl
               <Text
                 modifiers={[
                   swiftFont('uiSemiBold', 14),
-                  foregroundStyle(feedback.tone === 'right' ? j.chipOn : feedback.tone === 'revealed' ? j.accent : j.error),
+                  foregroundStyle(feedback.tone === 'right' ? j.right : feedback.tone === 'revealed' ? j.accent : j.error),
                 ]}
               >
                 {feedback.status}

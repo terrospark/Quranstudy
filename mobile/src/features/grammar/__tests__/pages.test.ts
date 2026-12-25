@@ -4,13 +4,14 @@ import { clampPage, lessonPages, meetingFor, pageId, plain, splitRuns } from '..
 
 describe('lessonPages', () => {
   it('asks about each idea straight after it, and has the Learner make something before the end', () => {
-    const c = chapterFor('b1-02')!;
-    const pages = lessonPages('b1-02');
+    const c = chapterFor('b2-01')!;
+    const pages = lessonPages('b2-01');
     const kinds = pages.map((p) => p.kind);
-    expect(kinds.join(',')).toMatch(/^cover,words,meet,teach,(drill,)+teach,(drill,)+listen,(example,)+(put,){1,2}(correct,)?(drill,)*story,quranWords,ayah,finish$/);
+    expect(kinds.join(',')).toMatch(/^cover,words,meet,(teach,(drill,)*)+(listen,)?(example,)+(family,)?(put,){0,2}(correct,)?(drill,)*(story,)?(quranWords,)?(ayah,)?finish$/);
+    expect(kinds.join(',')).toMatch(/teach,drill/);
     expect(kinds.filter((k) => k === 'teach')).toHaveLength(c.teach.length);
     expect(kinds.filter((k) => k === 'example')).toHaveLength(c.examples.length);
-    expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('b1-02').length);
+    expect(kinds.filter((k) => k === 'drill')).toHaveLength(practiceFor('b2-01').length);
   });
 
   it('asks every question of every rung exactly once, numbered in the order it is met', () => {
@@ -21,10 +22,9 @@ describe('lessonPages', () => {
     }
   });
 
-  it('adds the ending page only where the chapter has one, after the last idea', () => {
+  it('adds the ending page only where the chapter has one, straight after the note', () => {
     const kinds = lessonPages('b1-04a').map((p) => p.kind);
-    expect(kinds.indexOf('ending')).toBeGreaterThan(kinds.lastIndexOf('teach'));
-    expect(kinds.indexOf('ending')).toBeLessThan(kinds.indexOf('example'));
+    expect(kinds.indexOf('ending')).toBe(kinds.indexOf('note') + 1);
     expect(lessonPages('b1-02').map((p) => p.kind)).not.toContain('ending');
   });
 

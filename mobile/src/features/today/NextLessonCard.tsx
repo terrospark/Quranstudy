@@ -18,7 +18,6 @@ export function NextLessonCard({ lesson }: { lesson: TodayLesson }) {
     <TodayRow
       testID="lesson-card"
       icon="journey"
-      tone="gold"
       subtitle={line}
       title={copy.fatihahSit}
       label={`${line}, ${copy.fatihahSit}`}

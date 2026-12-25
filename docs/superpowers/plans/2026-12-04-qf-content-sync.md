@@ -1,5 +1,9 @@
 # QF Content Sync Implementation Plan
 
+> **2026-12-25:** built in part, see ADR 0032. The copy is stored as compressed blocks (`qf.blocks`)
+> instead of `qf.records`, so the views under "Interfaces for the search plan" do not exist. Tafsirs
+> are not synced, and page fonts (Task 9) still expire after seven days.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The server keeps a local copy of the Quran Foundation content Jariya reads (Quran text, word data, Mushaf layouts, translations, word-by-word, tafsirs) in Postgres through QF Content Sync, re-synced daily (the terms require at least every 7 days), and serves verses and tafsir from that copy. The live QF API stays as the sync source and as the fallback when the copy is missing or expired.

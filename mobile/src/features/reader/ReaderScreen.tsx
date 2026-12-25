@@ -6,7 +6,6 @@ import { playOrToggleAyah } from './ayahActions';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { AccessibilityInfo, Animated, AppState, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId, useChapters, useChapterStart, useMarkDone, useRecitation, useVerses, useVersesByPage, useDailyPortion } from '../../api/queries';
 import { useKnownWords } from '../../api/vocab';
@@ -75,6 +74,7 @@ import { localDate } from '../../api/dates';
 import { useGuestNudges } from '../guest/guestNudges';
 import { inMvp } from '../mvp';
 import { useContentDimensions } from '../../ui/primitives/contentWidth';
+import { ScreenStatusBar } from '../../ui/ScreenStatusBar';
 
 const PILL_HEIGHT = 56;
 /** Height of the Freeroam bar before it has been measured: buttons, padding and the home indicator. */
@@ -921,7 +921,7 @@ function ReaderScreenBody({ chapter, initialVerse, initialPage, initialPrint }: 
   return (
     <View testID="reader-root" style={[styles.root, { backgroundColor: isMushafMode ? mushafStyle.page : readerBackground(readerStyle, j.bg, readerColors.background) }]}>
       {keepScreenOn && <KeepReaderScreenAwake />}
-      <StatusBar
+      <ScreenStatusBar
         hidden={headerHidden}
         style={isMushafMode ? (mushafStyle.isDark ? 'light' : 'dark') : j.dark ? 'light' : 'dark'}
         animated={!reduceMotion}

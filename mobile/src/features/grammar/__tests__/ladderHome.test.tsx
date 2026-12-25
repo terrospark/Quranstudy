@@ -141,6 +141,25 @@ describe('the ladder on the Learn tab', () => {
     expect(useRoute.getState().done.L2).toEqual(ground);
   });
 
+  it('offers the way past the letters right under the first card, and moves it down once something is done', async () => {
+    const order = () => screen.getAllByTestId(/^(ladder-today|ladder-skip|ladder-climb)$/).map((n) => n.props.testID);
+    const view = await render(<LadderHome />);
+    expect(order()).toEqual(['ladder-today', 'ladder-skip', 'ladder-climb']);
+    expect(screen.getByText(copy.ladderClimb)).toBeTruthy();
+    await view.unmount();
+    useRoute.setState({ done: { L1: ['g-01'] }, climbs: {} });
+    await render(<LadderHome />);
+    expect(order()).toEqual(['ladder-today', 'ladder-climb', 'ladder-skip']);
+    expect(screen.getByText(copy.ladderGoOn)).toBeTruthy();
+  });
+
+  it('keeps the undo where the Learner tapped', async () => {
+    await render(<LadderHome />);
+    await fireEvent.press(screen.getByTestId('ladder-can-read'));
+    const order = screen.getAllByTestId(/^(ladder-today|ladder-can-read-undo|ladder-climb)$/).map((n) => n.props.testID);
+    expect(order).toEqual(['ladder-today', 'ladder-can-read-undo', 'ladder-climb']);
+  });
+
   it('says which level the Learner is on to a screen reader, not only with a dot', async () => {
     await render(<LadderHome />);
     expect(screen.getByTestId('ladder-level-head-0').props.accessibilityLabel).toContain(copy.ladderHere);

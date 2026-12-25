@@ -8,9 +8,12 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { ENDING_BEFORE, endingFor, type BeforeId } from './ending';
 import { AR, arLine } from './arabicFace';
+import { signsOf } from './signs';
+import { TaughtWord } from './TaughtWord';
 
 const TRACK = 132;
 const LINE = 64;
@@ -31,7 +34,8 @@ export function EndingFall() {
   const [before, setBefore] = useState<BeforeId>('none');
   const [known, setKnown] = useState(true);
   const e = endingFor({ before, known });
-  const colour = e.place === 'above' ? j.gold : j.teal;
+  // The bead of the word itself: the same colours in every theme.
+  const ink = e.place === 'above' ? j.signs.gold : j.signs.teal;
 
   const y = useSharedValue<number>(TOP[e.place]);
   const twinY = useSharedValue<number>(TOP[e.place] + TWIN[e.place]);
@@ -65,20 +69,12 @@ export function EndingFall() {
         {copy.endingFallTitle}
       </Text>
       <View style={styles.stage}>
-        <Text
-          testID="ending-before-word"
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.before, { color: j.soft, opacity: e.before ? 1 : 0 }]}
-        >
-          {e.before}
-        </Text>
-        <Text testID="ending-word" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.word, { color: j.ink }]}>
-          {e.word}
-        </Text>
+        {e.before ? <TaughtWord testID="ending-before-word" text={e.before} size={34} color={j.soft} /> : null}
+        <TaughtWord testID="ending-word" text={e.word} size={46} signs={signsOf(e.word)} />
         <View testID="ending-beads" accessible accessibilityLabel={beadLabel} style={styles.track}>
           <View style={[styles.line, { backgroundColor: j.ink }]} />
-          <Animated.View style={[styles.bead, { backgroundColor: colour, borderColor: j.card }, twinStyle]} />
-          <Animated.View style={[styles.bead, { backgroundColor: colour, borderColor: j.card }, beadStyle]} />
+          <Animated.View style={[styles.bead, { backgroundColor: ink.seat, borderColor: ink.mark }, twinStyle]} />
+          <Animated.View style={[styles.bead, { backgroundColor: ink.seat, borderColor: ink.mark }, beadStyle]} />
         </View>
       </View>
       <Text testID="ending-english" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.english, { color: j.ink }]}>
@@ -162,9 +158,7 @@ export function EndingFall() {
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 16, paddingVertical: 16, borderRadius: 24, gap: 10 },
   section: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
-  stage: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: TRACK + 8 },
-  before: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31) },
-  word: { fontFamily: AR, fontSize: 46, lineHeight: arLine(46) },
+  stage: { ...quranLtr, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: TRACK + 8 },
   track: { width: BEAD + 6, height: TRACK },
   line: { position: 'absolute', left: 0, right: 0, top: LINE, height: 3, borderRadius: 2 },
   bead: { position: 'absolute', left: 3, top: 0, width: BEAD, height: BEAD, borderRadius: BEAD / 2, borderWidth: 2 },

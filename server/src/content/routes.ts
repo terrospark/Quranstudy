@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
+import type { ContentCopy } from './local/contentCopy.js';
+import { canServe, IncompleteCopy, type LocalContent } from './local/localContent.js';
 import { versesToAudioFiles } from './recitationTimings.js';
 import { toTafsir, TAFSIR_LANGUAGES, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
 
@@ -12,6 +14,8 @@ export interface ContentRouteDeps {
   cache: ContentCache;
   /** Public audio-source APIs use fixed hosts; injected separately for tests. */
   externalFetch?: typeof fetch;
+  /** The server's own synced copy. Without one, or when it is too old, everything is read live. */
+  copy?: ContentCopy | null;
 }
 
 // ---- Validation ------------------------------------------------------------------------------
@@ -330,13 +334,58 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     } catch (err) {
       if (err instanceof UpstreamError) {
         const status = err.status === 404 ? 404 : 502;
-        return reply.status(status).send({
+        // Returned, not sent: `fromCopy` may still put an older copy in its place.
+        void reply.status(status);
+        return {
           error: {
             code: status === 404 ? 'not_found' : 'upstream_error',
             message: status === 404 ? 'Not found' : 'Quran content is temporarily unavailable',
           },
-        });
+        };
       }
+      throw err;
+    }
+  }
+
+  /**
+   * Answers from the server's own copy while that is at most a day old, and says so with `synced`:
+   * only such text may be kept as an offline copy on a phone. Otherwise the request is read live,
+   * and an older copy that is still allowed stands in, unmarked, when that fails.
+   */
+  async function fromCopy(
+    reply: FastifyReply,
+    name: string,
+    q: { language: string; translations?: string | undefined },
+    build: (content: LocalContent, translations: number[]) => Promise<object>,
+    live: () => Promise<unknown>,
+  ) {
+    const { copy } = deps;
+    const translations = q.translations?.split(',').map(Number) ?? [];
+    if (!copy?.usable || !canServe(q.language, translations)) return live();
+    const recentForMs = copy.recentForMs;
+    if (recentForMs === 0) {
+      const answer = await live();
+      if (reply.statusCode < 500) return answer;
+      try {
+        const old = await build(copy.content, translations);
+        void reply.status(200).header('cache-control', 'no-store');
+        return old;
+      } catch (err) {
+        if (err instanceof IncompleteCopy) return answer;
+        throw err;
+      }
+    }
+    try {
+      const key = `copy:${copy.version}|${name}|${translations.join(',')}`;
+      const { value, remainingSeconds } = await cache.getOrLoad(key, async () => ({
+        ...(await build(copy.content, translations)),
+        synced: true,
+      }));
+      const maxAge = Math.min(remainingSeconds, Math.floor(recentForMs / 1000));
+      void reply.header('cache-control', `public, max-age=${maxAge}`);
+      return value;
+    } catch (err) {
+      if (err instanceof IncompleteCopy) return live();
       throw err;
     }
   }
@@ -645,12 +694,21 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
         `page must be at most ${MUSHAF_PAGE_COUNTS[q.mushaf]} for mushaf ${q.mushaf}`,
       );
     }
-    return proxy(reply, `/verses/by_page/${page}`, {
-      ...verseQuery(q),
-      ...(q.mushaf !== undefined ? { mushaf: String(q.mushaf) } : {}),
-      page: String(q.page),
-      per_page: String(q.per_page),
-    });
+    const print = q.mushaf ?? 1;
+    return fromCopy(
+      reply,
+      `page ${page} of ${print}, ${q.page}/${q.per_page}`,
+      q,
+      (content, translations) =>
+        content.byPage(page, { translations, mushaf: print, page: q.page, perPage: q.per_page }),
+      () =>
+        proxy(reply, `/verses/by_page/${page}`, {
+          ...verseQuery(q),
+          ...(q.mushaf !== undefined ? { mushaf: String(q.mushaf) } : {}),
+          page: String(q.page),
+          per_page: String(q.per_page),
+        }),
+    );
   });
 
   app.get('/chapters/:id/verses', async (req, reply) => {
@@ -659,11 +717,19 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       z.object({ language, translations: translationIds, ...pagination }).strict(),
       req.query,
     );
-    return proxy(reply, `/verses/by_chapter/${id}`, {
-      ...verseQuery(q),
-      page: String(q.page),
-      per_page: String(q.per_page),
-    });
+    return fromCopy(
+      reply,
+      `chapter ${id}, ${q.page}/${q.per_page}`,
+      q,
+      (content, translations) =>
+        content.byChapter(id, { translations, mushaf: 1, page: q.page, perPage: q.per_page }),
+      () =>
+        proxy(reply, `/verses/by_chapter/${id}`, {
+          ...verseQuery(q),
+          page: String(q.page),
+          per_page: String(q.per_page),
+        }),
+    );
   });
 
   app.get('/juzs/:juz/verses', async (req, reply) => {
@@ -682,7 +748,13 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/verses/:key', async (req, reply) => {
     const { key } = parse(z.object({ key: verseKey }), req.params);
     const q = parse(z.object({ language, translations: translationIds }).strict(), req.query);
-    return proxy(reply, `/verses/by_key/${key}`, verseQuery(q));
+    return fromCopy(
+      reply,
+      `verse ${key}`,
+      q,
+      (content, translations) => content.byKey(key, { translations, mushaf: 1 }),
+      () => proxy(reply, `/verses/by_key/${key}`, verseQuery(q)),
+    );
   });
 
   app.get('/translations', async (req, reply) => {

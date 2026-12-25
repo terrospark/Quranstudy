@@ -9,10 +9,12 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Column } from '../../ui/primitives/Column';
 import { DrillPage } from './ChapterPages';
+import { coverPicture } from './content/pictures';
 import { RoundBack, leaveGrammar } from './grammarNav';
 import { placedAt, placementOver, placementQuestions, rungsBelow } from './placement';
 import { waypointById, waypointLabel } from './route';
 import { useDone, useRoute, useRouteLearnerId } from './routeStore';
+import { hueOf, StarStage } from './StarStage';
 
 /**
  * Find your step (ADR 0022): a short check for a Learner who is not a beginner. Questions climb the
@@ -56,6 +58,9 @@ export function PlacementScreen() {
         <Column wide style={styles.content}>
           {!begun ? (
             <View style={styles.block} testID="placement-intro">
+              <View style={styles.stage}>
+                <StarStage use={{ name: 'goingTo' }} size={200} hue={0} hidden />
+              </View>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.ink }]}>
                 {copy.placeIntro}
               </Text>
@@ -75,6 +80,9 @@ export function PlacementScreen() {
             />
           ) : (
             <View style={styles.block} testID="placement-result">
+              <View style={styles.stage}>
+                <StarStage use={(rung && coverPicture(rung.id)) ?? { name: 'star' }} size={200} hue={rung ? hueOf(rung.id) : 0} hidden />
+              </View>
               {rung ? (
                 <>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.label, { color: j.soft }]}>
@@ -142,6 +150,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   content: { gap: 16, paddingTop: 8 },
   block: { gap: 12, paddingTop: 24 },
+  stage: { alignItems: 'center', paddingBottom: 8 },
   label: { fontFamily: font.uiSemiBold, fontSize: 13, lineHeight: 18 },
   big: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },

@@ -35,3 +35,8 @@ it("on a child's phone the city row is plain text: nothing to press, nowhere to 
   await fireEvent.press(screen.getByText(/^London, next is Asr at .+$/));
   expect(router.navigate).not.toHaveBeenCalled();
 });
+
+it("does not offer the mosque finder on a child's phone", async () => {
+  await render(<PrayerCard />);
+  expect(screen.queryByText('Mosques nearby')).toBeNull();
+});

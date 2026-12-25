@@ -47,6 +47,11 @@ by **Dr. V. Abdur Rahim**. The explanations, words, examples and drills are writ
 Jariya; nothing is copied from the books. Not made or endorsed by Dr. Abdur Rahim or the Islamic
 University of Madinah.
 
+## Mosques nearby
+Mosque names and places are from **OpenStreetMap** (https://www.openstreetmap.org/copyright),
+© OpenStreetMap contributors, available under the **Open Database License (ODbL)**. Some searches are
+powered by **Geoapify** (https://www.geoapify.com/).
+
 ## Adhkar
 The supplications and remembrances are from **Ḥiṣn al-Muslim** (Fortress of the Muslim) by
 **Saʿīd ibn Wahf al-Qaḥṭānī**. The Arabic text, English translation and transliteration come from
@@ -124,9 +129,10 @@ The book was found through the **Islamic Pro - Azkar API** dataset
   (`mobile/assets/fonts/OFL-NotoNastaliqUrdu.txt`). Draws the IndoPak script option.
 - **Scheherazade New** by SIL Global, SIL Open Font License 1.1
   (`mobile/assets/fonts/OFL-ScheherazadeNew.txt`). Draws the Naskh and Modern spelling scripts.
-- **Aref Ruqaa** by the Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), SIL
-  Open Font License 1.1 (`mobile/assets/fonts/OFL-ArefRuqaa.txt`). Draws the Arabic title of
-  Ḥiṣn al-Muslim on Today in Ruqʿah.
+- **Reem Kufi** by the Reem Kufi Project Authors (https://github.com/aliftype/reem-kufi) and
+  **Noto Naskh Arabic** by the Noto Project Authors (https://github.com/notofonts/arabic), both SIL
+  Open Font License 1.1 (`mobile/assets/fonts/OFL-ReemKufi.txt`, `OFL-NotoNaskhArabic.txt`), each cut
+  to one weight. They draw the Arabic title and the adhkar of Ḥiṣn al-Muslim.
 - **Surah name font v2** from the **Quranic Universal Library** by Tarteel and contributors
   (https://qul.tarteel.ai), cut down to its 114 surah-name glyphs (`mobile/assets/fonts/SurahNames.ttf`).
   Draws surah names in the surah chooser. Licence still being confirmed with QUL.

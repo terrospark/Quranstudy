@@ -1,6 +1,5 @@
 import { QuranText } from '../../ui/QuranText';
 import { router } from '../../navigation/router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +25,7 @@ import { rootSummary } from './rootSummary';
 import { rootText } from './rootText';
 import { RootWordTile } from './RootWordTile';
 import { chapterOfPath } from './useRootOfTheDayCard';
+import { ScreenStatusBar } from '../../ui/ScreenStatusBar';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/read'));
 
@@ -94,7 +94,7 @@ export function RootScreen({ letters }: { letters: string }) {
   );
 
   const hero = heroColours(j);
-  const heroFill = hero.stops[0];
+  const heroFill = hero.fill;
   const heroInk = hero.ink;
   const lightBar = contrast('#FFFFFF', heroFill) >= contrast('#000000', heroFill);
 
@@ -277,7 +277,7 @@ export function RootScreen({ letters }: { letters: string }) {
 
   return (
     <View style={[styles.root, { backgroundColor: j.bg }]}>
-      <StatusBar style={lightBar ? 'light' : 'dark'} />
+      <ScreenStatusBar style={lightBar ? 'light' : 'dark'} />
       <FlatList
         ref={list}
         testID="root-list"

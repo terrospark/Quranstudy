@@ -1,5 +1,5 @@
 import { router } from '../../navigation/router';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { confirmAction } from '../../platform/confirm';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
@@ -10,6 +10,7 @@ import { copy } from '../../copy';
 import { t } from '../../i18n/store';
 import { sheet } from './sheetStyles';
 import { offlineText } from './text/readerWords';
+import { countSavedPages, downloadQuranNow, QURAN_PAGES, stopQuranDownload, useQuranDownload } from '../../quran/download';
 import {
   JUZ_PAGE_RANGES,
   isQcfJuzCached,
@@ -25,10 +26,67 @@ function downloadingLine(task: BatchTask, done: number, total: number): string {
   return offlineText('downloadingJuz', { n: task, done, total });
 }
 
+/** The saved text: how much is here, what it is waiting for, and the one button that applies. */
+function QuranTextCard() {
+  const j = useJariya();
+  const { saved, status } = useQuranDownload();
+  useEffect(countSavedPages, []);
+  const complete = saved >= QURAN_PAGES;
+  const running = status === 'running' && !complete;
+  const waiting = complete ? null
+    : status === 'waitingForWifi' ? offlineText('textWifi')
+    : status === 'offline' ? offlineText('textOffline')
+    : status === 'paused' ? offlineText('textPaused')
+    : null;
+  return (
+    <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
+      <View style={styles.cardHeader}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
+          {offlineText('text')}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardSubtitle, { color: j.muted }]}>
+          {complete ? offlineText('textReady') : offlineText('textSome', { n: saved })}
+        </Text>
+        {waiting && (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardSubtitle, { color: j.muted }]}>{waiting}</Text>
+        )}
+      </View>
+      <View style={[styles.progressTrack, { backgroundColor: j.ringTrack }]}>
+        <View style={[styles.progressBar, { width: `${Math.round((saved / QURAN_PAGES) * 100)}%`, backgroundColor: j.accent }]} />
+      </View>
+      {running ? (
+        <View style={styles.downloadingRow}>
+          <ActivityIndicator size="small" color={j.accent} />
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.downloadingText, { color: j.ink }]}>
+            {offlineText('textRunning')}
+          </Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void stopQuranDownload()} style={styles.cancelBtn}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: j.muted, fontFamily: 'Inter-SemiBold' }}>
+              {copy.cancel}
+            </Text>
+          </Pressable>
+        </View>
+      ) : !complete && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            void haptics.tick();
+            void downloadQuranNow();
+          }}
+          style={[styles.primaryBtn, { backgroundColor: j.buttonFill }]}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.primaryBtnText, { color: j.buttonInk }]}>
+            {offlineText('textNow')}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 /**
- * Offline Mushaf Pack manager.
- * Allows downloading the entire 604-page Madinah Mushaf font pack (~45 MB) or individual
- * Juz packs (~1.5 MB/Juz) for guaranteed zero-network offline reading across all 604 pages.
+ * What of the Quran is kept on the phone: its text, which is fetched by itself, and the page
+ * fonts of the Madinah Mushaf (about 125 MB), which are fetched whole or by juz when asked for.
  */
 export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
   const j = useJariya();
@@ -54,19 +112,27 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
     void downloadJuz(juzNumber);
   }, [downloadJuz]);
 
+  const savedText = useQuranDownload((s) => s.saved);
+
   const handleClear = useCallback(() => {
     void haptics.warn();
     if (Platform.OS === 'web') {
       void clearCache();
       return;
     }
+    const clearAll = async () => {
+      // Stopped first, or the download would put back what is being removed.
+      await stopQuranDownload();
+      await clearCache();
+      countSavedPages();
+    };
     confirmAction({
       title: offlineText('clearTitle'),
       body: offlineText('clearBody'),
       cancel: copy.cancel,
       confirm: offlineText('clear'),
       destructive: true,
-      onConfirm: () => void clearCache(),
+      onConfirm: () => void clearAll(),
     });
   }, [clearCache]);
 
@@ -139,7 +205,9 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
         </Pressable>
       </View>
 
-      {/* Overview Card */}
+      {Platform.OS !== 'web' && <QuranTextCard />}
+
+      {/* Page fonts */}
       <View style={[styles.card, { backgroundColor: j.surface, borderColor: j.outline }]}>
         <View style={styles.cardHeader}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardTitle, { color: j.ink }]}>
@@ -150,6 +218,11 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
               ? offlineText('allReady', { mb: stats.totalSizeMb })
               : offlineText('someReady', { n: stats.downloadedCount, mb: stats.totalSizeMb })}
           </Text>
+          {!stats.isComplete && (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardSubtitle, { color: j.muted }]}>
+              {offlineText('fontsSize')}
+            </Text>
+          )}
         </View>
 
         {/* Progress Bar */}
@@ -203,7 +276,7 @@ export const OfflineMushafSheet = memo(function OfflineMushafSheet() {
         {JUZ_PAGE_RANGES.map((item, idx) => renderJuzRow(item, idx === JUZ_PAGE_RANGES.length - 1))}
       </View>
 
-      {stats.downloadedCount > 0 && (
+      {(stats.downloadedCount > 0 || savedText > 0) && (
         <View style={styles.footerWrap}>
           <Pressable
             accessibilityRole="button"

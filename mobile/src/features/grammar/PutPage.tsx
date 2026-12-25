@@ -8,10 +8,12 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { AR, arLine } from './arabicFace';
 import { Sounded } from './ChapterPages';
 import type { PutBack } from './forms';
+import { PageNext } from './PageNext';
 import { seedOf, shuffled } from './shuffle';
 import { SpeakButton, useWarm } from './Speak';
 
@@ -118,7 +120,7 @@ export function PutPage({
                   { borderColor: slip === i ? j.soft : j.gold, backgroundColor: j.card },
                   slip === i && styles.slip,
                   used && styles.used,
-                  pressed && styles.pressed,
+                  pressed && styles.keyDown,
                 ]}
               >
                 <Text maxFontSizeMultiplier={1.4} style={[styles.tileText, { color: j.ink }]}>
@@ -139,16 +141,7 @@ export function PutPage({
               {copy.putSayAloud}
             </Text>
           </View>
-          <Pressable
-            testID="put-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="put-next" onPress={onNext} />
         </Animated.View>
       ) : null}
     </View>
@@ -165,13 +158,12 @@ const styles = StyleSheet.create({
   english: { fontFamily: font.display, fontSize: 18, lineHeight: 25, textAlign: 'center' },
   speak: { alignItems: 'center' },
   // Arabic tiles are dealt from the right, whatever language the interface is in.
-  tiles: { flexDirection: 'row-reverse', direction: 'ltr', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  tile: { minWidth: 52, minHeight: 56, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  tiles: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
+  tile: { minWidth: 52, minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   tileText: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl', textAlign: 'center' },
   slip: { borderStyle: 'dashed', opacity: 0.6 },
   used: { opacity: 0.2 },
   aloud: { borderWidth: 1, borderRadius: 16, padding: 12 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },
 });

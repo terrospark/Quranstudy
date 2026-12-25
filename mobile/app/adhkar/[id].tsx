@@ -13,6 +13,7 @@ import type { SwipeTurn } from '../../src/features/adhkar/swipe';
 import { ClosingLeaf, closingHeading } from '../../src/features/adhkar/ClosingLeaf';
 import { counterLabel } from '../../src/features/adhkar/BeadCounter';
 import { atMilestone } from '../../src/features/adhkar/counting';
+import { CounterDock } from '../../src/features/adhkar/CounterDock';
 import { DhikrPage } from '../../src/features/adhkar/DhikrPage';
 import { copyToClipboard, shareDhikrImage } from '../../src/features/adhkar/shareDhikr';
 import { ShareSheet } from '../../src/features/adhkar/ShareSheet';
@@ -25,7 +26,7 @@ import { UndoBar } from '../../src/features/adhkar/UndoBar';
 import { adhkarDay, adhkarSlotsFor, CH_MORNING_EVENING, chapterById, chapterTitleEn, counterState, firstOpenIndex, slotByClock, slotFor, stepsFor, visibleItems } from '../../src/features/adhkar/logic';
 import type { AdhkarSlot, HisnChapter } from '../../src/features/adhkar/types';
 import { useOwnPrayer } from '../../src/features/adhkar/useAdhkarCard';
-import { AR, arLine } from '../../src/features/grammar/arabicFace';
+import { BOOK_TEXT, bookTextLine } from '../../src/features/adhkar/bookFace';
 import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
 import { haptics } from '../../src/haptics';
 import { isRtl } from '../../src/i18n/language';
@@ -39,6 +40,7 @@ import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/typ
 import { useA11y } from '../../src/ui/a11y';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
 import { Icon, type IconName } from '../../src/ui/icons';
+import { ScreenStatusBar } from '../../src/ui/ScreenStatusBar';
 
 /** A finished dhikr stays on screen this long, so the full ring is seen, before the page turns. */
 const ADVANCE_MS = 400;
@@ -426,7 +428,9 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
 
   const title = ar ? chapter.titleAr : chapterTitleEn(chapter);
   return (
-    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: insets.bottom, direction: isRtl(code) ? 'rtl' : 'ltr' }]}>
+    <View style={[styles.screen, { backgroundColor: j.bg, paddingTop: insets.top, paddingBottom: closing ? insets.bottom : 0, direction: isRtl(code) ? 'rtl' : 'ltr' }]}>
+      {/* The book stays mounted under this screen, with light status text for its dark cover. */}
+      <ScreenStatusBar style={j.dark ? 'light' : 'dark'} />
       <View style={styles.header}>
         <BackButton />
         <View accessible accessibilityRole="header" style={styles.titles}>
@@ -434,7 +438,7 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
             numberOfLines={2}
             accessibilityLanguage={ar ? 'ar' : undefined}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={ar ? [styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: arLine(AR_TITLE) }] : [styles.title, { color: j.ink }]}
+            style={ar ? [styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: bookTextLine(AR_TITLE) }] : [styles.title, { color: j.ink }]}
           >
             {title}
           </Text>
@@ -480,7 +484,22 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         <PageBeads done={doneFlags} index={Math.min(index, last)} />
       </View>
       {undo ? <UndoBar message={copy.adhkar.startedAgain} actionLabel={copy.adhkar.undo} onUndo={undoReset} onExpire={dismissUndo} /> : null}
-      <SwipePages rtl={isRtl(code)} reduceMotion={reduceMotion} canNext={!closing && (index < last || allDone)} canPrevious={index > 0} onTurn={swipe}>
+      <SwipePages rtl={isRtl(code)} reduceMotion={reduceMotion} canNext={!closing && (index < last || allDone)} canPrevious={index > 0} onTurn={swipe}
+        foot={
+          closing ? null : (
+            <CounterDock
+              key={item.id}
+              steps={stepsFor(item, slot)}
+              taps={progress?.[item.id] ?? 0}
+              onTap={onTap}
+              onUntap={onUntap}
+              onPrevious={index > 0 ? () => go(index - 1) : null}
+              onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
+              bottomInset={insets.bottom}
+            />
+          )
+        }
+      >
       <PageTurn key={closing ? 'closing' : item.id} travel={reduceMotion ? 0 : at.travel} rtl={isRtl(code)}>
         {closing ? (
           <ClosingLeaf
@@ -496,14 +515,9 @@ const ChapterView = memo(function ChapterView({ chapter, slot, day, chooser }: {
         <DhikrPage
           item={item}
           slot={slot}
-          taps={progress?.[item.id] ?? 0}
-          onTap={onTap}
-          onUntap={onUntap}
           showTranslit={showTranslit}
           showMeaning={showMeaning}
           textSize={textSize}
-          onPrevious={index > 0 ? () => go(index - 1) : null}
-          onNext={index < last ? () => go(index + 1) : allDone ? () => go(closingAt) : null}
           leafRef={leaf}
           capturing={capturing}
           dock={
@@ -652,7 +666,7 @@ const styles = StyleSheet.create({
   // The titles start beside the way back, leaving the far side to the portal and the star.
   titles: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   title: { fontFamily: typeTokens.uiMedium, ...text.subhead },
-  titleAr: { fontFamily: AR, writingDirection: 'rtl' },
+  titleAr: { fontFamily: BOOK_TEXT, writingDirection: 'rtl' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   beads: { paddingHorizontal: space.xl, paddingBottom: space.xs },
   ofN: { fontFamily: typeTokens.ui, ...text.footnote, ...numeric },

@@ -107,6 +107,21 @@ describe.skipIf(!TEST_DATABASE_URL)('accounts, consent and learners (Postgres + 
     expect(sent[0]!.to).toBe(USER_A.email);
     expect(sent[0]!.text).toContain('https://api.jariya.test/v1/consent/confirm?token=');
     expect(sent[0]!.text).toMatch(/Nigeria Data Protection Act/);
+    // Everything kept about a child (docs/PRIVACY.md) is named before the parent agrees.
+    const text = sent[0]!.text.replace(/\s+/g, ' ');
+    for (const kept of [
+      'nickname',
+      'age band',
+      'reading level and goal',
+      'progress',
+      'sign-in name',
+      'PIN',
+      'devices',
+      'Quran Lock',
+      'apps you choose to keep open',
+    ])
+      expect(text).toContain(kept);
+    expect(text).not.toMatch(/No real names/);
     const status = (await app.inject({ url: '/v1/consent', headers: auth(USER_A) })).json();
     expect(status.status).toBe('pending');
   });

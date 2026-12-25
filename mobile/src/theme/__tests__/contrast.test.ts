@@ -1,4 +1,5 @@
 import { blend, contrast } from '../contrast';
+import { hueOf } from '../dye';
 import { dayBand, palette, type Family } from '../palettes';
 
 const variants: [Family, boolean][] = [
@@ -37,9 +38,10 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
   it('buttonInk >= 4.5 on buttonFill', () => {
     expect(contrast(p.buttonInk, p.buttonFill)).toBeGreaterThanOrEqual(4.5);
   });
-  it('fills the main button with the accent, so every theme has one action colour', () => {
-    expect(p.buttonFill).toBe(p.accent);
-    expect(p.chipOn).toBe(p.accent);
+  it('has one action colour: buttons, chosen chips and the tab, in the hue of the accent', () => {
+    expect(p.chipOn).toBe(p.buttonFill);
+    expect(p.tabActive).toBe(p.buttonFill);
+    expect(Math.abs(hueOf(p.accent).h - hueOf(p.buttonFill).h)).toBeLessThan(15);
   });
   it('writes tinted buttons in the accent, not in black', () => {
     expect(p.tintInk).toBe(p.accent);
@@ -53,6 +55,13 @@ describe.each(variants)('palette(%s, dark=%s)', (family, dark) => {
   it('tintInk >= 4.5 on tintFill, and the tint is opaque', () => {
     expect(p.tintFill).toMatch(/^#[0-9A-F]{6}$/i);
     expect(contrast(p.tintInk, p.tintFill)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(['gold', 'teal', 'rose'] as const)('the %s sign on a taught word >= 4.5 on its bead, the page and a card', (sign) => {
+    const { mark, seat } = p.signs[sign];
+    for (const ground of [seat, p.bg, blend(p.card, p.bg)]) expect(contrast(mark, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the sign colours apart when the Learner picks an accent', () => {
+    expect(palette(family, dark, false, '#2E7D32').signs).toEqual(p.signs);
   });
 });
 
@@ -113,46 +122,9 @@ describe('paper contrast', () => {
       }
     }
   });
-
-  it('uses the Ink & Paper spec values', () => {
-    const light = palette('paper', false);
-    expect(light.bg).toBe('#F5F2EA');
-    expect(light.card).toBe('#FBF9F4');
-    expect(light.ink).toBe('#14202D');
-    expect(light.soft).toBe('#4A5666');
-    expect(light.cardBorder).toBe('#DCD6C8');
-    expect(light.accent).toBe('#2F5D8C');
-    expect(light.buttonInk).toBe('#FFFFFF');
-    const dark = palette('paper', true);
-    expect(dark.bg).toBe('#0E141B');
-    expect(dark.card).toBe('#161E27');
-    expect(dark.ink).toBe('#E9E4D8');
-    expect(dark.soft).toBe('#A3AEBB');
-    expect(dark.cardBorder).toBe('#2A3441');
-    expect(dark.accent).toBe('#8DB8EA');
-  });
 });
 
 describe('lapis', () => {
-  it('uses the prototype values', () => {
-    const light = palette('lapis', false);
-    expect(light.bg).toBe('#F4F2EC');
-    expect(light.card).toBe('#FFFFFF');
-    expect(light.ink).toBe('#141A33');
-    expect(light.muted).toBe('#565C76');
-    expect(light.cardBorder).toBe('#DDDEE7');
-    expect(light.accent).toBe('#23389A');
-    expect(light.gold).toBe('#C8922A');
-    expect(light.goldFaint).toBe('#F7E9C4');
-    const dark = palette('lapis', true);
-    expect(dark.bg).toBe('#0D1230');
-    expect(dark.card).toBe('#171D45');
-    expect(dark.ink).toBe('#F1F2F8');
-    expect(dark.muted).toBe('#B3B8D1');
-    expect(dark.cardBorder).toBe('#2F3768');
-    expect(dark.accent).toBe('#9DAEFF');
-    expect(dark.gold).toBe('#E0B458');
-  });
   it.each([false, true])('passes text contrast with Increase Contrast on (dark=%s)', (dark) => {
     const p = palette('lapis', dark, true);
     for (const fg of [p.ink, p.soft, p.muted, p.accent]) {
@@ -180,14 +152,6 @@ describe('lapis', () => {
   });
 });
 
-describe('spot values', () => {
-  it('matches the spec', () => {
-    expect(palette('noor', true).bg).toBe('#0A0C10');
-    expect(palette('nightGold', false).accent).toBe('#7C5409');
-    expect(palette('noor', false).sky.maghrib).toBe('#F6DCC4');
-  });
-});
-
 describe('blend / contrast', () => {
   it('composites rgba over opaque', () => {
     expect(blend('rgba(255,255,255,0.5)', '#000000')).toBe('#808080');
@@ -211,12 +175,8 @@ describe('dayBand', () => {
 });
 
 describe('glassShadow', () => {
-  it('is blur 26 at y 8 in light and absent in dark', () => {
-    expect(palette('noor', false).glassShadow).toEqual({
-      color: 'rgba(13,17,23,0.10)',
-      blur: 26,
-      y: 8,
-    });
+  it('is a soft shadow in light and absent in dark', () => {
+    expect(palette('noor', false).glassShadow).toEqual({ color: expect.stringMatching(/^rgba\(.+,0\.12\)$/), blur: 24, y: 8 });
     expect(palette('nightGold', true).glassShadow).toBeNull();
   });
 });

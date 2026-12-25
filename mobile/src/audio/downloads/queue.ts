@@ -2,6 +2,8 @@ import * as Network from 'expo-network';
 import { AppState } from 'react-native';
 
 import { fetchRecitation } from '../../api/recitationQuery';
+import { connection, type Connection } from '../../platform/connection';
+import { pruneAhead } from '../aheadFiles';
 import { fileNameForUrl } from '../fileName';
 import { downloadFiles } from './files';
 import { filesOf, needsFatihah, needsRefresh, refKey, sameRef, type DownloadRef } from './manifest';
@@ -70,19 +72,6 @@ export function refreshStale(now = Date.now()): Promise<void> {
 class Stopped extends Error {}
 /** The Learner dropped the job while it ran. */
 class Cancelled extends Error {}
-
-type Connection = 'wifi' | 'cellular' | 'offline';
-/** Only Wi-Fi and Ethernet count as free to download on; a VPN or an unknown link may be mobile data. */
-async function connection(): Promise<Connection> {
-  try {
-    const n = await Network.getNetworkStateAsync();
-    if (!n.isConnected || n.isInternetReachable === false) return 'offline';
-    const free = n.type === Network.NetworkStateType.WIFI || n.type === Network.NetworkStateType.ETHERNET;
-    return free ? 'wifi' : 'cellular';
-  } catch {
-    return 'cellular';
-  }
-}
 
 /** Runs work over items, size at a time; after the first error no new item starts, and that error is thrown once the rest settle. */
 async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>): Promise<void> {
@@ -273,6 +262,8 @@ export function startDownloads(): void {
   if (started) return;
   started = true;
   const go = () => {
+    // Nothing saved ahead of its turn stays past 7 days either.
+    pruneAhead();
     useDownloads.getState().loadManifests();
     void refreshStale();
   };

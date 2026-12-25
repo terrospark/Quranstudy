@@ -20,19 +20,3 @@ export const AR_MARK = 'NotoKufiArabic-Regular';
  */
 export const AR_LINE = 2.35;
 export const arLine = (fontSize: number) => Math.ceil(fontSize * AR_LINE);
-
-/**
- * Ruqʿah, a written hand, for a book's title (Ḥiṣn al-Muslim on Today): Aref Ruqaa Bold. Never for
- * Quran, which is drawn only from the Mushaf, and never for lesson text.
- */
-export const RUQAA = 'ArefRuqaa-Bold';
-
-/**
- * Its own line is 1.48 of its size (ascent 1.23, descent 0.25), and its tails reach 0.11 below that
- * box: 1.8 keeps every stroke inside the line, so iOS centres it and clips nothing.
- */
-export const RUQAA_LINE = 1.8;
-export const ruqaaLine = (fontSize: number) => Math.ceil(fontSize * RUQAA_LINE);
-
-/** Its swashes reach past the ends of the word: this much room on each side keeps them inside the view. */
-export const RUQAA_SIDE = 6;

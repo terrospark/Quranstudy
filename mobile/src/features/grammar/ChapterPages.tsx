@@ -9,17 +9,21 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import type { ArEn } from './chapters';
+import { answerPicture, coverPicture, type PictureUse } from './content/pictures';
 import { difference } from './forms';
+import { PageNext } from './PageNext';
 import type { Drill } from './practice';
 import type { Waypoint } from './route';
-import { plain, splitRuns } from './pages';
+import { plain, soundOnly, splitRuns } from './pages';
 import { SentenceLine } from './RouteSentence';
 import { hasSentence, sentenceAt } from './sentence';
 import { AR, AR_MARK, arLine } from './arabicFace';
 import { SpeakButton, useWarm } from './Speak';
 import { speak } from './speak';
+import { hueOf, stageColours, StarStage, type Hue } from './StarStage';
 import { clipFor, drillLine } from './voice';
 
 export { AR };
@@ -34,18 +38,41 @@ const MARK_NAME = /^ \((fatha|kasra|damma)\)/;
 const CLOSING = /^[.,:;!?”’)]+\s*/;
 
 /** Arabic-Indic digits, for the big numeral behind a teaching page. */
-const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
-/** The cover: a gold medallion with the lesson number, the point, and how the book works. */
-export function CoverPage({ label, point, pages }: { label: string; point: string; pages: number }) {
+/** A stage's size on this screen: smaller on a short phone or beside very large text, so the words stay in sight. */
+function useStageSize(full: number): number {
+  const { height, fontScale } = useWindowDimensions();
+  return Math.round(height < 700 || fontScale > 1.5 ? full * 0.7 : full);
+}
+
+/** The cover: the rung's picture on its star with the lesson number on a small gold medallion, the point, and how the book works. */
+export function CoverPage({
+  label,
+  point,
+  parts,
+  picture = null,
+  hue = 0,
+  hint = copy.chapterCoverHint,
+}: {
+  label: string;
+  point: string;
+  /** What the lesson holds, in order. */
+  parts: readonly string[];
+  picture?: PictureUse | null;
+  hue?: Hue;
+  hint?: string;
+}) {
   const j = useJariya();
   const reduce = useReduceMotion();
+  const stage = useStageSize(236);
   return (
     <View style={styles.cover}>
-      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(12)} style={styles.medalSlot}>
-        <View style={[styles.medal, { borderColor: j.gold, backgroundColor: j.bg }]}>
+      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(12)} style={picture ? styles.coverStage : styles.medalSlot}>
+        {picture ? <StarStage use={picture} size={stage} hue={hue} hidden /> : null}
+        <View style={[styles.medal, picture && styles.medalSmall, { borderColor: j.gold, backgroundColor: j.bg }]}>
           <View style={styles.medalUpright}>
-            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, { color: j.goldText }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.medalText, picture && styles.medalTextSmall, { color: j.goldText }]}>
               {label}
             </Text>
           </View>
@@ -55,10 +82,10 @@ export function CoverPage({ label, point, pages }: { label: string; point: strin
         {point}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.goldText }]}>
-        {copy.chapterCoverPages(pages)}
+        {parts.join(' · ')}
       </Text>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
-        {copy.chapterCoverHint}
+        {hint}
       </Text>
     </View>
   );
@@ -89,10 +116,6 @@ function useArabicLift() {
  */
 export function TeachPage({ text, n }: { text: string; n: number }) {
   const j = useJariya();
-  const lift = useArabicLift();
-  const runs = splitRuns(text);
-  const voiced = [...new Set(runs.filter((r) => r.ar && clipFor(r.text) !== null).map((r) => r.text))];
-  useWarm(...voiced);
   return (
     <View testID="chapter-teach" style={styles.teach}>
       <Text
@@ -103,13 +126,27 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
       >
         {arabicDigits(n + 1)}
       </Text>
-      {/*
-        Laid out word by word, not as one paragraph of nested text: a line drawn by the text
-        engine under Arabic inside an English paragraph lands in the wrong place, so each Arabic
-        word is its own box and carries its own line, exactly as wide as the word.
-      */}
+      <TeachText text={text} />
+    </View>
+  );
+}
+
+/**
+ * Explanation text with its Arabic set apart, on a teaching page and in the note (ADR 0030).
+ *
+ * Laid out word by word, not as one paragraph of nested text: a line drawn by the text engine under
+ * Arabic inside an English paragraph lands in the wrong place, so each Arabic word is its own box
+ * and carries its own line, exactly as wide as the word.
+ */
+export function TeachText({ text, testID = 'teach-text' }: { text: string; testID?: string }) {
+  const j = useJariya();
+  const lift = useArabicLift();
+  const runs = splitRuns(text);
+  const voiced = [...new Set(runs.filter((r) => r.ar && clipFor(r.text) !== null).map((r) => r.text))];
+  useWarm(...voiced);
+  return (
       <View
-        testID="teach-text"
+        testID={testID}
         accessible
         accessibilityLabel={plain(text)}
         accessibilityActions={voiced.map((t, i) => ({ name: `speak-${i}`, label: `${copy.voiceListen}: ${t}` }))}
@@ -206,7 +243,6 @@ export function TeachPage({ text, n }: { text: string; n: number }) {
           );
         })}
       </View>
-    </View>
   );
 }
 
@@ -340,17 +376,28 @@ export function WordsPage({ words }: { words: readonly ArEn[] }) {
 }
 
 /** One example on a slate: read the Arabic aloud first, then tap for the meaning. */
-export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: number }) {
+export function ExamplePage({ example, n, of, picture = null, hue = 0 }: { example: ArEn; n: number; of: number; picture?: PictureUse | null; hue?: Hue }) {
   const j = useJariya();
   const reduce = useReduceMotion();
   const [shown, setShown] = useState(false);
-  const size = example.ar.length > 28 ? 32 : 40;
+  const long = example.ar.length > 28;
+  // With no picture to look at, the sentence itself is what fills the page.
+  const size = picture ? (long ? 32 : 40) : long ? 38 : 50;
+  const stage = useStageSize(170);
+  const c = stageColours(j, hue);
+  const edge = c.edge;
   return (
     <View testID="chapter-examples" style={styles.gap}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
         {copy.chapterExampleOf(n + 1, of)}
       </Text>
-      <View style={[styles.slate, { borderColor: j.cardBorder, backgroundColor: j.card }]}>
+      {picture ? (
+        <View style={styles.stageRow}>
+          <StarStage use={picture} size={stage} hue={hue} />
+        </View>
+      ) : null}
+      <View testID="example-slate" style={[styles.slate, { borderColor: edge, backgroundColor: picture || j.highContrast ? j.card : c.wash }, picture ? null : styles.slateTall]}>
+        {picture ? <View style={[styles.tail, { borderColor: edge, backgroundColor: j.card }]} /> : null}
         <Text
           testID="example-ar"
           maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -372,13 +419,7 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
               <Sounded text={example.en} />
             </Text>
           </Animated.View>
-        ) : null}
-      </View>
-      {shown ? null : (
-        <>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
-            {copy.chapterExampleHint}
-          </Text>
+        ) : (
           <Pressable
             testID="example-show"
             accessibilityRole="button"
@@ -386,20 +427,25 @@ export function ExamplePage({ example, n, of }: { example: ArEn; n: number; of: 
               void haptics.select();
               setShown(true);
             }}
-            style={({ pressed }) => [styles.outline, { borderColor: j.gold }, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.outline, styles.show, { borderColor: j.gold }, pressed && styles.pressed]}
           >
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
-              {copy.chapterExampleShow}
+              {soundOnly(example.en) ? copy.chapterExampleSound : copy.chapterExampleShow}
             </Text>
           </Pressable>
-        </>
-      )}
+        )}
+      </View>
+      {n === 0 && !shown ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
+          {copy.chapterExampleHint}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 /** What to look at after a wrong pick, said only when the forms themselves show it for certain. */
-function missLine(drill: Drill, picked: number): string {
+function missLine(drill: Drill, picked: number, lead: string = copy.teacherTryAnother): string {
   const d = drill.optionsAr ? difference(drill.options[drill.answer], drill.options[picked]) : null;
   const why = {
     alTanwin: copy.missAlTanwin,
@@ -408,7 +454,7 @@ function missLine(drill: Drill, picked: number): string {
     feminine: copy.missFeminine,
     vowels: copy.missVowels,
   };
-  return d ? `${copy.teacherTryAnother} ${why[d]}` : copy.teacherTryAnother;
+  return d ? `${lead} ${why[d]}` : lead;
 }
 
 /** One practice question. Wrong picks fade and stay, and say what to look at; the right one rings and says why. */
@@ -421,6 +467,7 @@ export function DrillPage({
   onIdea,
   again = false,
   from,
+  reveal = false,
 }: {
   drill: Drill;
   n: number;
@@ -434,14 +481,20 @@ export function DrillPage({
   again?: boolean;
   /** Where the question comes from, when it is not the chapter on screen. */
   from?: string;
+  /** A first pick that misses shows the answer and its reason at once, instead of asking for another (ADR 0030). */
+  reveal?: boolean;
 }) {
   const j = useJariya();
+  const reduce = useReduceMotion();
   const [wrong, setWrong] = useState<readonly number[]>([]);
   const [right, setRight] = useState(false);
-  const miss = wrong.length > 0 ? missLine(drill, wrong[wrong.length - 1]) : null;
-  useAnnounce(right ? copy.routePracticeRight : miss, wrong.length);
+  /** The answer is on show without having been picked. */
+  const shown = reveal && !right && wrong.length > 0;
+  const settled = right || shown;
+  const miss = wrong.length > 0 ? missLine(drill, wrong[wrong.length - 1], reveal ? copy.drillAnswerShown : undefined) : null;
+  useAnnounce(right ? copy.routePracticeRight : shown ? `${miss} ${drill.options[drill.answer]}` : miss, wrong.length);
   const pick = (i: number) => {
-    if (right) return;
+    if (settled) return;
     if (wrong.length === 0) onFirst?.(i === drill.answer);
     if (i === drill.answer) {
       void haptics.success();
@@ -451,7 +504,10 @@ export function DrillPage({
     }
   };
   // With the gap filled, the sentence reads whole once the right option is chosen.
-  const sentence = drill.ar && right && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
+  // Its picture comes with the answer, never before it: it could give the answer away.
+  const picture = settled ? answerPicture(drill.id, drillLine(drill)) : null;
+  const stage = useStageSize(120);
+  const sentence = drill.ar && settled && drill.optionsAr ? drill.ar.replace('ـــ', drill.options[drill.answer]) : drill.ar;
   return (
     <View style={styles.gap} testID={`drill-${drill.id}`}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, { color: j.soft }]}>
@@ -461,11 +517,16 @@ export function DrillPage({
         <Sounded text={drill.prompt} />
       </Text>
       {sentence ? (
-        <View style={[styles.slate, { borderColor: right ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
+        <View style={[styles.slate, { borderColor: settled ? j.gold : j.cardBorder, backgroundColor: j.card }]}>
+          {picture ? (
+            <Animated.View testID="drill-picture" entering={reduce ? undefined : ZoomIn.springify().damping(14)} style={styles.stageRow}>
+              <StarStage use={picture} size={stage} hue={0} hidden />
+            </Animated.View>
+          ) : null}
           <Text testID="drill-sentence" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.arabic, { color: j.ink }]}>
             {sentence}
           </Text>
-          {drill.optionsAr && !right ? null : (
+          {drill.optionsAr && !settled ? null : (
             <View style={styles.speakRow}>
               <SpeakButton text={drillLine(drill)} testID="drill-speak" />
             </View>
@@ -475,14 +536,14 @@ export function DrillPage({
       <View style={styles.options}>
         {drill.options.map((o, i) => {
           const isWrong = wrong.includes(i);
-          const isRight = right && i === drill.answer;
+          const isRight = settled && i === drill.answer;
           return (
             <Pressable
               key={o}
               testID={`drill-option-${i}`}
               accessibilityRole="button"
-              accessibilityState={{ disabled: right || isWrong, selected: isRight }}
-              accessibilityLabel={isWrong ? `${o}, ${copy.teacherTryAnother}` : isRight ? `${o}, ${copy.routePracticeRight}` : o}
+              accessibilityState={{ disabled: settled || isWrong, selected: isRight }}
+              accessibilityLabel={isWrong ? (reveal ? o : `${o}, ${copy.teacherTryAnother}`) : isRight ? `${o}, ${shown ? copy.drillAnswerShown : copy.routePracticeRight}` : o}
               onPress={() => pick(i)}
               style={({ pressed }) => [
                 styles.option,
@@ -490,7 +551,7 @@ export function DrillPage({
                 { borderColor: isRight ? j.gold : j.cardBorder, backgroundColor: isRight ? withAlpha(j.gold, 0.1) : j.card },
                 isRight && styles.optionRight,
                 isWrong && styles.optionWrong,
-                pressed && styles.pressed,
+                pressed && styles.keyDown,
               ]}
             >
               <View style={styles.optionRow}>
@@ -515,6 +576,19 @@ export function DrillPage({
           {miss}
         </Text>
       ) : null}
+      {settled ? (
+        <>
+          <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
+            <Icon name={right ? 'check' : 'info'} color={j.goldText} size={18} />
+            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
+              <Text>{'\u200E'}</Text>
+              {right ? <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text> : null}
+              <Sounded text={drill.why} />
+            </Text>
+          </View>
+          <PageNext testID="drill-next" onPress={onNext} />
+        </>
+      ) : null}
       {wrong.length > 0 && !right && onIdea ? (
         <Pressable
           testID="drill-idea"
@@ -526,28 +600,6 @@ export function DrillPage({
             {copy.drillSeeIdea}
           </Text>
         </Pressable>
-      ) : null}
-      {right ? (
-        <>
-          <View style={[styles.why, { backgroundColor: withAlpha(j.gold, 0.1), borderColor: withAlpha(j.gold, 0.45) }]}>
-            <Icon name="check" color={j.goldText} size={18} />
-            <Text testID="drill-why" accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.whyText, hasArabic(drill.why) && styles.tallLine, { color: j.ink }]}>
-              {'\u200E'}
-              <Text style={{ fontFamily: font.uiSemiBold, color: j.goldText }}>{copy.routePracticeRight} </Text>
-              <Sounded text={drill.why} />
-            </Text>
-          </View>
-          <Pressable
-            testID="drill-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
-        </>
       ) : null}
     </View>
   );
@@ -587,8 +639,15 @@ export function FinishPage({
   const s = sentenceAt(waypointId);
   // Only the rungs that build the sentence show it; the course note belongs to those rungs too.
   const own = hasSentence(waypointId);
+  const picture = coverPicture(waypointId);
+  const stage = useStageSize(200);
   return (
     <View testID="chapter-finish" style={styles.gap}>
+      {picture ? (
+        <View style={styles.stageRow}>
+          <StarStage use={picture} size={stage} hue={hueOf(waypointId)} hidden />
+        </View>
+      ) : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.section, styles.center, { color: j.ink }]}>
         {own ? copy.chapterFinishTitle : copy.ladderStepEnd}
       </Text>
@@ -636,7 +695,7 @@ export function FinishPage({
               style={({ pressed }) => [styles.option, { borderColor: j.cardBorder, backgroundColor: j.card }, pressed && styles.pressed]}
             >
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.optionEn, hasArabic(d.why) && styles.tallLine, { color: j.ink }]}>
-                {'\u200E'}
+                <Text>{'\u200E'}</Text>
                 <Sounded text={d.why} />
               </Text>
             </Pressable>
@@ -649,16 +708,17 @@ export function FinishPage({
         </Text>
       ) : null}
       {next && onNext ? (
-        <Pressable
-          testID="chapter-next-step"
-          accessibilityRole="button"
-          onPress={onNext}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, styles.center, { color: j.buttonInk }]}>
-            {done || !canMark ? copy.finishNext(next.point) : copy.finishDoneNext(next.point)}
+        <>
+          <Text testID="finish-next-point" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, styles.center, { color: j.soft }]}>
+            {copy.finishNext(next.point)}
           </Text>
-        </Pressable>
+          <PageNext
+            testID="chapter-next-step"
+            label={copy.grammarRouteContinue}
+            said={done || !canMark ? copy.finishNext(next.point) : copy.finishDoneNext(next.point)}
+            onPress={onNext}
+          />
+        </>
       ) : null}
       {done || !canMark ? (
         <>
@@ -681,20 +741,19 @@ export function FinishPage({
             </Text>
           </Pressable>
         </>
-      ) : (
+      ) : next ? (
         <Pressable
           testID="chapter-mark-done"
           accessibilityRole="button"
           onPress={onDone}
-          style={({ pressed }) => [
-            next ? [styles.outline, { borderColor: j.cardBorder }] : [styles.filled, { backgroundColor: j.buttonFill }],
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.outline, { borderColor: j.cardBorder }, pressed && styles.pressed]}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: next ? j.ink : j.buttonInk }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.ink }]}>
             {copy.chapterMarkDone}
           </Text>
         </Pressable>
+      ) : (
+        <PageNext testID="chapter-mark-done" label={copy.chapterMarkDone} onPress={onDone} />
       )}
       {own ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, styles.center, { color: j.soft }]}>
@@ -714,12 +773,19 @@ const styles = StyleSheet.create({
   cover: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 12 },
   medalSlot: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   medal: { width: 108, height: 108, borderRadius: 18, borderWidth: 3, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+  coverStage: { alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  // With a picture the number is a small seal at the star's lower corner.
+  medalSmall: { position: 'absolute', bottom: -6, end: 6, width: 52, height: 52, borderRadius: 12, borderWidth: 2.5 },
+  medalTextSmall: { fontSize: 19, lineHeight: 24 },
+  stageRow: { alignItems: 'center' },
+  // The line is said by the picture above it: a small turned square makes the slate a speech bubble.
+  tail: { position: 'absolute', top: -10, left: '50%', marginLeft: -9, width: 18, height: 18, borderTopWidth: 1.5, borderLeftWidth: 1.5, transform: [{ rotate: '45deg' }] },
   medalUpright: { transform: [{ rotate: '-45deg' }] },
   medalText: { fontFamily: font.display, fontSize: 34, lineHeight: 40 },
   coverTitle: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
   teach: { flexGrow: 1, minHeight: 220, justifyContent: 'center', paddingVertical: 8, gap: 18, width: '100%', maxWidth: 640, alignSelf: 'center' },
   numeral: { position: 'absolute', bottom: -56, right: -4, fontFamily: AR, fontSize: 120, lineHeight: 246 },
-  teachFlow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', direction: 'ltr' },
+  teachFlow: { ...quranLtr, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
   teachText: { fontFamily: font.uiMedium, fontSize: 19, lineHeight: TEACH_PITCH },
   teachGap: { marginRight: 6 },
   // Arabic runs right to left inside a paragraph that runs left to right.
@@ -758,21 +824,25 @@ const styles = StyleSheet.create({
   tileBack: { paddingTop: 30, paddingHorizontal: 4 },
   tileNote: { fontFamily: font.uiMedium, fontSize: 13, lineHeight: 18 },
   slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 12, gap: 10, alignItems: 'stretch' },
+  slateTall: { minHeight: 260, justifyContent: 'center', gap: 18 },
   exampleEn: { fontFamily: font.display, fontSize: 18, lineHeight: 25, textAlign: 'center' },
   prompt: { fontFamily: font.uiSemiBold, fontSize: 18, lineHeight: 25 },
   arabic: { fontFamily: AR, fontSize: 34, lineHeight: arLine(34), writingDirection: 'rtl', textAlign: 'center' },
   options: { gap: 8 },
-  option: { minHeight: 52, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
-  optionRight: { borderWidth: 2.5 },
-  optionWrong: { borderStyle: 'dashed', opacity: 0.6 },
+  // An answer is a key to press: its lower edge is thick.
+  option: { minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
+  optionRight: { borderWidth: 2.5, borderBottomWidth: 4 },
+  // One width all round: iOS draws a dashed edge only then.
+  optionWrong: { borderStyle: 'dashed', borderBottomWidth: 1.5, opacity: 0.6 },
+  keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   // An Arabic answer's own line already leaves room above and below it.
   optionTight: { paddingVertical: 2 },
   optionAr: { fontFamily: AR, fontSize: 26, lineHeight: arLine(26), writingDirection: 'rtl', textAlign: 'right' },
   optionEn: { fontFamily: font.ui, fontSize: 16, lineHeight: 22 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', minHeight: 48 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  show: { alignSelf: 'stretch', marginTop: 4 },
   pressed: { opacity: 0.85 },
   flex: { flex: 1 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

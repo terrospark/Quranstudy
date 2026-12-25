@@ -15,7 +15,7 @@ it('the arch is a true half-circle on top and soft at the foot', () => {
 });
 
 it('a React Native Today row draws its icon in the arched niche', async () => {
-  await render(<TodayRow testID="row" icon="chevron" tone="gold" subtitle="Sub" title="Title" label="Row" onPress={() => {}} />);
+  await render(<TodayRow testID="row" icon="chevron" subtitle="Sub" title="Title" label="Row" onPress={() => {}} />);
   const style = StyleSheet.flatten(screen.getByTestId('today-row-niche', { includeHiddenElements: true }).props.style);
   expect(style).toMatchObject({ width: NICHE.width, height: NICHE.height, borderTopLeftRadius: NICHE.top, borderBottomRightRadius: NICHE.foot });
 });

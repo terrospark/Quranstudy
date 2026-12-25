@@ -35,7 +35,7 @@ export const AYAH_OF: Readonly<Record<string, AyahOf>> = {
   'b1-09': a('1:6', [2, 3], 'the naming word and the word that describes it'),
   'b1-10': a('20:30', [2], 'the word for “my brother”'),
   'b1-11': a('88:12', [1], 'the word for “in it”'),
-  'b1-12': a('55:13', [1], 'the word that asks “which?”'),
+  'b1-12': a('104:7', [1], 'the word for “which”, for a feminine noun'),
   'b1-13': a('56:11', [1], 'the word for “those”'),
   'b1-14': a('109:3', [2], 'the word for “you”, said to many'),
   'b1-15': a('79:30', [2], 'the word for “after”'),

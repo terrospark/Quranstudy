@@ -22,6 +22,7 @@ import { useJariya } from '../../src/theme/theme';
 import { ErrorCard } from '../../src/ui/ErrorCard';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { useTabContentInset } from '../../src/ui/NowPlaying';
+import { GlossyCards } from '../../src/ui/primitives/finish';
 import { TwoStacks } from '../../src/ui/primitives/TwoStacks';
 import { useColumns } from '../../src/ui/primitives/columns';
 import { useContentDimensions } from '../../src/ui/primitives/contentWidth';
@@ -43,7 +44,7 @@ import { AdhkarOfDayAsk } from '../../src/features/adhkar/AdhkarOfDayAsk';
 export default function Today() {
   return (
     <>
-      {swiftUIScreens() ? <TodaySwift /> : <TodayNative />}
+      <GlossyCards>{swiftUIScreens() ? <TodaySwift /> : <TodayNative />}</GlossyCards>
       <FirstRunReminders />
       <AdhkarOfDayAsk />
     </>

@@ -11,8 +11,10 @@ import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
 import { Icon } from '../../ui/icons';
+import { quranLtr } from '../../ui/quranDirection';
 import { MushafAyah } from '../teacher/MushafAyah';
 import { AR, arLine } from './arabicFace';
+import { PageNext } from './PageNext';
 import { verseKeyOf } from './quranWords';
 import type { HearRound } from './soundPairs';
 
@@ -162,16 +164,7 @@ function Round({ round, onNext }: { round: HearRound; onNext: () => void }) {
         {feedback}
       </Text>
       {right ? (
-        <Pressable
-          testID="hear-next"
-          accessibilityRole="button"
-          onPress={onNext}
-          style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-            {copy.routePracticeNext}
-          </Text>
-        </Pressable>
+        <PageNext testID="hear-next" onPress={onNext} />
       ) : null}
     </>
   );
@@ -183,7 +176,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: font.ui, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   centre: { textAlign: 'center' },
-  letters: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 28 },
+  letters: { ...quranLtr, flexDirection: 'row-reverse', justifyContent: 'center', gap: 28 },
   letter: { fontFamily: AR, fontSize: 31, lineHeight: arLine(31), writingDirection: 'rtl' },
   big: { alignSelf: 'center', width: 84, height: 84, borderRadius: 42, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   tick: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
@@ -200,7 +193,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   outline: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.85 },

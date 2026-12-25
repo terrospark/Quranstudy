@@ -1034,7 +1034,7 @@ describe('usePlayer', () => {
       await jest.isolateModulesAsync(async () => {
         const made: FakeEngine[] = [];
         jest.doMock('../engine', () => ({
-          createExpoEngine: () => {
+          createReciteEngine: () => {
             const e = new FakeEngine();
             made.push(e);
             return e;

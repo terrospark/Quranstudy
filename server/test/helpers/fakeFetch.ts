@@ -3,6 +3,7 @@ export interface RecordedRequest {
   method: string;
   headers: Record<string, string>;
   body: string | undefined;
+  redirect?: RequestInit['redirect'];
 }
 
 type Handler = (req: RecordedRequest) => Response | Promise<Response>;
@@ -21,6 +22,7 @@ export function createFakeFetch(handler: Handler) {
       method: init?.method ?? 'GET',
       headers,
       body: init?.body == null ? undefined : String(init.body),
+      ...(init?.redirect ? { redirect: init.redirect } : {}),
     };
     calls.push(req);
     return handler(req);

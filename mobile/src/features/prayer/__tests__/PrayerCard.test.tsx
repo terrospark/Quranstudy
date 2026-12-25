@@ -43,7 +43,7 @@ it('washes the NEXT prayer with the custom accent, dimly, readable on it', async
 
   const tile = screen.getByLabelText(/^Asr, next prayer, .+, in 1h$/);
   const wash = StyleSheet.flatten(tile.props.style).backgroundColor;
-  expect(wash).toBe('#B3FFB3');
+  expect(wash).toBe(blend('rgba(0,255,0,0.3)', palette('lapis', false).card));
   const ink = StyleSheet.flatten(screen.getByText('Asr').props.style).color;
   expect(contrastRatio(ink, wash)).toBeGreaterThanOrEqual(4.5);
 
@@ -101,4 +101,11 @@ describe.each([
     // The countdown in this test's data is written by hand.
     expect(latinWordsOn(screen.toJSON(), ['London', '1h'])).toEqual([]);
   });
+});
+
+it.each([['React Native', PrayerCard], ['SwiftUI', PrayerCardSwift]] as const)('%s card opens the mosque finder', async (_name, Card) => {
+  (router.navigate as jest.Mock).mockClear();
+  await render(<Card />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Mosques nearby' }));
+  expect(router.navigate).toHaveBeenCalledWith('/prayer/mosques');
 });

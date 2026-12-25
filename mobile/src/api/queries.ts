@@ -30,8 +30,11 @@ import type { PortionWay, AyahAudio, Chapter, HifzSummary, Juz, Me, QuranSearchR
 import { dateInTimeZone, localDate } from './dates';
 import { recitationQuery } from './recitationQuery';
 import quranMeta from './quranMeta.json';
-import { readCachedPageVerses, writeCachedPageVerses } from '../features/reader/qcfFont';
+import { fetchPageVerses } from './pageVerses';
+import { readPage, readPageInAnyTranslation, writePage } from '../quran/pageFiles';
+import { savedChapter } from '../quran/savedChapter';
 import { MADANI_EDITION, type MushafEdition } from '../features/reader/mushafEditions';
+import { useReaderSettings } from '../features/reader/readerSettings';
 import { unlockForToday } from '../features/quranLock/sync';
 import { clearSelfLockDone, markSelfLockDone } from '../features/quranLock/self/bridge';
 import { clearChildLockDone, markChildLockDone } from '../features/quranLock/child/bridge';
@@ -110,10 +113,14 @@ export const useVerses = (chapter: number, translationId = 20) =>
     staleTime: Infinity,
     // A malformed key gives chapter 0; never ask the API for it.
     enabled: chapter > 0,
-    queryFn: ({ signal, client }) =>
-      fetchChapterVerses(chapter, translationId, signal, (start) => {
+    queryFn: async ({ signal, client }) => {
+      const onStart = (start: Verse[]) => {
         client.setQueryData(chapterStartKey(chapter, translationId), start);
-      }),
+      };
+      // From the phone when the whole surah is there; only then is the network not needed.
+      return (await savedChapter(chapter, translationId, signal, onStart))
+        ?? fetchChapterVerses(chapter, translationId, signal, onStart);
+    },
   });
 
 const chapterStartKey = (chapter: number, translationId: number) => ['verses-start', chapter, translationId] as const;
@@ -242,8 +249,11 @@ export const useQuranSearch = (query: string, translationId = 20, page = 1) => {
  * Page-local data for the book pager; page responses may cross surah boundaries. `edition` picks the
  * printed Mushaf: the Madani print (the API default) or the 16-line IndoPak print, whose page and
  * line numbers are its own. Its pages are cached under their own key and file.
+ *
+ * Without a translation it takes the Learner's own, the one saved on the phone: any other would
+ * need the network for a page that is already here.
  */
-export const versesByPageQuery = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) => ({
+export const versesByPageQuery = (pageNumber: number, translationId = useReaderSettings.getState().translationId, edition: MushafEdition = MADANI_EDITION) => ({
     queryKey: edition.apiMushaf === null
       ? ['verses-by-page', pageNumber, translationId]
       : ['verses-by-page', pageNumber, translationId, edition.id],
@@ -251,35 +261,44 @@ export const versesByPageQuery = (pageNumber: number, translationId = 20, editio
     staleTime: Infinity,
     gcTime: 1000 * 60 * 30,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const mushafParam = edition.apiMushaf === null ? '' : `&mushaf=${edition.apiMushaf}`;
-      const madaniLines = edition.apiMushaf === null;
-      // A page saved on the phone in the last week opens straight away: the Quran text does not
-      // change, so there is no reason to wait on the network for it.
-      const saved = await readCachedPageVerses<Verse>(pageNumber, translationId, edition.apiMushaf);
-      if (saved && saved.length > 0) return saved;
-      const verses: Verse[] = [];
-      let page: number | null = 1;
-      while (page !== null) {
-        const result = parseVersePage(
-          await api(
-            `/v1/content/pages/${pageNumber}/verses?language=en&translations=${translationId}${mushafParam}&page=${page}&per_page=50`,
-            { signal },
-          ),
-          madaniLines,
-        );
-        verses.push(...result.verses);
-        const next = result.pagination.nextPage;
-        page = next !== null && next > page ? next : null;
-      }
-      writeCachedPageVerses(pageNumber, translationId, verses, edition.apiMushaf);
+      // A page saved on the phone opens straight away: the Quran text does not change, so there is
+      // no reason to wait on the network for it.
+      const saved = await readPage<Verse>(pageNumber, translationId, edition.apiMushaf);
+      if (saved) return saved;
+      const verses = await fetchPageVerses(pageNumber, translationId, edition, signal);
+      void writePage(pageNumber, translationId, verses, edition.apiMushaf);
       return verses;
     },
   });
 
-export const useVersesByPage = (pageNumber: number, translationId = 20, edition: MushafEdition = MADANI_EDITION) =>
-  useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId, edition));
+/**
+ * `arabicOnly` is for a screen that draws the page's Arabic and never its translation: when the page
+ * cannot be fetched (the translation was changed while offline), it opens the copy saved with another
+ * one. That copy has its own key, so no screen can take its translation for the Learner's.
+ */
+export function useVersesByPage(
+  pageNumber: number,
+  translationId?: number,
+  edition: MushafEdition = MADANI_EDITION,
+  { arabicOnly = false }: { arabicOnly?: boolean } = {},
+) {
+  const own = useReaderSettings((s) => s.translationId);
+  const page = useQuery<Verse[]>(versesByPageQuery(pageNumber, translationId ?? own, edition));
+  const stuck = arabicOnly && page.data === undefined && (page.failureCount > 0 || page.fetchStatus === 'paused');
+  const other = useQuery<Verse[] | null>({
+    queryKey: ['saved-page-arabic', pageNumber, edition.id],
+    enabled: stuck,
+    gcTime: 0,
+    retry: false,
+    networkMode: 'always',
+    queryFn: () => readPageInAnyTranslation<Verse>(pageNumber, edition.apiMushaf),
+  });
+  return stuck && other.data
+    ? { ...page, data: other.data, isLoading: false, isError: false }
+    : page;
+}
 
-export function prefetchAdjacentPages(centerPage: number, translationId = 20, edition: MushafEdition = MADANI_EDITION): void {
+export function prefetchAdjacentPages(centerPage: number, translationId?: number, edition: MushafEdition = MADANI_EDITION): void {
   const pages = [centerPage + 1, centerPage - 1, centerPage + 2];
   for (const page of pages) {
     if (page >= 1 && page <= edition.pageCount) {

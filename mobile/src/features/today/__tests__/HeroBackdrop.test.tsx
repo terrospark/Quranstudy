@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { I18nManager } from 'react-native';
+import { useThemeSettings } from '../../../theme/settings';
 import { HeroBackdrop, starPath } from '../HeroBackdrop';
 
 it('draws the eight-point star as one closed outline of sixteen points', () => {
@@ -9,8 +11,30 @@ it('draws the eight-point star as one closed outline of sixteen points', () => {
 });
 
 it('is decoration only: no touches and hidden from screen readers', async () => {
-  await render(<HeroBackdrop ink="#FFFFFF" metal="#C5A266" />);
+  await render(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" />);
   const layer = screen.getByTestId('hero-backdrop', { includeHiddenElements: true });
   expect(layer.props.pointerEvents).toBe('none');
   expect(layer.props.importantForAccessibility).toBe('no-hide-descendants');
+});
+
+it('has the polished rim only where a radius is given, and not under Reduce Glass', async () => {
+  const rim = () => screen.queryByTestId('hero-rim', { includeHiddenElements: true });
+  const view = await render(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" />);
+  expect(rim()).toBeNull();
+  await view.rerender(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" rim={28} />);
+  expect(rim()).toBeTruthy();
+  await act(async () => useThemeSettings.setState({ reduceGlass: true }));
+  expect(rim()).toBeNull();
+  await act(async () => useThemeSettings.setState({ reduceGlass: false }));
+});
+
+it('keeps its glow away from the words in Arabic, where they start on the right', async () => {
+  const glow = () => JSON.stringify(screen.toJSON()).match(/"name":"glow"[^}]*?"cx":"(\d+%)"|"cx":"(\d+%)"[^}]*?"name":"glow"/)?.slice(1).find(Boolean);
+  const rtl = jest.replaceProperty(I18nManager, 'isRTL', false);
+  const view = await render(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" />);
+  expect(glow()).toBe('100%');
+  rtl.replaceValue(true);
+  await view.rerender(<HeroBackdrop fill="#23389A" ink="#FFFFFF" metal="#C5A266" rim={28} />);
+  expect(glow()).toBe('0%');
+  rtl.restore();
 });

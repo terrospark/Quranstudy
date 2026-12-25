@@ -50,7 +50,7 @@ const LINES: Readonly<Record<string, readonly [StoryLine, StoryLine]>> = {
     { ar: 'مِفْتَاحُ الْبَابِ تَحْتَ السَّرِيرِ.', en: 'The key of the door is under the bed.' },
   ],
   'b1-09': [
-    { ar: 'الْغُرْفَةُ الَّتِي خَلْفَ الْبَابِ صَغِيرَةٌ.', en: 'The room which is behind the door is small.' },
+    { ar: 'الْغُرْفَةُ خَلْفَ الْبَابِ. هِيَ صَغِيرَةٌ.', en: 'The room is behind the door. It is small.' },
     { ar: 'الْكِتَابُ الَّذِي فِي الْغُرْفَةِ قَدِيمٌ.', en: 'The book which is in the room is old.' },
   ],
   'b1-10': [
@@ -63,7 +63,7 @@ const LINES: Readonly<Record<string, readonly [StoryLine, StoryLine]>> = {
   ],
   'b1-12': [
     { ar: 'أَيْنَ أَبِي يَا أُمِّي؟', en: 'Where is my father, Mother?' },
-    { ar: 'أَيُّ كِتَابٍ هَذَا يَا أُخْتِي؟', en: 'Which book is this, my sister?' },
+    { ar: 'ذَهَبَ أَبُوكَ إِلَى الْمَدْرَسَةِ.', en: 'Your father went to the school.' },
   ],
   'b1-13': [
     { ar: 'هَؤُلَاءِ مُدَرِّسُونَ. أَيْنَ أَبِي؟', en: 'These are teachers. Where is my father?' },

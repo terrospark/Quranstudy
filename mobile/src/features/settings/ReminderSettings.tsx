@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
@@ -97,12 +98,11 @@ function ReminderRow({ row }: { row: ReminderRowModel }) {
           <Text style={[styles.rowLabel, { color: j.ink }]}>{row.label}</Text>
           {row.enabled ? null : <Text style={[styles.rowHint, { color: j.muted }]}>{copy.reminderHint}</Text>}
         </View>
-        <Switch
+        <ThemedSwitch
           accessibilityLabel={row.label}
           accessibilityHint={row.enabled ? undefined : copy.reminderHint}
           value={row.enabled}
           onValueChange={(on) => { void row.toggle(on); }}
-          trackColor={{ true: j.accent, false: j.ringTrack }}
         />
       </View>
       {row.enabled ? (

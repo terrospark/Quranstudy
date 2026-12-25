@@ -69,7 +69,7 @@ describe('Settings in SwiftUI', () => {
       copy.settingsReading,
       settingsText.groupReminders,
       settingsText.groupAbout,
-      settingsText.accentAndPresets,
+      settingsText.themeAndColour,
     ]) {
       expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1);
     }
@@ -121,7 +121,7 @@ describe('Settings in SwiftUI', () => {
     await open(copy.settingsAcknowledgements, '/account/about');
     await open(settingsText.yourAccount, '/account/profile');
     await open(`${copy.settingsFamily}, ${settingsText.familyHint}`, '/family', 'navigate');
-    await open(settingsText.accentAndPresets, '/customize');
+    await open(settingsText.themeAndColour, '/customize');
   });
 
   it('shows the app language and version, and omits unsupported rows', async () => {

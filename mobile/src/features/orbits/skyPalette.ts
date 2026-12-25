@@ -1,3 +1,4 @@
+import type { Trim } from "../../theme/dye";
 import { blend, withAlpha } from "../../theme/contrast";
 import { palette, type DayBand, type Jariya } from "../../theme/palettes";
 import type { PrayerName } from "../prayer/times";
@@ -90,12 +91,12 @@ export function skyPalette(j: Jariya): SkyPalette {
 
 /**
  * The colours the orbits themselves are drawn in. A light theme's sky is drawn as night, in the same
- * family's dark palette and the learner's accent, so every ring and light shows as it does in dark
+ * family's dark palette and the Learner's own colour, so every ring and light shows as it does in dark
  * mode while the rest of the page stays light.
  */
-export function nightSky(j: Jariya, accent: string | null): SkyPalette {
+export function nightSky(j: Jariya, colour: string | null, trim: Trim | null = null): SkyPalette {
   if (j.dark) return skyPalette(j);
-  return skyPalette(palette(j.family, true, j.highContrast, accent));
+  return skyPalette(palette(j.family, true, j.highContrast, colour, trim));
 }
 
 export interface DomeStop {

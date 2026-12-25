@@ -290,11 +290,12 @@ function Frame({ onClose, position, banner, children }: FrameProps) {
               testID={`review-pip-${result ?? (i === position.index ? 'current' : 'todo')}`}
               style={[
                 styles.pip,
-                // Told apart by shape as well as colour: this ayah is taller, the ones to come are hollow.
+                // Told apart by shape as well as colour: this ayah is taller, a hard one is
+                // shorter, the ones to come are hollow.
                 result === 'good'
                   ? { backgroundColor: j.accent }
                   : result === 'hard'
-                    ? { backgroundColor: j.gold }
+                    ? [styles.pipHard, { backgroundColor: j.gold }]
                     : i === position.index
                       ? [styles.pipCurrent, { backgroundColor: j.ink }]
                       : [styles.pipTodo, { borderColor: j.outline }],
@@ -321,6 +322,7 @@ const styles = StyleSheet.create({
   pips: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   pip: { flex: 1, height: 6, borderRadius: 999 },
   pipCurrent: { height: 10, borderRadius: 999 },
+  pipHard: { height: 3 },
   pipTodo: { borderWidth: 1 },
   body: { gap: 16, paddingTop: 8 },
   pad: { paddingHorizontal: 20 },

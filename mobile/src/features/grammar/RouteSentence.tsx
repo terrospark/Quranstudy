@@ -8,6 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Card } from '../../ui/primitives/Card';
+import { quranLtr } from '../../ui/quranDirection';
 import { useReduceMotion } from '../orbits/useSkyMotion';
 import { openChapter, waypointById, waypointLabel, type Waypoint } from './route';
 import { hasSentence, sentenceAt, sentenceRungs, stopAdds } from './sentence';
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 18, lineHeight: 24 },
   small: { fontFamily: font.ui, fontSize: 13, lineHeight: 19 },
   center: { textAlign: 'center' },
-  sentence: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingVertical: 6 },
+  sentence: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingVertical: 6 },
   chip: { borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 6 },
   english: { fontFamily: font.display, fontSize: 18, lineHeight: 24, textAlign: 'center' },
   label: { fontFamily: font.uiSemiBold, fontSize: 13, lineHeight: 18, marginTop: 4 },

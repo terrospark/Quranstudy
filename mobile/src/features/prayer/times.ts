@@ -339,16 +339,37 @@ export function calculateSunnahTimes(
   };
 }
 
+type ZoneFormats = { date: Intl.DateTimeFormat; clock: Intl.DateTimeFormat };
+const zoneFormatCache = new Map<string, ZoneFormats>();
+
+/**
+ * The two formatters that read a zone's date and clock, made once per zone: making one costs far
+ * more than using it, and Today asks for dozens of readings as the app opens. Only these fixed
+ * number formats are kept. The ones a Learner reads follow the phone's 12 or 24 hour setting, so
+ * they are made fresh each time.
+ */
+function zoneFormats(timeZone: string): ZoneFormats {
+  let formats = zoneFormatCache.get(timeZone);
+  if (!formats) {
+    formats = {
+      date: new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }),
+      clock: new Intl.DateTimeFormat('en-GB', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      }),
+    };
+    zoneFormatCache.set(timeZone, formats);
+  }
+  return formats;
+}
+
 /** The clock reading in `timeZone` at `instant`, stored in a Date's UTC fields. */
 export function instantToWallTime(instant: Date, timeZone: string): Date {
   const zoned = getZonedDateParts(instant, timeZone);
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(instant);
+  const clock = zoneFormats(timeZone).clock.formatToParts(instant);
   const part = (type: string) => Number(clock.find((p) => p.type === type)?.value);
   return new Date(Date.UTC(zoned.year, zoned.month, zoned.day, part('hour'), part('minute'), part('second')));
 }
@@ -376,12 +397,7 @@ export function formatPrayerTime(time: Date, locale?: string): string {
 }
 
 export function getZonedDateParts(date: Date, timeZone: string): { year: number; month: number; day: number } {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
+  const parts = zoneFormats(timeZone).date.formatToParts(date);
   return {
     year: Number(parts.find((part) => part.type === 'year')?.value),
     month: Number(parts.find((part) => part.type === 'month')?.value) - 1,
@@ -402,13 +418,7 @@ export function wallTimeToInstant(wallTime: Date, timeZone: string): Date {
   let instant = target;
   for (let i = 0; i < 2; i += 1) {
     const zoned = getZonedDateParts(new Date(instant), timeZone);
-    const zonedClock = new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(new Date(instant));
+    const zonedClock = zoneFormats(timeZone).clock.formatToParts(new Date(instant));
     const hour = Number(zonedClock.find((part) => part.type === 'hour')?.value);
     const minute = Number(zonedClock.find((part) => part.type === 'minute')?.value);
     const second = Number(zonedClock.find((part) => part.type === 'second')?.value);

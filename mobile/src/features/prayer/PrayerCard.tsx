@@ -8,6 +8,7 @@ import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
 import { Card } from '../../ui/primitives/Card';
+import { mosquesText } from '../mosques/mosquesText';
 import { usePrayerData } from './usePrayerData';
 import { formatPrayerTime, prayerTimeParts, PRAYER_NAMES, type PrayerName } from './times';
 import { prayerTileColours } from './colours';
@@ -48,7 +49,7 @@ export function PrayerCard() {
 
   return (
     <Card testID="prayer-card" style={styles.card}>
-      <PrayerBackdrop times={prayer.times} />
+      <PrayerBackdrop times={prayer.times} now={prayer.now} timeZone={prayer.location?.timeZone} accent={colours.accent} />
       <View style={styles.heading}>
         {child ? (
           // A child's phone has no prayer settings to open, so the city line is just text.
@@ -113,6 +114,20 @@ export function PrayerCard() {
           ))}
         </View>
       ) : null}
+      {child ? null : (
+        <Pressable
+          testID="prayer-mosques"
+          accessibilityRole="button"
+          onPress={() => {
+            void haptics.select();
+            router.navigate('/prayer/mosques');
+          }}
+          style={({ pressed }) => [styles.mosques, { borderTopColor: j.cardBorder }, pressed && styles.pressed]}
+        >
+          <Text style={[styles.mosquesText, { color: j.ink }]}>{mosquesText.link}</Text>
+          <Icon name="chevron" color={j.muted} size={18} />
+        </Pressable>
+      )}
     </Card>
   );
 }
@@ -137,6 +152,8 @@ const styles = StyleSheet.create({
   time: { fontFamily: 'Inter-SemiBold', fontSize: 15, fontVariant: ['tabular-nums'] },
   period: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 14, marginTop: -3 },
   activeText: { fontFamily: 'Inter-SemiBold' },
+  mosques: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, marginBottom: -6 },
+  mosquesText: { fontFamily: 'Inter-SemiBold', fontSize: 14, lineHeight: 20, flexShrink: 1 },
   night: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   nightItem: { flexShrink: 1 },
   nightText: { fontFamily: 'Inter-Regular', fontSize: 12, lineHeight: 16 },

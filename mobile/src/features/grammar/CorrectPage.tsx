@@ -7,9 +7,11 @@ import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as font } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { useAnnounce } from '../../ui/a11y';
+import { quranLtr } from '../../ui/quranDirection';
 import { AR, arLine } from './arabicFace';
 import type { Correction } from './correct';
 import { MixedText } from './MixedText';
+import { PageNext } from './PageNext';
 import { SpeakButton, useWarm } from './Speak';
 
 /**
@@ -131,7 +133,7 @@ export function CorrectPage({ correction, onNext }: { correction: Correction; on
                 styles.option,
                 { borderColor: slip === i ? j.soft : j.gold, backgroundColor: j.card },
                 slip === i && styles.slip,
-                pressed && styles.pressed,
+                pressed && styles.keyDown,
               ]}
             >
               <Text maxFontSizeMultiplier={1.4} style={[styles.wordText, { color: j.ink }]}>
@@ -149,16 +151,7 @@ export function CorrectPage({ correction, onNext }: { correction: Correction; on
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.body, { color: j.soft }]}>
             {copy.putSayAloud}
           </Text>
-          <Pressable
-            testID="correct-next"
-            accessibilityRole="button"
-            onPress={onNext}
-            style={({ pressed }) => [styles.filled, { backgroundColor: j.buttonFill }, pressed && styles.pressed]}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.buttonText, { color: j.buttonInk }]}>
-              {copy.routePracticeNext}
-            </Text>
-          </Pressable>
+          <PageNext testID="correct-next" onPress={onNext} />
         </>
       ) : (
         <Pressable testID="correct-show" accessibilityRole="button" onPress={show} style={({ pressed }) => [styles.show, pressed && styles.pressed]}>
@@ -179,14 +172,14 @@ const styles = StyleSheet.create({
   slate: { borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 12, gap: 8, alignItems: 'center' },
   line: { fontFamily: AR, fontSize: 32, lineHeight: arLine(32), writingDirection: 'rtl', textAlign: 'center' },
   // The line reads from the right, whatever language the interface is in.
-  words: { flexDirection: 'row-reverse', direction: 'ltr', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  words: { ...quranLtr, flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   word: { minWidth: 44, minHeight: 48, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   wordText: { fontFamily: AR, fontSize: 28, lineHeight: arLine(28), writingDirection: 'rtl', textAlign: 'center' },
   struck: { textDecorationLine: 'line-through' },
-  option: { minWidth: 72, minHeight: 56, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  option: { minWidth: 72, minHeight: 56, borderWidth: 1.5, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   show: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   slip: { borderStyle: 'dashed', opacity: 0.6 },
-  filled: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { fontFamily: font.uiSemiBold, fontSize: 16, lineHeight: 22 },
+  keyDown: { opacity: 0.85, transform: [{ translateY: 2 }] },
   pressed: { opacity: 0.85 },
 });

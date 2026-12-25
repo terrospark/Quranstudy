@@ -5,6 +5,9 @@ import { MAX_FONT_SCALE, type as font } from '../../../theme/type';
 import { AccessibleText as Text } from '../../../ui/AccessibleText';
 import { Icon } from '../../../ui/icons';
 import { Card } from '../../../ui/primitives/Card';
+import { coverPicture } from '../content/pictures';
+import { hueOf, StarStage } from '../StarStage';
+import { levelPicture } from './levelPicture';
 import { levelRungs, openChapter, waypointLabel, type Level, type Waypoint } from '../route';
 
 interface Props {
@@ -44,6 +47,7 @@ export function LadderLevel({ level, done, due = NONE, here, open, onPress, pres
         onPress={onPress}
         style={({ pressed }) => [styles.head, pressed && styles.pressed]}
       >
+        <StarStage use={levelPicture(level.id)} size={68} hue={level.id} hidden />
         <View style={styles.grow}>
           <View style={styles.nameRow}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, { color: j.ink }]}>
@@ -105,6 +109,7 @@ function RailMark({ done, first, last }: { done: boolean; first: boolean; last: 
 function RungRow({ rung, done, due, first, last }: { rung: Waypoint; done: boolean; due: boolean; first: boolean; last: boolean }) {
   const j = useJariya();
   const label = copy.grammarRouteLesson(waypointLabel(rung));
+  const picture = coverPicture(rung.id);
   return (
     <Pressable
       testID={`route-${rung.id}`}
@@ -114,6 +119,11 @@ function RungRow({ rung, done, due, first, last }: { rung: Waypoint; done: boole
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <RailMark done={done} first={first} last={last} />
+      {picture ? (
+        <View style={styles.rowPicture}>
+          <StarStage use={picture} size={64} hue={hueOf(rung.id)} hidden />
+        </View>
+      ) : null}
       <View style={styles.rowText}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.lesson, { color: j.soft }]}>
           {due ? `${label} · ${copy.ladderDue}` : label}
@@ -145,6 +155,7 @@ const styles = StyleSheet.create({
   note: { fontFamily: font.ui, fontSize: 13, lineHeight: 19, paddingBottom: 8 },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   rowText: { flex: 1, minWidth: 0, paddingVertical: 10, justifyContent: 'center' },
+  rowPicture: { justifyContent: 'center', paddingVertical: 4 },
   rowEnd: { justifyContent: 'center' },
   rail: { width: 22, alignItems: 'center', justifyContent: 'center' },
   railLine: { position: 'absolute', top: 0, bottom: 0, width: 2 },

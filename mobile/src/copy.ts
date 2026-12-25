@@ -15,6 +15,7 @@ const list = (key: string, n: number) =>
 /** The entries that shape their text: counts, names, lists and groups. Plain strings need no entry. */
 const shaped = {
   daysCount: (n: number) => t("daysCount", { n }),
+  daysUnit: (n: number) => t("daysUnit", { n }),
   firstLessonCard: (min: number) => t("firstLessonCard", { min }),
   nextLessonCard: (min: number) => t("nextLessonCard", { min }),
   learnerSince: (gregorian: string, hijri: string) =>
@@ -590,6 +591,10 @@ const shaped = {
   teacherScore: (correct: number, total: number) => t("teacherScore", { correct, total }),
   teacherSlips: (count: number) => t("teacherSlips", { count }),
   teacherWordOf: (n: number, total: number, gloss: string) => t("teacherWordOf", { n, total, gloss }),
+  lookTitleOf: (n: number, total: number) => t("lookTitleOf", { n, total }),
+  pictureCount: (label: string, count: number) => t("pictureCount", { label, count }),
+  pictureAway: (label: string) => t("pictureAway", { label }),
+  noticeLook: (place: string) => t("noticeLook", { place }),
   teacherStep: (n: number, total: number) => t("teacherStep", { n, total }),
   teacherResume: (n: number) => t("teacherResume", { n }),
   grammarRouteFound: (n: number, total: number) => t("grammarRouteFound", { n, total }),
@@ -608,7 +613,6 @@ const shaped = {
   routePracticeOf: (n: number, total: number) => t("routePracticeOf", { n, total }),
   chapterPageOf: (n: number, total: number) => t("chapterPageOf", { n, total }),
   chapterPageGo: (n: number, kind: string) => t("chapterPageGo", { n, kind }),
-  chapterCoverPages: (n: number) => t("chapterCoverPages", { n }),
   chapterWordsTurned: (n: number, total: number) => t("chapterWordsTurned", { n, total }),
   chapterExampleOf: (n: number, total: number) => t("chapterExampleOf", { n, total }),
   listenOf: (n: number, total: number) => t("listenOf", { n, total }),
@@ -782,6 +786,8 @@ const shaped = {
       viewInOrder: t("adhkar.viewInOrder"),
       /** A shelf's header read aloud: its name, then how many chapters it holds. */
       shelfLabel: (name: string, chapters: string) => t("adhkar.shelfLabel", { name, chapters }),
+      /** How many of a shelf's chapters have been read right through today. */
+      shelfDone: (n: number) => t("adhkar.shelfDone", { n }),
       /** A row of the book read aloud: its place in the book, its title, how many adhkar. */
       chapterRow: (n: number, title: string, items: string) =>
         t("adhkar.chapterRow", { n, title, items }),

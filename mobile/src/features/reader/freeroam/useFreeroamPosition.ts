@@ -37,7 +37,7 @@ export function ayahInView(lines: readonly MushafLineItem[], fraction: number): 
 export function useFreeroamPosition(initialPage = 1): FreeroamPosition {
   const script = useReaderSettings((s) => s.script);
   const [view, setView] = useState({ page: initialPage, topFraction: 0 });
-  const query = useVersesByPage(view.page, undefined, mushafEdition(script));
+  const query = useVersesByPage(view.page, undefined, mushafEdition(script), { arabicOnly: true });
 
   const onViewableChange = useCallback((pages: readonly number[], topFraction = 0) => {
     if (pages.length === 0) return;

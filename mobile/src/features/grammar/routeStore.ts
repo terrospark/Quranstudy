@@ -30,6 +30,11 @@ export interface Place {
   at: number;
   /** Each question's first pick: right or missed. */
   picks: Readonly<Record<string, boolean>>;
+  /**
+   * The page order `at` was counted in (`layoutOf`); absent means 1. Optional on purpose: raising the
+   * store's version would drop every place already kept on a phone.
+   */
+  layout?: number;
 }
 
 /** Whose ladder a guest climbs, until an account takes it over (ADR 0029). Never a server id. */
