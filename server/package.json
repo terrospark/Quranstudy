@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
+    "qf:sync": "tsx --env-file-if-exists=.env scripts/qf-sync.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:live": "QF_LIVE=1 vitest run --config vitest.live.config.ts"

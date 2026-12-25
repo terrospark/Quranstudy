@@ -50,6 +50,11 @@ const envSchema = z.object({
   QF_SEARCH_BASE_URL: z.url().default('https://apis.quran.foundation/search'),
   /** legacy = request the `content` scope; granular = request content.*.read scopes. */
   QF_SCOPE_MODE: z.enum(['legacy', 'granular']).default('legacy'),
+  /**
+   * Keep the server's own copy of the Quran text through Content Sync, and answer from it. Needs
+   * DATABASE_URL and the `content.sync.read` permission in the Developer Console.
+   */
+  QF_SYNC_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   CONTENT_CACHE_TTL_SECONDS: z.coerce
     .number()
     .int()

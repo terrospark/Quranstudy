@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { ContentCache } from '../cache/contentCache.js';
 import { UpstreamError, type QfContentClient } from '../qf/contentClient.js';
 import { resolveAudioUrls } from './audioUrls.js';
+import type { ContentCopy } from './local/contentCopy.js';
+import { canServe, IncompleteCopy, type LocalContent } from './local/localContent.js';
 import { versesToAudioFiles } from './recitationTimings.js';
 import { toTafsir, TAFSIR_LANGUAGES, TAFSIR_LEVELS, TAFSIR_RESOURCES } from './tafsir.js';
 
@@ -12,6 +14,8 @@ export interface ContentRouteDeps {
   cache: ContentCache;
   /** Public audio-source APIs use fixed hosts; injected separately for tests. */
   externalFetch?: typeof fetch;
+  /** The server's own synced copy. Without one, or when it is too old, everything is read live. */
+  copy?: ContentCopy | null;
 }
 
 // ---- Validation ------------------------------------------------------------------------------
@@ -341,6 +345,33 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
     }
   }
 
+  /**
+   * Answers from the server's own copy, or gives null when the request has to be read live. The
+   * answer says `synced`: only such text may be kept as an offline copy on a phone.
+   */
+  async function fromCopy(
+    reply: FastifyReply,
+    name: string,
+    q: { language: string; translations?: string | undefined },
+    build: (content: LocalContent, translations: number[]) => Promise<object>,
+  ) {
+    const { copy } = deps;
+    const translations = q.translations?.split(',').map(Number) ?? [];
+    if (!copy?.usable || !canServe(q.language, translations)) return null;
+    try {
+      const key = `copy:${copy.version}|${name}|${translations.join(',')}`;
+      const { value, remainingSeconds } = await cache.getOrLoad(key, async () => ({
+        ...(await build(copy.content, translations)),
+        synced: true,
+      }));
+      void reply.header('cache-control', `public, max-age=${remainingSeconds}`);
+      return value;
+    } catch (err) {
+      if (err instanceof IncompleteCopy) return null;
+      throw err;
+    }
+  }
+
   const parse = <T extends z.ZodType>(schema: T, data: unknown): z.infer<T> => {
     const r = schema.safeParse(data);
     if (!r.success) {
@@ -645,6 +676,15 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
         `page must be at most ${MUSHAF_PAGE_COUNTS[q.mushaf]} for mushaf ${q.mushaf}`,
       );
     }
+    const print = q.mushaf ?? 1;
+    const kept = await fromCopy(
+      reply,
+      `page ${page} of ${print}, ${q.page}/${q.per_page}`,
+      q,
+      (content, translations) =>
+        content.byPage(page, { translations, mushaf: print, page: q.page, perPage: q.per_page }),
+    );
+    if (kept) return kept;
     return proxy(reply, `/verses/by_page/${page}`, {
       ...verseQuery(q),
       ...(q.mushaf !== undefined ? { mushaf: String(q.mushaf) } : {}),
@@ -659,6 +699,14 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
       z.object({ language, translations: translationIds, ...pagination }).strict(),
       req.query,
     );
+    const kept = await fromCopy(
+      reply,
+      `chapter ${id}, ${q.page}/${q.per_page}`,
+      q,
+      (content, translations) =>
+        content.byChapter(id, { translations, mushaf: 1, page: q.page, perPage: q.per_page }),
+    );
+    if (kept) return kept;
     return proxy(reply, `/verses/by_chapter/${id}`, {
       ...verseQuery(q),
       page: String(q.page),
@@ -682,6 +730,10 @@ export async function contentRoutes(app: FastifyInstance, deps: ContentRouteDeps
   app.get('/verses/:key', async (req, reply) => {
     const { key } = parse(z.object({ key: verseKey }), req.params);
     const q = parse(z.object({ language, translations: translationIds }).strict(), req.query);
+    const kept = await fromCopy(reply, `verse ${key}`, q, (content, translations) =>
+      content.byKey(key, { translations, mushaf: 1 }),
+    );
+    if (kept) return kept;
     return proxy(reply, `/verses/by_key/${key}`, verseQuery(q));
   });
 

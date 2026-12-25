@@ -1,6 +1,6 @@
 import { loadConfig } from './config.js';
 import { buildApp, type AppDeps } from './app.js';
-import { createContentDeps } from './content/index.js';
+import { createContentCopy, createContentDeps } from './content/index.js';
 import { createSearchDeps } from './search/index.js';
 import { Db } from './db/db.js';
 import { createSupabaseVerifier } from './auth/verifier.js';
@@ -55,6 +55,8 @@ if (db) {
     await import('./progress/algorithmConfigStore.js');
   setActiveAlgorithmConfig(await db.asService((q) => loadActiveAlgorithmConfig(q)));
 }
+const copy = createContentCopy(config, db);
+if (content) content.copy = copy;
 const app = await buildApp({ config, content, search, userData, roots: db ? { db } : null });
 if (db) {
   const { getActiveAlgorithmConfig } = await import('./progress/algorithmConfigStore.js');
@@ -70,7 +72,13 @@ if (userData && !userData.appleRevoker)
   app.log.warn(
     'APPLE_TEAM_ID/APPLE_KEY_ID/APPLE_PRIVATE_KEY not set: Sign in with Apple is not revoked on account deletion',
   );
-app.addHook('onClose', async () => db?.close());
+if (config.QF_SYNC_ENABLED && !copy)
+  app.log.warn('QF_SYNC_ENABLED needs a database and Quran Foundation credentials: reading live');
+copy?.start(app.log);
+app.addHook('onClose', async () => {
+  copy?.stop();
+  await db?.close();
+});
 
 try {
   await app.listen({ host: config.HOST, port: config.PORT });

@@ -186,6 +186,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
 
   const content = deps.content;
+  // For whoever runs the server: is the Quran text copy current?
+  app.get('/health/content', async () => {
+    const copy = content?.copy;
+    return copy
+      ? { copy: copy.status(), synced_at: copy.syncedAt?.toISOString() ?? null }
+      : { copy: 'off', synced_at: null };
+  });
+
   await app.register(
     async (scope) => {
       await scope.register(rateLimit, cachedReadLimit);
