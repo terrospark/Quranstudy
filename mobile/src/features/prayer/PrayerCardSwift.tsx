@@ -53,7 +53,7 @@ export function PrayerCardSwift() {
       compact
       backdrop={
         <RNHostView>
-          <PrayerBackdrop times={prayer.times} />
+          <PrayerBackdrop times={prayer.times} now={prayer.now} timeZone={prayer.location?.timeZone} accent={colours.accent} />
         </RNHostView>
       }
     >

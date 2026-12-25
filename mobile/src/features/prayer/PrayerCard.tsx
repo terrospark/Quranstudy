@@ -48,7 +48,7 @@ export function PrayerCard() {
 
   return (
     <Card testID="prayer-card" style={styles.card}>
-      <PrayerBackdrop times={prayer.times} />
+      <PrayerBackdrop times={prayer.times} now={prayer.now} timeZone={prayer.location?.timeZone} accent={colours.accent} />
       <View style={styles.heading}>
         {child ? (
           // A child's phone has no prayer settings to open, so the city line is just text.
