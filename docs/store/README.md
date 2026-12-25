@@ -34,7 +34,7 @@ The public pages are part of the web app's folder, so they go live when the web 
 
 - [ ] Public pages open and show their text: /privacy/, /terms/, /support/, /delete-account/
 - [ ] contact@alameenfoundation.org is a mailbox someone reads
-- [ ] `PRIVACY_POLICY_VERSION` on the server is `2026-12-release-1`
+- [ ] `PRIVACY_POLICY_VERSION` on the server is `2026-12-release-2`
 - [ ] Demo account made in production and typed into both consoles
 - [ ] The policy and terms read by someone who knows Nigerian data protection law
 - [ ] The iPhone and Android builds tried on real phones

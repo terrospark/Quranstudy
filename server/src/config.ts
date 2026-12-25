@@ -83,7 +83,7 @@ const envSchema = z.object({
   PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
   SMTP_URL: z.preprocess(emptyToUndefined, z.string().optional()),
   EMAIL_FROM: z.string().default('Jariya <no-reply@example.org>'),
-  PRIVACY_POLICY_VERSION: z.string().default('2026-12-release-1'),
+  PRIVACY_POLICY_VERSION: z.string().default('2026-12-release-2'),
 
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 

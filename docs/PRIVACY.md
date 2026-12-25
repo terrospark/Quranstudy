@@ -1,7 +1,7 @@
 <!-- Source of the in-app policy and the public page: run `node scripts/gen-content.mjs` in mobile/ after editing. -->
 # Jariya privacy policy
 
-Version 2026-12-release-1. Last updated 25 December 2026.
+Version 2026-12-release-2. Last updated 26 December 2026.
 
 ## The short version
 - Jariya is a waqf: free forever, no ads, no paywalls.
@@ -15,6 +15,8 @@ Jariya is published by Aminu Mahmud on behalf of Alameen Foundation, a waqf bein
 ## What we collect
 If you use Jariya as a guest, your settings and progress stay on your phone.
 
+Bookmarks, highlights and notes stay on your phone, with or without an account. We do not receive them, and they do not move to another phone.
+
 For the account holder (an adult, 18 or older):
 - email address and password (kept by our sign-in provider, the password only in scrambled form)
 - if you use Sign in with Apple, the email address Apple gives us, which can be a private relay address
@@ -24,10 +26,11 @@ For each learner profile (including children):
 - a nickname (we ask parents not to use a child's full name)
 - an age band: under 13, 13 to 17, or 18 and older
 - reading level and learning goal
-- learning progress: daily goal, reading time, streaks, bookmarks, memorised ayahs, lessons and badges
+- learning progress: daily goal, reading time, streaks, memorised ayahs, lessons and badges
 - vocabulary practice progress: which words you have seen, whether each is still learning or mastered, a streak and a next-practice date
 - reading settings such as the chosen translation and reciter
-- for a child who signs in on their own phone: a sign-in name, a PIN in scrambled form, and which devices are signed in and when each was last used
+- for a child who signs in on their own phone: a sign-in name, a PIN in scrambled form, and which devices are signed in, the type of each and when it was last used
+- when someone tries to sign in to a child's profile and the details are wrong: the internet address the attempt came from, used for 15 minutes to stop PIN guessing. It is deleted the next time anyone enters a PIN after that
 
 We do not ask for children's real names, and we do not collect photos, contacts or advertising identifiers.
 
@@ -68,11 +71,11 @@ The camera is used only to scan the code that joins a child's phone to a parent'
 Accounts and progress are stored in a database run for us by Supabase in Ireland, in the European Union. Our server runs at Hostinger. This means your data is kept outside Nigeria. Data is encrypted on its way between your phone and our server. Our own request logs do not contain your name, email address or progress; these companies may keep ordinary connection logs, such as internet addresses, for security.
 
 ## How long we keep it
-Until you delete it. Deleting a profile or your account removes the data immediately from our live systems. Any backup copies our database provider holds are deleted on its normal schedule.
+Until you delete it. Deleting a profile or your account removes the data immediately from our live systems, with one exception. If a child's phone was signed in, we keep a random number for that phone and the time it was signed out, so that its old sign-in can never be used again. They are not linked to your name, your email address or your family. Any backup copies our database provider holds are deleted on its normal schedule.
 
 ## Your rights
 You can, at any time and inside the app, under Settings, Your account:
-- download a copy of your data
+- download a copy of the data we hold about your account and its profiles. It says that a PIN is set, but never includes the PIN
 - withdraw parental consent, which deletes all child profiles
 - delete your whole account
 

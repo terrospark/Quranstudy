@@ -1,6 +1,6 @@
 import { deriveConsentStatus } from '../account/routes.js';
 import type { Db, Queryable } from '../db/db.js';
-import { LOCK_MINUTES, MAX_FAILED_TRIES } from './devices.js';
+import { LOCK_MINUTES, MAX_FAILED_TRIES, parentTryKey } from './devices.js';
 import { verifyPin } from './pin.js';
 
 export type PinCheck = 'ok' | 'wrong_pin' | 'locked' | 'no_pin';
@@ -54,6 +54,13 @@ export async function takeTry(db: Db, limits: TryLimit[], now: Date): Promise<st
     for (const { key } of sorted) {
       await q.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`pin-try:${key}`]);
     }
+    // Tries older than the lock-out are never read again, and one may hold an internet address, so
+    // none is kept. `skip locked`: two requests clearing the same rows must not block each other.
+    await q.query(
+      `delete from child_login_attempts where id in (
+         select id from child_login_attempts where at <= $1 for update skip locked)`,
+      [new Date(now.getTime() - LOCK_MINUTES * 60_000)],
+    );
     for (const { key, max } of sorted) {
       if ((await failedTries(q, key, now)) >= max) return null;
     }
@@ -83,7 +90,7 @@ export async function verifyParentPin(
   pin: string,
   now: Date,
 ): Promise<PinCheck> {
-  const key = `parent:${accountId}`;
+  const key = parentTryKey(accountId);
   const stored = await db.asService(async (q) => {
     const { rows } = await q.query<{ pin_hash: string }>(
       'select pin_hash from parent_pins where account_id = $1',
