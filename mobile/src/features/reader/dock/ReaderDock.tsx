@@ -10,6 +10,8 @@ import { DockItem, PlayButton, Reveal } from './parts';
 import type { ReaderDockNativeProps } from './types';
 import { DOCK_BOTTOM_GAP, MUSHAF_CHROME, PAGE_BOTTOM_GAP } from '../mushafLayout';
 import { useDockTone } from './tone';
+import { dockPlaySize } from './anchorX';
+import { useContentDimensions } from '../../../ui/primitives/contentWidth';
 
 /**
  * The folded pill's size and place. Over a printed Mushaf page it is small enough to sit in the
@@ -28,7 +30,7 @@ export function foldedPill(onPage: boolean): { button: number; pad: number; bott
 
 /**
  * The reader's single glass dock: Pages/Scroll (or Study's Words), Meaning, Play, "Aa Page", Listen,
- * with the round mic above its trailing end and the open "Aa Page" panel stacked above it.
+ * with the mic at its trailing end on a printed page (round and above the bar elsewhere) and the open "Aa Page" panel stacked above it.
  * It lays itself out as a block with 12pt side margins; the screen places it at the bottom.
  */
 export function ReaderDock({
@@ -58,7 +60,12 @@ export function ReaderDock({
 }: ReaderDockNativeProps) {
   const j = useDockTone();
   const pages = motion === 'pages';
-  const showMic = micAvailable && !!onMic && !panel;
+  const { width } = useContentDimensions();
+  // A printed page stands still, so a mic floating above the bar would hide the start of a line:
+  // there it is on the bar. Study and Scroll move under it, so it keeps its place above.
+  const micInBar = micAvailable && !!onMic && pages && !wordsAvailable;
+  const showMic = micAvailable && !!onMic && !panel && !micInBar;
+  const playSize = dockPlaySize(Math.min(width, 520) - 24, micInBar);
   // Folded, the dock keeps Play and a way back to everything else; without onExpand it just hides.
   const folded = !revealed && !!onExpand;
   const pill = foldedPill(pages);
@@ -102,7 +109,7 @@ export function ReaderDock({
           {meaningAvailable ? (
             <DockItem testID="dock-meaning" label={dockText.meaning} icon="language" on={meaningOn} state="selected" onPress={onToggleMeaning} />
           ) : null}
-          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={60} hinted={hinted === 'play'} style={styles.play} />
+          <PlayButton state={playState} onPress={onPlayPause} disabled={playDisabled} size={playSize} hinted={hinted === 'play'} style={styles.play} />
           <DockItem
             testID="dock-panel"
             label={dockText.page}
@@ -114,6 +121,7 @@ export function ReaderDock({
             onPress={onTogglePanel}
           />
           {listenAvailable ? <DockItem testID="dock-listen" label={dockText.listen} icon="sound" hinted={hinted === 'listen'} onPress={onListen} /> : null}
+          {micInBar ? <DockItem testID="dock-mic" label={dockText.speak} a11yLabel={dockText.mic} icon="mic" hinted={hinted === 'mic'} onPress={onMic} /> : null}
         </View>
       </Glass>
     </Reveal>

@@ -2465,6 +2465,7 @@ const messages: Record<string, string> = {
   "readerDock.scrollHint": "Ana gungurawa. Canza zuwa shafuka",
   "readerDock.play": "Kunna karatu",
   "readerDock.loading": "Ana loda karatu",
+  "readerDock.speak": "Magana",
   "readerDock.page": "Shafi",
   "readerDock.pagePanel": "Zaɓuɓɓukan shafi da rubutu",
   "readerDock.autoScroll": "Gungurawa ta kai",

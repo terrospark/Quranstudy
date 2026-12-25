@@ -13,6 +13,7 @@ import { AyahMarks } from '../src/features/session/AyahMarks';
 import { waysDone } from '../src/features/portion/doneModel';
 import { openMemorizePortion } from '../src/features/portion/openMemorizePortion';
 import { continuePath } from '../src/features/river/portionCard';
+import { openReadPortion } from '../src/features/portion/openReadPortion';
 import { doneText } from '../src/features/session/doneText';
 import { DoneWeek } from '../src/features/session/DoneWeek';
 import { GoFurtherList } from '../src/features/session/GoFurtherList';
@@ -96,7 +97,7 @@ export default function Done() {
       openMemorizePortion(state);
     } else {
       router.dismiss();
-      router.push((state.portion ? continuePath(state.portion) : '/reader/1') as never);
+      openReadPortion(state.portion ? continuePath(state.portion) : '/reader/1');
     }
   };
 

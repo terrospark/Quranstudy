@@ -1,6 +1,7 @@
 import { router } from '../../navigation/router';
 import { currentStep, useDailySession } from '../../state/dailySession';
 import { useCelebration } from '../../state/learner';
+import { showStudy } from '../portion/openReadPortion';
 import { routeFor } from './steps';
 
 /**
@@ -17,6 +18,7 @@ export function goNext(learnerId: string, date: string, ctx: { readRoute: string
   const step = currentStep(session);
   const celebrate = ctx.goalMet && useCelebration.getState().shouldShow(learnerId, date);
   const next = step ? routeFor(step.kind, ctx.readRoute) : celebrate ? '/done' : '/session/summary';
+  if (step?.kind === 'read') showStudy();
   router.dismissTo('/(tabs)/today');
   router.push(next);
 }

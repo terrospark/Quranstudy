@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { copy } from '../../../copy';
 import { contrast } from '../../../theme/contrast';
-import { AyahShareCard } from '../AyahShareCard';
+import { AyahShareCard, buildAyahShareSvg } from '../AyahShareCard';
 import {
   SHARE_TEMPLATE_IDS,
   SHARE_TEMPLATE_LABEL,
@@ -122,5 +122,39 @@ describe('share card art templates', () => {
         expect({ id, styleId, ok: contrast(p.accent, p.bg) >= 4.5 }).toEqual({ id, styleId, ok: true });
       }
     }
+  });
+});
+
+describe('the shared picture', () => {
+  const words = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}${i}`);
+  const svg = (arabic: string[], meaning: string[]) =>
+    buildAyahShareSvg({
+      verseKey: '2:282',
+      verseNumber: 282,
+      arabicText: arabic.join(' '),
+      englishText: meaning.join(' '),
+      surahNameSimple: 'Al-Baqarah',
+      style: getMushafStyle('green'),
+    });
+  const texts = (out: string) =>
+    [...out.matchAll(/<text x="540" y="(\d+)"[^>]*font-size="(\d+)"[^>]*>([^<]*)</g)].map((m) => ({ y: Number(m[1]), size: m[2], text: m[3]! }));
+
+  // 2:282, the longest ayah, has about 130 words.
+  it.each([4, 40, 130])('holds every word of an ayah of %i words, clear of the name and the footer', (count) => {
+    const arabic = words('w', count);
+    const meaning = words('m', count * 2);
+    const out = svg(arabic, meaning);
+    const lines = texts(out);
+    const ayah = lines.filter((l) => l.size === '52');
+    const english = lines.filter((l) => l.size === '34');
+    expect(ayah.map((l) => l.text).join(' ').split(' ').slice(0, count)).toEqual(arabic);
+    expect(english.map((l) => l.text).join(' ').replace(/[“”]/g, '').split(' ')).toEqual(meaning);
+    // The name's band ends at 222 and an ayah line rises about its own size above its baseline.
+    expect(ayah[0]!.y - 52).toBeGreaterThan(222);
+    const footer = lines.find((l) => l.size === '28')!;
+    expect(footer.y - english.at(-1)!.y).toBeGreaterThanOrEqual(54);
+    const height = Number(/viewBox="0 0 1080 (\d+)"/.exec(out)![1]);
+    expect(height).toBeGreaterThanOrEqual(1350);
+    expect(footer.y).toBeLessThan(height);
   });
 });

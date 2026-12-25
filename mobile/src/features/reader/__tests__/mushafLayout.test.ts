@@ -232,3 +232,24 @@ describe('measure size', () => {
     expect(lineWidthAt([MUSHAF_MEASURE_SIZE], MUSHAF_MEASURE_SIZE)).toBe(MUSHAF_MEASURE_SIZE);
   });
 });
+
+describe('room for the dock under an upright printed page', () => {
+  const { DOCK_BAR_HEIGHT, DOCK_BOTTOM_GAP, MUSHAF_CHROME, PAGE_BOTTOM_GAP, readerHasRail, uprightPageBottom } =
+    jest.requireActual<typeof import('../mushafLayout')>('../mushafLayout');
+  const dockTop = DOCK_BOTTOM_GAP + DOCK_BAR_HEIGHT;
+
+  it('ends the last line of Quran above the open dock', () => {
+    const linesEnd = uprightPageBottom({ rail: false, footerClear: false }) + MUSHAF_CHROME.normal.footer;
+    expect(linesEnd).toBeGreaterThan(dockTop);
+  });
+
+  it('lifts the footer strip clear too when it carries the mark-read button', () => {
+    expect(uprightPageBottom({ rail: false, footerClear: true })).toBeGreaterThan(dockTop);
+  });
+
+  it('gives a side rail the whole height', () => {
+    expect(readerHasRail(1366, 1024)).toBe(true);
+    expect(readerHasRail(1024, 1366)).toBe(false);
+    expect(uprightPageBottom({ rail: true, footerClear: true })).toBe(PAGE_BOTTOM_GAP);
+  });
+});

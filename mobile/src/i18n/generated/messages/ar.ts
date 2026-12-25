@@ -2416,6 +2416,7 @@ const messages: Record<string, string> = {
   "readerDock.scrollHint": "تمرير. بدّل إلى الصفحات",
   "readerDock.play": "شغّل التلاوة",
   "readerDock.loading": "جارٍ تحميل التلاوة",
+  "readerDock.speak": "تحدّث",
   "readerDock.page": "الصفحة",
   "readerDock.pagePanel": "خيارات الصفحة والنص",
   "readerDock.autoScroll": "تمرير تلقائي",

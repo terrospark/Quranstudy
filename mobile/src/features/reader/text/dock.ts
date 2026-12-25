@@ -50,6 +50,10 @@ export const dockText = {
   get mic() {
     return t('listenScreen.speak');
   },
+  /** The mic's short caption when it sits on the bar. */
+  get speak() {
+    return t('readerDock.speak');
+  },
   get panelTitle() {
     return t('readerDock.page');
   },

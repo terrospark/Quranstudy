@@ -241,3 +241,17 @@ describe.each(SCHEMES)('ReaderRail (%s)', (scheme) => {
     expect(onToggleTajweed).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('where the mic stands', () => {
+  it('is on the bar on a printed page, so it hides no line', async () => {
+    await draw(<ReaderDock {...base(handlers())} />, 'light');
+    expect(screen.getByText('Speak')).toBeTruthy();
+    expect(screen.getAllByTestId('dock-mic')).toHaveLength(1);
+  });
+
+  it('floats above the bar while the text scrolls', async () => {
+    await draw(<ReaderDock {...base(handlers())} motion="scroll" />, 'light');
+    expect(screen.queryByText('Speak')).toBeNull();
+    expect(screen.getAllByTestId('dock-mic')).toHaveLength(1);
+  });
+});

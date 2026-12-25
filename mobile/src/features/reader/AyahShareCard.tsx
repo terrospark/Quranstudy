@@ -78,7 +78,7 @@ function wrapLines(text: string, maxChars: number): string[] {
 }
 
 /**
- * Generates a standalone 1080×1350 high-resolution illuminated SVG poster matching the active
+ * Generates a standalone high-resolution (1080 wide, at least 1350 tall) illuminated SVG poster matching the active
  * Mushaf style so the card can also be exported as a vector file via `expo-sharing`.
  */
 export function buildAyahShareSvg({
@@ -103,11 +103,14 @@ export function buildAyahShareSvg({
   style: MushafStyle;
 }): string {
   const gold = style.bannerGold ?? style.bannerAccent;
-  const arLines = wrapLines(`${arabicText} ﴿${arabicIndic(verseNumber)}﴾`, 38).slice(0, 6);
-  const enLines = wrapLines(englishText ? `“${englishText}”` : '', 52).slice(0, 6);
-  const totalHeight = 1350;
-  const arStartY = 470 - Math.max(0, (arLines.length - 2) * 34);
+  const arLines = wrapLines(`${arabicText} ﴿${arabicIndic(verseNumber)}﴾`, 38);
+  const enLines = wrapLines(englishText ? `“${englishText}”` : '', 52);
+  // A longer ayah starts higher, but never under the surah's name; past that the poster grows, so
+  // the whole ayah and its whole meaning are always on it.
+  const arStartY = Math.max(334, 470 - Math.max(0, (arLines.length - 2) * 34));
   const enStartY = arStartY + arLines.length * 86 + 110;
+  const lastLineY = enStartY + Math.max(0, enLines.length - 1) * 54;
+  const totalHeight = Math.max(1350, lastLineY + 230);
   const metaBadge = [
     shareCardText('surahRef', { name: surahNameSimple, key: verseKey }),
     juzNumber ? copy.readJuzN(juzNumber) : '',

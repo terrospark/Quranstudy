@@ -14,6 +14,7 @@ import type { DockSlot } from './dock/anchorX';
 import type { AutoScrollSpeed, DockMotion, ReaderDockProps } from './dock/types';
 import { listenText } from './listenText';
 import { MeaningRibbon } from './MeaningRibbon';
+import { readerHasRail } from './mushafLayout';
 import { MATCH_APP_PAPER, MUSHAF_PAPER_IDS, MUSHAF_STYLES, matchAppStyle } from './mushafStyles';
 import { changeMushafMotion } from './ReadingModeSwitch';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings, type ReaderSurface } from './readerSettings';
@@ -114,7 +115,7 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   const { width, height } = useContentDimensions();
   const swift = readerSwiftUI();
   const study = surface === 'study';
-  const rail = !study && width >= 900 && width > height;
+  const rail = !study && readerHasRail(width, height);
 
   const script = useReaderSettings((s) => s.script);
   const tajweed = useReaderSettings((s) => s.tajweed);
@@ -248,7 +249,8 @@ export function ReaderShell({ chapter, surface, visibleVerse, revealed, bottomIn
   } satisfies ReaderDockProps;
   const Dock = swift ? ReaderDockSwift : ReaderDock;
   // What the dock shows, left to right, for pointing a hint at the right slot.
-  const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel', 'listen'];
+  // On a printed page the mic is on the bar itself: above it, it would cover a line of Quran.
+  const slots: DockSlot[] = ['first', 'meaning', 'play', 'panel', 'listen', ...(surface === 'pages' && voiceReady && !swift ? (['mic'] as const) : [])];
   const barWidth = Math.min(width, 520) - 24;
   const micShown = voiceReady && !panelOpen;
   // A recitation that was playing and no longer is: the Learner paused to look at the screen.

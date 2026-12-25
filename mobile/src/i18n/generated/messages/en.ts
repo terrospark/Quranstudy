@@ -2490,6 +2490,7 @@ const messages: Record<string, string> = {
   "readerDock.scrollHint": "Scrolling. Switch to pages",
   "readerDock.play": "Play recitation",
   "readerDock.loading": "Loading recitation",
+  "readerDock.speak": "Speak",
   "readerDock.page": "Page",
   "readerDock.pagePanel": "Page and text options",
   "readerDock.autoScroll": "Auto-scroll",

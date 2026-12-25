@@ -375,7 +375,7 @@ function JuzStartSection({ juz, chapter, verse }: { juz: Juz; chapter: Chapter; 
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.surahSubtitle, { color: j.muted }]}>
               {`${chapter.nameSimple} ${chapter.nameArabic} · ${chapter.id}:${verse}`}
             </Text>
-            {preview.data?.textUthmani ? <MushafAyah verse={preview.data} size={18} align="start" oneLine /> : null}
+            {preview.data?.textUthmani ? <MushafAyah verse={preview.data} size={18} align="start" /> : null}
           </View>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.page, { color: j.soft }]}>
             {preview.data?.pageNumber || chapter.firstPage}

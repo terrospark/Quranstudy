@@ -15,6 +15,7 @@ import { ProgressRing } from '../../ui/primitives/ProgressRing';
 import { SheetLoading } from '../family/ProfileSheet';
 import { sheet } from '../reader/sheetStyles';
 import { openMemorizePortion } from './openMemorizePortion';
+import { openReadPortion } from './openReadPortion';
 import { closestWay, dayDone, doneByLabel, wayCard, type WayCard as WayCardModel } from './wayModel';
 import { enabledWays } from './ways';
 
@@ -23,7 +24,7 @@ function open(card: WayCardModel, state: DailyPortionState, learnerId?: string |
   // This page is a sheet; the reader and the memorize screen are full screens. Pushed while the
   // sheet is up they open underneath it and the sheet stays on top, so the sheet closes first.
   if (router.canDismiss()) router.dismiss();
-  if (card.way === 'read') router.push(card.path ?? '/reader/1');
+  if (card.way === 'read') openReadPortion(card.path ?? '/reader/1');
   else openMemorizePortion(state, learnerId);
 }
 
