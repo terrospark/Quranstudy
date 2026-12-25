@@ -7,6 +7,7 @@ import { shape } from '../../../theme/shape';
 import { size } from '../../../theme/scale';
 import { Card } from '../Card';
 import { Row } from '../Row';
+import { useInterfaceLanguage } from '../../../i18n/store';
 import { ChoicePill } from '../ChoicePill';
 import { ActionButton } from '../ActionButton';
 import { NumberMark } from '../NumberMark';
@@ -261,7 +262,7 @@ describe('shared UI components', () => {
         onChange={() => {}}
       />,
     );
-    fireEvent(screen.getByTestId('segmented-pill'), 'layout', {
+    await fireEvent(screen.getByTestId('segmented-pill'), 'layout', {
       nativeEvent: { layout: { width: 208, height: 44 } },
     });
     await act(async () => {
@@ -273,5 +274,32 @@ describe('shared UI components', () => {
     const tx = (st.transform as { translateX: number }[])[0].translateX;
     expect(tx).toBe(100);
     jest.useRealTimers();
+  });
+
+  it('ChoicePill slides the other way in Arabic, where the first choice is on the right', async () => {
+    jest.useFakeTimers();
+    useInterfaceLanguage.setState({ account: 'ar' });
+    try {
+      await render(
+        <ChoicePill
+          label="M"
+          options={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ]}
+          value="b"
+          onChange={() => {}}
+        />,
+      );
+      await fireEvent(screen.getByTestId('segmented-pill'), 'layout', { nativeEvent: { layout: { width: 208, height: 44 } } });
+      await act(async () => {
+        jest.advanceTimersByTime(16);
+      });
+      const st = (getAnimatedStyle as unknown as (e: unknown) => Record<string, unknown>)(screen.getByTestId('segmented-pill-selected'));
+      expect((st.transform as { translateX: number }[])[0].translateX).toBe(-100);
+    } finally {
+      useInterfaceLanguage.setState({ account: null });
+      jest.useRealTimers();
+    }
   });
 });

@@ -84,14 +84,14 @@ export function SentenceCard({ arabic, caption, size = 28 }: { arabic: string; c
 }
 
 /**
- * How an option or word is drawn: the right answer in the chip colour with a tick (also when it is
+ * How an option or word is drawn: the right answer in green with a tick (also when it is
  * shown after two wrong tries); a wrong pick in the error colour with a cross; one already tried
  * on an earlier go dimmed (and not pressable).
  */
 export type Mark = OptionMark;
 
 function answerLook(j: ReturnType<typeof useJariya>, mark: OptionMark) {
-  if (mark === 'right') return { bg: j.chipOn, border: j.chipOn, ink: j.buttonInk, dim: false };
+  if (mark === 'right') return { bg: j.right, border: j.right, ink: j.rightInk, dim: false };
   if (mark === 'wrong') return { bg: 'transparent', border: j.error, ink: j.error, dim: false };
   if (mark === 'tried') return { bg: 'transparent', border: j.outline, ink: j.muted, dim: true };
   return { bg: 'transparent', border: j.outline, ink: j.ink, dim: false };
@@ -204,7 +204,7 @@ export function Builder({ v, english }: { v: QuestionView; english: string }) {
   const locked = v.answered;
   const n = shuffled.length;
   const done = v.wasRight || v.revealed;
-  const rowBorder = v.answered ? (done ? j.chipOn : j.error) : j.outline;
+  const rowBorder = v.answered ? (done ? j.right : j.error) : j.outline;
   return (
     <View style={styles.builder}>
       <QuranCard caption={v.caption}>
@@ -235,9 +235,9 @@ export function Builder({ v, english }: { v: QuestionView; english: string }) {
               void haptics.select();
               v.unplace(position);
             }}
-            style={[styles.chip, done ? { backgroundColor: j.chipOn, borderColor: j.chipOn } : { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
+            style={[styles.chip, done ? { backgroundColor: j.right, borderColor: j.right } : { backgroundColor: j.buttonFill, borderColor: j.buttonFill }]}
           >
-            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: j.buttonInk }]}>
+            <Text {...arabicA11y} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, { color: done ? j.rightInk : j.buttonInk }]}>
               {shuffled[token]}
             </Text>
           </Pressable>

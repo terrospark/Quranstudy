@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { haptics } from '../../haptics';
 import { useJariya } from '../../theme/theme';
@@ -77,7 +78,7 @@ export function SwitchRow({ label, value, onChange, testID }: { label: string; v
   return (
     <View style={styles.switchRow}>
       <Text style={[styles.rowLabel, { color: j.ink }]}>{label}</Text>
-      <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: j.accent }} />
+      <ThemedSwitch testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

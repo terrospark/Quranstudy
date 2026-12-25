@@ -4,7 +4,8 @@ import { dayMonth } from '../../src/i18n/calendar';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '../../src/navigation/router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../src/ui/ThemedSwitch';
 import { AccessibleTextInput as TextInput } from '../../src/ui/AccessibleTextInput';
 import { useChildDevices, useParentPinSet } from '../../src/api/childLogin';
 import { ApiError } from '../../src/api/client';
@@ -330,7 +331,7 @@ export default function ParentQuranLockScreen() {
                   <Text style={[styles.note, { color: j.ink }]}>{copy.quranLockRequireAdhkar}</Text>
                   <Text style={[styles.note, { color: j.soft }]}>{copy.quranLockRequireAdhkarHint}</Text>
                 </View>
-                <Switch
+                <ThemedSwitch
                   accessibilityLabel={copy.quranLockRequireAdhkar}
                   value={!!data.requireAdhkar}
                   disabled={busy}
@@ -342,7 +343,7 @@ export default function ParentQuranLockScreen() {
             <Glass style={styles.card}>
               <View style={styles.row}>
                 <Text style={[styles.note, { color: j.ink, flex: 1 }]}>{copy.quranLockEmailAlerts}</Text>
-                <Switch
+                <ThemedSwitch
                   accessibilityLabel={copy.quranLockParentEmailA11y}
                   value={data.emailAlerts}
                   disabled={busy}

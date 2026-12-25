@@ -43,7 +43,7 @@ it('washes the NEXT prayer with the custom accent, dimly, readable on it', async
 
   const tile = screen.getByLabelText(/^Asr, next prayer, .+, in 1h$/);
   const wash = StyleSheet.flatten(tile.props.style).backgroundColor;
-  expect(wash).toBe('#B3FFB3');
+  expect(wash).toBe(blend('rgba(0,255,0,0.3)', palette('lapis', false).card));
   const ink = StyleSheet.flatten(screen.getByText('Asr').props.style).color;
   expect(contrastRatio(ink, wash)).toBeGreaterThanOrEqual(4.5);
 

@@ -1,26 +1,30 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { router } from '../../src/navigation/router';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 import { copy } from '../../src/copy';
 import { FilledStar, PrayerGuard } from '../../src/features/adhkar/AdhkarCard';
+import { GlyphPaths, KIND_GLYPH } from '../../src/features/adhkar/glyphs';
 import { HISN } from '../../src/features/adhkar/hisn.generated';
 import { adhkarDay, CH_MORNING_EVENING, chapterById, chapterTitleEn, chaptersDone, slotsDone, suggestAdhkar } from '../../src/features/adhkar/logic';
-import { ArchFrame, BeadString, StarMedallion, archCap } from '../../src/features/adhkar/ornament';
+import { LacquerGround, Rosette, lacquerShadow, useLacquer } from '../../src/features/adhkar/Lacquer';
+import { StarMedallion, starPath } from '../../src/features/adhkar/ornament';
 import { searchChapters } from '../../src/features/adhkar/search';
 import { SHELVES, shelfOf, type ShelfKey } from '../../src/features/adhkar/shelves';
 import type { HisnChapter } from '../../src/features/adhkar/types';
 import { useAdhkarCard, useAdhkarCardAt, useOwnPrayer, type AdhkarCardState } from '../../src/features/adhkar/useAdhkarCard';
-import { AR, arLine } from '../../src/features/grammar/arabicFace';
-import { HeaderIconButton } from '../../src/features/settings/SettingsParts';
+import { BOOK_TEXT, BOOK_TITLE, bookTextLine, bookTitleLine } from '../../src/features/adhkar/bookFace';
 import { haptics } from '../../src/haptics';
 import { useLanguageCode } from '../../src/i18n/store';
 import { isRtl } from '../../src/i18n/language';
 import { localDay, useAdhkar } from '../../src/state/adhkar';
 import { useAdhkarBook } from '../../src/state/adhkarBook';
-import { radius, size, space, text } from '../../src/theme/scale';
+import { withAlpha } from '../../src/theme/contrast';
+import { GLOSS, mix } from '../../src/theme/lacquer';
+import { size, space, text } from '../../src/theme/scale';
 import { useJariya } from '../../src/theme/theme';
 import { MAX_FONT_SCALE, numeric, type as typeTokens } from '../../src/theme/type';
 import { AccessibleText as Text } from '../../src/ui/AccessibleText';
@@ -30,6 +34,7 @@ import { SegmentedControl } from '../../src/ui/native/SegmentedControl';
 import { LargeTitle } from '../../src/ui/LargeTitle';
 import { Column } from '../../src/ui/primitives/Column';
 import { useLayout } from '../../src/ui/primitives/useLayout';
+import { ScreenStatusBar } from '../../src/ui/ScreenStatusBar';
 
 // A stack screen above the tabs, opened from the Today card.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'));
@@ -39,7 +44,7 @@ const BOOK_NUMBER = new Map(HISN.map((c, i) => [c.id, i + 1]));
 
 const AR_TITLE = 20;
 const AR_TITLE_LEAD = 22;
-const AR_BOOK = 34;
+const AR_BOOK = 44;
 /**
  * The number column at 1x text, wide enough for "132" in the display face; it grows with the text
  * size (capped where the text stops growing) so the number stays on one line and every title, and
@@ -53,19 +58,19 @@ type Entry =
   | { kind: 'heading'; key: string; favourites: false; count: number }
   | { kind: 'favs'; key: string; chapters: HisnChapter[] }
   | { kind: 'view'; key: string }
-  | { kind: 'shelf'; key: string; shelf: ShelfKey; count: number; expanded: boolean }
-  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean; note?: string }
+  | { kind: 'shelf'; key: string; shelf: ShelfKey; chapters: readonly number[]; expanded: boolean }
+  | { kind: 'row'; key: string; chapter: HisnChapter; first: boolean; last: boolean; shelved: boolean; note?: string }
   | { kind: 'empty'; key: string };
 
 /**
- * Ḥiṣn al-Muslim as the contents page of a well-printed book: its name standing in an arched
- * doorway, a search field, the part that fits this hour, the Learner's favourites as a row of small
- * doorways (in book order), then every chapter with its number in a star, its English and Arabic
+ * Ḥiṣn al-Muslim as the contents page of a finely bound book: its lacquered cover across the top of
+ * the page with its name and the part that fits this hour, a search field over the cover's edge, the
+ * Learner's favourites as cards with a ribbon (in book order), then every chapter with its number in a star, its English and Arabic
  * titles and how many adhkar it holds. A row opens the chapter; the star beside it keeps it among
  * the favourites; a chapter read right through today wears a filled star.
  *
  * The chapters sit on twelve shelves by moment of life ("Travel", "Food and fasting"…), the one
- * holding what this hour suggests open and the rest closed; a switch under the favourites lays
+ * holding what this hour suggests open under a lacquered header and the rest closed; a switch under the favourites lays
  * them out in the book's own order instead. A search shows its finds as one plain list.
  *
  * The prayer clock ticks twice a minute. Only the day it gives reaches the page, so a tick redraws
@@ -134,11 +139,11 @@ const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowC
     if (!searching && arrangement === 'moment') {
       for (const shelf of SHELVES) {
         const expanded = opened[shelf.key] ?? shelf.key === nowShelf;
-        out.push({ kind: 'shelf', key: `shelf-${shelf.key}`, shelf: shelf.key, count: shelf.chapters.length, expanded });
+        out.push({ kind: 'shelf', key: `shelf-${shelf.key}`, shelf: shelf.key, chapters: shelf.chapters, expanded });
         if (!expanded) continue;
         shelf.chapters.forEach((id, i) => {
           const chapter = chapterById(id);
-          if (chapter) out.push({ kind: 'row', key: `row-${id}`, chapter, first: i === 0 });
+          if (chapter) out.push({ kind: 'row', key: `row-${id}`, chapter, first: i === 0, last: i === shelf.chapters.length - 1, shelved: true });
         });
       }
       return out;
@@ -150,6 +155,8 @@ const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowC
         key: `all-${m.chapter.id}`,
         chapter: m.chapter,
         first: i === 0,
+        last: i === found.length - 1,
+        shelved: false,
         // Why a chapter whose title does not hold the query is here.
         note: m.field === 'arabic' ? copy.adhkar.inArabicText : m.snippet,
       }),
@@ -183,12 +190,23 @@ const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowC
         case 'view':
           return <ArrangementSwitch />;
         case 'shelf':
-          return <ShelfHeader shelf={item.shelf} count={item.count} expanded={item.expanded} rtl={rtl} onToggle={toggleShelf} />;
+          return (
+            <ShelfHeader
+              shelf={item.shelf}
+              count={item.chapters.length}
+              doneCount={item.chapters.filter((id) => done.has(id)).length}
+              expanded={item.expanded}
+              rtl={rtl}
+              onToggle={toggleShelf}
+            />
+          );
         case 'row':
           return (
             <ChapterRow
               chapter={item.chapter}
               first={item.first}
+              last={item.last}
+              shelved={item.shelved}
               note={item.note}
               ar={ar}
               favourite={saved.has(item.chapter.id)}
@@ -206,11 +224,14 @@ const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowC
     [rtl, renderEntry],
   );
 
+  const scrollY = useSharedValue(0);
+
   return (
     <LargeTitle
+      scrollY={scrollY}
       title={copy.adhkar.bookTitle}
       header={<BookHeader ar={ar} />}
-      top={<HeaderIconButton testID="adhkar-back" icon={rtl ? 'chevron' : 'back'} mirror={false} label={copy.adhkar.back} onPress={leave} />}
+      top={<BackOnCover rtl={rtl} />}
       bottomInset={insets.bottom}
       // The list is the page, so it is what keeps a tap under the keyboard.
       keyboardShouldPersistTaps="handled"
@@ -223,13 +244,15 @@ const BookView = memo(function BookView({ day, nowChapter }: { day: string; nowC
           keyExtractor={(e) => e.key}
           renderItem={renderItem}
           ListHeaderComponent={
-            <>
+            <View>
+              <Cover />
+              <CoverStatusBar scrollY={scrollY} />
               {head}
               <Column style={{ direction: rtl ? 'rtl' : 'ltr' }}>
-                <SearchField value={query} onChange={setQuery} />
                 {searching ? null : <ForNow />}
+                <SearchField value={query} onChange={setQuery} />
               </Column>
-            </>
+            </View>
           }
           initialNumToRender={16}
           maxToRenderPerBatch={24}
@@ -257,77 +280,162 @@ function ArrangementSwitch() {
   );
 }
 
+const COLLAPSE_Y = 52;
+const COVER_RADIUS = 28;
+const SHELF_ICON = 44;
+const SHELF_STAR = starPath(22, 22, 21);
+const SHELF_RADIUS = 20;
+const SIGN_ROOM = 200;
+/** The gold edge round an open shelf: its header and each of its rows draw their own part of it. */
+const EDGE = 1.5;
+
 /**
- * A shelf's name, how many chapters it holds and a chevron: one button that opens or closes it.
+ * A shelf's sign, name, how many chapters it holds (and how many are done today) and a chevron: one button that opens or closes it.
  * Closed, the chevron points on (the way the text runs); open, it points down. Nothing slides.
  */
 const ShelfHeader = memo(function ShelfHeader({
   shelf,
   count,
+  doneCount,
   expanded,
   rtl,
   onToggle,
 }: {
   shelf: ShelfKey;
   count: number;
+  /** How many of its chapters have been read right through today. */
+  doneCount: number;
   expanded: boolean;
   rtl: boolean;
   onToggle: (shelf: ShelfKey, expanded: boolean) => void;
 }) {
   const j = useJariya();
+  const l = useLacquer();
   const name = copy.adhkar.shelf(shelf);
   const chapters = copy.adhkar.chapters(count);
+  const doneText = doneCount > 0 ? copy.adhkar.shelfDone(doneCount) : null;
+  const { width, fontScale } = useWindowDimensions();
+  // The sign is decoration: with very large text on a narrow screen the name needs its room.
+  const roomForSign = width / Math.min(fontScale, MAX_FONT_SCALE) >= SIGN_ROOM;
   return (
     <Pressable
       testID={`adhkar-shelf-${shelf}`}
       accessibilityRole="button"
-      accessibilityLabel={copy.adhkar.shelfLabel(name, chapters)}
+      accessibilityLabel={copy.adhkar.shelfLabel(name, doneText ? copy.adhkar.shelfLabel(chapters, doneText) : chapters)}
       accessibilityState={{ expanded }}
       onPress={() => {
         void haptics.select();
         onToggle(shelf, expanded);
       }}
-      style={({ pressed }) => [styles.shelf, { borderTopColor: j.glassEdge }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.shelf,
+        expanded ? [styles.shelfOpen, { borderColor: j.gold }] : { backgroundColor: j.card, borderColor: j.cardBorder },
+        pressed && styles.pressed,
+      ]}
     >
+      {expanded ? <LacquerGround radius={SHELF_RADIUS - EDGE} corners={styles.squareFoot} rules={false} l={l} /> : null}
+      {roomForSign ? <View>
+      <Svg width={SHELF_ICON} height={SHELF_ICON} viewBox="0 0 44 44" accessible={false} importantForAccessibility="no-hide-descendants">
+        <Path d={SHELF_STAR} fill={expanded ? 'none' : j.goldFaint} stroke={expanded ? l.metal : j.gold} strokeWidth={1.1} strokeLinejoin="round" />
+        <G transform="translate(12.5 12.5) scale(0.79)">
+          <GlyphPaths name={shelf} color={expanded ? l.metalHi : j.goldText} />
+        </G>
+      </Svg>
+      </View> : null}
       <View style={styles.shelfTitles}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shelfName, { color: j.ink }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shelfName, { color: expanded ? l.paper : j.ink }]}>
           {name}
         </Text>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: j.muted }]}>
-          {chapters}
-        </Text>
+        <View style={styles.shelfCounts}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: expanded ? l.soft : j.muted }]}>
+            {chapters}
+          </Text>
+          {doneText ? (
+            <Text testID="adhkar-shelf-done" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shelfDone, { color: expanded ? l.metal : j.goldText }]}>
+              {doneText}
+            </Text>
+          ) : null}
+        </View>
       </View>
       <View style={expanded ? { transform: [{ rotate: rtl ? '-90deg' : '90deg' }] } : null}>
-        <Icon name={rtl ? 'back' : 'chevron'} mirror={false} color={j.muted} size={20} />
+        <Icon name={rtl ? 'back' : 'chevron'} mirror={false} color={expanded ? l.paper : j.muted} size={20} />
       </View>
     </Pressable>
   );
 });
 
-/** The frame's width at 1x text; it grows with the text so the name still stands inside it. */
-const FRAME_WIDTH = 248;
+/** How far the cover carries on above the page, for a pull past the top. */
+const OVERSCROLL = 600;
+/** From the foot of the page's header up to the middle of the search field, where the cover ends. */
+const COVER_FOOT = 32;
 
-/** The title page: the book's name in Arabic in an arched doorway, and in English unless the interface is Arabic. */
-function BookHeader({ ar }: { ar: boolean }) {
+/**
+ * The cover behind the title and the "for now" card. It scrolls with them and starts above them,
+ * under the status bar, so nothing of the page shows over it.
+ */
+function Cover() {
+  const l = useLacquer();
+  const insets = useSafeAreaInsets();
+  // The page's own space above its header (LargeTitle), and more on web, where a banner may stand.
+  const rise = insets.top + 80;
+  return (
+    <>
+      <View pointerEvents="none" style={[styles.above, { top: -rise - OVERSCROLL + 1, backgroundColor: l.glossy ? mix(l.fill[0], '#FFFFFF', GLOSS) : l.ground }]} />
+      <View testID="adhkar-cover" pointerEvents="none" style={[styles.cover, { ...StyleSheet.flatten(styles.squareHead), top: -rise, backgroundColor: l.ground }, lacquerShadow(l)]}>
+        <LacquerGround radius={COVER_RADIUS} corners={styles.squareHead} pattern rules={false} l={l} />
+        <View style={[StyleSheet.absoluteFill, styles.squareHead, styles.coverEdge, { borderColor: l.metal }]} />
+      </View>
+    </>
+  );
+}
+
+/**
+ * Light status bar text while the cover is under it, the theme's own once the page's bar has covered
+ * it. The chapter screen sets its own over this one.
+ */
+function CoverStatusBar({ scrollY }: { scrollY: SharedValue<number> }) {
   const j = useJariya();
-  const { columnWidth } = useLayout();
-  const grow = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.5);
-  const width = Math.round(Math.min(columnWidth, FRAME_WIDTH * grow));
+  const [onCover, setOnCover] = useState(true);
+  useAnimatedReaction(
+    () => scrollY.get() <= COLLAPSE_Y,
+    (now, was) => {
+      if (was !== null && now !== was) scheduleOnRN(setOnCover, now);
+    },
+  );
+  return <ScreenStatusBar style={onCover || j.dark ? 'light' : 'dark'} />;
+}
+
+function BackOnCover({ rtl }: { rtl: boolean }) {
+  const l = useLacquer();
+  return (
+    <Pressable
+      testID="adhkar-back"
+      accessibilityRole="button"
+      accessibilityLabel={copy.adhkar.back}
+      onPress={leave}
+      style={({ pressed }) => [styles.back, { backgroundColor: withAlpha(l.foot, 0.45), borderColor: withAlpha(l.metal, 0.6) }, pressed && styles.pressed]}
+    >
+      <Icon name={rtl ? 'chevron' : 'back'} mirror={false} color={l.paper} size={20} />
+    </Pressable>
+  );
+}
+
+/** The title on the cover: the book's name in Arabic, and in English unless the interface is Arabic. */
+function BookHeader({ ar }: { ar: boolean }) {
+  const l = useLacquer();
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={copy.adhkar.bookTitle} style={styles.header}>
-      <ArchFrame width={width} height={Math.round(width * 0.7)}>
-        <Text
-          accessibilityLanguage="ar"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.bookAr, { color: j.ink, fontSize: AR_BOOK, lineHeight: arLine(AR_BOOK) }]}
-        >
-          {copy.adhkar.bookTitleAr}
-        </Text>
-      </ArchFrame>
+      <Text
+        accessibilityLanguage="ar"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[styles.bookAr, { color: l.metal, fontSize: AR_BOOK, lineHeight: bookTitleLine(AR_BOOK) }]}
+      >
+        {copy.adhkar.bookTitleAr}
+      </Text>
       {ar ? null : (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.bookEn, { color: j.soft }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.bookEn, { color: l.paper }]}>
           {copy.adhkar.bookTitle}
         </Text>
       )}
@@ -337,7 +445,7 @@ function BookHeader({ ar }: { ar: boolean }) {
 
 /**
  * The part of the book this hour calls for (or, with nothing to go by, the chapter last opened),
- * one tap away with its beads. It follows the prayer clock by itself so the list never has to.
+ * one tap away with its medallion. It follows the prayer clock by itself so the list never has to.
  */
 function ForNow() {
   return (
@@ -356,7 +464,7 @@ function ForNowByCalendar() {
 }
 
 function ForNowCard({ card }: { card: AdhkarCardState }) {
-  const j = useJariya();
+  const l = useLacquer();
   if (card.kind === 'book' || !card.beads) return null;
   const eyebrow = card.kind === 'last' ? copy.adhkar.lastOpened : copy.adhkar.forNow;
   return (
@@ -368,23 +476,31 @@ function ForNowCard({ card }: { card: AdhkarCardState }) {
         void haptics.select();
         card.open();
       }}
-      style={({ pressed }) => [styles.forNow, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.forNow, { backgroundColor: withAlpha(l.foot, 0.45), borderColor: withAlpha(l.metal, 0.6) }, pressed && styles.pressed]}
     >
-      <View style={styles.forNowRow}>
-        <View style={styles.titles}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.goldText }]}>
-            {eyebrow}
+      <Rosette
+        testID="adhkar-for-now-rosette"
+        size={62}
+        total={card.beads.total}
+        done={card.beads.done}
+        glyph={card.done ? 'check' : KIND_GLYPH[card.kind]}
+        rtl={card.rtl}
+        l={l}
+      />
+      <View style={styles.titles}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: l.soft }]}>
+          {eyebrow}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.forNowText, { color: l.paper }]}>
+          {card.done ? card.line : card.name}
+        </Text>
+        {card.done ? null : (
+          <Text testID="adhkar-for-now-count" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.forNowCount, { color: l.metal }]}>
+            {copy.adhkar.progress(card.beads.done, card.beads.total)}
           </Text>
-          <View style={styles.forNowLine}>
-            {card.done ? <Icon name="check" color={j.accent} size={16} /> : null}
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.forNowText, { color: j.ink }]}>
-              {card.line}
-            </Text>
-          </View>
-        </View>
-        <Icon name={card.rtl ? 'back' : 'chevron'} mirror={false} color={j.muted} size={20} />
+        )}
       </View>
-      <BeadString total={card.beads.total} done={card.beads.done} testID="adhkar-for-now-beads" />
+      <Icon name={card.rtl ? 'back' : 'chevron'} mirror={false} color={l.paper} size={20} />
     </Pressable>
   );
 }
@@ -436,9 +552,11 @@ function SectionHeading({ title, favourites }: { title: string; favourites: bool
 }
 
 const TILE_GAP = space.md;
-const TILE_CAP = 40;
+/** A page ribbon with a notched end, and its shaded half. */
+const RIBBON = 'M0 0H24V38L12 29L0 38Z';
+const RIBBON_FOLD = 'M12 0H24V38L12 29Z';
 
-/** The favourites as doorways side by side: two to a row on a phone, three on a wide page, one at very large text. */
+/** The favourites as cards side by side: two to a row on a phone, three on a wide page, one at very large text. */
 const Favourites = memo(function Favourites({ chapters, ar, onToggle }: { chapters: HisnChapter[]; ar: boolean; onToggle: (id: number) => void }) {
   const { columnWidth } = useLayout();
   const { fontScale } = useWindowDimensions();
@@ -454,8 +572,8 @@ const Favourites = memo(function Favourites({ chapters, ar, onToggle }: { chapte
 });
 
 /**
- * One favourite: a pointed arch over the chapter's number, its title in the interface's language
- * and its count. The tile opens the chapter; the small star in its corner lets it go.
+ * One favourite: the chapter's number, its title in the interface's language and its count. The tile
+ * opens the chapter; the ribbon hanging from its corner lets it go.
  */
 const FavouriteTile = memo(function FavouriteTile({
   chapter,
@@ -472,7 +590,7 @@ const FavouriteTile = memo(function FavouriteTile({
   const n = BOOK_NUMBER.get(chapter.id) ?? 0;
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
-  const cap = useMemo(() => archCap(width, TILE_CAP, 0.5), [width]);
+  const l = useLacquer();
   const open = () => {
     void haptics.select();
     router.push({ pathname: '/adhkar/[id]', params: { id: String(chapter.id) } });
@@ -483,12 +601,8 @@ const FavouriteTile = memo(function FavouriteTile({
         accessibilityRole="button"
         accessibilityLabel={copy.adhkar.chapterRow(n, ar ? chapter.titleAr : en, items)}
         onPress={open}
-        style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.tile, { backgroundColor: j.card, borderColor: j.cardBorder }, pressed && styles.pressed]}
       >
-        <Svg width={width} height={TILE_CAP} accessible={false} importantForAccessibility="no-hide-descendants">
-          <Path d={cap} fill={j.card} stroke={j.cardBorder} strokeWidth={1} />
-        </Svg>
-        <View style={[styles.tileBody, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
           <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tileNumber, { color: j.goldText }]}>
             {String(n)}
           </Text>
@@ -497,7 +611,7 @@ const FavouriteTile = memo(function FavouriteTile({
               accessibilityLanguage="ar"
               numberOfLines={2}
               maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: arLine(AR_TITLE) }]}
+              style={[styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: bookTextLine(AR_TITLE) }]}
             >
               {chapter.titleAr}
             </Text>
@@ -509,8 +623,8 @@ const FavouriteTile = memo(function FavouriteTile({
           <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tileCount, { color: j.muted }]}>
             {items}
           </Text>
-        </View>
       </Pressable>
+      <View pointerEvents="box-none" style={styles.ribbonRow}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={copy.adhkar.favouriteRemove}
@@ -521,8 +635,15 @@ const FavouriteTile = memo(function FavouriteTile({
         }}
         style={({ pressed }) => [styles.tileStar, pressed && styles.pressed]}
       >
-        <FilledStar color={j.goldText} size={16} />
+        <Svg width={24} height={38} viewBox="0 0 24 38" accessible={false} importantForAccessibility="no-hide-descendants">
+          <Path d={RIBBON} fill={l.flap[1]} />
+          <Path d={RIBBON_FOLD} fill={l.flap[2]} />
+        </Svg>
+        <View pointerEvents="none" style={styles.ribbonStar}>
+          <FilledStar color={l.onFlap} size={13} />
+        </View>
       </Pressable>
+      </View>
     </View>
   );
 });
@@ -535,6 +656,8 @@ const FavouriteTile = memo(function FavouriteTile({
 const ChapterRow = memo(function ChapterRow({
   chapter,
   first,
+  last,
+  shelved,
   note,
   ar,
   favourite,
@@ -544,6 +667,9 @@ const ChapterRow = memo(function ChapterRow({
 }: {
   chapter: HisnChapter;
   first: boolean;
+  last: boolean;
+  /** On an open shelf: the row continues the gold edge its header begins. */
+  shelved: boolean;
   note?: string;
   ar: boolean;
   favourite: boolean;
@@ -554,7 +680,10 @@ const ChapterRow = memo(function ChapterRow({
 }) {
   const j = useJariya();
   const n = BOOK_NUMBER.get(chapter.id) ?? 0;
-  const numberW = numberWidth(useWindowDimensions().fontScale);
+  const { width, fontScale } = useWindowDimensions();
+  const numberW = numberWidth(fontScale);
+  // Very large text on a narrow phone: the number goes above the title, so a long word keeps inside the row.
+  const stacked = width / Math.min(fontScale, MAX_FONT_SCALE) < SIGN_ROOM;
   const en = chapterTitleEn(chapter);
   const items = copy.adhkar.items(chapter.items.length);
   const morningDone = slots?.[0] === '1';
@@ -569,7 +698,7 @@ const ChapterRow = memo(function ChapterRow({
     <Text
       accessibilityLanguage="ar"
       maxFontSizeMultiplier={MAX_FONT_SCALE}
-      style={[styles.titleAr, { color: ar ? j.ink : j.soft, fontSize: arSize, lineHeight: arLine(arSize) }]}
+      style={[styles.titleAr, !ar && styles.titleArBeside, { color: ar ? j.ink : j.soft, fontSize: arSize, lineHeight: bookTextLine(arSize) }]}
     >
       {chapter.titleAr}
     </Text>
@@ -599,14 +728,22 @@ const ChapterRow = memo(function ChapterRow({
     router.push({ pathname: '/adhkar/[id]', params: { id: String(chapter.id) } });
   };
   return (
-    <View testID={`adhkar-row-all-${chapter.id}`}>
+    <View
+      testID={`adhkar-row-all-${chapter.id}`}
+      style={[
+        styles.cell,
+        { backgroundColor: j.card, borderColor: shelved ? j.gold : j.cardBorder },
+        shelved ? styles.cellShelved : first && styles.cellFirst,
+        last && (shelved ? styles.cellLastShelved : styles.cellLast),
+      ]}
+    >
       {first ? null : <View testID="adhkar-divider" style={[styles.divider, { backgroundColor: j.glassEdge, marginStart: numberW + space.md }]} />}
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={done ? copy.adhkar.rowDone(label) : label}
           onPress={open}
-          style={({ pressed }) => [styles.rowButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.rowButton, stacked && styles.rowButtonStacked, pressed && styles.pressed]}
         >
           {/* A square as wide as the number column, the number in the middle of its star. */}
           <View style={[styles.numberBox, { width: numberW, height: numberW }]}>
@@ -615,12 +752,12 @@ const ChapterRow = memo(function ChapterRow({
               {String(n)}
             </Text>
             {done ? (
-              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.goldText, borderColor: j.bg }]}>
-                <Icon name="check" color={j.bg} size={9} />
+              <View testID="adhkar-row-done" style={[styles.doneBadge, { backgroundColor: j.goldText, borderColor: j.card }]}>
+                <Icon name="check" color={j.card} size={9} />
               </View>
             ) : null}
           </View>
-          <View style={styles.titles}>
+          <View testID="adhkar-row-titles" style={[styles.titles, stacked && styles.titlesStacked]}>
             {ar ? arabic : english}
             {ar ? null : found}
             {ar ? english : arabic}
@@ -671,17 +808,23 @@ function SlotMark({ id, label, done }: { id: 'morning' | 'evening'; label: strin
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.lg },
-  bookAr: { alignSelf: 'stretch', fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
+  header: { alignItems: 'center', paddingHorizontal: space.md, paddingBottom: space.sm },
+  bookAr: { alignSelf: 'stretch', fontFamily: BOOK_TITLE, textAlign: 'center', writingDirection: 'rtl' },
   bookEn: { fontFamily: typeTokens.display, ...text.subhead, textAlign: 'center' },
+  above: { position: 'absolute', left: 0, right: 0, height: OVERSCROLL },
+  cover: { position: 'absolute', left: 0, right: 0, bottom: COVER_FOOT },
+  squareHead: { borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: COVER_RADIUS, borderBottomRightRadius: COVER_RADIUS },
+  coverEdge: { borderBottomWidth: EDGE },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   find: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     minHeight: 48,
     paddingHorizontal: space.lg,
-    borderRadius: radius.card,
+    borderRadius: 24,
     borderWidth: 1,
+    marginTop: space.lg,
     marginBottom: space.sm,
   },
   findInput: { flex: 1, minWidth: 0, minHeight: 44, fontFamily: typeTokens.ui, fontSize: size.subhead },
@@ -689,14 +832,34 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.xxl, paddingBottom: space.sm },
   headingText: { fontFamily: typeTokens.uiMedium, ...text.footnote, letterSpacing: 0.4 },
   arrangement: { paddingTop: space.xl, paddingBottom: space.sm },
-  shelf: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  shelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 64,
+    marginTop: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: SHELF_RADIUS,
+    borderWidth: 1,
+  },
+  shelfOpen: { borderWidth: EDGE, borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  squareFoot: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  shelfCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm },
+  shelfDone: { fontFamily: typeTokens.uiSemiBold, ...text.footnote },
   shelfTitles: { flex: 1, minWidth: 0 },
   shelfName: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.body },
   empty: { fontFamily: typeTokens.ui, ...text.subhead, textAlign: 'center', paddingVertical: space.xxl },
   divider: { height: StyleSheet.hairlineWidth },
+  cell: { paddingHorizontal: space.md, borderLeftWidth: 1, borderRightWidth: 1 },
+  cellFirst: { borderTopWidth: 1, borderTopLeftRadius: SHELF_RADIUS, borderTopRightRadius: SHELF_RADIUS },
+  cellLast: { borderBottomWidth: 1, borderBottomLeftRadius: SHELF_RADIUS, borderBottomRightRadius: SHELF_RADIUS },
+  cellShelved: { borderLeftWidth: EDGE, borderRightWidth: EDGE },
+  cellLastShelved: { borderBottomWidth: EDGE, borderBottomLeftRadius: SHELF_RADIUS, borderBottomRightRadius: SHELF_RADIUS },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowButton: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.md, minHeight: 64 },
   pressed: { opacity: 0.72 },
+  rowButtonStacked: { flexDirection: 'column', gap: space.sm },
   numberBox: { alignItems: 'center', justifyContent: 'center' },
   number: { fontFamily: typeTokens.display, ...text.subhead, ...numeric },
   doneBadge: {
@@ -710,34 +873,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  forNow: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md, marginTop: space.xs },
-  forNowRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  forNowLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.hair },
-  forNowText: { flexShrink: 1, fontFamily: typeTokens.display, ...text.body },
+  forNow: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: 22, paddingHorizontal: space.md, paddingVertical: space.sm },
+  forNowText: { alignSelf: 'flex-start', fontFamily: typeTokens.display, ...text.body },
+  forNowCount: { alignSelf: 'flex-start', fontFamily: typeTokens.uiSemiBold, ...text.footnote, ...numeric },
   eyebrow: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.caption, letterSpacing: 0.6 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP },
-  tile: { flex: 1 },
-  tileBody: {
-    flex: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: radius.control,
-    borderBottomRightRadius: radius.control,
-    paddingHorizontal: space.md,
-    paddingBottom: space.md,
-    gap: space.xs,
-  },
-  tileNumber: { alignSelf: 'center', marginTop: -space.md, fontFamily: typeTokens.display, ...text.subhead, ...numeric },
-  tileTitle: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.subhead },
-  // Clear of the star in the tile's corner.
-  tileCount: { alignSelf: 'flex-start', marginTop: 'auto', paddingEnd: space.section, fontFamily: typeTokens.ui, ...text.footnote },
-  tileStar: { position: 'absolute', bottom: 0, end: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 116, borderWidth: 1, borderRadius: 18, padding: space.md, gap: space.xs },
+  tileNumber: { alignSelf: 'flex-start', fontFamily: typeTokens.display, ...text.subhead, ...numeric },
+  // Below the ribbon's row, so a long title never runs under it.
+  tileTitle: { alignSelf: 'flex-start', marginTop: space.sm, fontFamily: typeTokens.uiMedium, ...text.subhead },
+  tileCount: { alignSelf: 'flex-start', marginTop: 'auto', fontFamily: typeTokens.ui, ...text.footnote },
+  // A row across the tile, so the ribbon hangs at the page's far edge in either direction.
+  ribbonRow: { position: 'absolute', top: 0, left: 4, right: 4, flexDirection: 'row', justifyContent: 'flex-end' },
+  tileStar: { width: 44, height: 44, alignItems: 'center' },
+  ribbonStar: { position: 'absolute', top: 9 },
   titles: { flex: 1, minWidth: 0 },
+  titlesStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   // Each line sits at the start edge of the page's direction, whatever script it is in.
   titleEn: { alignSelf: 'flex-start', fontFamily: typeTokens.uiMedium, ...text.body },
   titleEnQuiet: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
-  titleAr: { alignSelf: 'flex-start', fontFamily: AR, writingDirection: 'rtl' },
+  titleAr: { alignSelf: 'flex-start', fontFamily: BOOK_TEXT, writingDirection: 'rtl' },
+  // Under an English name a long title's second line starts where the name does, not at the far edge.
+  titleArBeside: { textAlign: 'left' },
   note: { alignSelf: 'flex-start', fontFamily: typeTokens.ui, ...text.footnote, writingDirection: 'ltr' },
   noteStart: { writingDirection: 'auto' },
   slots: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, marginTop: space.xs },

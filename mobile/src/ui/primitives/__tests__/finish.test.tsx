@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
-import { HisnDial, sunburst } from '../../../features/adhkar/HisnDial';
 import { useDecorStrength, useGlassOn } from '../../a11y';
 import { SwiftCard } from '../../swift/SwiftCard';
 import { Card } from '../Card';
@@ -30,21 +29,18 @@ const cards = (
     <Card testID="rn"><Text>words</Text></Card>
     <SwiftCard testID="swift"><Text>words</Text></SwiftCard>
     <SwiftCard testID="tinted" tint="#123456"><Text>words</Text></SwiftCard>
-    <HisnDial rtl={false} />
   </>
 );
 
 test('cards are flat with no finish around them', async () => {
   await render(cards);
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
-  expect(screen.queryByTestId('hisn-dial', hidden)).toBeNull();
   expect(typeof fillOf('swift')).toBe('string');
 });
 
 test('cards are glossy inside a finish, and a tinted card keeps its tint', async () => {
   await render(<GlossyCards>{cards}</GlossyCards>);
   expect(screen.getByTestId('card-finish', hidden).props.pointerEvents).toBe('none');
-  expect(screen.getByTestId('hisn-dial', hidden).props.pointerEvents).toBe('none');
   expect(fillOf('swift')).toMatchObject({ type: 'linearGradient' });
   expect(fillOf('tinted')).toBe('#123456');
 });
@@ -54,7 +50,6 @@ test.each([['glass is reduced', false, 1], ['decoration is off', true, 0]])('car
   decor.mockReturnValue(strength);
   await render(<GlossyCards>{cards}</GlossyCards>);
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
-  expect(screen.queryByTestId('hisn-dial', hidden)).toBeNull();
   expect(typeof fillOf('swift')).toBe('string');
 });
 
@@ -71,10 +66,4 @@ test("a card's own colour and border win over the gloss", async () => {
   );
   expect(StyleSheet.flatten(screen.getByTestId('own').props.style)).toMatchObject({ backgroundColor: '#123456', borderColor: '#654321', borderWidth: 1 });
   expect(screen.queryByTestId('card-finish', hidden)).toBeNull();
-});
-
-test('the rays start at the portal', () => {
-  const rays = sunburst(89, 42).split('Z').filter(Boolean);
-  expect(rays).toHaveLength(28);
-  expect(rays.every((r) => r.startsWith('M89 42L'))).toBe(true);
 });

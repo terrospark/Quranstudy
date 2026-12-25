@@ -84,3 +84,16 @@ nothing about the bundled text or its sources did.
 - **Counters**: a long press takes one count back (and "Start again" can be undone for five
   seconds); a dhikr said once has a compact bar instead of the ring. Counts do not change, and the
   counts stay on the device as before.
+
+## Update 2026-12-24
+
+The book has its own two Arabic faces (owner, 2026-12-24), in place of the Arabic UI font named under
+Consequences (`mobile/src/features/adhkar/bookFace.ts`):
+
+- **Title**: Reem Kufi Bold, a carved Kufi, for the words "حصن المسلم" only.
+- **Adhkar and chapter names**: Noto Naskh Arabic Medium.
+
+The rule itself is unchanged: bundled Arabic must never look like Mushaf text. Scheherazade New, used
+before, is also a face the reader offers for its Naskh and Modern spelling Quran scripts, so this
+change moves the adhkar further from Quran text. The ayat the book quotes are still fetched by verse
+reference and drawn from the Mushaf, never in either face. The bundled text did not change.

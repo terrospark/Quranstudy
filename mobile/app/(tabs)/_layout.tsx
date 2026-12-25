@@ -85,11 +85,11 @@ export default function TabsLayout() {
       <NativeTabs
         // The tabs shrink on scroll down and come back on scroll up, playing or not.
         minimizeBehavior="onScrollDown"
-        tintColor={j.ink}
+        tintColor={j.accent}
         labelStyle={{ fontWeight: '500', color: j.ink }}
         indicatorColor={j.tabActive}
         backgroundColor={j.card}
-        iconColor={{ default: j.muted, selected: j.ink }}
+        iconColor={{ default: j.muted, selected: j.accent }}
       >
         {TAB_ITEMS.map((t) => (
           <NativeTabs.Trigger key={t.name} name={t.name}>

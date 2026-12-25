@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react-native';
-import { useFamilyWeek } from '../../../api/family';
+import { useDailyPortionHistory, useFamilyWeek } from '../../../api/family';
 import { useHifzDue } from '../../../api/hifz';
 import { useReadingStats } from '../../../api/reading';
 import type { DailyPortionState } from '../../../api/types';
@@ -8,7 +8,7 @@ import { useThemeSettings } from '../../../theme/settings';
 import { useFatihahJourney } from '../../../api/teacher';
 import { useTodayCards } from '../useTodayCards';
 
-jest.mock('../../../api/family', () => ({ useFamilyWeek: jest.fn() }));
+jest.mock('../../../api/family', () => ({ useFamilyWeek: jest.fn(), useDailyPortionHistory: jest.fn() }));
 jest.mock('../../../api/hifz', () => ({ useHifzDue: jest.fn() }));
 jest.mock('../../../api/teacher', () => ({ useFatihahJourney: jest.fn() }));
 jest.mock('../../../api/reading', () => ({ useReadingStats: jest.fn() }));
@@ -31,6 +31,7 @@ function state(over: Partial<DailyPortionState> = {}): DailyPortionState {
   } as DailyPortionState;
 }
 
+const band = { graceUsedOn: null, missed: [] as string[], today: '2026-11-27', completed: false };
 const stats = (ayatRead: number | undefined) =>
   (useReadingStats as jest.Mock).mockReturnValue({ data: ayatRead === undefined ? undefined : { ayatRead, points: null, seconds: 0, chapters: 0 } });
 const journey = (current: string | null | undefined) =>
@@ -40,6 +41,7 @@ beforeEach(() => {
   useThemeSettings.setState({ showStats: true });
   (useIsGuest as jest.Mock).mockReturnValue(false);
   (useFamilyWeek as jest.Mock).mockReturnValue({ data: { l1: 35 } });
+  (useDailyPortionHistory as jest.Mock).mockReset().mockReturnValue({ data: undefined, refetch: jest.fn() });
   (useHifzDue as jest.Mock).mockReturnValue({ data: [] });
   stats(84);
   journey('1:2');
@@ -56,7 +58,7 @@ it('no lesson until the journey is known, and none for a guest', async () => {
 
 it('this week is unknown, not zero, until the history has loaded', async () => {
   (useFamilyWeek as jest.Mock).mockReturnValue({ data: undefined });
-  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.stats).toEqual({ streak: 12, ayatRead: 84, week: null, unit: 'ayahs' });
+  expect((await renderHook(() => useTodayCards('l1', state()))).result.current.stats).toEqual({ streak: 12, longest: 12, band, ayatRead: 84, week: null, unit: 'ayahs' });
 });
 
 it('no stats before the first ayah is read', async () => {
@@ -79,7 +81,32 @@ it('no stats for a guest or with stats off', async () => {
 
 it('stats carry streak, ayat read and this week', async () => {
   const { result } = await renderHook(() => useTodayCards('l1', state()));
-  expect(result.current.stats).toEqual({ streak: 12, ayatRead: 84, week: 35, unit: 'ayahs' });
+  expect(result.current.stats).toEqual({ streak: 12, longest: 12, band, ayatRead: 84, week: 35, unit: 'ayahs' });
+});
+
+it('the band is told which past days were not completed, and today is not one of them', async () => {
+  (useDailyPortionHistory as jest.Mock).mockReturnValue({
+    data: [
+      { date: '2026-11-24', status: 'missed' },
+      { date: '2026-11-25', status: 'grace' },
+      { date: '2026-11-26', status: 'done' },
+      { date: '2026-11-27', status: 'missed' },
+    ],
+  });
+  const { result } = await renderHook(() => useTodayCards('l1', state()));
+  expect(result.current.stats?.band.missed).toEqual(['2026-11-24', '2026-11-25']);
+  expect(useDailyPortionHistory).toHaveBeenLastCalledWith('l1', 14);
+});
+
+it('the days are not asked for where the streak is not shown', async () => {
+  const refetch = jest.fn();
+  (useDailyPortionHistory as jest.Mock).mockReturnValue({ data: undefined, refetch });
+  for (const hook of [useReadingStats, useFamilyWeek, useHifzDue]) (hook as jest.Mock).mockReturnValue({ data: undefined, refetch: jest.fn() });
+  useThemeSettings.setState({ showStats: false });
+  const { result } = await renderHook(() => useTodayCards('l1', state()));
+  expect(useDailyPortionHistory).toHaveBeenLastCalledWith(null, 14);
+  await result.current.refetch();
+  expect(refetch).not.toHaveBeenCalled();
 });
 
 it('the lesson is the next ayah of Al-Fātiḥah, and none once all seven are done', async () => {

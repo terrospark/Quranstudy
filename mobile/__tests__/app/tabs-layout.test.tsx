@@ -218,7 +218,7 @@ it("takes its colours from the tokens, in both palettes", async () => {
   const light = palette("paper", false);
   await renderRouter(routes, { initialUrl: "/today" });
   let { props } = await tabs();
-  expect(props.tintColor).toBe(light.ink);
+  expect(props.tintColor).toBe(light.accent);
   expect(props.labelStyle).toEqual({
     fontWeight: "500",
     color: light.ink,
@@ -227,7 +227,7 @@ it("takes its colours from the tokens, in both palettes", async () => {
   expect(props.backgroundColor).toBe(light.card);
   expect(props.iconColor).toEqual({
     default: light.muted,
-    selected: light.ink,
+    selected: light.accent,
   });
 
   await act(async () =>
@@ -235,8 +235,8 @@ it("takes its colours from the tokens, in both palettes", async () => {
   );
   const dark = palette("nightGold", true);
   ({ props } = await tabs());
-  expect(dark.ink).not.toBe(light.ink);
-  expect(props.tintColor).toBe(dark.ink);
+  expect(dark.accent).not.toBe(light.accent);
+  expect(props.tintColor).toBe(dark.accent);
   expect(props.labelStyle).toEqual({
     fontWeight: "500",
     color: dark.ink,

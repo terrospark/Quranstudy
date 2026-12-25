@@ -118,7 +118,7 @@ export function PortionHero({ learnerId, state, error, onRetry, dueCount = 0 }: 
 
   const card = (children: React.ReactNode) => (
     <View testID="your-stream" style={[styles.hero, { backgroundColor: c.fill }]}>
-      <HeroBackdrop ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
+      <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
       {children}
       {actions}
     </View>

@@ -313,7 +313,7 @@ function NextLesson({ lesson, started }: { lesson: LearnLesson; started: boolean
   const c = heroColours(j);
   return (
     <View testID="next-lesson" style={[styles.next, { backgroundColor: c.fill }]}>
-      <HeroBackdrop ink={c.ink} metal={j.gold} />
+      <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} />
       <Text style={[styles.nextLine, { color: c.ink }]}>{nextLessonLine(started ? copy.lessonNext : copy.startHere, lesson.minutes)}</Text>
       <Text style={[styles.nextTitle, { color: c.ink }]}>{lesson.title}</Text>
       <Pressable

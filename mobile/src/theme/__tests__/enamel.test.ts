@@ -1,5 +1,5 @@
 import { ACCENTS } from '../accents';
-import { blend, contrast, withAlpha } from '../contrast';
+import { blend, contrast } from '../contrast';
 import { enamel } from '../enamel';
 import { palette, type Family } from '../palettes';
 
@@ -17,15 +17,6 @@ describe.each(variants)('enamel on %s, dark=%s, accent=%s', (family, dark, accen
 
   it('keeps every text colour readable on every part of the card', () => {
     for (const ground of e.fill) expect(reads(ground).filter((r) => !flat.includes(r))).toEqual([]);
-  });
-
-  it('keeps every text colour readable on the dial, with and without the crystal and the rays', () => {
-    const tint = blend(e.dial.tint, card);
-    const glass = blend(withAlpha(e.dial.crystal, e.dial.crystalOpacity), tint);
-    for (const ground of [tint, glass]) {
-      expect(reads(ground).filter((r) => !flat.includes(r))).toEqual([]);
-      expect(reads(blend(withAlpha(e.dial.ray, e.dial.rayOpacity), ground)).filter((r) => !flat.includes(r))).toEqual([]);
-    }
   });
 
   it('keeps every text colour readable on the mild finish too, and still shows its rim', () => {

@@ -4,9 +4,10 @@ import { radius, size as fontSize, space, text } from '../../theme/scale';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { AR, arLine } from '../grammar/arabicFace';
+import { BOOK_TEXT, bookTextLine } from './bookFace';
+import { Headband, LeafFrame } from './Headband';
 import { CH_AFTER_SALAH, CH_MORNING_EVENING, CH_SLEEP } from './logic';
-import { BeadString, CREST_RISE, LeafCorners, LeafCrest } from './ornament';
+import { BeadString } from './ornament';
 import type { AdhkarSlot } from './types';
 
 const AR_TITLE = 24;
@@ -37,7 +38,7 @@ interface Props {
 }
 
 /**
- * The page after the last dhikr: the same paper leaf, crest and corners as the adhkar before it,
+ * The page after the last dhikr: the same paper leaf, headband and gold rule as the adhkar before it,
  * with the finished string of beads, one line of du'a for the Learner, and three ways on. No score,
  * no streak: reading alone completes a chapter. It has no counter, so nothing is left to tap.
  */
@@ -46,30 +47,32 @@ export function ClosingLeaf({ title, eyebrow, arabic, total, onToday, onBook, on
   return (
     <View style={styles.root} testID="adhkar-closing">
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.leaf, { backgroundColor: j.card, borderColor: j.cardBorder }]}>
-          <LeafCrest />
-          <LeafCorners />
-          {/* One bead alone reads as a stray dot: a chapter of one dhikr (most of the book) has none. */}
-          {total > 1 ? <BeadString total={total} done={total} testID="adhkar-closing-beads" /> : null}
-          <View style={styles.words}>
-            {eyebrow ? (
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.goldText }]}>
-                {eyebrow}
+        <View style={[styles.leaf, { backgroundColor: j.card }]}>
+          <Headband />
+          <View style={styles.body}>
+            {/* One bead alone reads as a stray dot: a chapter of one dhikr (most of the book) has none. */}
+            {total > 1 ? <BeadString total={total} done={total} testID="adhkar-closing-beads" /> : null}
+            <View style={styles.words}>
+              {eyebrow ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.eyebrow, { color: j.goldText }]}>
+                  {eyebrow}
+                </Text>
+              ) : null}
+              <Text
+                testID="adhkar-closing-title"
+                accessibilityRole="header"
+                accessibilityLanguage={arabic ? 'ar' : undefined}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={arabic ? [styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: bookTextLine(AR_TITLE) }] : [styles.title, { color: j.ink }]}
+              >
+                {title}
               </Text>
-            ) : null}
-            <Text
-              testID="adhkar-closing-title"
-              accessibilityRole="header"
-              accessibilityLanguage={arabic ? 'ar' : undefined}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={arabic ? [styles.titleAr, { color: j.ink, fontSize: AR_TITLE, lineHeight: arLine(AR_TITLE) }] : [styles.title, { color: j.ink }]}
-            >
-              {title}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.blessing, { color: j.soft }]}>
-              {copy.adhkar.closingBlessing}
-            </Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.blessing, { color: j.soft }]}>
+                {copy.adhkar.closingBlessing}
+              </Text>
+            </View>
           </View>
+          <LeafFrame />
         </View>
         <View style={styles.actions}>
           <Pressable
@@ -115,12 +118,13 @@ export function ClosingLeaf({ title, eyebrow, arabic, total, onToday, onBook, on
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.lg, paddingTop: CREST_RISE + space.xs, paddingBottom: space.xl, gap: space.xl },
-  leaf: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xxl * 1.5, gap: space.xl, alignItems: 'center' },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.xl },
+  leaf: { borderRadius: radius.card },
+  body: { paddingHorizontal: space.xl, paddingVertical: space.xxl * 1.5, gap: space.xl, alignItems: 'center' },
   words: { gap: space.md, alignItems: 'center' },
   eyebrow: { fontFamily: typeTokens.uiMedium, ...text.caption, textTransform: 'uppercase', letterSpacing: 0.8 },
   title: { fontFamily: typeTokens.display, fontSize: fontSize.title2, lineHeight: 30, textAlign: 'center' },
-  titleAr: { fontFamily: AR, textAlign: 'center', writingDirection: 'rtl' },
+  titleAr: { fontFamily: BOOK_TEXT, textAlign: 'center', writingDirection: 'rtl' },
   blessing: { fontFamily: typeTokens.reading, fontSize: 18, lineHeight: 27, textAlign: 'center' },
   actions: { gap: space.sm, alignItems: 'stretch' },
   primary: { minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },

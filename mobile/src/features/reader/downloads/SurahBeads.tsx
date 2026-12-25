@@ -8,7 +8,7 @@ const PER_ROW = 19; // 6 rows of 19 make the 114 surahs
 
 /**
  * The reciter's whole Quran as a string of beads, one per surah: filled when it's on the phone, gold
- * while it comes down, ringed while queued. Read as one line by screen readers (`label`).
+ * while it comes down, ringed while queued, a square ring where one failed. Read as one line by screen readers (`label`).
  */
 export const SurahBeads = memo(function SurahBeads({ beads, label }: { beads: readonly Bead[]; label: string }) {
   const j = useJariya();
@@ -22,7 +22,7 @@ export const SurahBeads = memo(function SurahBeads({ beads, label }: { beads: re
       case 'queued':
         return { borderWidth: 1.5, borderColor: j.accent };
       case 'failed':
-        return { borderWidth: 1.5, borderColor: j.error };
+        return { borderWidth: 1.5, borderColor: j.error, borderRadius: 1.5 };
       default:
         return { backgroundColor: j.ringTrack };
     }

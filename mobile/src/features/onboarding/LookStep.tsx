@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { Segmented } from '../../ui/Segmented';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
+import { RECIPES } from '../../theme/dye';
 import { palette } from '../../theme/palettes';
-import { useThemeSettings } from '../../theme/settings';
+import { lookOf, useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_STEP, useReaderSettings } from '../reader/readerSettings';
 import { useVerse } from '../reader/useVerse';
-import { APPEARANCES, FAMILIES } from '../settings/options';
+import { lookName, trimOf } from '../settings/lookName';
+import { APPEARANCES, FAMILIES, trimOptions } from '../settings/options';
 import { MushafAyah } from '../teacher/MushafAyah';
 import { CardLabel, StepCard, Stepper } from './controls';
 import { onboardingText as text } from './onboardingText';
@@ -29,6 +32,17 @@ export const sizePercent = (scale: number) => Math.round(scale * 100);
 export function LookStep() {
   const j = useJariya();
   const family = useThemeSettings((s) => s.family);
+  const colour = useThemeSettings((s) => s.colour);
+  const trim = useThemeSettings((s) => s.trim);
+  // A colour or ornament of the Learner's own gets a tile too, and keeps it, so trying a theme does not lose it.
+  const shown = trimOf({ family, colour, trim });
+  const ownLook = colour !== null || shown !== RECIPES[family].trim;
+  const [own, setOwn] = useState(ownLook ? { family, colour, trim } : null);
+  if (ownLook && (own?.colour !== colour || own.trim !== trim || own.family !== family)) setOwn({ family, colour, trim });
+  const tiles = [
+    ...(own ? [{ id: 'own', label: own.colour ? lookName(own) : `${lookName(own)}, ${trimOptions().find((o) => o.value === own.trim)?.label ?? ''}`, ...own }] : []),
+    ...FAMILIES.map((f) => ({ id: f.value, label: f.label, family: f.value, colour: null, trim: null })),
+  ];
   const appearance = useThemeSettings((s) => s.appearance);
   const fontScale = useReaderSettings((s) => s.fontScale);
   const { verse } = useVerse(SAMPLE_VERSE_KEY);
@@ -56,19 +70,21 @@ export function LookStep() {
       <StepCard>
         <CardLabel>{copy.settingsTheme}</CardLabel>
         <View accessibilityRole="radiogroup" accessibilityLabel={copy.settingsTheme} style={styles.tiles}>
-          {FAMILIES.map((f) => {
-            const look = palette(f.value, j.dark, j.highContrast);
-            const selected = f.value === family;
+          {tiles.map((f) => {
+            const look = palette(f.family, j.dark, j.highContrast, f.colour, f.trim);
+            const selected = f.family === family && f.colour === colour && trimOf(f) === shown;
             return (
               <Pressable
-                key={f.value}
-                testID={`welcome-theme-${f.value}`}
+                key={f.id}
+                testID={`welcome-theme-${f.id}`}
                 accessibilityRole="radio"
                 accessibilityLabel={f.label}
                 accessibilityState={{ selected }}
                 onPress={() => {
-                  if (!selected) void haptics.select();
-                  useThemeSettings.getState().setFamily(f.value);
+                  if (selected) return;
+                  void haptics.select();
+                  const settings = useThemeSettings.getState();
+                  settings.applyLook({ ...lookOf(settings), family: f.family, colour: f.colour, trim: f.trim });
                 }}
                 style={[
                   styles.tile,

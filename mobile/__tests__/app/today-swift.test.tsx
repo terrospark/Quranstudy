@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -416,12 +417,12 @@ describe('Today: one clear next step', () => {
     await render(ui);
     const tiles = screen.getAllByTestId('stat-tile');
     expect(tiles).toHaveLength(1);
-    const has = (node: { props: { modifiers?: Mod[] } }, type: string) => (node.props.modifiers ?? []).find((m) => m.$type === type);
-    // SwiftUI: every tile takes an equal share (maxWidth infinity) and its value stays on one line, shrinking to fit.
-    for (const tile of tiles) expect(has(tile, 'frame')?.params[0]).toMatchObject({ maxWidth: Infinity });
+    // The iPhone shows the same React Native card as Android: it grows with its words, and the number shrinks to fit.
+    for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style).height).toBeUndefined();
     for (const value of screen.getAllByTestId('stat-tile-value')) {
-      expect(has(value, 'lineLimit')?.params).toEqual([1]);
-      expect(has(value, 'minimumScaleFactor')).toBeTruthy();
+      expect(value.props.numberOfLines).toBe(1);
+      expect(value.props.adjustsFontSizeToFit).toBe(true);
+      expect(value.props.maxFontSizeMultiplier).toBeLessThanOrEqual(2);
     }
   });
 
@@ -472,7 +473,7 @@ describe('Today: one clear next step', () => {
   it('shows only the streak: no Ayat read or This week tiles, and no tile at all without a streak', async () => {
     await render(ui);
     const tiles = within(screen.getByTestId('stat-tiles'));
-    expect(tiles.getByLabelText('Streak, 5 days')).toBeTruthy();
+    expect(tiles.getByLabelText(/^Streak, 5 days\. /)).toBeTruthy();
     expect(screen.getAllByTestId('stat-tile')).toHaveLength(1);
     expect(screen.queryByLabelText(/^Ayat read/)).toBeNull();
     expect(screen.queryByLabelText(/^This week/)).toBeNull();

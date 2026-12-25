@@ -36,7 +36,7 @@ export function CityStep({ denied, onBack, onUse }: Props) {
   };
 
   const radio = (on: boolean) => (
-    <View style={[styles.radio, on ? { backgroundColor: j.accent } : { borderColor: j.outline, borderWidth: 1.5 }]}>
+    <View style={[styles.radio, on ? { backgroundColor: j.buttonFill } : { borderColor: j.outline, borderWidth: 1.5 }]}>
       {on ? <Icon name="check" color={j.buttonInk} size={14} /> : null}
     </View>
   );

@@ -1,16 +1,15 @@
-import { Component, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Component, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { copy } from '../../copy';
 import { useJariya } from '../../theme/theme';
 import { MAX_FONT_SCALE, type as typeTokens } from '../../theme/type';
 import { AccessibleText as Text } from '../../ui/AccessibleText';
-import { Icon } from '../../ui/icons';
-import { Card } from '../../ui/primitives/Card';
 import { localDay } from '../../state/adhkar';
-import { RUQAA, RUQAA_SIDE, ruqaaLine } from '../grammar/arabicFace';
-import { HisnDial } from './HisnDial';
-import { BeadString, PortalButton } from './ornament';
+import { BOOK_TITLE, bookTitleLine } from './bookFace';
+import { KIND_GLYPH } from './glyphs';
+import { Flap, LacquerGround, Rosette, lacquerShadow, useLacquer } from './Lacquer';
+import { PortalGlyph } from './ornament';
 import { useAdhkarCard, useAdhkarCardAt, type AdhkarCardState } from './useAdhkarCard';
 
 const STAR = 30;
@@ -46,22 +45,21 @@ export function FilledStar({ color, size: side }: { color: string; size: number 
 }
 
 /**
- * The book's Arabic name as a calligrapher writes a title: Ruqʿah, in gold. Never cut short: the line
- * is tall enough for every stroke and the sides leave room for the swashes, so iOS clips nothing.
+ * The book's Arabic name in its sharp Kufi, in gold. Never cut short: the line is tall enough for every
+ * stroke, so iOS clips nothing.
  */
-export function HisnTitleAr({ text, size = 22 }: { text: string; size?: number }) {
+export function HisnTitleAr({ text, size = 22, color, maxScale = MAX_FONT_SCALE }: { text: string; size?: number; color?: string; maxScale?: number }) {
   const j = useJariya();
   return (
     <Text
       testID="adhkar-title-ar"
       accessibilityLanguage="ar"
-      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      maxFontSizeMultiplier={maxScale}
       style={{
-        fontFamily: RUQAA,
+        fontFamily: BOOK_TITLE,
         fontSize: size,
-        lineHeight: ruqaaLine(size),
-        paddingHorizontal: RUQAA_SIDE,
-        color: j.goldText,
+        lineHeight: bookTitleLine(size),
+        color: color ?? j.goldText,
         writingDirection: 'rtl',
       }}
     >
@@ -70,16 +68,19 @@ export function HisnTitleAr({ text, size = 22 }: { text: string; size?: number }
   );
 }
 
+/** The card's whole width where the page has the side margins; without it the card brings its own. */
+type CardWidth = { width?: number };
+
 /**
- * Ḥiṣn al-Muslim on Today, one quiet row under the portion: the star, the book's name in Arabic and
- * English, the part of the book this moment suggests and how much of it is done, and under them a
- * string of beads that fills as it is read. A tap opens that part; the portal beside it (or a long
- * press) opens the whole book. A finished part says so, with a check, and no more.
+ * Ḥiṣn al-Muslim on Today, drawn as the small lacquered book it is: a medallion whose petals turn
+ * gold as the moment's adhkar are said, the book's name, the part this moment suggests and how much of
+ * it is done, and the binding's gold flap. A tap opens that part; the flap (or a long press) opens the
+ * whole book. A finished part says so, with a check, and no more.
  */
-export function AdhkarCard() {
+export function AdhkarCard({ width }: CardWidth) {
   return (
-    <PrayerGuard key={localDay(new Date())} fallback={<BookRow />}>
-      <LiveRow />
+    <PrayerGuard key={localDay(new Date())} fallback={<BookRow width={width} />}>
+      <LiveRow width={width} />
     </PrayerGuard>
   );
 }
@@ -99,76 +100,138 @@ export class PrayerGuard extends Component<{ fallback: ReactNode; children: Reac
   }
 }
 
-function LiveRow() {
-  return <AdhkarRow card={useAdhkarCard()} />;
+function LiveRow({ width }: CardWidth) {
+  return <AdhkarRow card={useAdhkarCard()} width={width} />;
 }
 
-function BookRow() {
-  return <AdhkarRow card={useAdhkarCardAt(null, new Date())} />;
+function BookRow({ width }: CardWidth) {
+  return <AdhkarRow card={useAdhkarCardAt(null, new Date())} width={width} />;
 }
 
-function AdhkarRow({ card }: { card: AdhkarCardState }) {
-  const j = useJariya();
+const RADIUS = 26;
+const MIN_HEIGHT = 122;
+const PAD = 20;
+const GAP = 13;
+const GAP_SMALL = 10;
+const LEAD = 3;
+const STACKED_PAD = 16;
+/** Larger text than this puts the medallion above the words instead of beside them. */
+const STACK_AT = 1.4;
+/**
+ * The Arabic title's width for each point of its size: 5.01 in the face itself, up to 5.15 as drawn at
+ * these sizes, where letter widths may be rounded to whole pixels. A little over that, so it never wraps.
+ */
+const TITLE_EMS = 5.2;
+
+/** The Arabic title's size, and how far large text may grow it, so that it always keeps to one line in `room`. */
+export function titleFit(room: number, size: number): { size: number; maxScale: number } {
+  const fits = (room - 2) / TITLE_EMS;
+  const base = Math.min(size, Math.floor(fits));
+  return { size: base, maxScale: Math.min(MAX_FONT_SCALE, Math.max(1, fits / base)) };
+}
+
+function AdhkarRow({ card, width: column }: { card: AdhkarCardState } & CardWidth) {
+  const l = useLacquer();
+  const { width, fontScale } = useWindowDimensions();
+  const [height, setHeight] = useState(MIN_HEIGHT);
+  const small = width < 340;
+  const flap = small ? 70 : 84;
+  const part = card.beads !== null && !card.done;
+  const stacked = fontScale > STACK_AT;
+  const seal = small ? 74 : 86;
+  const inner = (column ?? width - 2 * PAD) - flap;
+  const title = titleFit(stacked ? inner - 2 * STACKED_PAD : inner - LEAD - seal - 2 * (small ? GAP_SMALL : GAP), small ? 22 : 25);
+  const medallion = (
+    <Rosette
+      size={seal}
+      total={card.beads?.total ?? 0}
+      done={card.beads?.done ?? 0}
+      glyph={card.done ? 'check' : KIND_GLYPH[card.kind]}
+      rtl={card.rtl}
+      l={l}
+    />
+  );
   return (
-    <View style={styles.pad}>
-      <Card testID="adhkar-card-row" style={[styles.card, { direction: card.rtl ? 'rtl' : 'ltr' }]}>
-        <HisnDial rtl={card.rtl} />
-        <View style={styles.row}>
-          <Pressable
-            testID="adhkar-card"
-            accessibilityRole="button"
-            accessibilityLabel={card.a11yLabel}
-            accessibilityActions={[{ name: 'longpress', label: card.title }]}
-            onAccessibilityAction={(e) => {
-              if (e.nativeEvent.actionName === 'longpress') card.openBook();
-            }}
-            onPress={card.open}
-            onLongPress={card.holdBook}
-            style={({ pressed }) => [styles.main, pressed && styles.pressed]}
-          >
-            <EightPointStar />
-            <View style={styles.texts}>
-              <View style={styles.titles}>
-                <HisnTitleAr text={card.titleAr} />
-                {card.ar ? null : (
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: j.muted }]}>
-                    {card.title}
-                  </Text>
-                )}
-              </View>
-              <View style={styles.lineRow}>
-                {card.done ? (
-                  <View testID="adhkar-card-done">
-                    <Icon name="check" color={j.accent} size={16} />
-                  </View>
-                ) : null}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.line, { color: j.ink }]}>
-                  {card.line}
-                </Text>
-              </View>
+    <View style={column === undefined ? styles.pad : { width: column }}>
+      <View testID="adhkar-card-row" style={[styles.card, { backgroundColor: l.ground, direction: card.rtl ? 'rtl' : 'ltr' }, lacquerShadow(l)]}>
+        <LacquerGround radius={RADIUS} l={l} />
+        <Pressable
+          testID="adhkar-card"
+          accessibilityRole="button"
+          accessibilityLabel={card.a11yLabel}
+          accessibilityActions={[{ name: 'longpress', label: card.title }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'longpress') card.openBook();
+          }}
+          onPress={card.open}
+          onLongPress={card.holdBook}
+          style={({ pressed }) => [styles.main, small && styles.mainSmall, stacked && styles.stacked, pressed && styles.pressed]}
+        >
+          {stacked ? null : <View style={styles.lead} />}
+          {card.done ? <View testID="adhkar-card-done">{medallion}</View> : medallion}
+          <View style={stacked ? styles.textsStacked : styles.texts}>
+            <View style={styles.titleAr}>
+              <HisnTitleAr text={card.titleAr} size={title.size} maxScale={title.maxScale} color={l.metal} />
             </View>
-          </Pressable>
-          {/* Beside the row, not inside it: two buttons a screen reader can reach one after the other. */}
-          <PortalButton label={copy.adhkar.openChapters} onPress={card.openChapters} />
-        </View>
-        {card.beads ? <BeadString total={card.beads.total} done={card.beads.done} /> : null}
-      </Card>
+            {card.ar ? null : (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.title, { color: l.soft }]}>
+                {card.title}
+              </Text>
+            )}
+            <Text testID="adhkar-card-name" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.name, small && styles.nameSmall, { color: l.paper }]}>
+              {part ? card.name : card.line}
+            </Text>
+            {part && card.beads ? (
+              <Text testID="adhkar-card-count" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.count, { color: l.metal }]}>
+                {copy.adhkar.progress(card.beads.done, card.beads.total)}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        {/* Beside the row, not inside it: two buttons a screen reader can reach one after the other. */}
+        <Pressable
+          testID="adhkar-portal"
+          accessibilityRole="button"
+          accessibilityLabel={copy.adhkar.openChapters}
+          onPress={card.openChapters}
+          onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}
+          style={({ pressed }) => [styles.portal, { width: flap }, pressed && styles.pressed]}
+        >
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Flap width={flap} height={height} rtl={card.rtl} l={l} />
+          </View>
+          {/* Past the flap's point, on its broad side. */}
+          <View style={{ width: Math.round(flap * 0.34) }} />
+          <View style={styles.portalGlyph}>
+            <PortalGlyph color={l.onFlap} size={small ? 25 : 28} />
+          </View>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 20 },
+  pad: { paddingHorizontal: PAD },
   pressed: { opacity: 0.78 },
-  card: { paddingStart: 16, paddingEnd: 10, paddingVertical: 10, gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  main: { flex: 1, minHeight: 44, gap: 14, flexDirection: 'row', alignItems: 'center' },
+  card: { minHeight: MIN_HEIGHT, borderRadius: RADIUS, flexDirection: 'row', alignItems: 'stretch' },
+  main: { flex: 1, minWidth: 0, paddingVertical: 13, gap: GAP, flexDirection: 'row', alignItems: 'center' },
+  mainSmall: { gap: GAP_SMALL },
+  // With the row's gap, the space before the medallion. A box, not a padding, so it is on the right side in Arabic on web too.
+  lead: { width: LEAD },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 6, paddingHorizontal: STACKED_PAD },
   star: { alignItems: 'center', justifyContent: 'center' },
   square: { position: 'absolute', borderWidth: 1.25 },
   turned: { transform: [{ rotate: '45deg' }] },
-  texts: { flex: 1 },
-  titles: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 2 },
-  title: { flexShrink: 1, fontFamily: typeTokens.ui, fontSize: 13, lineHeight: 18 },
-  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4 },
-  line: { flexShrink: 1, fontFamily: typeTokens.display, fontSize: 16, lineHeight: 21 },
+  texts: { flex: 1, minWidth: 0 },
+  textsStacked: { alignSelf: 'stretch' },
+  // The Kufi's line is tall for its strokes; pull the words back up under it.
+  titleAr: { alignSelf: 'flex-start', marginTop: -6 },
+  title: { fontFamily: typeTokens.ui, fontSize: 12.5, lineHeight: 17, marginTop: -3 },
+  name: { fontFamily: typeTokens.display, fontSize: 18, lineHeight: 23, marginTop: 5 },
+  nameSmall: { fontSize: 16, lineHeight: 21 },
+  count: { fontFamily: typeTokens.uiSemiBold, fontSize: 13, lineHeight: 18, marginTop: 1 },
+  // Rounded all round: nothing is drawn in the inner corners, so this holds whichever side the flap is on.
+  portal: { minHeight: MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', borderRadius: RADIUS, overflow: 'hidden' },
+  portalGlyph: { flex: 1, alignItems: 'center' },
 });

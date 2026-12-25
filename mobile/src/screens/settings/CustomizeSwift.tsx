@@ -1,11 +1,10 @@
 import { router } from '../../navigation/router';
-import { Button, HStack, Image, Picker, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import { Button, ColorPicker, Picker, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import { accessibilityLabel, foregroundStyle, frame, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import { copy } from '../../copy';
-import { AccentSwatches } from '../../features/settings/AccentSwatches';
+import { ColourSwatches } from '../../features/settings/ColourSwatches';
 import { LookPreviewCard } from '../../features/settings/LookPreviewCard';
-import { APPEARANCES, glassOptions } from '../../features/settings/options';
-import { PRESET_IDS, presetLabel } from '../../features/settings/presets';
+import { APPEARANCES, glassOptions, trimOptions } from '../../features/settings/options';
 import { KhatmahStylePreview } from '../../features/settings/KhatmahStylePreview';
 import { khatmahStyleOptions, readTabOptions, sessionFromOption, sessionOptions, useStudyPrefs, type KhatmahStyle } from '../../features/settings/studyPrefs';
 import { ThemeSwatches } from '../../features/settings/ThemeSwatches';
@@ -43,11 +42,12 @@ function Segmented<V extends string>({
   );
 }
 
-/** The Customise screen in SwiftUI: same draft, preview and Apply as CustomizeNative. */
+/** The Customise screen in SwiftUI: same draft and preview as CustomizeNative, with the system colour picker. */
 export function CustomizeSwift() {
   const paperSubtitle = usePaperSubtitle();
   const j = useJariya();
-  const { draft, dirty, preset, set, pick, apply, undo } = useLookDraft();
+  const { draft, dirty, colour, trim, set, setFamily, setColour, dragColour, reset, apply, undo } = useLookDraft();
+  const own = draft.family === 'lapis' && !draft.colour && !draft.trim;
 
   return (
     <SwiftScreen
@@ -57,12 +57,14 @@ export function CustomizeSwift() {
       testID="customize-swift"
       leading={
         <Button
-          label="Back"
+          label={copy.readerBack}
           systemImage="chevron.backward"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
-          modifiers={[accessibilityLabel('Back')]}
+          modifiers={[accessibilityLabel(copy.readerBack)]}
         />
       }
+      // In the bar, so it stays in reach however far down the page the choice is.
+      trailing={<SwiftButton label={dirty ? copy.customizeApply : copy.customizeApplied} fill={false} onPress={apply} disabled={!dirty} />}
     >
       {/* The preview is itself a card, so it sits on the page (not inside another card) and fills the column. */}
       <VStack alignment="leading" spacing={8} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
@@ -73,52 +75,56 @@ export function CustomizeSwift() {
           </LookPreview>
         </SwiftRNHostView>
         <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.soft), frame({ maxWidth: Infinity, alignment: 'leading' })]}>{copy.customizePreviewNote}</Text>
-        <HStack spacing={12} alignment="center">
-          <SwiftButton label={dirty ? copy.customizeApply : copy.customizeApplied} onPress={apply} disabled={!dirty} />
-          {dirty ? <SwiftButton label={copy.customizeUndo} variant="plain" fill={false} onPress={undo} /> : null}
-        </HStack>
+        {dirty ? <SwiftButton label={copy.customizeUndo} variant="plain" fill={false} onPress={undo} /> : null}
       </VStack>
 
-      <Group title={copy.customizePresets}>
-        {PRESET_IDS.map((id, i) => {
-          const { name, hint } = presetLabel(id);
-          return (
-            <SwiftRow
-              key={id}
-              icon="star"
-              label={name}
-              subtitle={hint}
-              onPress={() => pick(id)}
-              last={i === PRESET_IDS.length - 1}
-              trailing={preset === id ? <Image systemName="checkmark" size={17} color={j.accent} /> : undefined}
+      <Group title={copy.customizeColour}>
+        <Choice label={copy.customizeColourHint}>
+          <SwiftRNHostView>
+            <ColourSwatches
+              value={draft.colour}
+              onChange={setColour}
             />
-          );
-        })}
+          </SwiftRNHostView>
+        </Choice>
+        <Choice label={copy.customizeAnyColour} last>
+          <ColorPicker
+            testID="colour-any"
+            label={copy.customizeAnyColour}
+            selection={colour}
+            supportsOpacity={false}
+            onSelectionChange={(value) => dragColour(value.slice(0, 7))}
+            modifiers={[swiftFont('ui', 15), foregroundStyle(j.ink), frame({ maxWidth: Infinity, minHeight: 44 })]}
+          />
+          <SwiftButton label={copy.customizeReset} variant="plain" fill={false} onPress={reset} disabled={own} />
+        </Choice>
+      </Group>
+
+      <Group title={copy.customizeThemes}>
+        <Choice label={copy.settingsTheme} last>
+          <SwiftRNHostView>
+            <ThemeSwatches
+              value={draft.colour ? null : draft.family}
+              onChange={setFamily}
+            />
+          </SwiftRNHostView>
+        </Choice>
       </Group>
 
       <Group title={copy.settingsAppearance}>
-        <Choice label={copy.settingsTheme}>
-          {/* Seven names never fit one segmented control: the colour circles from Settings, on the draft. */}
-          <SwiftRNHostView>
-            <ThemeSwatches value={draft.family} onChange={(v) => set('family', v)} />
-          </SwiftRNHostView>
-        </Choice>
-        <Choice label={copy.settingsMode}>
+        <Choice label={copy.settingsMode} last>
           <Segmented label={copy.settingsMode} options={APPEARANCES} value={draft.appearance} onChange={(v) => set('appearance', v)} />
         </Choice>
-        <Choice label={copy.settingsGlass} last>
+      </Group>
+
+      <Group title={copy.customizeMore}>
+        <Choice label={copy.customizeOrnament}>
+          <Segmented label={copy.customizeOrnament} options={trimOptions()} value={trim} onChange={(v) => set('trim', v)} />
+        </Choice>
+        <Choice label={copy.settingsGlass}>
           <Text modifiers={[swiftFont('ui', 13), foregroundStyle(j.muted)]}>{copy.settingsGlassHint}</Text>
           <Segmented label={copy.settingsGlass} options={glassOptions()} value={draft.glass} onChange={(v) => set('glass', v)} />
         </Choice>
-      </Group>
-
-      <Group title={copy.customizeAccent}>
-        <SwiftRNHostView>
-          <AccentSwatches value={draft.accent} onChange={(id) => set('accent', id)} />
-        </SwiftRNHostView>
-      </Group>
-
-      <Group title={copy.customizeInterface}>
         <SwiftRow
           icon="sparkle"
           label={copy.settingsHaptics}
@@ -129,8 +135,8 @@ export function CustomizeSwift() {
           icon="journey"
           label={copy.settingsShowStats}
           subtitle={copy.settingsShowStatsHint}
-          last
           trailing={<Toggle isOn={draft.showStats} onIsOnChange={(v) => set('showStats', v)} modifiers={[tint(j.accent), accessibilityLabel(copy.settingsShowStats)]} />}
+          last
         />
       </Group>
 

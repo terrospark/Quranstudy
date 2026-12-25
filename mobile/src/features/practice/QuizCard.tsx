@@ -55,9 +55,9 @@ export function QuizCard({ question, picked, onPick, arabicPrompt, audioUrl, onP
           let ink = j.ink;
           if (picked !== null) {
             if (isAnswer) {
-              bg = j.chipOn;
-              border = j.chipOn;
-              ink = j.buttonInk;
+              bg = j.right;
+              border = j.right;
+              ink = j.rightInk;
             } else if (selected) {
               bg = withAlpha(j.error, 0.08);
               border = j.error;

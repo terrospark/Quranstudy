@@ -111,7 +111,7 @@ export function PortionHeroSwift({ learnerId, state, error, onRetry, dueCount = 
       </VStack>
       <Background.Content>
         <RNHostView>
-          <HeroBackdrop ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
+          <HeroBackdrop fill={c.fill} ink={c.ink} metal={j.gold} rim={HERO_RADIUS} />
         </RNHostView>
       </Background.Content>
     </Background>

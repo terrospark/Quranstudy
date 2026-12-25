@@ -5,10 +5,11 @@ import { useDailyPortionHistory } from '../../../api/family';
 import { useChapters } from '../../../api/queries';
 import type { Chapter, DailyPortionState } from '../../../api/types';
 import { useReaderPosition } from '../../../state/readerPosition';
-import { contrast } from '../../../theme/contrast';
+import { blend, contrast, withAlpha } from '../../../theme/contrast';
 import { palette } from '../../../theme/palettes';
 import { useThemeSettings, VALID_FAMILIES } from '../../../theme/settings';
 import { shape } from '../../../theme/shape';
+import { GLOW_AT_WORDS, heroLight } from '../HeroBackdrop';
 import { heroColours } from '../heroColours';
 import { PortionHero } from '../PortionHero';
 
@@ -94,21 +95,35 @@ it('unset: Set a Daily Portion opens the sheet', async () => {
   expect(router.push).toHaveBeenCalledWith({ pathname: '/portion', params: { id: 'l1' } });
 });
 
-it('hero text passes 4.5:1 on both gradient stops, light and dark', () => {
+it('hero text and button read on the card, light and dark, on every theme and on hard picks', () => {
   for (const family of VALID_FAMILIES) {
-    for (const dark of [false, true]) {
-      for (const high of [false, true]) {
-        const c = heroColours(palette(family, dark, high));
-        for (const stop of c.stops) expect(contrast(c.ink, stop)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(c.buttonInk, c.buttonFill)).toBeGreaterThanOrEqual(4.5);
-        for (const stop of c.stops) expect(contrast(c.buttonFill, stop)).toBeGreaterThanOrEqual(3);
+    for (const colour of [null, '#FFFF00', '#FFFFFF', '#000000', '#808080', '#FF0000']) {
+      for (const dark of [false, true]) {
+        for (const high of [false, true]) {
+          const c = heroColours(palette(family, dark, high, colour));
+          expect(contrast(c.ink, c.fill)).toBeGreaterThanOrEqual(high ? 7 : 4.5);
+          expect(contrast(c.buttonInk, c.buttonFill)).toBeGreaterThanOrEqual(high ? 7 : 4.5);
+          expect(contrast(c.buttonFill, c.fill)).toBeGreaterThanOrEqual(3);
+        }
       }
     }
   }
-  expect(heroColours(palette('lapis', false)).ink).toBe('#FFFFFF');
-  expect(heroColours(palette('lapis', true)).ink).toBe('#F1F2F8');
-  const solid = heroColours(palette('lapis', false, true));
-  expect(solid.stops[0]).toBe(solid.stops[1]);
+});
+
+it('keeps the words clear where the light falls on the card', () => {
+  for (const family of VALID_FAMILIES) {
+    for (const colour of [null, '#2E7D4F', '#12807A', '#7A746B', '#FFFF00', '#808080', '#FF0000']) {
+      for (const dark of [false, true]) {
+        for (const k of [0.5, 1]) {
+          const j = palette(family, dark, false, colour);
+          const c = heroColours(j);
+          const { glow, sheen } = heroLight(c.fill, c.ink, j.gold, k);
+          const lit = blend(withAlpha('#FFFFFF', sheen), blend(withAlpha(j.gold, glow * GLOW_AT_WORDS), c.fill));
+          expect({ family, colour, dark, ok: contrast(c.ink, lit) >= 4.45 }).toEqual({ family, colour, dark, ok: true });
+        }
+      }
+    }
+  }
 });
 
 it('allows font scaling to 2 and wraps instead of clipping', async () => {
@@ -140,14 +155,14 @@ it('open: one flat card in the theme colour, the amount beside the label, a whit
   const card = StyleSheet.flatten(screen.getByTestId('your-stream').props.style);
   expect(card.backgroundColor).toBe(c.fill);
   expect(c.fill).toBe('#23389A');
-  expect(c.buttonFill).toBe('#FFFFFF');
-  expect(c.buttonInk).toBe('#141E5C');
+  const j = palette('lapis', false);
+  expect([c.buttonFill, c.buttonInk]).toEqual([j.card, j.accent]);
   expect(StyleSheet.flatten(screen.getByText('Saba 18 to 22').props.style).fontSize).toBe(20);
   // The hero: the shared hero radius, a round button in the day's ring, and its star-lattice backdrop behind the words.
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).borderRadius).toBe(shape.heroRadius);
   expect(screen.getByTestId('hero-backdrop', { includeHiddenElements: true })).toBeTruthy();
   const button = within(screen.getByRole('button', { name: 'Start reading' })).getByTestId('portion-ring-button');
-  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 48, backgroundColor: '#FFFFFF' });
+  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 48, backgroundColor: c.buttonFill });
 });
 
 it('open after some reading: the count reads done of goal', async () => {
@@ -163,9 +178,9 @@ it('done: the same blue card with a gold Done today pill and a white Keep readin
   await render(hero(state({ today: { date: '2026-11-27', amountDone: 5, completed: true, completedBy: null, memorizeDone: 0, adhkarMorning: false, adhkarEvening: false } })));
   const c = heroColours(palette('lapis', false));
   expect(StyleSheet.flatten(screen.getByTestId('your-stream').props.style).backgroundColor).toBe(c.fill);
-  expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe('#F7E9C4');
+  expect(StyleSheet.flatten(screen.getByTestId('done-pill').props.style).backgroundColor).toBe(palette('lapis', false).goldFaint);
   expect(StyleSheet.flatten(screen.getByText('5 ayat read today').props.style).fontSize).toBe(20);
-  expect(StyleSheet.flatten(within(screen.getByRole('button', { name: 'Keep reading' })).getByTestId('portion-ring-button').props.style).backgroundColor).toBe('#FFFFFF');
+  expect(StyleSheet.flatten(within(screen.getByRole('button', { name: 'Keep reading' })).getByTestId('portion-ring-button').props.style).backgroundColor).toBe(c.buttonFill);
   // One button, as on the board: the portion is changed from Settings.
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
 });

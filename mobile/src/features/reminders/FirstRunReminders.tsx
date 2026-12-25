@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ThemedSwitch } from '../../ui/ThemedSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveLearnerId } from '../../api/queries';
 import { copy } from '../../copy';
@@ -155,7 +156,7 @@ export function FirstRunReminders() {
         <Text style={[styles.rowLabel, { color: j.ink }]}>{label}</Text>
         <Text style={[styles.note, { color: j.muted }]}>{note}</Text>
       </View>
-      <Switch testID={id} accessibilityLabel={label} value={value} onValueChange={set} trackColor={{ true: j.accent }} />
+      <ThemedSwitch testID={id} accessibilityLabel={label} value={value} onValueChange={set} />
     </View>
   );
 

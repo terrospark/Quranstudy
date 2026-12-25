@@ -1,5 +1,4 @@
 import { Appearance } from 'react-native';
-import { accentHex } from '../../theme/accents';
 import { palette, type Jariya } from '../../theme/palettes';
 import { useThemeSettings } from '../../theme/settings';
 import { useJariya } from '../../theme/theme';
@@ -176,12 +175,12 @@ export type MushafPaperId = MushafStyleId | typeof MATCH_APP_PAPER;
 export const MUSHAF_PAPER_IDS: readonly MushafPaperId[] = [MATCH_APP_PAPER, ...MUSHAF_STYLE_IDS];
 
 /** The app theme colours "Match app" is drawn from: `useJariya()` or `palette()` both fit. */
-export type MatchAppTokens = Pick<Jariya, 'dark' | 'bg' | 'ink' | 'muted' | 'accent' | 'gold' | 'buttonFill' | 'buttonInk'>;
+export type MatchAppTokens = Pick<Jariya, 'dark' | 'bg' | 'card' | 'cardBorder' | 'tintFill' | 'ink' | 'muted' | 'accent' | 'gold' | 'buttonFill' | 'buttonInk'>;
 
 /**
- * The "Match app" paper. Page, ink, muted, frame and gold come from the theme; the banner, pill
- * and highlight keep the nearest printed paper's (Madinah Green by day, Madinah Night in the dark),
- * and so does `id`, so chrome keyed by style id keeps working.
+ * The "Match app" paper: every colour of the page and its frame comes from the theme. Only `id` is
+ * the nearest printed paper's (Madinah Green by day, Madinah Night in the dark), so chrome keyed by
+ * style id keeps working.
  */
 export function matchAppStyle(theme: MatchAppTokens): MushafStyle {
   const base = theme.dark ? MUSHAF_STYLES.night : MUSHAF_STYLES.green;
@@ -196,6 +195,13 @@ export function matchAppStyle(theme: MatchAppTokens): MushafStyle {
     rule: theme.accent,
     bannerFrame: theme.accent,
     bannerGold: theme.gold,
+    bannerBand: theme.tintFill,
+    bannerAccent: theme.accent,
+    bannerCartouche: theme.card,
+    bannerNameInk: theme.ink,
+    highlight: theme.tintFill,
+    pill: theme.card,
+    pillBorder: theme.cardBorder,
     medallion: theme.accent,
     medallionInk: theme.ink,
     play: theme.buttonFill,
@@ -206,9 +212,9 @@ export function matchAppStyle(theme: MatchAppTokens): MushafStyle {
 
 /** The app theme as saved, read outside React for callers that cannot use a hook. */
 function savedTheme(): MatchAppTokens {
-  const { family, appearance, accent } = useThemeSettings.getState();
+  const { family, appearance, colour, trim } = useThemeSettings.getState();
   const dark = appearance === 'system' ? Appearance.getColorScheme() !== 'light' : appearance === 'dark';
-  return palette(family, dark, false, accentHex(accent));
+  return palette(family, dark, false, colour, trim);
 }
 
 export function getMushafStyle(id: MushafPaperId | undefined): MushafStyle {

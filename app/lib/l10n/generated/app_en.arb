@@ -12,6 +12,12 @@
       "n": {}
     }
   },
+  "daysUnit": "{n, plural, one {day} other {days}}",
+  "@daysUnit": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "firstLessonCard": "Your first lesson, {min} minutes",
   "@firstLessonCard": {
     "placeholders": {
@@ -1404,35 +1410,38 @@
   "settingsGlassBalanced": "Balanced",
   "settingsGlassImmersive": "Immersive",
   "customizeTitle": "Customise",
-  "customizeHint": "Theme, colour, glass and presets",
+  "customizeColour": "Colour",
+  "customizeColourHint": "One colour sets the whole app: page, cards and buttons.",
+  "customizeThemes": "Ready-made themes",
+  "customizeAnyColour": "Any colour",
+  "customizeCode": "Colour code",
+  "customizeCodeHint": "Use six letters or numbers, like 23389A",
+  "customizeAdjusted": "Adjusted a little so words stay clear",
+  "customizeReset": "Back to Jariya blue",
+  "customizeOrnament": "Ornament",
+  "ornamentGold": "Gold",
+  "ornamentSilver": "Silver",
+  "ornamentSame": "Matching",
+  "customizeMore": "More",
+  "colourRed": "Red",
+  "colourOrange": "Orange",
+  "colourAmber": "Amber",
+  "colourYellow": "Yellow",
+  "colourGreen": "Green",
+  "colourTeal": "Teal",
+  "colourSky": "Sky",
+  "colourBlue": "Blue",
+  "colourViolet": "Violet",
+  "colourPlum": "Plum",
+  "colourRose": "Rose",
+  "colourStone": "Stone",
   "customizePreview": "Preview",
   "customizePreviewNote": "Only a preview until you tap Apply",
-  "customizePresets": "Presets",
-  "customizeAccent": "Accent colour",
   "customizeInterface": "Interface",
   "customizeReading": "Reading",
   "customizeApply": "Apply",
   "customizeApplied": "Applied",
   "customizeUndo": "Undo changes",
-  "presetMinimal": "Minimal",
-  "presetMinimalHint": "Plain, without glass",
-  "presetClassic": "Classic",
-  "presetClassicHint": "Warm paper, like a printed mushaf",
-  "presetMidnight": "Midnight",
-  "presetMidnightHint": "Obsidian dark with champagne",
-  "presetImmersive": "Immersive",
-  "presetImmersiveHint": "Dark glass with a soft glow",
-  "presetFocus": "Reading Focus",
-  "presetFocusHint": "Nothing between you and the page",
-  "accentTheme": "Theme colour",
-  "accentChampagne": "Champagne",
-  "accentRoseGold": "Rose gold",
-  "accentCopper": "Copper",
-  "accentAmber": "Amber",
-  "accentGarnet": "Garnet",
-  "accentPlum": "Plum",
-  "accentLavender": "Lavender",
-  "accentSilver": "Warm silver",
   "customizeMushafStyle": "Mushaf style",
   "customizeMushafStyleHint": "Paper colour and script",
   "customizeStudyNote": "These save as soon as you change them.",
@@ -4628,7 +4637,7 @@
   "settingsScreen_paperMadinah": "Madinah",
   "settingsScreen_paperCyan": "Cyan",
   "settingsScreen_paperParchment": "Parchment",
-  "settingsScreen_accentAndPresets": "Accent colour and presets",
+  "settingsScreen_themeAndColour": "Theme and colour",
   "settingsScreen_dockText": "Aa",
   "settingsScreen_yourAccount": "Your account",
   "settingsScreen_showTipsAgain": "Show tips again",
@@ -4853,6 +4862,7 @@
       "city": {}
     }
   },
+  "todayScreen_prayerMidnight": "Midnight",
   "todayScreen_prayerLastThird": "Last third",
   "todayScreen_nextUpSurah": "Next up, {surah}",
   "@todayScreen_nextUpSurah": {
@@ -5442,6 +5452,12 @@
     "placeholders": {
       "chapters": {},
       "name": {}
+    }
+  },
+  "adhkar_shelfDone": "{n} done today",
+  "@adhkar_shelfDone": {
+    "placeholders": {
+      "n": {}
     }
   },
   "adhkarOfDay_name": "Adhkar of the day",
