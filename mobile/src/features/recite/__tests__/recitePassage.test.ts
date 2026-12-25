@@ -1,6 +1,7 @@
 import type { AyahProgress, AyahStatus } from '../../../api/hifz';
 import type { Verse, Word } from '../../../api/types';
-import { MAX_PASSAGE_AYAT, passageFromVerses, pickPassage } from '../recitePassage';
+import { MADANI_PAGE_STARTS } from '../../reader/mushafEditionData';
+import { applyAmount, MAX_CHOSEN_AYAT, MAX_CHOSEN_PAGES, MAX_PASSAGE_AYAT, passageFromVerses, pickPassage } from '../recitePassage';
 
 const ayah = (verseKey: string, status: AyahStatus): AyahProgress => ({
   verseKey,
@@ -113,4 +114,47 @@ it('in a chosen surah with nothing due or Learning, starts at the first memorize
 it('opens a chosen surah the learner knows none of at its first ayat', () => {
   expect(pickPassage([], ['67:3'], { id: 2, versesCount: 286 })).toEqual({ chapter: 2, from: 1, to: MAX_PASSAGE_AYAT });
   expect(pickPassage([], [], { id: 112, versesCount: 4 })).toEqual({ chapter: 112, from: 1, to: 4 });
+});
+
+describe('the amount the learner asked for', () => {
+  const at = (chapter: number, from: number) => ({ chapter, from, to: from });
+
+  it('counts ayat from where the suggestion starts, known or not', () => {
+    expect(applyAmount(at(2, 5), { unit: 'ayat', count: 12 }, 286)).toEqual({ range: { chapter: 2, from: 5, to: 16 }, count: 12, max: MAX_CHOSEN_AYAT });
+  });
+
+  it('stops at the end of the surah, and says how many there really are', () => {
+    expect(applyAmount(at(112, 2), { unit: 'ayat', count: 20 }, 4)).toEqual({ range: { chapter: 112, from: 2, to: 4 }, count: 3, max: 3 });
+    expect(applyAmount(at(112, 1), { unit: 'pages', count: 5 }, 4)).toEqual({ range: { chapter: 112, from: 1, to: 4 }, count: 1, max: 1 });
+  });
+
+  it('gives whole printed pages, from the first ayah of the page the suggestion starts on', () => {
+    // Al-Baqarah: page 3 opens at 2:6 and page 4 at 2:17.
+    expect(applyAmount(at(2, 10), { unit: 'pages', count: 1 }, 286).range).toEqual({ chapter: 2, from: 6, to: 16 });
+    expect(applyAmount(at(2, 10), { unit: 'pages', count: 2 }, 286).range).toEqual({ chapter: 2, from: 6, to: 24 });
+  });
+
+  it('on a page shared with another surah, takes only the ayat of its own', () => {
+    // Page 50 opens Ali 'Imran; Al-Baqarah ends on page 49.
+    expect(applyAmount(at(2, 286), { unit: 'pages', count: 3 }, 286)).toMatchObject({ range: { from: 283, to: 286 }, count: 1, max: 1 });
+    // Al-Falaq starts part way down page 604, which opens with Al-Ikhlas.
+    expect(applyAmount(at(113, 3), { unit: 'pages', count: 1 }, 5).range).toEqual({ chapter: 113, from: 1, to: 5 });
+  });
+
+  it('is never more than the most allowed, nor less than one', () => {
+    expect(applyAmount(at(2, 1), { unit: 'ayat', count: 999 }, 286).count).toBe(MAX_CHOSEN_AYAT);
+    expect(applyAmount(at(2, 1), { unit: 'pages', count: 999 }, 286).count).toBe(MAX_CHOSEN_PAGES);
+    expect(applyAmount(at(2, 1), { unit: 'ayat', count: 0 }, 286).range).toEqual({ chapter: 2, from: 1, to: 1 });
+    expect(applyAmount(at(2, 1), { unit: 'pages', count: NaN }, 286).count).toBe(1);
+  });
+
+  it('keeps the start the learner pointed from, in its own surah only', () => {
+    expect(applyAmount(at(2, 10), { unit: 'ayat', count: 3, from: { chapter: 2, verse: 6 } }, 286).range).toEqual({ chapter: 2, from: 6, to: 8 });
+    expect(applyAmount(at(3, 10), { unit: 'ayat', count: 3, from: { chapter: 2, verse: 6 } }, 200).range).toEqual({ chapter: 3, from: 10, to: 12 });
+  });
+
+  it('can count on every printed page opening with a new ayah', () => {
+    expect(MADANI_PAGE_STARTS).toHaveLength(604);
+    expect(MADANI_PAGE_STARTS.every((s) => s % 1000 === 1)).toBe(true);
+  });
 });

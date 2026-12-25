@@ -13,6 +13,8 @@ const DRAW_MS = 1600;
 const HEIGHT = 44;
 const MID = 22;
 const HIT = 44;
+/** Room one ayah number takes under the thread. */
+const NUMBER_W = 20;
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n: number) => String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]!);
@@ -77,6 +79,17 @@ export const ReciteThread = memo(function ReciteThread(p: ReciteThreadProps) {
     return out;
   }, [p.words]);
 
+  // A long passage has more ayat than the thread has room to number: skip a number that would touch the last.
+  const numbered = useMemo(() => {
+    let last = Number.POSITIVE_INFINITY;
+    return beads.filter((b) => {
+      const x = xOf(b.index, n, p.width);
+      if (last - x < NUMBER_W) return false;
+      last = x;
+      return true;
+    });
+  }, [beads, n, p.width]);
+
   const drawn = useSharedValue(p.drawIn && !p.reduced ? 0 : 1);
   useEffect(() => {
     if (p.drawIn && !p.reduced) drawn.value = withTiming(1, { duration: DRAW_MS, easing: Easing.out(Easing.cubic) });
@@ -112,10 +125,10 @@ export const ReciteThread = memo(function ReciteThread(p: ReciteThreadProps) {
           return <Circle key={key} cx={x} cy={y} r={5} fill="none" stroke={p.accent} strokeWidth={1.5} />;
         })}
       </Svg>
-      {beads.map((b) => (
+      {numbered.map((b) => (
         <Text
           key={`num-${b.index}`}
-          style={[styles.bead, { color: p.ink, left: xOf(b.index, n, p.width) - 10 }]}
+          style={[styles.bead, { color: p.ink, left: xOf(b.index, n, p.width) - NUMBER_W / 2 }]}
           accessible={false}
           importantForAccessibility="no"
         >
@@ -142,6 +155,6 @@ export const ReciteThread = memo(function ReciteThread(p: ReciteThreadProps) {
 });
 
 const styles = StyleSheet.create({
-  bead: { position: 'absolute', top: MID + 6, width: 20, textAlign: 'center', fontSize: 10, opacity: 0.75 },
+  bead: { position: 'absolute', top: MID + 6, width: NUMBER_W, textAlign: 'center', fontSize: 10, opacity: 0.75 },
   hit: { position: 'absolute', top: 0, width: HIT, height: HEIGHT },
 });

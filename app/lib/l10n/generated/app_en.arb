@@ -1057,6 +1057,33 @@
       "total": {}
     }
   },
+  "reciteHowMuch": "How much",
+  "reciteAmountSuggested": "Suggested",
+  "reciteAmountPages": "{n, plural, one {# page} other {# pages}}",
+  "@reciteAmountPages": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "recitePanelPlacePages": "{surah} {from} to {to}, pages {first} to {last}",
+  "@recitePanelPlacePages": {
+    "placeholders": {
+      "first": {},
+      "from": {},
+      "last": {},
+      "surah": {},
+      "to": {}
+    }
+  },
+  "reciteEndsSurah": "To the end of the surah",
+  "reciteTapToEnd": "Tap the star to begin, or tap an ayah to end there",
+  "reciteEndsAt": "Ends at ayah {n}. Tap the star to begin.",
+  "@reciteEndsAt": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "reciteEndFailed": "Those ayat didn't load. Check your connection and try again.",
   "reciteStarStopped": "Listening stopped. Tap the star to carry on.",
   "reciteStarInterrupted": "Listening paused because the phone needed the microphone. Tap the star to carry on.",
   "reciteStarStartFailed": "The microphone didn't start. Tap the star to try again.",
