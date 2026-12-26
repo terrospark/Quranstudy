@@ -11,6 +11,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { numeric } from '../../theme/type';
 import { haptics } from '../../haptics';
 import { Icon } from '../../ui/icons';
+import { watchCompass, type CompassWatch } from './compass';
 import { usePrayerLocation } from './location';
 import { usePrayerSettings } from './settings';
 import { distanceToKaabaKm, normalizeHeading, qiblaBearing, signedTurn } from './qibla';
@@ -105,7 +106,7 @@ export function QiblaScreen() {
   const wasAligned = useRef(false);
 
   useEffect(() => {
-    let sub: Location.LocationSubscription | undefined;
+    let sub: CompassWatch | undefined;
     let mounted = true;
     void (async () => {
       try {
@@ -116,7 +117,7 @@ export function QiblaScreen() {
           return;
         }
         if (mounted) setBlocked(null);
-        const watch = await Location.watchHeadingAsync((h) => {
+        const watch = await watchCompass((h) => {
           // trueHeading is tilt-compensated and corrected for magnetic declination; -1 means unknown.
           const raw = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
           if (!mounted || raw < 0) return;
