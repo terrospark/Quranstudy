@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useLanguageCode } from '../../i18n/store';
 import { localDay, useAdhkar } from '../../state/adhkar';
-import { useIsChildDevice } from '../../state/childDevice';
+import { useChildPhone } from '../../state/childPhone';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
 import { usePrayerSettings } from '../prayer/settings';
@@ -32,14 +32,16 @@ export function doneToday(progress: Progress, now: Date): string {
 /**
  * Keeps the adhkar-of-the-day notifications planned for the coming week: one a day at most, at a
  * moment of that day's own choosing (see `pickForDay`). Mounted once at the app root. Off, or on a
- * child's device, the planned ones are taken away.
+ * younger child's device, the planned ones are taken away.
  */
 export function useAdhkarOfDaySync() {
   const enabled = useAdhkarOfDay((s) => s.enabled);
   const seed = useAdhkarOfDay((s) => s.seed);
   const hydrated = useAdhkarOfDay((s) => s.hydrated);
-  const isChildDevice = useIsChildDevice();
-  const on = enabled && !isChildDevice;
+  const phone = useChildPhone();
+  const on = enabled && phone !== 'younger';
+  // Switched on, but it is not known yet whether this child's phone is a teenager's: change nothing.
+  const wait = enabled && phone === 'unknown';
   const scheduleSettings = prayerScheduleSettings(usePrayerSettings(), useCurrentPrayerLocation());
   const language = useLanguageCode();
   const [opened, setOpened] = useState(0);
@@ -51,16 +53,16 @@ export function useAdhkarOfDaySync() {
   }, []);
   const done = useAdhkar((s) => doneToday(s.progress, new Date()));
 
-  const key = JSON.stringify([on, hydrated, seed, scheduleSettings, language, opened, done]);
-  const latest = useRef({ on, hydrated, seed, scheduleSettings, language });
+  const key = JSON.stringify([on, wait, hydrated, seed, scheduleSettings, language, opened, done]);
+  const latest = useRef({ on, wait, hydrated, seed, scheduleSettings, language });
   useEffect(() => {
-    latest.current = { on, hydrated, seed, scheduleSettings, language };
+    latest.current = { on, wait, hydrated, seed, scheduleSettings, language };
   });
 
   useEffect(() => {
     const cur = latest.current;
     // Until saved choices are read back, the seed is not yet this install's own.
-    if (!cur.hydrated) return;
+    if (!cur.hydrated || cur.wait) return;
     if (!cur.on) {
       rescheduleAdhkarOfDay(null).catch(logFailure);
       return;

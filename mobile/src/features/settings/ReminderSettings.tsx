@@ -14,7 +14,7 @@ import { useAyahOfDay } from '../reminders/ayahOfDay';
 import { dailySummary } from '../reminders/daily/summary';
 import { AdhkarOfDayCard } from '../adhkar/AdhkarOfDayCard';
 import { turnOnAdhkarOfDay, useAdhkarOfDay } from '../adhkar/adhkarOfDay';
-import { useIsChildDevice } from '../../state/childDevice';
+import { useSettingsClosed } from '../../state/childPhone';
 
 /**
  * The "when" choice has 16 options (5 prayers x 3 delays, plus a set time), too many for a segmented pill or a chip
@@ -155,12 +155,12 @@ function AyahOfDayRow() {
 
 /**
  * Adhkar of the day: the same card the first-run reminders show, smaller. Switching it on asks the
- * phone for notifications; refused, it stays off and says why. Not offered on a child's device.
+ * phone for notifications; refused, it stays off and says why. Not offered on a younger child's device.
  */
 function AdhkarOfDaySetting() {
   const j = useJariya();
   const enabled = useAdhkarOfDay((s) => s.enabled);
-  const child = useIsChildDevice();
+  const child = useSettingsClosed();
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   if (child) return null;

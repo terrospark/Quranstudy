@@ -4,6 +4,7 @@ import { AccessibleText as Text } from '../../ui/AccessibleText';
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useIsChildDevice } from '../../state/childDevice';
+import { useSettingsClosed } from '../../state/childPhone';
 import { useJariya } from '../../theme/theme';
 import { type as typeTokens } from '../../theme/type';
 import { Icon } from '../../ui/icons';
@@ -24,6 +25,7 @@ import { todayText, nextPrayerTileLabel, prayerLabel, prayerNextLine, prayerSett
 export function PrayerCard() {
   const j = useJariya();
   const child = useIsChildDevice();
+  const settingsClosed = useSettingsClosed();
   // Five tiles on a phone under 350 wide leave no room for "Maghrib" at 12, and the web cannot shrink text to fit.
   const narrow = useWindowDimensions().width < 350;
   const prayer = usePrayerData();
@@ -51,8 +53,8 @@ export function PrayerCard() {
     <Card testID="prayer-card" style={styles.card}>
       <PrayerBackdrop times={prayer.times} now={prayer.now} timeZone={prayer.location?.timeZone} accent={colours.accent} />
       <View style={styles.heading}>
-        {child ? (
-          // A child's phone has no prayer settings to open, so the city line is just text.
+        {settingsClosed ? (
+          // A younger child's phone has no prayer settings to open, so the city line is just text.
           <View style={styles.headingText}>{headingText}</View>
         ) : (
           <Pressable

@@ -17,6 +17,7 @@ import {
 import { copy } from '../../copy';
 import { haptics } from '../../haptics';
 import { useIsChildDevice } from '../../state/childDevice';
+import { useSettingsClosed } from '../../state/childPhone';
 import { useJariya } from '../../theme/theme';
 import { SwiftCard, swiftFont, tappable } from '../../ui/swift';
 import { mosquesText } from '../mosques/mosquesText';
@@ -35,6 +36,7 @@ import { todayText, nextPrayerTileLabel, prayerLabel, prayerNextLine, prayerSett
 export function PrayerCardSwift() {
   const j = useJariya();
   const child = useIsChildDevice();
+  const settingsClosed = useSettingsClosed();
   const prayer = usePrayerData();
   const settings = usePrayerSettings();
   const colours = prayerTileColours(settings.colours, j);
@@ -64,8 +66,8 @@ export function PrayerCardSwift() {
           spacing={2}
           modifiers={[
             frame({ maxWidth: Infinity, minHeight: 44, alignment: 'leading' }),
-            // A child's phone has no prayer settings to open, so the city line is just text.
-            ...(child ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/prayer-settings'))),
+            // A younger child's phone has no prayer settings to open, so the city line is just text.
+            ...(settingsClosed ? [] : tappable(prayerSettingsLabel(prayer.city), () => router.navigate('/prayer-settings'))),
           ]}
         >
           <Text modifiers={[swiftFont('display', 17), foregroundStyle(j.ink)]}>{todayText.prayerTimesTitle}</Text>

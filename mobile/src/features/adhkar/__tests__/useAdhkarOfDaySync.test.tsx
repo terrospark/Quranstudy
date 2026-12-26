@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useAdhkar } from '../../../state/adhkar';
-import { useIsChildDevice } from '../../../state/childDevice';
+import { useChildPhone } from '../../../state/childPhone';
 import { rescheduleAdhkarOfDay, useAdhkarOfDay } from '../adhkarOfDay';
 import { doneToday, useAdhkarOfDaySync } from '../useAdhkarOfDaySync';
 
@@ -8,15 +8,15 @@ jest.mock('../adhkarOfDay', () => {
   const actual = jest.requireActual('../adhkarOfDay');
   return { ...actual, rescheduleAdhkarOfDay: jest.fn(() => Promise.resolve()) };
 });
-jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: jest.fn(() => false) }));
+jest.mock('../../../state/childPhone', () => ({ useChildPhone: jest.fn(() => 'no') }));
 jest.mock('../../prayer/location', () => ({ useCurrentPrayerLocation: jest.fn(() => null) }));
 
 const reschedule = rescheduleAdhkarOfDay as jest.Mock;
-const child = useIsChildDevice as jest.Mock;
+const child = useChildPhone as jest.Mock;
 
 beforeEach(() => {
   reschedule.mockClear();
-  child.mockReturnValue(false);
+  child.mockReturnValue('no');
   useAdhkarOfDay.setState({ enabled: false, hydrated: true, seed: 7 });
   useAdhkar.setState({ progress: {} });
 });
@@ -37,12 +37,26 @@ describe('useAdhkarOfDaySync', () => {
     expect(new Set(dates).size).toBe(dates.length);
   });
 
-  it('never plans on a child device', async () => {
-    child.mockReturnValue(true);
+  it('never plans on a younger child\'s phone', async () => {
+    child.mockReturnValue('younger');
     useAdhkarOfDay.setState({ enabled: true });
     await renderHook(() => useAdhkarOfDaySync());
     expect(reschedule).toHaveBeenCalledWith(null);
     expect(reschedule.mock.calls.every(([p]) => p === null)).toBe(true);
+  });
+
+  it('plans for a teenager who switched it on', async () => {
+    child.mockReturnValue('teen');
+    useAdhkarOfDay.setState({ enabled: true });
+    await renderHook(() => useAdhkarOfDaySync());
+    expect(Array.isArray(reschedule.mock.calls.at(-1)![0])).toBe(true);
+  });
+
+  it("keeps what is planned on a child's phone until the age is known", async () => {
+    child.mockReturnValue('unknown');
+    useAdhkarOfDay.setState({ enabled: true });
+    await renderHook(() => useAdhkarOfDaySync());
+    expect(reschedule).not.toHaveBeenCalled();
   });
 
   it('waits for saved choices before touching the schedule', async () => {

@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { useReminderDueCounts } from '../../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../../api/queries';
 import { useAuth } from '../../../state/auth';
-import { useIsChildDevice } from '../../../state/childDevice';
+import { useChildPhone } from '../../../state/childPhone';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import * as prayerSchedule from '../../prayer/schedule';
 import { rescheduleReminders } from '../notifications';
@@ -26,7 +26,7 @@ jest.mock('../../../api/queries', () => ({
 }));
 jest.mock('../../../api/reminderDue', () => ({ useReminderDueCounts: jest.fn() }));
 jest.mock('../../prayer/location', () => ({ useCurrentPrayerLocation: jest.fn(() => null) }));
-jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: jest.fn() }));
+jest.mock('../../../state/childPhone', () => ({ useChildPhone: jest.fn() }));
 jest.mock('../../../state/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -62,7 +62,7 @@ beforeEach(() => {
   useReminderPrefs.setState({ byLearner: { L1: portionOn } });
   authIs('in');
   (useMe as jest.Mock).mockReturnValue({ data: { learners: [] } });
-  (useIsChildDevice as jest.Mock).mockReturnValue(false);
+  (useChildPhone as jest.Mock).mockReturnValue('no');
   (useActiveLearnerId as jest.Mock).mockReturnValue('L1');
   portionQuery.mockReturnValue(portionState(false));
   (useReminderDueCounts as jest.Mock).mockReturnValue(noDue);
@@ -104,10 +104,22 @@ describe('useReminderSync', () => {
     expect(plan().some(isToday)).toBe(false);
   });
 
-  it('clears reminders on a child device', async () => {
-    (useIsChildDevice as jest.Mock).mockReturnValue(true);
+  it("clears reminders on a younger child's phone", async () => {
+    (useChildPhone as jest.Mock).mockReturnValue('younger');
     await renderHook(() => useReminderSync());
     expect(reschedule).toHaveBeenLastCalledWith(null);
+  });
+
+  it("plans a teenager's own reminders on their phone", async () => {
+    (useChildPhone as jest.Mock).mockReturnValue('teen');
+    await renderHook(() => useReminderSync());
+    expect(plan().some(isToday)).toBe(true);
+  });
+
+  it("leaves the schedule alone on a child's phone until the age is known", async () => {
+    (useChildPhone as jest.Mock).mockReturnValue('unknown');
+    await renderHook(() => useReminderSync());
+    expect(reschedule).not.toHaveBeenCalled();
   });
 
   it('clears reminders when both kinds are off', async () => {

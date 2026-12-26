@@ -5,7 +5,7 @@ import { reflectionQuery, useChapters, useVerses, verseByKeyQuery } from '../../
 import type { Verse } from '../../api/types';
 import { useBookmarks } from '../../state/bookmarks';
 import { useLanguageCode } from '../../i18n/store';
-import { useIsChildDevice } from '../../state/childDevice';
+import { useChildPhone } from '../../state/childPhone';
 import { useReaderPosition } from '../../state/readerPosition';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
@@ -32,8 +32,8 @@ const logFailure = (error: unknown) => {
  */
 export function useAyahOfDaySync() {
   const enabled = useAyahOfDay((s) => s.enabled);
-  const isChildDevice = useIsChildDevice();
-  const on = enabled && !isChildDevice;
+  const phone = useChildPhone();
+  const on = enabled && phone !== 'younger';
   const prayer = useAyahOfDay((s) => s.prayer);
   const after = useAyahOfDay((s) => s.after);
   const when = useAyahOfDay((s) => s.when);
@@ -77,7 +77,8 @@ export function useAyahOfDaySync() {
     if (q.data) found.set(wanted[i], q.data);
   });
 
-  const ready = !!verses.data && !!surahName && lookedUp;
+  // Not ready while it is unknown whether this child's phone is a teenager's: change nothing until then.
+  const ready = phone !== 'unknown' && !!verses.data && !!surahName && lookedUp;
   const key = JSON.stringify([
     on, ready, chapter, translationId, scheduleSettings, language, opened.count, prayer, after, chosenDays, hideOnLock, showRef,
     when, time, source, wanted, [...found.keys()],
