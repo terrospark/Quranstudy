@@ -19,9 +19,18 @@ export const PAIRING_TTL_MINUTES = 10;
 export const MAX_FAILED_TRIES = 5;
 export const LOCK_MINUTES = 15;
 
+/** The lock-out key of a Parent PIN in child_login_attempts. */
+export const parentTryKey = (accountId: string) => `parent:${accountId}`;
+
+/** Stands in for a revoked phone's name: the column may not be empty. */
+export const REVOKED_LABEL = 'Signed out';
+
 /**
  * Marks matching devices revoked (takes effect on their next request) and removes their hidden
  * login users, best effort. Scope: every device of an account, or of one learner.
+ *
+ * The row outlives the profile so a still-valid token is refused, but only its random ids are
+ * needed for that: the phone's name, system and last use are cleared, as the privacy policy says.
  */
 export async function revokeDevices(
   db: Db,
@@ -32,13 +41,20 @@ export async function revokeDevices(
 ): Promise<number> {
   const rows = await db.asService(async (q) => {
     const { rows } = await q.query<{ id: string; auth_user_id: string }>(
-      `update child_devices set revoked_at = $4
+      `update child_devices
+          set revoked_at = $4, label = $5, last_seen_at = null, platform = null
         where revoked_at is null
           and ($1::uuid is null or parent_account_id = $1)
           and ($2::uuid is null or learner_id = $2)
           and ($3::uuid is null or id = $3)
         returning id, auth_user_id`,
-      [scope.accountId ?? null, scope.learnerId ?? null, scope.deviceId ?? null, now],
+      [
+        scope.accountId ?? null,
+        scope.learnerId ?? null,
+        scope.deviceId ?? null,
+        now,
+        REVOKED_LABEL,
+      ],
     );
     // A revoked phone can no longer be the Quran Lock device, and a lock with no phone locks
     // nothing: turn it off, so the Parent is not told it is on and can choose another phone.
@@ -118,7 +134,10 @@ export function childGuard(db: Db, now: () => Date) {
     const t = now();
     if (!device.last_seen_at || t.getTime() - device.last_seen_at.getTime() > 5 * 60_000) {
       await db.asService((q) =>
-        q.query('update child_devices set last_seen_at = $2 where id = $1', [device.id, t]),
+        q.query('update child_devices set last_seen_at = $2 where id = $1 and revoked_at is null', [
+          device.id,
+          t,
+        ]),
       );
     }
   };

@@ -6,7 +6,7 @@ import { dateInTimeZone } from '../../api/dates';
 import { useReminderDueCounts } from '../../api/reminderDue';
 import { useActiveLearnerId, useDailyPortion, useMe } from '../../api/queries';
 import { useAuth } from '../../state/auth';
-import { useIsChildDevice } from '../../state/childDevice';
+import { useChildPhone } from '../../state/childPhone';
 import { useLanguageCode } from '../../i18n/store';
 import { useCurrentPrayerLocation } from '../prayer/location';
 import { prayerDays, prayerScheduleSettings } from '../prayer/schedule';
@@ -43,14 +43,15 @@ export function useReminderSync() {
   const learnerId = useActiveLearnerId();
   const me = useMe();
   const authState = useAuth((s) => s.state);
-  const isChildDevice = useIsChildDevice();
+  const phone = useChildPhone();
+  const mayRemind = phone === 'no' || phone === 'teen';
   const prefs = useReminderPrefs((s) => remindersFor(s, learnerId));
   const prayer = usePrayerSettings();
   const location = useCurrentPrayerLocation();
   // The notification text is written in the interface language when planned, so a change replans.
   const language = useLanguageCode();
   const anyOn = prefs.portion.enabled || prefs.review.enabled;
-  const canRead = authState === 'in' && !isChildDevice && !!learnerId;
+  const canRead = authState === 'in' && mayRemind && !!learnerId;
   const portion = useDailyPortion(canRead && prefs.portion.enabled ? learnerId : null);
   const due = useReminderDueCounts(learnerId, canRead && prefs.review.enabled);
   const [foregrounds, setForegrounds] = useState(0);
@@ -70,7 +71,9 @@ export function useReminderSync() {
   const tz = portion.data?.settings?.timezone;
   const portionStale = !!portion.data && dateInTimeZone(tz, new Date(portion.dataUpdatedAt)) !== dateInTimeZone(tz);
   let decision: 'skip' | 'clear' | 'plan';
-  if (isChildDevice) decision = 'clear';
+  if (phone === 'younger') decision = 'clear';
+  // A child's phone whose age is not loaded yet may be a teenager's, with reminders already planned.
+  else if (phone === 'unknown') decision = 'skip';
   else if (authState !== 'in') decision = 'skip';
   // Prefs are per Learner, so until the profile is known `anyOn` only reflects the defaults.
   else if (!me.data) decision = 'skip';

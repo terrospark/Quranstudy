@@ -5,7 +5,7 @@ import { ReminderSettingsPanel } from '../ReminderSettings';
 import { useReminderSettings, type ReminderRowModel } from '../../reminders/useReminderSettings';
 import { AYAH_OF_DAY_DEFAULTS, useAyahOfDay } from '../../reminders/ayahOfDay';
 import { useAdhkarOfDay } from '../../adhkar/adhkarOfDay';
-import { useIsChildDevice } from '../../../state/childDevice';
+import { useSettingsClosed } from '../../../state/childPhone';
 
 jest.mock('../../reminders/useReminderSettings');
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
@@ -18,7 +18,7 @@ const mockAllow = jest.fn(async (_: { ask: boolean }) => true);
 jest.mock('../../../notifications/permission', () => ({
   ensureNotificationPermission: (o: { ask: boolean }) => mockAllow(o),
 }));
-jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: jest.fn(() => false) }));
+jest.mock('../../../state/childPhone', () => ({ useSettingsClosed: jest.fn(() => false) }));
 
 const mocked = useReminderSettings as jest.MockedFunction<typeof useReminderSettings>;
 
@@ -206,7 +206,7 @@ describe('adhkar of the day in Settings', () => {
   beforeEach(() => {
     mockAllow.mockClear();
     mockAllow.mockResolvedValue(true);
-    (useIsChildDevice as jest.Mock).mockReturnValue(false);
+    (useSettingsClosed as jest.Mock).mockReturnValue(false);
     useAdhkarOfDay.setState({ enabled: false, asked: false });
   });
 
@@ -238,8 +238,8 @@ describe('adhkar of the day in Settings', () => {
     expect(useAdhkarOfDay.getState().enabled).toBe(false);
   });
 
-  it('is not offered on a child device', async () => {
-    (useIsChildDevice as jest.Mock).mockReturnValue(true);
+  it('is not offered where Settings is closed', async () => {
+    (useSettingsClosed as jest.Mock).mockReturnValue(true);
     mocked.mockReturnValue(model());
     await render(<ReminderSettingsPanel />);
     expect(screen.queryByTestId('settings-adhkar-of-day')).toBeNull();

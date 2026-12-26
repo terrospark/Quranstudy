@@ -67,8 +67,12 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
   const ayahOn = useAyahOfDay((s) => s.enabled);
   const reminders = useReminderSettings();
 
+  // On a Child Device the account, the family and the Daily Portion belong to the Parent; the child's own
+  // menu holds Quran Lock and the sign-out behind the Parent PIN.
   const account: SettingsItem[] = guest
     ? []
+    : childDevice
+    ? [{ id: 'my-profile', icon: 'person', label: copy.profileMine, onPress: () => router.push('/child-menu') }]
     : [
         { id: 'account', icon: 'person', label: settingsText.yourAccount, hint: settingsText.accountHint, onPress: () => router.push('/account/profile') },
         { id: 'family', icon: 'profiles', label: copy.settingsFamily, hint: settingsText.familyHint, onPress: () => router.navigate('/family') },
@@ -83,7 +87,7 @@ export function useSettingsGroups(times: { open: boolean; toggle: () => void }):
       value: surface === 'study' ? copy.readerModeStudy : copy.readerLayoutMushaf,
       onPress: () => router.push('/reader/settings'),
     },
-    ...(guest || !activeId
+    ...(guest || !activeId || childDevice
       ? []
       : [{
           id: 'portion',

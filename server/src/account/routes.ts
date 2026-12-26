@@ -5,7 +5,7 @@ import type { QueryResult } from 'pg';
 import { literal, readTogether, type Db } from '../db/db.js';
 import type { Mailer } from '../email/mailer.js';
 import { currentUser, parseInput } from '../http.js';
-import { revokeDevices } from '../child/devices.js';
+import { parentTryKey, revokeDevices } from '../child/devices.js';
 import type { AppleRevoker } from '../auth/appleRevoke.js';
 
 export interface DeviceSession {
@@ -212,6 +212,8 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
     await revokeDevices(db, deps.authAdmin, { accountId: user.id }, now(), req.log);
     await db.asService(async (q) => {
       await q.query('delete from accounts where id = $1', [user.id]);
+      // Wrong PIN tries are keyed by text, not linked to the account, so they do not go with it.
+      await q.query('delete from child_login_attempts where key = $1', [parentTryKey(user.id)]);
     });
     await deps.authAdmin.deleteUser(user.id);
     // Best effort: the account is already gone, so a failure here must not fail the request.
@@ -255,10 +257,62 @@ export async function accountRoutes(app: FastifyInstance, deps: AccountRouteDeps
         learner_ayah_journey: await one('select * from learner_ayah_journey order by verse_key'),
         learner_slate: await one('select * from learner_slate order by verse_key'),
         badges: await one('select * from badges'),
+        progress_review_events: await one('select * from progress_review_events'),
+        reading_sessions: await one('select * from reading_sessions order by started_at'),
+        habit_daily_summaries: await one(
+          'select * from habit_daily_summaries order by activity_date',
+        ),
+        habit_goal_recommendations: await one('select * from habit_goal_recommendations'),
+        user_vocab_records: await one('select * from user_vocab_records order by lemma'),
+        contextual_assessments: await one('select * from contextual_assessments order by lemma'),
+        vocab_exercise_events: await one('select * from vocab_exercise_events order by created_at'),
+        daily_learning_plans: await one('select * from daily_learning_plans order by plan_date'),
+        plan_activities: await one(
+          'select * from plan_activities order by plan_id, activity_order',
+        ),
+        offline_replay_events: await one('select * from offline_replay_events'),
+        grammar_progress: await one('select * from grammar_progress order by item_id'),
+        hifz_days: await one('select * from hifz_days order by day'),
+        learner_teacher_prefs: await one('select * from learner_teacher_prefs'),
+        learner_queued_words: await one('select * from learner_queued_words order by lemma'),
+        skill_progress: await one('select * from skill_progress order by node_id'),
+        fire_credit_events: await one('select * from fire_credit_events order by created_at'),
+        tutor_daily_usage: await one('select * from tutor_daily_usage order by local_date'),
+        tutor_inaccuracy_reports: await one(
+          'select * from tutor_inaccuracy_reports order by created_at',
+        ),
+      };
+    });
+    // Tables only the server can read. Named columns, never `*`: PIN and token hashes and the
+    // hidden login ids of the phones must not leave the server.
+    const family = await db.asService(async (q) => {
+      const mine = async (sql: string) => (await q.query(sql, [user.id])).rows;
+      const learners = 'learner_id in (select id from learners where account_id = $1)';
+      return {
+        parent_pins: await mine('select updated_at from parent_pins where account_id = $1'),
+        child_credentials: await mine(
+          `select learner_id, username, updated_at from child_credentials where ${learners}`,
+        ),
+        child_devices: await mine(
+          `select id, learner_id, label, platform, created_at, last_seen_at, revoked_at
+             from child_devices where parent_account_id = $1 order by created_at`,
+        ),
+        child_pairings: await mine(
+          `select learner_id, created_at, expires_at, used_at
+             from child_pairings where ${learners} order by created_at`,
+        ),
+        quran_lock_settings: await mine(`select * from quran_lock_settings where ${learners}`),
+        quran_lock_overrides: await mine(
+          `select learner_id, created_at, expires_at, source
+             from quran_lock_overrides where ${learners} order by created_at`,
+        ),
+        quran_lock_tamper: await mine(
+          `select learner_id, type, at from quran_lock_tamper where ${learners} order by at`,
+        ),
       };
     });
     void reply.header('content-disposition', 'attachment; filename="jariya-export.json"');
-    return data;
+    return { ...data, ...family };
   });
 
   // ---- Parental consent ------------------------------------------------------------------

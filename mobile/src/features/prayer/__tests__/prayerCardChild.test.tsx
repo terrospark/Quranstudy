@@ -8,6 +8,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('../../../state/childDevice', () => ({ useIsChildDevice: () => true }));
+let mockClosed = true;
+jest.mock('../../../state/childPhone', () => ({ useSettingsClosed: () => mockClosed }));
+beforeEach(() => {
+  mockClosed = true;
+});
 jest.mock('../usePrayerData', () => ({
   usePrayerData: () => ({
     city: 'London',
@@ -27,7 +32,7 @@ jest.mock('../usePrayerData', () => ({
 }));
 jest.mock('../usePrayerNotificationSync', () => ({ usePrayerNotificationSync: jest.fn() }));
 
-it("on a child's phone the city row is plain text: nothing to press, nowhere to go", async () => {
+it("on a younger child's phone the city row is plain text: nothing to press, nowhere to go", async () => {
   (router.navigate as jest.Mock).mockClear();
   await render(<PrayerCard />);
   expect(screen.getByText(/^London, next is Asr at .+$/)).toBeTruthy();
@@ -38,5 +43,14 @@ it("on a child's phone the city row is plain text: nothing to press, nowhere to 
 
 it("does not offer the mosque finder on a child's phone", async () => {
   await render(<PrayerCard />);
+  expect(screen.queryByText('Mosques nearby')).toBeNull();
+});
+
+it("a teenager's city row opens prayer settings, and the mosque finder stays away", async () => {
+  mockClosed = false;
+  (router.navigate as jest.Mock).mockClear();
+  await render(<PrayerCard />);
+  await fireEvent.press(screen.getByRole('button', { name: /change prayer settings/ }));
+  expect(router.navigate).toHaveBeenCalledWith('/prayer-settings');
   expect(screen.queryByText('Mosques nearby')).toBeNull();
 });

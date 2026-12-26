@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShapeStyle } from '@expo/ui/swift-ui/modifiers';
 import { useActiveLearnerId, useMe } from '../../api/queries';
-import { useIsChildDevice } from '../../state/childDevice';
+import { useSettingsClosed } from '../../state/childPhone';
 import { useJariya } from '../../theme/theme';
 import { liquidGlassAvailable } from '../native/liquidGlass';
 import { useTabContentInset } from '../NowPlaying';
@@ -115,7 +115,7 @@ export function SwiftScreen({ title, trailing, leading, onRefresh, wash, column 
 /** The profile button for a SwiftUI toolbar: the active learner's initial in a round glass button. */
 export function ProfileToolbarButton() {
   const j = useJariya();
-  const child = useIsChildDevice();
+  const child = useSettingsClosed();
   const { data: me } = useMe();
   const id = useActiveLearnerId();
   const name = me?.learners.find((l) => l.id === id)?.displayName ?? '';

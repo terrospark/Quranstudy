@@ -46,7 +46,7 @@ Tracking: **no**. Advertising or analytics tools: **none**.
 |---|---|---|---|
 | Email address | Yes, account holders | Yes | App functionality |
 | User ID | Yes, account holders | Yes | App functionality |
-| Other user content (nickname, bookmarks, progress, settings, Quran Lock status) | Yes, account holders | Yes | App functionality |
+| Other user content (nickname, progress, settings, Quran Lock status) | Yes, account holders | Yes | App functionality |
 | Sensitive info (using a Quran app can show religious belief) | Yes, account holders | Yes | App functionality |
 | Coarse location (mosques nearby only) | Yes, guests too | No | App functionality |
 | Precise location, audio, photos, contacts, usage data, diagnostics | No | | |
@@ -60,9 +60,9 @@ Tracking: **no**. Advertising or analytics tools: **none**.
 - **Name:** collected, optional (a nickname), for app functionality.
 - **Other user-generated content and app activity (learning progress):** collected, optional, for app functionality.
 - **Religious beliefs:** collected, optional, for app functionality. Using a Quran app can show belief.
-- **Approximate location:** collected, optional, for app functionality (mosques nearby).
-- **Precise location, audio, photos, contacts, device IDs, crash logs, analytics:** not collected.
+- **Precise location:** collected, optional, for app functionality (mosques nearby). The app sends the place rounded to about 1 km, and Google calls anything under 3 square kilometres precise. (Apple's line is different: there it stays coarse.)
+- **Audio, photos, contacts, device IDs, crash logs, analytics:** not collected.
 
 ## 5. Demo account
 
-Make one adult account in production with a few days of reading, bookmarks and one memorized surah. Keep its password in the store consoles only, never in this repository.
+Make one adult account in production with a few days of reading and one memorized surah. Bookmarks are kept only on the phone, so the reviewer will not see any. Keep its password in the store consoles only, never in this repository.

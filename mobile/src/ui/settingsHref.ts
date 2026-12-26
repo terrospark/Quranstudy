@@ -1,4 +1,4 @@
-/** Where a Settings or profile button goes: a child's phone has no Settings, so it opens their own menu. */
-export function settingsHref(isChild: boolean): '/child-menu' | '/settings' {
-  return isChild ? '/child-menu' : '/settings';
+/** Where a Settings or profile button goes: a younger child's phone has no Settings, so it opens their own menu. */
+export function settingsHref(settingsClosed: boolean): '/child-menu' | '/settings' {
+  return settingsClosed ? '/child-menu' : '/settings';
 }

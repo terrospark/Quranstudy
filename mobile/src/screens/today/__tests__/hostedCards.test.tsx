@@ -6,6 +6,7 @@ import type { TodayStats } from '../../../features/today/useTodayCards';
 import { useInterfaceLanguage } from '../../../i18n/store';
 import { SettingsToolbarButton } from '../SettingsToolbarButton';
 
+jest.mock('../../../state/childPhone', () => ({ useSettingsClosed: () => false }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

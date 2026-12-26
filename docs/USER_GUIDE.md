@@ -62,7 +62,7 @@ Jariya is designed so parents and children can learn together safely:
 1. **Parental Consent:** In **Settings → Family**, an adult Account holder confirms parental consent via email before adding any child Learner (under 13 or 13–17).
 2. **Child Learners:** Identified only by a nickname and age band—never a child's full name or email.
 3. **Child Device Pairing:** Generate a one-time **Pairing** QR code on the Parent's phone and scan it on the Child Device (or sign in with the Parent's email, the child's sign-in name and the 6-digit **Child PIN**).
-4. **Parent PIN:** A 6-digit Parent PIN protects all Parent-only settings on a Child Device. Parents can revoke a Child Device instantly from their own phone.
+4. **Parent PIN:** A 6-digit Parent PIN protects all Parent-only settings on a Child Device. Parents can revoke a Child Device instantly from their own phone. A Learner aged 13–17 can open Settings on their own phone (reading, listening, reminders, prayer times, language); the account, the family, the Daily Portion, Quran Lock and signing out stay with the Parent. A Learner under 13 has no Settings.
 5. **Optional Quran Lock (Android):** Off by default. When enabled by a Parent for a paired Android Child Device, Quran Lock blocks non-allowlisted apps from the **Lock Start Time** until the child completes their Daily Portion. Jariya, Phone, Emergency Calling, and essential system settings always stay in the Allowlist. Parents can grant a time-bounded **Parent Override** from their phone, and the device automatically **Fails-open** if it cannot check in for 24 hours.
 
 ---
