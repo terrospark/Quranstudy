@@ -16,6 +16,17 @@ describe('config', () => {
     });
   });
 
+  it('keeps the roadmap off unless EXPO_PUBLIC_ROADMAP=1', () => {
+    delete process.env.EXPO_PUBLIC_ROADMAP;
+    jest.isolateModules(() => {
+      expect(jest.requireActual<typeof import('../config')>('../config').config.roadmapEnabled).toBe(false);
+    });
+    process.env.EXPO_PUBLIC_ROADMAP = '1';
+    jest.isolateModules(() => {
+      expect(jest.requireActual<typeof import('../config')>('../config').config.roadmapEnabled).toBe(true);
+    });
+  });
+
   it('keeps Quran Lock off unless EXPO_PUBLIC_QURAN_LOCK=1', () => {
     delete process.env.EXPO_PUBLIC_QURAN_LOCK;
     jest.isolateModules(() => {

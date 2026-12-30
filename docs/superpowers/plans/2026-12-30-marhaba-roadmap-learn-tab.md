@@ -104,8 +104,10 @@ Migration (revised after advisor review):
 - **Open (Q4b):** The Arabic terms for every rule still need a human proof before release (Q3).
 
 
-## Status (Phase 3, partial)
+## Status (Phase 3, English-only screens)
 
-Done: Level 1 units are the ten Ground chapters (`learnRoadmap/levels.ts`); the roadmap store has `unitsDone` and `markUnitDone` and carries the old Ground completions over once per Learner; the chapter screen takes an `onComplete` callback so a unit writes only to the roadmap store.
+Done: Level 1 units are the ten Ground chapters (`learnRoadmap/levels.ts`). The roadmap store records finished units per Learner and carries over old Ground completions once. The chapter screen takes `onComplete`, so a unit writes only to the roadmap store.
 
-Not done, and blocked on copy: the roadmap home, level and unit screens, their routes and the Learn tab card. Each needs new labels in `shared/strings`, and the generator requires every key in en, ar and ha. Arabic and Hausa wording needs a human check (Q3), so it is not written here.
+Screens, English only for now (`learnRoadmap/labels.ts`): the roadmap home (six levels; Level 1 lists its ten units; others say "Not written yet"), reached from the Learn tab card and `/practice/roadmap`. A unit opens at `/practice/roadmap-unit?unit=g-01`. Both routes and the card are off unless `EXPO_PUBLIC_ROADMAP=1`.
+
+Still open before release: move the labels into `shared/strings` in en, ar and ha, which needs a human check of the Arabic and Hausa wording (Q3); Levels 2 to 6 (Phase 4).

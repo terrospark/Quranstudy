@@ -8,6 +8,8 @@ export interface Config {
   webUrl: string;
   /** Quran Lock UI and background sync. Off until a development build with the native module exists. */
   quranLockEnabled: boolean;
+  /** The general-Arabic roadmap on the Learn tab (EXPO_PUBLIC_ROADMAP=1). */
+  roadmapEnabled: boolean;
 }
 
 /**
@@ -34,4 +36,6 @@ export const config: Config = {
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   webUrl: alignWithMetroHost(process.env.EXPO_PUBLIC_WEB_URL ?? 'http://192.168.68.120:8081'),
   quranLockEnabled: process.env.EXPO_PUBLIC_QURAN_LOCK === '1',
+  // The general-Arabic roadmap on the Learn tab. Off by default: its text is English only for now.
+  roadmapEnabled: process.env.EXPO_PUBLIC_ROADMAP === '1',
 };

@@ -1,8 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useActiveLearnerId, useMe } from '../../api/queries';
+import { config } from '../../config';
 import { copy } from '../../copy';
+import { haptics } from '../../haptics';
 import { useVocabSummary } from '../../api/vocab';
 import { LadderHome } from '../../features/grammar/ladder/LadderHome';
+import { ROADMAP_LABELS } from '../../features/learnRoadmap/labels';
 import { FatihahLearn } from '../../features/fatihah/FatihahLearn';
 import { LearnDoors } from '../../features/lessons/LearnPathList';
 import { useJariya } from '../../theme/theme';
@@ -49,6 +53,28 @@ export function LearnNative() {
   return (
     <LargeTitle title={copy.tabLearn} right={<ProfileButton />} bottomInset={contentInset}>
       <View style={styles.stack}>
+        {config.roadmapEnabled ? (
+          <Pressable
+            testID="roadmap-entry"
+            accessibilityRole="button"
+            accessibilityLabel={ROADMAP_LABELS.openRoadmap}
+            accessibilityHint={ROADMAP_LABELS.openRoadmapHint}
+            onPress={() => {
+              void haptics.select();
+              router.push('/practice/roadmap' as never);
+            }}
+            style={styles.entry}
+          >
+            <Card>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.also, { color: j.ink }]}>
+                {ROADMAP_LABELS.openRoadmap}
+              </Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.caption, { color: j.soft }]}>
+                {ROADMAP_LABELS.openRoadmapHint}
+              </Text>
+            </Card>
+          </Pressable>
+        ) : null}
         <LadderHome />
         <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.also, { color: j.ink }]}>
           {copy.learnAlsoTitle}
@@ -65,4 +91,5 @@ const styles = StyleSheet.create({
   also: { fontFamily: font.display, fontSize: 22, lineHeight: 28, paddingHorizontal: 20, paddingTop: 8 },
   caption: { fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 20 },
   empty: { marginHorizontal: 20, padding: 20 },
+  entry: { marginHorizontal: 20 },
 });
