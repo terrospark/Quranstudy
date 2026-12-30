@@ -1,0 +1,209 @@
+# Builds the iPhone app on Codemagic's Macs with `eas build --local`, so it uses neither the Expo plan's
+# cloud builds nor GitHub Actions. Same steps as .github/workflows/ios-build.yml.
+#
+# Signing credentials come from EAS: run `npx eas-cli credentials -p ios` once (interactive, Apple sign-in)
+# so every target has a provisioning profile. In Codemagic, add an environment variable group named
+# `expo` holding EXPO_TOKEN (expo.dev → Account settings → Access tokens), marked secure.
+#
+# Start it by hand from the Codemagic dashboard; there are no automatic triggers. Use a personal
+# Codemagic account: its free macOS minutes are not given to teams.
+workflows:
+  ios-selflock:
+    name: iPhone build (Quran Lock self-lock)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - expo
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Check the Expo token works
+        working_directory: mobile
+        script: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+          # Never print the token itself; its length is enough to spot a bad paste.
+          echo "EXPO_TOKEN is ${#EXPO_TOKEN} characters long. An Expo access token is 40."
+          case "$EXPO_TOKEN" in
+            *[[:space:]\"\']*)
+              echo "EXPO_TOKEN contains a space, line break or quote mark. Paste the bare token only."
+              exit 1
+              ;;
+          esac
+          if ! npx --yes eas-cli whoami; then
+            echo "Expo rejected EXPO_TOKEN. Replace the value in the 'expo' group with a current access token."
+            exit 1
+          fi
+      - name: Install
+        working_directory: mobile
+        script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
+      - name: Build (selflock)
+        working_directory: mobile
+        script: |
+          npx eas-cli build --local --platform ios --profile selflock --non-interactive \
+            --output "$CM_BUILD_DIR/jariya-selflock.ipa"
+      - name: Upload for install
+        working_directory: mobile
+        script: |
+          npx eas-cli upload --platform ios --build-path "$CM_BUILD_DIR/jariya-selflock.ipa" --non-interactive \
+            | tee "$CM_BUILD_DIR/upload.txt"
+          echo "Install link:"
+          grep -Eo 'https://expo\.dev/[^ ]+' "$CM_BUILD_DIR/upload.txt" | tail -1
+    artifacts:
+      - jariya-selflock.ipa
+      - upload.txt
+
+  # TestFlight build of the same branch: App Store signing, build number from EAS (auto-incremented),
+  # Quran Lock switched on, then sent to App Store Connect with `eas submit` using the API key stored in EAS.
+  ios-selflock-testflight:
+    name: TestFlight build (Quran Lock self-lock)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - expo
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Check the Expo token works
+        working_directory: mobile
+        script: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+          npx --yes eas-cli whoami
+      - name: Install
+        working_directory: mobile
+        script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
+      - name: Build (testflight-selflock)
+        working_directory: mobile
+        script: |
+          npx eas-cli build --local --platform ios --profile testflight-selflock --non-interactive \
+            --output "$CM_BUILD_DIR/jariya-testflight.ipa"
+      - name: Send to TestFlight
+        working_directory: mobile
+        script: |
+          set -o pipefail
+          npx eas-cli submit --platform ios --profile testflight-selflock \
+            --path "$CM_BUILD_DIR/jariya-testflight.ipa" --non-interactive | tee "$CM_BUILD_DIR/submit.txt"
+    artifacts:
+      - jariya-testflight.ipa
+      - submit.txt
+
+  ios-childlock:
+    name: iPhone build (Quran Lock child lock)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - expo
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Check the Expo token works
+        working_directory: mobile
+        script: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+          # Never print the token itself; its length is enough to spot a bad paste.
+          echo "EXPO_TOKEN is ${#EXPO_TOKEN} characters long. An Expo access token is 40."
+          case "$EXPO_TOKEN" in
+            *[[:space:]\"\']*)
+              echo "EXPO_TOKEN contains a space, line break or quote mark. Paste the bare token only."
+              exit 1
+              ;;
+          esac
+          if ! npx --yes eas-cli whoami; then
+            echo "Expo rejected EXPO_TOKEN. Replace the value in the 'expo' group with a current access token."
+            exit 1
+          fi
+      - name: Install
+        working_directory: mobile
+        script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
+      - name: Build (childlock)
+        working_directory: mobile
+        script: |
+          npx eas-cli build --local --platform ios --profile childlock --non-interactive \
+            --output "$CM_BUILD_DIR/jariya-childlock.ipa"
+      - name: Upload for install
+        working_directory: mobile
+        script: |
+          npx eas-cli upload --platform ios --build-path "$CM_BUILD_DIR/jariya-childlock.ipa" --non-interactive \
+            | tee "$CM_BUILD_DIR/upload.txt"
+          echo "Install link:"
+          grep -Eo 'https://expo\.dev/[^ ]+' "$CM_BUILD_DIR/upload.txt" | tail -1
+    artifacts:
+      - jariya-childlock.ipa
+      - upload.txt
+
+  # TestFlight build of the same branch: App Store signing, build number from EAS (auto-incremented),
+  # Quran Lock switched on, then sent to App Store Connect with `eas submit` using the API key stored in EAS.
+  ios-childlock-testflight:
+    name: TestFlight build (Quran Lock child lock)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - expo
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Check the Expo token works
+        working_directory: mobile
+        script: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the 'expo' environment variable group."
+            exit 1
+          fi
+          npx --yes eas-cli whoami
+      - name: Install
+        working_directory: mobile
+        script: npm ci
+      - name: Check the Swift lock rules against the shared cases
+        working_directory: mobile
+        script: |
+          swiftc -parse-as-library -o "$CM_BUILD_DIR/check-lock-rules" \
+            modules/quran-lock/ios/Shared/LockRules.swift modules/quran-lock/ios/Tests/check-lock-rules.swift
+          "$CM_BUILD_DIR/check-lock-rules" modules/quran-lock/ios/Shared/lock-rules-cases.json
+      - name: Build (testflight-childlock)
+        working_directory: mobile
+        script: |
+          npx eas-cli build --local --platform ios --profile testflight-childlock --non-interactive \
+            --output "$CM_BUILD_DIR/jariya-testflight.ipa"
+      - name: Send to TestFlight
+        working_directory: mobile
+        script: |
+          set -o pipefail
+          npx eas-cli submit --platform ios --profile testflight-childlock \
+            --path "$CM_BUILD_DIR/jariya-testflight.ipa" --non-interactive | tee "$CM_BUILD_DIR/submit.txt"
+    artifacts:
+      - jariya-testflight.ipa
+      - submit.txt
