@@ -41,12 +41,23 @@ const KIND: Record<LessonPage['kind'], () => string> = {
  * and labelled "not from the Quran". Nothing is graded or sent to Review; marking a chapter done is
  * the Learner's own choice and never locks anything.
  */
-export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
+export function RouteChapterScreen({
+  waypointId,
+  onComplete,
+  completed,
+}: {
+  waypointId: string;
+  /** Finishing writes here instead of the Ladder (the roadmap's units use this). */
+  onComplete?: () => void;
+  /** Whether the chapter already counts as done, when the caller keeps its own progress. */
+  completed?: boolean;
+}) {
   const j = useJariya();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const learnerId = useRouteLearnerId();
-  const done = useDone(learnerId).includes(waypointId);
+  const oldDone = useDone(learnerId).includes(waypointId);
+  const done = completed ?? oldDone;
   const markDone = useRoute((s) => s.markDone);
   const waypoint = waypointById(waypointId);
   // Leaving the lesson stops the voice and lets go of the clips loaded for it.
@@ -79,7 +90,8 @@ export function RouteChapterScreen({ waypointId }: { waypointId: string }) {
   };
   const finish = () => {
     if (!learnerId) return;
-    markDone(learnerId, waypointId);
+    if (onComplete) onComplete();
+    else markDone(learnerId, waypointId);
     void haptics.success();
     leaveGrammar();
   };

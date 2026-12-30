@@ -4,17 +4,18 @@ import { RULES } from '../rules';
 import { NO_MATCH, RUNG_RULE_IDS, RUNG_RULES, ruleIdForTitle } from '../rungMap';
 import { milestoneFor, ruleTally, seedFromRoute, unmatchedRungs, wordsLearned } from '../progress';
 import { seedLearnerFromRoute, useRoadmap } from '../progressStore';
+import { UNIT_IDS } from '../levels';
 
 jest.mock('../../../api/queries', () => ({ useActiveLearnerId: () => 'L1' }));
 
 const T0 = 1_800_000_000_000;
 const DAY = 86_400_000;
-// Four chapters teach Pointing nouns: b1-01, b1-02, b1-07 and b1-13.
-const POINTING = ['b1-01', 'b1-02', 'b1-07', 'b1-13'];
+// Three chapters teach Pointing nouns: b1-01, b1-02 and b1-07.
+const POINTING = ['b1-01', 'b1-02', 'b1-07'];
 
 beforeEach(() => {
   useRoute.setState({ done: {}, climbs: {} });
-  useRoadmap.setState({ rulesDone: {}, climbs: {}, wordState: {}, seeded: {} });
+  useRoadmap.setState({ unitsDone: {}, rulesDone: {}, climbs: {}, wordState: {}, seeded: {} });
 });
 
 describe('the rung map', () => {
@@ -43,7 +44,7 @@ describe('seeding from the old Ladder', () => {
   const pronouns = ruleIdForTitle('Pronouns');
 
   it('marks a rule done only when every chapter that teaches it is done', () => {
-    const partial = seedFromRoute(POINTING.slice(0, 3), {});
+    const partial = seedFromRoute(POINTING.slice(0, 2), {});
     expect(partial.rulesDone).not.toContain(pointing);
     const full = seedFromRoute(POINTING, {});
     expect(full.rulesDone).toContain(pointing);
@@ -54,7 +55,6 @@ describe('seeding from the old Ladder', () => {
       'b1-01': { at: T0 + DAY, n: 2 },
       'b1-02': { at: T0 + DAY, n: 2 },
       'b1-07': { at: T0, n: 1, again: true },
-      'b1-13': { at: T0 + DAY, n: 3 },
     };
     const out = seedFromRoute(POINTING, climbs);
     expect(out.climbs[pointing]).toEqual({ at: T0, n: 1, again: true });
@@ -99,6 +99,15 @@ describe('seedLearnerFromRoute', () => {
     expect(useRoadmap.getState().climbs.L1[pointing]).toBeUndefined();
   });
 
+  it('finishes a Ground unit from the old Ladder, and only once', () => {
+    useRoute.setState({ done: { L1: ['g-01', 'g-02', 'b1-01'] }, climbs: {} });
+    seedLearnerFromRoute('L1');
+    expect(useRoadmap.getState().unitsDone.L1).toEqual(['g-01', 'g-02']);
+    useRoadmap.getState().markUnitDone('L1', 'g-03');
+    useRoadmap.getState().markUnitDone('L1', 'g-03');
+    expect(useRoadmap.getState().unitsDone.L1).toEqual(['g-01', 'g-02', 'g-03']);
+  });
+
   it('keeps two Learners apart', () => {
     useRoute.setState({ done: { L1: POINTING, L2: [] }, climbs: {} });
     seedLearnerFromRoute('L1');
@@ -126,6 +135,19 @@ describe('seedLearnerFromRoute', () => {
     useRoute.setState({ done, climbs: {} });
     seedLearnerFromRoute('L1');
     expect(useRoute.getState().done).toEqual(done);
+  });
+});
+
+describe('unit completion', () => {
+  it('keeps each Learner’s finished units apart', () => {
+    useRoadmap.getState().markUnitDone('L1', 'g-01');
+    useRoadmap.getState().markUnitDone('L2', 'g-05');
+    expect(useRoadmap.getState().unitsDone).toEqual({ L1: ['g-01'], L2: ['g-05'] });
+  });
+
+  it('only ever counts Level 1 units from the Ground', () => {
+    expect(UNIT_IDS.length).toBe(10);
+    expect(UNIT_IDS.every((id) => id.startsWith('g-'))).toBe(true);
   });
 });
 

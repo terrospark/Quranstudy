@@ -23,7 +23,6 @@ export interface Unit {
 export interface Level {
   id: number;
   number: number;
-  title: string;
   /** Unit ids in this level, in order. */
   units: string[];
 }

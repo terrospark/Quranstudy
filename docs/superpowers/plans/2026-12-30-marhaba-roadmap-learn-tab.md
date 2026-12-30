@@ -102,3 +102,10 @@ Migration (revised after advisor review):
 - **Resolved (Q4):** All 110 rule titles were recovered from the PDF pages at 400 dpi, cropped and read again by column. The manifest is in `mobile/src/features/learnRoadmap/rules.ts`, with tests in `__tests__/rules.test.ts` (5 passing). Titles are English only; `proofed` is false for all rules.
 - **Open (Q4a):** Rule 105 is unclear in the OCR. Its English title is a placeholder ("I‘mal and ilgha' (title to be proofed)") and must be checked against the PDF page 13.
 - **Open (Q4b):** The Arabic terms for every rule still need a human proof before release (Q3).
+
+
+## Status (Phase 3, partial)
+
+Done: Level 1 units are the ten Ground chapters (`learnRoadmap/levels.ts`); the roadmap store has `unitsDone` and `markUnitDone` and carries the old Ground completions over once per Learner; the chapter screen takes an `onComplete` callback so a unit writes only to the roadmap store.
+
+Not done, and blocked on copy: the roadmap home, level and unit screens, their routes and the Learn tab card. Each needs new labels in `shared/strings`, and the generator requires every key in en, ar and ha. Arabic and Hausa wording needs a human check (Q3), so it is not written here.
